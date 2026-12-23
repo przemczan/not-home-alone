@@ -51,15 +51,15 @@ class CategoryOrderViewModelTest {
     private fun CategoryOrderViewModel.shown() = (uiState.value.order as LoadState.Content).data
 
     @Test
-    fun aDraggedOrderIsSavedAndShown() =
+    fun theNewOrderIsSavedAndShown() =
         runTest {
             val model = model()
-            val dragged = listOf(Category.Bakery) + saved.filterNot { it == Category.Bakery }
+            val moved = listOf(Category.Bakery) + saved.filterNot { it == Category.Bakery }
 
-            model.onReorder(dragged, moved = Category.Bakery)
+            model.onMove(Category.Bakery, -3)
 
-            assertEquals(listOf("setCategoryOrder ${dragged.joinToString(",") { it.key }}"), repository.calls)
-            assertEquals(dragged, model.shown())
+            assertEquals(listOf("setCategoryOrder ${moved.joinToString(",") { it.key }}"), repository.calls)
+            assertEquals(moved, model.shown())
         }
 
     @Test

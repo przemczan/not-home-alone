@@ -4,6 +4,7 @@ import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.mobile_states_check_connection
 import com.nothomealone.resources.mobile_states_server_error
+import com.nothomealone.ui.components.clockText
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
@@ -17,7 +18,4 @@ fun loadErrorReason(cause: Exception): StringResource =
 fun clockTime(
     instant: Instant,
     timeZone: TimeZone,
-): String {
-    val time = instant.toLocalDateTime(timeZone).time
-    return "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"
-}
+): String = clockText(instant.toLocalDateTime(timeZone).time)

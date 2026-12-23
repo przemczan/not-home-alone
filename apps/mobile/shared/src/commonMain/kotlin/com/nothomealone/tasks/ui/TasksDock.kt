@@ -36,6 +36,7 @@ import com.nothomealone.resources.tasks_today_mobile_send
 import com.nothomealone.tasks.data.TASK_TITLE_MAX_LENGTH
 import com.nothomealone.tasks.ui.reminders.TaskReminderSettingViewModel
 import com.nothomealone.tasks.ui.reminders.taskRemindersPanel
+import com.nothomealone.text.isFoundBy
 import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
@@ -139,7 +140,10 @@ private fun optionsPanel(
     }
 }
 
-/** The open tasks of that name, whoever's they are, then a new one for the member when they may add it; under Done the finished ones loaded, alone. */
+/**
+ * The open tasks of that name, whoever's they are, then a new one for the member when they may add it; under Done the
+ * finished ones loaded, alone.
+ */
 @Composable
 private fun foundPanel(
     find: FindText,
@@ -151,7 +155,7 @@ private fun foundPanel(
     val finished = uiState.filter == TasksFilter.Done
     val mayAdd = uiState.viewer.mayEdit && !finished
     val tasks = if (finished) uiState.doneTasks else uiState.openTasks
-    val found = tasks.filter { it.title.contains(text, ignoreCase = true) }.take(FOUND_SHOWN)
+    val found = tasks.filter { it.title.isFoundBy(text) }.take(FOUND_SHOWN)
     return DockPanel(
         key = "tasks-found",
         title =

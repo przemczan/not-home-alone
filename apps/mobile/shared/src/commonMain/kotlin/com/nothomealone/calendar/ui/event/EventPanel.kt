@@ -96,6 +96,7 @@ internal fun eventDetailsPanel(
     eventId: String,
     uiState: EventUiState,
     shownZone: TimeZone,
+    thisYear: Int,
     hasOptions: Boolean,
     actions: EventPanelActions,
 ): DockPanel {
@@ -128,7 +129,7 @@ internal fun eventDetailsPanel(
                         onOptions = if (hasOptions) ({ actions.onOpen(EventSubPanel.Options) }) else null,
                     )
                 },
-            ) { EventDetails(event, uiState, shownZone, actions) }
+            ) { EventDetails(event, uiState, shownZone, thisYear, actions) }
         }
     }
 }
@@ -196,11 +197,12 @@ private fun EventDetails(
     event: CalendarEvent,
     uiState: EventUiState,
     shownZone: TimeZone,
+    thisYear: Int,
     actions: EventPanelActions,
 ) {
     PanelTitle(
         title = event.title,
-        supporting = eventWhenStatus(event, shownZone),
+        supporting = eventWhenStatus(event, shownZone, thisYear),
         trailing = if (event.participants.isEmpty()) null else ({ Faces(event.participants, uiState.members) }),
     )
     val placeLink = event.placeLink

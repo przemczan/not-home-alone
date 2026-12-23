@@ -128,6 +128,19 @@ class TaskReminderSettingTest {
             notice.join()
             assertEquals(listOf<TaskReminderSettingNotice>(TaskReminderSettingNotice.SaveFailed), notices)
         }
+
+    @Test
+    fun aSaveAnsweredAfterThePanelClosedDoesNotCloseItsNextOpening() =
+        runTest {
+            val model = TaskReminderSettingViewModel(repository)
+            model.onSave(TaskReminderSetting(dayTime = LocalTime(8, 0), minutesBefore = 5))
+
+            val saves = mutableListOf<Boolean>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.saves.collect { saves += it } }
+
+            assertEquals(1, repository.saved.size)
+            assertTrue(saves.isEmpty())
+        }
 }
 
 /** Only the reminder setting; the rest of tasks isn't asked for here. */

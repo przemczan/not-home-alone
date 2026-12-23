@@ -32,11 +32,7 @@ class CategoryOrderScreenTest {
                 CategoryOrderContent(
                     uiState = uiState,
                     snackbar = rememberSnackbarHostState(),
-                    actions =
-                        CategoryOrderActions(
-                            onReorder = { order, moved -> events += "$moved dragged to ${order.indexOf(moved)}" },
-                            onMove = { category, by -> events += "$category by $by" },
-                        ),
+                    actions = CategoryOrderActions(onMove = { category, by -> events += "$category by $by" }),
                 )
             }
         }
@@ -67,7 +63,7 @@ class CategoryOrderScreenTest {
 
             dragDairyDown()
 
-            assertEquals(listOf("Dairy dragged to 3"), events)
+            assertEquals(listOf("Dairy by 2"), events)
         }
 
     @Test

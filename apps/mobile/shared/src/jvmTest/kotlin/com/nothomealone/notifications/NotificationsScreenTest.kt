@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.performClick
@@ -100,7 +101,7 @@ class NotificationsScreenTest {
             onNode(hasText("09:12", substring = true)).assertIsDisplayed()
             onNode(hasText("Yesterday")).assertIsDisplayed()
             onNode(hasText("Mon")).assertIsDisplayed()
-            onNode(row("the backup destination is full")).assertIsDisplayed()
+            onNode(row("the backup destination is full") and hasStateDescription("New")).assertIsDisplayed()
         }
 
     @Test

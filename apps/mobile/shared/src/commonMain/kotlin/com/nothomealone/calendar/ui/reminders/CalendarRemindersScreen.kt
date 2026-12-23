@@ -18,7 +18,6 @@ import com.nothomealone.calendar.data.CalendarReminderSettings
 import com.nothomealone.calendar.data.DAY_REMINDER_DAYS_CHOICES
 import com.nothomealone.calendar.data.ReminderChoice
 import com.nothomealone.calendar.data.TIMED_REMINDER_MINUTES_CHOICES
-import com.nothomealone.calendar.ui.CalendarMessage
 import com.nothomealone.calendar.ui.components.reminderChoiceLabel
 import com.nothomealone.calendar.ui.components.reminderSettingText
 import com.nothomealone.calendar.view.DEFAULT_BIRTHDAY_REMINDER_TIME
@@ -57,6 +56,7 @@ import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenHint
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SettingRow
@@ -75,7 +75,7 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** The member's default reminders, pushed from the calendar's and the birthdays' options: [CalendarRemindersContent] wired to [viewModel]. */
+/** The member's default reminders, pushed from the calendar's and the birthdays' options: [CalendarRemindersContent] on [viewModel]. */
 @Composable
 fun CalendarRemindersScreen(
     navigator: ShellNavigator,
@@ -171,7 +171,7 @@ internal fun CalendarRemindersContent(
                 }
 
                 is LoadState.Error -> {
-                    CalendarMessage(
+                    ScreenMessage(
                         icon = Res.drawable.ic_bell,
                         title = stringResource(Res.string.calendar_reminders_screen_load_failed),
                         text = stringResource(loadErrorReason(settings.cause)),

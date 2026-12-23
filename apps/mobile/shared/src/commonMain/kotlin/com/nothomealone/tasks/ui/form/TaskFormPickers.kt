@@ -101,6 +101,7 @@ private fun stepPanel(
         key = "task-step-$key",
         title = title,
         onClose = onClose,
+        hasUnsavedChanges = text.text.toString().trim() != step?.text.orEmpty(),
         row = {
             DockButtonRow(
                 text = stringResource(Res.string.tasks_form_mobile_change_step),

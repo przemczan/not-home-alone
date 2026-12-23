@@ -17,7 +17,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 /**
- * What the signed-in shell reads: the enabled modules, Profile and Settings, the bell's count, the item actions',
+ * What the signed-in shell reads: the enabled modules, Profile and Settings, the unread notifications' count, the item actions',
  * place pickers' and persons' screens' routing, and Confirm it's you.
  */
 val shellModule: Module =

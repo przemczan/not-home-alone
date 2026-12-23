@@ -25,7 +25,7 @@ import com.nothomealone.tasks.taskViewer
 import com.nothomealone.tasks.ui.form.newTaskDraft
 import com.nothomealone.tasks.ui.form.newTaskOf
 import com.nothomealone.tasks.ui.taskRowTag
-import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.ui.components.AboveDock
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.waitFor
@@ -78,7 +78,7 @@ class TasksTodayTest {
                 section = content
                 Column {
                     content.rows?.invoke()
-                    SnackbarHost(snackbar)
+                    AboveDock(snackbar = snackbar, nextStep = null, hasNextStep = false, onNextStepHeight = {})
                 }
             }
         }

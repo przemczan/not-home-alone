@@ -44,6 +44,19 @@ private fun commonParts(
     parts: List<String>,
     others: List<String>,
 ): Set<Int> {
+    // Two versions mostly start and end alike, and comparing only what is between keeps a long note quick.
+    val shorter = minOf(parts.size, others.size)
+    val start = (0 until shorter).firstOrNull { parts[it] != others[it] } ?: shorter
+    val end = (0 until shorter - start).firstOrNull { parts[parts.lastIndex - it] != others[others.lastIndex - it] } ?: (shorter - start)
+    val between = commonBetween(parts.subList(start, parts.size - end), others.subList(start, others.size - end))
+    return (0 until start).toSet() + between.map { it + start } + (parts.size - end until parts.size)
+}
+
+/** [commonParts] of the parts that differ at their start and end, every one of [parts] compared with every one of [others]. */
+private fun commonBetween(
+    parts: List<String>,
+    others: List<String>,
+): Set<Int> {
     val lengths = Array(parts.size + 1) { IntArray(others.size + 1) }
     for (i in parts.indices.reversed()) {
         for (j in others.indices.reversed()) {

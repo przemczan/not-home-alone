@@ -30,6 +30,7 @@ import com.nothomealone.settings.signinmethods.data.SsoLinkItem
 import com.nothomealone.settings.signinmethods.data.SsoProviderKind
 import com.nothomealone.shell.confirm.RecentSignInResult
 import io.ktor.http.Headers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -178,6 +179,12 @@ class FakeAdminRepository(
     val invitationsState = MutableStateFlow<LoadState<List<Invitation>>>(MembersStates.content(invitations))
     var failure: Exception? = null
 
+    /** While given and not complete, a one-time password is being set. */
+    var settingPassword: CompletableDeferred<Unit>? = null
+
+    /** Holds a family save until it completes. */
+    var savingFamily: CompletableDeferred<Unit>? = null
+
     /** How a guarded write ends; Done answers the write's own value. */
     var outcome: RecentSignInResult<Unit> = RecentSignInResult.Done(Unit)
     var issued: IssuedInvitation = MembersStates.issuedToEwa
@@ -297,7 +304,10 @@ class FakeAdminRepository(
     override suspend fun setOneTimePassword(
         memberId: String,
         password: String,
-    ) = guarded("one-time password $memberId $password", Unit)
+    ): RecentSignInResult<Unit> {
+        settingPassword?.await()
+        return guarded("one-time password $memberId $password", Unit)
+    }
 
     override fun memberSsoLinks(memberId: String): Flow<LoadState<List<SsoLinkItem>>> = MutableStateFlow(MembersStates.content(ssoLinks))
 
@@ -340,10 +350,12 @@ class FakeAdminRepository(
     }
 
     /** Saved, the settings are the new ones, as the repository puts them in its cache. */
-    override suspend fun changeFamilySettings(settings: FamilySettings): RecentSignInResult<FamilySettings> =
-        guarded("family $settings", settings).also { result ->
+    override suspend fun changeFamilySettings(settings: FamilySettings): RecentSignInResult<FamilySettings> {
+        savingFamily?.await()
+        return guarded("family $settings", settings).also { result ->
             if (result is RecentSignInResult.Done) familyState.value = MembersStates.content(settings)
         }
+    }
 
     override val modules: Flow<LoadState<List<ModuleSwitch>>> = modulesState
 

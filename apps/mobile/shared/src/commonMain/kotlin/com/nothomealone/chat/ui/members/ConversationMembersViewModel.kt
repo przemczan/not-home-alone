@@ -8,6 +8,7 @@ import com.nothomealone.chat.ui.ChatNotice
 import com.nothomealone.chat.ui.ConversationChanges
 import com.nothomealone.chat.ui.DirectMessageOpener
 import com.nothomealone.chat.ui.chatAbout
+import com.nothomealone.di.AppScope
 import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.stateIn
 class ConversationMembersViewModel(
     private val conversationId: String,
     private val repository: ChatRepository,
+    appScope: AppScope,
     offlineState: OfflineState,
     /** Whether the viewer may open the members' own pages; anyone else gets to the direct message instead. */
     mayOpenPages: Flow<Boolean>,
@@ -38,7 +40,7 @@ class ConversationMembersViewModel(
 
     /** What the chat's options change. */
     val changes =
-        ConversationChanges(repository, viewModelScope, onNotice = noticeChannel::send, onGone = { goneChannel.send(Unit) })
+        ConversationChanges(repository, appScope, onNotice = noticeChannel::send, onGone = { goneChannel.send(Unit) })
 
     val uiState: StateFlow<ConversationMembersUiState> =
         combine(chatAbout(repository, offlineState, conversationId), mayOpenPages, ::ConversationMembersUiState)

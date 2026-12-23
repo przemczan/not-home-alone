@@ -30,7 +30,7 @@ data class LocationMemberRoute(
 @Serializable
 data object LocationPlacesRoute
 
-/** Design 1, history: one member's route over a day, pushed from their card. */
+/** One member's route over a day, pushed from their screen or from Your location. */
 @Serializable
 data class LocationHistoryRoute(
     val memberId: String,

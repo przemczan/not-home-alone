@@ -294,7 +294,7 @@ class AuthRepository(
             ending.withLock { if (state.value is SessionState.SignedIn) clearLocallyLocked() }
         }
 
-    /** The member's changes not sent yet, which Profile's sign-out dialog warns about; 0 with none queued. */
+    /** The member's changes not sent yet, which the question before signing out warns about; 0 with none queued. */
     suspend fun queuedChanges(): Int = queuedChangesCounters().sumOf { it.queuedChanges() }
 
     // Never cut short once begun, as by a cleaner cancelling the load whose 401 ended the session: that would

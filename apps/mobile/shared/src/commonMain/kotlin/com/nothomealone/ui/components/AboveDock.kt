@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,10 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
 import com.nothomealone.ui.theme.NhaFontWeight
@@ -64,7 +60,12 @@ internal fun AboveDock(
     ) { shown ->
         when (shown) {
             is SnackbarData -> {
-                DockSnackbar(shown)
+                Snackbar(
+                    message = shown.message,
+                    actionLabel = shown.actionLabel,
+                    onAction = shown::performAction,
+                    modifier = Modifier.padding(bottom = NhaSpacing.space2Point5),
+                )
             }
 
             is DockNextStep -> {
@@ -75,7 +76,7 @@ internal fun AboveDock(
 }
 
 /** The shape of what floats above the dock: round while it holds one line. */
-private val FloatingShape = RoundedCornerShape(NhaRadius.dock - NhaSpacing.space1Point5)
+internal val FloatingShape = RoundedCornerShape(NhaRadius.dock - NhaSpacing.space1Point5)
 
 @Composable
 private fun NextStepPill(
@@ -122,31 +123,5 @@ private fun NextStepPill(
 }
 
 @Composable
-private fun DockSnackbar(snackbar: SnackbarData) {
-    val colors = NhaTheme.colors
-    Row(
-        modifier =
-            Modifier
-                .padding(bottom = NhaSpacing.space2Point5)
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-                .fillMaxWidth()
-                .heightIn(min = NhaSpacing.space13)
-                .floatingShadow()
-                .background(colors.inverse, FloatingShape)
-                .padding(start = NhaSpacing.space5, end = NhaSpacing.space2),
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = snackbar.message,
-            style = DesignLook.status,
-            color = colors.inverseForeground,
-            modifier = Modifier.weight(1f).padding(vertical = NhaSpacing.space2),
-        )
-        if (snackbar.actionLabel != null) SnackbarAction(label = snackbar.actionLabel, onClick = snackbar::performAction)
-    }
-}
-
-@Composable
-private fun Modifier.floatingShadow(): Modifier =
+internal fun Modifier.floatingShadow(): Modifier =
     then(NhaTheme.shadows.lg.fold<_, Modifier>(Modifier) { acc, shadow -> acc.dropShadow(FloatingShape, shadow) })

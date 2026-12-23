@@ -125,7 +125,7 @@ private fun ShellNavigator.openEvent(event: ViewEvent) {
     }
 }
 
-/** A profile birthday opens its member, a Birthday event its sheet. */
+/** A profile birthday opens its member, a Birthday event its panel. */
 private fun ShellNavigator.openBirthday(
     birthday: UpcomingBirthday,
     signedInId: String?,

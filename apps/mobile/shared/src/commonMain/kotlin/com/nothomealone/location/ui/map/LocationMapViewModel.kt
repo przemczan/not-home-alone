@@ -36,12 +36,12 @@ import kotlin.time.Duration.Companion.minutes
 
 /**
  * Location's map, of the whole family or around one person: who shares with the member ([mapMembersOf]), the family's
- * places and the member's alerts for them. Long-pressing the map to add a place needs edit on Location ([permission]). While the map is in view
- * ([mapShown]) it tells the server which members it draws, again every minute, so their phones stay live;
+ * places and the member's alerts for them. Long-pressing the map to add a place needs edit on Location ([permission]).
+ * While the map is in view ([mapShown]) it tells the server which members it draws, again every minute, so their phones stay live;
  * [mapHidden] says the map closed.
  *
- * The member's own dot (design 1.5) follows [phonePosition], the phone's own fixes, only while the tab is in view,
- * and their last shared position otherwise ([yourDotOf]). Each time the tab comes into view the map's description
+ * The member's own dot (design 1.5) follows [phonePosition], the phone's own fixes, only while the map is in view,
+ * and their last shared position otherwise ([yourDotOf]). Each time it comes into view the map's description
  * loads again, as an admin may have changed its source while no live event could reach the phone (design 3).
  *
  * "Locate now" ([locate], design 1.3) asks a member's phone for a fresh position: "Locating…" until the map has
@@ -151,7 +151,7 @@ class LocationMapViewModel(
     suspend fun refreshMap(look: MapLook) = repository.refreshMapSpec(look)
 
     /**
-     * The map came into view, as the tab opens or the app comes back: its description loads again, the phone's own
+     * The map came into view, as its screen opens or the app comes back: its description loads again, the phone's own
      * position is followed, and the members it draws are watched once they are known, again whenever they change,
      * and every minute, as the server forgets a map that stops renewing (docs/location/api.md#watching).
      */
@@ -205,12 +205,12 @@ data class LocationMapUiState(
     val yourDot: YourDot? = null,
     /** The family's places, drawn on the map; none until they load. */
     val places: List<Place> = emptyList(),
-    /** The member's own arrive and leave alerts, which a person's card names for the place they are at. */
+    /** The member's own arrive and leave alerts, which a person's screen names for the place they are at. */
     val alerts: List<PlaceAlert> = emptyList(),
     /** Edit on Location: a long-press on the map adds a place there. */
     val canEdit: Boolean = false,
 ) {
-    /** The member themselves, with their own state and newest position, once the list loaded: their chip and card. */
+    /** The member themselves, with their own state and newest position, once the list loaded. */
     val you: MemberOnMap?
         get() = (members as? LoadState.Content)?.data?.you
 

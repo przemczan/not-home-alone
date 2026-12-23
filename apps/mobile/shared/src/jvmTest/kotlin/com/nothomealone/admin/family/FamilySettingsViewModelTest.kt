@@ -14,11 +14,13 @@ import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.states.OfflineState
 import io.ktor.http.Headers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -78,6 +80,26 @@ class FamilySettingsViewModelTest {
                 repository.calls,
             )
             assertEquals(false, model.uiState.value.saving)
+        }
+
+    @Test
+    fun aTimeZonePickedWhileTheNameSavesIsSavedAfterIt() =
+        runTest {
+            val repository = FakeAdminRepository().apply { savingFamily = CompletableDeferred() }
+            val model = model(repository)
+
+            model.onSaveName("Nowakowie")
+            model.onTimeZoneChosen("Europe/London")
+            repository.savingFamily?.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(
+                    "family ${FamilySettings("Nowakowie", "Europe/Warsaw")}",
+                    "family ${FamilySettings("Nowakowie", "Europe/London")}",
+                ),
+                repository.calls,
+            )
         }
 
     @Test

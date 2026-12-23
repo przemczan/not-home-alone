@@ -111,6 +111,9 @@ class EventFormViewModel(
             is EventFormRequest.New -> newEventDraft(clock.now(), familyZone, request.start, request.category).copy(title = request.title)
             is EventFormRequest.Edit -> eventDraftOf(request.event, familyZone)
         }
+
+    /** The draft with nothing of the member's in it, so a name they typed in the dock before counts as a change. */
+    private val untouched: EventDraft = if (request is EventFormRequest.New) initial.copy(title = "") else initial
     private val today: LocalDate = wallClockIn(clock.now(), familyTimeZoneOf(familyZone)).date
     private val form = MutableStateFlow(FormState(draft = initial))
     private val memberId = MutableStateFlow<String?>(null)
@@ -212,7 +215,7 @@ class EventFormViewModel(
 
     /**
      * The reminders the member chose on the event they made, when they differ from their default. The event is
-     * made by then, so a failure here closes the form all the same; the event's sheet then shows what they get.
+     * made by then, so a failure here closes the form all the same; the event's panel then shows what they get.
      */
     private suspend fun saveReminders(
         created: CalendarEvent,
@@ -224,7 +227,7 @@ class EventFormViewModel(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            // The event stands; its sheet shows the reminders it gives.
+            // The event stands; its panel shows the reminders it gives.
         }
     }
 
@@ -267,7 +270,7 @@ class EventFormViewModel(
         EventFormUiState(
             draft = state.draft,
             isNew = request is EventFormRequest.New,
-            hasChanges = state.draft.hasChangesFrom(initial) || state.remindersChanged(),
+            hasChanges = state.draft.hasChangesFrom(untouched) || state.remindersChanged(),
             errors = errorsOf(state),
             saveFailed = state.saveFailed,
             saving = state.saving,

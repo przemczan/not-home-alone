@@ -19,10 +19,6 @@
     "emptyDescription": "Utwórz pierwszą, aby robić zakupy razem.",
     "emptyViewOnly": "Tu pojawią się listy, które utworzy rodzina.",
     "noCurrent": "Wszystkie listy są zarchiwizowane.",
-    "boughtCount_one": "{{count}} kupiona",
-    "boughtCount_few": "{{count}} kupione",
-    "boughtCount_many": "{{count}} kupionych",
-    "boughtCount_other": "{{count}} kupionych",
     "noArchived": "Nie ma zarchiwizowanych list"
   },
   "newList": {
@@ -338,8 +334,7 @@
     "name": "Nazwa listy",
     "whoSees": "Kto ją widzi",
     "everyone": "Wszyscy",
-    "onlyMe": "Tylko ja",
-    "made": "Utworzono listę {{name}}"
+    "onlyMe": "Tylko ja"
   },
   "listOptions": {
     "shop": "Kupuj",

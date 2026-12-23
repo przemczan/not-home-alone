@@ -25,6 +25,7 @@ import com.nothomealone.resources.common_settings_family_mobile_time_zone_about
 import com.nothomealone.resources.ic_globe
 import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_smartphone
+import com.nothomealone.text.isFoundBy
 import com.nothomealone.time.deviceTimeZone
 import com.nothomealone.time.familyTimeZoneOf
 import com.nothomealone.ui.components.DockFieldRow
@@ -47,7 +48,10 @@ import kotlin.time.Instant
 /** How many zones show at first, and more each time the list is scrolled near its end. */
 private const val ZONES_AT_ONCE = 20
 
-/** Picks an IANA time zone in the dock's panel over the form that opened it, with the time in each at [now], answering through [onPick]; [timeZone] is the one set. */
+/**
+ * Picks an IANA time zone in the dock's panel over the form that opened it, with the time in each at [now], answering
+ * through [onPick]; [timeZone] is the one set.
+ */
 @Composable
 fun timeZonePanel(
     key: Any,
@@ -251,5 +255,5 @@ internal fun matchesZone(
     query: String,
 ): Boolean {
     val wanted = query.trim().replace('_', ' ')
-    return wanted.isEmpty() || zone.replace('_', ' ').contains(wanted, ignoreCase = true)
+    return wanted.isEmpty() || zone.replace('_', ' ').isFoundBy(wanted)
 }

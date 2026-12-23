@@ -61,6 +61,12 @@ class EventPanelsTest {
         }
 
     @Test
+    fun anEventOfAnotherYearSaysItsYear() {
+        val past = CalendarFixture.birthday.copy(start = "2024-12-28", end = "2024-12-28")
+        test(EventPanelHost(event = past)) { onNode(hasText("28 December 2024", substring = true)).assertExists() }
+    }
+
+    @Test
     fun withoutEditThereAreOnlyComments() =
         test(EventPanelHost(permissions = CalendarFixture.viewer)) {
             onNode(hasText("Edit the event")).assertDoesNotExist()

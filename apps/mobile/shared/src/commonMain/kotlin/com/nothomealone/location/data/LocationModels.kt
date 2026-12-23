@@ -33,7 +33,7 @@ sealed interface PlaceName {
     ) : PlaceName
 }
 
-/** A member's newest position, as the map and their card show it. */
+/** A member's newest position, as the map and their screen show it. */
 data class LatestPosition(
     val position: LatLng,
     /** How far the real spot may be from the marker. */

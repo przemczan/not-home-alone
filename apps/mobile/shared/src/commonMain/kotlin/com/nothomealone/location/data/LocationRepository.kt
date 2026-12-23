@@ -78,7 +78,7 @@ interface LocationRepository {
         timeZone: TimeZone,
     )
 
-    /** Pull to refresh and "Try again" on the Sharing tab: the member's settings and the family list that names them. */
+    /** "Try again" on Your location and coming back to it: the member's settings and the family list that names them. */
     suspend fun refreshSharing()
 
     /** Replaces the member's sharing settings with [change]; answers them as the server keeps them now. */

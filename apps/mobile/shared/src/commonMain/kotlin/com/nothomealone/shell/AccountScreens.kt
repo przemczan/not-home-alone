@@ -5,8 +5,8 @@ import com.nothomealone.live.InvalidatesOnLiveEvents
 import kotlinx.coroutines.flow.Flow
 
 /**
- * One of the member's own screens the account sheet opens, Profile or Settings; Settings
- * also has a row in More. Each registers in Koin, `single { … } bind AccountScreenEntry::class`.
+ * One of the member's own screens that More opens, Profile or Settings. Each registers in Koin,
+ * `single { … } bind AccountScreenEntry::class`.
  * Its [invalidations] hear the platform's live events only, which the socket always subscribes to.
  */
 interface AccountScreenEntry : InvalidatesOnLiveEvents {
@@ -20,7 +20,7 @@ interface AccountScreenEntry : InvalidatesOnLiveEvents {
     fun NavGraphBuilder.graph(navigator: ShellNavigator)
 
     /**
-     * The count on its More row, such as an update waiting; null for none. Made once, as
+     * The count on its tile in More, such as an update waiting; null for none. Made once, as
      * [com.nothomealone.modules.ModuleEntry.unreadCount].
      */
     val unreadCount: Flow<Int>? get() = null

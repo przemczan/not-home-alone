@@ -110,6 +110,14 @@ class MemberColoursTest {
     }
 
     @Test
+    fun aMemberRemovedSinceNoLongerFilters() {
+        val filter = MemberFilter(listOf("old", "bob"))
+
+        assertEquals(listOf("bob"), filter.among(listOf(member("ann", "red"), member("bob", "blue"))).picked)
+        assertEquals(filter, filter.among(emptyList()))
+    }
+
+    @Test
     fun theFilterOffersTheMembersNotRemoved() {
         val members =
             listOf(member("ann", "red"), member("old", "blue", MemberState.Removed), member("new", "teal", MemberState.SetupPending))

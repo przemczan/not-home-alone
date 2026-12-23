@@ -64,8 +64,8 @@ data class ViewEvent(
 ) {
     val key: String get() = target.key
 
-    /** Whether it falls on [day]: it starts before the day ends and ends after it starts. */
-    fun fallsOn(day: LocalDate): Boolean = start < startOf(dayAfter(day)) && end > startOf(day)
+    /** Whether it falls on [day]: it starts on it, though it may end as it starts, or before it and ends after it starts. */
+    fun fallsOn(day: LocalDate): Boolean = start.date == day || (start < startOf(day) && end > startOf(day))
 
     /** The days it covers; one that ends as it starts still covers its day. */
     fun days(): List<LocalDate> {

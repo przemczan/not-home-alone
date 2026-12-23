@@ -224,7 +224,7 @@ data class ShoppingListUiState(
     val list: LoadState<ListScreenData> = LoadState.Loading,
     /** The family's category order, or every category in its fixed order until it loads. */
     val categoryOrder: List<Category> = Category.entries,
-    /** The family's favourites and history, for quick add; none until they load. */
+    /** The family's favourites and history, to add from; none until they load. */
     val suggestions: List<Suggestion> = emptyList(),
     val permissions: ShoppingPermissions = ShoppingPermissions.None,
     /** The phone is offline. */

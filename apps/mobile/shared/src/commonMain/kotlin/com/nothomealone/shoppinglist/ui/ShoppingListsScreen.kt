@@ -56,6 +56,7 @@ import com.nothomealone.shoppinglist.ShoppingListRoute
 import com.nothomealone.shoppinglist.ShoppingModeRoute
 import com.nothomealone.shoppinglist.data.ShoppingList
 import com.nothomealone.states.loadErrorReason
+import com.nothomealone.text.isFoundBy
 import com.nothomealone.ui.components.ActiveFilterChip
 import com.nothomealone.ui.components.ChipRow
 import com.nothomealone.ui.components.DockAction
@@ -402,7 +403,12 @@ private fun openPanel(
         }
 
         state.panel == ListsPanel.Options -> {
-            optionsPanel(state, actions.links, onClose = close)
+            optionsPanel(
+                state = state,
+                links = actions.links,
+                changesAway = uiState.needsConnection && uiState.permissions.mayCreateList,
+                onClose = close,
+            )
         }
 
         state.panel == ListsPanel.New -> {
@@ -423,10 +429,12 @@ private fun openPanel(
     }
 }
 
+/** Which lists show, and the family's screens; with [changesAway], as making a list is offline, it says why. */
 @Composable
 private fun optionsPanel(
     state: ListsScreenState,
     links: ListLinks,
+    changesAway: Boolean,
     onClose: () -> Unit,
 ): DockPanel {
     val title = stringResource(Res.string.shopping_list_screens_title)
@@ -460,6 +468,7 @@ private fun optionsPanel(
             icon = Res.drawable.ic_list_ordered,
             onClick = closeThen(links.onOpenCategoryOrder),
         )
+        NeedsConnectionText(changesAway)
     }
 }
 
@@ -474,7 +483,7 @@ private fun foundPanel(
 ): DockPanel {
     val text = find.text
     val archived = state.view == ListsView.Archived
-    val found = (if (archived) uiState.archived else uiState.current).filter { it.name.contains(text, ignoreCase = true) }.take(FOUND_SHOWN)
+    val found = (if (archived) uiState.archived else uiState.current).filter { it.name.isFoundBy(text) }.take(FOUND_SHOWN)
     val title =
         stringResource(
             when {

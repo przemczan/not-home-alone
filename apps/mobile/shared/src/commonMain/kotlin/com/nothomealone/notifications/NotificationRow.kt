@@ -1,5 +1,6 @@
 package com.nothomealone.notifications
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -76,11 +77,12 @@ internal fun NotificationRow(
         // An empty line while the text is read, so the row keeps its height.
         supporting = if (text == null) "" else text.body,
         value = time,
-        lead = { NotificationLead(notification, actor) },
+        // On the lead, as the row reads what is in it as one: around the row it would be read apart.
+        lead = { Box(modifier = Modifier.semantics { if (!read) stateDescription = new }) { NotificationLead(notification, actor) } },
         emphasis = if (read) RowEmphasis.Plain else RowEmphasis.New,
         swipe = if (read) null else RowSwipe(label = markRead, icon = Res.drawable.ic_check, onSwipe = onMarkRead),
         onClick = { onOpen(text) },
-        modifier = if (read) modifier else modifier.semantics(mergeDescendants = true) { stateDescription = new },
+        modifier = modifier,
     )
 }
 

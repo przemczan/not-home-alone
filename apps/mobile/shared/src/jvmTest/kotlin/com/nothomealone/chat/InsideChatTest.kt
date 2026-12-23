@@ -47,6 +47,7 @@ import com.nothomealone.chat.ui.pins.ConversationPinsViewModel
 import com.nothomealone.chat.ui.search.ConversationSearchScreen
 import com.nothomealone.chat.ui.search.ConversationSearchViewModel
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.di.AppScope
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.states.OfflineState
 import com.nothomealone.ui.components.hasRole
@@ -139,7 +140,7 @@ class InsideChatTest {
         navigator: FakeShellNavigator,
         mayOpenPages: Boolean = false,
     ) {
-        val model = ConversationMembersViewModel(conversationId, repository, offlineState, flowOf(mayOpenPages))
+        val model = ConversationMembersViewModel(conversationId, repository, AppScope(Dispatchers.Main), offlineState, flowOf(mayOpenPages))
         show { ConversationMembersScreen(conversationId, navigator, model) }
     }
 
@@ -323,6 +324,18 @@ class InsideChatTest {
             tap(button("Tomek"))
 
             assertEquals(listOf("push ${MemberRoute(TOMEK)}"), overTheChat.went)
+        }
+
+    @Test
+    fun whoMayOnlyReadChatOpensNoDirectMessageFromTheMembers() =
+        runComposeUiTest {
+            val general = ChatStates.general()
+            repository.conversationState(GENERAL).value =
+                LoadState.Content(general.copy(can = general.can.copy(post = false)), LOADED_AT)
+            showMembers(GENERAL, overTheChat)
+
+            waitFor(hasText("Tomek"))
+            onNode(button("Tomek")).assertDoesNotExist()
         }
 
     @Test

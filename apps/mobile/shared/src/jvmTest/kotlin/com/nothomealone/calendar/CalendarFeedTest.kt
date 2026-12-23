@@ -26,6 +26,7 @@ import com.nothomealone.calendar.ui.feed.CalendarFeedNotice
 import com.nothomealone.calendar.ui.feed.CalendarFeedViewModel
 import com.nothomealone.calendar.ui.feed.FeedConfirm
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.di.AppScope
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.states.OfflineState
@@ -74,7 +75,7 @@ class CalendarFeedTest {
 
     /** The model with its state collected, as the screen collects it. */
     private fun TestScope.model(): CalendarFeedViewModel {
-        val model = CalendarFeedViewModel(repository, browser, OfflineState(JvmNetworkMonitor()))
+        val model = CalendarFeedViewModel(repository, browser, OfflineState(JvmNetworkMonitor()), AppScope())
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
     }
@@ -188,7 +189,7 @@ class CalendarFeedTest {
     @Test
     fun theMadeLinkPanelClosesOnlyOnceSaved() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            val model = CalendarFeedViewModel(repository, browser, OfflineState(JvmNetworkMonitor()))
+            val model = CalendarFeedViewModel(repository, browser, OfflineState(JvmNetworkMonitor()), AppScope())
             showScreen(model)
 
             onNode(hasTestTag("feed-make")).performClick()
@@ -222,7 +223,7 @@ class CalendarFeedTest {
     fun makeANewLinkAsksToConfirm() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
             active()
-            val model = CalendarFeedViewModel(repository, browser, OfflineState(JvmNetworkMonitor()))
+            val model = CalendarFeedViewModel(repository, browser, OfflineState(JvmNetworkMonitor()), AppScope())
             showScreen(model)
 
             onNode(hasTestTag("feed-renew")).performClick()
@@ -238,7 +239,7 @@ class CalendarFeedTest {
     @Test
     fun theAddressShowsOnlyInThePanel() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            val model = CalendarFeedViewModel(repository, browser, OfflineState(JvmNetworkMonitor()))
+            val model = CalendarFeedViewModel(repository, browser, OfflineState(JvmNetworkMonitor()), AppScope())
             showScreen(model)
             val address = hasText(url, substring = true)
             onAllNodes(address, useUnmergedTree = true).assertCountEquals(0)

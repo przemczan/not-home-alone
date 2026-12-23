@@ -97,17 +97,30 @@ class PagedSearch<T>(
         if (mutableState.value is PagedSearchState.Failed) search(afterPause = false)
     }
 
-    /** Looks for what is new since; what was found stays meanwhile, all its pages too when nothing is. */
+    /** Looks for what is new since; what was found stays meanwhile, and its later pages after it too unless they changed. */
     fun refresh() {
         val found = mutableState.value as? PagedSearchState.Found ?: return retry()
         val next = found.nextPage
         val kept = if (next is NextPage.Loading) found.copy(nextPage = NextPage.Waiting(next.cursor)) else found
         mutableState.value = kept
         run(onFailure = { kept }) {
-            val page = loadPage(kept.query, null)
-            val same = page.total == kept.total && page.items.map(keyOf) == kept.items.take(page.items.size).map(keyOf)
-            if (same) kept else foundOf(kept.query, page.items, page)
+            withFirstPage(kept, loadPage(kept.query, null))
         }
+    }
+
+    /** [kept] with its first [page] as it is now, and the later ones as they were while the total says they still are. */
+    private fun withFirstPage(
+        kept: PagedSearchState.Found<T>,
+        page: FoundPage<T>,
+    ): PagedSearchState.Found<T> {
+        val before = kept.items.map(keyOf)
+        val now = page.items.map(keyOf)
+        // Where the first page ends among those found before.
+        val end = now.lastOrNull()?.let(before::indexOf) ?: -1
+        val added = now.count { it !in before }
+        val gone = before.take(end + 1).count { it !in now }
+        if (end < 0 || page.total != kept.total + added - gone) return foundOf(kept.query, page.items, page)
+        return kept.copy(items = (page.items + kept.items.drop(end + 1)).distinctBy(keyOf), total = page.total)
     }
 
     /** The end of what was found is near, or "Try again" on the page that failed. */

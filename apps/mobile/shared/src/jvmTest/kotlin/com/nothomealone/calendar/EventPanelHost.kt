@@ -25,6 +25,7 @@ import com.nothomealone.calendar.ui.event.openedEventPanel
 import com.nothomealone.calendar.view.CalendarView
 import com.nothomealone.calendar.view.ViewTarget
 import com.nothomealone.comments.CommentsViewModel
+import com.nothomealone.di.AppScope
 import com.nothomealone.modules.PlacePickerSlot
 import com.nothomealone.platform.MapsLauncher
 import com.nothomealone.shell.ShellNavigator
@@ -35,6 +36,7 @@ import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.waitFor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.datetime.TimeZone
 
 /**
  * The panels of [event] over the real calendar, on its view models over [repository], as the member of
@@ -49,6 +51,7 @@ internal class EventPanelHost(
     private val navigator: ShellNavigator = NoNavigation,
     form: EventFormRequest? = null,
     private val placePicker: PlacePickerSlot? = null,
+    private val shownZone: TimeZone = CalendarStates.zone,
 ) {
     val state =
         EventPanelsState(ViewTarget.Event(event.id, event.occurrence).takeUnless { form is EventFormRequest.New }, form)
@@ -75,13 +78,23 @@ internal class EventPanelHost(
             snackbar = snackbar,
             eventPanel = {
                 val viewModel =
-                    remember { EventViewModel(event.id, event.occurrence, repository, FakeMembersRepository(), flowOf(permissions), maps) }
+                    remember {
+                        EventViewModel(
+                            event.id,
+                            event.occurrence,
+                            repository,
+                            FakeMembersRepository(),
+                            flowOf(permissions),
+                            maps,
+                            AppScope(),
+                        )
+                    }
                 val comments = remember { commentsViewModel() }
                 val form = state.form
                 if (form != null) {
                     eventFormPanel(
                         request = form,
-                        shownZone = CalendarStates.zone,
+                        shownZone = shownZone,
                         snackbar = snackbar,
                         onClose = {
                             state.closeForm()
@@ -101,7 +114,7 @@ internal class EventPanelHost(
                         state = state,
                         viewModel = viewModel,
                         comments = { comments },
-                        shownZone = CalendarStates.zone,
+                        shownZone = shownZone,
                         navigator = navigator,
                         snackbar = snackbar,
                         onDeleted = { deleted += it.title },

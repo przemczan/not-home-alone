@@ -56,29 +56,19 @@ class CategoryOrderViewModel(
     /** Pull to refresh and "Try again". */
     suspend fun refresh() = repository.refreshCategoryOrder()
 
-    /** [moved] was let go with the categories in [order]; the same order sends nothing. */
-    fun onReorder(
-        order: List<Category>,
-        moved: Category,
-    ) {
-        val state = uiState.value
-        val before = state.categories
-        if (!state.canChange || order == before) return
-        save(order) {
-            changes.say(NoticeText.Moved(moved, order.indexOf(moved) + 1), onUndo = { save(before) })
-        }
-    }
-
     /** Moves [category] [by] so many places, up when negative; nothing when there is no such place. */
     fun onMove(
         category: Category,
         by: Int,
     ) {
-        val current = uiState.value.categories
-        val from = current.indexOf(category)
+        val state = uiState.value
+        val before = state.categories
+        val from = before.indexOf(category)
         val to = from + by
-        if (from < 0 || to !in current.indices) return
-        onReorder(current.toMutableList().apply { add(to, removeAt(from)) }, category)
+        if (!state.canChange || by == 0 || from < 0 || to !in before.indices) return
+        save(before.toMutableList().apply { add(to, removeAt(from)) }) {
+            changes.say(NoticeText.Moved(category, to + 1), onUndo = { save(before) })
+        }
     }
 
     private fun save(

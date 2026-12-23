@@ -4,6 +4,7 @@ import com.nothomealone.calendar.data.CalendarReminderSettings
 import com.nothomealone.calendar.data.UpcomingBirthday
 import com.nothomealone.calendar.view.ViewEvent
 import com.nothomealone.calendar.view.ViewTarget
+import com.nothomealone.text.isFoundBy
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
@@ -41,7 +42,8 @@ data class EventsFound(
 
 /**
  * The events [onPhone] whose title or place has [text], then those [onServer], which matched there already: one of
- * each repeating event, the first that isn't over at [now], or else the last there was.
+ * each repeating event, the first that isn't over at [now], or else the last there was. The phone holds only some days,
+ * so where the server knows a nearer one, that one takes its place.
  */
 internal fun foundEvents(
     text: String,
@@ -50,9 +52,20 @@ internal fun foundEvents(
     now: LocalDateTime,
 ): List<ViewEvent> {
     if (text.isEmpty()) return emptyList()
-    val matching = onPhone.filter { it.title.contains(text, ignoreCase = true) || it.place.contains(text, ignoreCase = true) }
-    val (over, ahead) = matching.partition { it.end <= now }
-    return (ahead.sortedBy { it.start } + over.sortedByDescending { it.start } + onServer).distinctBy { it.target.wholeEvent }
+    val matching = onPhone.filter { it.title.isFoundBy(text) || it.place.isFoundBy(text) }
+    val held = matching.nearestFirst(now).distinctBy { it.target.wholeEvent }
+    val found = onServer.distinctBy { it.target.wholeEvent }
+    val nearest =
+        held.map { event ->
+            (listOf(event) + found.filter { it.target.wholeEvent == event.target.wholeEvent }).nearestFirst(now).first()
+        }
+    return (nearest + found).distinctBy { it.target.wholeEvent }
+}
+
+/** Those not over at [now], the soonest first, then those over, the latest first. */
+private fun List<ViewEvent>.nearestFirst(now: LocalDateTime): List<ViewEvent> {
+    val (over, ahead) = partition { it.end <= now }
+    return ahead.sortedBy { it.start } + over.sortedByDescending { it.start }
 }
 
 /** The same for every occurrence of one event. */

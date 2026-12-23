@@ -5048,10 +5048,6 @@
   <string name="shopping_list_list_unknown_member">someone no longer in the family</string>
   <string name="shopping_list_list_view_only">View only</string>
   <string name="shopping_list_lists_archived">Archived</string>
-  <plurals name="shopping_list_lists_bought_count">
-    <item quantity="one">%1$d bought</item>
-    <item quantity="other">%1$d bought</item>
-  </plurals>
   <string name="shopping_list_lists_category_order">Category order</string>
   <string name="shopping_list_lists_empty">No lists yet</string>
   <string name="shopping_list_lists_empty_description">Make the first one to start shopping together.</string>
@@ -5072,7 +5068,6 @@
   <string name="shopping_list_name">Shopping list</string>
   <string name="shopping_list_new_list_create">Make the list</string>
   <string name="shopping_list_new_list_panel_everyone">Everyone</string>
-  <string name="shopping_list_new_list_panel_made">%1$s made</string>
   <string name="shopping_list_new_list_panel_name">Name of the list</string>
   <string name="shopping_list_new_list_panel_only_me">Only me</string>
   <string name="shopping_list_new_list_panel_who_sees">Who sees it</string>

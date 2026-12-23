@@ -9,9 +9,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -37,7 +39,7 @@ class TaskReminderSettingViewModel(
 
     /** Raised by "Try again": what is observed anew after an error loads again. */
     private val attempts = MutableStateFlow(0)
-    private val panelSaveChannel = Channel<Boolean>(Channel.CONFLATED)
+    private val panelSaves = MutableSharedFlow<Boolean>()
     private val panelSaving = MutableStateFlow(false)
 
     // One save at a time, so the server keeps the member's last choice.
@@ -54,8 +56,8 @@ class TaskReminderSettingViewModel(
     /** Whether [onSave] is on its way. */
     val saving: StateFlow<Boolean> = panelSaving
 
-    /** How each [onSave] went: whether the server took it. */
-    val saves: Flow<Boolean> = panelSaveChannel.receiveAsFlow()
+    /** How each [onSave] went: whether the server took it. One answered once the panel closed isn't kept for the next opening. */
+    val saves: Flow<Boolean> = panelSaves.asSharedFlow()
 
     fun onTryAgain() = attempts.update { it + 1 }
 
@@ -66,7 +68,7 @@ class TaskReminderSettingViewModel(
         viewModelScope.launch {
             val saved = send(setting)
             panelSaving.value = false
-            panelSaveChannel.send(saved)
+            panelSaves.emit(saved)
         }
     }
 

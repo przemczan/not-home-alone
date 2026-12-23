@@ -5,7 +5,7 @@ package com.nothomealone.notifications.push
  * reads it. The checks run in this order: the session, a shared device, turned off here, a distributor, Android's permission.
  */
 sealed interface PushState {
-    /** Not known yet, or the registration is on its way: Settings shows nothing for it. */
+    /** Not known yet, or the registration is on its way: Settings shows its switch waiting. */
     data object Checking : PushState
 
     /** Pushes reach this phone through [distributor], one of the [distributors] installed. */

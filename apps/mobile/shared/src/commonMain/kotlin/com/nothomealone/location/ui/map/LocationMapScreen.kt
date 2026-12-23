@@ -61,7 +61,6 @@ import com.nothomealone.resources.location_your_location_nobody_sees
 import com.nothomealone.shell.LocalSignedInMember
 import com.nothomealone.shell.MainScreenDock
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.states.RefreshOnReturn
 import com.nothomealone.states.clockTime
 import com.nothomealone.time.nowEachMinute
 import com.nothomealone.ui.components.DockAction
@@ -111,7 +110,11 @@ fun LocationMapScreen(
     val map by remember(look) { viewModel.map(look) }.collectAsStateWithLifecycle(LoadState.Loading)
     val now by remember(clock) { nowEachMinute(clock) }.collectAsStateWithLifecycle(clock.now())
     WatchWhileShown(viewModel)
-    RefreshOnReturn(mayStopViewModel) { mayStopViewModel.recheck() }
+    // Each time, also back from the permission steps: the view model outlives the map behind them.
+    LifecycleResumeEffect(mayStopViewModel) {
+        mayStopViewModel.recheck()
+        onPauseOrDispose {}
+    }
     LocationMapContent(
         uiState = uiState,
         map = map,

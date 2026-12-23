@@ -99,6 +99,27 @@ class MessageSearchTest {
         }
 
     @Test
+    fun whatIsNewJoinsThePagesFoundWithoutLosingAny() =
+        runTest {
+            storeGarageMessages(5)
+            repository.searchPageSize = 2
+            val search = messageSearch(repository, this, conversationId = GENERAL)
+            search.onQuery("garage")
+            advanceUntilIdle()
+            search.loadMore()
+            advanceUntilIdle()
+
+            storeGarageMessages(6)
+            search.refresh()
+            advanceUntilIdle()
+
+            val found = assertIs<PagedSearchState.Found<Message>>(search.state.value)
+            assertEquals(listOf("m5", "m4", "m3", "m2", "m1"), found.items.map { it.id })
+            assertEquals(6, found.total)
+            assertIs<NextPage.Waiting>(found.nextPage)
+        }
+
+    @Test
     fun aMessageFoundOpensInItsChat() =
         runComposeUiTest {
             storeGarageMessages(30)

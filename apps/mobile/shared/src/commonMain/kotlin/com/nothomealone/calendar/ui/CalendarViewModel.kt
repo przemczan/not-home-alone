@@ -107,12 +107,12 @@ class CalendarViewModel(
             Shown(choices = kept, date = kept.date ?: todayDate, today = todayDate, zone = shownZone)
         }.distinctUntilChanged()
 
-    private val items: Flow<LoadState<List<CalendarItem>>?> =
+    private val items: Flow<RangeItems?> =
         shown
             .map { it.occurrenceRange }
             .distinctUntilChanged()
-            .flatMapLatest(repository::occurrences)
-            .scan(null) { last: LoadState<List<CalendarItem>>?, next -> keptWhileLoading(last, next) }
+            .flatMapLatest { range -> repository.occurrences(range).map { RangeItems(range, it) } }
+            .scan(null) { last: RangeItems?, next -> keptWhileLoading(last, next) }
 
     private val members: Flow<List<Member>> = membersRepository.members.map { (it as? LoadState.Content)?.data.orEmpty() }
 
@@ -125,6 +125,8 @@ class CalendarViewModel(
             offlineState.offline.map { it != null },
         ) { now, loaded, family, calendarPermissions, offline ->
             val colours = memberColoursOf(family)
+            val offered = pickableMembers(family)
+            val filter = now.choices.filter.among(offered)
             CalendarUiState(
                 view = now.choices.view,
                 date = now.date,
@@ -132,11 +134,12 @@ class CalendarViewModel(
                 range = visibleRange(now.choices.view, now.date),
                 zone = now.zone,
                 events =
-                    (loaded ?: LoadState.Loading).mapContent { items ->
-                        viewEventsOf(now.choices.filter.applyTo(items), now.zone.shown, colours)
+                    (loaded?.items ?: LoadState.Loading).mapContent { items ->
+                        viewEventsOf(filter.applyTo(items), now.zone.shown, colours)
                     },
-                members = pickableMembers(family),
-                filter = now.choices.filter,
+                daysLoading = loaded != null && !loaded.range.sameDaysAs(now.occurrenceRange),
+                members = offered,
+                filter = filter,
                 takingPart = now.choices.takingPart,
                 permissions = calendarPermissions,
                 offline = offline,
@@ -181,7 +184,7 @@ class CalendarViewModel(
      */
     val found: StateFlow<EventsFound> =
         combine(foundOnServer, items, birthdays, shown, members) { search, loaded, ahead, now, family ->
-            val held = (loaded as? LoadState.Content)?.data.orEmpty()
+            val held = (loaded?.items as? LoadState.Content)?.data.orEmpty()
             val profiles =
                 ahead.filterIsInstance<UpcomingBirthday.Profile>().map {
                     CalendarItem.ProfileBirthday(it.memberId, it.memberId, it.displayName, it.date, it.turns)
@@ -268,7 +271,7 @@ class CalendarViewModel(
 
     fun onTakingPartChange(takingPart: Boolean) = save { preferences.setCalendarTakingPart(takingPart) }
 
-    /** "Show family time" on the time-zone bar, or back to the phone's, for every calendar screen while the app runs. */
+    /** "Show family time" in the options, or back to the phone's, for every calendar screen while the app runs. */
     fun onFamilyTimeChange(chosen: Boolean) = familyTime.choose(chosen)
 
     private fun save(write: suspend () -> Unit) {
@@ -311,11 +314,19 @@ private data class Shown(
     val occurrenceRange: OccurrenceRange get() = occurrenceRangeOf(choices.view, date, zone.shown, choices.takingPart)
 }
 
+/** What is loaded, and the [range] it is for. */
+private data class RangeItems(
+    val range: OccurrenceRange,
+    val items: LoadState<List<CalendarItem>>,
+)
+
+private fun OccurrenceRange.sameDaysAs(other: OccurrenceRange): Boolean = from == other.from && to == other.to
+
 /** A range's load as the views show it: the last range's events stay while the next one loads. */
-private fun <T> keptWhileLoading(
-    last: LoadState<T>?,
-    next: LoadState<T>,
-): LoadState<T> = if (next == LoadState.Loading && last is LoadState.Content) last else next
+private fun keptWhileLoading(
+    last: RangeItems?,
+    next: RangeItems,
+): RangeItems = if (next.items == LoadState.Loading && last != null && last.items is LoadState.Content) last else next
 
 data class CalendarUiState(
     val view: CalendarView = CalendarView.Default,
@@ -327,6 +338,8 @@ data class CalendarUiState(
     val zone: ShownTimeZone = ShownTimeZone(device = TimeZone.UTC, family = null),
     /** The range's items, filtered, on the shown zone's wall clock. */
     val events: LoadState<List<ViewEvent>> = LoadState.Loading,
+    /** [events] are still those of the days shown before, while the range's own load. */
+    val daysLoading: Boolean = false,
     /** The members the filter offers, in family order. */
     val members: List<Member> = emptyList(),
     val filter: MemberFilter = MemberFilter.ShowAll,

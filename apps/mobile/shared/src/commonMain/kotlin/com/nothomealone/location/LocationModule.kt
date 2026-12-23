@@ -113,7 +113,8 @@ object LocationModuleEntry : ModuleEntry {
                 val repository = koinInject<LocationRepository>()
                 val members by repository.membersOnMap.collectAsStateWithLifecycle(LoadState.Loading)
                 val shown = (members as? LoadState.Content)?.data.orEmpty()
-                return LocationMemberRoute(memberId).takeIf { shown.any { it.member.id == memberId } }
+                // Never the caller, who has a dot of their own and no screen.
+                return LocationMemberRoute(memberId).takeIf { shown.any { it.member.id == memberId && !it.isYou } }
             }
         }
 

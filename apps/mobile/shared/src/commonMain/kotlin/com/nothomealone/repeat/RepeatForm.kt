@@ -20,8 +20,8 @@ import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 
 /**
- * The draft as the sheet and the panel edit it: the typed numbers in their inputs' states, the rest in [draft]. A unit
- * that doesn't repeat yet starts on weeks, as the design does.
+ * The draft as [repeatPanel] edits it: the typed numbers in their inputs' states, the rest in [draft]. One that doesn't
+ * repeat yet starts on weeks, as the design does.
  */
 @Stable
 internal class RepeatForm(

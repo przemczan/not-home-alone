@@ -1,7 +1,5 @@
 package com.nothomealone.shoppinglist.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,17 +8,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
@@ -46,10 +37,10 @@ import com.nothomealone.resources.shopping_list_order_screen_view_only
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.states.loadErrorReason
+import com.nothomealone.text.isFoundBy
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.DragHandle
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
@@ -60,6 +51,7 @@ import com.nothomealone.ui.components.OptionTiles
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.RefreshableLists
+import com.nothomealone.ui.components.ReorderableRows
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
@@ -67,7 +59,6 @@ import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
-import com.nothomealone.ui.theme.NhaTheme
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -87,7 +78,6 @@ internal fun CategoryOrderScreen(
             CategoryOrderActions(
                 onBack = navigator::back,
                 onRefresh = viewModel::refresh,
-                onReorder = viewModel::onReorder,
                 onMove = viewModel::onMove,
             ),
     )
@@ -97,7 +87,6 @@ internal fun CategoryOrderScreen(
 internal class CategoryOrderActions(
     val onBack: () -> Unit = {},
     val onRefresh: suspend () -> Unit = {},
-    val onReorder: (List<Category>, moved: Category) -> Unit = { _, _ -> },
     val onMove: (Category, by: Int) -> Unit = { _, _ -> },
 )
 
@@ -147,7 +136,7 @@ internal fun CategoryOrderContent(
         },
     ) { padding ->
         RefreshableLists(onRefresh = actions.onRefresh) {
-            OrderBody(uiState, onOpen = { opened = it }, onReorder = actions.onReorder, padding = padding)
+            OrderBody(uiState, onOpen = { opened = it }, onMove = actions.onMove, padding = padding)
         }
     }
 }
@@ -156,7 +145,7 @@ internal fun CategoryOrderContent(
 private fun OrderBody(
     uiState: CategoryOrderUiState,
     onOpen: (Category) -> Unit,
-    onReorder: (List<Category>, Category) -> Unit,
+    onMove: (Category, by: Int) -> Unit,
     padding: PaddingValues,
 ) {
     when (val order = uiState.order) {
@@ -176,7 +165,11 @@ private fun OrderBody(
         is LoadState.Content -> {
             Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
                 if (uiState.canChange) {
-                    ReorderableCategories(order.data, onOpen, onReorder)
+                    ReorderableRows(
+                        items = order.data,
+                        key = { it },
+                        onMove = { category, to -> onMove(category, to - order.data.indexOf(category)) },
+                    ) { category, handle -> CategoryRow(category, onOpen, handle) }
                 } else {
                     order.data.forEach { CategoryRow(it, onOpen) }
                 }
@@ -197,74 +190,6 @@ private fun CategoryRow(
         trailing = handle,
         onClick = { onOpen(category) },
     )
-}
-
-/**
- * The categories with their handles. While a row is dragged it follows the finger above the others, and passing
- * half a neighbour swaps the two; letting go saves the order shown, and a cancelled drag puts it back.
- */
-@Composable
-private fun ReorderableCategories(
-    order: List<Category>,
-    onOpen: (Category) -> Unit,
-    onReorder: (List<Category>, Category) -> Unit,
-) {
-    var shown by remember(order) { mutableStateOf(order) }
-    var dragged by remember { mutableStateOf<Category?>(null) }
-    var offset by remember { mutableFloatStateOf(0f) }
-    var rowHeight by remember { mutableIntStateOf(0) }
-    val currentOrder by rememberUpdatedState(order)
-
-    fun drag(
-        category: Category,
-        by: Float,
-    ) {
-        offset += by
-        val index = shown.indexOf(category)
-        val half = rowHeight / 2f
-        val to =
-            when {
-                offset > half && index < shown.lastIndex -> index + 1
-                offset < -half && index > 0 -> index - 1
-                else -> return
-            }
-        shown = shown.toMutableList().apply { add(to, removeAt(index)) }
-        offset -= (to - index) * rowHeight
-    }
-
-    fun endDrag(
-        category: Category,
-        keep: Boolean,
-    ) {
-        dragged = null
-        offset = 0f
-        if (keep) onReorder(shown, category) else shown = currentOrder
-    }
-
-    shown.forEach { category ->
-        key(category) {
-            val lifted = dragged == category
-            Box(
-                modifier =
-                    Modifier
-                        .onSizeChanged { rowHeight = it.height }
-                        .zIndex(if (lifted) 1f else 0f)
-                        .graphicsLayer { translationY = if (lifted) offset else 0f }
-                        .background(NhaTheme.colors.page),
-            ) {
-                CategoryRow(category, onOpen) {
-                    DragHandle(
-                        onStart = {
-                            dragged = category
-                            offset = 0f
-                        },
-                        onDrag = { drag(category, it) },
-                        onEnd = { keep -> endDrag(category, keep) },
-                    )
-                }
-            }
-        }
-    }
 }
 
 /** Where [category] is, and the moves from there; who can't move it now sees why. */
@@ -335,7 +260,7 @@ private fun foundPanel(
     order: List<Category>,
     onOpen: (Category) -> Unit,
 ): DockPanel {
-    val found = order.filter { stringResource(categoryName(it)).contains(find.text, ignoreCase = true) }.take(FOUND_SHOWN)
+    val found = order.filter { stringResource(categoryName(it)).isFoundBy(find.text) }.take(FOUND_SHOWN)
     return DockPanel(
         key = "category-found",
         title = stringResource(Res.string.shopping_list_order_screen_find),

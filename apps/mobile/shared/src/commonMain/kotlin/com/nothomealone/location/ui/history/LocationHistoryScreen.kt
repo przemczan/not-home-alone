@@ -357,7 +357,7 @@ private fun historyStatus(
         }
 
         kept == 0 -> {
-            ScreenStatus(stringResource(Res.string.location_phone_history_newest_only, dayName(day, today)))
+            ScreenStatus(stringResource(Res.string.location_phone_history_newest_only))
         }
 
         positions.data.isEmpty() -> {

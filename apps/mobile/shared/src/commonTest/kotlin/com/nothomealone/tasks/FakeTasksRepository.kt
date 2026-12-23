@@ -80,6 +80,9 @@ class FakeTasksRepository(
 
     /** Holds [markTaskDone]'s answer until completed, as a slow server does; null answers at once. */
     var markDoneAnswer: CompletableDeferred<Unit>? = null
+
+    /** The same for [tickChecklistStep]. */
+    var tickAnswer: CompletableDeferred<Unit>? = null
     private var nextFailure: Exception? = null
     private var made = 0
 
@@ -340,6 +343,7 @@ class FakeTasksRepository(
         stepId: String,
     ): Task {
         calls += Call.Tick(taskId, stepId)
+        tickAnswer?.await()
         write()
         return tick(taskId, stepId, ticked = true)
     }

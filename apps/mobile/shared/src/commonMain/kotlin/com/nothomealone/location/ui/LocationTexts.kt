@@ -134,7 +134,7 @@ data class MemberLine(
 )
 
 /**
- * What the map and a member's card say under a member's name (docs/location/spec.md#features): their place
+ * What the map and a member's screen say of a member (docs/location/spec.md#features): their place
  * name, with the icon of the family's place they are at among [places], "Last seen …" once their phone stopped
  * sending, "Paused until …", "Not sharing" or "Location off". A member who shares with the caller never just
  * disappears (design 2).

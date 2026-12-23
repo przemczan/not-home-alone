@@ -88,6 +88,7 @@ class LocationMapScreenTest {
                     actions =
                         LocationMemberActions(
                             onBack = { events += "back" },
+                            onRefresh = { events += "refresh" },
                             onLocate = { events += "locate" },
                             onOpenHistory = { events += "history" },
                             onOpenPlace = { events += "place $it" },
@@ -196,6 +197,17 @@ class LocationMapScreenTest {
             onNode(hasText("Message Ola")).performClick()
 
             assertEquals(listOf("message"), events)
+        }
+
+    @Test
+    fun aPersonWhoCouldNotLoadIsTriedAgainFromTheDock() =
+        runComposeUiTest {
+            showMember("m2", LocationMapUiState(members = LoadState.Error(IllegalStateException("offline"))))
+
+            onNode(hasText("Try again")).performClick()
+            waitForIdle()
+
+            assertEquals(listOf("refresh"), events)
         }
 
     @Test

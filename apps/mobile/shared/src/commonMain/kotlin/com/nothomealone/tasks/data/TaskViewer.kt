@@ -24,7 +24,7 @@ data class TaskViewer(
 ) {
     private val isParent: Boolean get() = role == MemberRole.Parent
 
-    /** Points show on tasks, their rows, sheet, form and notices, only while Rewards is on. */
+    /** Points show on tasks, their rows, panel, form and notices, only while Rewards is on. */
     val showsPoints: Boolean get() = rewardsOn
 
     /** Changing a task, giving it included, and making one need edit. */

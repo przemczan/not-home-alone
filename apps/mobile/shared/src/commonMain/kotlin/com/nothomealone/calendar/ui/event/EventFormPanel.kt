@@ -51,6 +51,8 @@ internal enum class EventExtra { Description, Category, Private }
 internal class EventFormFields(
     opened: EventDraft,
     isNew: Boolean,
+    /** The zone the screen under the form shows times in. */
+    val shownZone: String,
 ) {
     val openedCategory = opened.category
 
@@ -118,7 +120,7 @@ internal fun eventFormPanel(
     placePicker: PlacePickerSlot? = rememberPlacePicker(),
 ): DockPanel {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val fields = remember(viewModel) { EventFormFields(viewModel.uiState.value.draft, viewModel.uiState.value.isNew) }
+    val fields = remember(viewModel) { EventFormFields(viewModel.uiState.value.draft, viewModel.uiState.value.isNew, shownZone.id) }
     val currentOnSaved by rememberUpdatedState(onSaved)
     LaunchedEffect(viewModel) { viewModel.saved.collect { currentOnSaved(it) } }
     LaunchedEffect(viewModel, fields) {

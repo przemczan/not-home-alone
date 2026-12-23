@@ -6,8 +6,8 @@ import kotlinx.coroutines.flow.Flow
 const val MAX_FILES_PER_MESSAGE: Int = 10
 
 /**
- * A file in a conversation's upload tray, from the moment it is picked until its message is
- * sent. [id] is the phone's own, kept across a restart; [sentBytes] is what the server confirmed.
+ * A file in a conversation's tray, which its screen lists under "Being sent", from the moment it is picked
+ * until its message is sent. [id] is the phone's own, kept across a restart; [sentBytes] is what the server confirmed.
  */
 data class Upload(
     val id: String,
@@ -20,7 +20,7 @@ data class Upload(
     val cachedPath: String,
 )
 
-/** Where an upload stands, as its row in the tray shows it. */
+/** Where an upload stands, as its row under "Being sent" shows it. */
 sealed interface UploadState {
     /** Queued behind the two running uploads: "Waiting, 38 MB". */
     data object Waiting : UploadState

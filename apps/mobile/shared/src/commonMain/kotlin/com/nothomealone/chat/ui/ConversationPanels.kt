@@ -48,7 +48,6 @@ import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.questionPanel
-import kotlinx.serialization.json.add
 import org.jetbrains.compose.resources.stringResource
 
 /** Which of one chat's panels is open. */

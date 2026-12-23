@@ -46,6 +46,7 @@ import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shoppinglist.data.ShoppingList
 import com.nothomealone.shoppinglist.data.Suggestion
 import com.nothomealone.states.loadErrorReason
+import com.nothomealone.text.isFoundBy
 import com.nothomealone.ui.components.ChipGroup
 import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.Dock
@@ -421,7 +422,7 @@ private fun foundPanel(
     onOpen: (Suggestion) -> Unit,
     boughtOf: @Composable (Suggestion) -> String,
 ): DockPanel {
-    val found = (uiState.favourites + uiState.boughtLately).filter { it.name.contains(find.text, ignoreCase = true) }.take(FOUND_SHOWN)
+    val found = (uiState.favourites + uiState.boughtLately).filter { it.name.isFoundBy(find.text) }.take(FOUND_SHOWN)
     return DockPanel(
         key = "history-found",
         title = stringResource(Res.string.shopping_list_history_screen_find),

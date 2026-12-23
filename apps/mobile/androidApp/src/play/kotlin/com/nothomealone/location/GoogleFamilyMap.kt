@@ -53,6 +53,7 @@ import com.nothomealone.location.map.ShownPart
 import com.nothomealone.location.map.bounds
 import com.nothomealone.location.map.everythingShown
 import com.nothomealone.ui.theme.NhaTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.sync.withLock
 import kotlin.math.cos
@@ -198,6 +199,11 @@ object GoogleFamilyMap : FamilyMapRenderer {
                     state = rememberUpdatedMarkerState(place.labelPosition.google()),
                     anchor = Offset(0.5f, 1f),
                     contentDescription = place.name,
+                    // Only a label: a tap on it is one on the map, not Google's own, which centres the map on it.
+                    onClick = {
+                        onMapTap?.invoke()
+                        true
+                    },
                 ) {
                     MapPlaceLabel(place, modifier = Modifier.padding(bottom = 4.dp))
                 }
@@ -256,7 +262,14 @@ object GoogleFamilyMap : FamilyMapRenderer {
         maxZoom: Double,
         animate: Boolean,
     ) {
-        show(CameraUpdateFactory.newLatLngBounds(bounds.google(), paddingPx), animate)
+        try {
+            show(CameraUpdateFactory.newLatLngBounds(bounds.google(), paddingPx), animate)
+        } catch (error: IllegalStateException) {
+            // Google throws where the panel and the keyboard leave no room for the bounds. A cancellation is one too.
+            if (error is CancellationException) throw error
+            showAt(bounds.centre, maxZoom, animate)
+            return
+        }
         // Google has no zoom limit for a fit: a few members close together are shown as one would be.
         if (position.zoom > maxZoom) show(CameraUpdateFactory.zoomTo(maxZoom.toFloat()), animate)
     }

@@ -1,8 +1,15 @@
 package com.nothomealone.comments
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.NativeClipboard
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -50,11 +57,16 @@ class CommentsPanelTest {
     private val tomeks = comment("c1", TOMEK, "The yellow bin is full again. ${mentionToken(ANNA)} can you squash the boxes?")
     private val annas = comment("c2", ANNA, "OK, after football.")
 
+    private fun viewModel(source: FakeCommentsSource) =
+        CommentsViewModel(source, FakeMembersRepository(ChatComponentFixture.members), MutableStateFlow(signedIn))
+
     private fun ComposeUiTest.show(source: FakeCommentsSource) {
-        val viewModel = CommentsViewModel(source, FakeMembersRepository(ChatComponentFixture.members), MutableStateFlow(signedIn))
+        val viewModel = viewModel(source)
         setContent {
             NhaTheme {
-                TaskPanelHost { snackbar -> commentsPanel("Take the bins out", viewModel, snackbar, onClose = {}) }
+                CompositionLocalProvider(LocalClipboard provides EmptyClipboard) {
+                    TaskPanelHost { snackbar -> commentsPanel("Take the bins out", viewModel, snackbar, onClose = {}) }
+                }
             }
         }
         waitForIdle()
@@ -95,6 +107,57 @@ class CommentsPanelTest {
             waitFor(hasText("Copy the text"))
             assertEquals(emptyList(), source.deleted)
         }
+
+    @Test
+    fun aCopiedCommentIsConfirmedOnceItsOptionsClosed() =
+        runDesktopComposeUiTest(width = 360, height = 800) {
+            show(FakeCommentsSource(listOf(tomeks, annas), viewerId = ANNA))
+            tap(hasTestTag(commentRowTag("c2")))
+
+            tap(hasText("Copy the text") and hasRole(Role.Button))
+
+            waitFor(hasText("Text copied"))
+            onNode(hasTestTag(commentRowTag("c2"))).assertExists()
+        }
+
+    @Test
+    fun backFromACommentTheThreadIsWhereItWas() =
+        runDesktopComposeUiTest(width = 360, height = 800) {
+            show(FakeCommentsSource(List(20) { comment("n$it", TOMEK, "Comment $it") }, viewerId = ANNA))
+            onNode(hasTestTag(commentRowTag("n19"))).assertIsDisplayed()
+            tap(hasTestTag(commentRowTag("n0")), below = true)
+            waitFor(hasText("Copy the text"))
+
+            tap(hasContentDescription("Close") and hasRole(Role.Button))
+
+            waitFor(hasTestTag(commentRowTag("n0")))
+            onNode(hasTestTag(commentRowTag("n0"))).assertIsDisplayed()
+        }
+
+    @Test
+    fun aCommentThatCouldNotBeSentWaitsWhileAnotherIsWritten() {
+        val viewModel = viewModel(FakeCommentsSource(viewerId = ANNA).apply { addFailure = IllegalStateException("No answer") })
+
+        viewModel.sendText("The first")
+        viewModel.onTextChange("The second")
+        assertEquals("The second", viewModel.takeReturned().text)
+        viewModel.sendText("The second")
+
+        assertEquals("The first", viewModel.takeReturned().text)
+        viewModel.onTextChange("")
+        assertEquals("The second", viewModel.takeReturned().text)
+    }
+
+    /** A clipboard that forgets what it is given, as the tests have none of the system's. */
+    @OptIn(ExperimentalComposeUiApi::class)
+    private object EmptyClipboard : Clipboard {
+        override suspend fun getClipEntry(): ClipEntry? = null
+
+        override suspend fun setClipEntry(clipEntry: ClipEntry?) = Unit
+
+        @Suppress("OVERRIDE_DEPRECATION")
+        override val nativeClipboard: NativeClipboard get() = error("The tests have no system clipboard")
+    }
 
     private companion object {
         val signedIn =

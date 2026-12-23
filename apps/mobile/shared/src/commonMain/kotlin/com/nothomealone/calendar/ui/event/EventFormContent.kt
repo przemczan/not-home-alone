@@ -17,6 +17,7 @@ import com.nothomealone.calendar.view.PlaceKind
 import com.nothomealone.calendar.view.hasPlace
 import com.nothomealone.calendar.view.reminderChoicesFor
 import com.nothomealone.calendar.view.sameChoiceAs
+import com.nothomealone.calendar.view.withAllDay
 import com.nothomealone.calendar.view.withCategory
 import com.nothomealone.calendar.view.withParticipant
 import com.nothomealone.calendar.view.withReminder
@@ -160,7 +161,7 @@ private fun WhenFields(
         text = stringResource(Res.string.calendar_form_all_day),
         icon = Res.drawable.ic_sun,
         checked = draft.allDay,
-        onCheckedChange = { allDay -> viewModel.onDraftChange { copy(allDay = allDay) } },
+        onCheckedChange = { allDay -> viewModel.onDraftChange { withAllDay(allDay) } },
         modifier = Modifier.testTag("event-form-all-day"),
     )
 }
@@ -268,7 +269,7 @@ private fun SetExtras(
         )
     }
     FieldError(uiState, EventFieldError.RepeatNotOnStart, Res.string.calendar_form_repeat_not_on_start)
-    if (uiState.showsTimeZone) {
+    if (fields.showsTimeZone(uiState)) {
         DetailRow(
             text = draft.timeZone,
             icon = Res.drawable.ic_globe,
@@ -389,7 +390,7 @@ private fun AddMore(
                 fields.add(EventExtra.Private)
                 viewModel.onPrivateChange(true)
             },
-            AddMoreChoice(Res.string.calendar_form_time_zone, Res.drawable.ic_globe, !draft.allDay && !uiState.showsTimeZone) {
+            AddMoreChoice(Res.string.calendar_form_time_zone, Res.drawable.ic_globe, !draft.allDay && !fields.showsTimeZone(uiState)) {
                 fields.open(EventPicker.TimeZone)
             },
         ).filter { it.offered }
@@ -400,7 +401,9 @@ private fun AddMore(
     }
 }
 
-private val EventFormUiState.showsTimeZone: Boolean get() = !draft.allDay && draft.timeZone != familyZone
+/** The zone of the form's times shows when it isn't the family's, or when the screen shows its times in another. */
+private fun EventFormFields.showsTimeZone(uiState: EventFormUiState): Boolean =
+    !uiState.draft.allDay && (uiState.draft.timeZone != uiState.familyZone || shownZone != uiState.familyZone)
 
 /** Only a new event can be made private; one shared stays so. */
 private fun EventFormFields.showsPrivate(uiState: EventFormUiState): Boolean =

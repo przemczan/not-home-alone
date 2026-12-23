@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.mobile_components_settings_dock_find
 import com.nothomealone.resources.mobile_components_settings_dock_no_match
+import com.nothomealone.text.foldForSearch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -18,7 +19,10 @@ class FoundSetting(
     val where: String? = null,
     val onOpen: () -> Unit,
 ) {
-    internal fun isFoundBy(typed: String): Boolean = listOfNotNull(text, where).any { it.contains(typed, ignoreCase = true) }
+    internal fun isFoundBy(typed: String): Boolean {
+        val folded = foldForSearch(typed)
+        return listOfNotNull(text, where).any { folded in foldForSearch(it) }
+    }
 }
 
 /**

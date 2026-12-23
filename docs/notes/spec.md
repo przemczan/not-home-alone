@@ -215,8 +215,7 @@ permissions ([mobile-app design](../mobile-app/design/new-design.html)).
   holding its row: pin, move to a folder, archive, colour, share, send to chat,
   copy link, history and delete, each shown as the member's permissions allow.
   Pin, move, archive and colour offer Undo on a snackbar. Archiving or deleting
-  the open note goes back to the list, which says so. The open note's
-  options also offer "Add checklist" while the note has no items.
+  the open note goes back to the list, which says so.
 - **The dock's field** finds and adds: what matches shows first, and "Add … as
   a note" last, which opens a new note with that title.
 - **Finding** filters the notes already loaded, on the phone, by their titles and
@@ -236,7 +235,8 @@ permissions ([mobile-app design](../mobile-app/design/new-design.html)).
   panel that Back can't close.
 - **A checklist** takes a new item in the dock's field and is ticked by the
   circle. A tap on an item opens it in the dock, to change its text, move it up,
-  down, in or out, or delete it.
+  down, in or out, or delete it. The checklist tool, while writing, adds one to
+  a note without.
 - **A new note or checklist** stays on the phone until the member is done with
   it: the check, "Save the note" in its options, or Back makes the note with its
   items, then sets the pin, folder, colour and sharing picked for it. When that

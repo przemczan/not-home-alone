@@ -2,6 +2,9 @@ package com.nothomealone.chat
 
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -10,12 +13,14 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -70,6 +75,9 @@ class ConversationScreenTest {
     private val attachRequests = AttachRequests()
     private val back = SystemBack()
     private lateinit var model: ConversationViewModel
+
+    /** Whether the chat shows, rather than a screen pushed over it. */
+    private var inFront by mutableStateOf(true)
     private val field = hasSetTextAction()
 
     @BeforeTest
@@ -101,14 +109,25 @@ class ConversationScreenTest {
                 NhaTheme {
                     val uiState by model.uiState.collectAsState()
                     val draft by model.draft.collectAsState()
-                    ConversationContent(
-                        uiState = uiState,
-                        draft = draft,
-                        now = ChatStates.NOW,
-                        timeZone = TimeZone.UTC,
-                        snackbar = rememberSnackbarHostState(),
-                        actions = conversationActionsOf(model, onBack = { copied += "back" }, onOpenLink = {}, onCopy = { copied += it }),
-                    )
+                    val kept = rememberSaveableStateHolder()
+                    if (inFront) {
+                        kept.SaveableStateProvider("chat") {
+                            ConversationContent(
+                                uiState = uiState,
+                                draft = draft,
+                                now = ChatStates.NOW,
+                                timeZone = TimeZone.UTC,
+                                snackbar = rememberSnackbarHostState(),
+                                actions =
+                                    conversationActionsOf(
+                                        model,
+                                        onBack = { copied += "back" },
+                                        onOpenLink = {},
+                                        onCopy = { copied += it },
+                                    ),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -390,6 +409,15 @@ class ConversationScreenTest {
 
             onNode(hasText("Line 20")).assertIsDisplayed()
             onNode(hasText("New messages")).assertIsDisplayed()
+            action("40 new").assertDoesNotExist()
+
+            // Nor does it come back at the end of the list, with the member back from another screen.
+            onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Line 59"))
+            runOnUiThread { inFront = false }
+            waitForIdle()
+            runOnUiThread { inFront = true }
+            waitForIdle()
+            onNode(hasText("Line 59")).assertIsDisplayed()
             action("40 new").assertDoesNotExist()
         }
 

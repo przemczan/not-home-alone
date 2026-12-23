@@ -43,20 +43,21 @@ fun categoryName(category: EventCategory): StringResource =
 /**
  * When [event] is, on one line, as the web's When text: an all-day one's dates alone, a timed one's
  * "Tuesday 15 December, 16:30–17:30", or "Tuesday 15 December, 22:00 – Wednesday 16 December, 06:00" when it
- * ends on another day.
+ * ends on another day. A day of another year than [thisYear] has its year.
  */
 @Composable
 fun eventWhenLine(
     event: CalendarEvent,
     shownZone: TimeZone,
+    thisYear: Int,
 ): String {
     val startsAt = event.startsAt
     val endsAt = event.endsAt
-    if (event.allDay || startsAt == null || endsAt == null) return allDayDates(event)
+    if (event.allDay || startsAt == null || endsAt == null) return allDayDates(event, thisYear)
     val start = wallClockIn(startsAt, shownZone)
     val end = wallClockIn(endsAt, shownZone)
-    if (start.date == end.date) return "${longDate(start.date)}, ${clockText(start.time)}–${clockText(end.time)}"
-    return "${moment(start)} – ${moment(end)}"
+    if (start.date == end.date) return "${longDate(start.date, thisYear)}, ${clockText(start.time)}–${clockText(end.time)}"
+    return "${moment(start, thisYear)} – ${moment(end, thisYear)}"
 }
 
 /** When [event] is, on one line that says an all-day one is: "Tuesday 15 December, all day" ([eventWhenLine]). */
@@ -64,8 +65,9 @@ fun eventWhenLine(
 fun eventWhenStatus(
     event: CalendarEvent,
     shownZone: TimeZone,
+    thisYear: Int,
 ): String {
-    val line = eventWhenLine(event, shownZone)
+    val line = eventWhenLine(event, shownZone, thisYear)
     return if (event.allDay) stringResource(Res.string.calendar_event_all_day_dates, line) else line
 }
 
@@ -80,21 +82,32 @@ fun eventStartDay(
 
 /** An all-day event's dates, the same everywhere: "Tuesday 15 December", or the first and last day. */
 @Composable
-private fun allDayDates(event: CalendarEvent): String {
+private fun allDayDates(
+    event: CalendarEvent,
+    thisYear: Int,
+): String {
     val first = eventLocalTimeOf(event.start).date
     val last = eventLocalTimeOf(event.end).date
-    return if (first == last) longDate(first) else "${longDate(first)} – ${longDate(last)}"
+    return if (first == last) longDate(first, thisYear) else "${longDate(first, thisYear)} – ${longDate(last, thisYear)}"
 }
 
-/** [date] as "Tuesday 15 December", the Today screen's way. */
+/** [date] as "Tuesday 15 December", the Today screen's way, with its year when that isn't [thisYear]. */
 @Composable
-private fun longDate(date: LocalDate): String =
-    stringResource(
+private fun longDate(
+    date: LocalDate,
+    thisYear: Int,
+): String {
+    val month = stringResource(monthName(date.month))
+    return stringResource(
         Res.string.mobile_today_date,
         stringResource(weekdayName(date.dayOfWeek)),
         date.day.toString(),
-        stringResource(monthName(date.month)),
+        if (date.year == thisYear) month else "$month ${date.year}",
     )
+}
 
 @Composable
-private fun moment(clock: LocalDateTime): String = "${longDate(clock.date)}, ${clockText(clock.time)}"
+private fun moment(
+    clock: LocalDateTime,
+    thisYear: Int,
+): String = "${longDate(clock.date, thisYear)}, ${clockText(clock.time)}"

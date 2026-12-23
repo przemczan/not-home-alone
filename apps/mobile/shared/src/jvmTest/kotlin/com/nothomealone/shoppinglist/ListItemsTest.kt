@@ -91,7 +91,7 @@ class ListItemsTest {
 
     @Test
     fun aDraftWithoutANameOrAQuantityIsNotRead() {
-        val draft = ItemDraft.new("Cheese", "pl")
+        val draft = ItemDraft.new("pl").copy(name = "Cheese")
         assertEquals("1", draft.quantity)
         assertNull(draft.copy(name = " ").read())
         assertNull(draft.copy(quantity = "0").read())

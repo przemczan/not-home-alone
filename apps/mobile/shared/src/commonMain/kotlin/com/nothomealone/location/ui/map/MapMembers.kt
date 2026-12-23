@@ -29,7 +29,7 @@ data class MapMembers(
     /** The members whose phones the open map asks to send more often: those it draws. */
     val watchedIds: List<String> get() = onMap.map { it.member.id }
 
-    /** [memberId] in either group, whose card opens; never the caller, whose own dot opens Your location instead. */
+    /** [memberId] in either group, whose screen opens; never the caller, whose own dot opens Your location instead. */
     fun find(memberId: String): MemberOnMap? = (sharing + notOnMap).find { it.member.id == memberId }
 }
 

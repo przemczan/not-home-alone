@@ -85,6 +85,10 @@ data class MemberFilter(
     /** Ticks [memberId], or unticks them when ticked. */
     fun toggled(memberId: String): MemberFilter = MemberFilter(if (isPicked(memberId)) picked - memberId else picked + memberId)
 
+    /** Only those ticked who are still among [members], so one removed since hides nothing; all of them until any are loaded. */
+    fun among(members: List<Member>): MemberFilter =
+        if (members.isEmpty()) this else MemberFilter(picked.filter { id -> members.any { it.id == id } })
+
     /**
      * The items of the members ticked: the events any of them takes part in, or owns when nobody takes part.
      * Profile birthdays always stay, and "Show all" keeps everything.

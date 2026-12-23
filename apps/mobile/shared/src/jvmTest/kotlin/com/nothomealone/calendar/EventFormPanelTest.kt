@@ -33,6 +33,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -201,6 +202,14 @@ class EventFormPanelTest {
                     .single()
                     .timeZone,
             )
+        }
+
+    @Test
+    fun whereThePhoneShowsAnotherZoneTheFormSaysWhichItsTimesAreIn() =
+        runDesktopComposeUiTest(width = 400, height = 1600) {
+            show(EventPanelHost(form = EventFormRequest.New(), shownZone = TimeZone.of("America/New_York")))
+
+            onNode(hasTestTag("event-form-time-zone") and hasText("Europe/Warsaw")).assertExists()
         }
 
     @Test

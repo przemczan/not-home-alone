@@ -100,7 +100,7 @@ fun categoryName(category: TaskCategory): StringResource =
         TaskCategory.Other -> Res.string.tasks_categories_other
     }
 
-/** The sheet's priority badge, "Medium priority". */
+/** A task's priority on its panel, "High priority". */
 fun priorityName(priority: TaskPriority): StringResource =
     when (priority) {
         TaskPriority.Low -> Res.string.tasks_task_mobile_priorities_low

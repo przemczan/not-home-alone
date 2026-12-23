@@ -52,8 +52,9 @@ class SignOutPrompt(
         }
     }
 
+    /** The question stays while the phone signs out: leaving the screen then would stop it halfway. */
     fun cancel() {
-        asked.value = null
+        asked.update { if (it?.signingOut == true) it else null }
     }
 }
 

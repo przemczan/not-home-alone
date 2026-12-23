@@ -6,8 +6,11 @@ import com.nothomealone.calendar.data.CalendarReminderSettings
 import com.nothomealone.calendar.data.CalendarRepository
 import com.nothomealone.calendar.data.ReminderChoice
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.di.AppScope
 import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -31,7 +35,11 @@ import kotlinx.coroutines.sync.withLock
 class CalendarReminderSettingsViewModel(
     private val repository: CalendarRepository,
     offlineState: OfflineState,
+    appScope: AppScope,
 ) : ViewModel() {
+    // On the app's job, so leaving at once doesn't cancel a pick on its way, but on the screen's thread.
+    private val writes: CoroutineScope = appScope + viewModelScope.coroutineContext.minusKey(Job)
+
     /** The settings as chosen but not yet saved, shown in place of the loaded ones. */
     private val chosen = MutableStateFlow<CalendarReminderSettings?>(null)
     private val noticeChannel = Channel<CalendarReminderSettingsNotice>(Channel.BUFFERED)
@@ -69,7 +77,7 @@ class CalendarReminderSettingsViewModel(
         val next = change(shown)
         if (next == shown) return
         chosen.value = next
-        viewModelScope.launch {
+        writes.launch {
             val failed =
                 try {
                     saves.withLock { repository.setReminderSettings(next) }

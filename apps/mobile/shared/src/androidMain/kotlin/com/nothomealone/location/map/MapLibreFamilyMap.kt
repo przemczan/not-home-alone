@@ -470,8 +470,10 @@ object MapLibreFamilyMap :
             try {
                 cameraForBounds(box, CameraFit(fitPadding = padding))
             } catch (error: IllegalStateException) {
-                // The engine can't frame these bounds: the camera stays where it is. A cancellation is one too.
+                // The engine can't frame these bounds, such as with no room left for them: their middle shows instead, as a
+                // map never framed is at 0,0. A cancellation is one too.
                 if (error is CancellationException) throw error
+                showAt(bounds.centre, maxZoom, animate)
                 return
             }
         // Never closer than [maxZoom]: a few members close together are shown as one would be, not from a metre away.

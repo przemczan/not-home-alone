@@ -60,7 +60,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Tasks: [TasksContent] wired to [viewModel], with the panels it opens. Given a [linkedTaskId], that task is open at
- * first, and [onLinkedTaskClosed] follows once it, or the form opened from it, closed.
+ * first, and [onLinkedTaskClosed] follows once it, or the form opened from it, closed. Marked done, decided on or deleted
+ * there, the screen stays: it sends that and says what came of it, with Undo or the Done! panel.
  */
 @Composable
 fun TasksScreen(
@@ -93,10 +94,10 @@ fun TasksScreen(
                 zone = uiState.zone,
                 navigator = navigator,
                 snackbar = snackbar,
-                onAllClosed = {
+                onAllClosed = { acted ->
                     if (fromLink) {
                         fromLink = false
-                        onLinkedTaskClosed()
+                        if (!acted) onLinkedTaskClosed()
                     }
                 },
             )

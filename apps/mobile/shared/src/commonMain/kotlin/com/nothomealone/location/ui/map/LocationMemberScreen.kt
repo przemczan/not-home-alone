@@ -58,6 +58,7 @@ import com.nothomealone.resources.location_map_card_alert_both
 import com.nothomealone.resources.location_map_card_alert_leave
 import com.nothomealone.resources.location_map_card_alert_none
 import com.nothomealone.resources.location_map_card_last_seen_at
+import com.nothomealone.resources.location_map_card_last_seen_near
 import com.nothomealone.resources.location_map_card_off_alert_body
 import com.nothomealone.resources.location_map_card_open_history
 import com.nothomealone.resources.location_map_controls_show_everyone
@@ -99,6 +100,7 @@ import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
+import com.nothomealone.ui.components.couldNotLoadStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.getString
@@ -142,6 +144,7 @@ fun LocationMemberScreen(
         actions =
             LocationMemberActions(
                 onBack = navigator::back,
+                onRefresh = viewModel::refresh,
                 onRetryMap = { viewModel.refreshMap(look) },
                 onLocate = { viewModel.locate(memberId) },
                 onOpenHistory = { navigator.push(LocationHistoryRoute(memberId)) },
@@ -157,6 +160,9 @@ fun LocationMemberScreen(
 /** What the person's screen does: [LocationMemberScreen] wires it; tests pass only what they follow. */
 internal class LocationMemberActions(
     val onBack: () -> Unit = {},
+    /** "Try again" on who is on the map. */
+    val onRefresh: suspend () -> Unit = {},
+    /** "Try again" on the map. */
     val onRetryMap: suspend () -> Unit = {},
     val onLocate: () -> Unit = {},
     val onOpenHistory: () -> Unit = {},
@@ -174,7 +180,7 @@ internal class LocationMemberActions(
  * panel, whose details add their battery, the accuracy and the member's alerts for the place they are at, or a way to
  * save the spot as one. Locate now asks their phone, and a snackbar says why it didn't answer. For someone whose phone
  * went off the wide button is their history, and for someone who doesn't share a message to them, or the way back to
- * everyone while no module offers one.
+ * everyone while no module offers one. While the map or who is on it couldn't load it is Try again.
  */
 @Composable
 internal fun LocationMemberContent(
@@ -200,10 +206,12 @@ internal fun LocationMemberContent(
     LocateNotices(step, name, snackbar)
     // They stopped sharing with the member altogether, so there is nothing to show.
     val gone = uiState.members is LoadState.Content && onMap == null
+    val membersFailed = uiState.members is LoadState.Error
     LaunchedEffect(gone) { if (gone) actions.onBack() }
     ScreenLayout(
         title = name ?: stringResource(Res.string.location_name),
-        status = offlineStatus ?: onMap?.let { memberStatus(it, step, now, timeZone) },
+        status =
+            offlineStatus ?: if (membersFailed) couldNotLoadStatus() else onMap?.let { memberStatus(it, step, now, timeZone) },
         onBack = actions.onBack,
         fullScreen = true,
         dock = { dock ->
@@ -212,7 +220,7 @@ internal fun LocationMemberContent(
                 panel =
                     if (optionsOpen) {
                         memberOptionsPanel(
-                            name = name.orEmpty(),
+                            name = name,
                             actions = actions,
                             onClose = { optionsOpen = false },
                             onOnlyMap = { view = PanelView.OnlyMap },
@@ -223,8 +231,17 @@ internal fun LocationMemberContent(
                 resting = onMap?.let { memberPanel(it, uiState, view, { view = it }, now, timeZone, actions) },
                 snackbar = snackbar,
             ) {
-                if (area.failed(map)) {
-                    FamilyMapDockRow(map, area, canSetUpMap, actions.onRetryMap, onOptions = { optionsOpen = true })
+                if (area.failed(map) || membersFailed) {
+                    FamilyMapDockRow(
+                        map = map,
+                        state = area,
+                        canSetUpMap = canSetUpMap && area.drawFailed,
+                        onRetry = {
+                            actions.onRetryMap()
+                            if (membersFailed) actions.onRefresh()
+                        },
+                        onOptions = { optionsOpen = true },
+                    )
                 } else {
                     MemberRow(onMap, step, actions, onOptions = { optionsOpen = true })
                 }
@@ -402,7 +419,8 @@ private fun memberPanel(
             }
 
             off -> {
-                stringResource(Res.string.location_map_card_last_seen_at, ago)
+                placeNameText(latest.placeName)?.let { stringResource(Res.string.location_map_card_last_seen_near, ago, it) }
+                    ?: stringResource(Res.string.location_map_card_last_seen_at, ago)
             }
 
             else -> {
@@ -430,6 +448,11 @@ private fun memberPanel(
             when {
                 off -> {
                     PanelText(stringResource(Res.string.location_map_card_off_alert_body, name))
+                }
+
+                // They share, but their phone hasn't sent anything yet.
+                latest == null && onMap.sharing == SharingState.Sharing -> {
+                    PanelText(stringResource(Res.string.location_locate_no_answer_note))
                 }
 
                 latest == null -> {
@@ -517,21 +540,22 @@ private fun alertText(
 
 @Composable
 private fun memberOptionsPanel(
-    name: String,
+    name: String?,
     actions: LocationMemberActions,
     onClose: () -> Unit,
     onOnlyMap: () -> Unit,
 ): DockPanel {
+    val title = name ?: stringResource(Res.string.location_name)
     val options =
         listOfNotNull(
-            actions.onMessage?.let {
-                Triple(stringResource(Res.string.location_phone_family_map_message, name), Res.drawable.ic_message_circle, it)
+            actions.onMessage?.takeIf { name != null }?.let {
+                Triple(stringResource(Res.string.location_phone_family_map_message, title), Res.drawable.ic_message_circle, it)
             },
             Triple(stringResource(Res.string.location_phone_family_map_places_and_alerts), Res.drawable.ic_bell, actions.onOpenPlaces),
             Triple(stringResource(Res.string.location_phone_family_map_only_map), Res.drawable.ic_maximize, onOnlyMap),
         )
-    return DockPanel(key = "member-options", title = name, onClose = onClose) {
-        PanelTitle(name)
+    return DockPanel(key = "member-options", title = title, onClose = onClose) {
+        PanelTitle(title)
         options.forEach { (text, icon, onChoose) ->
             OptionRow(text = text, icon = icon, onClick = {
                 onClose()

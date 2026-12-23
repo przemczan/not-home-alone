@@ -78,8 +78,12 @@ class CheckInViewModel(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CheckInUiState())
 
-    /** The check-in opened: as at first, the member's own recipients picked, while the phone finds its position. */
+    /**
+     * The check-in opened: as at first, the member's own recipients picked, while the phone finds its position. One still
+     * on its way stays as it is, so it isn't sent twice.
+     */
     fun onOpen() {
+        if (local.value.sending) return
         local.value = LocalState()
         locating?.cancel()
         locating =

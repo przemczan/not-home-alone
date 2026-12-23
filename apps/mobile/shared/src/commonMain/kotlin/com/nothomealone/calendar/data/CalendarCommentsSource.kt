@@ -16,8 +16,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * viewer left out; a private event's comments mention nobody, as only its owner sees it. Until the event, the
  * participants and the members are loaded, nobody is offered. Profile birthdays have no event, so no comments.
  *
- * [permissions] is a StateFlow as [mayDelete] answers at once, from the viewer as they are now; [event] is the
- * occurrence's own state, which the event's screen already observes.
+ * [permissions] is a StateFlow as [mayDelete] answers at once, from the viewer as they are now.
  */
 class CalendarCommentsSource(
     private val eventId: String,
@@ -25,12 +24,16 @@ class CalendarCommentsSource(
     private val repository: CalendarRepository,
     members: MembersRepository,
     private val permissions: StateFlow<CalendarPermissions>,
-    event: Flow<LoadState<CalendarEvent>> = repository.event(eventId, occurrence),
 ) : CommentsSource {
     override val comments: Flow<LoadState<List<Comment>>> = repository.comments(eventId, occurrence)
 
     override val mentionCandidates: Flow<List<Member>> =
-        combine(event, repository.participants, members.members, permissions) { eventState, participants, family, current ->
+        combine(
+            repository.event(eventId, occurrence),
+            repository.participants,
+            members.members,
+            permissions,
+        ) { eventState, participants, family, current ->
             val shownEvent = (eventState as? LoadState.Content)?.data
             val participantIds = (participants as? LoadState.Content)?.data?.map { it.memberId }
             val byId = (family as? LoadState.Content)?.data?.associateBy { it.id }

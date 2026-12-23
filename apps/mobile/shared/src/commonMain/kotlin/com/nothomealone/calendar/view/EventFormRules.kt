@@ -12,10 +12,12 @@ import com.nothomealone.repeat.Repeat
 import com.nothomealone.repeat.RepeatEnd
 import com.nothomealone.repeat.withFirstDate
 import com.nothomealone.time.familyTimeZoneOf
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlin.time.Instant
 
 /*
@@ -228,6 +230,22 @@ fun EventDraft.withStart(
         endTime = end.time,
         repeat = repeat?.withFirstDate(before.date, after.date),
     )
+}
+
+/**
+ * Makes the event last all day, or timed again. An end at midnight is the day before's, so 23:00 to 00:00 becomes one
+ * day, not two; made timed, an end that would then be before the start is an hour after it.
+ */
+fun EventDraft.withAllDay(allDay: Boolean): EventDraft {
+    if (allDay == this.allDay) return this
+    val next = copy(allDay = allDay)
+    if (allDay) {
+        val endsAtMidnight = endTime == LocalTime(0, 0) && endDate > startDate
+        return if (endsAtMidnight) next.copy(endDate = endDate.minus(1, DateTimeUnit.DAY)) else next
+    }
+    if (next.end >= next.start) return next
+    val end = wallClockPlus(next.start, NEW_EVENT_MINUTES)
+    return next.copy(endDate = end.date, endTime = end.time)
 }
 
 /** Makes the event private, or shared: nobody but [memberId], its owner, takes part in a private event. */

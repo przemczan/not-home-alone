@@ -18,4 +18,9 @@ class ChangedTextTest {
         assertEquals("- Ola at 21:00", changedLines("## Bedtime\n\n- Ola at 21:00\n- Jan at 22:00", "## Bedtime\n\n- Jan at 22:00"))
         assertEquals("Soup", changedLines("Soup", "Soup\n\nBread"))
     }
+
+    @Test
+    fun marksWhatDiffersBetweenTheSameStartAndEnd() {
+        assertEquals("b\n\nd", changedLines("a\nb\nc\nd\na", "a\nc\na"))
+    }
 }

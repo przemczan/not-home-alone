@@ -103,7 +103,8 @@ private val taskPanelsSaver: Saver<TaskPanelsState, String> =
  * why it goes back or its comments. Back closes one of them at a time. Marking done and a Parent's approval go through
  * the screen's [actions]. The task's view models live as long as it is open, so one opened again starts afresh.
  *
- * [onAllClosed] follows once the last of them closed.
+ * [onAllClosed] follows once the last of them closed, and says whether that was by an act on the task, such as marking
+ * it done, rather than by leaving it: what the act came to is still to be said on [snackbar].
  */
 @Composable
 fun taskPanel(
@@ -113,7 +114,7 @@ fun taskPanel(
     zone: TimeZone,
     navigator: ShellNavigator,
     snackbar: SnackbarHostState,
-    onAllClosed: () -> Unit = {},
+    onAllClosed: (acted: Boolean) -> Unit = {},
 ): DockPanel? {
     // The screen's: what is said outlives the panel.
     val scope = LocalLifecycleOwner.current.lifecycleScope
@@ -124,7 +125,7 @@ fun taskPanel(
             snackbar = snackbar,
             onClose = {
                 state.closeForm()
-                if (state.opened == null) onAllClosed()
+                if (state.opened == null) onAllClosed(false)
             },
             onSaved = { task ->
                 state.showSaved(task)
@@ -173,7 +174,7 @@ internal fun openedTaskPanel(
     navigator: ShellNavigator,
     snackbar: SnackbarHostState,
     onDeleted: (Task) -> Unit = {},
-    onAllClosed: () -> Unit = {},
+    onAllClosed: (acted: Boolean) -> Unit = {},
     itemActionRouter: ItemActionRouter = koinInject(),
     clock: Clock = Clock.System,
 ): DockPanel? {
@@ -187,27 +188,27 @@ internal fun openedTaskPanel(
     itemActions?.OpenSheet()
     LaunchedEffect(uiState.failure) { uiState.failure?.let { snackbar.show(getString(actionErrorText(it))) } }
 
-    fun close() {
+    fun close(acted: Boolean) {
         state.closeTask()
-        onAllClosed()
+        onAllClosed(acted)
     }
     val currentOnDeleted by rememberUpdatedState {
         (uiState.task as? LoadState.Content)?.data?.let(onDeleted)
-        close()
+        close(acted = true)
     }
     LaunchedEffect(viewModel) { viewModel.deleted.collect { currentOnDeleted() } }
 
     val panelActions =
         TaskPanelActions(
-            onClose = ::close,
+            onClose = { close(acted = false) },
             onMarkDone = {
                 actions.markDone(it)
-                close()
+                close(acted = true)
             },
             onUndoDone = actions::undoDone,
             onApprove = {
                 actions.approve(it)
-                close()
+                close(acted = true)
             },
             onEdit = { state.startForm(TaskFormRequest.Edit(it)) },
             onShare = viewModel::onShare,
@@ -240,7 +241,7 @@ internal fun openedTaskPanel(
                 task = task,
                 uiState = uiState,
                 onSend = { reason -> actions.sendBack(task, reason) },
-                onSent = ::close,
+                onSent = { close(acted = true) },
                 onClose = back,
             )
         }

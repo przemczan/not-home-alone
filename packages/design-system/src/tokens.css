@@ -270,7 +270,7 @@
   --nha-space-10: 40px; /* 40px step. */
   --nha-space-12: 48px; /* 48px step: the phone's smallest touch target (mobile-app 0014). */
   --nha-space-13: 52px; /* 52px step: the phone's switch track. */
-  --nha-space-14: 56px; /* 56px step: the phone's list row and floating action button (mobile-app 0014). */
+  --nha-space-14: 56px; /* 56px step: the phone's list row (mobile-app 0014). */
   --nha-space-16: 64px; /* 64px step. */
   --nha-space-18: 72px; /* 72px step: the phone's two-line list row (mobile-app 0014). */
   --nha-space-24: 96px; /* 96px step: the phone's largest avatar. */

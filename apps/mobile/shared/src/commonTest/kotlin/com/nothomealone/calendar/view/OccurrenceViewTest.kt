@@ -198,6 +198,14 @@ class OccurrenceViewTest {
     }
 
     @Test
+    fun anEventThatEndsAsItStartsAtMidnightFallsOnThatDay() {
+        val midnight = "2026-10-19T22:00:00Z"
+        val event = viewEventsOf(listOf(occurrence(startsAt = midnight, endsAt = midnight)), WARSAW, colours).single()
+
+        assertEquals(listOf(false, true), listOf("2026-10-19", "2026-10-20").map { event.fallsOn(day(it)) })
+    }
+
+    @Test
     fun theListShowsOnlyTheDaysWithSomethingOn() {
         val events =
             viewEventsOf(

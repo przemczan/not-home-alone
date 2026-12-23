@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
@@ -48,6 +49,9 @@ import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -97,19 +101,24 @@ internal class MessageListModel(
 
 /**
  * Whether the member has seen where the unread messages began: until then the screen offers to go there. It
- * lasts for the visit, however far they scroll after.
+ * lasts for the visit, however far they scroll after and whatever screen of the chat they come back from.
  */
 @Stable
-internal class NewMessagesSeen {
+internal class NewMessagesSeen(
+    private var seen: Boolean = false,
+) {
     /** The list is drawn and "New messages" isn't in view, nor was before. */
     var waiting by mutableStateOf(false)
         private set
-    private var seen = false
 
     fun onVisible(keys: List<Any>) {
         if (keys.isEmpty()) return
         if (ConversationItem.NewMessages.key in keys) seen = true
         waiting = !seen
+    }
+
+    companion object {
+        val Saver: Saver<NewMessagesSeen, Boolean> = Saver(save = { it.seen }, restore = { NewMessagesSeen(it) })
     }
 }
 
@@ -276,7 +285,12 @@ private fun JumpToMessage(
                 val room = info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding
                 // Counted from the end: this far above it, so what followed the message shows under it.
                 val above = -(room * JUMP_ABOVE_END).toInt()
-                if (reducedMotion) listState.scrollToItem(shown, above) else listState.animateScrollToItem(shown, above)
+                try {
+                    if (reducedMotion) listState.scrollToItem(shown, above) else listState.animateScrollToItem(shown, above)
+                } catch (_: CancellationException) {
+                    // The member scrolls by hand, which ends the jump; when the rows changed meanwhile, it starts over instead.
+                    currentCoroutineContext().ensureActive()
+                }
                 jump.done(target)
             }
 

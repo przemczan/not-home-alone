@@ -40,7 +40,7 @@ class LocationSharingViewModel(
     private val repository: LocationRepository,
     members: MembersRepository,
     session: StateFlow<SessionState>,
-    /** The member's permission on Location; null until known, when the tab is drawn as for edit. */
+    /** The member's permission on Location; null until known, when the panel is drawn as for edit. */
     permission: Flow<ModulePermission?>,
     private val clock: Clock,
     private val timeZone: TimeZone,
@@ -49,7 +49,7 @@ class LocationSharingViewModel(
     private val local = MutableStateFlow(LocalState())
     private val noticeChannel = Channel<SharingNotice>(Channel.BUFFERED)
 
-    /** What the tab tells the member once, or does once, such as closing a sheet. */
+    /** What the map tells the member once, or does once, such as closing a panel. */
     val notices: Flow<SharingNotice> = noticeChannel.receiveAsFlow()
 
     val uiState: StateFlow<LocationSharingUiState> =
@@ -67,7 +67,7 @@ class LocationSharingViewModel(
     private val shown: YourSharing?
         get() = (uiState.value.sharing as? LoadState.Content)?.data
 
-    /** Pull to refresh, "Try again" and coming back to the tab: the settings and the family that names them. */
+    /** "Try again" and coming back to the map: the settings and the family that names them. */
     suspend fun refresh() = repository.refreshSharing()
 
     /** A switch of "Who sees you" turned to [on] for [memberId]. */
@@ -140,7 +140,7 @@ class LocationSharingViewModel(
     }
 
     /**
-     * Saves the settings with [edit] made, shown at once while saving; [done] tells the tab once it is saved. A
+     * Saves the settings with [edit] made, shown at once while saving; [done] tells the map once it is saved. A
      * change waits for none other, as each is the settings whole, read when it is made.
      */
     private fun change(
@@ -161,7 +161,7 @@ class LocationSharingViewModel(
         }
     }
 
-    /** Runs [work] while the tab is busy; a failure is told as [SharingNotice.Failed]. */
+    /** Runs [work] while the controls wait; a failure is told as [SharingNotice.Failed]. */
     private fun run(
         onEnd: () -> Unit = {},
         work: suspend () -> Unit,
@@ -187,7 +187,7 @@ class LocationSharingViewModel(
     }
 }
 
-/** What the tab draws from, once each is in. */
+/** What the panels draw from, once each is in. */
 private data class Loaded(
     val settings: LoadState<SharingSettings>,
     val members: LoadState<List<Member>>,
@@ -237,7 +237,7 @@ private data class Loaded(
 private data class LocalState(
     /** A change of the settings on its way, shown as made. */
     val saving: SharingChange? = null,
-    /** Something sent and not answered yet: the tab's controls wait. */
+    /** Something sent and not answered yet: the controls wait. */
     val working: Boolean = false,
 )
 
@@ -247,7 +247,7 @@ data class LocationSharingUiState(
     val busy: Boolean = false,
 )
 
-/** What the Sharing tab tells the member once, or does once. */
+/** What the map tells the member once about their own sharing, or does once. */
 sealed interface SharingNotice {
     /** The server accepted a change that turned the member's sharing on: the phone starts sending. */
     data object SwitchedOn : SharingNotice

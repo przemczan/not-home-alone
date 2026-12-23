@@ -3,6 +3,7 @@ package com.nothomealone.location.ui.today
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nothomealone.location.LocationMemberRoute
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.ui.whereaboutsText
 import com.nothomealone.modules.ModuleKeys
@@ -47,19 +48,27 @@ internal fun locationTodayContent(
         onRetry = viewModel::refresh,
         rows =
             if (members.isNotEmpty()) {
-                { FamilyFaces(members, now, onOpenMap = { navigator.openModule(ModuleKeys.LOCATION) }) }
+                {
+                    FamilyFaces(
+                        members = members,
+                        now = now,
+                        onOpenMap = { navigator.openModule(ModuleKeys.LOCATION) },
+                        onOpenMember = { navigator.push(LocationMemberRoute(it)) },
+                    )
+                }
             } else {
                 null
             },
     )
 }
 
-/** The title with "Map", and the faces; a face opens the map too, as no route opens it at one member. */
+/** The title with "Map", and the faces, each opening the person on the map. */
 @Composable
 private fun FamilyFaces(
     members: List<MemberOnMap>,
     now: Instant,
     onOpenMap: () -> Unit,
+    onOpenMember: (memberId: String) -> Unit,
 ) {
     val timeZone = TimeZone.currentSystemDefault()
     SectionTitle(
@@ -75,7 +84,7 @@ private fun FamilyFaces(
                     color = memberColor(onMap.member.colour),
                     status = whereaboutsText(onMap, now, timeZone),
                     photoUrl = onMap.member.avatarUrl,
-                    onClick = onOpenMap,
+                    onClick = { onOpenMember(onMap.member.id) },
                 )
             },
     )

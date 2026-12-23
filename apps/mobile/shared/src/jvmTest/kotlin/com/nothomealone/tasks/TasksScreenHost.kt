@@ -28,9 +28,14 @@ internal class TasksScreenHost(
     repository: FakeTasksRepository,
     viewer: TaskViewer = TasksStates.parent,
     network: FakeNetworkMonitor = FakeNetworkMonitor(),
+    private val linkedTaskId: String? = null,
 ) {
     /** The routes the screen pushed. */
     val pushed = mutableListOf<Any>()
+
+    /** How often the task a link opened closed, which goes back to where the link was. */
+    var linkedClosed = 0
+        private set
 
     private val navigator =
         object : ShellNavigator by NoNavigation {
@@ -53,7 +58,17 @@ internal class TasksScreenHost(
         }
 
     @Composable
-    fun Content() = CalendarStates.Host { KoinIsolatedContext(koin) { TasksScreen(navigator = navigator, viewModel = viewModel) } }
+    fun Content() =
+        CalendarStates.Host {
+            KoinIsolatedContext(koin) {
+                TasksScreen(
+                    navigator = navigator,
+                    linkedTaskId = linkedTaskId,
+                    onLinkedTaskClosed = { linkedClosed++ },
+                    viewModel = viewModel,
+                )
+            }
+        }
 }
 
 /** Draws [host] and waits for its dock. */

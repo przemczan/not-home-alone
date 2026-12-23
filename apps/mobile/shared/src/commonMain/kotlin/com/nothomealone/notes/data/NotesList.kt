@@ -1,5 +1,7 @@
 package com.nothomealone.notes.data
 
+import com.nothomealone.text.isFoundBy
+
 /** Marks at a line's start: headings, quotes, list bullets and numbers, task boxes. */
 private val LINE_MARKS = Regex("""^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)*""")
 private val LINK = Regex("""!?\[([^\]]*)\]\([^)]*\)""")
@@ -36,6 +38,6 @@ fun searchNotes(
     val words = query.trim()
     if (words.isEmpty()) return notes
     return notes.filter { note ->
-        note.title.contains(words, ignoreCase = true) || plainPreview(note.preview).contains(words, ignoreCase = true)
+        note.title.isFoundBy(words) || plainPreview(note.preview).isFoundBy(words)
     }
 }

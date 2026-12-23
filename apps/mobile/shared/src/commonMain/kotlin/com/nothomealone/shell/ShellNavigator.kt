@@ -23,7 +23,7 @@ interface ShellNavigator {
     /** Opens the module of [moduleKey] at its tab root, as its tab or its More row does; one with no tab has its root pushed. */
     fun openModule(moduleKey: String)
 
-    /** Pushes the Notifications list, as the bell does. */
+    /** Pushes the Notifications list, as Today and More do. */
     fun openNotifications()
 
     /** Opens a web path of the app, such as a notification's link: in the app when it has the screen, else on the web. */

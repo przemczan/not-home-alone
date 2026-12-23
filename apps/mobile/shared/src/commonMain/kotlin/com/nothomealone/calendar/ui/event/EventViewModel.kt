@@ -13,11 +13,14 @@ import com.nothomealone.calendar.data.ReminderKind
 import com.nothomealone.calendar.view.defaultRemindersFor
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.di.AppScope
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.platform.MapsLauncher
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,8 +31,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 
-/** What the event sheet says went wrong with an action, in its place of the sheet. */
+/** What the event panel says went wrong with an action, as a snackbar. */
 enum class EventNotice {
     /** Deleting or sharing failed for no reason of the calendar's own. */
     ActionFailed,
@@ -50,13 +54,13 @@ enum class EventNotice {
     RemindersFailed,
 }
 
-/** The actions the event sheet sends, one at a time. */
+/** The actions the event panel sends, one at a time. */
 enum class EventAction { Delete, Share, Reminders }
 
 /**
  * One event at [occurrence]: the event, the members who take part as the family draws them, the
  * member's permissions, their own reminders on it and how many comments it has, and Delete, Share, opening the
- * place and changing those reminders. A delete answers [deleted], which closes the sheet; a share loads the event
+ * place and changing those reminders. A delete answers [deleted], which closes the panel; a share loads the event
  * again, made shared, through the repository; a change of reminders answers them for the occurrence shown, and
  * applies to every repeat.
  */
@@ -67,12 +71,15 @@ class EventViewModel(
     membersRepository: MembersRepository,
     permissions: Flow<CalendarPermissions>,
     private val mapsLauncher: MapsLauncher,
+    appScope: AppScope,
 ) : ViewModel() {
+    // On the app's job, so closing the panel doesn't cancel a change on its way, but on the screen's thread.
+    private val writes: CoroutineScope = appScope + viewModelScope.coroutineContext.minusKey(Job)
     private val pending = MutableStateFlow<EventAction?>(null)
     private val notice = MutableStateFlow<EventNotice?>(null)
     private val deletedChannel = Channel<Unit>(Channel.CONFLATED)
 
-    /** The member deleted the event here: the sheet closes. */
+    /** The member deleted the event here: the panel closes. */
     val deleted: Flow<Unit> = deletedChannel.receiveAsFlow()
 
     val uiState: StateFlow<EventUiState> =
@@ -158,7 +165,7 @@ class EventViewModel(
         if (pending.value != null) return
         pending.value = action
         notice.value = null
-        viewModelScope.launch {
+        writes.launch {
             try {
                 send()
             } catch (cancelled: CancellationException) {

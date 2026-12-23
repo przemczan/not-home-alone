@@ -76,13 +76,23 @@ class CommentsViewModel(
         composer.update { it.copy(value = MentionValue()) }
         if (value.isBlank) return
         viewModelScope.launch {
-            sends.withLock { if (!deliver(value)) composer.update { it.copy(returned = value) } }
+            sends.withLock { if (!deliver(value)) composer.update { it.copy(returned = it.returned + value) } }
         }
     }
 
-    /** Puts what couldn't be sent back as the draft, unless another is being written; answers the draft. */
+    /**
+     * Puts the first comment that couldn't be sent back as the draft and answers the draft. While another is being
+     * written it waits, so neither is lost.
+     */
     fun takeReturned(): MentionValue =
-        composer.updateAndGet { it.copy(value = if (it.value.isBlank) it.returned ?: it.value else it.value, returned = null) }.value
+        composer
+            .updateAndGet {
+                if (it.value.isBlank && it.returned.isNotEmpty()) {
+                    it.copy(value = it.returned.first(), returned = it.returned.drop(1))
+                } else {
+                    it
+                }
+            }.value
 
     /** Whether the server took [value]; a notice says why not. */
     private suspend fun deliver(value: MentionValue): Boolean {
@@ -128,12 +138,12 @@ class CommentsViewModel(
         candidates = candidates,
         viewerId = viewerId,
         value = state.value,
-        returned = state.returned,
+        returned = state.returned.firstOrNull(),
     )
 
     private data class ComposerState(
         val value: MentionValue = MentionValue(),
-        val returned: MentionValue? = null,
+        val returned: List<MentionValue> = emptyList(),
     )
 
     private companion object {

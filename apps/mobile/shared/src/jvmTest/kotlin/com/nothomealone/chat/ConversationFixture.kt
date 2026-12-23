@@ -13,6 +13,7 @@ import com.nothomealone.chat.ui.ConversationUiState
 import com.nothomealone.chat.ui.ConversationViewModel
 import com.nothomealone.chat.upload.FileMessages
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.di.AppScope
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CoroutineScope
@@ -62,6 +63,7 @@ object ConversationFixture {
         messageJumps = messageJumps,
         attachRequests = attachRequests,
         lastUsedChat = lastUsedChat,
+        appScope = AppScope(scope.coroutineContext),
         offlineState = OfflineState(JvmNetworkMonitor(), ChatClock),
         clock = ChatClock,
     )

@@ -19,7 +19,8 @@ import com.nothomealone.notes.markdown.isAllowedLinkAddress
 private val openableAddress = Regex("^(?:https?|mailto):", RegexOption.IGNORE_CASE)
 
 /**
- * Read-only rendering of note Markdown, same look as the editor (used for a note being read, its versions and the save conflict). Links open via LocalUriHandler.
+ * Read-only rendering of note Markdown, same look as the editor (used for a note being read, its versions and the save
+ * conflict). Links open via LocalUriHandler.
  *
  * What [comparedWith], another version's Markdown, doesn't have is marked.
  *

@@ -18,7 +18,7 @@ data class ComposerDraft(
 ) {
     val isEmpty: Boolean get() = value.isBlank && replyTo == null && editing == null
 
-    /** [message]'s text, [value], under the edit strip, with what was typed before set aside. */
+    /** [message]'s text, [value], to change, with what was typed before set aside. */
     fun editing(
         message: Message,
         value: MentionValue,

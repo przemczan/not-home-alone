@@ -3,12 +3,7 @@ package com.nothomealone.location.ui.history
 import com.nothomealone.location.data.PathPoint
 import com.nothomealone.location.data.Place
 import com.nothomealone.location.map.LatLng
-import kotlin.math.PI
-import kotlin.math.asin
-import kotlin.math.cos
-import kotlin.math.min
-import kotlin.math.sin
-import kotlin.math.sqrt
+import com.nothomealone.location.places.distanceMetres
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -57,8 +52,6 @@ private val STOP_MIN = 5.minutes
 /** Three missed fixes of still mode, which takes one every 15 minutes. */
 private val GAP_MIN = 45.minutes
 
-private const val EARTH_RADIUS_METERS = 6_371_000.0
-
 /** The steps of a day's [points], given oldest first as the server answers them, among the family's [places]: newest first. */
 fun stepsOf(
     points: List<PathPoint>,
@@ -97,7 +90,7 @@ private fun List<PathPoint>.runs(places: List<Place>): List<List<PathPoint>> {
     var place = placeAt(start, places)
     return splitWhere { _, point ->
         val at = point.position
-        val left = distanceMeters(start, at) > STOP_RADIUS_METERS && place?.holds(at) != true
+        val left = distanceMetres(start, at) > STOP_RADIUS_METERS && place?.holds(at) != true
         if (left) {
             start = at
             place = placeAt(at, places)
@@ -123,22 +116,8 @@ private fun <T> List<T>.splitWhere(cut: (previous: T, element: T) -> Boolean): L
 private fun placeAt(
     position: LatLng,
     places: List<Place>,
-): Place? = places.filter { it.holds(position) }.minByOrNull { distanceMeters(it.centre, position) }
+): Place? = places.filter { it.holds(position) }.minByOrNull { distanceMetres(it.centre, position) }
 
-private fun Place.holds(position: LatLng): Boolean = distanceMeters(centre, position) <= radiusMeters
+private fun Place.holds(position: LatLng): Boolean = distanceMetres(centre, position) <= radiusMeters
 
 private fun List<PathPoint>.middle(): LatLng = LatLng(map { it.position.latitude }.average(), map { it.position.longitude }.average())
-
-/** The distance between two points along the Earth's surface, in metres. */
-private fun distanceMeters(
-    a: LatLng,
-    b: LatLng,
-): Double {
-    val radians = PI / 180
-    val dLat = (b.latitude - a.latitude) * radians
-    val dLng = (b.longitude - a.longitude) * radians
-    val h = sin(dLat / 2).squared() + cos(a.latitude * radians) * cos(b.latitude * radians) * sin(dLng / 2).squared()
-    return 2 * EARTH_RADIUS_METERS * asin(min(1.0, sqrt(h)))
-}
-
-private fun Double.squared(): Double = this * this

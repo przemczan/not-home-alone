@@ -8,6 +8,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.nothomealone.calendar.data.CalendarReminderSettings
+import com.nothomealone.calendar.data.CalendarRepository
 import com.nothomealone.calendar.data.ReminderChoice
 import com.nothomealone.calendar.ui.reminders.CalendarNotificationSettings
 import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsActions
@@ -15,6 +18,7 @@ import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsNotice
 import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsViewModel
 import com.nothomealone.calendar.ui.reminders.CalendarRemindersContent
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.di.AppScope
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.settings.notifications.NotificationSettingsActions
@@ -26,8 +30,10 @@ import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -59,8 +65,8 @@ class CalendarReminderSettingsTest {
     }
 
     /** The model with its settings collected, as the section collects them. */
-    private fun TestScope.model(): CalendarReminderSettingsViewModel {
-        val model = CalendarReminderSettingsViewModel(repository, OfflineState(JvmNetworkMonitor()))
+    private fun TestScope.model(calendar: CalendarRepository = repository): CalendarReminderSettingsViewModel {
+        val model = CalendarReminderSettingsViewModel(calendar, OfflineState(JvmNetworkMonitor()), AppScope())
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.settings.collect {} }
         return model
     }
@@ -111,9 +117,29 @@ class CalendarReminderSettingsTest {
         }
 
     @Test
+    fun aPickStillOnItsWayIsSavedAfterTheScreenIsLeft() =
+        runTest {
+            val answers = CompletableDeferred<Unit>()
+            val slow =
+                object : CalendarRepository by repository {
+                    override suspend fun setReminderSettings(settings: CalendarReminderSettings): CalendarReminderSettings {
+                        answers.await()
+                        return repository.setReminderSettings(settings)
+                    }
+                }
+            val model = model(slow)
+            model.onTimedChange(ReminderChoice.Timed(15))
+
+            model.viewModelScope.cancel()
+            answers.complete(Unit)
+
+            assertEquals(listOf(defaults.copy(timed = ReminderChoice.Timed(15))), repository.settingsWrites)
+        }
+
+    @Test
     fun aPickInNotificationsSavesIt() =
         runComposeUiTest {
-            val model = CalendarReminderSettingsViewModel(repository, OfflineState(JvmNetworkMonitor()))
+            val model = CalendarReminderSettingsViewModel(repository, OfflineState(JvmNetworkMonitor()), AppScope())
             setContent {
                 NhaTheme {
                     NotificationSettingsContent(
@@ -139,7 +165,7 @@ class CalendarReminderSettingsTest {
     @Test
     fun aPickOnTheirOwnScreenSavesAndClosesThePanel() =
         runComposeUiTest {
-            val model = CalendarReminderSettingsViewModel(repository, OfflineState(JvmNetworkMonitor()))
+            val model = CalendarReminderSettingsViewModel(repository, OfflineState(JvmNetworkMonitor()), AppScope())
             setContent {
                 NhaTheme {
                     val settings by model.settings.collectAsStateWithLifecycle()

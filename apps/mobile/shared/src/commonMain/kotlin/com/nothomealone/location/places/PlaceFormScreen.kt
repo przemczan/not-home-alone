@@ -118,7 +118,8 @@ fun PlaceFormScreen(
                 onBack = navigator::back,
                 onRefresh = viewModel::refresh,
                 onRetryMap = { viewModel.refreshMap(look) },
-                onOpenPlaces = { navigator.replace(LocationPlacesRoute) },
+                // The list is often right behind, so it never opens over itself.
+                onOpenPlaces = { if (!navigator.backTo(LocationPlacesRoute)) navigator.replace(LocationPlacesRoute) },
                 onIconChange = viewModel::onIconChange,
                 onRadiusStep = viewModel::onRadiusStep,
                 onSpotPicked = viewModel::onSpotPicked,

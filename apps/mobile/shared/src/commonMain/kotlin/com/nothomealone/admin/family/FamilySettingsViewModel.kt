@@ -21,10 +21,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Family: its name, its time zone and its modules, each saved by itself after a recent sign-in; one the member didn't
@@ -37,6 +40,7 @@ class FamilySettingsViewModel(
 ) : ViewModel() {
     private val local = MutableStateFlow(LocalState())
     private val noticeChannel = Channel<FamilyNotice>(Channel.BUFFERED)
+    private val saves = Mutex()
 
     /** What the screen tells the member once, as a snackbar. */
     val notices: Flow<FamilyNotice> = noticeChannel.receiveAsFlow()
@@ -70,29 +74,33 @@ class FamilySettingsViewModel(
 
     fun onTimeZoneChosen(timeZone: String) = save(FamilyNotice.TimeZoneSaved) { it.copy(timeZone = timeZone) }
 
-    /** Saves the settings as [change] makes them: the server takes both at once, so the other goes as it is. */
+    /**
+     * Saves the settings as [change] makes them: the server takes both at once, so the other goes as it is. One made while
+     * another saves waits for it, and starts from what that one saved.
+     */
     private fun save(
         saved: FamilyNotice,
         change: (FamilySettings) -> FamilySettings,
     ) {
-        val settings = uiState.value.loaded?.settings ?: return
-        if (local.value.saving) return
-        local.update { it.copy(saving = true) }
         viewModelScope.launch {
-            try {
-                if (repository.changeFamilySettings(change(settings)) is RecentSignInResult.Done) noticeChannel.send(saved)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (exception: Exception) {
-                noticeChannel.send(
-                    when ((exception as? ApiProblemException)?.toAdminRefusal()) {
-                        AdminRefusal.Forbidden -> FamilyNotice.SettingsForbidden
-                        AdminRefusal.Invalid -> FamilyNotice.Invalid
-                        else -> FamilyNotice.Failed(exception)
-                    },
-                )
-            } finally {
-                local.update { it.copy(saving = false) }
+            saves.withLock {
+                val settings = (repository.familySettings.first() as? LoadState.Content)?.data ?: return@withLock
+                local.update { it.copy(saving = true) }
+                try {
+                    if (repository.changeFamilySettings(change(settings)) is RecentSignInResult.Done) noticeChannel.send(saved)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (exception: Exception) {
+                    noticeChannel.send(
+                        when ((exception as? ApiProblemException)?.toAdminRefusal()) {
+                            AdminRefusal.Forbidden -> FamilyNotice.SettingsForbidden
+                            AdminRefusal.Invalid -> FamilyNotice.Invalid
+                            else -> FamilyNotice.Failed(exception)
+                        },
+                    )
+                } finally {
+                    local.update { it.copy(saving = false) }
+                }
             }
         }
     }

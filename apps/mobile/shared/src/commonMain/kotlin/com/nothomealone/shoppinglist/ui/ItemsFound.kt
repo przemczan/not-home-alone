@@ -1,6 +1,7 @@
 package com.nothomealone.shoppinglist.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_history
 import com.nothomealone.resources.ic_plus
@@ -58,7 +59,8 @@ internal fun itemsFoundPanel(
     return DockPanel(key = "items-found", title = title, onClose = find::close, keepsTyping = true) {
         found.items.forEach { shown ->
             val says = if (shown.item.bought) Res.string.shopping_list_list_bought else Res.string.shopping_list_list_screen_already_on_list
-            itemRow(shown, stringResource(says))
+            // Ticking one here moves it after those to buy.
+            key(shown.item.id) { itemRow(shown, stringResource(says)) }
         }
         if (onAdd != null) {
             found.offers.forEach { suggestion -> OfferRow(suggestion, onAdd = { onAdd(newItemOf(suggestion)) }) }

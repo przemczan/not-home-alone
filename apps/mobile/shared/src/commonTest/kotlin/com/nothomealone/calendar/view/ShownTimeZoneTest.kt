@@ -20,8 +20,8 @@ class ShownTimeZoneTest {
 
         assertFalse(zone.differs)
         assertEquals(WARSAW, zone.shown)
-        // Nothing to switch to: the bar doesn't show.
-        assertFalse(zone.withFamilyTime(true).familyTime)
+        // Nothing to switch to: the options don't offer it.
+        assertFalse(zone.copy(familyTimeChosen = true).familyTime)
     }
 
     @Test
@@ -36,12 +36,12 @@ class ShownTimeZoneTest {
 
     @Test
     fun familyTimeSwitchesToTheFamilysZoneAndBack() {
-        val family = ShownTimeZone(device = NEW_YORK, family = WARSAW).withFamilyTime(true)
+        val family = ShownTimeZone(device = NEW_YORK, family = WARSAW, familyTimeChosen = true)
 
         assertTrue(family.familyTime)
         assertEquals(WARSAW, family.shown)
         assertEquals("Warsaw", family.shownName)
-        assertEquals(NEW_YORK, family.withFamilyTime(false).shown)
+        assertEquals(NEW_YORK, family.copy(familyTimeChosen = false).shown)
     }
 
     @Test

@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.calendar.data.CalendarFeedLink
-import com.nothomealone.calendar.ui.CalendarMessage
 import com.nothomealone.calendar.view.wallClockIn
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
@@ -60,6 +59,7 @@ import com.nothomealone.ui.components.FoundSetting
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.ScreenText
 import com.nothomealone.ui.components.SettingRow
@@ -186,7 +186,7 @@ internal fun CalendarFeedContent(
                 }
 
                 is LoadState.Error -> {
-                    CalendarMessage(
+                    ScreenMessage(
                         icon = Res.drawable.ic_smartphone,
                         title = stringResource(Res.string.calendar_reminders_screen_load_failed),
                         text = stringResource(loadErrorReason(link.cause)),

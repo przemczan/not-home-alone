@@ -75,7 +75,7 @@ internal fun shoppingTodayStatus(uiState: ShoppingTodayUiState): ScreenStatus? {
     }
 }
 
-/** An item from Today: typed, or with the full new item sheet, into [ShoppingTodayUiState.addingTo]. */
+/** An item from Today: typed, or with the new item's full form, into [ShoppingTodayUiState.addingTo]. */
 internal object ShoppingTodayAdding : TodayAdding {
     override val order: Int = 1
     override val label: StringResource = Res.string.shopping_list_today_item
@@ -104,7 +104,7 @@ internal object ShoppingTodayAdding : TodayAdding {
         val order by viewModel.categoryOrder.collectAsStateWithLifecycle(initialValue = LoadState.Loading)
         return newItemPanel(
             categoryOrder = (order as? LoadState.Content)?.data ?: Category.entries,
-            onAdd = { viewModel.addFromSheet(list, newItemOf(it), snackbar) },
+            onAdd = { viewModel.addFromForm(list, newItemOf(it), snackbar) },
             onClose = onClosed,
         )
     }

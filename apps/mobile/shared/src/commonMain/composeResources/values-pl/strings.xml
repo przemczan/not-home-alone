@@ -5359,12 +5359,6 @@
   <string name="shopping_list_list_unknown_member">osobę, której nie ma już w rodzinie</string>
   <string name="shopping_list_list_view_only">Tylko podgląd</string>
   <string name="shopping_list_lists_archived">Zarchiwizowane</string>
-  <plurals name="shopping_list_lists_bought_count">
-    <item quantity="one">%1$d kupiona</item>
-    <item quantity="few">%1$d kupione</item>
-    <item quantity="many">%1$d kupionych</item>
-    <item quantity="other">%1$d kupionych</item>
-  </plurals>
   <string name="shopping_list_lists_category_order">Kolejność kategorii</string>
   <string name="shopping_list_lists_empty">Nie ma jeszcze list</string>
   <string name="shopping_list_lists_empty_description">Utwórz pierwszą, aby robić zakupy razem.</string>
@@ -5387,7 +5381,6 @@
   <string name="shopping_list_name">Lista zakupów</string>
   <string name="shopping_list_new_list_create">Utwórz listę</string>
   <string name="shopping_list_new_list_panel_everyone">Wszyscy</string>
-  <string name="shopping_list_new_list_panel_made">Utworzono listę %1$s</string>
   <string name="shopping_list_new_list_panel_name">Nazwa listy</string>
   <string name="shopping_list_new_list_panel_only_me">Tylko ja</string>
   <string name="shopping_list_new_list_panel_who_sees">Kto ją widzi</string>

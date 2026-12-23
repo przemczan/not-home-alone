@@ -17,8 +17,6 @@
     "emptyDescription": "Make the first one to start shopping together.",
     "emptyViewOnly": "Lists the family makes show here.",
     "noCurrent": "Every list is archived.",
-    "boughtCount_one": "{{count}} bought",
-    "boughtCount_other": "{{count}} bought",
     "noArchived": "No archived lists"
   },
   "newList": {
@@ -293,8 +291,7 @@
     "name": "Name of the list",
     "whoSees": "Who sees it",
     "everyone": "Everyone",
-    "onlyMe": "Only me",
-    "made": "{{name}} made"
+    "onlyMe": "Only me"
   },
   "listOptions": {
     "shop": "Shop",

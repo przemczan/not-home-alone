@@ -76,6 +76,9 @@ class FakeSignInMethodsRepository(
 
     /** While given and not complete, the prompt is open. */
     var passkeyPromptOpen: CompletableDeferred<Unit>? = null
+
+    /** While given and not complete, new recovery codes are being made. */
+    var makingCodes: CompletableDeferred<Unit>? = null
     private var enrolments = 0
 
     override val methods = state
@@ -130,6 +133,7 @@ class FakeSignInMethodsRepository(
     ) = write("rename $passkeyId $name")
 
     override suspend fun makeNewRecoveryCodes(): List<String> {
+        makingCodes?.await()
         write("new codes")
         return CODES
     }
@@ -336,6 +340,29 @@ class SignInMethodsViewModelTest {
             model.onRecoveryCodesSaved()
             assertNull(model.overlay)
             assertEquals(listOf("new codes"), repository.calls)
+        }
+
+    @Test
+    fun aChangeThatEndsLaterLeavesTheRecoveryCodesOpen() =
+        runTest {
+            val model = model(recoveryCodesRequired = true)
+            repository.inApp.value = true
+            val codes = CompletableDeferred<Unit>().also { repository.makingCodes = it }
+            val prompt = CompletableDeferred<Unit>().also { repository.passkeyPromptOpen = it }
+            model.onSaveRecoveryCodes()
+            model.onAddPasskey("Passkey")
+            model.onCreatePasskey()
+
+            codes.complete(Unit)
+            runCurrent()
+            assertIs<SignInMethodsOverlay.RecoveryCodes>(model.overlay)
+            prompt.complete(Unit)
+            runCurrent()
+
+            assertIs<SignInMethodsOverlay.RecoveryCodes>(model.overlay)
+            assertEquals(listOf("new codes", "add passkey Passkey"), repository.calls)
+            model.onRecoveryCodesSaved()
+            assertNull(model.overlay)
         }
 
     @Test

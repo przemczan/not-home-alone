@@ -76,8 +76,9 @@ class OutboxSender(
     private val sentFlow = MutableSharedFlow<Int>(extraBufferCapacity = 1)
 
     /**
-     * Whether changes may have waited for a connection, so the next pass that sends them says so: after a pass that found the phone offline, the server unreachable or the session held, and at
-     * start, for what waited from before. A change made online goes at once, unannounced. Read under [passLock].
+     * Whether changes may have waited for a connection, so the next pass that sends them says so: after a
+     * pass that found the phone offline, the server unreachable or the session held, and at start, for what
+     * waited from before. A change made online goes at once, unannounced. Read under [passLock].
      */
     private var catchingUp = true
 

@@ -109,10 +109,10 @@ class ChatModuleEntry(
         listOf(ChatEvents.CONVERSATION_SHOWN, ChatEvents.CONVERSATION_CHANGED, ChatEvents.CONVERSATION_HIDDEN).associateWith {
             setOf(ChatQueries.CONVERSATIONS, ChatQueries.CONVERSATION, ChatQueries.UNREAD_COUNT, ChatQueries.READ_POSITIONS)
         } +
-            listOf(ChatEvents.MESSAGE_POSTED, ChatEvents.MESSAGE_EDITED, ChatEvents.MESSAGE_DELETED).associateWith {
-                setOf(ChatQueries.CONVERSATIONS, ChatQueries.MESSAGES, ChatQueries.UNREAD_COUNT, ChatQueries.READ_POSITIONS)
-            } +
+            listOf(ChatEvents.MESSAGE_POSTED, ChatEvents.MESSAGE_DELETED).associateWith { messageChanges } +
             mapOf(
+                // A pinned message shows whole among the pins. Deleting one sends PINS_CHANGED too.
+                ChatEvents.MESSAGE_EDITED to messageChanges + ChatQueries.PINS,
                 ChatEvents.REACTIONS_CHANGED to setOf(ChatQueries.MESSAGES),
                 ChatEvents.PINS_CHANGED to setOf(ChatQueries.MESSAGES, ChatQueries.PINS, ChatQueries.CONVERSATION),
                 ChatEvents.READ_POSITION_CHANGED to
@@ -130,6 +130,9 @@ class ChatModuleEntry(
 
     override fun routeForLink(link: AppLink): Any? = link.segmentsAfter(webPath).singleOrNull()?.let(::ConversationRoute)
 }
+
+private val messageChanges =
+    setOf(ChatQueries.CONVERSATIONS, ChatQueries.MESSAGES, ChatQueries.UNREAD_COUNT, ChatQueries.READ_POSITIONS)
 
 val chatModule: Module =
     module {
@@ -172,12 +175,12 @@ val chatModule: Module =
         }
         viewModel {
             val mayStart = get<EnabledModules>().permissionOf(ModuleKeys.CHAT).map { it == ModulePermission.Edit }
-            ConversationsViewModel(get(), get(), get(), mayStart)
+            ConversationsViewModel(get(), get(), get(), get(), mayStart)
         }
         viewModel { MessageSearchViewModel(get(), get(), get(), get()) }
         // One conversation, by the route's id.
         viewModel { params ->
-            ConversationViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
+            ConversationViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
         }
         viewModel { params -> ConversationSearchViewModel(params.get(), get(), get(), get(), get()) }
         viewModel { params -> ConversationFilesViewModel(params.get(), get(), get(), get(), get(), get(), get()) }
@@ -187,7 +190,7 @@ val chatModule: Module =
                 get<AuthRepository>().session.map { session ->
                     (session as? SessionState.SignedIn)?.member?.let { FamilyRow.Members in familyRows(it) } == true
                 }
-            ConversationMembersViewModel(params.get(), get(), get(), mayOpenPages)
+            ConversationMembersViewModel(params.get(), get(), get(), get(), mayOpenPages)
         }
         // The activity delivers what another app shares; it waits here through a sign-in until Send to takes it.
         single { ShareInbox() }

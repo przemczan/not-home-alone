@@ -1,10 +1,12 @@
 package com.nothomealone.comments
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,6 +63,7 @@ import com.nothomealone.ui.mentions.mentionedText
 import com.nothomealone.ui.theme.memberColor
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
@@ -89,13 +92,15 @@ fun commentsPanel(
     val field = rememberCommentField(viewModel, uiState)
     CommentsNotices(viewModel, snackbar)
     var opened by remember { mutableStateOf<OpenedComment?>(null) }
+    val copy = rememberCopyComment(snackbar)
+    val place = remember { ThreadPlace() }
     val comments = (uiState.comments as? LoadState.Content)?.data.orEmpty()
     val texts = commentTexts(uiState, timeZone, clock)
     // One deleted meanwhile, here or elsewhere, has no options any more.
     val open = opened?.takeIf { it.comment in comments }
     return when {
         open == null -> {
-            threadPanel(name, uiState, viewModel, field, texts, onOpen = { opened = OpenedComment(it) }, onClose = onClose)
+            threadPanel(name, uiState, viewModel, field, texts, place, onOpen = { opened = OpenedComment(it) }, onClose = onClose)
         }
 
         open.deleting -> {
@@ -116,7 +121,10 @@ fun commentsPanel(
             commentOptionsPanel(
                 comment = open.comment,
                 texts = texts,
-                snackbar = snackbar,
+                onCopy = { text ->
+                    opened = null
+                    copy(text)
+                },
                 onDelete = if (viewModel.mayDelete(open.comment)) ({ opened = open.copy(deleting = true) }) else null,
                 onClose = { opened = null },
             )
@@ -158,6 +166,7 @@ private fun threadPanel(
     viewModel: CommentsViewModel,
     field: TextFieldState,
     texts: CommentTexts,
+    place: ThreadPlace,
     onOpen: (Comment) -> Unit,
     onClose: () -> Unit,
 ): DockPanel {
@@ -181,10 +190,13 @@ private fun threadPanel(
                 )
             }
         },
+        scroll = place.scroll,
     ) {
         if (query != null && mentionable.isNotEmpty()) {
             // Just over the keyboard, in the thread's place, which returns once one is picked.
             mentionable.forEach { member -> MentionRow(member) { mention(member, query, field, viewModel) } }
+            // Their list is shorter, so the thread has lost its place.
+            SideEffect { place.shown = 0 }
             return@DockPanel
         }
         when (val loaded = uiState.comments) {
@@ -204,20 +216,33 @@ private fun threadPanel(
                 PanelTitle(title, supporting = "$name · $count")
                 if (loaded.staleError != null) PanelText(couldNotLoadStatus(asOf = clockTime(loaded.loadedAt, texts.zone)).text)
                 if (comments.isEmpty()) PanelText(stringResource(Res.string.common_comments_panel_hint))
-                Thread(comments, texts, onOpen)
+                Thread(comments, texts, place, onOpen)
             }
         }
     }
+}
+
+/**
+ * Where the thread is scrolled, kept while a comment's options are open over it, and how many comments it has [shown]
+ * so far: only when there are more does it scroll to the newest.
+ */
+private class ThreadPlace {
+    val scroll = ScrollState(0)
+    var shown = 0
 }
 
 @Composable
 private fun Thread(
     comments: List<Comment>,
     texts: CommentTexts,
+    place: ThreadPlace,
     onOpen: (Comment) -> Unit,
 ) {
     val newest = remember { BringIntoViewRequester() }
-    LaunchedEffect(comments.size) { if (comments.isNotEmpty()) newest.bringIntoView() }
+    LaunchedEffect(comments.size) {
+        if (comments.size > place.shown) newest.bringIntoView()
+        place.shown = comments.size
+    }
     comments.forEachIndexed { index, comment ->
         val author = texts.members[comment.authorId]
         SaidRow(
@@ -241,16 +266,13 @@ private fun Thread(
 private fun commentOptionsPanel(
     comment: Comment,
     texts: CommentTexts,
-    snackbar: SnackbarHostState,
+    onCopy: (String) -> Unit,
     onDelete: (() -> Unit)?,
     onClose: () -> Unit,
 ): DockPanel {
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
     val title =
         if (comment.authorId == texts.viewerId) stringResource(Res.string.common_comments_panel_yours) else texts.nameOf(comment.authorId)
     val text = mentionedText(comment.body, texts.viewerId, texts.nameOf).text
-    val copied = stringResource(Res.string.common_comments_panel_copied)
     return DockPanel(
         key = "comment-options",
         title = title,
@@ -259,14 +281,7 @@ private fun commentOptionsPanel(
             DockButtonRow(
                 text = stringResource(Res.string.common_comments_panel_copy),
                 icon = Res.drawable.ic_copy,
-                onClick = {
-                    scope.launch {
-                        clipboard.setClipEntry(plainTextClipEntry(text))
-                        onClose()
-                        // Android 13 and later confirm a copy themselves.
-                        if (!systemConfirmsCopy) snackbar.show(copied)
-                    }
-                },
+                onClick = { onCopy(text) },
             )
         },
     ) {
@@ -280,6 +295,20 @@ private fun commentOptionsPanel(
                 destructive = true,
                 modifier = Modifier.testTag("comment-delete"),
             )
+        }
+    }
+}
+
+/** Puts a comment's text on the clipboard, saying so on [snackbar] after its options closed. */
+@Composable
+private fun rememberCopyComment(snackbar: SnackbarHostState): (String) -> Unit {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    return { text ->
+        scope.launch {
+            clipboard.setClipEntry(plainTextClipEntry(text))
+            // Android 13 and later confirm a copy themselves.
+            if (!systemConfirmsCopy) snackbar.show(getString(Res.string.common_comments_panel_copied))
         }
     }
 }
@@ -298,10 +327,13 @@ private fun rememberCommentField(
             if (kept != text) field.show(kept, cursor = kept.commonPrefixWith(text).length)
         }
     }
-    LaunchedEffect(viewModel, field, uiState.returned) {
-        if (uiState.returned == null) return@LaunchedEffect
+    val blank = field.text.isBlank()
+    LaunchedEffect(viewModel, field, uiState.returned, blank) {
+        if (uiState.returned == null || !blank) return@LaunchedEffect
+        // The view model hears of the emptied field just after it is.
+        viewModel.onTextChange(field.text.toString())
         val draft = viewModel.takeReturned()
-        if (field.text.isBlank()) field.show(draft.text, cursor = draft.text.length)
+        field.show(draft.text, cursor = draft.text.length)
     }
     return field
 }

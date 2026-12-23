@@ -488,7 +488,7 @@ object NhaSpacing {
     /** 52px step: the phone's switch track. */
     val space13: Dp = 52.dp
 
-    /** 56px step: the phone's list row and floating action button (mobile-app 0014). */
+    /** 56px step: the phone's list row (mobile-app 0014). */
     val space14: Dp = 56.dp
 
     /** 64px step. */

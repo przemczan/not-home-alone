@@ -20,6 +20,7 @@ import com.nothomealone.profile.image.PickedPhoto
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.states.OfflineState
 import com.nothomealone.ui.components.CropRect
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -310,6 +312,28 @@ class MemberViewModelTest {
                 assertEquals(listOf("one-time password tomek correct horse battery"), repository.calls)
                 assertEquals(MemberNotice.PasswordSet("Tomek"), awaitItem())
             }
+            assertNull(model.uiState.value.oneTimePassword)
+        }
+
+    @Test
+    fun aOneTimePasswordBeingSetKeepsItsFormToSayWhyItWasRefused() =
+        runTest {
+            val repository = FakeAdminRepository()
+            val setting = CompletableDeferred<Unit>()
+            repository.settingPassword = setting
+            repository.failure = MembersStates.problem(AdminProblemTypes.USERNAME_TAKEN)
+            val model = model(repository)
+            model.onOneTimePassword()
+            model.onOneTimePasswordChange("correct horse battery")
+            model.onOneTimePasswordSubmitted()
+
+            model.onOneTimePasswordDismissed()
+            assertTrue(assertNotNull(model.uiState.value.oneTimePassword).submitting)
+
+            setting.complete(Unit)
+            runCurrent()
+            assertFalse(assertNotNull(model.uiState.value.oneTimePassword).submitting)
+            model.onOneTimePasswordDismissed()
             assertNull(model.uiState.value.oneTimePassword)
         }
 

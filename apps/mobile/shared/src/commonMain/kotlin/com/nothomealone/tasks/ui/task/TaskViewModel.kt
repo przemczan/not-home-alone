@@ -11,6 +11,7 @@ import com.nothomealone.tasks.data.Task
 import com.nothomealone.tasks.data.TaskViewer
 import com.nothomealone.tasks.data.TasksRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The actions the task's panel sends itself, one at a time; marking done goes through the list's TaskActions. */
 enum class TaskAction { Delete, Share }
@@ -29,7 +31,8 @@ enum class TaskAction { Delete, Share }
 /**
  * One task in its panel: the task, the members it names, the member's [TaskViewer], how many
  * comments it has, and Delete, Share and the checklist's ticks. A step ticks at once and the server is asked
- * after; a failure puts it back and says why.
+ * after; a failure puts it back and says why. What was sent goes through though the panel, and this with it, closes
+ * meanwhile.
  */
 class TaskViewModel(
     val taskId: String,
@@ -83,7 +86,9 @@ class TaskViewModel(
         failure.value = null
         viewModelScope.launch {
             try {
-                if (ticked) repository.tickChecklistStep(taskId, stepId) else repository.untickChecklistStep(taskId, stepId)
+                withContext(NonCancellable) {
+                    if (ticked) repository.tickChecklistStep(taskId, stepId) else repository.untickChecklistStep(taskId, stepId)
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -103,7 +108,7 @@ class TaskViewModel(
         failure.value = null
         viewModelScope.launch {
             try {
-                send()
+                withContext(NonCancellable) { send() }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

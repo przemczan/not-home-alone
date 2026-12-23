@@ -20,11 +20,13 @@ import kotlin.time.Instant
 /** Location's part of Today, on its view model over a fake repository. */
 @OptIn(ExperimentalTestApi::class)
 class LocationTodaySectionTest {
-    private val opened = mutableListOf<String>()
+    private val opened = mutableListOf<Any>()
 
     private val navigator =
         object : ShellNavigator {
-            override fun push(route: Any) = Unit
+            override fun push(route: Any) {
+                opened += route
+            }
 
             override fun back() = Unit
 
@@ -43,7 +45,7 @@ class LocationTodaySectionTest {
         }
 
     @Test
-    fun aFaceSaysWhereEachMemberWhoSharesIsAndMapOpensTheMap() =
+    fun aFaceSaysWhereEachMemberIsAndOpensThemAndMapOpensTheMap() =
         runComposeUiTest {
             val olaAtSchool = LocationStates.sharing.first()
             val (janPaused, ewaNotSharing) = LocationStates.everyState.takeLast(2)
@@ -56,7 +58,8 @@ class LocationTodaySectionTest {
             // Ewa doesn't share, and Anna is the member themselves.
             listOf("Ewa", "Anna").forEach { onNode(hasText(it)).assertDoesNotExist() }
 
+            onNode(hasText("Ola") and hasText("School")).performClick()
             onNode(hasText("Map") and hasRole(Role.Button)).performClick()
-            assertEquals(listOf(ModuleKeys.LOCATION), opened)
+            assertEquals(listOf<Any>(LocationMemberRoute(olaAtSchool.member.id), ModuleKeys.LOCATION), opened)
         }
 }

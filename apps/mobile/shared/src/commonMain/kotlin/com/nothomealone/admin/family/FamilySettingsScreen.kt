@@ -27,6 +27,7 @@ import com.nothomealone.resources.common_settings_modules_forbidden
 import com.nothomealone.resources.common_settings_modules_requires_off
 import com.nothomealone.resources.common_settings_sections_family
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.RefreshOnReturn
 import com.nothomealone.text.ResourceText
 import com.nothomealone.text.resolve
 import com.nothomealone.ui.components.RefreshableLists
@@ -44,7 +45,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Family, pushed from Settings and Members: [FamilySettingsContent] wired to [viewModel], its notices shown as
- * snackbars. Whoever may not see it is told so by the screen that opens it.
+ * snackbars. It loads again each time it comes back to the front, as from a change made on the web. Whoever may not see
+ * it is told so by the screen that opens it.
  */
 @Composable
 fun FamilySettingsScreen(
@@ -62,6 +64,7 @@ fun FamilySettingsScreen(
             launch { snackbar.show(noticeText(notice).resolve(environment)) }
         }
     }
+    RefreshOnReturn(key = viewModel, refresh = viewModel::refresh)
 
     FamilySettingsContent(
         uiState = uiState,

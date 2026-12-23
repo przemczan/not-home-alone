@@ -17,7 +17,7 @@ sealed interface UpcomingBirthday {
         override val turns: Int?,
     ) : UpcomingBirthday
 
-    /** A Birthday event made in the calendar, which opens its sheet at [occurrence]. */
+    /** A Birthday event made in the calendar, which opens its panel at [occurrence]. */
     data class Event(
         val eventId: String,
         val occurrence: String?,

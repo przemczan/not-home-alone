@@ -35,8 +35,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -206,6 +208,7 @@ private fun MessageRow(
     val name = nameOf(message.authorId)
     val replyLabel = stringResource(Res.string.chat_messages_reply)
     val menuLabel = stringResource(Res.string.chat_messages_menu)
+    val haptics = LocalHapticFeedback.current
     val ring = colors.ring
     val bar = colors.indicator
     Row(
@@ -230,7 +233,13 @@ private fun MessageRow(
                     } else {
                         // Pointer input rather than a click: the row's own semantics below say what it does.
                         Modifier.pointerInput(onOptions) {
-                            detectTapGestures(onTap = { onOptions() }, onLongPress = { onOptions() })
+                            detectTapGestures(
+                                onTap = { onOptions() },
+                                onLongPress = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onOptions()
+                                },
+                            )
                         }
                     },
                 ).semantics(mergeDescendants = true) {

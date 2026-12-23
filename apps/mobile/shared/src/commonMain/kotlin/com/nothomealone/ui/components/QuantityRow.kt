@@ -217,7 +217,7 @@ internal fun StepButton(
                 .then(if (onClick == null) Modifier.alpha(DisabledAlpha) else Modifier)
                 .nhaFocusRing(interactionSource, CircleShape)
                 .clip(CircleShape)
-                .background(if (pressed) NhaTheme.colors.muted else DesignLook.fill),
+                .background(if (pressed) NhaTheme.colors.accentPressed else DesignLook.fill),
     ) {
         Icon(icon = icon, contentDescription = label, size = NhaSpacing.space5, tint = NhaTheme.colors.foreground)
     }

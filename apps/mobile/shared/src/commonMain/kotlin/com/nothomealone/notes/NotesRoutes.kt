@@ -30,7 +30,7 @@ data object NoFolderRoute
 @Serializable
 data object NotesArchiveRoute
 
-/** One note; its actions sheet is not a route. */
+/** One note; its options are not a route. */
 @Serializable
 data class NoteRoute(
     val noteId: String,

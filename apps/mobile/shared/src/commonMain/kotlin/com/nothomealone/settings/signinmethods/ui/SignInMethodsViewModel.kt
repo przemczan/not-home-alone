@@ -259,7 +259,7 @@ class SignInMethodsViewModel(
 
     /** "I've saved the codes": only this closes their panel. */
     fun onRecoveryCodesSaved() {
-        if (overlay.value is SignInMethodsOverlay.RecoveryCodes) show(null)
+        if (overlay.value is SignInMethodsOverlay.RecoveryCodes) set(null)
     }
 
     // Password
@@ -548,8 +548,12 @@ class SignInMethodsViewModel(
             }
     }
 
-    /** Opens [next] by itself, or closes what is open. */
+    /**
+     * Opens [next] by itself, or closes what is open. Recovery codes stay, whatever else ends while they show: they are
+     * never shown again.
+     */
     private fun show(next: SignInMethodsOverlay?) {
+        if (overlay.value is SignInMethodsOverlay.RecoveryCodes && next !is SignInMethodsOverlay.RecoveryCodes) return
         behind.clear()
         set(next)
     }

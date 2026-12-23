@@ -24,6 +24,7 @@ import com.nothomealone.resources.accounts_settings_mobile_no_map_data_matches
 import com.nothomealone.resources.ic_layout_grid
 import com.nothomealone.resources.ic_map
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.text.isFoundBy
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
@@ -125,7 +126,7 @@ private fun foundSourcesPanel(
         key = "sources-found",
         title = stringResource(Res.string.accounts_settings_mobile_find_map_data),
         find = find,
-        found = MapDataSource.entries.filter { stringResource(it.title).contains(find.text, ignoreCase = true) },
+        found = MapDataSource.entries.filter { stringResource(it.title).isFoundBy(find.text) },
         noMatch = stringResource(Res.string.accounts_settings_mobile_no_map_data_matches),
         onPick = onPick,
     ) { source, onClick -> SourceRow(source, onClick) }

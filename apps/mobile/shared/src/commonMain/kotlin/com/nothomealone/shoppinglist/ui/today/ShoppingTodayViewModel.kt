@@ -61,7 +61,7 @@ internal class ShoppingTodayViewModel(
     /** The new item form's order of categories. */
     val categoryOrder: Flow<LoadState<List<Category>>> = repository.categoryOrder
 
-    /** Adds the typed [text] to [list] as quick add does; answers what the snackbar says. Throws for a name too long. */
+    /** Adds the typed [text] to [list] as the list's own field does; answers what the snackbar says. Throws for a name too long. */
     suspend fun addTyped(
         list: ShoppingList,
         text: String,
@@ -72,7 +72,7 @@ internal class ShoppingTodayViewModel(
     }
 
     /** The new item form's "Add the item". It runs here, as the form is gone before the item is in. */
-    fun addFromSheet(
+    fun addFromForm(
         list: ShoppingList,
         item: NewItem,
         snackbar: SnackbarHostState,

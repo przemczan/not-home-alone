@@ -10,6 +10,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.navigation.NavGraphBuilder
@@ -103,6 +104,20 @@ class TodayScreenTest {
             clickOnUiThread(hasContentDescription("Add a task"))
             waitFor(field and hasText("Milk"))
             assertEquals(listOf("Candles"), adding.added)
+        }
+
+    @Test
+    fun aLineThatCanBecomeNothingStaysInTheField() =
+        runDesktopComposeUiTest {
+            showToday(listOf(TestModule("tasks", todayAdding = TestAdding(takesText = false))))
+            val field = hasSetTextAction()
+            waitFor(field)
+
+            onNode(field).performTextInput("Milk")
+            onNode(field).performImeAction()
+            waitForIdle()
+
+            onNode(field and hasText("Milk")).assertExists()
         }
 
     @Test
@@ -241,7 +256,9 @@ class TodayScreenTest {
             )
     }
 
-    private class TestAdding : TodayAdding {
+    private class TestAdding(
+        private val takesText: Boolean = true,
+    ) : TodayAdding {
         val added = mutableListOf<String>()
         var fails = false
 
@@ -257,12 +274,14 @@ class TodayScreenTest {
         ): DockPanel = DockPanel(key = "form", title = "New task", onClose = onClosed) { Text("The new task's form") }
 
         @Composable
-        override fun typed(navigator: ShellNavigator): TodayTypedAdding =
-            TodayTypedAdding(label = "Task for you", sendLabel = "Add a task") { text ->
+        override fun typed(navigator: ShellNavigator): TodayTypedAdding? {
+            if (!takesText) return null
+            return TodayTypedAdding(label = "Task for you", sendLabel = "Add a task") { text ->
                 check(!fails)
                 added += text
                 "$text added"
             }
+        }
     }
 
     private class TestModule(

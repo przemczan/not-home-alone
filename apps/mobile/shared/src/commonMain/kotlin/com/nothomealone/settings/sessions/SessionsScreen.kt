@@ -40,6 +40,7 @@ import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.signout.signOutPanel
 import com.nothomealone.states.loadErrorReason
 import com.nothomealone.text.ResourceText
+import com.nothomealone.text.isFoundBy
 import com.nothomealone.text.resolve
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
@@ -370,7 +371,7 @@ private fun foundDevicesPanel(
         key = "devices-found",
         title = stringResource(Res.string.accounts_settings_mobile_find_device),
         find = find,
-        found = sessions.filter { deviceName(it).resolve().contains(find.text, ignoreCase = true) },
+        found = sessions.filter { deviceName(it).resolve().isFoundBy(find.text) },
         noMatch = stringResource(Res.string.accounts_settings_mobile_no_device_matches),
         onPick = onPick,
     ) { session, onClick -> DeviceRow(session, clock, onClick = onClick) }

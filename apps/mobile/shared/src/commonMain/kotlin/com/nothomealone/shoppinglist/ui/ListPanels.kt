@@ -283,8 +283,9 @@ private fun DeleteOption(options: ListOptions) {
     )
 }
 
+/** Says why the changes to lists are away while one needs a connection it doesn't have. */
 @Composable
-private fun NeedsConnectionText(needsConnection: Boolean) {
+internal fun NeedsConnectionText(needsConnection: Boolean) {
     if (needsConnection) PanelText(stringResource(Res.string.shopping_list_list_options_needs_connection))
 }
 

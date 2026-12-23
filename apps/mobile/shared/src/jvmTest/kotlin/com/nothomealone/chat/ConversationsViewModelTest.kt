@@ -9,6 +9,7 @@ import com.nothomealone.chat.ui.chatFailureText
 import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.di.AppScope
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_dialog_failed
@@ -56,7 +57,14 @@ class ConversationsViewModelTest {
     }
 
     private fun TestScope.model(): ConversationsViewModel {
-        val model = ConversationsViewModel(repository, clock, OfflineState(JvmNetworkMonitor(), clock), mayStart)
+        val model =
+            ConversationsViewModel(
+                repository = repository,
+                clock = clock,
+                appScope = AppScope(Dispatchers.Main),
+                offlineState = OfflineState(JvmNetworkMonitor(), clock),
+                mayStart = mayStart,
+            )
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model

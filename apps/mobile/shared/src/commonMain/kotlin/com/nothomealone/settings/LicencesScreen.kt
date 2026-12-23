@@ -21,6 +21,7 @@ import com.nothomealone.resources.accounts_settings_mobile_read_licence
 import com.nothomealone.resources.ic_external_link
 import com.nothomealone.resources.ic_scale
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.text.isFoundBy
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockFieldRow
@@ -189,7 +190,7 @@ private fun foundLibrariesPanel(
 ): DockPanel {
     val text = find.text
     val title = stringResource(Res.string.accounts_settings_mobile_find_library)
-    val found = libraries.filter { it.name.contains(text, ignoreCase = true) }
+    val found = libraries.filter { it.name.isFoundBy(text) }
     return DockPanel(key = "libraries-found", title = title, onClose = find::close, keepsTyping = true) {
         var all by remember(text) { mutableStateOf(false) }
         val shown = if (all) found else found.take(FOUND_SHOWN)

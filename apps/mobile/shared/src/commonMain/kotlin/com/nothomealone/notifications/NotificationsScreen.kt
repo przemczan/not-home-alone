@@ -62,6 +62,7 @@ import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.PullToRefresh
+import com.nothomealone.ui.components.ROWS_WITHOUT_COUNTS
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
@@ -465,6 +466,4 @@ private fun dockPanelOf(
 
 private val SettingsIcon: DrawableResource = Res.drawable.ic_settings
 
-/** A longer list says how many each section holds (docs/mobile-app/ui-guidelines.md, section 6). */
-private const val ROWS_WITHOUT_COUNTS = 20
 private const val ROWS_OF_A_LOADING_PAGE = 2

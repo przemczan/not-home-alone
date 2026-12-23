@@ -67,7 +67,7 @@ import org.koin.compose.koinInject
  * from another app waiting in the [ShareInbox], delivered now or before a sign-in, pushes Send to;
  * a tapped push waiting in [NotificationTaps] opens what it is about, and the notification ask
  * opens over Today when [NotificationAsk] says to. Confirm it's you opens over any screen, as does
- * a Child's one-time location notice (design 3.8).
+ * a Child's one-time location notice.
  */
 @Composable
 internal fun SignedInShell(
@@ -114,7 +114,7 @@ internal fun SignedInShell(
     var moreOpen by rememberSaveable { mutableStateOf(false) }
 
     TrackModulesOnBackStack(navigation, modulesOnBackStack)
-    ShowPendingShare(navigation, shareInbox)
+    ShowPendingShare(navigation, shareInbox, onOpen = { moreOpen = false })
     ShowTappedNotification(
         navigation = navigation,
         taps = notificationTaps,
@@ -191,7 +191,7 @@ internal fun SignedInShell(
     }
     // After the first sign-in, once, while Today shows: not over a screen the member went to on purpose.
     NotificationAskSlot(onToday = onToday && onTabRoot, ask = notificationAsk)
-    // Once, over every screen, when a Child without control first shares (design 3.8).
+    // Once, over every screen, when a Child without control first shares.
     LocationNoticeSlot()
     // Once on this install, when a Child without control first opens the app with sharing set.
     StepsOnFirstOpenSlot(navigation)
@@ -217,15 +217,17 @@ private fun TrackModulesOnBackStack(
     DisposableEffect(modulesOnBackStack) { onDispose { modulesOnBackStack.update(emptySet()) } }
 }
 
-/** Pushes Send to over the screen shown while a share waits, unless it shows already. */
+/** Pushes Send to over the screen shown while a share waits, unless it shows already. [onOpen] first closes what covers the screens. */
 @Composable
 private fun ShowPendingShare(
     navigation: ShellNavigation,
     shareInbox: ShareInbox,
+    onOpen: () -> Unit,
 ) {
     val pending by shareInbox.pending.collectAsStateWithLifecycle()
     LaunchedEffect(navigation, pending) {
         if (pending == null) return@LaunchedEffect
+        onOpen()
         val shown = screensOf(navigation.navController.currentBackStack.value).lastOrNull()
         if (shown?.destination?.hasRoute<SendToRoute>() != true) navigation.push(SendToRoute)
     }

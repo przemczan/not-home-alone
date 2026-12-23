@@ -26,6 +26,7 @@ import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -101,11 +102,14 @@ class MembersViewModel(
     }
 
     /** Pull to refresh, "Try again" and the screen coming back to the front: the members, and an admin's invitations. */
-    suspend fun refresh() {
-        repository.refreshMembers()
-        val viewer = (session.value as? SessionState.SignedIn)?.member
-        if (viewer != null && mayInvite(viewer)) repository.refreshInvitations()
-    }
+    suspend fun refresh() =
+        coroutineScope {
+            val viewer = (session.value as? SessionState.SignedIn)?.member
+            // Side by side: "Try again" leaves the dock, and ends its own scope, as the members start to load.
+            launch { repository.refreshMembers() }
+            if (viewer != null && mayInvite(viewer)) launch { repository.refreshInvitations() }
+            Unit
+        }
 
     /** A tap on the invitations that couldn't be loaded. */
     suspend fun refreshInvitations() = repository.refreshInvitations()
@@ -142,9 +146,9 @@ class MembersViewModel(
         }
     }
 
-    /** The form closed. */
+    /** The form's cross, Back or a tap outside it: it stays while it is submitted, to say why the server refused. */
     fun onAddDismissed() {
-        local.update { it.copy(addForm = null) }
+        local.update { if (it.addForm?.submitting == true) it else it.copy(addForm = null) }
     }
 
     /** The form's wide button. */
@@ -234,9 +238,9 @@ class MembersViewModel(
 
     private fun suggestionFor(username: String): String = freeUsername(username, known = uiState.value.family.map { it.username })
 
-    /** The form as it was, ready to submit again, unless it was closed meanwhile. */
+    /** The form as it was, ready to submit again. */
     private fun failed(form: AddMemberForm) {
-        local.update { state -> if (state.addForm == null) state else state.copy(addForm = form.copy(submitting = false)) }
+        local.update { it.copy(addForm = form.copy(submitting = false)) }
     }
 
     /** The link's panel closed: the link is forgotten. [sayCopied] tells that it was copied. */

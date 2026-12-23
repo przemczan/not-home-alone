@@ -71,9 +71,9 @@ import com.nothomealone.text.shortDay
 import com.nothomealone.ui.components.DateGrid
 import com.nothomealone.ui.components.DateGridDay
 import com.nothomealone.ui.components.DateGridHandle
-import com.nothomealone.ui.components.EmptyMessage
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenText
 import com.nothomealone.ui.components.SectionTitle
@@ -87,7 +87,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -204,13 +203,15 @@ internal fun CalendarViewBody(
     padding: PaddingValues,
 ) {
     val state = input.uiState
+    val listsDays = state.view == CalendarView.Agenda || state.view == CalendarView.Month
     when {
-        state.events == LoadState.Loading -> {
+        // The days shown before say nothing of these, so their rows wait; the hours stay, empty.
+        state.events == LoadState.Loading || (listsDays && state.daysLoading) -> {
             LoadingRows()
         }
 
         state.events is LoadState.Error -> {
-            CalendarMessage(
+            ScreenMessage(
                 icon = Res.drawable.ic_calendar_days,
                 title = stringResource(Res.string.calendar_screens_load_failed),
                 text = stringResource(loadErrorReason(state.events.cause)),
@@ -238,7 +239,8 @@ internal fun CalendarViewBody(
                 } else {
                     timedBlocksOn(input.events, state.date).firstOrNull()?.let { it.startMinute / MINUTES_IN_HOUR } ?: input.now.hour
                 }
-            key(state.view, state.range) {
+            // The Day's first item is known once its days are loaded.
+            key(state.view, state.range, !week && state.daysLoading) {
                 TimeGrid(
                     days = state.range.days(),
                     events = input.events,
@@ -269,7 +271,7 @@ private fun Agenda(
     val state = input.uiState
     val planned = listDaysOf(input.events, state.range)
     if (planned.isEmpty()) {
-        CalendarMessage(
+        ScreenMessage(
             icon = Res.drawable.ic_calendar_plus,
             title = stringResource(Res.string.calendar_screens_empty_title),
             text =
@@ -369,17 +371,4 @@ internal fun DayEventRow(
     onOpen: (ViewEvent) -> Unit,
 ) {
     if (event.allDay) AllDayEventRow(event, members, onOpen) else TimedEventRow(event, day, members, onOpen)
-}
-
-/** What is said where the rows would be: nothing there, or it didn't load. */
-@Composable
-internal fun CalendarMessage(
-    icon: DrawableResource,
-    title: String,
-    text: String,
-    padding: PaddingValues,
-) {
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
-        EmptyMessage(icon = icon, title = title, text = text)
-    }
 }

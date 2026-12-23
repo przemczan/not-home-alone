@@ -1,6 +1,5 @@
 package com.nothomealone.ui.components
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -13,20 +12,12 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -64,8 +54,6 @@ import com.nothomealone.ui.theme.nhaFocusRing
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.stringResource
 import kotlin.coroutines.resume
 
@@ -102,89 +90,37 @@ class SnackbarData internal constructor(
     }
 }
 
-/**
- * The queue of a screen's snackbars. [show] waits its turn, so snackbars show one at a time in the
- * order they were asked for, and returns how the snackbar went away.
- */
+/** A screen's snackbar: one at a time, the newest in place of the one showing (docs/mobile-app/decisions/0015). */
 @Stable
 class SnackbarHostState {
-    private val mutex = Mutex()
-
     /** The snackbar showing now, or null. */
     var currentSnackbar: SnackbarData? by mutableStateOf(null)
         private set
 
     /**
-     * Shows [message], with an optional one-word [actionLabel] such as "Undo", once the snackbars before
-     * it have gone, for [SNACKBAR_DURATION_MILLIS], or [SNACKBAR_WITH_ACTION_DURATION_MILLIS] with an action.
+     * Shows [message], with an optional one-word [actionLabel] such as "Undo", for [SNACKBAR_DURATION_MILLIS], or
+     * [SNACKBAR_WITH_ACTION_DURATION_MILLIS] with an action, and returns how it went away. The next one shown dismisses it.
      */
     suspend fun show(
         message: String,
         actionLabel: String? = null,
-    ): SnackbarResult =
-        mutex.withLock {
-            try {
-                suspendCancellableCoroutine { continuation ->
-                    currentSnackbar = SnackbarData(message, actionLabel, continuation)
-                }
-            } finally {
-                currentSnackbar = null
+    ): SnackbarResult {
+        var shown: SnackbarData? = null
+        try {
+            return suspendCancellableCoroutine { continuation ->
+                currentSnackbar?.dismiss()
+                shown = SnackbarData(message, actionLabel, continuation)
+                currentSnackbar = shown
             }
+        } finally {
+            if (currentSnackbar === shown) currentSnackbar = null
         }
+    }
 }
 
 /** A [SnackbarHostState] kept across recompositions. */
 @Composable
 fun rememberSnackbarHostState(): SnackbarHostState = remember { SnackbarHostState() }
-
-/**
- * The system bars a snackbar keeps clear of: the navigation bar below and, in landscape, at the sides.
- * Insets an ancestor already consumed, such as above the dock's tabs or in a sheet, count as none.
- */
-private val SnackbarInsets: WindowInsets
-    @Composable get() =
-        WindowInsets.navigationBars
-            .union(WindowInsets.displayCutout)
-            .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-
-/**
- * Draws the [state]'s current snackbar and times it out. It goes in the screen's scaffold slot above
- * the dock (docs/mobile-app/decisions/0015), the width of the screen: it pads itself 12 dp at the
- * sides and 16 dp below, as on the design, clear of the system's navigation bar ([SnackbarInsets]). It
- * fades and slides in and out, and simply appears and goes under reduced motion. With TalkBack on, the
- * system may ask for a longer time, and it gets it.
- */
-@Composable
-fun SnackbarHost(
-    state: SnackbarHostState,
-    modifier: Modifier = Modifier,
-) {
-    val current = state.currentSnackbar
-    SnackbarTimeout(state)
-    val reducedMotion = NhaTheme.reducedMotion
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(SnackbarInsets)
-                .padding(start = NhaSpacing.space3, end = NhaSpacing.space3, bottom = NhaSpacing.space4),
-    ) {
-        AnimatedContent(
-            targetState = current,
-            transitionSpec = { snackbarMotion(reducedMotion) },
-            contentAlignment = Alignment.BottomCenter,
-        ) { data ->
-            if (data != null) {
-                Snackbar(
-                    message = data.message,
-                    actionLabel = data.actionLabel,
-                    onAction = data::performAction,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-    }
-}
 
 /** Dismisses the [state]'s current snackbar once its time is up; TalkBack may ask for a longer one. */
 @Composable
@@ -228,48 +164,45 @@ internal fun snackbarMotion(reducedMotion: Boolean): ContentTransform {
 }
 
 /**
- * A short confirmation on Foundation, such as "“Take the bins out” is done." with Undo: the 14 sp
- * [message] wraps, on the inverse surface, with an optional one-word action ([actionLabel] and
- * [onAction]) at the end, 48 dp square at least. It is a polite live region, so TalkBack reads it
- * when it appears, and the action stays reachable on its own. Show it through a [SnackbarHost].
+ * A short confirmation above the dock, such as "“Take the bins out” is done." with Undo: the [message] wraps, on the
+ * inverse surface, with an optional one-word action ([actionLabel] and [onAction]) at the end. It is a polite live
+ * region, so TalkBack reads it when it appears. [AboveDock] draws it from the screen's [SnackbarHostState].
  *
  * It is never for an error that needs reading: those go in a [PanelError] or the status line
  * (docs/mobile-app/decisions/0015 and 0017). An error that can be retried with one word may use it.
  */
 @Composable
-fun Snackbar(
+internal fun Snackbar(
     message: String,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: () -> Unit = {},
 ) {
     val colors = NhaTheme.colors
-    val shape = RoundedCornerShape(NhaRadius.md)
     Row(
         modifier =
             modifier
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-                .heightIn(min = NhaSpacing.space12)
-                .then(NhaTheme.shadows.lg.fold<_, Modifier>(Modifier) { acc, shadow -> acc.dropShadow(shape, shadow) })
-                .background(colors.inverse, shape)
-                .padding(start = NhaSpacing.space4, top = NhaSpacing.space1, end = NhaSpacing.space1, bottom = NhaSpacing.space1),
+                .fillMaxWidth()
+                .heightIn(min = NhaSpacing.space13)
+                .floatingShadow()
+                .background(colors.inverse, FloatingShape)
+                .padding(start = NhaSpacing.space5, end = NhaSpacing.space2),
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = message,
-            style = NhaTheme.typography.bodySm,
+            style = DesignLook.status,
             color = colors.inverseForeground,
             modifier = Modifier.weight(1f).padding(vertical = NhaSpacing.space2),
         )
-        if (actionLabel != null) {
-            SnackbarAction(label = actionLabel, onClick = onAction)
-        }
+        if (actionLabel != null) SnackbarAction(label = actionLabel, onClick = onAction)
     }
 }
 
 @Composable
-internal fun SnackbarAction(
+private fun SnackbarAction(
     label: String,
     onClick: () -> Unit,
 ) {
@@ -297,10 +230,8 @@ internal fun SnackbarSamples() {
         Snackbar(
             message = stringResource(Res.string.mobile_catalogue_snackbar_done),
             actionLabel = stringResource(Res.string.mobile_catalogue_snackbar_undo),
-            onAction = {},
-            modifier = Modifier.fillMaxWidth(),
         )
-        Snackbar(message = stringResource(Res.string.mobile_catalogue_snackbar_saved), modifier = Modifier.fillMaxWidth())
+        Snackbar(message = stringResource(Res.string.mobile_catalogue_snackbar_saved))
     }
 }
 

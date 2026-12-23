@@ -35,6 +35,7 @@ import com.nothomealone.resources.rewards_unknown_member
 import com.nothomealone.tasks.rewards.data.Purchase
 import com.nothomealone.tasks.rewards.data.Reward
 import com.nothomealone.tasks.rewards.data.canAfford
+import com.nothomealone.text.isFoundBy
 import com.nothomealone.text.shortMomentText
 import com.nothomealone.today.greetingName
 import com.nothomealone.ui.components.DetailRow
@@ -329,7 +330,7 @@ private fun foundPanel(
 ): DockPanel {
     val text = find.text
     val managing = uiState.managing
-    val found = uiState.rewards.filter { it.name.contains(text, ignoreCase = true) }.take(FOUND_SHOWN)
+    val found = uiState.rewards.filter { it.name.isFoundBy(text) }.take(FOUND_SHOWN)
     return DockPanel(
         key = "rewards-found",
         title = stringResource(if (managing) Res.string.rewards_mobile_find_or_add else Res.string.rewards_mobile_find),

@@ -60,7 +60,7 @@ class SharingMayStopViewModel(
 
 /**
  * Whether this phone should send the member's positions now: signed in with edit on Location, not as a
- * [sharedDevice], and sharing with someone active, as the Sharing tab tells it ([YourSharing.on]) at each [now].
+ * [sharedDevice], and sharing with someone active, as Your location tells it ([YourSharing.on]) at each [now].
  */
 fun phoneShouldShare(
     settings: Flow<LoadState<SharingSettings>>,

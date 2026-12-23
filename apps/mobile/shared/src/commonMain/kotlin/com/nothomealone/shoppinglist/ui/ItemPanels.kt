@@ -99,7 +99,7 @@ internal fun newItemPanel(
     onClose: () -> Unit,
 ): DockPanel {
     val language = quantityLanguage()
-    val form = remember { ItemForm(ItemDraft.new("", language)) }
+    val form = remember { ItemForm(ItemDraft.new(language)) }
     return itemFormPanel(
         key = "item-new",
         title = stringResource(Res.string.shopping_list_item_new_title),
@@ -253,12 +253,13 @@ private fun readItemPanel(
         AddedBy(item, members)
     }
 
+/** One thing about the item, whole however long, as a note may be. */
 @Composable
 private fun Fact(
     icon: DrawableResource,
     title: String,
     value: String? = null,
-) = ScreenRow(title = title, value = value, lead = { Icon(icon = icon, contentDescription = null) })
+) = ScreenRow(title = title, value = value, lead = { Icon(icon = icon, contentDescription = null) }, wrap = true)
 
 @Composable
 private fun AddedBy(

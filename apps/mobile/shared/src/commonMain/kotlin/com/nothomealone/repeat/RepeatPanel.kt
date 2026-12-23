@@ -1,5 +1,6 @@
 package com.nothomealone.repeat
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,11 +65,14 @@ fun repeatPanel(
 ): DockPanel {
     val form = remember(key, repeat, firstDate) { RepeatForm(repeat, firstDate) }
     var pickingEnd by remember(key) { mutableStateOf(false) }
+    // The last day is far down the panel, which comes back there from picking it.
+    val scroll = remember(key) { ScrollState(0) }
     if (pickingEnd) {
         return dateTimePanel(
             key = "$key-end",
             title = stringResource(Res.string.common_repeat_end_date),
-            date = form.draft.endDate ?: firstDate,
+            // The first date may have moved past the last day since it was set.
+            date = maxOf(form.draft.endDate ?: firstDate, firstDate),
             time = null,
             today = today,
             onSet = { date, _ ->
@@ -91,6 +95,7 @@ fun repeatPanel(
                 modifier = Modifier.testTag("repeat-set"),
             )
         },
+        scroll = scroll,
     ) {
         val rule = form.current().toRepeat()
         PanelTitle(title, supporting = rule?.let { repeatSummaryText(it) } ?: stringResource(Res.string.common_repeat_doesnt_repeat))

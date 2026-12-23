@@ -215,7 +215,8 @@ internal fun openedEventPanel(
 ): DockPanel? {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val event = (uiState.event as? LoadState.Content)?.data
-    val itemActions = event?.let { rememberEventItemActions(it, shownZone, navigator, snackbar, itemActionRouter) }
+    val thisYear = wallClockIn(clock.now(), shownZone).year
+    val itemActions = event?.let { rememberEventItemActions(it, shownZone, thisYear, navigator, snackbar, itemActionRouter) }
     itemActions?.OpenSheet()
     EventNotices(viewModel, snackbar)
 
@@ -237,6 +238,7 @@ internal fun openedEventPanel(
                 eventId = viewModel.eventId,
                 uiState = uiState,
                 shownZone = shownZone,
+                thisYear = thisYear,
                 hasOptions = event != null && hasOptions(event, uiState.permissions, itemActions),
                 actions =
                     EventPanelActions(
@@ -365,11 +367,12 @@ private fun EventNotices(
 private fun rememberEventItemActions(
     event: CalendarEvent,
     shownZone: TimeZone,
+    thisYear: Int,
     navigator: ShellNavigator,
     snackbar: SnackbarHostState,
-    router: ItemActionRouter = koinInject(),
+    router: ItemActionRouter,
 ): ItemActions {
-    val suggestedText = event.repeat?.let { eventWhenLine(event, shownZone) }
+    val suggestedText = event.repeat?.let { eventWhenLine(event, shownZone, thisYear) }
     return rememberItemActions(
         item = ActionItem(StoredLink(ModuleKeys.CALENDAR, event.id), event.title, suggestedText),
         private = event.private,

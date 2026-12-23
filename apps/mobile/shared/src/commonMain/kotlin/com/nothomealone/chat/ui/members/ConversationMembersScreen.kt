@@ -27,6 +27,7 @@ import com.nothomealone.chat.ui.MemberLead
 import com.nothomealone.chat.ui.conversationLinksTo
 import com.nothomealone.chat.ui.conversationPanel
 import com.nothomealone.chat.ui.leaveChat
+import com.nothomealone.chat.ui.mayWrite
 import com.nothomealone.chat.ui.name
 import com.nothomealone.chat.ui.status
 import com.nothomealone.data.cache.LoadState
@@ -139,12 +140,19 @@ internal fun ConversationMembersContent(
         remember(conversation, chat.people, chat.viewerId) {
             conversation?.let { membersInRoom(it, chat.members, chat.viewerId) }.orEmpty()
         }
+    // Without the page there is the direct message, which needs edit on chat.
+    val mayOpen = uiState.mayOpenPages || conversation?.mayWrite == true
     val content = if (chat.conversation is LoadState.Content) chat.people else chat.conversation
     val row: @Composable (Member) -> Unit = { member ->
-        MemberRow(member, chat, onOpen = {
-            find.clear()
-            actions.onOpenMember(member)
-        })
+        MemberRow(
+            member = member,
+            chat = chat,
+            onOpen =
+                {
+                    find.clear()
+                    actions.onOpenMember(member)
+                }.takeIf { mayOpen },
+        )
     }
     ScreenLayout(
         title = title,
@@ -208,12 +216,12 @@ private fun membersStatus(
     }
 }
 
-/** A person of the chat; the viewer's own row says so and opens nothing. */
+/** A person of the chat; the viewer's own row says so and opens nothing, nor does any without [onOpen]. */
 @Composable
 private fun MemberRow(
     member: Member,
     chat: ChatAbout,
-    onOpen: () -> Unit,
+    onOpen: (() -> Unit)?,
 ) {
     val own = member.id == chat.viewerId
     ScreenRow(

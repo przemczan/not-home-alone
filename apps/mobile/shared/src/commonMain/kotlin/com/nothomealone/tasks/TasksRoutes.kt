@@ -18,7 +18,7 @@ data object EveryonesTasksRoute
 
 /**
  * One task, as a link opens it (`/tasks/<id>`): the Tasks screen with the task's panel open;
- * closing it goes back to where the link was.
+ * closing it goes back to where the link was, unless the member acted on it, as the screen then says what came of it.
  */
 @Serializable
 data class TaskRoute(

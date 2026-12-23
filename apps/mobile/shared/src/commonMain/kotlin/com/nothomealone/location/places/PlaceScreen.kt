@@ -167,7 +167,8 @@ fun PlaceScreen(
                 onBack = navigator::back,
                 onRefresh = viewModel::refresh,
                 onRetryMap = { viewModel.refreshMap(look) },
-                onOpenPlaces = { navigator.replace(LocationPlacesRoute) },
+                // The list is often right behind, so it never opens over itself.
+                onOpenPlaces = { if (!navigator.backTo(LocationPlacesRoute)) navigator.replace(LocationPlacesRoute) },
                 onEdit = { navigator.push(LocationEditPlaceRoute(placeId)) },
                 onOpenInMaps = {
                     if (place != null && !maps.openSpot(place.centre.latitude, place.centre.longitude, place.name)) {

@@ -27,9 +27,12 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import com.nothomealone.links.StoredLink
 import com.nothomealone.modules.ActionItem
 import com.nothomealone.modules.ModuleKeys
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.shopping_list_list_screen_deleted
 import com.nothomealone.shell.itemactions.FakeSendToChat
 import com.nothomealone.shell.itemactions.NoNavigation
 import com.nothomealone.shell.itemactions.fakeItemActionRouter
@@ -40,17 +43,25 @@ import com.nothomealone.shoppinglist.data.ItemChanges
 import com.nothomealone.shoppinglist.data.OutboxSending
 import com.nothomealone.shoppinglist.ui.ListActions
 import com.nothomealone.shoppinglist.ui.ListLinks
+import com.nothomealone.shoppinglist.ui.NoticeText
 import com.nothomealone.shoppinglist.ui.OutboxStatus
 import com.nothomealone.shoppinglist.ui.ShoppingListActions
 import com.nothomealone.shoppinglist.ui.ShoppingListContent
 import com.nothomealone.shoppinglist.ui.ShoppingListUiState
+import com.nothomealone.shoppinglist.ui.ShoppingNotice
+import com.nothomealone.shoppinglist.ui.ShoppingNotices
 import com.nothomealone.shoppinglist.ui.rememberListItemActions
+import com.nothomealone.ui.components.AboveDock
+import com.nothomealone.ui.components.SNACKBAR_WITH_ACTION_DURATION_MILLIS
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** One list's own behaviour, on [ShoppingListContent] with a fixed state. */
 @OptIn(ExperimentalTestApi::class)
@@ -185,6 +196,47 @@ class ShoppingListScreenTest {
 
             onNode(hasContentDescription("Saving Milk…")).assertExists()
             onNode(checkbox("Milk")).assertDoesNotExist()
+        }
+
+    @Test
+    fun theNewestNoticeTakesThePlaceOfTheOneShowing() =
+        runComposeUiTest {
+            val notices = Channel<ShoppingNotice>(Channel.UNLIMITED)
+            val shown = notices.receiveAsFlow()
+
+            fun delete(name: String) {
+                val text = NoticeText.Words(Res.string.shopping_list_list_screen_deleted, name, "Weekly shop")
+                notices.trySend(ShoppingNotice.Done(text, onUndo = {}, onKept = { events += "sent $name" }))
+            }
+            setContent {
+                NhaTheme {
+                    val snackbar = rememberSnackbarHostState()
+                    ShoppingNotices(shown, snackbar)
+                    AboveDock(snackbar = snackbar, nextStep = null, hasNextStep = false, onNextStepHeight = {})
+                }
+            }
+
+            delete("Milk")
+            waitFor(hasText("Milk deleted from Weekly shop"))
+            val before = mainClock.currentTime
+            delete("Eggs")
+            waitFor(hasText("Eggs deleted from Weekly shop"))
+
+            assertTrue(mainClock.currentTime - before < SNACKBAR_WITH_ACTION_DURATION_MILLIS / 2, "Eggs waited for Milk's time to run out")
+            assertEquals(listOf("sent Milk"), events)
+        }
+
+    @Test
+    fun aViewOnlyMemberReadsAnItemsNoteInFull() =
+        runComposeUiTest {
+            val note = "The one from the market. ".repeat(20).trim()
+            val cheese = ShoppingStates.item("n1", "Cheese", Category.Dairy, note = note)
+            showList(ShoppingStates.listState(items = listOf(cheese), permissions = ShoppingStates.viewer))
+
+            openItem("Cheese")
+
+            val height = onNode(hasText(note) and !hasRole(Role.Button)).fetchSemanticsNode().size.height
+            assertTrue(height > with(density) { 72.dp.roundToPx() }, "The note is cut to one line")
         }
 
     @Test

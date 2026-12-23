@@ -95,7 +95,7 @@ object CalendarModuleEntry : ModuleEntry {
 
     override val liveEvents: Set<String> = invalidations.keys - LiveProtocol.platformEvents.toSet()
 
-    /** `/calendar/events/<id>?at=<key>` opens the event's sheet; any other calendar page opens the calendar. */
+    /** `/calendar/events/<id>?at=<key>` opens the event's panel; any other calendar page opens the calendar. */
     override fun routeForLink(link: AppLink): Any? {
         val (events, eventId) = link.segmentsAfter(webPath).takeIf { it.size == 2 }?.let { it[0] to it[1] } ?: return null
         if (events != EVENTS_PATH) return null
@@ -133,8 +133,8 @@ val calendarModule: Module =
         viewModelOf(::CalendarReminderSettingsViewModel)
         viewModel { UpcomingBirthdaysViewModel(get(), get(), calendarPermissions(), get(), deviceTimeZone(), get()) }
         viewModelOf(::CalendarFeedViewModel)
-        // One event at one occurrence, by the sheet's id and occurrence key (null when it doesn't repeat).
-        viewModel { params -> EventViewModel(params[0], params[1], get(), get(), calendarPermissions(), get()) }
+        // One event at one occurrence, by the panel's id and occurrence key (null when it doesn't repeat).
+        viewModel { params -> EventViewModel(params[0], params[1], get(), get(), calendarPermissions(), get(), get()) }
         // Its comments, by the same id and occurrence key.
         viewModel { params -> EventCommentsViewModel(params[0], params[1], get(), get(), calendarPermissions()) }
         // The form, by its request; a new event starts in the family's zone, the phone's while the family has none.

@@ -49,8 +49,9 @@ measuring**.
 ## 2. Sign in and switch sharing on
 
 1. Sign in as a member who may share their location.
-2. Switch sharing on in the app, on the **Sharing** tab of the location
-   screen. The app asks for each permission in steps.
+2. Switch sharing on in the app: open Location, tap the dots, and pick someone
+   under **Who sees you** (if sharing is off, tap **On** first). The app asks
+   for each permission in steps.
 3. Give the app every permission it asks for, background location
    included, and switch battery optimisation off for it. On a Samsung or a
    Xiaomi, go through the phone-maker checklist the app shows as well.

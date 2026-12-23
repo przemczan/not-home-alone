@@ -236,7 +236,7 @@ internal fun ConversationContent(
     var viewedIndex by rememberSaveable { mutableIntStateOf(0) }
     var panel by remember { mutableStateOf<OpenPanel?>(null) }
     val jump = rememberMessageJumpState()
-    val newMessagesSeen = remember { NewMessagesSeen() }
+    val newMessagesSeen = rememberSaveable(uiState.newMessagesFrom, saver = NewMessagesSeen.Saver) { NewMessagesSeen() }
     LaunchedEffect(uiState.requestedMessageId) {
         uiState.requestedMessageId?.let {
             jump.jumpTo(it)
@@ -328,8 +328,11 @@ internal fun ConversationContent(
                         },
                         onDownload = actions.onDownload,
                         onOpenLink = actions.onOpenLink,
-                        // In a direct message the other member's is the one already open.
-                        onOpenDirectMessage = actions.onOpenDirectMessage.takeIf { conversation?.kind != ConversationKind.Direct },
+                        // Opening one needs edit on chat; in a direct message the other member's is the one already open.
+                        onOpenDirectMessage =
+                            actions.onOpenDirectMessage.takeIf {
+                                conversation?.mayWrite == true && conversation.kind != ConversationKind.Direct
+                            },
                         sending = BeingSentActions(actions.onRetryUpload, actions.onRemoveUpload, actions.onRetryFiles),
                     ),
             )

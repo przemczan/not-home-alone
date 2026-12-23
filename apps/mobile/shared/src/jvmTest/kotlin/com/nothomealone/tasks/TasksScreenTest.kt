@@ -228,6 +228,17 @@ class TasksScreenTest {
         }
 
     @Test
+    fun aTaskOpenedByALinkAndMarkedDoneStaysToSaySo() =
+        runDesktopComposeUiTest(width = 360, height = 1000) {
+            val host = show(TasksScreenHost(FakeTasksRepository(listOf(task())), linkedTaskId = "t1"))
+
+            tap(hasTestTag("task-mark-done"))
+
+            waitFor(undo)
+            assertEquals(0, host.linkedClosed)
+        }
+
+    @Test
     fun underDoneTheFieldFindsOnlyFinishedTasks() =
         runDesktopComposeUiTest(width = 360, height = 1000) {
             val finished = task(id = "tree", title = "Buy a tree", status = TaskStatus.Done)

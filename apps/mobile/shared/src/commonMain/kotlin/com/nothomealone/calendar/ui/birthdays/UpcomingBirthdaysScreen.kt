@@ -15,7 +15,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.calendar.CalendarRemindersRoute
 import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.UpcomingBirthday
-import com.nothomealone.calendar.ui.CalendarMessage
 import com.nothomealone.calendar.ui.components.BirthdayRow
 import com.nothomealone.calendar.ui.components.birthdayAhead
 import com.nothomealone.calendar.ui.components.birthdayName
@@ -54,6 +53,7 @@ import com.nothomealone.resources.ic_cake
 import com.nothomealone.resources.ic_plus
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.loadErrorReason
+import com.nothomealone.text.isFoundBy
 import com.nothomealone.text.monthTitle
 import com.nothomealone.text.standaloneMonthName
 import com.nothomealone.ui.components.Dock
@@ -68,6 +68,7 @@ import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SnackbarHostState
@@ -235,7 +236,7 @@ private fun BirthdaysBody(
         }
 
         is LoadState.Error -> {
-            CalendarMessage(
+            ScreenMessage(
                 icon = Res.drawable.ic_cake,
                 title = stringResource(Res.string.calendar_birthdays_screen_load_failed),
                 text = stringResource(loadErrorReason(months.cause)),
@@ -245,7 +246,7 @@ private fun BirthdaysBody(
 
         is LoadState.Content -> {
             if (today == null || uiState.none) {
-                CalendarMessage(
+                ScreenMessage(
                     icon = Res.drawable.ic_cake,
                     title = stringResource(Res.string.calendar_birthdays_screen_empty_title),
                     text =
@@ -324,7 +325,7 @@ private fun foundPanel(
 ): DockPanel {
     val mayEdit = uiState.permissions.mayEdit
     val text = find.text
-    val found = uiState.all.filter { birthdayName(it).contains(text, ignoreCase = true) }.take(FOUND_SHOWN)
+    val found = uiState.all.filter { birthdayName(it).isFoundBy(text) }.take(FOUND_SHOWN)
     return DockPanel(
         key = "birthdays-found",
         title =

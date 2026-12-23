@@ -28,7 +28,6 @@ import com.nothomealone.shell.rememberOwnViewModelStoreOwner
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 /**
  * The family's places as another module's form picks one, such as a Calendar event's place
@@ -43,7 +42,7 @@ object LocationPlacePicker : PlacePickerSlot {
     override fun found(query: String): FoundPlaces {
         val repository: LocationRepository = koinInject()
         val modules: EnabledModules = koinInject()
-        val search: AddPlaceViewModel = koinViewModel(viewModelStoreOwner = rememberOwnViewModelStoreOwner(this)) { parametersOf("") }
+        val search: AddPlaceViewModel = koinViewModel(viewModelStoreOwner = rememberOwnViewModelStoreOwner(this))
         val places by repository.places.collectAsStateWithLifecycle(LoadState.Loading)
         val permission by remember(modules) { modules.permissionOf(ModuleKeys.LOCATION) }.collectAsStateWithLifecycle(null)
         val searched by search.uiState.collectAsStateWithLifecycle()

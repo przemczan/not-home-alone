@@ -6,9 +6,12 @@ import com.nothomealone.calendar.data.CalendarFeedLink
 import com.nothomealone.calendar.data.CalendarRepository
 import com.nothomealone.calendar.data.MadeCalendarFeedLink
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.di.AppScope
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 
 /**
  * The member's phone calendar link, as the web's feed-settings-page.tsx: whether one is active, never its
@@ -31,7 +35,10 @@ class CalendarFeedViewModel(
     private val repository: CalendarRepository,
     private val browserLauncher: BrowserLauncher,
     offlineState: OfflineState,
+    appScope: AppScope,
 ) : ViewModel() {
+    // On the app's job, so leaving the screen doesn't cancel a change on its way, but on the screen's thread.
+    private val writes: CoroutineScope = appScope + viewModelScope.coroutineContext.minusKey(Job)
     private val local = MutableStateFlow(FeedLocal())
     private val noticeChannel = Channel<CalendarFeedNotice>(Channel.BUFFERED)
 
@@ -131,7 +138,7 @@ class CalendarFeedViewModel(
     ) {
         if (local.value.busy != null) return
         local.update { it.copy(busy = busy) }
-        viewModelScope.launch {
+        writes.launch {
             try {
                 block()
             } catch (cancelled: CancellationException) {

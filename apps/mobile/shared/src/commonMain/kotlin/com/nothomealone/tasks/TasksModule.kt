@@ -121,7 +121,7 @@ class TasksModuleEntry(
     override val liveEvents: Set<String> = invalidations.keys - LiveProtocol.platformEvents.toSet()
 
     /**
-     * `/tasks/<id>` opens the task's sheet over the list; any other tasks page opens the list, `/tasks/new` too, whose
+     * `/tasks/<id>` opens the task's panel over the list; any other tasks page opens the list, `/tasks/new` too, whose
      * form New task opens from there. As on the web, `new`, `points` and `rewards` are never read as a task's id.
      */
     override fun routeForLink(link: AppLink): Any? =
@@ -151,7 +151,7 @@ val tasksModule: Module =
         single { TasksModuleEntry(get(), taskViewer(), familyTimeZone(), get()) } bind ModuleEntry::class
         single<TasksRepository> { ApiTasksRepository(get(), get()) }
         viewModelOf(::TaskReminderSettingViewModel)
-        // The list, Today's part, a task's sheet by its id and its comments by its id; today is the family's.
+        // The list, Today's part, a task's panel by its id and its comments by its id; today is the family's.
         viewModel { TasksViewModel(get(), get(), taskViewer(), familyTimeZone(), get(), get()) }
         viewModel { TasksTodayViewModel(get(), get(), taskViewer(), familyTimeZone(), get()) }
         viewModel { params -> TaskViewModel(params.get(), get(), get(), taskViewer()) }

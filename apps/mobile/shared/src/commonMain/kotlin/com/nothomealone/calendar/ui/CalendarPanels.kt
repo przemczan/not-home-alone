@@ -5,8 +5,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.nothomealone.calendar.ui.components.birthdayAhead
 import com.nothomealone.calendar.ui.components.eventColour
-import com.nothomealone.calendar.ui.components.peopleAndPlace
 import com.nothomealone.calendar.ui.components.reminderSettingText
+import com.nothomealone.calendar.ui.components.viewEventDetails
+import com.nothomealone.calendar.ui.components.viewEventEnd
 import com.nothomealone.calendar.ui.components.viewEventTitle
 import com.nothomealone.calendar.view.CalendarView
 import com.nothomealone.calendar.view.EVENT_TITLE_MAX_LENGTH
@@ -399,14 +400,14 @@ private fun FoundEventRow(
     ScreenRow(
         title = viewEventTitle(event),
         supporting =
-            listOf(shortDayAndMonth(event.start.date, today), peopleAndPlace(event, members))
+            listOf(shortDayAndMonth(event.start.date, today), viewEventDetails(event, members))
                 .filter(String::isNotEmpty)
                 .joinToString(" · "),
         lead = {
             if (event.allDay) {
                 LeadTile(if (event.birthday) Res.drawable.ic_cake else Res.drawable.ic_calendar)
             } else {
-                LeadTime(start = clockText(event.start.time), end = clockText(event.end.time).takeIf { event.end > event.start })
+                LeadTime(start = clockText(event.start.time), end = viewEventEnd(event, event.start.date))
             }
         },
         bar = eventColour(event.colour).color,

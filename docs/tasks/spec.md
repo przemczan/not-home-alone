@@ -329,4 +329,5 @@ while the Rewards module is on ([Rewards on the phone](../rewards/spec.md#on-the
   can be added.
 - **Today** shows the To do section, and the Tasks tile in More has the number
   of tasks due today. Changes by others arrive live, and a `/tasks/<id>` link
-  opens the task.
+  opens the task. Closing it goes back to where the link was; marked done,
+  decided on or deleted, Tasks stays to say so, with Undo where it can be undone.

@@ -6,6 +6,7 @@ import com.nothomealone.chat.data.ChatRepository
 import com.nothomealone.chat.data.Conversation
 import com.nothomealone.chat.data.unknownMemberIds
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.di.AppScope
 import com.nothomealone.members.Member
 import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CancellationException
@@ -30,6 +31,7 @@ import kotlin.time.Instant
 class ConversationsViewModel(
     private val repository: ChatRepository,
     private val clock: Clock,
+    appScope: AppScope,
     offlineState: OfflineState,
     mayStart: Flow<Boolean>,
 ) : ViewModel() {
@@ -43,7 +45,7 @@ class ConversationsViewModel(
     val opened: Flow<String> = openedChannel.receiveAsFlow()
 
     /** What a chat's options change. */
-    val changes = ConversationChanges(repository, viewModelScope, noticeChannel::send)
+    val changes = ConversationChanges(repository, appScope, noticeChannel::send)
 
     val uiState: StateFlow<ConversationsUiState> =
         combine(

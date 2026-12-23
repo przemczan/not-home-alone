@@ -73,11 +73,9 @@ data class ItemDraft(
     }
 
     companion object {
-        /** A new item's fields: [name] as typed so far, and the server's defaults. */
-        fun new(
-            name: String,
-            language: String,
-        ) = ItemDraft(name.trim(), formatQuantity(DEFAULT_QUANTITY, language), unit = null, Category.Default, note = "")
+        /** A new item's fields: no name yet, and the server's defaults. */
+        fun new(language: String) =
+            ItemDraft(name = "", formatQuantity(DEFAULT_QUANTITY, language), unit = null, Category.Default, note = "")
 
         /** [item]'s fields as they are now. */
         fun of(

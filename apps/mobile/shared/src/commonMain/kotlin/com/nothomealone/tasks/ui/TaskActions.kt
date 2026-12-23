@@ -104,8 +104,9 @@ sealed interface TaskNotice {
 }
 
 /**
- * Marking a task done and opening it again, as the list, a task's panel and Today all do, and a Parent's Approve and Send back, like the web's use-task-actions.tsx: the tick shows at
- * once, the server is asked in [scope], and the outcome comes back as a [TaskNotice] for the screen's snackbar, or
+ * Marking a task done and opening it again, as the list, a task's panel and Today all do, and a Parent's Approve and
+ * Send back, like the web's use-task-actions.tsx: the tick shows at once, the server is asked in [scope], and the
+ * outcome comes back as a [TaskNotice] for the screen's snackbar, or
  * a Child's Done! panel. A task marked done here stays in [justDone] while its snackbar or panel shows, so the open
  * lists keep its row in place, struck through, until it goes. A task being marked done or opened
  * again is in [marking] until the server answers, so its tick waits rather than race it, as the web's does. A

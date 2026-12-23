@@ -158,6 +158,8 @@ class CalendarViewModelTest {
         val next = viewModel.awaitState { it.date == LocalDate(2027, 1, 4) }
 
         assertIs<LoadState.Content<*>>(next.events)
+        // They say nothing of the days now shown, so the screen doesn't call those free.
+        assertTrue(next.daysLoading)
         // The state shows the new day just before the next range is asked for.
         awaitRangeAskedFrom(LocalDate(2026, 12, 28))
     }

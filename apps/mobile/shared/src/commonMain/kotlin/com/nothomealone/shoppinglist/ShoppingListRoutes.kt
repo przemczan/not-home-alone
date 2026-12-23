@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object ShoppingListsRoute
 
-/** One list; an item's details and the add form are its sheets, not routes. */
+/** One list; an item's details and the add form are panels of its dock, not routes. */
 @Serializable
 data class ShoppingListRoute(
     val listId: String,

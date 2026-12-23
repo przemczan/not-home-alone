@@ -438,7 +438,8 @@ private fun TodayDock(
                             if (choices.isEmpty()) Res.string.mobile_today_add_offline_field else Res.string.mobile_today_add_field,
                         ),
                     sendLabel = main?.sendLabel ?: stringResource(Res.string.mobile_today_add_send),
-                    onSend = { text -> main?.let { typed.add(text, it) } },
+                    // Without anything a line can become, the text stays rather than being cleared and lost.
+                    onSend = main?.let { become -> { text: String -> typed.add(text, become) } },
                     onOptions = onOptions,
                     fullForm = DockAction(stringResource(Res.string.mobile_today_add_action)) { openPanel = OpenPanel.Add },
                     enabled = choices.isNotEmpty(),

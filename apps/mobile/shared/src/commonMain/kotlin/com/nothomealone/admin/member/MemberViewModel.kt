@@ -143,16 +143,15 @@ class MemberViewModel(
     fun onProfileChanged(change: (MemberProfileForm) -> MemberProfileForm) {
         local.update { state ->
             val form = state.profileForm ?: return@update state
-            if (form.saving) return@update state
             val changed = change(form)
             // The server's verdict was on the username as it was.
             state.copy(profileForm = changed.copy(usernameTaken = changed.usernameTaken && changed.username == form.username))
         }
     }
 
-    /** The form closed. */
+    /** The form's cross, Back or a tap outside it: it stays while it saves, to say why it couldn't. */
     fun onEditDismissed() {
-        local.update { it.copy(profileForm = null) }
+        local.update { if (it.profileForm?.saving == true) it else it.copy(profileForm = null) }
     }
 
     /** The form's wide button: saves what differs, which closes the form; with nothing changed it only closes. */
@@ -335,9 +334,9 @@ class MemberViewModel(
         }
     }
 
-    /** The form closed: the password is forgotten. */
+    /** The form's cross, Back or a tap outside it: the password is forgotten, unless it is being set, which may be refused. */
     fun onOneTimePasswordDismissed() {
-        local.update { it.copy(oneTimePassword = null) }
+        local.update { if (it.oneTimePassword?.submitting == true) it else it.copy(oneTimePassword = null) }
     }
 
     fun onUnlink(link: SsoLinkItem) = confirm(MemberConfirmation.Unlink(link))

@@ -6,6 +6,9 @@ package com.nothomealone.text
  */
 fun foldForSearch(text: String): String = buildString(text.length) { text.forEach { append(foldLetter(it.lowercaseChar())) } }
 
+/** Whether [typed] is anywhere in this text, as every list of the app is searched: without case or accents. */
+fun String.isFoundBy(typed: String): Boolean = foldForSearch(typed) in foldForSearch(this)
+
 private fun foldLetter(letter: Char): Char = FOLDED[letter] ?: letter
 
 private val FOLDED: Map<Char, Char> =

@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 class LocationSetupViewModel(
     private val phone: PhoneSetup,
     private val startSharing: () -> Unit,
-    /** A Child without control can't say "Not now" to location, and is told their Parents see them . */
+    /** A Child without control can't say "Not now" to location, and is told their Parents see them. */
     childWithoutControl: Flow<Boolean>,
 ) : ViewModel() {
     private val plan: List<SetupStep>

@@ -24,6 +24,7 @@ import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
 import com.nothomealone.chat.upload.PickedFile
 import com.nothomealone.chat.upload.UploadQueue
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.di.AppScope
 import com.nothomealone.members.Member
 import com.nothomealone.states.OfflineState
 import com.nothomealone.ui.mentions.MentionValue
@@ -71,6 +72,7 @@ class ConversationViewModel(
     private val messageJumps: MessageJumps,
     private val attachRequests: AttachRequests,
     private val lastUsedChat: LastUsedChat,
+    appScope: AppScope,
     offlineState: OfflineState,
     private val clock: Clock,
 ) : ViewModel() {
@@ -109,7 +111,7 @@ class ConversationViewModel(
 
     /** What the chat's options change. */
     val changes =
-        ConversationChanges(repository, viewModelScope, onNotice = noticeChannel::send, onGone = { goneChannel.send(Unit) })
+        ConversationChanges(repository, appScope, onNotice = noticeChannel::send, onGone = { goneChannel.send(Unit) })
 
     private val conversation =
         repository.conversation(conversationId).onEach { state ->
@@ -238,7 +240,7 @@ class ConversationViewModel(
         if (typed) quietly { repository.sendTyping(conversationId) }
     }
 
-    /** Reply, from the actions or a swipe: the reply strip over the text typed so far, an edit ending first. */
+    /** Reply, from the actions or a swipe: the message answered shows over the text typed so far, an edit ending first. */
     fun onReply(message: Message) {
         val typed = draftState.value.let { if (it.editing != null) it.afterEdit() else it }
         keep(typed.copy(replyTo = message))
@@ -247,7 +249,7 @@ class ConversationViewModel(
     fun onCancelReply() = keep(draftState.value.copy(replyTo = null))
 
     /**
-     * Edit: the message's text in the composer, each mention named by [nameOf], under the edit strip; what
+     * Edit: the message's text in the composer, each mention named by [nameOf]; what
      * was typed before waits until the edit ends.
      */
     fun onEdit(
@@ -255,7 +257,7 @@ class ConversationViewModel(
         nameOf: (memberId: String) -> String,
     ) = keep(draftState.value.editing(message, composerValue(message.text, nameOf)))
 
-    /** The edit strip's X: the message's text goes, as it was never the member's draft, and theirs comes back. */
+    /** The cross while editing: the message's text goes, as it was never the member's draft, and theirs comes back. */
     fun onCancelEdit() = keep(draftState.value.afterEdit())
 
     /** Send: posts the text, as a reply when there is one, or saves the edit. A failure gives the draft back. */
@@ -341,7 +343,7 @@ class ConversationViewModel(
 
     fun onTogglePin(message: Message) = change { repository.setPinned(conversationId, message.id, pinned = message.pinned == null) }
 
-    /** The delete dialog's "Delete"; an edit of it in the composer goes too. */
+    /** Delete, once the member said yes; an edit of it in the composer goes too. */
     fun onDelete(message: Message) {
         if (draftState.value.editing?.id == message.id) keep(draftState.value.afterEdit())
         change { repository.deleteMessage(conversationId, message.id) }

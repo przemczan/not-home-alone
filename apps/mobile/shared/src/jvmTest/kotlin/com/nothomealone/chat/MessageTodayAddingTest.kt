@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.nothomealone.chat.ui.ConversationsViewModel
 import com.nothomealone.chat.ui.today.newConversationPanel
+import com.nothomealone.di.AppScope
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.OfflineState
@@ -24,6 +25,7 @@ import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,7 +63,14 @@ class MessageTodayAddingTest {
 
     /** The form in a dock, as Today shows it until it closed. */
     private fun ComposeUiTest.openTheForm() {
-        val model = ConversationsViewModel(FakeChatRepository(), clock, OfflineState(JvmNetworkMonitor(), clock), flowOf(true))
+        val model =
+            ConversationsViewModel(
+                repository = FakeChatRepository(),
+                clock = clock,
+                appScope = AppScope(Dispatchers.Main),
+                offlineState = OfflineState(JvmNetworkMonitor(), clock),
+                mayStart = flowOf(true),
+            )
         var open by mutableStateOf(true)
         val onClosed: () -> Unit = {
             open = false
