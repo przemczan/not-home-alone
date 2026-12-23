@@ -216,11 +216,11 @@ private fun TaskRow(
                 onOptions = onOptions,
                 secondary = comments,
                 busy = shown.waits,
-                choice =
+                choices =
                     if (sendsBack && !shown.waits) {
-                        DockChoice(stringResource(Res.string.tasks_task_send_back)) { actions.onOpen(TaskSubPanel.SendBack) }
+                        listOf(DockChoice(stringResource(Res.string.tasks_task_send_back)) { actions.onOpen(TaskSubPanel.SendBack) })
                     } else {
-                        null
+                        emptyList()
                     },
                 modifier = Modifier.testTag("task-approve"),
             )

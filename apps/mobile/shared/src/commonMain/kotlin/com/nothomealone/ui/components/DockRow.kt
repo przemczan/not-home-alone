@@ -254,8 +254,8 @@ fun DockMessageRow(
  * The dock's row where there is nothing to type: options at the left, one wide orange button with the main
  * action, and at the right, in grey, the [secondary] one or none. In an open panel the left place is a
  * cross, unless the panel's own row has options of its own, as an event's details do. A [destructive] button is red
- * and names the act. While [busy] it waits with a spinner. A [choice] that needs words is a grey wide button above
- * it, and waits too. Where the button itself only closes the panel, it needs no cross: [hasCross] is false.
+ * and names the act. While [busy] it waits with a spinner. [choices] that need words, two at most, are grey wide buttons
+ * above it, and wait too. Where the button itself only closes the panel, it needs no cross: [hasCross] is false.
  */
 @Composable
 fun DockButtonRow(
@@ -268,10 +268,10 @@ fun DockButtonRow(
     destructive: Boolean = false,
     enabled: Boolean = true,
     busy: Boolean = false,
-    choice: DockChoice? = null,
+    choices: List<DockChoice> = emptyList(),
     hasCross: Boolean = true,
 ) {
-    if (choice != null) DockChoiceButton(choice, enabled = !busy)
+    choices.forEach { DockChoiceButton(it, enabled = !busy) }
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -371,7 +371,7 @@ fun DockTryAgainRow(
 }
 
 /** The corners of the dock's controls: concentric with the dock's own, 8 dp in. */
-private val ControlShape = RoundedCornerShape(NhaRadius.dock - NhaSpacing.space2)
+internal val ControlShape = RoundedCornerShape(NhaRadius.dock - NhaSpacing.space2)
 
 /** The look of a field in the dock's middle: grey, or while [focused] the page's colour in a clear outline. */
 @Composable
@@ -386,7 +386,7 @@ internal fun Modifier.dockField(focused: Boolean): Modifier {
 internal val DockFieldPadding = PaddingValues(horizontal = NhaSpacing.space4Point5, vertical = NhaSpacing.space2)
 
 @Composable
-private fun DockRowLayout(
+internal fun DockRowLayout(
     modifier: Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -403,7 +403,7 @@ internal val LocalDockPanelRow = compositionLocalOf { false }
 
 /** The left place: a cross while a panel is open, unless its own row has options; else the options, or nothing on a screen with none. */
 @Composable
-private fun DockLeftPlace(onOptions: (() -> Unit)?) {
+internal fun DockLeftPlace(onOptions: (() -> Unit)?) {
     val closePanel = LocalDockClose.current
     if (closePanel != null && (onOptions == null || !LocalDockPanelRow.current)) {
         DockRoundButton(Res.drawable.ic_x, stringResource(Res.string.mobile_components_bottom_sheet_close), closePanel)
@@ -414,7 +414,7 @@ private fun DockLeftPlace(onOptions: (() -> Unit)?) {
 
 /** A round 48 dp button in the dock's left or right place: grey, or orange as the [main] action, with a [count] on its corner. */
 @Composable
-private fun DockRoundButton(
+internal fun DockRoundButton(
     icon: DrawableResource,
     label: String,
     onClick: () -> Unit,

@@ -77,7 +77,7 @@ internal fun taskDeletePanel(
                 onClick = { onDelete(DeleteScope.Series) },
                 destructive = true,
                 busy = busy,
-                choice = DockChoice(stringResource(Res.string.tasks_task_mobile_delete_this)) { onDelete(DeleteScope.This) },
+                choices = listOf(DockChoice(stringResource(Res.string.tasks_task_mobile_delete_this)) { onDelete(DeleteScope.This) }),
             )
         },
     ) {

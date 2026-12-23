@@ -109,11 +109,11 @@ internal fun wellDonePanel(
             DockButtonRow(
                 text = stringResource(Res.string.tasks_task_mobile_back_to_your_tasks),
                 onClick = onClose,
-                choice =
+                choices =
                     if (notice.offersUndo) {
-                        DockChoice(stringResource(Res.string.tasks_task_mobile_not_done_yet), onNotDone)
+                        listOf(DockChoice(stringResource(Res.string.tasks_task_mobile_not_done_yet), onNotDone))
                     } else {
-                        null
+                        emptyList()
                     },
                 hasCross = false,
                 modifier = Modifier.testTag("task-well-done-close"),

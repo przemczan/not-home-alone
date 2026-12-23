@@ -3,19 +3,19 @@ package com.nothomealone.notes.ui.checklist
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.notes.FakeNotesRepository
 import com.nothomealone.notes.data.ChecklistItem
+import com.nothomealone.notes.data.NotesRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -106,11 +106,38 @@ class SavedChecklistTest {
         }
 
     @Test
+    fun aMoveShowsBeforeTheServerAnswersSoTheNextStartsFromIt() =
+        runTest {
+            val answered = CompletableDeferred<Unit>()
+            val slow =
+                object : NotesRepository by repository {
+                    override suspend fun moveChecklistItem(
+                        noteId: String,
+                        itemId: String,
+                        afterItemId: String?,
+                    ) {
+                        answered.await()
+                        repository.moveChecklistItem(noteId, itemId, afterItemId)
+                    }
+                }
+            val checklist = SavedChecklist("n1", slow, CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+
+            checklist.move(dobble, afterItemId = "i1")
+            assertEquals(listOf("i1", "i3", "i2"), checklist.loaded().map { it.id })
+            checklist.move(dobble, afterItemId = null)
+            assertEquals(listOf("i3", "i1", "i2"), checklist.loaded().map { it.id })
+
+            answered.complete(Unit)
+            runCurrent()
+            assertEquals(listOf("i3", "i1", "i2"), checklist.loaded().map { it.id })
+        }
+
+    @Test
     fun deletes() =
         runTest {
             val checklist = checklist()
 
-            checklist.delete(boardGames)
+            checklist.delete(boardGames, afterItemId = "i1")
 
             assertEquals(listOf("deleteChecklistItem i2"), repository.calls)
             assertEquals(listOf("i1", "i3"), checklist.loaded().map { it.id })
@@ -125,7 +152,7 @@ class SavedChecklistTest {
             repository.failure = IllegalStateException("The server refused it")
 
             checklist.setTicked(boardGames, ticked = true)
-            checklist.delete(dobble)
+            checklist.delete(dobble, afterItemId = "i2")
 
             assertEquals(2, failures.size)
             assertIs<IllegalStateException>(failures.first())
@@ -146,80 +173,27 @@ class SavedChecklistTest {
         }
 
     @Test
-    fun enterInAnItemClosesItAndOpensAnInputUnderItAtItsIndent() =
+    fun undoingADeletePutsTheItemBackWhereItWasWithItsTick() =
         runTest {
             val checklist = checklist()
-            checklist.startEditing("i3")
+            val deletions = mutableListOf<DeletedItem>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { checklist.deletions.collect { deletions += it } }
+            val first = checklist.loaded().first().copy(tickedBy = "m1")
 
-            checklist.addBelow(dobble)
+            checklist.delete(first, afterItemId = null)
+            runCurrent()
+            checklist.undoDelete(deletions.single())
+            runCurrent()
 
-            assertNull(checklist.editingItemId)
-            assertEquals("i3", checklist.insertion?.afterItemId)
-            assertEquals(1, checklist.insertion?.indent)
-        }
-
-    @Test
-    fun leavingAnItemSavesWhatWasTyped() =
-        runTest {
-            val checklist = checklist()
-            checklist.startEditing("i2")
-
-            checklist.finishEditing(boardGames, "Board games ")
-            checklist.finishEditing(dobble, "Dobble and Uno")
-
-            assertNull(checklist.editingItemId)
-            assertEquals(listOf("changeChecklistItem i3 Dobble and Uno null"), repository.calls)
-        }
-
-    @Test
-    fun eachEnterInTheInputAddsUnderTheItemAddedBefore() =
-        runTest {
-            val checklist = checklist()
-            checklist.addBelow(dobble)
-
-            checklist.submitInsertion("Uno", indent = 1, onSent = {}, onFailed = {})
-            checklist.submitInsertion("Jungle Speed", indent = 1, onSent = {}, onFailed = {})
-
-            assertEquals(listOf("addChecklistItem n1 Uno 1 i3", "addChecklistItem n1 Jungle Speed 1 added-1"), repository.calls)
-            assertEquals("added-2", checklist.insertion?.afterItemId)
-        }
-
-    @Test
-    fun textLeftInTheInputWhileAnAddIsOnItsWayIsAddedAfterIt() =
-        runTest {
-            val checklist = SavedChecklist("n1", repository, CoroutineScope(StandardTestDispatcher(testScheduler)))
-            checklist.addBelow(dobble)
-
-            checklist.submitInsertion("Uno", indent = 1, onSent = {}, onFailed = {})
-            checklist.leaveInsertion("Jungle Speed", indent = 1)
-            advanceUntilIdle()
-
-            assertNull(checklist.insertion)
-            assertEquals(listOf("addChecklistItem n1 Uno 1 i3", "addChecklistItem n1 Jungle Speed 1 added-1"), repository.calls)
-        }
-
-    @Test
-    fun backspaceInAnEmptiedItemDeletesItAndEditsTheOneAbove() =
-        runTest {
-            val checklist = checklist()
-            checklist.startEditing("i3")
-
-            checklist.deleteEmpty(dobble, focusItemId = "i2")
-            // Its input goes, which leaves it emptied.
-            checklist.finishEditing(dobble, "")
-
-            assertEquals(listOf("deleteChecklistItem i3"), repository.calls)
-            assertEquals("i2", checklist.editingItemId)
-        }
-
-    @Test
-    fun startAddingShowsTheInputThoughThereAreNoItems() =
-        runTest {
-            val checklist = checklist()
-
-            checklist.startAdding()
-
-            assertTrue(checklist.started)
-            assertEquals(1, checklist.addFocusRequest)
+            val addedId = "added-1"
+            assertEquals(
+                listOf(
+                    "deleteChecklistItem ${first.id}",
+                    "addChecklistItem n1 ${first.text} ${first.indent} null",
+                    "moveChecklistItem $addedId null",
+                    "tickChecklistItem $addedId true",
+                ),
+                repository.calls.filter { "Checklist" in it && !it.startsWith("refresh") },
+            )
         }
 }

@@ -3,17 +3,17 @@ package com.nothomealone.notes.ui.checklist
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.mapContent
 import com.nothomealone.notes.data.CHECKLIST_MAX_INDENT
 import com.nothomealone.notes.data.ChecklistItem
 import com.nothomealone.notes.data.NotesRepository
 import com.nothomealone.notes.ui.notesFailureText
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.notes_filing_undo
+import com.nothomealone.resources.notes_mobile_checklist_deleted
 import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.SnackbarResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -37,8 +37,7 @@ import kotlin.time.Duration.Companion.seconds
  * Each change is sent at once in [scope], in the order the member made them, and shows in [items] straight
  * away until the checklist loads again with it, so a tick never flickers back while the server answers. A
  * change that fails goes back to what the server has and comes out of [failures], for a snackbar: show them
- * with [ChecklistNotices]. It also holds which item's text is being edited and where a new item is typed,
- * for [ChecklistSection].
+ * with [ChecklistNotices].
  */
 @Stable
 class SavedChecklist(
@@ -48,19 +47,11 @@ class SavedChecklist(
 ) {
     private val local = MutableStateFlow(LocalChanges())
     private val failureChannel = Channel<Exception>(Channel.BUFFERED)
+    private val deletionChannel = Channel<DeletedItem>(Channel.BUFFERED)
 
     // One change at a time, so an item added after another, or a move after an add, lands where it was meant to.
     private val sending = Mutex()
     private var nextToken = 0L
-
-    // The items deleted here, so an input that goes with its item saves nothing.
-    private val deletedIds = mutableSetOf<String>()
-
-    private var nextInsertionSession = 0
-
-    // What was typed in the input under an item as the member left it while its last add was on its way: it is
-    // added once that one is, after it.
-    private var leftWhileAdding: LeftInsertion? = null
 
     /** The note's items in their order, with the changes not loaded back yet already made. */
     val items: Flow<LoadState<List<ChecklistItem>>> =
@@ -69,27 +60,8 @@ class SavedChecklist(
     /** Each change the server refused or couldn't be reached for; [notesFailureText] says which. */
     val failures: Flow<Exception> = failureChannel.receiveAsFlow()
 
-    /** Whether "Add an item" shows though the note has no items yet, after [startAdding]. */
-    internal var started: Boolean by mutableStateOf(false)
-        private set
-
-    /** Grows with each [startAdding], so "Add an item" takes the focus again. */
-    internal var addFocusRequest: Int by mutableIntStateOf(0)
-        private set
-
-    /** The item whose text is being edited in place; one at a time. */
-    internal var editingItemId: String? by mutableStateOf(null)
-        private set
-
-    /** The input for a new item under an item, as Enter in that item opens it. */
-    internal var insertion: Insertion? by mutableStateOf(null)
-        private set
-
-    /** Shows the "Add an item" input focused, as the note's "Add checklist" does when it has no items. */
-    fun startAdding() {
-        started = true
-        addFocusRequest++
-    }
+    /** Each item deleted, for a snackbar whose Undo calls [undoDelete]. */
+    val deletions: Flow<DeletedItem> = deletionChannel.receiveAsFlow()
 
     /** Loads the checklist again, after it failed to load. */
     fun retry() {
@@ -135,19 +107,43 @@ class SavedChecklist(
     fun move(
         item: ChecklistItem,
         afterItemId: String?,
-    ) = send(settled = { true }) { repository.moveChecklistItem(noteId, item.id, afterItemId) }
+    ) {
+        val made = LocalMove(item.id, afterItemId, token = ++nextToken)
+        // The item's newest move takes the place of one still on its way, after the other items' moves.
+        local.update { changes -> changes.copy(moves = changes.moves.filterNot { it.itemId == item.id } + made) }
+        send(
+            settled = made::matches,
+            done = { local.update { it.copy(moves = it.moves - made) } },
+        ) { repository.moveChecklistItem(noteId, item.id, afterItemId) }
+    }
 
-    fun delete(item: ChecklistItem) {
-        if (editingItemId == item.id) editingItemId = null
-        if (insertion?.afterItemId == item.id) insertion = null
-        deletedIds += item.id
+    /** Deletes [item], which stands after [afterItemId], or first when null: Undo puts it back there. */
+    fun delete(
+        item: ChecklistItem,
+        afterItemId: String?,
+    ) {
         local.update { it.copy(deleted = it.deleted + item.id) }
         send(
             settled = { items -> items.none { it.id == item.id } },
             done = { local.update { it.copy(deleted = it.deleted - item.id) } },
-            failed = { deletedIds -= item.id },
-        ) { repository.deleteChecklistItem(noteId, item.id) }
+        ) {
+            repository.deleteChecklistItem(noteId, item.id)
+            deletionChannel.send(DeletedItem(item, afterItemId))
+        }
     }
+
+    /** Adds a deleted item again where it was, ticked by the member if it was ticked. */
+    fun undoDelete(deleted: DeletedItem) =
+        add(
+            typed = deleted.item.text,
+            indent = deleted.item.indent,
+            afterItemId = deleted.afterItemId,
+            onAdded = { added ->
+                // An add with no item before it goes last.
+                if (deleted.afterItemId == null) move(added, afterItemId = null)
+                if (deleted.item.ticked) setTicked(added, ticked = true)
+            },
+        )
 
     /**
      * Adds an item of [typed] text, trimmed, at [indent] after [afterItemId], or last when null; empty text
@@ -178,105 +174,6 @@ class SavedChecklist(
             settle { items -> items.any { it.id == added.id } }
             local.update { changes -> changes.copy(added = changes.added.filterNot { it.item.id == added.id }) }
         }
-    }
-
-    /** Tapping an item's text: it turns into an input, focused. */
-    internal fun startEditing(itemId: String) {
-        editingItemId = itemId
-    }
-
-    /**
-     * Leaving [item]'s input, as it loses the focus or goes as another item is edited: what was typed is
-     * saved, and the item shows as text again.
-     */
-    internal fun finishEditing(
-        item: ChecklistItem,
-        typed: String,
-    ) {
-        if (editingItemId == item.id) editingItemId = null
-        // Backspace deleted it already.
-        if (item.id in deletedIds) return
-        changeText(item, typed)
-    }
-
-    /** Enter in [item]'s input: it closes, saving what was typed, and an input for a new item opens under it at its indent. */
-    internal fun addBelow(item: ChecklistItem) {
-        if (editingItemId == item.id) editingItemId = null
-        insertion = Insertion(session = ++nextInsertionSession, afterItemId = item.id, indent = item.indent)
-    }
-
-    /** Backspace in [item]'s emptied input: deletes it, and [focusItemId]'s text takes the focus. */
-    internal fun deleteEmpty(
-        item: ChecklistItem,
-        focusItemId: String?,
-    ) {
-        delete(item)
-        editingItemId = focusItemId
-    }
-
-    /**
-     * Enter in the input under an item: adds [typed] there and keeps the input, under the item added, for
-     * the next; empty, it closes. A second Enter before the first is answered is left for the member to
-     * send again, as the item it would follow isn't made yet.
-     */
-    internal fun submitInsertion(
-        typed: String,
-        indent: Int,
-        onSent: () -> Unit,
-        onFailed: () -> Unit,
-    ) {
-        val open = insertion ?: return
-        if (open.adding) return
-        if (newItemText(typed) == null) {
-            insertion = null
-            return
-        }
-        insertion = open.copy(adding = true)
-        onSent()
-        add(
-            typed = typed,
-            indent = indent,
-            afterItemId = open.afterItemId,
-            onAdded = { added ->
-                if (insertion?.session == open.session) insertion = open.copy(afterItemId = added.id, indent = indent)
-                addLeft(open.session, afterItemId = added.id)
-            },
-            onFailed = {
-                if (insertion?.session == open.session) insertion = open
-                addLeft(open.session, afterItemId = open.afterItemId)
-                onFailed()
-            },
-        )
-    }
-
-    private fun addLeft(
-        session: Int,
-        afterItemId: String,
-    ) {
-        val left = leftWhileAdding?.takeIf { it.session == session } ?: return
-        leftWhileAdding = null
-        add(left.typed, left.indent, afterItemId)
-    }
-
-    /** Leaving the input under an item: what was typed is added, after the item still being added if any, and the input closes. */
-    internal fun leaveInsertion(
-        typed: String,
-        indent: Int,
-    ) {
-        val open = insertion ?: return
-        insertion = null
-        if (open.adding) {
-            leftWhileAdding = LeftInsertion(open.session, typed, indent)
-        } else {
-            add(typed, indent, open.afterItemId)
-        }
-    }
-
-    /** Backspace in the empty input under an item: it closes, and that item's text takes the focus. */
-    internal fun closeInsertion() {
-        val open = insertion ?: return
-        insertion = null
-        editingItemId = open.afterItemId
     }
 
     /** Makes a change to one item: shown at once as [edit], sent by [action], and put back if it fails. */
@@ -348,10 +245,7 @@ class SavedChecklist(
     }
 }
 
-/**
- * Shows each of [checklist]'s failed changes on [snackbar], as the notes' other changes do: the web's
- * "That didn't work. Try again." for a refusal, else that the server couldn't be reached.
- */
+/** Says on [snackbar] that an item of [checklist] was deleted, with Undo, and why a change failed. */
 @Composable
 fun ChecklistNotices(
     checklist: SavedChecklist,
@@ -360,21 +254,21 @@ fun ChecklistNotices(
     LaunchedEffect(checklist, snackbar) {
         checklist.failures.collect { cause -> launch { snackbar.show(getString(notesFailureText(cause))) } }
     }
+    LaunchedEffect(checklist, snackbar) {
+        checklist.deletions.collect { deleted ->
+            launch {
+                val message = getString(Res.string.notes_mobile_checklist_deleted, deleted.item.text)
+                val result = snackbar.show(message, actionLabel = getString(Res.string.notes_filing_undo))
+                if (result == SnackbarResult.ActionPerformed) checklist.undoDelete(deleted)
+            }
+        }
+    }
 }
 
-/** The input for a new item under [afterItemId], as Enter there opens it; [session] names it while it moves down. */
-internal data class Insertion(
-    val session: Int,
-    val afterItemId: String,
-    val indent: Int,
-    /** An add is on its way: Enter waits for it. */
-    val adding: Boolean = false,
-)
-
-private data class LeftInsertion(
-    val session: Int,
-    val typed: String,
-    val indent: Int,
+/** An item deleted and the one it stood after, null for the first. */
+data class DeletedItem(
+    val item: ChecklistItem,
+    val afterItemId: String?,
 )
 
 /** A change to an item sent but not loaded back yet; null leaves that part as loaded. */
@@ -417,18 +311,37 @@ private data class LocalAdd(
     val afterItemId: String?,
 )
 
+/** [itemId] moved after [afterItemId], or first when null, but not loaded back yet; [token] tells its moves apart. */
+private data class LocalMove(
+    val itemId: String,
+    val afterItemId: String?,
+    val token: Long,
+) {
+    /** Whether [items] have the move, or no longer have what it is about. */
+    fun matches(items: List<ChecklistItem>): Boolean {
+        val index = items.indexOfFirst { it.id == itemId }
+        val gone = index < 0 || (afterItemId != null && items.none { it.id == afterItemId })
+        return gone || items.getOrNull(index - 1)?.id == afterItemId
+    }
+
+    fun applyTo(items: List<ChecklistItem>): List<ChecklistItem> =
+        if (matches(items)) items else moveTo(items, items.indexOfFirst { it.id == itemId }, MovePlace(afterItemId)) { it.id }
+}
+
 private data class LocalChanges(
     val edits: Map<String, LocalEdit> = emptyMap(),
     val deleted: Set<String> = emptySet(),
     val added: List<LocalAdd> = emptyList(),
+    val moves: List<LocalMove> = emptyList(),
 ) {
     fun applyTo(loaded: List<ChecklistItem>): List<ChecklistItem> {
-        if (edits.isEmpty() && deleted.isEmpty() && added.isEmpty()) return loaded
+        if (edits.isEmpty() && deleted.isEmpty() && added.isEmpty() && moves.isEmpty()) return loaded
         val items = loaded.toMutableList()
         added.filter { add -> loaded.none { it.id == add.item.id } }.forEach { add ->
             val after = items.indexOfFirst { it.id == add.afterItemId }
             items.add(if (add.afterItemId == null || after < 0) items.size else after + 1, add.item)
         }
-        return items.filterNot { it.id in deleted }.map { item -> edits[item.id]?.applyTo(item) ?: item }
+        val inOrder = moves.fold(items.toList()) { moved, move -> move.applyTo(moved) }
+        return inOrder.filterNot { it.id in deleted }.map { item -> edits[item.id]?.applyTo(item) ?: item }
     }
 }

@@ -13,10 +13,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import com.nothomealone.notifications.shortWeekday
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.common_colours_red
+import com.nothomealone.resources.common_colours_teal
 import com.nothomealone.resources.ic_battery_low
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_circle_alert
@@ -25,6 +28,7 @@ import com.nothomealone.resources.ic_clock
 import com.nothomealone.resources.ic_file_image
 import com.nothomealone.resources.ic_file_text
 import com.nothomealone.resources.ic_file_video_camera
+import com.nothomealone.resources.ic_folder
 import com.nothomealone.resources.ic_history
 import com.nothomealone.resources.ic_inbox
 import com.nothomealone.resources.ic_list_ordered
@@ -98,6 +102,7 @@ import com.nothomealone.resources.mobile_catalogue_new_design_tomatoes_amount
 import com.nothomealone.resources.mobile_catalogue_new_design_unread_only
 import com.nothomealone.resources.mobile_catalogue_new_design_who
 import com.nothomealone.resources.mobile_components_input_invalid
+import com.nothomealone.resources.notes_colour_none
 import com.nothomealone.text.wordStartRanges
 import com.nothomealone.ui.components.ActiveFilterChip
 import com.nothomealone.ui.components.AddLineRow
@@ -114,6 +119,8 @@ import com.nothomealone.ui.components.ChipGroup
 import com.nothomealone.ui.components.ChipRow
 import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.ChoiceRow
+import com.nothomealone.ui.components.ColourTile
+import com.nothomealone.ui.components.ColourTiles
 import com.nothomealone.ui.components.Count
 import com.nothomealone.ui.components.DayStrip
 import com.nothomealone.ui.components.DesignSurface
@@ -143,6 +150,7 @@ import com.nothomealone.ui.components.PersonChip
 import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.PictureGridRow
 import com.nothomealone.ui.components.PictureStrip
+import com.nothomealone.ui.components.PlaceChip
 import com.nothomealone.ui.components.ProgressRing
 import com.nothomealone.ui.components.QuantityRow
 import com.nothomealone.ui.components.ReorderableRows
@@ -669,6 +677,7 @@ internal fun ChoicesSamples() {
             AddMoreChip(text = stringResource(Res.string.mobile_catalogue_new_design_add_more), onClick = {})
         }
         PersonSamples()
+        ColourSamples()
         SegmentedControl(
             options = orders,
             selected = order,
@@ -679,6 +688,28 @@ internal fun ChoicesSamples() {
     }
     PageSample(choices)
     PanelSample(choices)
+}
+
+/** A picked colour: on a folder's chip, a note's tile and the tiles that pick it. */
+@Composable
+private fun ColourSamples() {
+    val members = NhaTheme.colors.members
+    val name = stringResource(Res.string.mobile_catalogue_new_design_history)
+    var picked by remember { mutableStateOf<Color?>(members.teal.color) }
+    ChipRow { PlaceChip(text = name, icon = Res.drawable.ic_folder, onClick = {}, iconColour = members.green.color) }
+    ScreenRow(title = name, lead = { LeadTile(Res.drawable.ic_file_text, colour = members.teal) })
+    ColourTiles(
+        tiles =
+            listOf(
+                ColourTile(stringResource(Res.string.notes_colour_none), null, selected = picked == null) { picked = null },
+                ColourTile(stringResource(Res.string.common_colours_red), members.red.color, picked == members.red.color) {
+                    picked = members.red.color
+                },
+                ColourTile(stringResource(Res.string.common_colours_teal), members.teal.color, picked == members.teal.color) {
+                    picked = members.teal.color
+                },
+            ),
+    )
 }
 
 @Preview

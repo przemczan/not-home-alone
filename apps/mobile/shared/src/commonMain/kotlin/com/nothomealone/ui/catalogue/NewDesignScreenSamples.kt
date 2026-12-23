@@ -30,20 +30,32 @@ import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_composer_label
+import com.nothomealone.resources.common_markdown_editor_bold
+import com.nothomealone.resources.common_markdown_editor_bulleted_list
+import com.nothomealone.resources.common_markdown_editor_heading
+import com.nothomealone.resources.common_markdown_editor_link
+import com.nothomealone.resources.common_markdown_editor_quote
+import com.nothomealone.resources.common_markdown_editor_toolbar
 import com.nothomealone.resources.ic_arrow_up
+import com.nothomealone.resources.ic_bold
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_cloud_off
+import com.nothomealone.resources.ic_heading_2
 import com.nothomealone.resources.ic_history
 import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_image
 import com.nothomealone.resources.ic_layout_grid
+import com.nothomealone.resources.ic_link
+import com.nothomealone.resources.ic_list
 import com.nothomealone.resources.ic_locate_fixed
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.resources.ic_send
 import com.nothomealone.resources.ic_shopping_basket
 import com.nothomealone.resources.ic_shopping_cart
+import com.nothomealone.resources.ic_text_quote
+import com.nothomealone.resources.ic_undo_2
 import com.nothomealone.resources.ic_x
 import com.nothomealone.resources.mobile_catalogue_avatar_jan
 import com.nothomealone.resources.mobile_catalogue_bottom_bar_calendar
@@ -95,6 +107,9 @@ import com.nothomealone.resources.mobile_catalogue_new_design_typed
 import com.nothomealone.resources.mobile_catalogue_new_design_unread_only
 import com.nothomealone.resources.mobile_catalogue_snackbar_undo
 import com.nothomealone.resources.mobile_components_dock_clear
+import com.nothomealone.resources.notes_editor_undo
+import com.nothomealone.resources.notes_new_note_note_title
+import com.nothomealone.resources.notes_note_saved
 import com.nothomealone.resources.rewards_mobile_find
 import com.nothomealone.resources.rewards_mobile_history
 import com.nothomealone.ui.components.ActiveFilterChip
@@ -113,6 +128,8 @@ import com.nothomealone.ui.components.DockNextStep
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.DockTab
+import com.nothomealone.ui.components.DockTool
+import com.nothomealone.ui.components.DockToolRow
 import com.nothomealone.ui.components.DockTryAgainRow
 import com.nothomealone.ui.components.DockWritingRow
 import com.nothomealone.ui.components.EmptyMessage
@@ -131,6 +148,7 @@ import com.nothomealone.ui.components.RowSwipe
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
+import com.nothomealone.ui.components.ScreenTitleField
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
@@ -159,7 +177,22 @@ private val DockMaxHeight = 900.dp
 internal fun ScreenLayoutSamples() {
     MainScreenSample()
     ListScreenSample()
+    WritingScreenSample()
     PictureScreenSample()
+}
+
+/** Writing what the screen shows, such as a note: its title is a field, and the format tools are in the dock. */
+@Composable
+private fun WritingScreenSample() {
+    val title = stringResource(Res.string.notes_new_note_note_title)
+    ScreenLayout(
+        title = title,
+        titleField = { ScreenTitleField(state = rememberTextFieldState(), placeholder = title) },
+        status = ScreenStatus(stringResource(Res.string.notes_note_saved)),
+        onBack = {},
+        dock = { state -> Dock(state = state) { ToolRow() } },
+        modifier = Modifier.height(ScreenHeight),
+    ) {}
 }
 
 /** A picture that fills the screen, black in light and dark; a tap on it hides the header and the dock. */
@@ -394,9 +427,30 @@ internal fun DockSamples() {
     DockSample { DockButtonRow(text = checkIn, onClick = {}, onOptions = {}, busy = true) }
     DockSample { DockButtonRow(text = checkIn, onClick = {}, enabled = false) }
     val notNow = DockChoice(stringResource(Res.string.mobile_catalogue_button_not_now), onClick = {})
-    DockSample { DockButtonRow(text = checkIn, onClick = {}, choice = notNow) }
+    DockSample { DockButtonRow(text = checkIn, onClick = {}, choices = listOf(notNow)) }
+    DockSample { ToolRow() }
     // Under a main screen that hasn't moved to the new design.
     DockSample(tabs = sampleTabs(), row = null)
+}
+
+/** Writing a longer text: the format tools in the field's place. */
+@Composable
+private fun ToolRow() {
+    var bold by remember { mutableStateOf(true) }
+    DockToolRow(
+        tools =
+            listOf(
+                DockTool(stringResource(Res.string.common_markdown_editor_bold), Res.drawable.ic_bold, selected = bold) { bold = !bold },
+                DockTool(stringResource(Res.string.common_markdown_editor_heading), Res.drawable.ic_heading_2, selected = false) {},
+                DockTool(stringResource(Res.string.common_markdown_editor_bulleted_list), Res.drawable.ic_list, selected = false) {},
+                DockTool(stringResource(Res.string.common_markdown_editor_link), Res.drawable.ic_link, selected = false) {},
+                DockTool(stringResource(Res.string.common_markdown_editor_quote), Res.drawable.ic_text_quote, selected = false) {},
+                DockTool(stringResource(Res.string.notes_editor_undo), Res.drawable.ic_undo_2, enabled = false) {},
+            ),
+        toolsLabel = stringResource(Res.string.common_markdown_editor_toolbar),
+        main = DockAction(stringResource(Res.string.mobile_catalogue_new_design_send_item), Res.drawable.ic_check) {},
+        onOptions = {},
+    )
 }
 
 /** Writing in a field that names members, as a message does. */

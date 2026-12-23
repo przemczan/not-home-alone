@@ -19,7 +19,9 @@ import com.nothomealone.notes.markdown.isAllowedLinkAddress
 private val openableAddress = Regex("^(?:https?|mailto):", RegexOption.IGNORE_CASE)
 
 /**
- * Read-only rendering of note Markdown, same look as the editor (used for view-only members, the history sheet and the conflict sheet). Links open via LocalUriHandler.
+ * Read-only rendering of note Markdown, same look as the editor (used for a note being read, its versions and the save conflict). Links open via LocalUriHandler.
+ *
+ * What [comparedWith], another version's Markdown, doesn't have is marked.
  *
  * Only http, https and mailto links open ([isAllowedLinkAddress]); others, such as `javascript:`, show as
  * link text that does nothing. Markdown the editor doesn't make shows as its source, as in [NoteEditor].
@@ -28,15 +30,20 @@ private val openableAddress = Regex("^(?:https?|mailto):", RegexOption.IGNORE_CA
 fun MarkdownView(
     markdown: String,
     modifier: Modifier = Modifier,
+    comparedWith: String? = null,
 ) {
     val look = rememberRichTextLook()
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val indentWidth = rememberIndentWidth(look, measurer)
     val document = remember(markdown) { EditorDocument.from(MarkdownParser.parse(markdown)) }
+    val marked =
+        remember(document, comparedWith) {
+            comparedWith?.let { changedRanges(document.text, EditorDocument.from(MarkdownParser.parse(it)).text) }.orEmpty()
+        }
     val rich =
-        remember(document, look, density, indentWidth) {
-            buildRichText(document, look, density, indentWidth) { href ->
+        remember(document, look, density, indentWidth, marked) {
+            buildRichText(document, look, density, indentWidth, marked) { href ->
                 // LinkAnnotation.Url opens through LocalUriHandler when tapped.
                 if (isAllowedLinkAddress(href) && openableAddress.containsMatchIn(href.trim())) LinkAnnotation.Url(href.trim()) else null
             }

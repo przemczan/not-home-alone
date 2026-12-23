@@ -440,8 +440,7 @@ class ShellTest {
 
             clickOnUiThread(button("Notes"))
 
-            waitFor(hasTestTag("notes-search"))
-            onNode(heading("Notes")).assertIsDisplayed()
+            waitFor(heading("Notes"))
             onNode(tab("More")).assertIsSelected()
             waitUntil(timeoutMillis = 5_000) { requested.any { it.startsWith("/api/v1/notes/") } }
         }
@@ -495,9 +494,9 @@ class ShellTest {
             waitFor(hasText("Offline · as of", substring = true))
             onNode(banner).assertDoesNotExist()
             clickOnUiThread(tab("More"))
-            waitFor(button("Notes"))
-            clickOnUiThread(button("Notes"))
-            waitFor(heading("Notes"))
+            waitFor(button("Tasks"))
+            clickOnUiThread(button("Tasks"))
+            waitFor(heading("Test tasks"))
             onAllNodes(banner).assertCountEquals(1)
 
             runOnUiThread { (koin.get<NetworkMonitor>() as JvmNetworkMonitor).network.value = "jvm" }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
@@ -24,11 +26,13 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -384,6 +388,30 @@ class DockTest {
             waitForIdle()
 
             onNodeWithContentDescription("Stop writing").assertDoesNotExist()
+        }
+
+    @Test
+    fun aToolActsOnTheTextWithoutTakingItsFocus() =
+        runComposeUiTest {
+            var bold by mutableStateOf(false)
+            setContent {
+                NhaTheme {
+                    Column(Modifier.width(360.dp)) {
+                        BasicTextField(state = item, modifier = Modifier.testTag("text"))
+                        DockToolRow(
+                            tools = listOf(DockTool("Bold", Res.drawable.ic_check, selected = bold) { bold = !bold }),
+                            toolsLabel = "Format",
+                            main = DockAction("Done writing", Res.drawable.ic_check) {},
+                        )
+                    }
+                }
+            }
+            onNodeWithTag("text").performClick()
+
+            onNodeWithContentDescription("Bold").performClick()
+
+            onNodeWithContentDescription("Bold").assertIsSelected()
+            onNodeWithTag("text").assertIsFocused()
         }
 
     @Test

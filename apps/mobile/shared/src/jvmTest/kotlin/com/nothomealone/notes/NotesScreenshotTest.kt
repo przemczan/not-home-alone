@@ -5,20 +5,24 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.nothomealone.data.cache.LoadState
 import com.nothomealone.notes.data.NoteColour
+import com.nothomealone.notes.data.NoteFolder
 import com.nothomealone.notes.data.NotesPermissions
 import com.nothomealone.notes.data.NotesPlace
 import com.nothomealone.notes.ui.NotesContent
 import com.nothomealone.notes.ui.NotesListActions
 import com.nothomealone.notes.ui.NotesListUiState
 import com.nothomealone.notes.ui.NotesPlaceContent
+import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.ThemeMode
 import com.nothomealone.waitFor
@@ -28,34 +32,36 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The notes (design 8.1, 8.2, 8.7 with and without Send to chat, and their empty state 11.5) in light and dark, on a 360 × 780 dp phone, as
- * `screenshots/screens/<design number>-<name>-<light|dark>.png`: their Content with a fixed state, at a fixed
- * now, in UTC.
+ * The notes, a folder and the archive, with little and a lot in them, their options and states, in light and dark, on a
+ * 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`: their Content with a fixed state.
  */
 @OptIn(ExperimentalTestApi::class)
 class NotesScreenshotTest {
     private class Scene(
         val content: @Composable (NotesHostState) -> Unit,
-        /** The phone's height in dp, taller for a sheet whose last rows would sit below the fold. */
-        val height: Int = HEIGHT,
+        val offline: Boolean = false,
+        val fontScale: Float = 1f,
         val act: ComposeUiTest.() -> Unit = {},
     )
 
     private fun notes(uiState: NotesListUiState): @Composable (NotesHostState) -> Unit =
-        { host ->
-            NotesContent(
-                uiState = uiState,
-                changes = host.changes,
-                guard = host.guard,
-                snackbar = host.snackbar,
-                navigator = host.navigator,
-                itemActionRouter = host.itemActionRouter,
-                now = NotesStates.NOW,
-                actions = NotesListActions(),
-            )
-        }
+        { host -> NotesContent(uiState, host.optionsOf(uiState), notesTime, NotesListActions()) }
 
-    private fun empty(permissions: NotesPermissions) = notes(NotesStates.listState(notes = emptyList(), permissions = permissions))
+    private fun place(
+        place: NotesPlace,
+        uiState: NotesListUiState,
+    ): @Composable (NotesHostState) -> Unit =
+        { host -> NotesPlaceContent(place, uiState, host.optionsOf(uiState), notesTime, NotesListActions()) }
+
+    private fun empty(
+        permissions: NotesPermissions,
+        folders: List<NoteFolder> = emptyList(),
+    ) = notes(NotesStates.listState(notes = emptyList(), permissions = permissions, folders = folders))
+
+    private fun ComposeUiTest.openOptions(ready: String) {
+        onNode(hasContentDescription("More options") and hasRole(Role.Button)).performClick()
+        waitFor(hasText(ready))
+    }
 
     // Home holds the codes, the boiler's manual and the bins' days.
     private val home =
@@ -74,41 +80,38 @@ class NotesScreenshotTest {
             ),
         )
 
+    private val archived =
+        listOf(
+            NotesStates.summary("a1", "School trip", preview = "The bus leaves the school at 08:15", archived = true),
+            NotesStates.summary("a2", "Jan’s room", archived = true, checklistCount = 3, checklistTickedCount = 3),
+        )
+
     private val scenes: Map<String, Scene> =
         mapOf(
             "8.1-notes" to Scene(notes(NotesStates.listState())),
-            "8.2-folder-menu" to
-                Scene(
-                    content = { host ->
-                        NotesPlaceContent(
-                            place = NotesPlace.Folder("f1"),
-                            uiState = NotesStates.listState(notes = home),
-                            changes = host.changes,
-                            guard = host.guard,
-                            snackbar = host.snackbar,
-                            navigator = host.navigator,
-                            itemActionRouter = host.itemActionRouter,
-                            now = NotesStates.NOW,
-                            actions = NotesListActions(),
-                        )
-                    },
-                ) {
-                    onNode(hasContentDescription("More options") and hasRole(Role.Button)).performClick()
-                    waitFor(hasTestTag("folder-action-delete"))
-                },
-            "8.7-note-actions" to
+            "8.1-notes-many" to Scene(notes(NotesStates.listState(notes = NotesStates.manyNotes))),
+            "8.1-notes-large-text" to Scene(notes(NotesStates.listState()), fontScale = 2f),
+            "8.1-notes-options" to Scene(notes(NotesStates.listState())) { openOptions("New checklist") },
+            "8.1-notes-find" to
                 Scene(notes(NotesStates.listState())) {
-                    onNode(hasTestTag("note-card-n2")).performTouchInput { longClick() }
-                    waitFor(hasTestTag("note-action-delete"))
+                    onNode(hasSetTextAction()).performTextInput("alarm")
+                    waitFor(hasTestTag("notes-add-typed"))
                 },
-            // A shared note: chat offers Send to chat on it, after Copy link, on a phone tall enough to show it.
-            "8.7-note-actions-send-to-chat" to
-                Scene(notes(NotesStates.listState()), height = 1100) {
-                    onNode(hasTestTag("note-card-n1")).performTouchInput { longClick() }
-                    waitFor(hasTestTag("note-action-item-action"))
+            "8.1-notes-offline" to Scene(notes(NotesStates.listState()), offline = true),
+            "8.1-notes-load-failed" to
+                Scene(notes(NotesListUiState(notes = LoadState.Error(IllegalStateException()), permissions = NotesStates.owner))),
+            "8.2-folder" to Scene(place(NotesPlace.Folder("f1"), NotesStates.listState(notes = home))),
+            "8.2-folder-options" to
+                Scene(place(NotesPlace.Folder("f1"), NotesStates.listState(notes = home))) { openOptions("Rename and colour") },
+            "8.2-folder-form" to
+                Scene(place(NotesPlace.Folder("f1"), NotesStates.listState(notes = home))) {
+                    openOptions("Rename and colour")
+                    onNode(hasTestTag("folder-change")).performClick()
+                    waitFor(hasTestTag("folder-form-name"))
                 },
+            "8.2-archive" to Scene(place(NotesPlace.Archive, NotesStates.listState(notes = archived))),
             "11.5-notes-empty" to Scene(empty(NotesStates.owner)),
-            "11.5-notes-empty-view-only" to Scene(empty(NotesStates.viewer)),
+            "11.5-notes-empty-view-only" to Scene(empty(NotesStates.viewer, NotesStates.folders)),
         )
 
     @Test
@@ -121,8 +124,12 @@ class NotesScreenshotTest {
                 listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
                     val path = "screenshots/screens/$key-${mode.name.lowercase()}.png"
                     try {
-                        runDesktopComposeUiTest(width = WIDTH, height = scene.height) {
-                            setContent { NotesHost(FakeNotesRepository(), mode = mode) { scene.content(it) } }
+                        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+                            setContent {
+                                WithFontScale(scene.fontScale) {
+                                    NotesHost(FakeNotesRepository(), mode = mode, offline = scene.offline) { scene.content(it) }
+                                }
+                            }
                             waitForIdle()
                             scene.act(this)
                             waitForIdle()

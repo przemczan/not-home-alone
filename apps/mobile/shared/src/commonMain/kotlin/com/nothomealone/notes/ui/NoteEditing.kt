@@ -24,28 +24,19 @@ data class NoteDraft(
     val baseVersion: Int,
 )
 
-/** Another member's save of the open note, which the Saved by banner names: who, and the version it made. */
-data class OthersSave(
-    val savedBy: String,
-    val version: Int,
-)
-
 /** Where the open note's editing stands, for the note screen. */
 data class NoteEditingState(
     /** The member's changes not saved yet; null shows the note as the server has it. */
     val draft: NoteDraft? = null,
     val saving: Boolean = false,
-    /** The last save went through and nothing was typed since: the top bar says "Saved". */
-    val saved: Boolean = false,
     /** A save found no title and no text. */
     val needsContent: Boolean = false,
     /** A save failed for a reason other than a newer version. */
     val saveFailed: Boolean = false,
-    /** A save was refused as saved since: the conflict sheet shows, and autosave waits for its answer. */
+    /** A save was refused as saved since: the conflict panel shows, and autosave waits for its answer. */
     val conflict: Boolean = false,
     /** Keep mine as a new note is making the note. */
     val keeping: Boolean = false,
-    val othersSave: OthersSave? = null,
 ) {
     val hasChanges: Boolean get() = draft != null
 }
@@ -90,7 +81,6 @@ class NoteEditing(
                     NoteDraft(title, text, baseVersion).takeUnless {
                         title.trim() == note.title && text == note.text && baseVersion == note.version
                     },
-                saved = false,
                 needsContent = false,
                 saveFailed = false,
             )
@@ -100,7 +90,7 @@ class NoteEditing(
 
     /**
      * Saves the changes now, as Back does, after any save already running. Answers whether nothing is left
-     * unsaved: false while the conflict sheet waits, or when the save needed content or failed.
+     * unsaved: false while the conflict panel waits, or when the save needed content or failed.
      */
     suspend fun saveNow(): Boolean {
         autosave?.cancel()
@@ -111,7 +101,7 @@ class NoteEditing(
 
     /**
      * Back from the note: saves what waits, a change whose autosave failed too, and answers whether the screen
-     * may go. It stays while the conflict sheet waits, and once when the save needed content or failed, so the
+     * may go. It stays while the conflict panel waits, and once when the save needed content or failed, so the
      * member sees why; Back again tries once more, then leaves those changes behind. A Back while another still
      * saves answers false, so two quick Backs go back once.
      */
@@ -129,15 +119,16 @@ class NoteEditing(
     }
 
     /**
-     * Before the note's history opens over it: saves what waits, so the history holds it, and answers whether
-     * it may open, which it may unless the save was refused as saved since and the conflict sheet waits.
+     * Before one of the note's versions opens over it, from where it may be restored: saves what waits, so the history
+     * holds it, and answers whether nothing is left, as unsaved changes would hide the restored note. A note emptied
+     * can't be saved and holds nothing to lose, so that change is dropped.
      */
-    suspend fun mayOpenHistory(): Boolean {
-        saveNow()
-        return !mutableState.value.conflict
+    suspend fun mayOpenVersion(): Boolean {
+        if (!saveNow() && mutableState.value.needsContent) discard()
+        return mutableState.value.draft == null
     }
 
-    /** Save mine over it:the member's changes, now from the newer [note]'s version. */
+    /** Save mine over it: the member's changes, now from the newer [note]'s version. */
     fun saveMine(note: Note) {
         mutableState.update { current ->
             current.copy(draft = current.draft?.copy(baseVersion = note.version), conflict = false)
@@ -173,15 +164,12 @@ class NoteEditing(
     }
 
     /**
-     * Another save of [note] reached the app (`notes.note-saved`, as the web's saved-by-banner.tsx hears it).
-     * One newer than the edit's version reloads the note while nothing waits, and is left alone otherwise, so a
-     * draft is never overwritten; one by another member than [memberId] shows the banner.
+     * A save of [note] as [version] reached the app (`notes.note-saved`). One newer than the edit's version loads the
+     * note again while nothing waits, and is left alone otherwise, so a draft is never overwritten.
      */
     fun onSaved(
         note: Note,
         version: Int,
-        savedBy: String,
-        memberId: String?,
     ) {
         val current = mutableState.value
         if (version <= (current.draft?.baseVersion ?: note.version)) return
@@ -196,10 +184,7 @@ class NoteEditing(
                 }
             }
         }
-        if (savedBy != memberId) mutableState.update { it.copy(othersSave = OthersSave(savedBy, version)) }
     }
-
-    fun dismissBanner() = mutableState.update { it.copy(othersSave = null) }
 
     private fun scheduleAutosave() {
         autosave?.cancel()
@@ -243,7 +228,7 @@ class NoteEditing(
         saved: Note,
     ): NoteEditingState {
         val left = current.draft?.takeUnless { it == sent }?.copy(baseVersion = saved.version)
-        return current.copy(draft = left, saving = false, saved = left == null, conflict = false)
+        return current.copy(draft = left, saving = false, conflict = false)
     }
 
     companion object {

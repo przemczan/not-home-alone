@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -119,6 +120,26 @@ fun AddMoreChip(
     )
 }
 
+/** A chip that opens a place, such as a folder: its [icon], in the place's own [iconColour] if it has one, and its name. */
+@Composable
+fun PlaceChip(
+    text: String,
+    icon: DrawableResource,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconColour: Color? = null,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    ChipPill(
+        text = text,
+        filled = false,
+        interactionSource = interactionSource,
+        modifier = modifier.clickable(interactionSource, indication = null, role = Role.Button, onClick = onClick),
+        icon = icon,
+        iconColour = iconColour,
+    )
+}
+
 /**
  * A person where they are, such as over the family map: their [avatar], their [name] and a word or two ([detail]).
  * An [icon] at the end warns of something, such as a low battery, and [iconLabel] says it. A tap opens the person.
@@ -179,6 +200,7 @@ private fun ChipPill(
     interactionSource: MutableInteractionSource,
     modifier: Modifier,
     icon: DrawableResource? = null,
+    iconColour: Color? = null,
     detail: String? = null,
     trailingIcon: DrawableResource? = null,
     trailingIconLabel: String? = null,
@@ -208,7 +230,7 @@ private fun ChipPill(
                 // The text already says it: an avatar next to its member's name isn't read twice.
                 Box(modifier = Modifier.clearAndSetSemantics {}) { leading() }
             } else if (icon != null) {
-                Icon(icon = icon, contentDescription = null, size = NhaSpacing.space4Point5, tint = content)
+                Icon(icon = icon, contentDescription = null, size = NhaSpacing.space4Point5, tint = iconColour ?: content)
             }
             Text(
                 text = text,

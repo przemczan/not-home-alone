@@ -39,7 +39,7 @@ import org.jetbrains.compose.resources.DrawableResource
 /** The most tiles in one row; with more they make rows of three. */
 private const val MAX_IN_ONE_ROW = 4
 private const val COLUMNS_OF_TWO_ROWS = 3
-private const val COLUMNS_AT_LARGE_TEXT = 2
+internal const val COLUMNS_AT_LARGE_TEXT = 2
 
 /** One of the most used options, in [OptionTiles]. */
 class OptionTile(
@@ -68,6 +68,17 @@ fun OptionTiles(
             else -> tiles.size
         }.coerceAtLeast(1)
     val height = if (columns < MAX_IN_ONE_ROW) NhaSpacing.optionTileHeightTall else NhaSpacing.optionTileHeight
+    TileGrid(tiles, columns, modifier) { tile, tileModifier -> Tile(tile, height, tileModifier) }
+}
+
+/** [tiles] in rows of [columns], each as wide as the others and as tall as the tallest of its row. */
+@Composable
+internal fun <T> TileGrid(
+    tiles: List<T>,
+    columns: Int,
+    modifier: Modifier = Modifier,
+    tile: @Composable (T, Modifier) -> Unit,
+) {
     Column(
         modifier =
             modifier
@@ -78,11 +89,10 @@ fun OptionTiles(
     ) {
         tiles.chunked(columns).forEach { row ->
             Row(
-                // Every tile as tall as the tallest of its row.
                 modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
             ) {
-                row.forEach { tile -> Tile(tile, height, Modifier.weight(1f)) }
+                row.forEach { tile(it, Modifier.weight(1f)) }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }

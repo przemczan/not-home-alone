@@ -23,6 +23,13 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -35,15 +42,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -91,6 +102,9 @@ data class ScreenStatus(
  * [ActiveFilterChip]s, sit under the header, then the [dates] a calendar's list goes with ([DateGrid]), which stay
  * while it scrolls.
  *
+ * What the member writes and names in the screen itself, such as a note, has a [titleField] in the title's place while
+ * they do: a [ScreenTitleField].
+ *
  * The [content] draws behind the dock: give a list the padding it is passed, so its end scrolls clear of the
  * dock and the next step. The padding doesn't change while a panel is open, so the list stays where it was.
  *
@@ -108,6 +122,7 @@ fun ScreenLayout(
     modifier: Modifier = Modifier,
     status: ScreenStatus? = null,
     onBack: (() -> Unit)? = null,
+    titleField: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     filters: (@Composable () -> Unit)? = null,
     dates: (@Composable () -> Unit)? = null,
@@ -131,7 +146,7 @@ fun ScreenLayout(
                             Modifier
                         },
                 ) {
-                    ScreenHeader(title = title, status = status, onBack = onBack, trailing = trailing)
+                    ScreenHeader(title = title, status = status, onBack = onBack, trailing = trailing, titleField = titleField)
                     filters?.invoke()
                     dates?.invoke()
                 }
@@ -210,6 +225,7 @@ internal fun ScreenHeader(
     status: ScreenStatus?,
     onBack: (() -> Unit)?,
     trailing: (@Composable () -> Unit)?,
+    titleField: (@Composable () -> Unit)? = null,
 ) {
     val pushed = onBack != null
     Row(
@@ -246,19 +262,63 @@ internal fun ScreenHeader(
                     // Under Back, the title starts where the rows' text does: 78 dp from the side.
                     .padding(start = if (pushed) NhaSpacing.space6 - NhaSpacing.space0Point5 else NhaSpacing.space0),
         ) {
-            Text(
-                text = title,
-                style = if (pushed) DesignLook.panelTitle else DesignLook.screenTitle,
-                color = NhaTheme.colors.foreground,
-                // A main screen's title shows in full nowhere else, and Today's greeting ends with the name.
-                maxLines = if (pushed) 1 else 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
+            if (titleField != null) {
+                titleField()
+            } else {
+                Text(
+                    text = title,
+                    style = if (pushed) DesignLook.panelTitle else DesignLook.screenTitle,
+                    color = NhaTheme.colors.foreground,
+                    // A main screen's title shows in full nowhere else, and Today's greeting ends with the name.
+                    maxLines = if (pushed) 1 else 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
             if (status != null) StatusLine(status, small = pushed)
         }
         if (trailing != null) Box(modifier = Modifier.padding(start = NhaSpacing.space3)) { trailing() }
     }
+}
+
+/**
+ * The title of a pushed screen while the member names what they write there, on one line that scrolls sideways, with
+ * [placeholder] while it is empty. The keyboard's Next goes on to the text.
+ */
+@Composable
+fun ScreenTitleField(
+    state: TextFieldState,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    maxLength: Int? = null,
+) {
+    val style = DesignLook.panelTitle
+    val colors = NhaTheme.colors
+    BasicTextField(
+        state = state,
+        enabled = enabled,
+        inputTransformation = maxLength?.let { InputTransformation.maxLength(it) },
+        lineLimits = TextFieldLineLimits.SingleLine,
+        textStyle = style.copy(color = colors.foreground),
+        cursorBrush = SolidColor(colors.indicator),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = placeholder },
+        decorator =
+            TextFieldDecorator { field ->
+                Box {
+                    if (state.text.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = style,
+                            color = colors.subtleForeground,
+                            modifier = Modifier.clearAndSetSemantics {},
+                        )
+                    }
+                    field()
+                }
+            },
+    )
 }
 
 @Composable

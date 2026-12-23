@@ -1,7 +1,6 @@
 package com.nothomealone.calendar.ui.event
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -49,7 +48,7 @@ import com.nothomealone.shell.itemactions.rememberItemActions
 import com.nothomealone.shell.rememberOwnViewModelStoreOwner
 import com.nothomealone.text.shortMonthName
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.LocalDesignSurface
+import com.nothomealone.ui.components.OldDesign
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.questionPanel
 import kotlinx.coroutines.flow.filterNotNull
@@ -200,10 +199,6 @@ internal suspend fun savedText(
     val shownDay = "${getString(shortWeekday(day.dayOfWeek))} ${day.day} ${getString(shortMonthName(day.month))}$year"
     return getString(Res.string.calendar_screens_added, event.title, shownDay)
 }
-
-/** A sheet of the old design, though what opens it stands in the new design's dock. */
-@Composable
-private fun OldDesign(content: @Composable () -> Unit) = CompositionLocalProvider(LocalDesignSurface provides null, content = content)
 
 /** The panel open for the event of [viewModel], whose [comments] are made once they open. */
 @Composable

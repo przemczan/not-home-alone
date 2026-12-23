@@ -28,7 +28,7 @@ private data class SelectionFormats(
 
 /**
  * The state of a [NoteEditor]: the note's text, its selection and its undo history, and the formatting the
- * [FormatToolbar] reads and changes. Made with [rememberNoteEditorState]; [setMarkdown] replaces the text.
+ * [formatTools] read and change. Made with [rememberNoteEditorState]; [setMarkdown] replaces the text.
  */
 @Stable
 class NoteEditorState internal constructor(
@@ -154,22 +154,38 @@ class NoteEditorState internal constructor(
     /**
      * Links the selection, or the link the cursor is in, to [address] once normalised (`example.com`
      * becomes `https://example.com`); with only a cursor outside a link, inserts the address as the link's
-     * text. False, changing nothing, for an address a link may not have ([isAllowedLinkAddress]).
+     * text. A [text] other than the one there takes its place. False, changing nothing, for an address a link may
+     * not have ([isAllowedLinkAddress]).
      */
-    fun setLink(address: String): Boolean {
+    fun setLink(
+        address: String,
+        text: String = linkText,
+    ): Boolean {
         val href = normaliseLinkAddress(address)
         if (!isAllowedLinkAddress(href)) return false
         val start = selection.min
         val end = selection.max
         val range = if (start == end) document.linkRange(start) else start until end
-        if (range != null) {
+        if (range != null && (text.isBlank() || text == linkText)) {
             edit(document.withMarks(range.first, range.last + 1) { it.copy(link = href) })
         } else {
-            val inserted = document.replace(start, end, href).withMarks(start, start + href.length) { CharMarks(link = href) }
-            edit(inserted, TextRange(start + href.length))
+            val shown = text.trim().ifEmpty { href }
+            val from = range?.first ?: start
+            val inserted =
+                document
+                    .replace(from, range?.let { it.last + 1 } ?: end, shown)
+                    .withMarks(from, from + shown.length) { CharMarks(link = href) }
+            edit(inserted, TextRange(from + shown.length))
         }
         return true
     }
+
+    /** What [setLink] links: the selected text, or the whole link the cursor is in; empty for a cursor outside one. */
+    val linkText: String
+        get() {
+            val range = if (selection.collapsed) document.linkRange(selection.start) else selection.min until selection.max
+            return range?.let { document.text.substring(it) }.orEmpty()
+        }
 
     /** Takes the link off the selection, or off the whole link the cursor is in. */
     fun removeLink() {

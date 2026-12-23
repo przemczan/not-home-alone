@@ -15,10 +15,12 @@ import com.nothomealone.notes.data.NotesPermissions
 import com.nothomealone.notes.data.NotesQueries
 import com.nothomealone.notes.data.NotesRepository
 import com.nothomealone.notes.data.notesPermissionsOf
+import com.nothomealone.notes.ui.CarriedNotices
 import com.nothomealone.notes.ui.NewNoteViewModel
 import com.nothomealone.notes.ui.NoteViewModel
 import com.nothomealone.notes.ui.NotesListViewModel
 import com.nothomealone.notes.ui.history.NoteHistoryViewModel
+import com.nothomealone.notes.ui.history.NoteVersionViewModel
 import com.nothomealone.notes.ui.today.NotesTodayAdding
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_notebook_pen
@@ -118,14 +120,19 @@ val notesModule: Module =
     module {
         single { NotesModuleEntry } bind ModuleEntry::class
         single<NotesRepository> { ApiNotesRepository(get(), get()) }
+        single { CarriedNotices() }
         // The list and a folder, No folder or the Archive, by the route's place.
-        viewModel { params -> NotesListViewModel(params.get(), get(), get(), notesPermissions()) }
+        viewModel { params -> NotesListViewModel(params.get(), get(), notesPermissions()) }
         // One note, by the route's id.
-        viewModel { params -> NoteViewModel(params.get(), get(), get(), get(), notesPermissions(), get()) }
+        viewModel { params -> NoteViewModel(params.get(), get(), get(), get(), notesPermissions(), get(), get()) }
         // A new note's draft, by its route and "Checklist" in the member's language.
         viewModel { params -> NewNoteViewModel(params.get(), params.get(), get()) }
-        // A note's history, by the route's id.
+        // A note's history, by the note's id.
         viewModel { params -> NoteHistoryViewModel(params.get(), get(), get(), notesPermissions()) }
+        // One version, by the route's ids.
+        viewModel { (noteId: String, versionId: String) ->
+            NoteVersionViewModel(noteId, versionId, get(), get(), notesPermissions(), get())
+        }
     }
 
 private fun Scope.notesPermissions(): Flow<NotesPermissions> =

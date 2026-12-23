@@ -57,6 +57,7 @@ import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_chevron_right
 import com.nothomealone.resources.mobile_components_menu_more
 import com.nothomealone.ui.theme.NhaFontWeight
+import com.nothomealone.ui.theme.NhaMemberColor
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
@@ -256,22 +257,29 @@ fun PickRow(
     }
 }
 
-/** A row's icon in the lead slot, on a grey tile; [accent] tints it for what is new or today. */
+/** A row's icon in the lead slot, on a grey tile; [accent] tints it for what is new or today, and a [colour] as picked for it, such as a note's. */
 @Composable
 fun LeadTile(
     icon: DrawableResource,
     modifier: Modifier = Modifier,
     accent: Boolean = false,
+    colour: NhaMemberColor? = null,
 ) {
     val colors = NhaTheme.colors
+    val (background, content) =
+        when {
+            colour != null -> colour.subtle to colour.foreground
+            accent -> colors.brandSubtle to colors.brandSubtleForeground
+            else -> DesignLook.fill to colors.foreground
+        }
     Box(
         modifier =
             modifier
                 .size(NhaSpacing.controlMd)
-                .background(if (accent) colors.brandSubtle else DesignLook.fill, RoundedCornerShape(NhaRadius.lead)),
+                .background(background, RoundedCornerShape(NhaRadius.lead)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon = icon, contentDescription = null, tint = if (accent) colors.brandSubtleForeground else colors.foreground)
+        Icon(icon = icon, contentDescription = null, tint = content)
     }
 }
 

@@ -272,7 +272,7 @@ fun PanelNameField(
 /**
  * A longer text in a form in a dock's panel, such as a note, on a grey field that grows with it. Its [label] is
  * what screen readers call it, so a [PanelLabel] above it says the same. A year or a like number is [digitsOnly], on
- * one line. A field the member just asked for takes the focus as it opens ([focusOnOpen]).
+ * one line, and so is a [webAddress]. A field the member just asked for takes the focus as it opens ([focusOnOpen]).
  */
 @Composable
 fun PanelTextField(
@@ -282,6 +282,7 @@ fun PanelTextField(
     modifier: Modifier = Modifier,
     maxLength: Int? = null,
     digitsOnly: Boolean = false,
+    webAddress: Boolean = false,
     focusOnOpen: Boolean = false,
 ) {
     val colors = NhaTheme.colors
@@ -296,17 +297,23 @@ fun PanelTextField(
         textStyle = style,
         textColor = colors.foreground,
         lineLimits =
-            if (digitsOnly) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = TEXT_FIELD_LINES),
+            if (digitsOnly ||
+                webAddress
+            ) {
+                TextFieldLineLimits.SingleLine
+            } else {
+                TextFieldLineLimits.MultiLine(maxHeightInLines = TEXT_FIELD_LINES)
+            },
         inputTransformation =
             remember(maxLength, digitsOnly) {
                 val limit = maxLength?.let { InputTransformation.maxLength(it) }
                 if (digitsOnly) OnlyDigits.then(limit ?: InputTransformation) else limit
             },
         keyboardOptions =
-            if (digitsOnly) {
-                KeyboardOptions(keyboardType = KeyboardType.Number)
-            } else {
-                KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+            when {
+                digitsOnly -> KeyboardOptions(keyboardType = KeyboardType.Number)
+                webAddress -> KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)
+                else -> KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
             },
         modifier = modifier.focusRequester(focus).fillMaxWidth().padding(horizontal = DesignLook.sidePadding),
     ) {

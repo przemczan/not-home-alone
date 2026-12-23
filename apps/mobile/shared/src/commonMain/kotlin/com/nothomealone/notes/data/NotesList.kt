@@ -10,8 +10,7 @@ private val UNDERSCORE_EMPHASIS = Regex("""(?<!\w)(__|_)(\S(?:.*?\S)?)\1(?!\w)""
 
 /**
  * A note's Markdown as plain text, as the web's plain-preview.ts: the syntax dropped (headings, bullets,
- * emphasis, link addresses) and the lines joined. The list's cards and the note screen until the editor
- * lands show it.
+ * emphasis, link addresses) and the lines joined, as the list's rows show it.
  */
 fun plainPreview(markdown: String): String =
     markdown
@@ -25,17 +24,6 @@ fun plainPreview(markdown: String): String =
                 .trim()
         }.filter { it.isNotEmpty() }
         .joinToString(" ")
-
-/** The notes under "Pinned" and the rest under "Other notes", each in the server's order. */
-data class NoteSections(
-    val pinned: List<NoteSummary>,
-    val other: List<NoteSummary>,
-)
-
-fun noteSectionsOf(notes: List<NoteSummary>): NoteSections {
-    val (pinned, other) = notes.partition { it.pinned }
-    return NoteSections(pinned = pinned, other = other)
-}
 
 /**
  * The loaded notes whose title or plain preview holds [query], whatever the case; all of them for a blank

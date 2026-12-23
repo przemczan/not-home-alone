@@ -7,15 +7,19 @@ import com.nothomealone.notes.FakeNotesRepository
 import com.nothomealone.notes.NotesHostState
 import com.nothomealone.notes.NotesStates
 import com.nothomealone.notes.data.ChecklistItem
-import com.nothomealone.notes.data.Note
-import com.nothomealone.notes.data.NotesPermissions
+import com.nothomealone.notes.data.NoteDetails
+import com.nothomealone.notes.ui.checklist.ChecklistNotices
 import com.nothomealone.notes.ui.checklist.SavedChecklist
-import com.nothomealone.notes.ui.editor.SaveConflictSheet
+import com.nothomealone.notes.ui.history.NoteHistoryViewModel
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.notes_list_offline
 import com.nothomealone.states.OfflineGuard
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** A note with a heading, bold and italic text and a list, as on design 8.3. */
 internal val formattedNote =
@@ -36,9 +40,6 @@ internal val packingItems =
         ChecklistItem("i5", "n1", "Snacks for the car", indent = 0, tickedBy = null),
     )
 
-/** The member's name as the note screen gives it, from [NotesStates.members]. */
-internal fun memberName(id: String): String = NotesStates.members.firstOrNull { it.id == id }?.displayName ?: "Someone"
-
 /** An [OfflineGuard] that is offline and says so on [host]'s snackbar, with the notes' own line. */
 @Composable
 internal fun rememberOfflineNotesGuard(host: NotesHostState): OfflineGuard {
@@ -47,59 +48,52 @@ internal fun rememberOfflineNotesGuard(host: NotesHostState): OfflineGuard {
     return remember(host) { OfflineGuard(MutableStateFlow(true), scope) { host.snackbar.show(message) } }
 }
 
-/**
- * The open note as [NoteScreen] draws it, without its view model: [NoteScreenContent] with [NoteBody] and the
- * save status, its checklist on [repository], and [SaveConflictSheet] over it while [editingState] has a conflict.
- */
+/** The open note as [NoteScreen] draws it, without its view model, its checklist on [repository]. */
 @Composable
 internal fun NoteScene(
     host: NotesHostState,
     repository: FakeNotesRepository,
-    note: Note,
+    uiState: NoteUiState,
     editingState: NoteEditingState = NoteEditingState(),
-    permissions: NotesPermissions = NotesStates.owner,
     guard: OfflineGuard = host.guard,
-    onBack: () -> Unit = {},
-    onChange: (title: String, text: String) -> Unit = { _, _ -> },
-    onDismissBanner: () -> Unit = {},
-    onSaveMine: () -> Unit = {},
-    onKeepMine: () -> Unit = {},
-    onDiscardMine: () -> Unit = {},
+    actions: NoteScreenActions = NoteScreenActions(),
+    mode: NoteMode = remember { NoteMode() },
+    onOpenVersion: (versionId: String) -> Unit = {},
+    onDelete: (NoteDetails) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
-    val checklist = remember(repository) { SavedChecklist(note.id, repository, scope) }
+    val checklist = remember(repository) { SavedChecklist("n1", repository, scope) }
+    ChecklistNotices(checklist, host.snackbar)
     NoteScreenContent(
-        uiState = NotesStates.noteState(note = note, permissions = permissions),
-        changes = host.changes,
-        guard = guard,
-        snackbar = host.snackbar,
-        navigator = host.navigator,
-        itemActionRouter = host.itemActionRouter,
-        noteLink = { "" },
-        onBack = onBack,
-        onRefresh = {},
-        onDelete = {},
-        status = { NoteSaveStatus(editingState) },
-        body = { loaded ->
-            NoteBody(
-                note = loaded,
-                editingState = editingState,
-                canEdit = permissions.canEdit,
-                checklist = checklist,
+        uiState = uiState,
+        editingState = editingState,
+        checklist = checklist,
+        options =
+            NoteOptions(
+                folders = uiState.folders,
+                permissions = uiState.permissions,
+                changes = host.changes,
                 guard = guard,
-                memberName = ::memberName,
-                onChange = onChange,
-                onDismissBanner = onDismissBanner,
-            )
-        },
+                noteLink = { "" },
+                snackbar = host.snackbar,
+                navigator = host.navigator,
+                itemActionRouter = host.itemActionRouter,
+                onOpenVersion = { _, versionId -> onOpenVersion(versionId) },
+                onDelete = onDelete,
+                historyOf = { noteId ->
+                    remember {
+                        NoteHistoryViewModel(noteId, repository, NotesStates.membersRepository, flowOf(uiState.permissions))
+                    }
+                },
+            ),
+        actions = actions,
+        mode = mode,
+        timeZone = TimeZone.UTC,
+        clock = NotesClock,
     )
-    SaveConflictSheet(
-        visible = editingState.conflict,
-        note = note,
-        savedByName = memberName(note.updatedBy),
-        busy = null,
-        onSaveMine = onSaveMine,
-        onKeepMine = onKeepMine,
-        onDiscardMine = onDiscardMine,
-    )
+}
+
+/** Stands at [NotesStates.NOW]. */
+internal object NotesClock : Clock {
+    override fun now(): Instant = NotesStates.NOW
 }

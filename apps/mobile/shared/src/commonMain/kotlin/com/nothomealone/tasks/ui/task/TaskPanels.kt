@@ -1,7 +1,6 @@
 package com.nothomealone.tasks.ui.task
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -35,7 +34,7 @@ import com.nothomealone.tasks.ui.comments.TaskCommentsViewModel
 import com.nothomealone.tasks.ui.form.TaskFormRequest
 import com.nothomealone.tasks.ui.form.taskFormPanel
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.LocalDesignSurface
+import com.nothomealone.ui.components.OldDesign
 import com.nothomealone.ui.components.SnackbarHostState
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -162,10 +161,6 @@ fun taskPanel(
         onAllClosed = onAllClosed,
     )
 }
-
-/** A sheet of the old design, though what opens it stands in the new design's dock. */
-@Composable
-private fun OldDesign(content: @Composable () -> Unit) = CompositionLocalProvider(LocalDesignSurface provides null, content = content)
 
 /** The panel open for the task of [viewModel], whose [comments] are made once they open. */
 @Composable

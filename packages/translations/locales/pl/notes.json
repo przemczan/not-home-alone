@@ -20,8 +20,6 @@
     },
     "otherNotes": "Pozostałe notatki",
     "search": "Szukaj notatek",
-    "closeSearch": "Zamknij wyszukiwanie",
-    "noMatches": "Żadna notatka nie pasuje do wyszukiwania.",
     "savedAt": "{{name}}, {{time}}",
     "emptyViewOnly": "Nie ma jeszcze notatek do przejrzenia.",
     "offline": "Jesteś offline. Notatki można edytować po powrocie do sieci."
@@ -231,5 +229,112 @@
   "today": {
     "note": "Notatka",
     "start": "Zacznij notatkę"
+  },
+  "mobile": {
+    "list": {
+      "status": "{{notes}} · {{own}}",
+      "ownNotes": "tylko Twoje: {{count}}",
+      "findOrAdd": "Znajdź lub dodaj notatkę",
+      "find": "Znajdź notatkę",
+      "nameFirst": "Nazwij notatkę",
+      "addTyped": "Dodaj notatkę „{{text}}”",
+      "noMatch": "Nie znaleziono notatki",
+      "getting": "Wczytuję notatki…",
+      "offlineField": "Notatki dodasz po powrocie do sieci",
+      "firstTitle": "Napisz pierwszą notatkę",
+      "firstText": "Wpisz jej tytuł poniżej. Tylko Ty ją widzisz, dopóki nie udostępnisz jej rodzinie.",
+      "current": "Bieżące",
+      "archived": "Archiwum",
+      "thisWeek": "W tym tygodniu",
+      "thisMonth": "W tym miesiącu",
+      "earlier": "Wcześniej"
+    },
+    "archive": {
+      "title": "Archiwum notatek",
+      "status_one": "{{count}} notatka poza Twoją listą",
+      "status_few": "{{count}} notatki poza Twoją listą",
+      "status_many": "{{count}} notatek poza Twoją listą",
+      "status_other": "{{count}} notatki poza Twoją listą",
+      "find": "Znajdź notatkę w archiwum",
+      "bringBack": "Przywróć"
+    },
+    "folder": {
+      "status": "{{notes}} · tylko Ty widzisz ten folder",
+      "findOrAdd": "Znajdź lub dodaj: {{name}}",
+      "newNote": "Nowa notatka tutaj",
+      "newChecklist": "Nowa lista kontrolna tutaj",
+      "private": "Tylko Ty widzisz ten folder",
+      "save": "Zapisz folder",
+      "formHint": "Tylko Ty widzisz swoje foldery. Inni mają tę samą notatkę tam, gdzie ją odłożyli.",
+      "made": "Utworzono folder {{name}}",
+      "saved": "Zapisano folder {{name}}",
+      "deleted": "Usunięto folder {{name}}",
+      "deleteTitle": "Usunąć folder {{name}}?",
+      "deleteText": "Jego notatki zostaną, bez folderu. Folderu nie da się przywrócić."
+    },
+    "note": {
+      "title": "Notatka",
+      "sharedStatus": "{{name}}, {{when}} · widzą ją wszyscy",
+      "privateStatus": "Tylko Ty ją widzisz · {{when}}",
+      "getting": "Wczytuję notatkę…",
+      "edit": "Edytuj notatkę",
+      "done": "Zakończ pisanie",
+      "tools": "Formatowanie",
+      "write": "Napisz coś",
+      "offlineField": "Edycja po powrocie do sieci",
+      "onlyYou": "Tylko Ty ją widzisz",
+      "everyone": "Widzą ją wszyscy",
+      "everyoneCanChange": "Każdy może ją zmienić",
+      "goneTitle": "Nie jest już Ci udostępniona",
+      "goneText": "Osoba, która ją utworzyła, przestała ją udostępniać albo ją usunęła. Zapytaj ją, jeśli nadal jej potrzebujesz.",
+      "moveTo": "Przenieś notatkę",
+      "foldersPrivate": "Tylko Ty widzisz swoje foldery",
+      "colourHint": "Widzi go każdy, kto widzi notatkę",
+      "noColour": "Brak",
+      "saveColour": "Zapisz kolor",
+      "colourSaved": "Zapisano kolor",
+      "deleted": "Usunięto: {{title}}",
+      "deleteShared": "Notatka i jej historia zostaną usunięte dla całej rodziny. Nie da się tego cofnąć.",
+      "deletePrivate": "Notatka i jej historia zostaną usunięte. Nie da się tego cofnąć.",
+      "savedNew": "Zapisano notatkę",
+      "optionsNotSet": "Notatka jest zapisana, ale nie ze wszystkim, co wybrano. Spróbuj ponownie."
+    },
+    "checklist": {
+      "heading": "Lista kontrolna · {{done}}",
+      "addTyped": "Dodaj punkt",
+      "moveIn": "Wsuń",
+      "moveOut": "Wysuń",
+      "save": "Zapisz punkt",
+      "deleteItem": "Usuń punkt",
+      "deleted": "Usunięto: {{text}}"
+    },
+    "link": {
+      "title": "Link",
+      "text": "Tekst",
+      "address": "Adres",
+      "addressExample": "example.com",
+      "add": "Dodaj link",
+      "save": "Zapisz link"
+    },
+    "conflict": {
+      "title": "{{name}} też zapisał(a) tę notatkę",
+      "text": "Pisaliście w niej w tym samym czasie",
+      "theirs": "Wersja: {{name}}",
+      "yours": "Twoja",
+      "notSaved": "niezapisana",
+      "keepBoth": "Zachowaj obie",
+      "keptBoth": "Twoja wersja jest teraz nową notatką"
+    },
+    "history": {
+      "kept": "Przechowujemy ostatnie 20 wersji",
+      "now": "{{name}} · tak jest teraz",
+      "restored": "{{name}} · przywrócona wersja {{number}}",
+      "first": "{{name}} · pierwsza wersja",
+      "you": "Ty",
+      "open": "Otwórz tę wersję",
+      "openNote": "Otwórz notatkę",
+      "savedBy": "{{title}} · zapis: {{name}}",
+      "restoredNotice": "Przywrócono wersję: {{when}}"
+    }
   }
 }

@@ -8,9 +8,8 @@ import com.nothomealone.notes.ui.NewNoteScreen
 import com.nothomealone.notes.ui.NoteScreen
 import com.nothomealone.notes.ui.NotesPlaceScreen
 import com.nothomealone.notes.ui.NotesScreen
-import com.nothomealone.notes.ui.history.NoteHistoryScreen
+import com.nothomealone.notes.ui.history.NoteVersionScreen
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shell.UnmovedMainScreen
 import kotlinx.serialization.Serializable
 
 /** Design 8.1, the notes, Notes' root, opened from More. */
@@ -48,15 +47,16 @@ data class NewNoteRoute(
     val title: String? = null,
 )
 
-/** Design 8.5: a note's versions, pushed from its overflow. */
+/** One of a note's versions, picked in the history panel of its options. */
 @Serializable
-data class NoteHistoryRoute(
+data class NoteVersionRoute(
     val noteId: String,
+    val versionId: String,
 )
 
 /** Adds the notes' screens to the shell's graph, their root among them. */
 fun NavGraphBuilder.notesGraph(navigator: ShellNavigator) {
-    composable<NotesRoute> { UnmovedMainScreen { NotesScreen(navigator = navigator) } }
+    composable<NotesRoute> { NotesScreen(navigator = navigator) }
     composable<NoteFolderRoute> { entry ->
         NotesPlaceScreen(place = NotesPlace.Folder(entry.toRoute<NoteFolderRoute>().folderId), navigator = navigator)
     }
@@ -64,7 +64,8 @@ fun NavGraphBuilder.notesGraph(navigator: ShellNavigator) {
     composable<NotesArchiveRoute> { NotesPlaceScreen(place = NotesPlace.Archive, navigator = navigator) }
     composable<NoteRoute> { entry -> NoteScreen(noteId = entry.toRoute<NoteRoute>().noteId, navigator = navigator) }
     composable<NewNoteRoute> { entry -> NewNoteScreen(route = entry.toRoute<NewNoteRoute>(), navigator = navigator) }
-    composable<NoteHistoryRoute> { entry ->
-        NoteHistoryScreen(noteId = entry.toRoute<NoteHistoryRoute>().noteId, navigator = navigator)
+    composable<NoteVersionRoute> { entry ->
+        val route = entry.toRoute<NoteVersionRoute>()
+        NoteVersionScreen(noteId = route.noteId, versionId = route.versionId, navigator = navigator)
     }
 }

@@ -139,7 +139,10 @@ internal fun LocationSetupContent(
                     text = stringResource(Res.string.location_phone_setup_continue),
                     onClick = actions.onContinue,
                     busy = uiState.busy,
-                    choice = wayOutOf(step, uiState.childWithoutControl)?.let { DockChoice(stringResource(it), actions.onLater) },
+                    choices =
+                        listOfNotNull(
+                            wayOutOf(step, uiState.childWithoutControl)?.let { DockChoice(stringResource(it), actions.onLater) },
+                        ),
                 )
             }
         },

@@ -22,6 +22,8 @@ draws them on a working phone, and
 
 - The status line is the only place for state: how much is left, who is
   typing, sharing, offline since when, couldn't load.
+- What a person writes in the screen itself, such as a note, has its title as a
+  field in the header's title place while they write.
 - Only the next event on Today is a card.
 
 ## 2. The dock has three places

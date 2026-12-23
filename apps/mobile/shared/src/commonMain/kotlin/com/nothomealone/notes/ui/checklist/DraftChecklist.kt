@@ -1,25 +1,23 @@
 package com.nothomealone.notes.ui.checklist
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.nothomealone.notes.data.CHECKLIST_ITEM_TEXT_MAX_LENGTH
-import com.nothomealone.notes.data.CHECKLIST_MAX_INDENT
 import com.nothomealone.notes.data.CHECKLIST_MAX_ITEMS
 import com.nothomealone.notes.data.NewChecklistItem
 
-/** An item of a checklist not saved yet: its text as typed and its indent; [key] names it on the phone alone. */
+/** An item of a checklist not saved yet: its text, never empty, and its indent; [key] names it on the phone alone. */
 data class DraftChecklistItem(
     val key: String,
     val text: String,
-    val indent: Int,
+    val indent: Int = 0,
 )
 
 /**
- * A new note's checklist, kept on the phone until the note is made (the web's draft-checklist): its items
- * change with the same rules as a saved checklist's, at most [CHECKLIST_MAX_ITEMS] of them, indented one
- * level at most. It also holds which item's text is being edited, for [DraftChecklistSection].
+ * A new note's checklist, kept on the phone until the note is made (the web's draft-checklist): its items change with the
+ * same rules as a saved checklist's, at most [CHECKLIST_MAX_ITEMS] of them, indented one level at most.
  */
 @Stable
 class DraftChecklist {
@@ -29,43 +27,31 @@ class DraftChecklist {
     var items: List<DraftChecklistItem> by mutableStateOf(emptyList())
         private set
 
-    /** Any item with text: the note has a checklist to make. */
-    val hasContent: Boolean get() = items.any { it.text.isNotBlank() }
+    /** What is typed in the dock's field and not added yet: the note is made with it as its last item, so it isn't lost. */
+    val typed: TextFieldState = TextFieldState()
 
     /** Whether another item fits. */
     val canAdd: Boolean get() = canAddTo(items.size)
 
-    /** The item whose text is being edited; one at a time. */
-    internal var editingKey: String? by mutableStateOf(null)
-        private set
-
-    /** The items to make with the note: empty ones dropped, text trimmed, in order with their indent. */
-    fun itemsToCreate(): List<NewChecklistItem> =
-        items.mapNotNull { item ->
-            newItemText(item.text)?.let { NewChecklistItem(text = it, indent = item.indent.coerceIn(0, CHECKLIST_MAX_INDENT)) }
-        }
-
-    /**
-     * Adds an empty item at [indent] after the item [afterKey] names, or last when null, and edits it; at
-     * the limit, adds nothing. Answers the new item's key.
-     */
-    fun add(
-        afterKey: String? = null,
-        indent: Int = 0,
-    ): String? {
-        if (!canAdd) return null
-        lastKey++
-        val added = DraftChecklistItem(key = "draft-item-$lastKey", text = "", indent = indent.coerceIn(0, CHECKLIST_MAX_INDENT))
-        val after = items.indexOfFirst { it.key == afterKey }
-        items = items.toMutableList().apply { add(if (afterKey == null || after < 0) size else after + 1, added) }
-        edit(added.key)
-        return added.key
+    /** The items to make with the note, in order with their indent. */
+    fun itemsToCreate(): List<NewChecklistItem> {
+        val last = newItemText(typed.text)?.let { NewChecklistItem(text = it, indent = 0) }
+        return items.map { NewChecklistItem(text = it.text, indent = it.indent) } + listOfNotNull(last)
     }
 
+    /** Adds an item of [typed] text, trimmed, as the last; empty text, and one more than fits, adds nothing. */
+    fun add(typed: String) {
+        val text = newItemText(typed) ?: return
+        if (!canAdd) return
+        lastKey++
+        items = items + DraftChecklistItem(key = "draft-item-$lastKey", text = text)
+    }
+
+    /** Sets [typed] as the item's text, trimmed; emptied, it keeps its own. */
     fun changeText(
         key: String,
-        text: String,
-    ) = update(key) { it.copy(text = text.take(CHECKLIST_ITEM_TEXT_MAX_LENGTH)) }
+        typed: String,
+    ) = update(key) { item -> (textEdit(item.text, typed) as? TextEdit.Change)?.let { item.copy(text = it.text) } ?: item }
 
     fun indent(key: String) = update(key) { if (canIndent(it.indent)) it.copy(indent = it.indent + 1) else it }
 
@@ -77,31 +63,12 @@ class DraftChecklist {
     /** Moves the item down one place; the last stays. */
     fun moveDown(key: String) = move(key, ::moveDownPlace)
 
-    /** Deletes the item, and the one above it (else below) is edited if it was. The only item stays, so there is one to type in. */
-    fun delete(key: String) {
-        if (items.size <= 1) return
+    /** Deletes the item and answers what puts it back where it was, or null when there is no such item. */
+    fun delete(key: String): (() -> Unit)? {
         val index = items.indexOfFirst { it.key == key }
-        if (index < 0) return
-        val next = focusAfterDelete(items.map { it.key }, index)
-        items = items.filterIndexed { at, _ -> at != index }
-        if (editingKey == key) editingKey = null
-        next?.let(::edit)
-    }
-
-    /** Whether the item may be deleted: not the only one. */
-    internal val canDelete: Boolean get() = items.size > 1
-
-    /** Starts with one empty item, edited, unless it has items already. */
-    internal fun start() {
-        if (items.isEmpty()) add() else items.firstOrNull()?.key?.let(::edit)
-    }
-
-    internal fun edit(key: String) {
-        editingKey = key
-    }
-
-    internal fun finishEditing(key: String) {
-        if (editingKey == key) editingKey = null
+        val item = items.getOrNull(index) ?: return null
+        items = items - item
+        return { items = items.toMutableList().apply { add(index.coerceAtMost(size), item) } }
     }
 
     private fun update(
@@ -116,7 +83,6 @@ class DraftChecklist {
         place: (List<String>, Int) -> MovePlace<String>?,
     ) {
         val index = items.indexOfFirst { it.key == key }
-        if (index < 0) return
         val to = place(items.map { it.key }, index) ?: return
         items = moveTo(items, index, to) { it.key }
     }

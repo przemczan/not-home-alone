@@ -39,22 +39,6 @@ class NotesListTest {
     }
 
     @Test
-    fun thePinnedNotesComeFirstEachInTheServersOrder() {
-        val notes =
-            listOf(
-                NotesStates.summary("a", "A"),
-                NotesStates.summary("b", "B", pinned = true),
-                NotesStates.summary("c", "C"),
-                NotesStates.summary("d", "D", pinned = true),
-            )
-
-        val sections = noteSectionsOf(notes)
-
-        assertEquals(listOf("b", "d"), sections.pinned.map { it.id })
-        assertEquals(listOf("a", "c"), sections.other.map { it.id })
-    }
-
-    @Test
     fun searchFindsTheTitleOrThePlainPreviewWhateverTheCase() {
         val notes = NotesStates.notes
 

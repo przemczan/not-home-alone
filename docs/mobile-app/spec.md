@@ -169,7 +169,7 @@ the Android way ([0012](decisions/0012-native-patterns-on-the-web-brand.md)).
 | [Settings](design/mobile-app.html#a-settings)         | notifications (in the app, push, email), quiet hours, theme, language, sessions, the Family group, about ([0019](decisions/0019-theme-and-language-per-device.md))                                       |
 | [Shopping list](design/new-design.html)               | rebuilt: lists, archived lists, one list, an item, options, shopping mode, history and favourites, category order                                                                                        |
 | [Chat](design/new-design.html)                        | rebuilt: chats, one chat, message and chat options, attach, search, pins, files, members, a picture, Send to chat, share in                                                                              |
-| [Notes](design/mobile-app.html#a-notes)               | notes, a folder, editor, checklist, version history, save conflict, actions                                                                                                                              |
+| [Notes](design/new-design.html)                       | rebuilt: notes, folders, archived notes, a note, its editor and options, a new note, checklist, version history, save conflict                                                                           |
 | [Tasks](design/mobile-app.html#a-tasks)               | My / All / Completed, a task, new task, approval, points and rewards, comments, "Done!", repeat                                                                                                          |
 | [Calendar](design/new-design.html)                    | rebuilt: agenda, month, week, day, an event, new event, options, birthdays, reminders, the phone calendar link                                                                                           |
 | [States](design/mobile-app.html#a-states)             | skeleton, empty per module, error, offline, pull to refresh, snackbar, confirm, switched off, not available ([0017](decisions/0017-loading-empty-error-offline.md))                                      |
@@ -375,7 +375,7 @@ draws them in both themes.
 | ChatMessage               | Foundation                                | replies, reactions, attachments, "Seen by"                                     |
 | MentionInput              | Unstyled `TextField`                      | our own mention popup and ranges                                               |
 | ImageViewer               | Foundation                                | zoom, pan and swipe; a library is an open question                             |
-| NoteEditor, FormatToolbar | Foundation                                | our own Markdown editor on `BasicTextField`; the toolbar docks on the keyboard |
+| NoteEditor                | Foundation                                | our own Markdown editor on `BasicTextField`; its tools are in the dock         |
 | Crop                      | Foundation                                | square crop for the profile photo                                              |
 | EmptyState                | Foundation                                | icon, line, action                                                             |
 
@@ -389,14 +389,18 @@ shows both.
 | Component                                    | Built on                          | Note                                                              |
 | -------------------------------------------- | --------------------------------- | ----------------------------------------------------------------- |
 | ScreenLayout                                 | Foundation                        | header with one status line, the list, the dock                   |
+| ScreenTitleField                             | Foundation                        | the title as a field, while writing what the screen shows         |
 | Dock                                         | Foundation                        | one row, tabs on main screens, the panel, what floats above       |
 | DockFieldRow, DockButtonRow, DockTryAgainRow | Unstyled `TextField` and `Button` | the dock's row in each situation                                  |
+| DockToolRow                                  | Unstyled `Button`                 | format tools in the field's place while writing a longer text     |
 | DockPanel, questionPanel                     | Foundation                        | options, details, forms and questions; asks before losing changes |
 | DockNextStep                                 | Unstyled `Button`                 | floats above the dock; a snackbar takes its place                 |
 | ScreenRow, LeadTile, LeadTime                | Foundation                        | 56 dp, 64 dp with two lines; swipe right for the main action      |
 | OptionTiles, OptionRow, OptionSwitchRow      | Unstyled `Button`                 | a panel's options                                                 |
+| ColourTiles                                  | Foundation                        | a colour to pick, or none, in rows of four or three               |
 | SectionTitle, SectionMoreRow                 | Unstyled `Button`                 | folds; shows 5 rows, then "9 more in Produce"                     |
 | ChoiceChip, ActiveFilterChip, AddMoreChip    | Foundation                        | in a `ChipRow` that scrolls or a `ChipGroup` that wraps           |
+| PlaceChip                                    | Foundation                        | opens a place, such as a folder, with its icon in its colour      |
 | PersonChip                                   | Foundation                        | an avatar, a name and where they are; a tap opens the person      |
 | RestingPanel                                 | Foundation                        | folded, open or only the map, above the dock on a map's screen    |
 | FactRow                                      | Foundation                        | two or three short facts in a panel, stacked at large text        |

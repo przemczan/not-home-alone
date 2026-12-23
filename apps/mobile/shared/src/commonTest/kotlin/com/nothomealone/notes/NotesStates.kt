@@ -150,6 +150,35 @@ object NotesStates {
             summary("n5", "", preview = "Call the plumber on Monday", shared = false),
         )
 
+    /** A family's notes after a few years, on the design's busy list: 7 pinned, then 8 of this week, 6 of this month and 10 older. */
+    val manyNotes: List<NoteSummary> =
+        listOf(7 to "2026-12-16T08:40:00Z", 8 to "2026-12-14T19:05:00Z", 6 to "2026-12-08T10:00:00Z", 10 to "2026-10-03T10:00:00Z")
+            .flatMapIndexed { group, (count, savedAt) ->
+                List(count) { index ->
+                    summary(
+                        id = "many-$group-$index",
+                        title = MANY_TITLES[index % MANY_TITLES.size],
+                        preview = "Bedtime is at 20:00, Jan may read until half past",
+                        shared = index % 3 != 1,
+                        colour = NoteColour.entries.getOrNull(index),
+                        pinned = group == 0,
+                        checklistCount = if (index % 4 == 1) 140 else 0,
+                        checklistTickedCount = if (index % 4 == 1) 96 else 0,
+                        updatedAt = Instant.parse(savedAt),
+                    )
+                }
+            }
+
+    private val MANY_TITLES
+        get() =
+            listOf(
+                "For the babysitter, and what to do if nobody answers",
+                "Packing for skiing",
+                "Seating plan for Grandma’s 80th",
+                "Present ideas",
+                "Meters and Wi-Fi",
+            )
+
     fun listState(
         notes: List<NoteSummary> = this.notes,
         permissions: NotesPermissions = owner,
@@ -157,7 +186,6 @@ object NotesStates {
     ) = NotesListUiState(
         notes = LoadState.Content(notes, LOADED_AT),
         folders = LoadState.Content(folders, LOADED_AT),
-        members = members,
         permissions = permissions,
     )
 

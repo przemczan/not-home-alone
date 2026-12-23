@@ -268,10 +268,12 @@ private fun handoverPanel(
                 onClick = { actions.onGive(purchase, buyer) },
                 enabled = !offline,
                 busy = purchase.id in uiState.busy,
-                choice =
-                    DockChoice(stringResource(Res.string.rewards_mobile_purchase_turn_down)) {
-                        panels.open = RewardsPanel.TurnDown(purchase.id)
-                    }.takeUnless { offline },
+                choices =
+                    listOfNotNull(
+                        DockChoice(stringResource(Res.string.rewards_mobile_purchase_turn_down)) {
+                            panels.open = RewardsPanel.TurnDown(purchase.id)
+                        }.takeUnless { offline },
+                    ),
             )
         },
     ) {

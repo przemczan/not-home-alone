@@ -1,6 +1,7 @@
 package com.nothomealone.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -25,6 +26,10 @@ enum class DesignSurface {
  * look there. Once the last screen has moved, null goes with the old look.
  */
 val LocalDesignSurface = staticCompositionLocalOf<DesignSurface?> { null }
+
+/** A sheet of the old design, though what opens it stands in the new design's dock. It goes with the last old sheet. */
+@Composable
+internal fun OldDesign(content: @Composable () -> Unit) = CompositionLocalProvider(LocalDesignSurface provides null, content = content)
 
 /** The looks the parts of the new design share, for the [LocalDesignSurface] they stand on. */
 internal object DesignLook {
