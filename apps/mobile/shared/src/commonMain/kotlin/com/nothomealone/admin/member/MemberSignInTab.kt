@@ -56,7 +56,6 @@ import com.nothomealone.resources.accounts_password_rejected_too_short
 import com.nothomealone.resources.accounts_password_rejected_unchanged
 import com.nothomealone.resources.accounts_sign_in_methods_linked_unlink
 import com.nothomealone.settings.signinmethods.data.PasswordRejection
-import com.nothomealone.settings.signinmethods.ui.rememberHeldTextFieldState
 import com.nothomealone.ui.components.BottomSheet
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
@@ -66,6 +65,7 @@ import com.nothomealone.ui.components.ListRow
 import com.nothomealone.ui.components.PasswordInput
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.components.rememberHeldTextFieldState
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.launch

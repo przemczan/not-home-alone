@@ -508,7 +508,7 @@ class ShellTest {
         runComposeUiTest {
             deprecation = "@1700000000"
             openTheShell()
-            val banner = hasText("A new version of the app is available.")
+            val banner = hasText("A new version of the app is available")
             waitFor(banner)
             onAllNodes(banner).assertCountEquals(1)
 

@@ -1,16 +1,21 @@
 package com.nothomealone.notifications.push
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nothomealone.modules.NotificationSettingsPart
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_bell
+import com.nothomealone.resources.accounts_settings_mobile_off
+import com.nothomealone.resources.accounts_settings_mobile_on
+import com.nothomealone.resources.accounts_settings_mobile_push_notifications
+import com.nothomealone.resources.accounts_settings_mobile_this_device
 import com.nothomealone.resources.ic_bell_off
+import com.nothomealone.resources.ic_bell_ring
+import com.nothomealone.resources.ic_radar
 import com.nothomealone.resources.mobile_push_device_blocked_text
 import com.nothomealone.resources.mobile_push_device_blocked_title
 import com.nothomealone.resources.mobile_push_device_choose_distributor
@@ -20,47 +25,43 @@ import com.nothomealone.resources.mobile_push_device_no_distributor_text
 import com.nothomealone.resources.mobile_push_device_no_distributor_title
 import com.nothomealone.resources.mobile_push_device_off_text
 import com.nothomealone.resources.mobile_push_device_off_title
-import com.nothomealone.resources.mobile_push_device_on
-import com.nothomealone.resources.mobile_push_device_on_text
-import com.nothomealone.resources.mobile_push_device_open_android_settings
+import com.nothomealone.resources.mobile_push_device_on_supporting
 import com.nothomealone.resources.mobile_push_device_shared_device_text
 import com.nothomealone.resources.mobile_push_device_shared_device_title
-import com.nothomealone.resources.mobile_push_device_turn_on
-import com.nothomealone.settings.Choice
-import com.nothomealone.settings.ChoiceList
-import com.nothomealone.settings.RowDivider
-import com.nothomealone.settings.SettingsCard
 import com.nothomealone.settings.notifications.NotificationsDeviceSection
-import com.nothomealone.ui.components.Alert
-import com.nothomealone.ui.components.AlertVariant
-import com.nothomealone.ui.components.BottomSheet
-import com.nothomealone.ui.components.BottomSheetState
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.ButtonVariant
+import com.nothomealone.settings.notifications.PhonePush
+import com.nothomealone.ui.components.CalloutRow
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.FoundSetting
 import com.nothomealone.ui.components.Icon
-import com.nothomealone.ui.components.ListRow
-import com.nothomealone.ui.components.ListRowChevron
-import com.nothomealone.ui.components.rememberBottomSheetState
-import com.nothomealone.ui.theme.NhaSpacing
+import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PickRow
+import com.nothomealone.ui.components.SectionTitle
+import com.nothomealone.ui.components.SettingRow
+import com.nothomealone.ui.components.SettingSwitchRow
+import com.nothomealone.ui.components.WarningRow
+import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Settings › Notifications' section about this phone (design 5.2), as [registrar] says push stands here:
- * Settings draws it through [NotificationsDeviceSection] and knows nothing of push itself.
+ * Settings › Notifications' section about this phone, as [registrar] says push stands here: Settings draws it through
+ * [NotificationsDeviceSection] and knows nothing of push itself.
  */
 class PushDeviceSection(
     private val registrar: PushRegistrar,
 ) : NotificationsDeviceSection {
     @Composable
-    override fun Content() {
+    override fun phonePush(): PhonePush {
         val state by registrar.state.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
-        PushDeviceContent(
+        return pushOnPhone(
             state = state,
             actions =
                 PushDeviceActions(
-                    onTurnOn = { scope.launch { registrar.requestPermission() } },
+                    onTurnOn = { scope.launch { registrar.turnOn() } },
+                    onTurnOff = registrar::turnOff,
                     onOpenAndroidSettings = registrar::openAndroidSettings,
                     onChooseDistributor = { packageName -> scope.launch { registrar.chooseDistributor(packageName) } },
                 ),
@@ -68,151 +69,197 @@ class PushDeviceSection(
     }
 }
 
-/** What the section's buttons do: [PushDeviceSection] wires them to the registrar; tests pass only those they follow. */
+/** What the section does: [PushDeviceSection] wires it to the registrar; tests pass only what they follow. */
 internal class PushDeviceActions(
-    /** "Turn on notifications": Android's dialog (design 1.8). */
+    /** Turns push on here, after Android's dialog where it still asks. */
     val onTurnOn: () -> Unit = {},
+    val onTurnOff: () -> Unit = {},
     val onOpenAndroidSettings: () -> Unit = {},
-    /** A distributor chosen in the picker, by its package name. */
+    /** A distributor chosen in the panel, by its package name. */
     val onChooseDistributor: (String) -> Unit = {},
 )
 
 /**
- * The section as drawn from [state]: nothing while it is checked or push isn't available, the distributor
- * pushes come through when they reach the phone, else the alert saying why they don't and what turns them
- * on. Like [NotificationsDeviceSection.None]'s place, it is the width of the screen and pads itself 16 dp.
+ * The section as drawn from [state]: nothing while push isn't available, its switch and the distributor pushes come
+ * through while they reach the phone, else a box saying why they don't, which leads to what turns them on.
  */
 @Composable
-internal fun PushDeviceContent(
+internal fun pushOnPhone(
     state: PushState,
     actions: PushDeviceActions,
-    distributorSheet: BottomSheetState = rememberBottomSheetState(),
-) {
+): PhonePush =
     when (state) {
-        PushState.Checking, PushState.NotAvailable -> {
-            // Nothing known yet, or nothing push can offer until the next start.
+        PushState.NotAvailable -> {
+            PhonePush(off = false, part = NotificationSettingsPart())
+        }
+
+        // The registration is on its way: the switch keeps its place and waits.
+        PushState.Checking -> {
+            PhonePush(off = false, part = checkingPart())
         }
 
         is PushState.Active -> {
-            PushActive(state, actions, distributorSheet)
+            PhonePush(off = false, part = pushActive(state, actions))
         }
 
-        PushState.PermissionNeeded -> {
-            DeviceAlert(
-                title = stringResource(Res.string.mobile_push_device_off_title),
-                text = stringResource(Res.string.mobile_push_device_off_text),
-                buttonLabel = stringResource(Res.string.mobile_push_device_turn_on),
-                onButtonClick = actions.onTurnOn,
-            )
+        PushState.PermissionNeeded, PushState.TurnedOff -> {
+            pushOff(Res.string.mobile_push_device_off_title, Res.string.mobile_push_device_off_text, onFix = actions.onTurnOn)
         }
 
         PushState.BlockedByAndroid -> {
-            DeviceAlert(
-                title = stringResource(Res.string.mobile_push_device_blocked_title),
-                text = stringResource(Res.string.mobile_push_device_blocked_text),
-                buttonLabel = stringResource(Res.string.mobile_push_device_open_android_settings),
-                onButtonClick = actions.onOpenAndroidSettings,
+            pushOff(
+                Res.string.mobile_push_device_blocked_title,
+                Res.string.mobile_push_device_blocked_text,
+                onFix = actions.onOpenAndroidSettings,
             )
         }
 
         PushState.NoDistributor -> {
-            DeviceAlert(
-                title = stringResource(Res.string.mobile_push_device_no_distributor_title),
-                text = stringResource(Res.string.mobile_push_device_no_distributor_text),
-                variant = AlertVariant.Info,
-            )
+            pushOff(Res.string.mobile_push_device_no_distributor_title, Res.string.mobile_push_device_no_distributor_text)
         }
 
         PushState.SharedDevice -> {
-            DeviceAlert(
-                title = stringResource(Res.string.mobile_push_device_shared_device_title),
-                text = stringResource(Res.string.mobile_push_device_shared_device_text),
-                variant = AlertVariant.Info,
-            )
+            pushOff(Res.string.mobile_push_device_shared_device_title, Res.string.mobile_push_device_shared_device_text)
         }
     }
+
+/** What stops pushes here. A tap goes to the fix with [onFix]; without one, the member can't change it from here. */
+@Composable
+private fun pushOff(
+    title: StringResource,
+    text: StringResource,
+    onFix: (() -> Unit)? = null,
+): PhonePush {
+    val found =
+        onFix?.let {
+            FoundSetting(
+                text = stringResource(Res.string.accounts_settings_mobile_push_notifications),
+                icon = Res.drawable.ic_bell_ring,
+                value = stringResource(Res.string.accounts_settings_mobile_off),
+                onOpen = it,
+            )
+        }
+    return PhonePush(
+        off = true,
+        part =
+            NotificationSettingsPart(settings = listOfNotNull(found)) {
+                if (onFix != null) {
+                    WarningRow(stringResource(title), stringResource(text), Res.drawable.ic_bell_off, onClick = onFix)
+                } else {
+                    CalloutRow(stringResource(title), stringResource(text)) {
+                        Icon(icon = Res.drawable.ic_bell_off, contentDescription = null, tint = NhaTheme.colors.foreground)
+                    }
+                }
+            },
+    )
 }
 
-/**
- * Design 5.2's alert: the bell crossed out, what stops pushes on this phone and, when the member can do
- * something about it, the button labelled [buttonLabel]. Android's own state is a warning; what the
- * member can't change from here is information.
- */
-@Composable
-private fun DeviceAlert(
-    title: String,
-    text: String,
-    variant: AlertVariant = AlertVariant.Warning,
-    buttonLabel: String? = null,
-    onButtonClick: () -> Unit = {},
-) {
-    Box(modifier = Modifier.fillMaxWidth().padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space4)) {
-        Alert(
-            text = text,
-            title = title,
-            variant = variant,
-            icon = Res.drawable.ic_bell_off,
-            footer = buttonLabel?.let { label -> { Button(text = label, onClick = onButtonClick, variant = ButtonVariant.Secondary) } },
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
+/** What opens from the dock while push is on. */
+private enum class PushPanel { Switch, Distributor }
 
 /**
- * Pushes reach this phone: through which distributor, and with more than one installed, the row that
- * opens the picker to choose another.
+ * Push's switch, then the distributor, which can be changed with more than one installed. The switch found in the dock
+ * opens there, so finding it turns nothing off.
  */
 @Composable
-private fun PushActive(
+private fun pushActive(
     state: PushState.Active,
     actions: PushDeviceActions,
-    distributorSheet: BottomSheetState,
-) {
-    val scope = rememberCoroutineScope()
-    val current = distributorLabel(state.distributors.firstOrNull { it.packageName == state.distributor }, state.distributor)
+): NotificationSettingsPart {
+    var open by rememberSaveable { mutableStateOf<PushPanel?>(null) }
+    val onClose = { open = null }
+    val distributor =
+        FoundSetting(
+            text = stringResource(Res.string.mobile_push_device_distributor),
+            icon = Res.drawable.ic_radar,
+            value = distributorLabel(state.distributors.firstOrNull { it.packageName == state.distributor }, state.distributor),
+            onOpen = { open = PushPanel.Distributor },
+        )
+    val push =
+        FoundSetting(
+            text = stringResource(Res.string.accounts_settings_mobile_push_notifications),
+            icon = Res.drawable.ic_bell_ring,
+            value = stringResource(Res.string.accounts_settings_mobile_on),
+            onOpen = { open = PushPanel.Switch },
+        )
     val choosable = state.distributors.size > 1
-    Box(modifier = Modifier.fillMaxWidth().padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space4)) {
-        SettingsCard {
-            ListRow(
-                title = stringResource(Res.string.mobile_push_device_on),
-                supportingText = stringResource(Res.string.mobile_push_device_on_text, current),
-                leading = { Icon(icon = Res.drawable.ic_bell, contentDescription = null) },
-            )
-            if (choosable) {
-                RowDivider()
-                ListRow(
-                    title = stringResource(Res.string.mobile_push_device_distributor),
-                    supportingText = current,
-                    trailing = { ListRowChevron() },
-                    onClick = { scope.launch { distributorSheet.show() } },
-                )
-            }
-        }
-    }
-    if (choosable) {
-        DistributorSheet(
-            state = distributorSheet,
-            distributors = state.distributors,
-            current = state.distributor,
-            onChoose = { packageName ->
-                if (packageName != state.distributor) actions.onChooseDistributor(packageName)
-                scope.launch { distributorSheet.hide() }
+    return NotificationSettingsPart(
+        settings = listOfNotNull(push, distributor.takeIf { choosable }),
+        panel =
+            when (open) {
+                null -> null
+                PushPanel.Switch -> switchPanel(actions.onTurnOff, onClose)
+                PushPanel.Distributor -> if (choosable) distributorPanel(state, actions.onChooseDistributor, onClose) else null
             },
+    ) {
+        SectionTitle(stringResource(Res.string.accounts_settings_mobile_this_device))
+        PushSwitch(checked = true, onCheckedChange = { actions.onTurnOff() })
+        SettingRow(
+            text = distributor.text,
+            icon = distributor.icon,
+            supporting = distributor.value,
+            onClick = distributor.onOpen.takeIf { choosable },
         )
     }
 }
 
-/** "Choose a distributor": each one installed, the one in use chosen; choosing one closes the sheet. */
+private fun checkingPart() =
+    NotificationSettingsPart {
+        SectionTitle(stringResource(Res.string.accounts_settings_mobile_this_device))
+        PushSwitch(checked = true, enabled = false, onCheckedChange = {})
+    }
+
 @Composable
-private fun DistributorSheet(
-    state: BottomSheetState,
-    distributors: List<PushDistributor>,
-    current: String,
-    onChoose: (String) -> Unit,
+private fun switchPanel(
+    onTurnOff: () -> Unit,
+    onClose: () -> Unit,
+): DockPanel {
+    val title = stringResource(Res.string.accounts_settings_mobile_this_device)
+    return DockPanel(key = PushPanel.Switch, title = title, onClose = onClose) {
+        PanelTitle(title)
+        PushSwitch(checked = true, onCheckedChange = {
+            onClose()
+            onTurnOff()
+        })
+    }
+}
+
+@Composable
+private fun PushSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
 ) {
-    val choices = distributors.map { Choice(value = it.packageName, title = distributorLabel(it, it.packageName)) }
-    BottomSheet(state = state, onDismiss = {}, title = stringResource(Res.string.mobile_push_device_choose_distributor)) {
-        ChoiceList(choices = choices, selected = current, onChoose = onChoose)
+    SettingSwitchRow(
+        text = stringResource(Res.string.accounts_settings_mobile_push_notifications),
+        icon = Res.drawable.ic_bell_ring,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        supporting = stringResource(Res.string.mobile_push_device_on_supporting),
+        enabled = enabled,
+    )
+}
+
+/** "Choose a distributor": each one installed, the one in use picked; a pick applies at once and closes the panel. */
+@Composable
+private fun distributorPanel(
+    state: PushState.Active,
+    onChoose: (String) -> Unit,
+    onClose: () -> Unit,
+): DockPanel {
+    val title = stringResource(Res.string.mobile_push_device_choose_distributor)
+    return DockPanel(key = "push-distributor", title = title, onClose = onClose) {
+        PanelTitle(title)
+        state.distributors.forEach { distributor ->
+            PickRow(
+                text = distributorLabel(distributor, distributor.packageName),
+                picked = distributor.packageName == state.distributor,
+                onPick = {
+                    if (distributor.packageName != state.distributor) onChoose(distributor.packageName)
+                    onClose()
+                },
+            )
+        }
     }
 }
 

@@ -13,6 +13,7 @@ import com.nothomealone.data.cache.QueryCache
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.profile.SignedInFixture
 import com.nothomealone.settings.InstallMethod
+import com.nothomealone.shell.confirm.ConfirmedAct
 import com.nothomealone.shell.confirm.RecentSignIn
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.shell.confirm.RecentSignInRunner
@@ -110,10 +111,11 @@ class ApiUpdatesRepositoryTest {
             object : RecentSignInRunner {
                 override suspend fun <T> run(
                     webPath: String,
+                    act: ConfirmedAct?,
                     write: suspend () -> T,
                 ): RecentSignInResult<T> {
                     webPaths += webPath
-                    return recentSignIn.run(webPath, write)
+                    return recentSignIn.run(webPath, act, write)
                 }
             }
         return ApiUpdatesRepository(QueryCache(), signedInApi, recording)

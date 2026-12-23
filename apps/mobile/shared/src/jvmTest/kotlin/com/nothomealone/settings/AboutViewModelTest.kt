@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.nothomealone.auth.MetaCheck
 import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.profile.SignedInFixture
+import com.nothomealone.ui.StartedViewModels
 import com.nothomealone.version.VersionGate
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
@@ -26,6 +27,8 @@ import kotlin.test.assertEquals
 class AboutViewModelTest {
     private val directory = Files.createTempDirectory("about-view-model-test")
 
+    private val viewModels = StartedViewModels()
+
     @BeforeTest
     fun setMain() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -33,6 +36,7 @@ class AboutViewModelTest {
 
     @AfterTest
     fun reset() {
+        viewModels.end()
         Dispatchers.resetMain()
         directory.toFile().deleteRecursively()
     }
@@ -49,7 +53,7 @@ class AboutViewModelTest {
             }
         }
         fixture.signIn()
-        val model = AboutViewModel(fixture.auth, VersionGate(MetaCheck(fixture.client)), testAppInfo)
+        val model = viewModels.add(AboutViewModel(fixture.auth, VersionGate(MetaCheck(fixture.client)), testAppInfo))
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model

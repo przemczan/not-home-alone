@@ -899,7 +899,16 @@
     "mobile": {
       "noPasswordBody": "Nie masz hasła, więc potwierdź, że to Ty, w przeglądarce i tam wprowadź zmianę.",
       "continueOnWeb": "Kontynuuj w przeglądarce",
-      "confirmOnWeb": "Zamiast tego potwierdź w przeglądarce"
+      "confirmOnWeb": "Zamiast tego potwierdź w przeglądarce",
+      "doing": {
+        "signInMethods": "Zmieniasz sposób logowania",
+        "account": "Usuwasz swoje konto",
+        "server": "Aktualizujesz serwer",
+        "updateBranch": "Zmieniasz, jakie aktualizacje dostaje serwer",
+        "members": "Zarządzasz członkami rodziny",
+        "family": "Zmieniasz ustawienia rodziny",
+        "modules": "Włączasz lub wyłączasz moduł"
+      }
     }
   },
   "errors": {

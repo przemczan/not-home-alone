@@ -67,7 +67,6 @@ import com.nothomealone.resources.common_errors_generic
 import com.nothomealone.resources.common_server_unreachable
 import com.nothomealone.settings.Choice
 import com.nothomealone.settings.ChoiceList
-import com.nothomealone.settings.signinmethods.ui.rememberHeldTextFieldState
 import com.nothomealone.ui.components.Alert
 import com.nothomealone.ui.components.AlertVariant
 import com.nothomealone.ui.components.BottomSheet
@@ -78,6 +77,7 @@ import com.nothomealone.ui.components.Field
 import com.nothomealone.ui.components.Input
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.components.rememberHeldTextFieldState
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.launch

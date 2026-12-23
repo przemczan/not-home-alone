@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.map
 
 /**
  * This phone's own choices (docs/mobile-app/decisions/0019), in a plain DataStore of their own: the theme,
- * the language chosen for this phone, the app version the newer-app banner was hidden for, and how the
+ * the language chosen for this phone, the app version Today's word of a newer app was hidden for, and how the
  * calendar was left. Signing out keeps them all: they are the phone's, not the account's.
  */
 class DevicePreferences(
@@ -31,7 +31,7 @@ class DevicePreferences(
 
     suspend fun setLanguageOverride(language: String?) = set(LANGUAGE_OVERRIDE, language)
 
-    /** The app version whose newer-app banner the member hid (design 12.3); null while never hidden. */
+    /** The app version on which the member hid Today's word of a newer app; null while never hidden. */
     val newerAppBannerHiddenFor: Flow<String?> = read(NEWER_APP_BANNER_HIDDEN_FOR)
 
     suspend fun hideNewerAppBanner(appVersion: String) = set(NEWER_APP_BANNER_HIDDEN_FOR, appVersion)
@@ -52,6 +52,11 @@ class DevicePreferences(
     val notificationAskShown: Flow<Boolean> = read(NOTIFICATION_ASK_SHOWN).map { it == SHOWN }
 
     suspend fun setNotificationAskShown() = set(NOTIFICATION_ASK_SHOWN, SHOWN)
+
+    /** Whether the member turned push off on this phone in Settings › Notifications. */
+    val pushTurnedOff: Flow<Boolean> = read(PUSH).map { it == OFF }
+
+    suspend fun setPushTurnedOff(turnedOff: Boolean) = set(PUSH, OFF.takeIf { turnedOff })
 
     /**
      * The calendar's view, day and filters as the member left them (design 10.1 and 10.5), as the web keeps them
@@ -116,12 +121,14 @@ class DevicePreferences(
         val NEWER_APP_BANNER_HIDDEN_FOR = stringPreferencesKey("newer_app_banner_hidden_for")
         val SHOPPING_BOUGHT_OPEN = stringPreferencesKey("shopping_bought_open")
         val NOTIFICATION_ASK_SHOWN = stringPreferencesKey("notification_ask_shown")
+        val PUSH = stringPreferencesKey("push")
         val CALENDAR_VIEW = stringPreferencesKey("calendar_view")
         val CALENDAR_DATE = stringPreferencesKey("calendar_date")
         val CALENDAR_MEMBERS = stringPreferencesKey("calendar_members")
         val CALENDAR_TAKING_PART = stringPreferencesKey("calendar_taking_part")
         const val LIST_SEPARATOR = ","
         const val ON = "on"
+        const val OFF = "off"
         const val CLOSED = "closed"
         const val SHOWN = "shown"
     }

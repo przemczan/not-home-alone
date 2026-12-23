@@ -1,7 +1,5 @@
 package com.nothomealone.version
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,34 +10,39 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.nothomealone.appupdate.AppUpdatesScreen
-import com.nothomealone.auth.LogoScreen
 import com.nothomealone.auth.ServerAddress
 import com.nothomealone.platform.AppInfo
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_download
 import com.nothomealone.resources.ic_external_link
+import com.nothomealone.resources.mobile_sign_in_change_server
 import com.nothomealone.resources.mobile_version_update_app_download
 import com.nothomealone.resources.mobile_version_update_app_fdroid
+import com.nothomealone.resources.mobile_version_update_app_lead
 import com.nothomealone.resources.mobile_version_update_app_play_store
+import com.nothomealone.resources.mobile_version_update_app_status
 import com.nothomealone.resources.mobile_version_update_app_text
 import com.nothomealone.resources.mobile_version_update_app_title
 import com.nothomealone.shell.OwnViewModelStore
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.EmptyState
-import com.nothomealone.ui.theme.NhaSpacing
+import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.DockChoice
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.ScreenStatus
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
- * Design 12.1, bound to the build: its button opens the store the app came from, or, on the direct APK
- * build, App updates over the whole screen, as 12.1 sits outside the shell (docs/mobile-app/decisions/0026).
- * [onLeaveApp] is system back, which closes the app.
+ * "Update the app", bound to the build: its button opens the store the app came from, or, on the direct APK
+ * build, App updates over the whole screen, as it sits outside the shell (docs/mobile-app/decisions/0026).
+ * [onLeaveApp] is system back, which closes the app. [question] is what "Change the server" asks first.
  */
 @Composable
 fun UpdateAppScreen(
     prompt: VersionPrompt.UpdateApp,
+    onChangeServer: () -> Unit,
     onLeaveApp: () -> Unit,
+    question: DockPanel? = null,
     appInfo: AppInfo = koinInject(),
     browserLauncher: BrowserLauncher = koinInject(),
 ) {
@@ -58,14 +61,15 @@ fun UpdateAppScreen(
         onUpdate = {
             if (appInfo.updatesInApp()) showingAppUpdates = true else browserLauncher.openExternally(appInfo.updatePage())
         },
+        onChangeServer = onChangeServer,
         onLeaveApp = onLeaveApp,
+        question = question,
     )
 }
 
 /**
- * Design 12.1: the server speaks only newer API versions than this app, or retired the one it uses.
- * Nothing else can be reached: one button for the build's [updateSource], and system back calls
- * [onLeaveApp].
+ * The server speaks only newer API versions than this app, or retired the one it uses. Nothing else can be reached: one
+ * button for the build's [updateSource], another server, and system back, which calls [onLeaveApp].
  */
 @Composable
 fun UpdateAppContent(
@@ -74,29 +78,34 @@ fun UpdateAppContent(
     serverVersions: Versions?,
     updateSource: AppUpdateSource,
     onUpdate: () -> Unit,
+    onChangeServer: () -> Unit,
     onLeaveApp: () -> Unit,
     modifier: Modifier = Modifier,
+    question: DockPanel? = null,
 ) {
-    NavigationEventHandler(state = rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = onLeaveApp)
-    LogoScreen(
+    VersionPromptLayout(
+        title = stringResource(Res.string.mobile_version_update_app_title),
+        status = ScreenStatus(stringResource(Res.string.mobile_version_update_app_status)),
+        message =
+            VersionPromptMessage(
+                icon = Res.drawable.ic_download,
+                title = stringResource(Res.string.mobile_version_update_app_lead),
+                text = stringResource(Res.string.mobile_version_update_app_text),
+            ),
+        server = server,
+        appVersions = appVersions,
+        serverVersions = serverVersions,
+        question = question,
+        onLeaveApp = onLeaveApp,
         modifier = modifier,
-        actions = {
-            Button(
-                text = stringResource(updateLabel(updateSource)),
-                onClick = onUpdate,
-                // App updates opens within the app; the stores open outside it.
-                trailingIcon = Res.drawable.ic_external_link.takeUnless { updateSource == AppUpdateSource.Download },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
     ) {
-        EmptyState(
-            icon = Res.drawable.ic_download,
-            title = stringResource(Res.string.mobile_version_update_app_title),
-            text = stringResource(Res.string.mobile_version_update_app_text, server.host),
-            modifier = Modifier.fillMaxWidth().padding(top = NhaSpacing.space4),
+        DockButtonRow(
+            text = stringResource(updateLabel(updateSource)),
+            // App updates opens within the app; the stores open outside it.
+            icon = if (updateSource == AppUpdateSource.Download) Res.drawable.ic_download else Res.drawable.ic_external_link,
+            onClick = onUpdate,
+            choices = listOf(DockChoice(stringResource(Res.string.mobile_sign_in_change_server), onChangeServer)),
         )
-        VersionsCard(app = appVersions, server = serverVersions, modifier = Modifier.padding(top = NhaSpacing.space2))
     }
 }
 

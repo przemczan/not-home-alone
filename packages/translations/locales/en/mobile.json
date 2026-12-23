@@ -287,7 +287,8 @@
       "faceRow": "People",
       "itemForm": "Quantity, longer text and a long set",
       "pictureGrid": "Pictures",
-      "dateGrid": "Dates"
+      "dateGrid": "Dates",
+      "settingRows": "Settings and one line to type"
     },
     "theme": {
       "label": "Theme",
@@ -341,6 +342,10 @@
       "openPanel": "Open the panel",
       "foldPanel": "Fold the panel"
     },
+    "settingsDock": {
+      "find": "Find a setting",
+      "noMatch": "No setting matches"
+    },
     "section": {
       "more_one": "{{count}} more in {{section}}",
       "more_other": "{{count}} more in {{section}}"
@@ -368,21 +373,34 @@
       "setDay": "Set {{day}}",
       "setDayAt": "Set {{day}} at {{time}}",
       "noTime": "No time"
+    },
+    "workStep": {
+      "done": "Done",
+      "now": "Running",
+      "next": "Not started",
+      "failed": "Didn't work"
+    },
+    "crop": {
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "moveUp": "Move up",
+      "moveDown": "Move down"
     }
   },
   "signIn": {
-    "tryAgain": "Try again",
-    "changeServer": "Change server",
+    "changeServer": "Change the server",
     "server": {
-      "title": "Your family's server",
-      "intro": "Enter the address you open NotHomeAlone at in a browser.",
+      "title": "Your server",
+      "status": "The address you open in a browser",
       "label": "Server address",
-      "prefix": "https://",
       "hint": "Ask whoever set up NotHomeAlone for your family.",
       "continue": "Continue",
-      "checking": "Checking the server",
+      "checking": "Looking for the server",
+      "checkingField": "This takes a few seconds",
       "errors": {
-        "unreachable": "Can't reach {{address}}. Check the address and your connection.",
+        "unreachable": "This server doesn't answer. Check the address and your connection.",
         "notNotHomeAlone": "{{address}} isn't a NotHomeAlone server.",
         "needsHttps": "The address needs https. NotHomeAlone signs in only over a secure connection.",
         "untrustedCertificate": "This phone doesn't trust the server's certificate."
@@ -390,47 +408,62 @@
     },
     "start": {
       "title": "Sign in",
-      "intro": "Sign in to NotHomeAlone on your family's server.",
-      "release": "NotHomeAlone {{version}}",
-      "change": "Change",
+      "welcome": "Welcome back",
+      "intro": "Sign in with what you already use. Your browser can also use a saved password.",
+      "tapToChange": "Tap to change it",
       "continueWithGoogle": "Continue with Google",
       "passkey": "Sign in with a passkey",
       "openBrowser": "Sign in in your browser",
-      "browserHint": "Your browser opens the sign-in page, so your passkeys and saved passwords work as usual.",
-      "secondFactor": "Your account needs a second step. Finish signing in in your browser.",
-      "passkeyInBrowser": "Passkeys can't be used in the app with this server or phone, so your browser opened. Finish signing in there.",
+      "usePassword": "Use a password in the browser",
+      "finishInBrowser": "Finish in your browser",
+      "secondFactor": "Your account needs a second step, which your browser asks for.",
+      "passkeyInBrowser": "Passkeys can't be used in the app with this server or phone, so your browser opened.",
       "passkeyHandOff": {
         "title": "Passkey unavailable in the app",
         "text": "Your passkey couldn't be used in the app. Sign-in continues in your browser.",
-        "continue": "Continue in browser",
-        "cancel": "Cancel"
+        "continue": "Continue in browser"
       },
-      "noGoogleAccount": "There's no Google account on this phone. Add one in the phone's settings, or sign in in your browser."
+      "noGoogleAccount": {
+        "title": "No Google account on this phone",
+        "text": "Add one in the phone's settings, or sign in another way."
+      }
     },
     "finishing": {
-      "title": "Finishing sign-in…",
-      "text": "Linking this phone to {{address}}."
+      "signingIn": "Signing in",
+      "linking": "Linking this phone",
+      "getting": "Getting your family's things",
+      "signInStep": "Sign in",
+      "linkStep": "Link this phone",
+      "getStep": "Get your family's things",
+      "field": "Almost there"
     },
     "failed": {
-      "title": "Couldn't sign in",
-      "text": "Signing in took too long, or it was cancelled in the browser. Try again."
+      "status": "You're not signed in",
+      "title": "That didn't work",
+      "text": "It took too long, or it was closed in the browser. Nothing has changed."
     }
   },
   "version": {
     "thisApp": "This app",
     "server": "Server",
-    "versions": "{{version}} · API {{api}}",
+    "api": "API {{api}}",
+    "serverApi": "{{address}} · API {{api}}",
     "updateApp": {
       "title": "Update the app",
-      "text": "{{address}} runs a newer NotHomeAlone that this version of the app can't talk to. Update the app to go on.",
+      "status": "It's too old for your server",
+      "lead": "A quick update first",
+      "text": "Your family's server is newer than this app. Everything you have stays where it is.",
       "playStore": "Open the Play Store",
       "fdroid": "Open F-Droid",
       "download": "Download the update"
     },
     "updateServer": {
-      "title": "The server needs an update",
-      "text": "This app needs a newer NotHomeAlone on {{address}}. Ask whoever runs your family's server to update it.",
-      "openUpdates": "Open the server's updates page"
+      "title": "Update the server",
+      "status": "It's too old for this app",
+      "checking": "Checking the server again",
+      "lead": "The server needs an update",
+      "text": "Ask whoever runs it. An admin can also do it on the web.",
+      "openUpdates": "Update it on the web"
     }
   },
   "shell": {
@@ -530,8 +563,8 @@
     "goBack": "Go back"
   },
   "newerApp": {
-    "text": "A new version of the app is available.",
-    "updateBy": "Update the app by {{date}} to keep using it.",
+    "text": "A new version of the app is available",
+    "updateBy": "Update by {{date}}",
     "update": "Update",
     "dismiss": "Dismiss",
     "date": "{{day}} {{month}} {{year}}"
@@ -562,43 +595,69 @@
   "push": {
     "ask": {
       "title": "Get notified when…",
-      "mention": "someone mentions you in chat",
-      "taskDue": "a task given to you is due",
-      "eventSoon": "an event you take part in is coming up",
-      "settingsHint": "You choose which, and set quiet hours, in Settings › Notifications.",
+      "mention": "Someone mentions you in chat",
+      "taskDue": "A task given to you is due",
+      "eventSoon": "An event is coming up",
+      "settingsHint": "You choose which ones, and quiet hours, in Settings.",
       "turnOn": "Turn on notifications",
       "notNow": "Not now"
     },
     "device": {
-      "on": "Push on this phone",
-      "onText": "Pushes reach this phone through {{distributor}}.",
       "distributor": "Distributor",
       "chooseDistributor": "Choose a distributor",
       "embeddedDistributor": "Google Play services",
-      "offTitle": "Notifications are off on this phone",
-      "offText": "Turn them on to get pushes here. Your choices below still apply in the app and on your other devices.",
-      "turnOn": "Turn on notifications",
+      "offTitle": "Turn on push here",
+      "offText": "Your choices below still apply in the app and on your other devices.",
       "blockedTitle": "Turned off in Android settings",
-      "blockedText": "This phone doesn't show NotHomeAlone's notifications. Your choices below still apply in the app and on your other devices.",
-      "openAndroidSettings": "Open Android settings",
+      "blockedText": "Open them to allow notifications here. Your choices below still apply in the app and on your other devices.",
       "noDistributorTitle": "No push on this phone yet",
       "noDistributorText": "Push needs a UnifiedPush distributor app, such as ntfy.",
       "sharedDeviceTitle": "Not on a shared device",
-      "sharedDeviceText": "This phone is signed in as a shared device, so it gets no pushes. Notifications still show in the app."
+      "sharedDeviceText": "This phone is signed in as a shared device, so it gets no pushes. Notifications still show in the app.",
+      "onSupporting": "Even when the app is closed"
     },
     "channel": {
       "other": "Other notifications"
+    },
+    "types": {
+      "mentions": "Mentions",
+      "privateMessages": "Messages to you",
+      "roomMessages": "Messages in rooms",
+      "commentMentions": "Mentions in comments",
+      "tasksGiven": "Tasks given to you",
+      "tasksDue": "Tasks due",
+      "tasksToApprove": "Waiting for your approval",
+      "tasksApproved": "Tasks approved",
+      "tasksSentBack": "Tasks sent back",
+      "events": "Events coming up",
+      "birthdays": "Birthdays",
+      "arrivals": "Arrivals",
+      "departures": "Departures",
+      "checkIns": "Check-ins",
+      "controlHandedOver": "Sharing left to a Child",
+      "controlTakenBack": "Sharing back with a Parent",
+      "rewardsWaiting": "Rewards to hand over",
+      "rewardsGiven": "Rewards given to you",
+      "rewardsTurnedDown": "Rewards turned down"
     }
   },
   "appUpdates": {
     "title": "App updates",
-    "installedVersion": "Installed version",
-    "githubVersions": "Versions on GitHub",
+    "getting": "Getting the versions",
+    "runs": "Runs {{version}}",
+    "out": "is out",
+    "newest": "is the newest version",
+    "gettingReady": "is about to download",
+    "megabytes": "{{done}} of {{all}} MB",
+    "megabytesDone": "{{done}} MB",
+    "ready": "is ready to install",
+    "fromGithub": "You got the app straight from GitHub, so it updates here. From the Play Store or F-Droid it updates there.",
+    "confirmNext": "Android asks you to confirm the install next.",
     "installed": "Installed",
     "released": "Released {{date}}",
     "releaseNotes": "Release notes",
     "install": "Install {{version}}",
-    "upToDate": "You have the newest version.",
+    "installOffline": "You're offline. Install when you're back online",
     "olderVersions": "Android can't install an older version over a newer one. To go back, uninstall the app first, then install the older version from GitHub.",
     "loadFailed": "Couldn't load the app versions",
     "githubUnreachable": "GitHub can't be reached. Check your connection and try again.",
@@ -607,15 +666,16 @@
       "title": "No app versions yet",
       "text": "GitHub has no release of the app yet."
     },
-    "offline": "You're offline. Updates can be downloaded when you're back online.",
     "permission": {
       "title": "Let the app install its updates",
-      "text": "Android asks once before an app may install apps. Allow NotHomeAlone in the setting that opens, then come back here.",
-      "openSettings": "Open settings",
+      "text": "Android asks this once. Allow NotHomeAlone in the setting that opens, then come back here.",
+      "openSettings": "Open Android settings",
       "notNow": "Not now"
     },
-    "downloading": "Downloading {{version}}…",
-    "installing": "Confirm the install in Android's window.",
+    "downloading": "Downloading {{version}}",
+    "keepOpen": "Keep this screen open",
+    "installing": "Installing {{version}}",
+    "confirm": "Confirm in Android's window",
     "cancelled": "The install was cancelled.",
     "failed": {
       "title": "{{version}} wasn't installed",

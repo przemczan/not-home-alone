@@ -5,21 +5,33 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.nothomealone.admin.AdminWebPaths
 import com.nothomealone.admin.FamilyRow
-import com.nothomealone.auth.MetaCheck
+import com.nothomealone.admin.members.FakeAdminRepository
 import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.data.cache.QueryCache
 import com.nothomealone.language.AppLanguage
 import com.nothomealone.language.InstanceLanguage
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.platform.DevicePreferences
+import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.platform.JvmSystemAppLocales
 import com.nothomealone.profile.ProfileRoute
 import com.nothomealone.profile.ProfileScreenEntry
 import com.nothomealone.profile.SignedInFixture
+import com.nothomealone.settings.backups.BackupsStates
+import com.nothomealone.settings.backups.FakeBackupsRepository
+import com.nothomealone.settings.notifications.FakeNotificationSettingsRepository
+import com.nothomealone.settings.notifications.NotificationSettingsStates
+import com.nothomealone.settings.sessions.FakeSessionsRepository
+import com.nothomealone.settings.sessions.SessionsStates
+import com.nothomealone.settings.signinmethods.ui.FakeSignInMethodsRepository
 import com.nothomealone.settings.signinmethods.ui.SecondStepBanner
+import com.nothomealone.settings.signinmethods.ui.SignInMethodsStates
+import com.nothomealone.settings.updates.FakeUpdatesRepository
+import com.nothomealone.settings.updates.UpdatesStates
 import com.nothomealone.shell.AccountScreens
+import com.nothomealone.states.OfflineState
+import com.nothomealone.ui.StartedViewModels
 import com.nothomealone.ui.theme.ThemeMode
-import com.nothomealone.version.VersionGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,6 +68,8 @@ class SettingsViewModelTest {
             override fun openExternally(url: String) = true
         }
 
+    private val viewModels = StartedViewModels()
+
     @BeforeTest
     fun setMain() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -63,6 +77,7 @@ class SettingsViewModelTest {
 
     @AfterTest
     fun reset() {
+        viewModels.end()
         Dispatchers.resetMain()
         directory.toFile().deleteRecursively()
     }
@@ -94,12 +109,21 @@ class SettingsViewModelTest {
                 devicePreferences = preferences,
                 appLanguage = AppLanguage(preferences, systemAppLocales),
                 instanceLanguage = InstanceLanguage(QueryCache(), fixture.client),
-                versionGate = VersionGate(MetaCheck(fixture.client)),
                 appInfo = testAppInfo,
                 browserLauncher = browser,
                 accountScreens = AccountScreens { listOf(ProfileScreenEntry, SettingsScreenEntry) },
+                glances =
+                    SettingsGlances(
+                        notifications = FakeNotificationSettingsRepository(NotificationSettingsStates.anna),
+                        signInMethods = FakeSignInMethodsRepository(SignInMethodsStates.anna),
+                        sessions = FakeSessionsRepository(SessionsStates.anna, mutableListOf()),
+                        admin = FakeAdminRepository(),
+                        backups = FakeBackupsRepository(),
+                        updates = FakeUpdatesRepository(),
+                    ),
+                offlineState = OfflineState(JvmNetworkMonitor()),
             )
-        return Model(model, fixture, preferences)
+        return Model(viewModels.add(model), fixture, preferences)
     }
 
     /** The next state [loaded] says is ready: the phone's preferences are read from disk as the state is made. */
@@ -131,6 +155,30 @@ class SettingsViewModelTest {
         runTest {
             model(secondFactorEnrolmentRequired = true).model.uiState.test {
                 assertEquals(listOf(FamilyRow.Members), awaitState { it.profileLanguage != null }.familyRows)
+            }
+        }
+
+    @Test
+    fun anAdminsRowsSayWhatTheServerSaysTheyAreSetTo() =
+        runTest {
+            model().model.uiState.test {
+                val glance = awaitState { it.glance.members != null }.glance
+
+                assertEquals(NotificationSettingsStates.anna, glance.notifications)
+                assertEquals(SessionsStates.anna.size, glance.devices)
+                assertEquals(BackupsStates.healthy, glance.backups)
+                assertEquals(UpdatesStates.newer, glance.updates)
+            }
+        }
+
+    @Test
+    fun aParentsRowsDontAskForWhatOnlyAnAdminMaySee() =
+        runTest {
+            model(isAdmin = false).model.uiState.test {
+                val glance = awaitState { it.glance.members != null }.glance
+
+                assertNull(glance.backups)
+                assertNull(glance.updates)
             }
         }
 
@@ -225,6 +273,6 @@ class SettingsViewModelTest {
     @Test
     fun theProfileRowPushesTheShellsProfile() =
         runTest {
-            assertEquals(ProfileRoute, model().model.profileRoute)
+            assertEquals(ProfileRoute(), model().model.profileRoute)
         }
 }

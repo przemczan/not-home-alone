@@ -1,10 +1,16 @@
 package com.nothomealone.settings.sessions
 
 import app.cash.turbine.test
+import com.nothomealone.auth.QueuedChangesCounter
 import com.nothomealone.auth.SessionEnded
 import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.profile.SignedInFixture
+import com.nothomealone.shell.signout.SignOutQuestion
+import com.nothomealone.states.OfflineState
+import com.nothomealone.ui.StartedViewModels
 import io.ktor.http.Headers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -16,12 +22,14 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -65,7 +73,12 @@ class SessionsViewModelTest {
     // The server's order: last used first, which may put another device before this phone.
     private val repository =
         FakeSessionsRepository(listOf(SessionsStates.tablet, SessionsStates.thisPhone, SessionsStates.laptop), calls)
-    private val signOut = SessionEnded { calls += "signed out on the phone" }
+    private val sessionEnded = SessionEnded { calls += "signed out on the phone" }
+
+    private val directory = Files.createTempDirectory("sessions-view-model-test")
+    private lateinit var fixture: SignedInFixture
+
+    private val viewModels = StartedViewModels()
 
     @BeforeTest
     fun setMain() {
@@ -74,11 +87,14 @@ class SessionsViewModelTest {
 
     @AfterTest
     fun reset() {
+        viewModels.end()
         Dispatchers.resetMain()
+        directory.toFile().deleteRecursively()
     }
 
     private fun TestScope.model(): SessionsViewModel {
-        val model = SessionsViewModel(repository, signOut)
+        fixture = SignedInFixture(backgroundScope, directory, mutableListOf(QueuedChangesCounter { 3 }))
+        val model = viewModels.add(SessionsViewModel(repository, sessionEnded, fixture.auth, OfflineState(JvmNetworkMonitor())))
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
@@ -97,16 +113,19 @@ class SessionsViewModelTest {
         }
 
     @Test
-    fun endingASessionTakesItsCardAwayAtOnce() =
+    fun endingASessionTakesItsRowAwayAtOnce() =
         runTest {
             val model = model()
             val gate = CompletableDeferred<Unit>()
             repository.gate = gate
 
-            model.onEndSession(SessionsStates.laptop)
+            model.notices.test {
+                model.onEndSession(SessionsStates.laptop)
 
-            assertEquals(listOf(SessionsStates.thisPhone, SessionsStates.tablet), model.shown())
-            gate.complete(Unit)
+                assertEquals(listOf(SessionsStates.thisPhone, SessionsStates.tablet), model.shown())
+                gate.complete(Unit)
+                assertEquals(SessionsNotice.Ended(SessionsStates.laptop), awaitItem())
+            }
             assertEquals(listOf("DELETE ${SessionsStates.laptop.id}"), calls)
             assertEquals(listOf(SessionsStates.thisPhone, SessionsStates.tablet), model.shown())
         }
@@ -155,6 +174,19 @@ class SessionsViewModelTest {
 
             assertEquals(emptyList(), calls)
             assertEquals(SessionsStates.anna, model.shown())
+        }
+
+    @Test
+    fun signingThisPhoneOutAsksAndCountsWhatWasNotSent() =
+        runTest {
+            val model = model()
+
+            model.onSignOut()
+            assertEquals(SignOutQuestion(unsentChanges = 3), model.uiState.value.signOut)
+            model.onCancelSignOut()
+
+            assertNull(model.uiState.value.signOut)
+            assertEquals(emptyList(), calls)
         }
 
     @Test

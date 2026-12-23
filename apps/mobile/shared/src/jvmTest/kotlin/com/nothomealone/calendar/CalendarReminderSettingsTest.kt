@@ -1,6 +1,5 @@
 package com.nothomealone.calendar
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -10,14 +9,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.calendar.data.ReminderChoice
+import com.nothomealone.calendar.ui.reminders.CalendarNotificationSettings
 import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsActions
 import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsNotice
-import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsSection
 import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsViewModel
 import com.nothomealone.calendar.ui.reminders.CalendarRemindersContent
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.modules.ModuleKeys
-import com.nothomealone.modules.NotificationSettingsSection
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.settings.notifications.NotificationSettingsActions
 import com.nothomealone.settings.notifications.NotificationSettingsContent
@@ -113,14 +111,9 @@ class CalendarReminderSettingsTest {
         }
 
     @Test
-    fun choosingInTheSheetSavesIt() =
+    fun aPickInNotificationsSavesIt() =
         runComposeUiTest {
             val model = CalendarReminderSettingsViewModel(repository, OfflineState(JvmNetworkMonitor()))
-            val section =
-                object : NotificationSettingsSection {
-                    @Composable
-                    override fun Content() = CalendarReminderSettingsSection(model)
-                }
             setContent {
                 NhaTheme {
                     NotificationSettingsContent(
@@ -128,17 +121,17 @@ class CalendarReminderSettingsTest {
                         actions = NotificationSettingsActions(),
                         snackbar = rememberSnackbarHostState(),
                         deviceSection = NotificationsDeviceSection.None,
-                        moduleSections = mapOf(ModuleKeys.CALENDAR to section),
+                        moduleSections = mapOf(ModuleKeys.CALENDAR to CalendarNotificationSettings { model }),
                     )
                 }
             }
             waitFor(hasText("1 day before at 18:00"))
             onNode(hasText("On the day at 08:00")).assertExists()
 
-            onNode(hasText("Timed events: remind me") and hasRole(Role.Button)).performClick()
-            waitFor(hasText("15 minutes before") and hasRole(Role.RadioButton))
-            onNode(hasText("15 minutes before") and hasRole(Role.RadioButton)).performClick()
+            onNode(hasText("Reminders: timed events") and hasRole(Role.Button)).performClick()
             waitFor(hasText("15 minutes before"))
+            onNode(hasText("15 minutes before")).performClick()
+            waitFor(hasText("Reminders: timed events") and hasText("15 minutes before"))
 
             assertEquals(listOf(defaults.copy(timed = ReminderChoice.Timed(15))), repository.settingsWrites)
         }

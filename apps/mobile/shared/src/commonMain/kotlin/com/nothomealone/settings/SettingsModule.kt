@@ -2,6 +2,7 @@ package com.nothomealone.settings
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.nothomealone.admin.AdminScreens
 import com.nothomealone.appupdate.AppUpdatesRoute
 import com.nothomealone.appupdate.AppUpdatesScreen
@@ -27,31 +28,34 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
-/** Design 5.1, pushed from the More sheet and the account sheet. */
+/** Settings, a main screen in More. */
 @Serializable
 data object SettingsRoute
 
-/** Design 5.2, with quiet hours (5.3) as its sheet. */
+/** Settings › Notifications, open on the panel of what was looked for: its [quietHours], or a [type] as the server names it. */
 @Serializable
-data object NotificationSettingsRoute
+data class NotificationSettingsRoute(
+    val quietHours: Boolean = false,
+    val type: String? = null,
+)
 
-/** Design 5.6. */
+/** Settings › Signed-in devices. */
 @Serializable
 data object SessionsRoute
 
-/** Designs 13.1–13.13. */
+/** Settings › Sign-in methods. */
 @Serializable
 data object SignInMethodsRoute
 
-/** Design 5.7. */
+/** Settings › About. */
 @Serializable
 data object AboutRoute
 
-/** About › Open-source licences. */
+/** About › Licences. */
 @Serializable
 data object LicencesRoute
 
-/** About › Data licences. */
+/** About › Map data. */
 @Serializable
 data object DataLicencesRoute
 
@@ -74,7 +78,10 @@ object SettingsScreenEntry : AccountScreenEntry {
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) {
         composable<SettingsRoute> { SettingsScreen(navigator = navigator) }
-        composable<NotificationSettingsRoute> { NotificationSettingsScreen(navigator = navigator) }
+        composable<NotificationSettingsRoute> { entry ->
+            val route = entry.toRoute<NotificationSettingsRoute>()
+            NotificationSettingsScreen(navigator, openQuietHours = route.quietHours, openType = route.type)
+        }
         composable<SessionsRoute> { SessionsScreen(navigator = navigator) }
         composable<SignInMethodsRoute> { SignInMethodsScreen(navigator = navigator) }
         composable<AboutRoute> { AboutScreen(navigator = navigator) }
@@ -94,13 +101,14 @@ private fun mergeInvalidations(
 val settingsModule: Module =
     module {
         single { SettingsScreenEntry } bind AccountScreenEntry::class
-        viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
+        single { SettingsGlances(get(), get(), get(), get(), get(), get()) }
+        viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
         viewModel { AboutViewModel(get(), get(), get()) }
         single { ApiNotificationSettingsRepository(get(), get()) } bind NotificationSettingsRepository::class
-        viewModel { NotificationSettingsViewModel(get()) }
+        viewModel { NotificationSettingsViewModel(get(), get()) }
         single { ApiSessionsRepository(get(), get()) } bind SessionsRepository::class
         // Ending every session signs this phone out on the phone only: the server's session is gone already.
-        viewModel { SessionsViewModel(get(), get()) }
+        viewModel { SessionsViewModel(get(), get(), get(), get()) }
         single { ApiSignInMethodsRepository(get(), get(), get()) } bind SignInMethodsRepository::class
-        viewModel { SignInMethodsViewModel(get(), get(), get(), get(), get()) }
+        viewModel { SignInMethodsViewModel(get(), get(), get(), get(), get(), get()) }
     }

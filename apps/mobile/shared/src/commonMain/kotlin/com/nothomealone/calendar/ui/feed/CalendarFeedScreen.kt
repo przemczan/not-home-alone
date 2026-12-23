@@ -14,8 +14,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.calendar.data.CalendarFeedLink
 import com.nothomealone.calendar.ui.CalendarMessage
-import com.nothomealone.calendar.ui.components.FoundSetting
-import com.nothomealone.calendar.ui.components.SettingsDock
 import com.nothomealone.calendar.view.wallClockIn
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
@@ -59,12 +57,14 @@ import com.nothomealone.text.shortDayAndMonth
 import com.nothomealone.ui.components.DetailRow
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.FoundSetting
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.ScreenText
+import com.nothomealone.ui.components.SettingsDock
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
 import com.nothomealone.ui.components.TryAgainRow

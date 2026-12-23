@@ -10,6 +10,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
@@ -25,9 +26,9 @@ import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.api.problemJsonHeaders
 import com.nothomealone.data.api.testApiClient
 import com.nothomealone.platform.BrowserLauncher
-import com.nothomealone.ui.components.BottomSheetValue
+import com.nothomealone.ui.components.Button
+import com.nothomealone.ui.components.PanelOverScreen
 import com.nothomealone.ui.components.hasRole
-import com.nothomealone.ui.components.rememberBottomSheetState
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
 import io.ktor.client.engine.mock.respond
@@ -41,11 +42,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import kotlin.concurrent.Volatile
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Confirm it's you (13.6) drawn by its host, over a mock server where the write needs a recent sign-in until confirmed. */
+/** Confirm it's you drawn by its host, over a mock server where the write needs a recent sign-in until confirmed. */
 @OptIn(ExperimentalTestApi::class)
 class ConfirmItsYouTest {
     private val scope = CoroutineScope(Dispatchers.Default)
@@ -121,18 +123,18 @@ class ConfirmItsYouTest {
             setContent { NhaTheme { ConfirmItsYouHost(recentSignIn) } }
             val result =
                 scope.async {
-                    recentSignIn.run(
-                        "/admin/members",
-                    ) { client.post("https://home.example/api/v1/members").bodyAsText() }
+                    recentSignIn.run("/members", ConfirmedAct.ManagingMembers) {
+                        client.post("https://home.example/api/v1/members").bodyAsText()
+                    }
                 }
 
-            waitFor(hasText("Confirm your password"))
+            waitFor(hasText("You're managing the family's members"))
             onNode(hasSetTextAction()).performTextInput("correct horse battery staple")
             onNode(button("Confirm")).performClick()
 
             waitUntil(timeoutMillis = 5_000) { result.isCompleted }
             assertEquals(RecentSignInResult.Done("made"), runBlocking { result.await() })
-            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Confirm your password")).fetchSemanticsNodes().isEmpty() }
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Confirm it's you")).fetchSemanticsNodes().isEmpty() }
         }
 
     @Test
@@ -141,17 +143,17 @@ class ConfirmItsYouTest {
             setContent { NhaTheme { ConfirmItsYouHost(recentSignIn) } }
             val result =
                 scope.async {
-                    recentSignIn.run(
-                        "/admin/members",
-                    ) { client.post("https://home.example/api/v1/members").bodyAsText() }
+                    recentSignIn.run("/members", ConfirmedAct.ManagingMembers) {
+                        client.post("https://home.example/api/v1/members").bodyAsText()
+                    }
                 }
 
-            waitFor(hasText("Confirm your password"))
+            waitFor(hasText("Confirm it's you"))
             onNode(button("Confirm")).performClick()
 
             waitFor(hasText("Enter your password."))
             assertEquals(0, confirmations)
-            onNode(button("Cancel")).performClick()
+            onNode(hasContentDescription("Close")).performClick()
             waitUntil(timeoutMillis = 5_000) { result.isCompleted }
             assertEquals(RecentSignInResult.Cancelled, runBlocking { result.await() })
             waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Enter your password.")).fetchSemanticsNodes().isEmpty() }
@@ -162,9 +164,9 @@ class ConfirmItsYouTest {
         runComposeUiTest {
             val events = mutableListOf<String>()
             var prompt by mutableStateOf(ConfirmPrompt(hasPassword = true, otherWays = true, passkey = true))
-            setContent { NhaTheme { sheet(prompt, events) } }
+            setContent { NhaTheme { Panel(prompt, events) } }
 
-            waitFor(hasText("Confirm your password"))
+            waitFor(hasText("Confirm it's you"))
             onNode(button("Use a passkey")).performClick()
             assertEquals(listOf("passkey"), events)
 
@@ -173,7 +175,7 @@ class ConfirmItsYouTest {
             waitForIdle()
             onNode(button("Confirm")).assertIsNotEnabled()
             onNode(button("Confirm on the web instead")).assertIsNotEnabled()
-            onNode(button("Cancel")).assertIsEnabled()
+            onNode(hasContentDescription("Close")).assertIsEnabled()
 
             prompt = prompt.copy(confirming = null, error = ConfirmError.PasskeyFailed)
             waitFor(hasText("That passkey wasn't accepted. Try again, or use another way."))
@@ -185,7 +187,7 @@ class ConfirmItsYouTest {
         runComposeUiTest {
             val events = mutableListOf<String>()
             var prompt by mutableStateOf(ConfirmPrompt(hasPassword = false, otherWays = true, passkey = true))
-            setContent { NhaTheme { sheet(prompt, events) } }
+            setContent { NhaTheme { Panel(prompt, events) } }
 
             waitFor(hasText("To do this, confirm it's you with one of your passkeys."))
             onNode(button("Use a passkey")).performClick()
@@ -200,20 +202,16 @@ class ConfirmItsYouTest {
         }
 
     @Composable
-    private fun sheet(
+    private fun Panel(
         prompt: ConfirmPrompt,
         events: MutableList<String>,
     ) {
-        ConfirmItsYouSheet(
-            state = rememberBottomSheetState(initialValue = BottomSheetValue.Expanded),
-            prompt = prompt,
-            password = rememberTextFieldState(),
-            actions =
-                ConfirmItsYouActions(
-                    onConfirm = { events += "confirm" },
-                    onUsePasskey = { events += "passkey" },
-                    onContinueOnWeb = { events += "web" },
-                ),
-        )
+        val actions =
+            ConfirmItsYouActions(
+                onConfirm = { events += "confirm" },
+                onUsePasskey = { events += "passkey" },
+                onContinueOnWeb = { events += "web" },
+            )
+        PanelOverScreen(panel = confirmItsYouPanel(prompt, rememberTextFieldState(), actions), open = true, onGone = {})
     }
 }

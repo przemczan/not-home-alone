@@ -881,7 +881,16 @@
     "mobile": {
       "noPasswordBody": "You have no password, so confirm it on the web and make the change there.",
       "continueOnWeb": "Continue on the web",
-      "confirmOnWeb": "Confirm on the web instead"
+      "confirmOnWeb": "Confirm on the web instead",
+      "doing": {
+        "signInMethods": "You're changing how you sign in",
+        "account": "You're deleting your account",
+        "server": "You're updating the server",
+        "updateBranch": "You're changing which updates the server gets",
+        "members": "You're managing the family's members",
+        "family": "You're changing the family's settings",
+        "modules": "You're turning a module on or off"
+      }
     }
   },
   "errors": {

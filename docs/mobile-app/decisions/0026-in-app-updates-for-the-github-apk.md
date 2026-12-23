@@ -5,7 +5,7 @@ app's versions on GitHub, checks the one the member picks against the release's
 signed `SHA256SUMS`, and hands it to Android's installer. Play and F-Droid
 installs keep updating through their stores.
 
-- **Status:** accepted, 2026-12-20, in [Update mobile app from app](/tasks/0ed7ca4a-e86f-4af3-8c5c-e4a34c313f10).
+- **Status:** amended, 2026-12-23, in [Move Settings, Profile and sign-in to the new design](/tasks/20c6af63-465f-4681-b8b5-8af5204800a6): a version opens its notes and its install from the dock. Accepted, 2026-12-20, in [Update mobile app from app](/tasks/0ed7ca4a-e86f-4af3-8c5c-e4a34c313f10).
 
 ## Context
 
@@ -26,19 +26,19 @@ Google Play's policy forbids an app that updates itself from declaring
 
 - **Who gets it:** only the `Download` build: the `fdroid` APK installed by
   neither Play nor an F-Droid client (`AppUpdateSource`,
-  `AppInfo.updatesInApp()`). Everyone else sees no change.
+  `AppInfo.updatesInApp()`). For everyone else, About's "App updates" row only
+  names the store that updates the app.
 - **Where it shows:** About gets an "App updates" row that opens the App
   updates screen. "Check for updates" stays as the server check, and its
-  newer-app snackbar's "Update now" opens App updates. The banner's "Update"
-  (12.3) and 12.1's "Download the update" open it too. 12.1 sits outside the
+  newer-app snackbar's "Update now" opens App updates. Today's newer-app row
+  and "Update by {{date}}", and 12.1's "Download the update", open it too. 12.1 sits outside the
   shell, so it shows App updates full screen, and back returns to 12.1.
-- **The screen:** the installed version, then the app versions on GitHub,
-  newest first, one entry per version, each with its date and a "Release
-  notes" link to the GitHub release page. The newest is chosen when it is newer
-  than the installed one, and one "Install <version>" button installs the
-  choice. Loading, empty, offline and error follow
+- **The screen:** the newer version, or the installed one when none is newer,
+  then the app versions on GitHub, newest first, one row per version with its
+  date. "Install <version>" in the dock installs the newest when it is newer than the installed one. A tap
+  on a row opens that version's notes and its own install in the dock. Loading, empty, offline and error follow
   [0017](0017-loading-empty-error-offline.md).
-- **Older versions:** listed, faded and not choosable, with one line saying
+- **Older versions:** listed, and opening one says that
   Android can't install an older version over a newer one, so going back needs
   an uninstall first. The app has no uninstall path: losing the session and
   the settings on a quiet tap is worse than not being able to go back.
@@ -103,7 +103,7 @@ Google Play's policy forbids an app that updates itself from declaring
 - The permission in the `fdroid` manifest only keeps the Play build inside
   Google's policy, and the check makes a slip fail the build.
 - Hiding older versions would leave a member wondering where they went; showing
-  them, faded, with the reason answers it.
+  them with the reason answers it.
 
 ## Alternatives rejected
 

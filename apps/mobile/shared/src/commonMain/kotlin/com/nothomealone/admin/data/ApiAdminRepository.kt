@@ -40,6 +40,7 @@ import com.nothomealone.modules.ModuleQueries
 import com.nothomealone.profile.Birthday
 import com.nothomealone.settings.signinmethods.data.SsoLinkItem
 import com.nothomealone.settings.signinmethods.data.toSsoLinkItem
+import com.nothomealone.shell.confirm.ConfirmedAct
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.shell.confirm.RecentSignInRunner
 import io.ktor.utils.io.ByteReadChannel
@@ -106,7 +107,7 @@ class ApiAdminRepository(
     override suspend fun refreshModules() = queryCache.refresh(AdminQueries.MODULES)
 
     override suspend fun createInvitation(invitation: NewInvitation): RecentSignInResult<IssuedInvitation> =
-        recentSignIn.run(AdminWebPaths.MEMBERS) {
+        recentSignIn.run(AdminWebPaths.MEMBERS, ConfirmedAct.ManagingMembers) {
             val role = if (invitation.role == MemberRole.Parent) CreateInvitationRequest.Role.parent else CreateInvitationRequest.Role.child
             val language = CreateInvitationRequest.Language.entries.firstOrNull { it.value == invitation.language }
             val request = CreateInvitationRequest(role, invitation.lifetimeInDays, invitation.email, language)
@@ -121,7 +122,7 @@ class ApiAdminRepository(
         }
 
     override suspend fun sendInvitationEmail(invitationId: String): RecentSignInResult<IssuedInvitation> =
-        recentSignIn.run(AdminWebPaths.MEMBERS) {
+        recentSignIn.run(AdminWebPaths.MEMBERS, ConfirmedAct.ManagingMembers) {
             val issued =
                 signedInApi
                     .api()
@@ -133,13 +134,13 @@ class ApiAdminRepository(
         }
 
     override suspend fun revokeInvitation(invitationId: String): RecentSignInResult<Unit> =
-        recentSignIn.run(AdminWebPaths.MEMBERS) {
+        recentSignIn.run(AdminWebPaths.MEMBERS, ConfirmedAct.ManagingMembers) {
             signedInApi.api().revokeInvitation(invitationId)
             queryCache.invalidate(AdminQueries.INVITATIONS)
         }
 
     override suspend fun addMember(member: NewMember): RecentSignInResult<AddedMember> =
-        recentSignIn.run(AdminWebPaths.MEMBERS) {
+        recentSignIn.run(AdminWebPaths.MEMBERS, ConfirmedAct.ManagingMembers) {
             val request =
                 AddMemberRequest(
                     username = member.username,
@@ -232,7 +233,7 @@ class ApiAdminRepository(
         memberId: String,
         changes: Map<String, ModulePermission>,
     ): RecentSignInResult<List<MemberPermission>> =
-        recentSignIn.run(AdminWebPaths.member(memberId)) {
+        recentSignIn.run(AdminWebPaths.member(memberId), ConfirmedAct.ManagingMembers) {
             val permissions =
                 signedInApi
                     .api(::AdminApi)
@@ -246,7 +247,7 @@ class ApiAdminRepository(
         }
 
     override suspend fun issueSetupLink(memberId: String): RecentSignInResult<IssuedLink> =
-        recentSignIn.run(AdminWebPaths.member(memberId)) {
+        recentSignIn.run(AdminWebPaths.member(memberId), ConfirmedAct.ManagingMembers) {
             val link =
                 signedInApi
                     .api()
@@ -261,7 +262,7 @@ class ApiAdminRepository(
         memberId: String,
         password: String,
     ): RecentSignInResult<Unit> =
-        recentSignIn.run(AdminWebPaths.member(memberId)) {
+        recentSignIn.run(AdminWebPaths.member(memberId), ConfirmedAct.ManagingMembers) {
             signedInApi.api().setOneTimePassword(memberId, SetOneTimePasswordRequest(password))
             membersChanged()
         }
@@ -282,7 +283,7 @@ class ApiAdminRepository(
         memberId: String,
         linkId: String,
     ): RecentSignInResult<Unit> =
-        recentSignIn.run(AdminWebPaths.member(memberId)) {
+        recentSignIn.run(AdminWebPaths.member(memberId), ConfirmedAct.ManagingMembers) {
             signedInApi.api().unlinkMemberSso(memberId, linkId)
             queryCache.invalidate(AdminQueries.memberSsoLinks(memberId))
             membersChanged()
@@ -292,7 +293,7 @@ class ApiAdminRepository(
         memberId: String,
         isAdmin: Boolean,
     ): RecentSignInResult<AdminMember> =
-        recentSignIn.run(AdminWebPaths.member(memberId)) {
+        recentSignIn.run(AdminWebPaths.member(memberId), ConfirmedAct.ManagingMembers) {
             val origin = origin()
             val member = signedInApi.api().setMemberAdmin(memberId, SetMemberAdminRequest(isAdmin)).body()
             memberChanged(memberId)
@@ -303,7 +304,7 @@ class ApiAdminRepository(
         memberId: String,
         disabled: Boolean,
     ): RecentSignInResult<AdminMember> =
-        recentSignIn.run(AdminWebPaths.member(memberId)) {
+        recentSignIn.run(AdminWebPaths.member(memberId), ConfirmedAct.ManagingMembers) {
             val origin = origin()
             val member = signedInApi.api().setMemberDisabled(memberId, SetMemberDisabledRequest(disabled)).body()
             memberChanged(memberId)
@@ -311,7 +312,7 @@ class ApiAdminRepository(
         }
 
     override suspend fun endMemberSessions(memberId: String): RecentSignInResult<Int> =
-        recentSignIn.run(AdminWebPaths.member(memberId)) {
+        recentSignIn.run(AdminWebPaths.member(memberId), ConfirmedAct.ManagingMembers) {
             val count =
                 signedInApi
                     .api()
@@ -324,13 +325,13 @@ class ApiAdminRepository(
         }
 
     override suspend fun removeMember(memberId: String): RecentSignInResult<Unit> =
-        recentSignIn.run(AdminWebPaths.member(memberId)) {
+        recentSignIn.run(AdminWebPaths.member(memberId), ConfirmedAct.ManagingMembers) {
             signedInApi.api().removeMember(memberId)
             membersChanged()
         }
 
     override suspend fun changeFamilySettings(settings: FamilySettings): RecentSignInResult<FamilySettings> =
-        recentSignIn.run(AdminWebPaths.FAMILY) {
+        recentSignIn.run(AdminWebPaths.FAMILY, ConfirmedAct.ChangingFamily) {
             // The route takes an empty name for none.
             val request = ChangeFamilySettingsRequest(name = settings.name.orEmpty(), timeZone = settings.timeZone)
             val changed = signedInApi.api().changeFamilySettings(request).body()
@@ -345,7 +346,7 @@ class ApiAdminRepository(
         key: String,
         on: Boolean,
     ): RecentSignInResult<ModuleSwitch> =
-        recentSignIn.run(AdminWebPaths.MODULES) {
+        recentSignIn.run(AdminWebPaths.MODULES, ConfirmedAct.SwitchingModule) {
             val switched =
                 signedInApi
                     .api()

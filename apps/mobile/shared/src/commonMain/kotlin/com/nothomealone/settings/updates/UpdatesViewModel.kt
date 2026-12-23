@@ -31,7 +31,7 @@ import kotlin.time.TimeSource
  * A run is followed only while the screen collects [followRuns], which [UpdatesScreen] does while it is started:
  * leaving the screen, or the app, stops asking the server; coming back follows the run anew from where it is. Once a
  * followed run ends, every cached query loads again, as the server may run another release, and the version check
- * asks the server's API versions again, which may bring up design 12.3.
+ * asks the server's API versions again, which may say a newer app is out.
  */
 class UpdatesViewModel(
     private val repository: UpdatesRepository,

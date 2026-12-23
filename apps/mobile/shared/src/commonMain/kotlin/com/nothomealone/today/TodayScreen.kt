@@ -41,6 +41,7 @@ import com.nothomealone.resources.ic_refresh_cw
 import com.nothomealone.resources.ic_sun
 import com.nothomealone.resources.ic_x
 import com.nothomealone.resources.mobile_newer_app_dismiss
+import com.nothomealone.resources.mobile_newer_app_text
 import com.nothomealone.resources.mobile_newer_app_update
 import com.nothomealone.resources.mobile_shell_more_nothing_new
 import com.nothomealone.resources.mobile_shell_more_waiting
@@ -85,7 +86,7 @@ import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.version.NewerAppBanner
 import com.nothomealone.version.NewerAppNoticeState
 import com.nothomealone.version.newerAppNotice
-import com.nothomealone.version.newerAppText
+import com.nothomealone.version.updateByStep
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
@@ -281,9 +282,9 @@ private fun TodayList(
     val newerApp = uiState.newerApp
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
         sections.forEach { it.first?.invoke() }
-        if (newerApp != null) {
+        if (newerApp?.banner == NewerAppBanner.Available) {
             ScreenRow(
-                title = newerAppText(newerApp.banner),
+                title = stringResource(Res.string.mobile_newer_app_text),
                 supporting = stringResource(Res.string.mobile_newer_app_update),
                 lead = { LeadTile(Res.drawable.ic_download, accent = true) },
                 onClick = newerApp.onUpdate,
@@ -408,7 +409,7 @@ private fun TodayDock(
         nextStep =
             retry?.takeIf { !nothingLoaded && !offline && !it.busy }?.let {
                 DockNextStep(stringResource(Res.string.mobile_states_try_again), Res.drawable.ic_refresh_cw, it.run)
-            },
+            } ?: uiState.newerApp?.let { updateByStep(it) },
     ) {
         val onOptions = { openPanel = OpenPanel.Options }
         val main = typedChoices.firstOrNull()?.typed
@@ -482,7 +483,7 @@ private fun optionsPanel(
             OptionRow(
                 text = stringResource(Res.string.mobile_newer_app_dismiss),
                 icon = Res.drawable.ic_x,
-                supporting = newerAppText(NewerAppBanner.Available),
+                supporting = stringResource(Res.string.mobile_newer_app_text),
                 onClick = closeThen(dismiss),
             )
         }

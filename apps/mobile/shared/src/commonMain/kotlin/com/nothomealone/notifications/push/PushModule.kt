@@ -24,6 +24,7 @@ val pushModule: Module =
                 api = get(),
                 connector = get(),
                 permission = get(),
+                devicePreferences = get(),
                 scope = get<AppScope>(),
             )
         } bind SignOutCleaner::class

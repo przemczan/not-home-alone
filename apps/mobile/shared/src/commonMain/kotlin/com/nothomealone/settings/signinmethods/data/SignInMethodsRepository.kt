@@ -20,7 +20,7 @@ import com.nothomealone.settings.SettingsQueries
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The member's own sign-in methods (design 13.1–13.13), kept in memory only. Every write throws the
+ * The member's own sign-in methods, kept in memory only. Every write throws the
  * server's [com.nothomealone.data.api.ApiProblemException]; [toSignInMethodsRefusal] names the ones the
  * screen explains. Writes the server marks `recentSignIn` throw `recent-sign-in-required` until the member
  * confirms it's them: callers run them through [com.nothomealone.shell.confirm.RecentSignIn].
@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.Flow
 interface SignInMethodsRepository {
     val methods: Flow<LoadState<SignInMethods>>
 
-    /** The providers the instance offers to link, for "Link {{provider}}" (13.4). */
+    /** The providers the instance offers to link. */
     val providers: Flow<LoadState<List<SsoProvider>>>
 
     suspend fun refresh()

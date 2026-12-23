@@ -24,6 +24,9 @@ internal object AppUpdatesStates {
             chosen = AppVersion(0, 4, 1),
         )
 
+    val downloading =
+        list.copy(step = InstallStep.Downloading(DownloadProgress(received = 31L * MEGABYTE, total = 48L * MEGABYTE)))
+
     /** This app is the newest: nothing to choose. */
     val upToDate =
         AppUpdatesUiState(
@@ -31,4 +34,6 @@ internal object AppUpdatesStates {
             versions = LoadState.Content(versions.take(1).map { it.copy(installed = true, choosable = false) }, loadedAt),
             chosen = null,
         )
+
+    private const val MEGABYTE = 1024 * 1024
 }

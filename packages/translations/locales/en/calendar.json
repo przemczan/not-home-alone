@@ -301,9 +301,10 @@
       "birthdays": "Birthdays",
       "hint": "You can pick other times on any event. The times follow the time zone in your profile.",
       "time": "At what time",
-      "find": "Find a setting",
-      "noMatch": "No setting matches",
-      "loadFailed": "Your settings didn't load"
+      "loadFailed": "Your settings didn't load",
+      "rowTimed": "Reminders: timed events",
+      "rowAllDay": "Reminders: all-day events",
+      "rowBirthdays": "Reminders: birthdays"
     }
   },
   "notifications": {

@@ -14,7 +14,7 @@ interface AccountScreenEntry : InvalidatesOnLiveEvents {
     /** [AccountScreenKeys.PROFILE] or [AccountScreenKeys.SETTINGS]. */
     val key: String
 
-    /** The route of its first screen, which the shell pushes over the current tab. */
+    /** The route of its first screen: Profile's is pushed over the current tab, Settings' is a main screen in More. */
     val route: Any
 
     /** Adds its screens, [route] among them, to the shell's graph. */

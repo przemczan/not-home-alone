@@ -4,6 +4,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.performClick
@@ -13,7 +15,6 @@ import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.NhaTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class SignInScreenTest {
@@ -30,6 +31,7 @@ class SignInScreenTest {
 
     private fun ComposeUiTest.show(
         step: SignInStep,
+        work: SignInWork = SignInWork.SigningIn,
         passkeySignIn: Boolean = false,
         googleAccountSignIn: Boolean = false,
         notice: SignInNotice? = null,
@@ -44,18 +46,22 @@ class SignInScreenTest {
                                 server = testServer,
                                 release = "1.4.2",
                                 step = step,
+                                work = work,
                                 passkeySignIn = passkeySignIn,
                                 googleAccountSignIn = googleAccountSignIn,
                                 notice = notice,
                                 passkeyHandOff = passkeyHandOff,
                             ),
-                        onSignIn = { signIns++ },
-                        onSignInWithPasskey = { passkeySignIns++ },
-                        onSignInWithGoogle = { googleSignIns++ },
-                        onContinueInBrowser = { continues++ },
-                        onCancelHandOff = { handOffCancels++ },
-                        onCancelFinishing = { cancels++ },
-                        onChangeServer = { changes++ },
+                        actions =
+                            SignInActions(
+                                onSignIn = { signIns++ },
+                                onSignInWithPasskey = { passkeySignIns++ },
+                                onSignInWithGoogle = { googleSignIns++ },
+                                onContinueInBrowser = { continues++ },
+                                onCancelHandOff = { handOffCancels++ },
+                                onCancelFinishing = { cancels++ },
+                                onChangeServer = { changes++ },
+                            ),
                     )
                 }
             }
@@ -67,70 +73,35 @@ class SignInScreenTest {
         waitForIdle()
     }
 
+    private val serverRow = hasText("Tap to change it") and hasText("home.nowak.family") and hasRole(Role.Button)
+    private val cross = hasContentDescription("Close") and hasRole(Role.Button)
+
     @Test
-    fun readyShowsTheServerAndOpensTheBrowser() =
+    fun withOnlyTheBrowserItIsTheMainButtonAndTheServersRowChangesIt() =
         runComposeUiTest {
             show(SignInStep.Ready)
 
             onNode(hasText("Sign in") and isHeading()).assertIsDisplayed()
-            onNode(hasText("Sign in to NotHomeAlone on your family's server.")).assertIsDisplayed()
-            onNode(hasText("home.nowak.family")).assertIsDisplayed()
-            onNode(hasText("NotHomeAlone 1.4.2")).assertIsDisplayed()
-            onNode(
-                hasText("Your browser opens the sign-in page, so your passkeys and saved passwords work as usual."),
-            ).assertIsDisplayed()
-
+            onNode(button("Continue with Google")).assertDoesNotExist()
+            onNode(button("Sign in with a passkey")).assertDoesNotExist()
             onNode(button("Sign in in your browser")).performClick()
             assertEquals(1, signIns)
-            onNode(button("Change")).performClick()
+
+            onNode(serverRow and hasText("1.4.2")).performClick()
             assertEquals(1, changes)
         }
 
     @Test
-    fun readyHidesContinueWithGoogleUnlessOffered() =
-        runComposeUiTest {
-            show(SignInStep.Ready)
-
-            onNode(button("Continue with Google")).assertDoesNotExist()
-        }
-
-    @Test
-    fun readyOffersContinueWithGoogleAboveTheBrowser() =
-        runComposeUiTest {
-            show(SignInStep.Ready, googleAccountSignIn = true)
-
-            val google = onNode(button("Continue with Google")).assertIsDisplayed()
-            val browser = onNode(button("Sign in in your browser")).assertIsDisplayed()
-            assertTrue(google.fetchSemanticsNode().boundsInRoot.bottom <= browser.fetchSemanticsNode().boundsInRoot.top)
-
-            google.performClick()
-            assertEquals(1, googleSignIns)
-            assertEquals(0, signIns)
-        }
-
-    @Test
-    fun readyHidesPasskeySignInUnlessTheServerTrustsTheApp() =
-        runComposeUiTest {
-            show(SignInStep.Ready)
-
-            onNode(button("Sign in with a passkey")).assertDoesNotExist()
-        }
-
-    @Test
-    fun readyOffersPasskeySignInAboveGoogleAndTheBrowser() =
+    fun withAPasskeyTheOtherWaysAreAboveIt() =
         runComposeUiTest {
             show(SignInStep.Ready, passkeySignIn = true, googleAccountSignIn = true)
 
-            val passkey = onNode(button("Sign in with a passkey")).assertIsDisplayed()
-            val google = onNode(button("Continue with Google")).assertIsDisplayed()
-            val browser = onNode(button("Sign in in your browser")).assertIsDisplayed()
-            assertTrue(passkey.fetchSemanticsNode().boundsInRoot.bottom <= google.fetchSemanticsNode().boundsInRoot.top)
-            assertTrue(google.fetchSemanticsNode().boundsInRoot.bottom <= browser.fetchSemanticsNode().boundsInRoot.top)
+            val ways = listOf("Continue with Google", "Use a password in the browser", "Sign in with a passkey").map { onNode(button(it)) }
+            val tops = ways.map { it.fetchSemanticsNode().boundsInRoot.top }
+            assertEquals(tops.sorted(), tops)
+            ways.forEach { it.performClick() }
 
-            passkey.performClick()
-            assertEquals(1, passkeySignIns)
-            assertEquals(0, googleSignIns)
-            assertEquals(0, signIns)
+            assertEquals(listOf(1, 1, 1), listOf(googleSignIns, signIns, passkeySignIns))
         }
 
     @Test
@@ -142,34 +113,25 @@ class SignInScreenTest {
             assertEquals(0, continues)
             onNode(button("Continue in browser")).performClick()
             assertEquals(1, continues)
-            onNode(button("Cancel")).performClick()
-            assertEquals(1, handOffCancels)
+            onNode(cross).performClick()
+            pressBack()
+            assertEquals(2, handOffCancels)
+            assertEquals(0, changes)
         }
 
     @Test
-    fun readyShowsThatThePasskeySignInWentOnInTheBrowser() =
-        runComposeUiTest {
-            show(SignInStep.Ready, passkeySignIn = true, notice = SignInNotice.PasskeyInBrowser)
-            onNode(
-                hasText("Passkeys can't be used in the app with this server or phone, so your browser opened. Finish signing in there."),
-            ).assertIsDisplayed()
+    fun eachNoticeSaysWhatHappened() {
+        mapOf(
+            SignInNotice.PasskeyInBrowser to "Passkeys can't be used in the app with this server or phone, so your browser opened.",
+            SignInNotice.SecondFactorRequired to "Your account needs a second step, which your browser asks for.",
+            SignInNotice.NoGoogleAccount to "Add one in the phone's settings, or sign in another way.",
+        ).forEach { (notice, text) ->
+            runComposeUiTest {
+                show(SignInStep.Ready, googleAccountSignIn = true, notice = notice)
+                onNode(hasText(text)).assertIsDisplayed()
+            }
         }
-
-    @Test
-    fun readyShowsWhyGoogleDidNotSignIn() =
-        runComposeUiTest {
-            show(SignInStep.Ready, googleAccountSignIn = true, notice = SignInNotice.SecondFactorRequired)
-            onNode(hasText("Your account needs a second step. Finish signing in in your browser.")).assertIsDisplayed()
-        }
-
-    @Test
-    fun readyShowsThatThePhoneHasNoGoogleAccount() =
-        runComposeUiTest {
-            show(SignInStep.Ready, googleAccountSignIn = true, notice = SignInNotice.NoGoogleAccount)
-            onNode(
-                hasText("There's no Google account on this phone. Add one in the phone's settings, or sign in in your browser."),
-            ).assertIsDisplayed()
-        }
+    }
 
     @Test
     fun backOnReadyChangesTheServer() =
@@ -181,35 +143,36 @@ class SignInScreenTest {
             assertEquals(1, changes)
         }
 
+    private fun step(
+        title: String,
+        state: String,
+    ) = hasText(title) and hasStateDescription(state)
+
     @Test
-    fun finishingNamesTheServerAndBackCancels() =
+    fun finishingMarksEachStepAndTheCrossAndBackCancel() =
         runComposeUiTest {
-            show(SignInStep.Finishing)
+            show(SignInStep.Finishing, work = SignInWork.LinkingPhone)
 
-            onNode(hasText("Finishing sign-in…") and isHeading()).assertIsDisplayed()
-            onNode(hasText("Linking this phone to home.nowak.family.")).assertIsDisplayed()
-            onNode(button("Sign in in your browser")).assertDoesNotExist()
+            onNode(step("Sign in", "Done")).assertIsDisplayed()
+            onNode(step("Link this phone", "Running") and hasText("home.nowak.family")).assertIsDisplayed()
+            onNode(step("Get your family's things", "Not started")).assertIsDisplayed()
 
+            onNode(cross).performClick()
             pressBack()
 
-            assertEquals(1, cancels)
+            assertEquals(2, cancels)
             assertEquals(0, changes)
         }
 
     @Test
-    fun failedOffersTryAgainAndChangeServer() =
+    fun failedOffersTryAgainAndAnotherServer() =
         runComposeUiTest {
             show(SignInStep.Failed)
 
-            onNode(hasText("Couldn't sign in") and isHeading()).assertIsDisplayed()
-            onNode(hasText("Signing in took too long, or it was cancelled in the browser. Try again.")).assertIsDisplayed()
-            onNode(hasText("home.nowak.family")).assertIsDisplayed()
-
+            onNode(hasText("That didn't work") and isHeading()).assertIsDisplayed()
             onNode(button("Try again")).performClick()
             assertEquals(1, signIns)
-            onNode(button("Change server")).performClick()
-            assertEquals(1, changes)
-
+            onNode(button("Change the server")).performClick()
             pressBack()
             assertEquals(2, changes)
         }

@@ -2,13 +2,18 @@ package com.nothomealone.profile
 
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.data.cache.LoadState
+import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
 /** Profiles and screen states the profile's UI tests and screenshots draw. */
 internal object ProfileContentStates {
+    /** The design's moment: 09:41 in Warsaw, where the phone is too. */
+    val clock = ProfileClock(now = Instant.parse("2026-12-16T08:41:00Z"), zone = TimeZone.of("Europe/Warsaw"))
+
     /** Anna, a Parent without a photo, with her own language, time zone and birthday. */
     val anna =
         Profile(
+            username = "anna",
             displayName = "Anna Nowak",
             colour = "teal",
             avatarUrl = null,
@@ -20,11 +25,13 @@ internal object ProfileContentStates {
             familyTimeZone = "Europe/Warsaw",
             birthday = Birthday(day = 3, month = 5),
             role = MemberRole.Parent,
+            isAdmin = true,
         )
 
     /** Ola, a Child following the family's language and zone, without a photo yet. */
     val ola =
         Profile(
+            username = "ola",
             displayName = "Ola Nowak",
             colour = "pink",
             avatarUrl = null,
@@ -36,6 +43,7 @@ internal object ProfileContentStates {
             familyTimeZone = "Europe/Warsaw",
             birthday = null,
             role = MemberRole.Child,
+            isAdmin = false,
         )
 
     /** Anna changing her email to one not confirmed yet, before its first link. */

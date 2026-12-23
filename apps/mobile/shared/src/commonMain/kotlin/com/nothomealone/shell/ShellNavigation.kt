@@ -44,6 +44,9 @@ internal class ShellNavigation(
     /** The module key of each module destination, by destination id, filled as the graph is built. */
     private val moduleOfDestination = mutableMapOf<Int, String>()
 
+    /** The first screen of Settings, a main screen in More, known as the graph is built. */
+    private var settingsRoute: Any? = null
+
     /** The id of the screen the last change of tabs showed: the tab's root, or the screen it was left on. */
     private var lastTabChangeTo: String? = null
 
@@ -51,8 +54,9 @@ internal class ShellNavigation(
     fun buildGraph(
         accountScreens: List<AccountScreenEntry>,
         debugTools: Boolean,
-    ): NavGraph =
-        navController.createGraph(startDestination = TodayRoute) {
+    ): NavGraph {
+        settingsRoute = accountScreens.firstOrNull { it.key == AccountScreenKeys.SETTINGS }?.route
+        return navController.createGraph(startDestination = TodayRoute) {
             val navigator = this@ShellNavigation
             composable<TodayRoute> { TodayScreen(navigator) }
             composable<NotificationsRoute> { NotificationsScreen(navigator) }
@@ -61,6 +65,7 @@ internal class ShellNavigation(
             accountScreens.forEach { with(it) { graph(navigator) } }
             if (debugTools) composable<ComponentCatalogue> { ComponentCatalogueScreen() }
         }
+    }
 
     /** The module keys of [stack]'s screens; on Today, those of every module with a section there. */
     fun moduleKeysOf(stack: List<NavBackStackEntry>): Set<String> =
@@ -71,11 +76,12 @@ internal class ShellNavigation(
     private val keysOnToday: List<String> = modules.filter { it.todaySection != null }.map(ModuleEntry::key)
 
     /**
-     * Whether [screen] is a tab's root, whose dock has the tabs: Today or the root of a module with a
+     * Whether [screen] is a tab's root, whose dock has the tabs: Today, Settings or the root of a module with a
      * tab. A module with no tab, such as Rewards, is always pushed over a tab, so its root isn't one.
      */
     private fun isTabRoot(screen: NavBackStackEntry): Boolean =
         screen.destination.hasRoute<TodayRoute>() ||
+            settingsRoute?.let { screen.destination.hasRoute(it::class) } == true ||
             modules.any { it.tab != null && screen.destination.hasRoute(it.rootRoute::class) }
 
     /** Whether going forward to [screen] changes tabs, to the tab's root or to where it was left, and isn't a push. */

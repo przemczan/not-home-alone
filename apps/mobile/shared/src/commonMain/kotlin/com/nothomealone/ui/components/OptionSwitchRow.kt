@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import com.composeunstyled.UnstyledSwitch
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
@@ -48,6 +49,7 @@ fun OptionSwitchRow(
     modifier: Modifier = Modifier,
     supporting: String? = null,
     enabled: Boolean = true,
+    minHeight: Dp = NhaSpacing.space13,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     UnstyledSwitch(
@@ -61,7 +63,7 @@ fun OptionSwitchRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = NhaSpacing.space13)
+                    .heightIn(min = minHeight)
                     .padding(horizontal = DesignLook.sidePadding, vertical = NhaSpacing.space2),
             horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3Point5),
             verticalAlignment = Alignment.CenterVertically,

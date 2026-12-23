@@ -287,7 +287,8 @@
       "faceRow": "Osoby",
       "itemForm": "Ilość, dłuższy tekst i długi wybór",
       "pictureGrid": "Zdjęcia",
-      "dateGrid": "Daty"
+      "dateGrid": "Daty",
+      "settingRows": "Ustawienia i pole na jeden wiersz"
     },
     "theme": {
       "label": "Motyw",
@@ -343,6 +344,10 @@
       "openPanel": "Otwórz panel",
       "foldPanel": "Zwiń panel"
     },
+    "settingsDock": {
+      "find": "Znajdź ustawienie",
+      "noMatch": "Brak pasujących ustawień"
+    },
     "section": {
       "more_one": "Jeszcze {{count}} w sekcji {{section}}",
       "more_few": "Jeszcze {{count}} w sekcji {{section}}",
@@ -374,21 +379,34 @@
       "setDay": "Ustaw {{day}}",
       "setDayAt": "Ustaw {{day}} o {{time}}",
       "noTime": "Bez godziny"
+    },
+    "workStep": {
+      "done": "Gotowe",
+      "now": "W toku",
+      "next": "Jeszcze nie zaczęto",
+      "failed": "Nie udało się"
+    },
+    "crop": {
+      "zoomIn": "Przybliż",
+      "zoomOut": "Oddal",
+      "moveLeft": "Przesuń w lewo",
+      "moveRight": "Przesuń w prawo",
+      "moveUp": "Przesuń w górę",
+      "moveDown": "Przesuń w dół"
     }
   },
   "signIn": {
-    "tryAgain": "Spróbuj ponownie",
     "changeServer": "Zmień serwer",
     "server": {
-      "title": "Serwer Twojej rodziny",
-      "intro": "Wpisz adres, pod którym otwierasz NotHomeAlone w przeglądarce.",
+      "title": "Twój serwer",
+      "status": "Adres, który otwierasz w przeglądarce",
       "label": "Adres serwera",
-      "prefix": "https://",
       "hint": "Zapytaj osobę, która uruchomiła NotHomeAlone dla Twojej rodziny.",
       "continue": "Dalej",
-      "checking": "Sprawdzanie serwera",
+      "checking": "Szukanie serwera",
+      "checkingField": "To potrwa kilka sekund",
       "errors": {
-        "unreachable": "Nie można połączyć się z {{address}}. Sprawdź adres i połączenie z internetem.",
+        "unreachable": "Ten serwer nie odpowiada. Sprawdź adres i połączenie z internetem.",
         "notNotHomeAlone": "{{address}} nie jest serwerem NotHomeAlone.",
         "needsHttps": "Adres musi zaczynać się od https. NotHomeAlone loguje tylko przez bezpieczne połączenie.",
         "untrustedCertificate": "Ten telefon nie ufa certyfikatowi serwera."
@@ -396,47 +414,62 @@
     },
     "start": {
       "title": "Zaloguj się",
-      "intro": "Zaloguj się do NotHomeAlone na serwerze Twojej rodziny.",
-      "release": "NotHomeAlone {{version}}",
-      "change": "Zmień",
+      "welcome": "Witaj ponownie",
+      "intro": "Zaloguj się tak jak zwykle. W przeglądarce możesz też użyć zapisanego hasła.",
+      "tapToChange": "Dotknij, aby zmienić",
       "continueWithGoogle": "Zaloguj się przez Google",
       "passkey": "Zaloguj się kluczem dostępu",
       "openBrowser": "Zaloguj się w przeglądarce",
-      "browserHint": "Przeglądarka otworzy stronę logowania, więc klucze dostępu i zapisane hasła zadziałają jak zwykle.",
-      "secondFactor": "Twoje konto wymaga drugiego kroku. Dokończ logowanie w przeglądarce.",
-      "passkeyInBrowser": "Na tym serwerze lub telefonie klucze dostępu nie działają w aplikacji, więc otworzyła się przeglądarka. Dokończ tam logowanie.",
+      "usePassword": "Użyj hasła w przeglądarce",
+      "finishInBrowser": "Dokończ w przeglądarce",
+      "secondFactor": "Twoje konto wymaga drugiego kroku, o który zapyta przeglądarka.",
+      "passkeyInBrowser": "Na tym serwerze lub telefonie klucze dostępu nie działają w aplikacji, więc otworzyła się przeglądarka.",
       "passkeyHandOff": {
         "title": "Klucz dostępu nie działa w aplikacji",
         "text": "Nie udało się użyć klucza dostępu w aplikacji. Logowanie będzie kontynuowane w przeglądarce.",
-        "continue": "Przejdź do przeglądarki",
-        "cancel": "Anuluj"
+        "continue": "Przejdź do przeglądarki"
       },
-      "noGoogleAccount": "Na tym telefonie nie ma konta Google. Dodaj je w ustawieniach telefonu albo zaloguj się w przeglądarce."
+      "noGoogleAccount": {
+        "title": "Brak konta Google na tym telefonie",
+        "text": "Dodaj je w ustawieniach telefonu albo zaloguj się inaczej."
+      }
     },
     "finishing": {
-      "title": "Kończenie logowania…",
-      "text": "Łączenie tego telefonu z {{address}}."
+      "signingIn": "Logowanie",
+      "linking": "Łączenie tego telefonu",
+      "getting": "Pobieranie danych rodziny",
+      "signInStep": "Logowanie",
+      "linkStep": "Połączenie tego telefonu",
+      "getStep": "Pobranie danych rodziny",
+      "field": "Już prawie gotowe"
     },
     "failed": {
-      "title": "Nie udało się zalogować",
-      "text": "Logowanie trwało za długo albo zostało przerwane w przeglądarce. Spróbuj ponownie."
+      "status": "Nie udało się zalogować",
+      "title": "Coś poszło nie tak",
+      "text": "Trwało to za długo albo logowanie zostało zamknięte w przeglądarce. Nic się nie zmieniło."
     }
   },
   "version": {
     "thisApp": "Ta aplikacja",
     "server": "Serwer",
-    "versions": "{{version}} · API {{api}}",
+    "api": "API {{api}}",
+    "serverApi": "{{address}} · API {{api}}",
     "updateApp": {
       "title": "Zaktualizuj aplikację",
-      "text": "{{address}} ma nowszą wersję NotHomeAlone, z którą ta wersja aplikacji nie potrafi się porozumieć. Zaktualizuj aplikację, aby kontynuować.",
+      "status": "Jest za stara dla Twojego serwera",
+      "lead": "Najpierw szybka aktualizacja",
+      "text": "Serwer Twojej rodziny jest nowszy niż ta aplikacja. Wszystko, co masz, zostaje na swoim miejscu.",
       "playStore": "Otwórz Sklep Play",
       "fdroid": "Otwórz F-Droid",
       "download": "Pobierz aktualizację"
     },
     "updateServer": {
-      "title": "Serwer wymaga aktualizacji",
-      "text": "Ta aplikacja wymaga nowszej wersji NotHomeAlone na {{address}}. Poproś osobę, która zarządza serwerem Twojej rodziny, o jego aktualizację.",
-      "openUpdates": "Otwórz stronę aktualizacji serwera"
+      "title": "Zaktualizuj serwer",
+      "status": "Jest za stary dla tej aplikacji",
+      "checking": "Ponowne sprawdzanie serwera",
+      "lead": "Serwer wymaga aktualizacji",
+      "text": "Poproś osobę, która nim zarządza. Administrator może to też zrobić w przeglądarce.",
+      "openUpdates": "Zaktualizuj w przeglądarce"
     }
   },
   "shell": {
@@ -540,8 +573,8 @@
     "goBack": "Wróć"
   },
   "newerApp": {
-    "text": "Jest nowa wersja aplikacji.",
-    "updateBy": "Zaktualizuj aplikację do {{date}}, aby dalej z niej korzystać.",
+    "text": "Jest nowa wersja aplikacji",
+    "updateBy": "Zaktualizuj do {{date}}",
     "update": "Zaktualizuj",
     "dismiss": "Ukryj",
     "date": "{{day}} {{month}} {{year}}"
@@ -572,43 +605,69 @@
   "push": {
     "ask": {
       "title": "Dostawaj powiadomienia, gdy…",
-      "mention": "ktoś wspomni o tobie na czacie",
-      "taskDue": "mija termin zadania przypisanego tobie",
-      "eventSoon": "zbliża się wydarzenie, w którym bierzesz udział",
-      "settingsHint": "Wybierasz, które, i ustawiasz godziny ciszy w Ustawienia › Powiadomienia.",
+      "mention": "Ktoś wspomni o Tobie na czacie",
+      "taskDue": "Mija termin zadania dla Ciebie",
+      "eventSoon": "Zbliża się wydarzenie",
+      "settingsHint": "W Ustawieniach wybierasz, które, i ustawiasz godziny ciszy.",
       "turnOn": "Włącz powiadomienia",
       "notNow": "Nie teraz"
     },
     "device": {
-      "on": "Push na tym telefonie",
-      "onText": "Powiadomienia push docierają na ten telefon przez {{distributor}}.",
       "distributor": "Dystrybutor",
       "chooseDistributor": "Wybierz dystrybutora",
       "embeddedDistributor": "Usługi Google Play",
-      "offTitle": "Powiadomienia są wyłączone na tym telefonie",
-      "offText": "Włącz je, aby dostawać tu powiadomienia push. Twoje wybory poniżej nadal działają w aplikacji i na innych urządzeniach.",
-      "turnOn": "Włącz powiadomienia",
+      "offTitle": "Włącz tu push",
+      "offText": "Twoje wybory poniżej nadal działają w aplikacji i na innych urządzeniach.",
       "blockedTitle": "Wyłączone w ustawieniach Androida",
-      "blockedText": "Ten telefon nie pokazuje powiadomień NotHomeAlone. Twoje wybory poniżej nadal działają w aplikacji i na innych urządzeniach.",
-      "openAndroidSettings": "Otwórz ustawienia Androida",
+      "blockedText": "Otwórz je, aby zezwolić tu na powiadomienia. Twoje wybory poniżej nadal działają w aplikacji i na innych urządzeniach.",
       "noDistributorTitle": "Na tym telefonie nie ma jeszcze push",
       "noDistributorText": "Push wymaga aplikacji dystrybutora UnifiedPush, na przykład ntfy.",
       "sharedDeviceTitle": "Nie na wspólnym urządzeniu",
-      "sharedDeviceText": "Ten telefon jest zalogowany jako wspólne urządzenie, więc nie dostaje powiadomień push. Powiadomienia nadal pokazują się w aplikacji."
+      "sharedDeviceText": "Ten telefon jest zalogowany jako wspólne urządzenie, więc nie dostaje powiadomień push. Powiadomienia nadal pokazują się w aplikacji.",
+      "onSupporting": "Nawet gdy aplikacja jest zamknięta"
     },
     "channel": {
       "other": "Inne powiadomienia"
+    },
+    "types": {
+      "mentions": "Wzmianki",
+      "privateMessages": "Wiadomości do Ciebie",
+      "roomMessages": "Wiadomości w pokojach",
+      "commentMentions": "Wzmianki w komentarzach",
+      "tasksGiven": "Zadania dla Ciebie",
+      "tasksDue": "Terminy zadań",
+      "tasksToApprove": "Czekają na Twoją akceptację",
+      "tasksApproved": "Zaakceptowane zadania",
+      "tasksSentBack": "Zadania do poprawy",
+      "events": "Nadchodzące wydarzenia",
+      "birthdays": "Urodziny",
+      "arrivals": "Przyjścia",
+      "departures": "Wyjścia",
+      "checkIns": "Meldunki",
+      "controlHandedOver": "Decyzja u dziecka",
+      "controlTakenBack": "Decyzja u rodzica",
+      "rewardsWaiting": "Nagrody do przekazania",
+      "rewardsGiven": "Przekazane Ci nagrody",
+      "rewardsTurnedDown": "Odrzucone nagrody"
     }
   },
   "appUpdates": {
     "title": "Aktualizacje aplikacji",
-    "installedVersion": "Zainstalowana wersja",
-    "githubVersions": "Wersje na GitHubie",
-    "installed": "Zainstalowana",
+    "getting": "Pobieranie listy wersji",
+    "runs": "Zainstalowana: {{version}}",
+    "out": "już jest",
+    "newest": "to najnowsza wersja",
+    "gettingReady": "zaraz się pobierze",
+    "megabytes": "{{done}} z {{all}} MB",
+    "megabytesDone": "{{done}} MB",
+    "ready": "czeka na instalację",
+    "fromGithub": "Masz aplikację prosto z GitHuba, więc aktualizuje się tutaj. Aplikacja ze Sklepu Play lub F-Droid aktualizuje się tam.",
+    "confirmNext": "Potem Android poprosi o potwierdzenie instalacji.",
+    "installed": "Na telefonie",
     "released": "Wydana {{date}}",
     "releaseNotes": "Informacje o wydaniu",
     "install": "Zainstaluj {{version}}",
-    "upToDate": "Masz najnowszą wersję.",
+    "installOffline": "Jesteś offline. Zainstalujesz po powrocie do sieci",
     "olderVersions": "Android nie zainstaluje starszej wersji na nowszej. Aby wrócić do starszej, najpierw odinstaluj aplikację, a potem zainstaluj starszą wersję z GitHuba.",
     "loadFailed": "Nie udało się wczytać wersji aplikacji",
     "githubUnreachable": "Nie można połączyć się z GitHubem. Sprawdź połączenie i spróbuj ponownie.",
@@ -617,15 +676,16 @@
       "title": "Nie ma jeszcze wersji aplikacji",
       "text": "Na GitHubie nie ma jeszcze żadnego wydania aplikacji."
     },
-    "offline": "Jesteś offline. Aktualizacje można pobrać po powrocie do sieci.",
     "permission": {
       "title": "Pozwól aplikacji instalować aktualizacje",
-      "text": "Android pyta raz, zanim aplikacja może instalować aplikacje. Zezwól NotHomeAlone w ustawieniu, które się otworzy, i wróć tutaj.",
-      "openSettings": "Otwórz ustawienia",
+      "text": "Android pyta o to raz. Zezwól NotHomeAlone w ustawieniu, które się otworzy, i wróć tutaj.",
+      "openSettings": "Otwórz ustawienia Androida",
       "notNow": "Nie teraz"
     },
-    "downloading": "Pobieranie {{version}}…",
-    "installing": "Potwierdź instalację w oknie Androida.",
+    "downloading": "Pobieranie {{version}}",
+    "keepOpen": "Nie zamykaj tego ekranu",
+    "installing": "Instalowanie {{version}}",
+    "confirm": "Potwierdź w oknie Androida",
     "cancelled": "Instalacja została anulowana.",
     "failed": {
       "title": "Nie zainstalowano {{version}}",

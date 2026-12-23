@@ -1,69 +1,67 @@
 package com.nothomealone.auth
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composeunstyled.Text
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationEventHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_globe
 import com.nothomealone.resources.mobile_sign_in_server_checking
+import com.nothomealone.resources.mobile_sign_in_server_checking_field
 import com.nothomealone.resources.mobile_sign_in_server_continue
 import com.nothomealone.resources.mobile_sign_in_server_errors_needs_https
 import com.nothomealone.resources.mobile_sign_in_server_errors_not_not_home_alone
 import com.nothomealone.resources.mobile_sign_in_server_errors_unreachable
 import com.nothomealone.resources.mobile_sign_in_server_errors_untrusted_certificate
 import com.nothomealone.resources.mobile_sign_in_server_hint
-import com.nothomealone.resources.mobile_sign_in_server_intro
 import com.nothomealone.resources.mobile_sign_in_server_label
-import com.nothomealone.resources.mobile_sign_in_server_prefix
+import com.nothomealone.resources.mobile_sign_in_server_status
 import com.nothomealone.resources.mobile_sign_in_server_title
-import com.nothomealone.resources.mobile_sign_in_try_again
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.Field
-import com.nothomealone.ui.components.Input
-import com.nothomealone.ui.components.Spinner
-import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.components.Dock
+import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.DockWorkingRow
+import com.nothomealone.ui.components.LineField
+import com.nothomealone.ui.components.LineFieldKind
+import com.nothomealone.ui.components.ScreenHint
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenStatus
+import com.nothomealone.ui.components.SectionTitle
+import com.nothomealone.ui.components.StatusDot
+import com.nothomealone.ui.components.rememberHeldTextFieldState
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Design 1.1 and 1.2's route: no server chosen yet. */
+/** The server address screen's route: no server chosen yet. */
 @Serializable
 data object ServerAddressRoute
 
-/** Design 1.1 and 1.2, bound to its [ServerAddressViewModel]. System back isn't taken: it closes the app. */
+/** The server address screen, bound to its [ServerAddressViewModel]. */
 @Composable
 fun ServerAddressScreen(viewModel: ServerAddressViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ServerAddressContent(state = state, onAddressChange = viewModel::onAddressChange, onContinue = viewModel::onContinue)
+    ServerAddressContent(
+        state = state,
+        onAddressChange = viewModel::onAddressChange,
+        onContinue = viewModel::onContinue,
+        onStop = viewModel::onStop,
+    )
 }
 
 /**
- * Design 1.1: the family server's address after a fixed `https://`, focused at once so the keyboard is
- * up, with "Continue" pinned above it; the keyboard's Go key does the same. Design 1.2: a failed check
- * puts the keyboard down and shows its own words under the field, and the button reads "Try again".
+ * The family server's address, focused at once so the keyboard is up, whose Done does what "Continue" in the dock does.
+ * A failed check puts the keyboard down and says why under the field. While it checks, the dock's cross and system back
+ * stop it; else system back closes the app, as this is its first screen.
  */
 @Composable
 fun ServerAddressContent(
@@ -71,112 +69,74 @@ fun ServerAddressContent(
     onAddressChange: (String) -> Unit,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
+    onStop: () -> Unit = {},
 ) {
-    LogoScreen(
-        modifier = modifier,
-        actions = {
-            Button(
-                text =
-                    stringResource(
-                        if (state.error != null) Res.string.mobile_sign_in_try_again else Res.string.mobile_sign_in_server_continue,
-                    ),
-                onClick = onContinue,
-                enabled = state.canContinue,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-    ) {
-        Column(
-            modifier = Modifier.padding(top = NhaSpacing.space6),
-            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space6),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
-                Text(
-                    text = stringResource(Res.string.mobile_sign_in_server_title),
-                    style = NhaTheme.typography.pageTitle,
-                    color = NhaTheme.colors.foreground,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    text = stringResource(Res.string.mobile_sign_in_server_intro),
-                    style = NhaTheme.typography.body,
-                    color = NhaTheme.colors.mutedForeground,
-                )
+    NavigationEventHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = state.checking,
+        onBackCompleted = onStop,
+    )
+    ScreenLayout(
+        title = stringResource(Res.string.mobile_sign_in_server_title),
+        status =
+            if (state.checking) {
+                ScreenStatus(stringResource(Res.string.mobile_sign_in_server_checking), StatusDot.Live)
+            } else {
+                ScreenStatus(stringResource(Res.string.mobile_sign_in_server_status))
+            },
+        dock = { dock ->
+            Dock(state = dock) {
+                if (state.checking) {
+                    DockWorkingRow(text = stringResource(Res.string.mobile_sign_in_server_checking_field), onStop = onStop)
+                } else {
+                    DockButtonRow(
+                        text = stringResource(Res.string.mobile_sign_in_server_continue),
+                        onClick = onContinue,
+                        enabled = state.canContinue,
+                    )
+                }
             }
+        },
+        modifier = modifier,
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
             AddressField(state = state, onAddressChange = onAddressChange, onContinue = onContinue)
         }
     }
 }
 
-/** The address field, kept in step with [ServerAddressUiState.typed] both ways. */
 @Composable
 private fun AddressField(
     state: ServerAddressUiState,
     onAddressChange: (String) -> Unit,
     onContinue: () -> Unit,
 ) {
-    val text = rememberTextFieldState(state.typed)
-    val typed by rememberUpdatedState(state.typed)
-    val onChange by rememberUpdatedState(onAddressChange)
-    val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
-
-    // The model cleans a pasted address to its host; the field shows what it kept.
-    LaunchedEffect(state.typed) {
-        if (text.text.toString() != state.typed) text.setTextAndPlaceCursorAtEnd(state.typed)
-    }
-    LaunchedEffect(text) {
-        snapshotFlow { text.text.toString() }.collect { if (it != typed) onChange(it) }
-    }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    val label = stringResource(Res.string.mobile_sign_in_server_label)
     LaunchedEffect(state.error) { if (state.error != null) focusManager.clearFocus() }
 
-    Column(verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5)) {
-        Field(
-            label = stringResource(Res.string.mobile_sign_in_server_label),
-            hint = if (state.checking) null else stringResource(Res.string.mobile_sign_in_server_hint),
-            error = state.error?.let { errorMessage(it, state.errorAddress) },
-        ) { control ->
-            Input(
-                state = text,
-                field = control,
-                prefix = stringResource(Res.string.mobile_sign_in_server_prefix),
-                enabled = !state.checking,
-                keyboardOptions =
-                    KeyboardOptions(
-                        capitalization = KeyboardCapitalization.None,
-                        autoCorrectEnabled = false,
-                        keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Go,
-                    ),
-                onKeyboardAction = { onContinue() },
-                modifier = Modifier.focusRequester(focusRequester),
-            )
-        }
-        if (state.checking) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spinner(contentDescription = null)
-                Text(
-                    text = stringResource(Res.string.mobile_sign_in_server_checking),
-                    style = NhaTheme.typography.bodySm,
-                    color = NhaTheme.colors.mutedForeground,
-                )
-            }
-        }
-    }
+    SectionTitle(label)
+    LineField(
+        state = rememberHeldTextFieldState(state.typed, onAddressChange),
+        label = label,
+        kind = LineFieldKind.WebAddress,
+        icon = Res.drawable.ic_globe,
+        error = state.error?.let { errorMessage(it, state.errorAddress) },
+        enabled = !state.checking,
+        focusOnOpen = true,
+        onDone = onContinue,
+    )
+    if (state.error == null) ScreenHint(stringResource(Res.string.mobile_sign_in_server_hint))
 }
 
-/** Each answer of the check in its own words, naming the [address] it was given (design 1.2). */
+/** Each answer of the check in its own words; [address] is what was checked. */
 @Composable
 private fun errorMessage(
     error: ServerAddressError,
     address: String,
 ): String =
     when (error) {
-        ServerAddressError.Unreachable -> stringResource(Res.string.mobile_sign_in_server_errors_unreachable, address)
+        ServerAddressError.Unreachable -> stringResource(Res.string.mobile_sign_in_server_errors_unreachable)
         ServerAddressError.NotNotHomeAlone -> stringResource(Res.string.mobile_sign_in_server_errors_not_not_home_alone, address)
         ServerAddressError.NeedsHttps -> stringResource(Res.string.mobile_sign_in_server_errors_needs_https)
         ServerAddressError.UntrustedCertificate -> stringResource(Res.string.mobile_sign_in_server_errors_untrusted_certificate)

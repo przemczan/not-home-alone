@@ -1,80 +1,87 @@
 package com.nothomealone.auth
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.luminance
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.composeunstyled.Text
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.brand_google
 import com.nothomealone.resources.ic_circle_alert
 import com.nothomealone.resources.ic_external_link
 import com.nothomealone.resources.ic_fingerprint_pattern
-import com.nothomealone.resources.ic_globe
+import com.nothomealone.resources.ic_log_in
+import com.nothomealone.resources.ic_refresh_cw
+import com.nothomealone.resources.ic_server
+import com.nothomealone.resources.logo_mark_dark
+import com.nothomealone.resources.logo_mark_light
 import com.nothomealone.resources.mobile_sign_in_change_server
+import com.nothomealone.resources.mobile_sign_in_failed_status
 import com.nothomealone.resources.mobile_sign_in_failed_text
 import com.nothomealone.resources.mobile_sign_in_failed_title
-import com.nothomealone.resources.mobile_sign_in_finishing_text
-import com.nothomealone.resources.mobile_sign_in_finishing_title
-import com.nothomealone.resources.mobile_sign_in_start_browser_hint
-import com.nothomealone.resources.mobile_sign_in_start_change
+import com.nothomealone.resources.mobile_sign_in_finishing_field
+import com.nothomealone.resources.mobile_sign_in_finishing_get_step
+import com.nothomealone.resources.mobile_sign_in_finishing_getting
+import com.nothomealone.resources.mobile_sign_in_finishing_link_step
+import com.nothomealone.resources.mobile_sign_in_finishing_linking
+import com.nothomealone.resources.mobile_sign_in_finishing_sign_in_step
+import com.nothomealone.resources.mobile_sign_in_finishing_signing_in
 import com.nothomealone.resources.mobile_sign_in_start_continue_with_google
+import com.nothomealone.resources.mobile_sign_in_start_finish_in_browser
 import com.nothomealone.resources.mobile_sign_in_start_intro
-import com.nothomealone.resources.mobile_sign_in_start_no_google_account
+import com.nothomealone.resources.mobile_sign_in_start_no_google_account_text
+import com.nothomealone.resources.mobile_sign_in_start_no_google_account_title
 import com.nothomealone.resources.mobile_sign_in_start_open_browser
 import com.nothomealone.resources.mobile_sign_in_start_passkey
-import com.nothomealone.resources.mobile_sign_in_start_passkey_hand_off_cancel
 import com.nothomealone.resources.mobile_sign_in_start_passkey_hand_off_continue
 import com.nothomealone.resources.mobile_sign_in_start_passkey_hand_off_text
 import com.nothomealone.resources.mobile_sign_in_start_passkey_hand_off_title
 import com.nothomealone.resources.mobile_sign_in_start_passkey_in_browser
-import com.nothomealone.resources.mobile_sign_in_start_release
 import com.nothomealone.resources.mobile_sign_in_start_second_factor
+import com.nothomealone.resources.mobile_sign_in_start_tap_to_change
 import com.nothomealone.resources.mobile_sign_in_start_title
-import com.nothomealone.resources.mobile_sign_in_try_again
-import com.nothomealone.ui.components.Alert
-import com.nothomealone.ui.components.AlertVariant
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.ButtonVariant
-import com.nothomealone.ui.components.Card
-import com.nothomealone.ui.components.Dialog
-import com.nothomealone.ui.components.DialogAction
-import com.nothomealone.ui.components.EmptyState
+import com.nothomealone.resources.mobile_sign_in_start_use_password
+import com.nothomealone.resources.mobile_sign_in_start_welcome
+import com.nothomealone.resources.mobile_states_try_again
+import com.nothomealone.ui.components.CalloutRow
+import com.nothomealone.ui.components.Dock
+import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.DockChoice
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.DockState
+import com.nothomealone.ui.components.DockWorkingRow
+import com.nothomealone.ui.components.EmptyMessage
 import com.nothomealone.ui.components.Icon
-import com.nothomealone.ui.components.Spinner
-import com.nothomealone.ui.components.SpinnerSize
-import com.nothomealone.ui.theme.NhaRadius
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
+import com.nothomealone.ui.components.ScreenStatus
+import com.nothomealone.ui.components.SettingRow
+import com.nothomealone.ui.components.StatusDot
+import com.nothomealone.ui.components.WorkStepRow
+import com.nothomealone.ui.components.WorkStepState
+import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Design 1.3 to 1.6's route: a server, but no session on it. */
+/** The sign-in screen's route: a server, but no session on it. */
 @Serializable
 data object SignInRoute
 
-/** Design 1.3, 1.5 and 1.6, bound to its [SignInViewModel]. Design 1.4 is the browser's own tab. */
+/** The sign-in screen, bound to its [SignInViewModel]. The browser's own tab does the rest. */
 @Composable
 fun SignInScreen(viewModel: SignInViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -82,271 +89,238 @@ fun SignInScreen(viewModel: SignInViewModel = koinViewModel()) {
     val current = state ?: return
     SignInContent(
         state = current,
-        onSignIn = viewModel::onSignIn,
-        onSignInWithPasskey = viewModel::onSignInWithPasskey,
-        onSignInWithGoogle = viewModel::onSignInWithGoogle,
-        onContinueInBrowser = viewModel::onContinueInBrowser,
-        onCancelHandOff = viewModel::onCancelHandOff,
-        onCancelFinishing = viewModel::onCancelFinishing,
-        onChangeServer = viewModel::onChangeServer,
+        actions =
+            SignInActions(
+                onSignIn = viewModel::onSignIn,
+                onSignInWithPasskey = viewModel::onSignInWithPasskey,
+                onSignInWithGoogle = viewModel::onSignInWithGoogle,
+                onContinueInBrowser = viewModel::onContinueInBrowser,
+                onCancelHandOff = viewModel::onCancelHandOff,
+                onCancelFinishing = viewModel::onCancelFinishing,
+                onChangeServer = viewModel::onChangeServer,
+            ),
     )
 }
 
+/** What the sign-in's controls do: [SignInScreen] wires them; tests pass only those they follow. */
+class SignInActions(
+    /** Opens the sign-in page in the browser. */
+    val onSignIn: () -> Unit = {},
+    val onSignInWithPasskey: () -> Unit = {},
+    val onSignInWithGoogle: () -> Unit = {},
+    val onContinueInBrowser: () -> Unit = {},
+    val onCancelHandOff: () -> Unit = {},
+    val onCancelFinishing: () -> Unit = {},
+    val onChangeServer: () -> Unit = {},
+)
+
 /**
- * The sign-in on a confirmed server, by its [SignInUiState.step]: design 1.3 while ready (and while the
- * browser is open), 1.5 while the code is swapped, 1.6 when it failed. System back cancels 1.5 and
- * returns to design 1.1 from the others. When the passkey couldn't be used in the app, a dialog says the
- * sign-in goes on in the browser, which its Continue opens.
+ * The sign-in on a confirmed server, by its [SignInUiState.step]: the ways to sign in while ready (and while the browser
+ * is open), what the app does by itself while it finishes, and what to do when it failed. System back stops the finishing
+ * and returns to the server's address from the others.
  */
 @Composable
 fun SignInContent(
     state: SignInUiState,
-    onSignIn: () -> Unit,
-    onSignInWithPasskey: () -> Unit,
-    onSignInWithGoogle: () -> Unit,
-    onContinueInBrowser: () -> Unit,
-    onCancelHandOff: () -> Unit,
-    onCancelFinishing: () -> Unit,
-    onChangeServer: () -> Unit,
+    actions: SignInActions,
     modifier: Modifier = Modifier,
 ) {
     NavigationEventHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        onBackCompleted = if (state.step == SignInStep.Finishing) onCancelFinishing else onChangeServer,
+        onBackCompleted = if (state.step == SignInStep.Finishing) actions.onCancelFinishing else actions.onChangeServer,
     )
+    ScreenLayout(
+        title = stringResource(Res.string.mobile_sign_in_start_title),
+        status = statusOf(state),
+        dock = { dock -> SignInDock(dock, state, actions) },
+        modifier = modifier,
+    ) { padding ->
+        when (state.step) {
+            SignInStep.Failed -> {
+                ScreenMessage(
+                    icon = Res.drawable.ic_log_in,
+                    title = stringResource(Res.string.mobile_sign_in_failed_title),
+                    text = stringResource(Res.string.mobile_sign_in_failed_text),
+                    padding = padding,
+                )
+            }
+
+            else -> {
+                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
+                    if (state.step == SignInStep.Finishing) FinishingSteps(state) else Welcome(state, actions.onChangeServer)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun statusOf(state: SignInUiState): ScreenStatus =
     when (state.step) {
-        SignInStep.Ready -> SignInReady(state, onSignIn, onSignInWithPasskey, onSignInWithGoogle, onChangeServer, modifier)
-        SignInStep.Finishing -> SignInFinishing(state.server, modifier)
-        SignInStep.Failed -> SignInFailed(state.server, onSignIn, onChangeServer, modifier)
+        SignInStep.Ready -> ScreenStatus(state.server.host)
+        SignInStep.Finishing -> ScreenStatus(stringResource(state.work.status), StatusDot.Live)
+        SignInStep.Failed -> ScreenStatus(stringResource(Res.string.mobile_sign_in_failed_status), StatusDot.Warning)
     }
-    // The member is told before the browser opens; Cancel and Back leave them on 1.3, as a closed prompt does.
-    Dialog(
-        visible = state.passkeyHandOff,
-        title = stringResource(Res.string.mobile_sign_in_start_passkey_hand_off_title),
-        text = stringResource(Res.string.mobile_sign_in_start_passkey_hand_off_text),
-        confirm = DialogAction(stringResource(Res.string.mobile_sign_in_start_passkey_hand_off_continue), onContinueInBrowser),
-        dismiss = DialogAction(stringResource(Res.string.mobile_sign_in_start_passkey_hand_off_cancel), onCancelHandOff),
-    )
-}
 
-/**
- * Design 1.3: the server's card with its release, "Sign in with a passkey" when the server trusts the app
- * with its passkeys, "Continue with Google" when the server offers it on this build, and the button that
- * opens the browser.
- */
 @Composable
-private fun SignInReady(
+private fun SignInDock(
+    dock: DockState,
     state: SignInUiState,
-    onSignIn: () -> Unit,
-    onSignInWithPasskey: () -> Unit,
-    onSignInWithGoogle: () -> Unit,
-    onChangeServer: () -> Unit,
-    modifier: Modifier,
+    actions: SignInActions,
 ) {
-    LogoScreen(
-        modifier = modifier,
-        actions = {
-            if (state.passkeySignIn) {
-                Button(
-                    text = stringResource(Res.string.mobile_sign_in_start_passkey),
-                    onClick = onSignInWithPasskey,
-                    variant = ButtonVariant.Secondary,
-                    leadingIcon = Res.drawable.ic_fingerprint_pattern,
-                    modifier = Modifier.fillMaxWidth(),
+    // The member is told before the browser opens; the cross and Back leave them where they were.
+    Dock(state = dock, panel = if (state.passkeyHandOff) handOffPanel(actions) else null) {
+        when (state.step) {
+            SignInStep.Ready -> {
+                WaysToSignIn(state, actions)
+            }
+
+            SignInStep.Finishing -> {
+                DockWorkingRow(
+                    text = stringResource(Res.string.mobile_sign_in_finishing_field),
+                    onStop = actions.onCancelFinishing,
                 )
             }
-            if (state.googleAccountSignIn) {
-                Button(
-                    text = stringResource(Res.string.mobile_sign_in_start_continue_with_google),
-                    onClick = onSignInWithGoogle,
-                    variant = ButtonVariant.Secondary,
-                    leadingLogo = Res.drawable.brand_google,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            Button(
-                text = stringResource(Res.string.mobile_sign_in_start_open_browser),
-                onClick = onSignIn,
-                variant = ButtonVariant.Accent,
-                trailingIcon = Res.drawable.ic_external_link,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text(
-                text = stringResource(Res.string.mobile_sign_in_start_browser_hint),
-                style = NhaTheme.typography.bodySm,
-                color = NhaTheme.colors.mutedForeground,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-    ) {
-        Column(
-            modifier = Modifier.padding(top = NhaSpacing.space6),
-            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space6),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
-                Text(
-                    text = stringResource(Res.string.mobile_sign_in_start_title),
-                    style = NhaTheme.typography.pageTitle,
-                    color = NhaTheme.colors.foreground,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    text = stringResource(Res.string.mobile_sign_in_start_intro),
-                    style = NhaTheme.typography.body,
-                    color = NhaTheme.colors.mutedForeground,
-                )
-            }
-            ServerCard(state = state, onChangeServer = onChangeServer)
-            when (state.notice) {
-                SignInNotice.PasskeyInBrowser -> {
-                    Alert(text = stringResource(Res.string.mobile_sign_in_start_passkey_in_browser), modifier = Modifier.fillMaxWidth())
-                }
 
-                SignInNotice.SecondFactorRequired -> {
-                    Alert(text = stringResource(Res.string.mobile_sign_in_start_second_factor), modifier = Modifier.fillMaxWidth())
-                }
-
-                SignInNotice.NoGoogleAccount -> {
-                    Alert(
-                        text = stringResource(Res.string.mobile_sign_in_start_no_google_account),
-                        variant = AlertVariant.Warning,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                null -> {}
+            SignInStep.Failed -> {
+                DockButtonRow(
+                    text = stringResource(Res.string.mobile_states_try_again),
+                    icon = Res.drawable.ic_refresh_cw,
+                    onClick = actions.onSignIn,
+                    choices = listOf(DockChoice(stringResource(Res.string.mobile_sign_in_change_server), actions.onChangeServer)),
+                )
             }
         }
     }
 }
 
-/** The server's address and release, with "Change" at its end. */
+/** A passkey is the main way where the server trusts the app with it, else the browser, which every server has. */
 @Composable
-private fun ServerCard(
+private fun WaysToSignIn(
     state: SignInUiState,
-    onChangeServer: () -> Unit,
+    actions: SignInActions,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = NhaSpacing.space18)
-                    .padding(start = NhaSpacing.space4, end = NhaSpacing.space2, top = NhaSpacing.space2, bottom = NhaSpacing.space2),
-            horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconTile()
-            // The address and release are read as one item; "Change" is its own button.
-            Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-                Text(
-                    text = state.server.host,
-                    style = NhaTheme.typography.body,
-                    color = NhaTheme.colors.foreground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (state.release != null) {
-                    Text(
-                        text = stringResource(Res.string.mobile_sign_in_start_release, state.release),
-                        style = NhaTheme.typography.bodySm,
-                        color = NhaTheme.colors.mutedForeground,
-                    )
-                }
-            }
-            Button(
-                text = stringResource(Res.string.mobile_sign_in_start_change),
-                onClick = onChangeServer,
-                variant = ButtonVariant.Ghost,
-            )
-        }
-    }
-}
-
-/** The globe in a small muted tile, as the design's server card leads with. */
-@Composable
-private fun IconTile() {
-    Box(
-        modifier =
-            Modifier
-                .size(NhaSpacing.controlMd)
-                .background(NhaTheme.colors.muted, RoundedCornerShape(NhaRadius.md)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon = Res.drawable.ic_globe, contentDescription = null, size = NhaSpacing.space5)
-    }
-}
-
-/** Design 1.5: the code came back and is being swapped for the token. */
-@Composable
-private fun SignInFinishing(
-    server: ServerAddress,
-    modifier: Modifier,
-) {
-    LogoScreen(modifier = modifier) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = FinishingTop)
-                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
-        ) {
-            Spinner(size = SpinnerSize.Large, contentDescription = null)
-            Text(
-                text = stringResource(Res.string.mobile_sign_in_finishing_title),
-                style = NhaTheme.typography.sectionTitle,
-                color = NhaTheme.colors.foreground,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = stringResource(Res.string.mobile_sign_in_finishing_text, server.host),
-                style = NhaTheme.typography.body,
-                color = NhaTheme.colors.mutedForeground,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-/** Design 1.6: the same words whatever went wrong, as the next step is the same. */
-@Composable
-private fun SignInFailed(
-    server: ServerAddress,
-    onSignIn: () -> Unit,
-    onChangeServer: () -> Unit,
-    modifier: Modifier,
-) {
-    LogoScreen(
-        modifier = modifier,
-        actions = {
-            Button(
-                text = stringResource(Res.string.mobile_sign_in_try_again),
-                onClick = onSignIn,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Button(
-                text = stringResource(Res.string.mobile_sign_in_change_server),
-                onClick = onChangeServer,
-                variant = ButtonVariant.Ghost,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-    ) {
-        EmptyState(
-            icon = Res.drawable.ic_circle_alert,
-            title = stringResource(Res.string.mobile_sign_in_failed_title),
-            text = stringResource(Res.string.mobile_sign_in_failed_text),
-            modifier = Modifier.fillMaxWidth().padding(top = NhaSpacing.space10),
-            action = {
-                Text(text = server.host, style = NhaTheme.typography.mono, color = NhaTheme.colors.subtleForeground)
-            },
+    val google =
+        DockChoice(stringResource(Res.string.mobile_sign_in_start_continue_with_google), actions.onSignInWithGoogle)
+            .takeIf { state.googleAccountSignIn }
+    if (state.passkeySignIn) {
+        DockButtonRow(
+            text = stringResource(Res.string.mobile_sign_in_start_passkey),
+            icon = Res.drawable.ic_fingerprint_pattern,
+            onClick = actions.onSignInWithPasskey,
+            choices = listOfNotNull(google, DockChoice(stringResource(Res.string.mobile_sign_in_start_use_password), actions.onSignIn)),
+        )
+    } else {
+        DockButtonRow(
+            text = stringResource(Res.string.mobile_sign_in_start_open_browser),
+            icon = Res.drawable.ic_external_link,
+            onClick = actions.onSignIn,
+            choices = listOfNotNull(google),
         )
     }
 }
 
-/** Design 1.5 leaves this much room between the logo and the spinner. */
-private val FinishingTop = NhaSpacing.space24 + NhaSpacing.space12
+@Composable
+private fun handOffPanel(actions: SignInActions): DockPanel =
+    questionPanel(
+        key = "passkey-hand-off",
+        title = stringResource(Res.string.mobile_sign_in_start_passkey_hand_off_title),
+        text = stringResource(Res.string.mobile_sign_in_start_passkey_hand_off_text),
+        act = stringResource(Res.string.mobile_sign_in_start_passkey_hand_off_continue),
+        onAct = actions.onContinueInBrowser,
+        onClose = actions.onCancelHandOff,
+        destructive = false,
+    )
+
+/** What happened to the last try, the app's logo and a welcome, then the server with its release, which a tap changes. */
+@Composable
+private fun Welcome(
+    state: SignInUiState,
+    onChangeServer: () -> Unit,
+) {
+    state.notice?.let { NoticeRow(it) }
+    EmptyMessage(
+        title = stringResource(Res.string.mobile_sign_in_start_welcome),
+        text = stringResource(Res.string.mobile_sign_in_start_intro),
+        roomAbove = NhaSpacing.space10,
+    ) { LogoMark() }
+    SettingRow(
+        text = state.server.host,
+        icon = Res.drawable.ic_server,
+        supporting = stringResource(Res.string.mobile_sign_in_start_tap_to_change),
+        value = state.release,
+        onClick = onChangeServer,
+    )
+}
+
+@Composable
+private fun NoticeRow(notice: SignInNotice) {
+    val (title, text) = noticeWords(notice)
+    CalloutRow(title = stringResource(title), text = stringResource(text)) {
+        Icon(
+            icon = if (notice == SignInNotice.NoGoogleAccount) Res.drawable.ic_circle_alert else Res.drawable.ic_external_link,
+            contentDescription = null,
+        )
+    }
+}
+
+private fun noticeWords(notice: SignInNotice): Pair<StringResource, StringResource> =
+    when (notice) {
+        SignInNotice.PasskeyInBrowser -> {
+            Res.string.mobile_sign_in_start_finish_in_browser to Res.string.mobile_sign_in_start_passkey_in_browser
+        }
+
+        SignInNotice.SecondFactorRequired -> {
+            Res.string.mobile_sign_in_start_finish_in_browser to Res.string.mobile_sign_in_start_second_factor
+        }
+
+        SignInNotice.NoGoogleAccount -> {
+            Res.string.mobile_sign_in_start_no_google_account_title to Res.string.mobile_sign_in_start_no_google_account_text
+        }
+    }
+
+/** The app's logo on its own tile, in the theme's colours; the words beside it name the app's screen, so it isn't read. */
+@Composable
+private fun LogoMark() {
+    val dark = NhaTheme.colors.background.luminance() < HALF
+    Image(
+        painter = painterResource(if (dark) Res.drawable.logo_mark_dark else Res.drawable.logo_mark_light),
+        contentDescription = null,
+        modifier = Modifier.size(NhaSpacing.space18),
+    )
+}
+
+/** Each of [SignInWork], done, running or still to come. */
+@Composable
+private fun FinishingSteps(state: SignInUiState) {
+    SignInWork.entries.forEach { work ->
+        WorkStepRow(
+            title = stringResource(work.step),
+            state =
+                when {
+                    work < state.work -> WorkStepState.Done
+                    work == state.work -> WorkStepState.Now
+                    else -> WorkStepState.Next
+                },
+            supporting = state.server.host.takeIf { work == SignInWork.LinkingPhone },
+        )
+    }
+}
+
+private val SignInWork.step: StringResource
+    get() =
+        when (this) {
+            SignInWork.SigningIn -> Res.string.mobile_sign_in_finishing_sign_in_step
+            SignInWork.LinkingPhone -> Res.string.mobile_sign_in_finishing_link_step
+            SignInWork.GettingSession -> Res.string.mobile_sign_in_finishing_get_step
+        }
+
+private val SignInWork.status: StringResource
+    get() =
+        when (this) {
+            SignInWork.SigningIn -> Res.string.mobile_sign_in_finishing_signing_in
+            SignInWork.LinkingPhone -> Res.string.mobile_sign_in_finishing_linking
+            SignInWork.GettingSession -> Res.string.mobile_sign_in_finishing_getting
+        }
+
+private const val HALF = 0.5f

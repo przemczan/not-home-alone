@@ -1,10 +1,17 @@
 package com.nothomealone.notifications.push
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
+import com.nothomealone.platform.DevicePreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+
 /** The server's side of push, holding what the phone sent it, as the registrar's and the ask's tests share it. */
 internal class FakePushApi : PushApi {
     var serverEndpoint: String? = null
     var sharedDevice = false
     val saved = mutableListOf<PushSubscription>()
+    var offline = false
 
     /** Runs while the server answers, as a `401` signing out from the request does. */
     var whileAnswering: suspend () -> Unit = {}
@@ -18,7 +25,23 @@ internal class FakePushApi : PushApi {
         saved += subscription
         serverEndpoint = subscription.endpoint
     }
+
+    override suspend fun deleteSubscription() {
+        if (offline) error("Offline")
+        serverEndpoint = null
+    }
 }
+
+/** The phone's preferences in memory, as a phone that was just set up. */
+internal fun devicePreferencesInMemory() =
+    DevicePreferences(
+        object : DataStore<Preferences> {
+            override val data = MutableStateFlow(emptyPreferences())
+
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) =
+                transform(data.value).toPreferences().also { data.value = it }
+        },
+    )
 
 /** Answers each registration with [answer] at once, as a distributor does through the connector's service. */
 internal class FakePushConnector : PushConnector {

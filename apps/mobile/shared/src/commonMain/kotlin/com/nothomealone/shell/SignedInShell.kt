@@ -24,7 +24,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.nothomealone.admin.MembersRoute
-import com.nothomealone.appupdate.AppUpdatesRoute
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.SessionState
 import com.nothomealone.chat.SendToRoute
@@ -55,7 +54,6 @@ import com.nothomealone.today.TodayRoute
 import com.nothomealone.ui.catalogue.ComponentCatalogue
 import com.nothomealone.ui.components.DockTab
 import com.nothomealone.ui.theme.NhaTheme
-import com.nothomealone.version.NewerAppBannerSlot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -141,7 +139,7 @@ internal fun SignedInShell(
     val chrome =
         ShellChrome(
             member = signedIn.member,
-            banners = { ShellBanners(enabled, onOpenAppUpdates = { navigation.push(AppUpdatesRoute) }) },
+            banners = { ShellBanners(enabled) },
         )
     val mainTabs =
         MainTabs(
@@ -171,7 +169,7 @@ internal fun SignedInShell(
                                 onOpenNotifications = navigation::openNotifications,
                                 onOpenModule = navigation::openModule,
                                 onOpenMembers = { navigation.push(MembersRoute) },
-                                onOpenSettings = settings?.let { { navigation.push(it.route) } },
+                                onOpenSettings = settings?.let { { navigation.selectTab(it.route) } },
                                 onOpenComponentCatalogue = if (debugTools) ({ navigation.push(ComponentCatalogue) }) else null,
                             ),
                         onClose = { moreOpen = false },
@@ -208,15 +206,11 @@ internal fun SignedInShell(
 }
 
 /**
- * The banners under every tab root's top bar: a newer app, then offline, each at most once, then those of
- * the [enabled] modules, such as the shopping list's while its offline changes are sent.
+ * The banners under every tab root's top bar: offline, at most once, then those of the [enabled] modules, such as
+ * the shopping list's while its offline changes are sent.
  */
 @Composable
-private fun ShellBanners(
-    enabled: List<ModuleEntry>,
-    onOpenAppUpdates: () -> Unit,
-) {
-    NewerAppBannerSlot(onOpenAppUpdates = onOpenAppUpdates)
+private fun ShellBanners(enabled: List<ModuleEntry>) {
     OfflineStateBanner()
     enabled.forEach { module -> module.banner?.let { banner -> key(module.key) { banner.Content() } } }
 }
@@ -290,7 +284,7 @@ private fun ShowTappedNotification(
     }
 }
 
-/** Today, the modules with a tab and More, which is active while a More module's root is the tab shown. */
+/** Today, the modules with a tab and More, which is active while Settings or a More module's root is the tab shown. */
 @Composable
 private fun dockTabs(
     tabs: ShellTabs,
@@ -327,7 +321,7 @@ private fun dockTabs(
         DockTab(
             label = stringResource(Res.string.common_nav_more),
             icon = Res.drawable.ic_layout_grid,
-            selected = tabs.more.any(::isRoot),
+            selected = tabs.more.any(::isRoot) || settings?.let { root?.destination?.hasRoute(it.route::class) } == true,
             news = if (waiting > 0) stringResource(Res.string.common_nav_unread, waiting.toString()) else null,
             onClick = onToggleMore,
         )

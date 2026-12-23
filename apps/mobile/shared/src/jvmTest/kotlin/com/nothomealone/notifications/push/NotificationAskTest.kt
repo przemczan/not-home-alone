@@ -4,13 +4,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.nothomealone.auth.Family
 import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.auth.testServer
 import com.nothomealone.clickOnUiThread
-import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
@@ -23,8 +21,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runBlocking
-import okio.Path.Companion.toOkioPath
-import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,7 +33,6 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class NotificationAskTest {
-    private val directory = Files.createTempDirectory("notification-ask-test")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val session =
         MutableStateFlow<SessionState>(
@@ -45,28 +40,19 @@ class NotificationAskTest {
         )
     private val connector = FakePushConnector()
 
-    /** DataStore allows one store per file in a process: each phone gets its own. */
-    private var phones = 0
-
     @AfterTest
     fun cleanUp() {
         scope.cancel()
-        directory.toFile().deleteRecursively()
     }
 
     /** The ask on a phone whose [permission] is as given, after the registrar's first check this start. */
     private fun ask(
         permission: FakeNotificationPermission = FakeNotificationPermission().apply { status = PermissionStatus.CanAsk },
     ): NotificationAsk {
-        val registrar = PushRegistrar(session, FakePushApi(), connector, permission, scope)
+        val preferences = devicePreferencesInMemory()
+        val registrar = PushRegistrar(session, FakePushApi(), connector, permission, preferences, scope)
         connector.registrar = registrar
         runBlocking { registrar.register() }
-        val preferences =
-            DevicePreferences(
-                PreferenceDataStoreFactory.createWithPath(scope = scope) {
-                    directory.resolve("device_preferences_${phones++}.preferences_pb").toOkioPath()
-                },
-            )
         return NotificationAsk(registrar, permission, preferences)
     }
 
@@ -125,10 +111,10 @@ class NotificationAskTest {
         assertFalse(ask(FakeNotificationPermission().apply { status = PermissionStatus.CanAsk }).asks(), "No distributor")
     }
 
-    // The Compose tests never block their thread to read the ask: the sheet collects the ask on that thread,
+    // The Compose tests never block their thread to read the ask: the panel collects the ask on that thread,
     // and blocking it can stall both for good.
     @Test
-    fun notNowClosesTheSheetForGood() {
+    fun notNowClosesThePanelForGood() {
         val ask = ask()
         val asking = ask.shouldAsk.stateIn(scope, SharingStarted.Eagerly, initialValue = true)
         runComposeUiTest {

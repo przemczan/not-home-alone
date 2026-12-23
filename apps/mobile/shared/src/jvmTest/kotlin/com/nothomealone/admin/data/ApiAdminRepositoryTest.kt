@@ -24,6 +24,7 @@ import com.nothomealone.profile.Birthday
 import com.nothomealone.profile.SignedInFixture
 import com.nothomealone.settings.signinmethods.data.SsoLinkItem
 import com.nothomealone.settings.signinmethods.data.SsoProviderKind
+import com.nothomealone.shell.confirm.ConfirmedAct
 import com.nothomealone.shell.confirm.RecentSignIn
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.shell.confirm.RecentSignInRunner
@@ -135,10 +136,11 @@ class ApiAdminRepositoryTest {
             object : RecentSignInRunner {
                 override suspend fun <T> run(
                     webPath: String,
+                    act: ConfirmedAct?,
                     write: suspend () -> T,
                 ): RecentSignInResult<T> {
                     webPaths += webPath
-                    return recentSignIn.run(webPath, write)
+                    return recentSignIn.run(webPath, act, write)
                 }
             }
         return ApiAdminRepository(

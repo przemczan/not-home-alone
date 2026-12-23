@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
@@ -222,6 +223,7 @@ internal fun WheelColumn(
     width: Dp,
     valueStyle: TextStyle,
     label: (Int) -> String = ::twoDigits,
+    enabled: Boolean = true,
 ) {
     val colors = NhaTheme.colors
     val reducedMotion = NhaTheme.reducedMotion
@@ -255,7 +257,7 @@ internal fun WheelColumn(
 
     fun step(by: Int) {
         val target = (currentSelected + by).coerceIn(0, lastIndex)
-        if (target != currentSelected) currentOnSelect(target)
+        if (enabled && target != currentSelected) currentOnSelect(target)
     }
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -274,6 +276,7 @@ internal fun WheelColumn(
                 }.focusable(interactionSource = interactionSource)
                 .clearAndSetSemantics {
                     contentDescription = description
+                    if (!enabled) disabled()
                     stateDescription = label(values[selectedIndex])
                     progressBarRangeInfo =
                         ProgressBarRangeInfo(
@@ -283,14 +286,15 @@ internal fun WheelColumn(
                         )
                     setProgress { target ->
                         val index = target.roundToInt().coerceIn(0, lastIndex)
-                        if (index != currentSelected) currentOnSelect(index)
-                        true
+                        if (enabled && index != currentSelected) currentOnSelect(index)
+                        enabled
                     }
                 },
     ) {
         LazyColumn(
             state = state,
             flingBehavior = flingBehavior,
+            userScrollEnabled = enabled,
             contentPadding = PaddingValues(vertical = rowHeight),
             modifier = Modifier.nestedScroll(KeepsScroll).fillMaxWidth().height(rowHeight * VISIBLE_ROWS),
         ) {

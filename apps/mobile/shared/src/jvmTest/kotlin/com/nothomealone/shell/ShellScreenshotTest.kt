@@ -15,6 +15,7 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.App
 import com.nothomealone.auth.BearerTokenStore
 import com.nothomealone.clickOnUiThread
+import com.nothomealone.data.api.appApiVersions
 import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.di.appModule
 import com.nothomealone.di.platformModule
@@ -29,6 +30,7 @@ import com.nothomealone.shoppinglist.listJson
 import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.ThemeMode
+import com.nothomealone.version.ApiDeprecation
 import com.nothomealone.waitFor
 import io.github.takahirom.roborazzi.captureRoboImage
 import io.ktor.client.engine.HttpClientEngine
@@ -89,6 +91,12 @@ class ShellScreenshotTest {
                 Scene { _ ->
                     onNode(hasSetTextAction()).performTextInput("Candles")
                     waitFor(hasText("Item in Weekly shop"))
+                },
+            "3.1-today-update-by" to
+                Scene { koin ->
+                    val dates = headersOf("Deprecation" to listOf("true"), "Sunset" to listOf("Sun, 10 Jan 2027 12:00:00 GMT"))
+                    runOnUiThread { koin.get<ApiDeprecation>().onResponse("/api/${appApiVersions.last()}/tasks", dates) }
+                    waitFor(hasText("Update by 10 January"))
                 },
             "2.1-more" to
                 Scene { _ ->

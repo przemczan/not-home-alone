@@ -6,16 +6,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.ui.components.hasRole
-import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.datetime.TimeZone
 import java.io.IOException
@@ -29,9 +25,7 @@ class AppUpdatesScreenTest {
 
     private fun button(text: String): SemanticsMatcher = hasText(text) and hasRole(Role.Button)
 
-    private val releaseNotes: SemanticsMatcher = hasContentDescription("Release notes") and hasClickAction()
-
-    private fun version(text: String): SemanticsMatcher = hasText(text) and hasRole(Role.RadioButton)
+    private fun row(version: String): SemanticsMatcher = hasText(version) and hasText("Released", substring = true) and hasRole(Role.Button)
 
     private fun runTest(block: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width = WIDTH, height = HEIGHT, block = block)
 
@@ -47,13 +41,13 @@ class AppUpdatesScreenTest {
                         AppUpdatesActions(
                             onBack = { events += "back" },
                             onRefresh = { events += "refresh" },
-                            onChoose = { events += "choose $it" },
+                            onInstallVersion = { events += "install $it" },
+                            onStopDownload = { events += "stop" },
                             onOpenReleaseNotes = { events += "notes ${it.version}" },
                             onInstall = { events += "install" },
                             onOpenInstallSetting = { events += "open setting" },
                             onDismissPermission = { events += "not now" },
                         ),
-                    snackbar = rememberSnackbarHostState(),
                     offline = offline,
                     timeZone = TimeZone.UTC,
                 )
@@ -63,72 +57,58 @@ class AppUpdatesScreenTest {
     }
 
     @Test
-    fun theVersionsAreListedWithThisAppsMarked() =
+    fun theNewestIsOfferedOverEveryVersion() =
         runTest {
             show(AppUpdatesStates.list)
 
-            onNode(hasText("App updates")).assertExists()
-            onNode(hasText("Installed version") and hasText("0.3.0")).assertExists()
-            onNode(hasText("VERSIONS ON GITHUB")).assertExists()
-            onNode(version("0.4.1") and hasText("Released 1 April 2027")).assertIsSelected()
-            onNode(version("0.4.0") and hasText("Released 18 March 2027")).assertIsNotSelected()
-            onNode(version("0.3.0") and hasText("Installed")).assertExists()
-            onNode(version("0.2.0") and hasText("Installed")).assertDoesNotExist()
-            assertEquals(4, onAllNodes(releaseNotes).fetchSemanticsNodes().size)
-        }
-
-    @Test
-    fun onlyNewerVersionsCanBeChosenAndGoingBackIsExplained() =
-        runTest {
-            show(AppUpdatesStates.list)
-
-            onNode(version("0.4.1")).assertIsEnabled()
-            onNode(version("0.4.0")).assertIsEnabled().performClick()
-            onNode(version("0.3.0")).assertIsNotEnabled()
-            onNode(version("0.2.0")).assertIsNotEnabled()
-            onNode(hasText("Android can't install an older version", substring = true)).assertExists()
-
-            assertEquals(listOf("choose 0.4.0"), events)
-        }
-
-    @Test
-    fun withNoOlderVersionThereIsNoLineOnGoingBack() =
-        runTest {
-            show(AppUpdatesStates.list.copy(versions = LoadState.Content(AppUpdatesStates.versions.take(3), AppUpdatesStates.loadedAt)))
-
-            onNode(hasText("Android can't install an older version", substring = true)).assertDoesNotExist()
-        }
-
-    @Test
-    fun installNamesTheChosenVersion() =
-        runTest {
-            show(AppUpdatesStates.list.copy(chosen = AppVersion(0, 4, 0)))
-
-            onNode(button("Install 0.4.0")).assertIsEnabled().performClick()
-            onNode(button("Install 0.4.1")).assertDoesNotExist()
+            onNode(hasText("Runs 0.3.0")).assertExists()
+            onNode(hasText("0.4.1") and hasText("is out")).assertExists()
+            onNode(row("0.4.0") and hasText("Released 18 Mar 2027")).assertExists()
+            onNode(row("0.3.0") and hasText("Installed")).assertExists()
+            onNode(row("0.2.0") and hasText("Installed")).assertDoesNotExist()
+            onNode(button("Install 0.4.1")).performClick()
 
             assertEquals(listOf("install"), events)
         }
 
     @Test
-    fun releaseNotesOpenTheirVersionsRelease() =
+    fun aVersionOpensWithItsNotesAndInstallsWhenItIsNewer() =
         runTest {
             show(AppUpdatesStates.list)
 
-            onAllNodes(releaseNotes)[1].performClick()
-            // A version that can't be chosen still has its notes.
-            onAllNodes(releaseNotes)[3].performClick()
+            onNode(row("0.4.0")).performClick()
+            waitForIdle()
+            onNode(button("Release notes")).performClick()
+            onNode(button("Install 0.4.0")).performClick()
 
-            assertEquals(listOf("notes 0.4.0", "notes 0.2.0"), events)
+            assertEquals(listOf("notes 0.4.0", "install 0.4.0"), events)
         }
 
     @Test
-    fun theNewestAppHasNothingToInstall() =
+    fun anOlderVersionOpensWithItsNotesAndWhyItCantBeInstalled() =
+        runTest {
+            show(AppUpdatesStates.list)
+
+            onNode(row("0.2.0")).performClick()
+            waitForIdle()
+            onNode(hasText("Android can't install an older version", substring = true)).assertExists()
+            onNode(hasText("Install ", substring = true) and hasRole(Role.Button)).assertDoesNotExist()
+            onNode(button("Release notes")).performClick()
+
+            assertEquals(listOf("notes 0.2.0"), events)
+        }
+
+    @Test
+    fun theNewestAppOnlyChecksAgain() =
         runTest {
             show(AppUpdatesStates.upToDate)
 
-            onNode(hasText("You have the newest version.")).assertExists()
-            onNode(hasText("Install", substring = true) and hasRole(Role.Button)).assertDoesNotExist()
+            onNode(hasText("0.4.1") and hasText("is the newest version")).assertExists()
+            onNode(hasText("Install ", substring = true) and hasRole(Role.Button)).assertDoesNotExist()
+            onNode(button("Check for updates")).performClick()
+            waitForIdle()
+
+            assertEquals(listOf("refresh"), events)
         }
 
     @Test
@@ -138,22 +118,24 @@ class AppUpdatesScreenTest {
 
             onNode(hasText("Let the app install its updates")).assertExists()
             onNode(hasText("Allow NotHomeAlone in the setting", substring = true)).assertExists()
-            // The explanation takes Install's place while it shows.
             onNode(button("Install 0.4.1")).assertDoesNotExist()
-            onNode(button("Open settings")).performClick()
+            onNode(button("Open Android settings")).performClick()
             onNode(button("Not now")).performClick()
 
             assertEquals(listOf("open setting", "not now"), events)
         }
 
     @Test
-    fun whileDownloadingInstallWaitsAndNoVersionCanBeChosen() =
+    fun aDownloadSaysHowMuchIsDoneAndCanBeStopped() =
         runTest {
-            show(AppUpdatesStates.list.copy(step = InstallStep.Downloading(progress = 0.4f)))
+            show(AppUpdatesStates.downloading)
 
-            onNode(hasText("Downloading 0.4.1…")).assertExists()
-            onNode(hasText("Install 0.4.1", substring = true) and hasRole(Role.Button)).assertIsNotEnabled()
-            onNode(version("0.4.0")).assertIsNotEnabled()
+            onNode(hasText("Downloading 0.4.1")).assertExists()
+            onNode(hasText("0.4.1") and hasText("31 of 48 MB")).assertExists()
+            onNode(hasText("Install ", substring = true) and hasRole(Role.Button)).assertDoesNotExist()
+            onNode(hasContentDescription("Close") and hasRole(Role.Button)).performClick()
+
+            assertEquals(listOf("stop"), events)
         }
 
     @Test
@@ -161,7 +143,8 @@ class AppUpdatesScreenTest {
         runTest {
             show(AppUpdatesStates.list.copy(step = InstallStep.Installing))
 
-            onNode(hasText("Confirm the install in Android's window.")).assertExists()
+            onNode(hasText("Confirm in Android's window")).assertExists()
+            onNode(hasContentDescription("Close")).assertDoesNotExist()
         }
 
     @Test
@@ -201,16 +184,6 @@ class AppUpdatesScreenTest {
     }
 
     @Test
-    fun whileLoadingTheInstalledVersionShowsAlready() =
-        runTest {
-            show(AppUpdatesUiState(installedVersion = "0.3.0"))
-
-            onNode(hasText("Installed version") and hasText("0.3.0")).assertExists()
-            onNode(hasRole(Role.RadioButton)).assertDoesNotExist()
-            onNode(hasText("Install", substring = true) and hasRole(Role.Button)).assertDoesNotExist()
-        }
-
-    @Test
     fun withNoReleaseYetItSaysSo() =
         runTest {
             show(AppUpdatesUiState(installedVersion = "0.3.0", versions = LoadState.Content(emptyList(), AppUpdatesStates.loadedAt)))
@@ -243,11 +216,12 @@ class AppUpdatesScreenTest {
     }
 
     @Test
-    fun offlineTheBannerShowsAndBackLeaves() =
+    fun offlineTheButtonSaysWhyItWaits() =
         runTest {
             show(AppUpdatesStates.list, offline = true)
 
-            onNode(hasText("Offline")).assertExists()
+            onNode(hasText("Offline", substring = true) and hasRole(Role.Button).not()).assertExists()
+            onNode(button("You're offline. Install when you're back online")).assertIsNotEnabled()
             onNode(hasContentDescription("Back") and hasRole(Role.Button)).performClick()
 
             assertEquals(listOf("back"), events)

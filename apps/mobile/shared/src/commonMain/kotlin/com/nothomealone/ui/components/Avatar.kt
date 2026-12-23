@@ -69,7 +69,8 @@ internal fun TextUnit.atAnyFontScale(): TextUnit = with(LocalDensity.current) { 
  * A member's avatar on Unstyled Avatar: their photo from [photoUrl], loaded through Coil, or their
  * initials in their [color]'s text tone on its tint, inside a ring in its strong tone. The initials
  * show while the photo loads and when it fails. On a screen of the new design they keep their size at large
- * text, as the circle does, so they are never cut off. Screen readers say the member's [name].
+ * text, as the circle does, so they are never cut off. A [newPhoto] still on its way to the server shows from its bytes.
+ * Screen readers say the member's [name].
  */
 @Composable
 fun Avatar(
@@ -78,8 +79,9 @@ fun Avatar(
     modifier: Modifier = Modifier,
     size: AvatarSize = AvatarSize.Md,
     photoUrl: String? = null,
+    newPhoto: ByteArray? = null,
 ) {
-    val painter = photoUrl?.let { rememberAsyncImagePainter(model = it, contentScale = ContentScale.Crop) }
+    val painter = (newPhoto ?: photoUrl)?.let { rememberAsyncImagePainter(model = it, contentScale = ContentScale.Crop) }
     val photoState = painter?.state?.collectAsState()?.value
     val photoShown = photoState is AsyncImagePainter.State.Success
     val ringWidth = if (size == AvatarSize.Xs) NhaBorderWidth.borderWidth else NhaSpacing.space0Point5

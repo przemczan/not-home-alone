@@ -5,20 +5,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.maxLength
@@ -31,6 +33,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,26 +44,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
+import com.composeunstyled.UnstyledButton
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_fields_display_name
-import com.nothomealone.resources.accounts_profile_birthday_label
-import com.nothomealone.resources.accounts_profile_delete_account_title
-import com.nothomealone.resources.accounts_profile_email_label
-import com.nothomealone.resources.accounts_profile_email_none
-import com.nothomealone.resources.accounts_profile_email_not_confirmed
-import com.nothomealone.resources.accounts_profile_language_family_default
-import com.nothomealone.resources.accounts_profile_language_label
-import com.nothomealone.resources.accounts_profile_mobile_birthday_not_set
 import com.nothomealone.resources.accounts_profile_mobile_change_photo
-import com.nothomealone.resources.accounts_profile_mobile_delete_account_supporting
-import com.nothomealone.resources.accounts_profile_mobile_language_for_notifications
-import com.nothomealone.resources.accounts_profile_time_zone_family_named
-import com.nothomealone.resources.accounts_profile_time_zone_label
 import com.nothomealone.resources.accounts_validation_display_name
 import com.nothomealone.resources.common_colours_blue
 import com.nothomealone.resources.common_colours_custom
@@ -76,24 +67,21 @@ import com.nothomealone.resources.common_languages_en
 import com.nothomealone.resources.common_languages_pl
 import com.nothomealone.resources.ic_camera
 import com.nothomealone.resources.ic_check
-import com.nothomealone.resources.ic_external_link
 import com.nothomealone.resources.ic_palette
 import com.nothomealone.resources.mobile_notifications_day_and_month
 import com.nothomealone.shell.memberColor
 import com.nothomealone.today.monthName
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
-import com.nothomealone.ui.components.Badge
-import com.nothomealone.ui.components.BadgeTone
-import com.nothomealone.ui.components.Card
 import com.nothomealone.ui.components.Field
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.Input
-import com.nothomealone.ui.components.ListRow
-import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.Spinner
 import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.theme.MinimumTouchTarget
 import com.nothomealone.ui.theme.NhaBorderWidth
+import com.nothomealone.ui.theme.NhaFontWeight
+import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.Rgb
@@ -101,32 +89,17 @@ import com.nothomealone.ui.theme.nhaFocusRing
 import com.nothomealone.ui.theme.toRgb
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Month
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
 
 /**
  * The 96 dp photo with the camera badge at its corner, one "Change photo" button: the new photo while it
  * uploads (with a spinner) and until the profile shows it, else the avatar or the initials in the colour.
  */
-@Composable
-internal fun ProfilePhoto(
-    uiState: ProfileUiState,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ProfilePhoto(
-        name = uiState.displayName,
-        colour = uiState.colour,
-        photoUrl = uiState.avatarPhotoUrl,
-        pendingJpeg = uiState.pendingPhoto,
-        uploading = uiState.progress.pendingPhoto?.uploading == true,
-        onClick = onClick,
-        modifier = modifier,
-    )
-}
-
-/** [ProfilePhoto] for anyone's profile, such as a member's an admin edits (design 14.4). */
 @Composable
 internal fun ProfilePhoto(
     name: String,
@@ -361,100 +334,38 @@ internal fun ColourSwatch(
 }
 
 /**
- * The email, language, time zone and birthday rows, each opening its dialog or sheet. The email row shows
- * the confirmed address, and under it one waiting to be confirmed, marked "Not confirmed".
+ * A top bar's text action, such as "Save changes": text only, as the design's ghost button, in the
+ * disabled text colour while not [enabled].
  */
 @Composable
-internal fun ProfileSettingsCard(
-    profile: Profile,
-    onOpenEmail: () -> Unit,
-    onOpenLanguage: () -> Unit,
-    onOpenTimeZone: () -> Unit,
-    onOpenBirthday: () -> Unit,
+internal fun TextAction(
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
 ) {
-    val pending = profile.pendingEmail
-    Card(modifier = Modifier.fillMaxWidth()) {
-        ListRow(
-            title = stringResource(Res.string.accounts_profile_email_label),
-            supportingText = profile.email ?: stringResource(Res.string.accounts_profile_email_none),
-            supporting =
-                pending?.let {
-                    { PendingEmailLine(address = it.address, modifier = Modifier.padding(top = NhaSpacing.space1)) }
-                },
-            trailing = { ListRowChevron() },
-            onClick = onOpenEmail,
-        )
-        RowDivider()
-        ListRow(
-            title = stringResource(Res.string.accounts_profile_language_label),
-            supportingText =
-                profile.language?.let {
-                    stringResource(Res.string.accounts_profile_mobile_language_for_notifications, languageName(it))
-                } ?: stringResource(Res.string.accounts_profile_language_family_default),
-            trailing = { ListRowChevron() },
-            onClick = onOpenLanguage,
-        )
-        RowDivider()
-        ListRow(
-            title = stringResource(Res.string.accounts_profile_time_zone_label),
-            supportingText = profile.timeZone ?: stringResource(Res.string.accounts_profile_time_zone_family_named, profile.familyTimeZone),
-            trailing = { ListRowChevron() },
-            onClick = onOpenTimeZone,
-        )
-        RowDivider()
-        ListRow(
-            title = stringResource(Res.string.accounts_profile_birthday_label),
-            supportingText =
-                profile.birthday?.let { birthdayText(it) } ?: stringResource(Res.string.accounts_profile_mobile_birthday_not_set),
-            trailing = { ListRowChevron() },
-            onClick = onOpenBirthday,
-        )
-    }
-}
-
-/** An address waiting to be confirmed, marked "Not confirmed", which wraps under it when there is no room. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun PendingEmailLine(
-    address: String,
-    modifier: Modifier = Modifier,
-    style: TextStyle = NhaTheme.typography.bodySm,
-) {
-    FlowRow(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
-        itemVerticalAlignment = Alignment.CenterVertically,
+    val colors = NhaTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val shape = RoundedCornerShape(NhaRadius.md)
+    UnstyledButton(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        contentPadding = PaddingValues(horizontal = NhaSpacing.space3Point5, vertical = NhaSpacing.space2),
+        modifier =
+            Modifier
+                .heightIn(min = MinimumTouchTarget)
+                .nhaFocusRing(interactionSource, shape)
+                .clip(shape)
+                .background(if (enabled && pressed) colors.accentPressed else colors.card),
     ) {
-        Text(text = address, style = style, color = NhaTheme.colors.foreground)
-        Badge(text = stringResource(Res.string.accounts_profile_email_not_confirmed), tone = BadgeTone.Warning)
-    }
-}
-
-/** Deleting the account, which stays on the web. Parents manage their Children in Settings › Members. */
-@Composable
-internal fun DeleteAccountCard(onOpenDeleteAccount: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        ListRow(
-            title = stringResource(Res.string.accounts_profile_delete_account_title),
-            supportingText = stringResource(Res.string.accounts_profile_mobile_delete_account_supporting),
-            trailing = {
-                Icon(
-                    icon = Res.drawable.ic_external_link,
-                    contentDescription = null,
-                    size = NhaSpacing.space5,
-                    tint = NhaTheme.colors.subtleForeground,
-                )
-            },
-            onClick = onOpenDeleteAccount,
+        Text(
+            text = text,
+            style = NhaTheme.typography.body,
+            fontWeight = NhaFontWeight.weightMedium,
+            color = if (enabled) colors.foreground else colors.disabledForeground,
         )
     }
-}
-
-/** The hairline between a card's rows. */
-@Composable
-private fun RowDivider() {
-    Box(modifier = Modifier.fillMaxWidth().height(NhaBorderWidth.borderWidth).background(NhaTheme.colors.borderSubtle))
 }
 
 /** A language of the app by its own name, as the web lists them. */
@@ -491,13 +402,19 @@ internal fun colourName(colour: String): StringResource =
         else -> Res.string.common_colours_teal
     }
 
-internal const val COLOURS_PER_ROW = 4
-internal const val COLOUR_ROWS = 2
+/** This year where the member is, the newest a birthday's year can be. */
+internal fun currentYear(): Int =
+    Clock.System
+        .now()
+        .toLocalDateTime(TimeZone.currentSystemDefault())
+        .year
+
+private const val COLOURS_PER_ROW = 4
 
 // The design's swatch grid: 48 dp targets 20 dp apart, pulled 6 dp left so the circles line up with the
 // field's edge. No spacing token is 6 or 36.
-internal val SWATCH_GAP = NhaSpacing.space5
-internal val SWATCH_SIZE = 36.dp
+private val SWATCH_GAP = NhaSpacing.space5
+private val SWATCH_SIZE = 36.dp
 private val SWATCH_INSET = NhaSpacing.space1Point5
 
 // The chosen ring: 2 dp of the background, then 2 dp of the colour, around the 36 dp circle.

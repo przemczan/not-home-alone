@@ -33,6 +33,7 @@ fun ValueRow(
     values: List<String>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     RowBox(
         minHeight = NhaSpacing.space14,
@@ -40,6 +41,7 @@ fun ValueRow(
         onClick = onClick,
         onOptions = null,
         modifier = modifier,
+        enabled = enabled,
     ) {
         LeadSlot { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.foreground) }
         if (largeText) {

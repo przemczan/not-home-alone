@@ -135,7 +135,6 @@ private fun StaleBanner(
     NoticeBanner(
         icon = Res.drawable.ic_circle_alert,
         text = stringResource(Res.string.mobile_states_stale, clockTime(loadedAt, timeZone)),
-        tone = NoticeTone.Warning,
     ) {
         Button(
             text = stringResource(Res.string.mobile_states_try_again),

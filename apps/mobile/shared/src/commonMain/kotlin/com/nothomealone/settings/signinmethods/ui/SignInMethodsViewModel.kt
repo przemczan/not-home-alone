@@ -14,19 +14,15 @@ import com.nothomealone.settings.signinmethods.data.SecondFactorFailure
 import com.nothomealone.settings.signinmethods.data.SignInMethods
 import com.nothomealone.settings.signinmethods.data.SignInMethodsRefusal
 import com.nothomealone.settings.signinmethods.data.SignInMethodsRepository
-import com.nothomealone.settings.signinmethods.data.SsoLinkItem
 import com.nothomealone.settings.signinmethods.data.TOTP_CODE_LENGTH
 import com.nothomealone.settings.signinmethods.data.TotpEnrolment
-import com.nothomealone.settings.signinmethods.data.TotpItem
-import com.nothomealone.settings.signinmethods.data.canRemovePasskey
-import com.nothomealone.settings.signinmethods.data.canRemovePassword
-import com.nothomealone.settings.signinmethods.data.canRemoveSecondFactor
-import com.nothomealone.settings.signinmethods.data.canUnlink
 import com.nothomealone.settings.signinmethods.data.passwordLengthRejection
 import com.nothomealone.settings.signinmethods.data.providersToLink
 import com.nothomealone.settings.signinmethods.data.toSignInMethodsRefusal
+import com.nothomealone.shell.confirm.ConfirmedAct
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.shell.confirm.RecentSignInRunner
+import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -55,10 +51,10 @@ object SignInMethodsWebPaths {
 }
 
 /**
- * Account › Sign-in methods (designs 13.1–13.13): the member's password, passkeys, linked sign-ins,
- * authenticator apps and recovery codes, and the 13.9 alert while an admin still needs a second step.
+ * Settings › Sign-in methods: the member's password, passkeys, linked accounts, authenticator apps and recovery
+ * codes, and the banner while an admin still needs a second step.
  * Every change runs through [recentSignIn], which asks the member to confirm it's them when their last
- * sign-in is too old (13.6, 13.7); once made, the session is read again, so the alert goes by itself.
+ * sign-in is too old; once made, the session is read again, so the banner goes by itself.
  * A passkey is made with the phone's passkey prompt where the server trusts the app's passkeys, and on the
  * web otherwise, as a provider is linked; the page reloads when the member is back from a hand-off.
  */
@@ -68,12 +64,16 @@ class SignInMethodsViewModel(
     private val recentSignIn: RecentSignInRunner,
     private val browserLauncher: BrowserLauncher,
     private val clock: Clock,
+    offlineState: OfflineState,
 ) : ViewModel() {
     private val overlay = MutableStateFlow<SignInMethodsOverlay?>(null)
+
+    /** What the open panel opened over, the topmost last: closing it goes back there. */
+    private val behind = mutableListOf<SignInMethodsOverlay>()
     private val starting = MutableStateFlow(Starting())
     private val noticeChannel = Channel<SignInMethodsNotice>(Channel.BUFFERED)
 
-    /** Ends the open setup at its expiry (13.13). */
+    /** Ends the open setup at its expiry. */
     private var expiry: Job? = null
 
     /** A Custom Tab opened for a change made on the web: the page reloads once the member is back. */
@@ -88,13 +88,13 @@ class SignInMethodsViewModel(
             repository.providers,
             authRepository.session,
             overlay,
-            combine(starting, repository.passkeysInApp, ::Pair),
+            combine(starting, repository.passkeysInApp, offlineState.offline, ::Triple),
         ) {
             methods,
             providers,
             session,
             overlay,
-            (starting, passkeysInApp),
+            (starting, passkeysInApp, offline),
             ->
             val member = (session as? SessionState.SignedIn)?.member
             val loaded = (methods as? LoadState.Content)?.data
@@ -110,16 +110,22 @@ class SignInMethodsViewModel(
                 startingAuthenticatorApp = starting.authenticatorApp,
                 makingRecoveryCodes = starting.recoveryCodes,
                 overlay = overlay,
+                offline = offline != null,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SignInMethodsUiState())
 
     private val currentMethods: SignInMethods? get() = (uiState.value.methods as? LoadState.Content)?.data
 
-    /** Pull to refresh and "Try again": the methods, the providers, and the session's flags. */
-    suspend fun refresh() {
-        repository.refresh()
-        authRepository.refreshProfile()
-    }
+    /**
+     * Pull to refresh and "Try again": the methods, the providers, and the session's flags. In [viewModelScope], as
+     * "Try again" leaves the dock, and ends its own scope, once the first of them loads.
+     */
+    suspend fun refresh() =
+        viewModelScope
+            .launch {
+                repository.refresh()
+                authRepository.refreshProfile()
+            }.join()
 
     /** The screen is back in front: after a hand-off, what the member changed on the web shows. */
     fun onResumed() {
@@ -128,11 +134,25 @@ class SignInMethodsViewModel(
         viewModelScope.launch { refresh() }
     }
 
-    // Authenticator apps (13.2, 13.13)
+    /** "Add a way to sign in", or the banner's "Add a second step". */
+    fun onAddMethod() = show(SignInMethodsOverlay.AddMethod)
 
-    /** "Add app", or the "Add a second step" alert's button: asks for a setup key, then opens 13.2 named [defaultName]. */
+    /** A tap on [method]'s row. */
+    fun onOpen(method: SignInMethod) = show(SignInMethodsOverlay.Method(method))
+
+    /** Asks before [method] goes; one that must stay says why in its panel instead. */
+    fun onRemove(method: SignInMethod) {
+        val methods = currentMethods ?: return
+        if (!methods.canRemove(method)) return
+        val lastApp = method is SignInMethod.AuthenticatorApp && methods.authenticatorApps.size == 1
+        showOver(SignInMethodsOverlay.Confirm(method, turnsSecondStepOff = lastApp && !methods.secondFactorRequired))
+    }
+
+    // Authenticator apps
+
+    /** "Authenticator app" among the ways to add: asks for a setup key, then opens its panel named [defaultName]. */
     fun onAddAuthenticatorApp(defaultName: String) {
-        if (starting.value.authenticatorApp || overlay.value != null) return
+        if (starting.value.authenticatorApp || !canStartSetup()) return
         starting.update { it.copy(authenticatorApp = true) }
         viewModelScope.launch {
             val enrolment =
@@ -141,12 +161,18 @@ class SignInMethodsViewModel(
                 } finally {
                     starting.update { it.copy(authenticatorApp = false) }
                 }
-            if (enrolment != null) {
-                show(SignInMethodsOverlay.AddAuthenticatorApp(enrolment, name = defaultName.take(SECOND_FACTOR_NAME_MAX_LENGTH)))
+            // The member went on to something else meanwhile, which the setup mustn't take the place of.
+            if (enrolment != null && canStartSetup()) {
+                showOver(SignInMethodsOverlay.AddAuthenticatorApp(enrolment, name = defaultName.take(SECOND_FACTOR_NAME_MAX_LENGTH)))
                 watchExpiry(enrolment)
             }
         }
     }
+
+    private fun canStartSetup() = overlay.value == null || overlay.value == SignInMethodsOverlay.AddMethod
+
+    /** "Enter its code": the app has the key. */
+    fun onEnterAuthenticatorAppCode() = updateAddApp { it.copy(enteringCode = true) }
 
     fun onAuthenticatorAppNameChanged(name: String) {
         updateAddApp { it.copy(name = name.take(SECOND_FACTOR_NAME_MAX_LENGTH)) }
@@ -157,23 +183,23 @@ class SignInMethodsViewModel(
         updateAddApp { it.copy(code = code.filter(Char::isDigit).take(TOTP_CODE_LENGTH), wrongCode = false) }
     }
 
-    /** "Open in authenticator app": the `otpauth://` link goes to whichever app takes it. */
+    /** "Open it on this phone": the `otpauth://` link goes to whichever app takes it. */
     fun onOpenInAuthenticatorApp() {
-        val sheet = overlay.value as? SignInMethodsOverlay.AddAuthenticatorApp ?: return
-        if (!browserLauncher.openExternally(sheet.enrolment.otpauthUri)) {
+        val panel = overlay.value as? SignInMethodsOverlay.AddAuthenticatorApp ?: return
+        if (!browserLauncher.openExternally(panel.enrolment.otpauthUri)) {
             noticeChannel.trySend(SignInMethodsNotice.NoAuthenticatorApp)
         }
     }
 
-    /** "Add app": the first app goes on to its recovery codes (13.3). */
+    /** "Add the app": the first one goes on to its recovery codes. */
     fun onAddAuthenticatorAppConfirmed() {
-        val sheet = overlay.value as? SignInMethodsOverlay.AddAuthenticatorApp ?: return
-        if (!sheet.canAdd) return
-        overlay.value = sheet.copy(adding = true)
+        val panel = overlay.value as? SignInMethodsOverlay.AddAuthenticatorApp ?: return
+        if (!panel.canAdd) return
+        overlay.value = panel.copy(adding = true)
         viewModelScope.launch {
             val added =
-                attempt(onFailure = { addFailed(sheet.enrolment, it) }) {
-                    repository.addAuthenticatorApp(sheet.enrolment.enrolmentToken, sheet.code, sheet.name.trim())
+                attempt(onFailure = { addFailed(panel.enrolment, it) }) {
+                    repository.addAuthenticatorApp(panel.enrolment.enrolmentToken, panel.code, panel.name.trim())
                 } ?: return@launch
             show(added.recoveryCodes?.let { SignInMethodsOverlay.RecoveryCodes(it) })
             noticeChannel.send(SignInMethodsNotice.AuthenticatorAppAdded)
@@ -182,36 +208,41 @@ class SignInMethodsViewModel(
 
     /** "Start again" on an expired setup: a new key and QR code, with the name kept. */
     fun onRestartAuthenticatorApp() {
-        val sheet = overlay.value as? SignInMethodsOverlay.AddAuthenticatorApp ?: return
-        if (sheet.restarting || sheet.adding) return
-        overlay.value = sheet.copy(restarting = true)
+        val panel = overlay.value as? SignInMethodsOverlay.AddAuthenticatorApp ?: return
+        if (panel.restarting || panel.adding) return
+        overlay.value = panel.copy(restarting = true)
         viewModelScope.launch {
             val enrolment =
                 attempt(onFailure = {
                     updateAddApp { current -> current.copy(restarting = false) }
                     noticeChannel.send(SignInMethodsNotice.Failed(it))
                 }) { repository.startAuthenticatorApp() } ?: return@launch
-            updateAddApp { it.copy(enrolment = enrolment, code = "", wrongCode = false, expired = false, restarting = false) }
+            updateAddApp { SignInMethodsOverlay.AddAuthenticatorApp(enrolment, it.name) }
             watchExpiry(enrolment)
         }
     }
 
-    /** "Remove" on an app; an admin's last second factor stays (the card says why instead). */
-    fun onRemoveAuthenticatorApp(app: TotpItem) {
-        val methods = currentMethods ?: return
-        if (!methods.canRemoveSecondFactor()) return
-        val last = methods.authenticatorApps.size == 1 && !methods.secondFactorRequired
-        show(SignInMethodsOverlay.Confirm(ConfirmTarget.AuthenticatorApp(app, turnsSecondStepOff = last)))
-    }
+    // Recovery codes
 
-    // Recovery codes (13.3, 13.10)
+    /** A tap on the recovery codes' row. */
+    fun onOpenRecoveryCodes() = show(SignInMethodsOverlay.RecoveryCodesLeft())
 
-    /** "Make new codes": asks first. */
+    /** "Make new codes": the panel said what it does to the old ones. */
     fun onMakeNewRecoveryCodes() {
-        show(SignInMethodsOverlay.Confirm(ConfirmTarget.NewRecoveryCodes))
+        val panel = overlay.value as? SignInMethodsOverlay.RecoveryCodesLeft ?: return
+        if (panel.making) return
+        overlay.value = panel.copy(making = true)
+        viewModelScope.launch {
+            val codes =
+                attempt(onFailure = {
+                    show(null)
+                    noticeChannel.send(SignInMethodsNotice.Failed(it))
+                }) { repository.makeNewRecoveryCodes() } ?: return@launch
+            show(SignInMethodsOverlay.RecoveryCodes(codes))
+        }
     }
 
-    /** The "Finish your second step" alert's "Save your recovery codes": makes them at once, as the web does. */
+    /** The banner's "Finish your second step": makes them at once, as the web does. */
     fun onSaveRecoveryCodes() {
         if (starting.value.recoveryCodes || overlay.value != null) return
         starting.update { it.copy(recoveryCodes = true) }
@@ -226,17 +257,17 @@ class SignInMethodsViewModel(
         }
     }
 
-    /** "I saved my recovery codes". */
-    fun onRecoveryCodesSavedChanged(saved: Boolean) {
-        overlay.update { (it as? SignInMethodsOverlay.RecoveryCodes)?.copy(saved = saved) ?: it }
+    /** "I've saved the codes": only this closes their panel. */
+    fun onRecoveryCodesSaved() {
+        if (overlay.value is SignInMethodsOverlay.RecoveryCodes) show(null)
     }
 
-    // Password (13.5)
+    // Password
 
-    /** "Change password", or "Set password" for a member with none. */
+    /** "Change the password", or "Set a password" for a member with none. */
     fun onChangePassword() {
         val methods = currentMethods ?: return
-        show(SignInMethodsOverlay.Password(setting = !methods.hasPassword))
+        showOver(SignInMethodsOverlay.Password(setting = !methods.hasPassword))
     }
 
     /** The member edits the password: the last one's errors go. */
@@ -244,15 +275,15 @@ class SignInMethodsViewModel(
         overlay.update { (it as? SignInMethodsOverlay.Password)?.copy(rejections = emptySet()) ?: it }
     }
 
-    /** The sheet's "Change password" or "Set password": its length is checked here first, as on the web. */
+    /** "Save the password": its length is checked here first, as on the web. */
     fun onSavePassword(password: String) {
-        val sheet = overlay.value as? SignInMethodsOverlay.Password ?: return
-        if (sheet.saving) return
+        val panel = overlay.value as? SignInMethodsOverlay.Password ?: return
+        if (panel.saving) return
         passwordLengthRejection(password)?.let { rejection ->
-            overlay.value = sheet.copy(rejections = setOf(rejection))
+            overlay.value = panel.copy(rejections = setOf(rejection))
             return
         }
-        overlay.value = sheet.copy(saving = true, rejections = emptySet())
+        overlay.value = panel.copy(saving = true, rejections = emptySet())
         viewModelScope.launch {
             attempt(onFailure = ::passwordFailed) { repository.changePassword(password) } ?: return@launch
             show(null)
@@ -260,52 +291,42 @@ class SignInMethodsViewModel(
         }
     }
 
-    /** The bin on the Password card; it isn't there while the password is the only way to sign in. */
-    fun onRemovePassword() {
-        if (currentMethods?.canRemovePassword() != true) return
-        show(SignInMethodsOverlay.Confirm(ConfirmTarget.Password))
-    }
+    // Passkeys
 
-    // Passkeys (13.11, 13.12)
-
-    /** Tapping a passkey opens its sheet. */
-    fun onOpenPasskey(passkey: PasskeyItem) {
-        show(SignInMethodsOverlay.Passkey(passkey, name = passkey.name))
+    /** "Rename" on a passkey. */
+    fun onRenamePasskey(passkey: PasskeyItem) {
+        showOver(SignInMethodsOverlay.RenamePasskey(passkey, name = passkey.name))
     }
 
     fun onPasskeyNameChanged(name: String) {
-        overlay.update { (it as? SignInMethodsOverlay.Passkey)?.copy(name = name.take(SECOND_FACTOR_NAME_MAX_LENGTH)) ?: it }
+        overlay.update { (it as? SignInMethodsOverlay.RenamePasskey)?.copy(name = name.take(SECOND_FACTOR_NAME_MAX_LENGTH)) ?: it }
     }
 
-    /** "Save name". */
+    /** "Save the name". */
     fun onSavePasskeyName() {
-        val sheet = overlay.value as? SignInMethodsOverlay.Passkey ?: return
-        if (!sheet.canSave) return
-        overlay.value = sheet.copy(saving = true)
+        val panel = overlay.value as? SignInMethodsOverlay.RenamePasskey ?: return
+        if (!panel.canSave) return
+        overlay.value = panel.copy(saving = true)
         viewModelScope.launch {
             attempt(onFailure = {
-                overlay.update { current -> (current as? SignInMethodsOverlay.Passkey)?.copy(saving = false) ?: current }
+                overlay.update { current -> (current as? SignInMethodsOverlay.RenamePasskey)?.copy(saving = false) ?: current }
                 noticeChannel.send(SignInMethodsNotice.Failed(it))
-            }) { repository.renamePasskey(sheet.passkey.id, sheet.name.trim()) } ?: return@launch
+            }) { repository.renamePasskey(panel.passkey.id, panel.name.trim()) } ?: return@launch
             show(null)
             noticeChannel.send(SignInMethodsNotice.PasskeyRenamed)
         }
     }
 
-    /** "Remove passkey" on its sheet: the sheet closes and the dialog asks. */
-    fun onRemovePasskey(passkey: PasskeyItem) {
-        if (currentMethods?.canRemovePasskey() != true) return
-        show(SignInMethodsOverlay.Confirm(ConfirmTarget.Passkey(passkey)))
-    }
-
     /**
-     * "Add passkey": opens 13.14's sheet named [defaultName] when the phone makes passkeys for this server, and
+     * "Add a passkey": opens its panel, named [defaultName], when the phone makes passkeys for this server, and
      * hands off to the web otherwise.
      */
     fun onAddPasskey(defaultName: String) {
-        if (!uiState.value.passkeysInApp) return handOff(SignInMethodsWebPaths.SIGN_IN_METHODS)
-        if (overlay.value != null) return
-        show(SignInMethodsOverlay.AddPasskey(name = defaultName.take(SECOND_FACTOR_NAME_MAX_LENGTH)))
+        if (!uiState.value.passkeysInApp) {
+            show(null)
+            return handOff(SignInMethodsWebPaths.SIGN_IN_METHODS)
+        }
+        showOver(SignInMethodsOverlay.AddPasskey(name = defaultName.take(SECOND_FACTOR_NAME_MAX_LENGTH)))
     }
 
     fun onAddPasskeyNameChanged(name: String) {
@@ -313,20 +334,20 @@ class SignInMethodsViewModel(
     }
 
     /**
-     * "Create passkey": the phone's prompt makes it and the server adds it, after a recent sign-in when needed.
-     * The member's first second step goes on to its recovery codes (13.3); a closed prompt leaves the sheet as it
-     * was; and when the phone can't make the passkey after all, the sheet closes and the web takes over.
+     * "Make the passkey": the phone's prompt makes it and the server adds it, after a recent sign-in when needed.
+     * The member's first second step goes on to its recovery codes; a closed prompt leaves the panel as it
+     * was; and when the phone can't make the passkey after all, the panel closes and the web takes over.
      */
     fun onCreatePasskey() {
-        val sheet = overlay.value as? SignInMethodsOverlay.AddPasskey ?: return
-        if (!sheet.canAdd) return
-        overlay.value = sheet.copy(adding = true)
+        val panel = overlay.value as? SignInMethodsOverlay.AddPasskey ?: return
+        if (!panel.canAdd) return
+        overlay.value = panel.copy(adding = true)
         viewModelScope.launch {
             val result =
                 attempt(onFailure = {
                     updateAddPasskey { current -> current.copy(adding = false) }
                     noticeChannel.send(SignInMethodsNotice.Failed(it))
-                }) { repository.addPasskey(sheet.name.trim()) } ?: return@launch
+                }) { repository.addPasskey(panel.name.trim()) } ?: return@launch
             when (result) {
                 is NativePasskeyResult.Done -> {
                     show(result.value.recoveryCodes?.let { SignInMethodsOverlay.RecoveryCodes(it) })
@@ -345,82 +366,86 @@ class SignInMethodsViewModel(
         }
     }
 
-    // Linked sign-ins (13.4)
+    // Linked accounts
 
-    /** "Link {{provider}}", whichever the provider: its sign-in returns to the web, where the link is made. */
-    fun onLinkProvider() = handOff(SignInMethodsWebPaths.SIGN_IN_METHODS)
-
-    /** An admin's "Set up a provider", on the empty Linked sign-ins card. */
-    fun onSetUpProvider() = handOff(SignInMethodsWebPaths.SETTINGS_SIGN_IN)
-
-    /** "Unlink"; the only way of signing in stays. */
-    fun onUnlink(link: SsoLinkItem) {
-        if (currentMethods?.canUnlink() != true) return
-        show(SignInMethodsOverlay.Confirm(ConfirmTarget.LinkedSignIn(link)))
+    /** An account to link, whichever the provider: its sign-in returns to the web, where the link is made. */
+    fun onLinkProvider() {
+        show(null)
+        handOff(SignInMethodsWebPaths.SIGN_IN_METHODS)
     }
 
-    // Dialogs and sheets
+    /** An admin's "Set up a provider", while there is none. */
+    fun onSetUpProvider() {
+        show(null)
+        handOff(SignInMethodsWebPaths.SETTINGS_SIGN_IN)
+    }
 
-    /** The dialog's confirming button: Remove, Unlink or Make new codes. */
+    // Panels
+
+    /** The red button of the question: Remove or Unlink. */
     fun onConfirmed() {
-        val dialog = overlay.value as? SignInMethodsOverlay.Confirm ?: return
-        if (dialog.working) return
-        overlay.value = dialog.copy(working = true)
-        val target = dialog.target
+        val question = overlay.value as? SignInMethodsOverlay.Confirm ?: return
+        if (question.working) return
+        overlay.value = question.copy(working = true)
+        val method = question.method
         viewModelScope.launch {
-            when (target) {
-                is ConfirmTarget.Passkey -> {
-                    remove(target, SignInMethodsNotice.PasskeyRemoved) { repository.removeSecondFactor(target.passkey.id) }
+            when (method) {
+                is SignInMethod.Passkey -> {
+                    remove(method, SignInMethodsNotice.PasskeyRemoved) { repository.removeSecondFactor(method.passkey.id) }
                 }
 
-                is ConfirmTarget.AuthenticatorApp -> {
-                    remove(target, SignInMethodsNotice.AuthenticatorAppRemoved) { repository.removeSecondFactor(target.app.id) }
+                is SignInMethod.AuthenticatorApp -> {
+                    remove(method, SignInMethodsNotice.AuthenticatorAppRemoved) { repository.removeSecondFactor(method.app.id) }
                 }
 
-                ConfirmTarget.Password -> {
-                    remove(target, SignInMethodsNotice.PasswordRemoved) { repository.removePassword() }
+                SignInMethod.Password -> {
+                    remove(method, SignInMethodsNotice.PasswordRemoved) { repository.removePassword() }
                 }
 
-                is ConfirmTarget.LinkedSignIn -> {
-                    remove(target, SignInMethodsNotice.Unlinked) { repository.unlink(target.link.id) }
-                }
-
-                ConfirmTarget.NewRecoveryCodes -> {
-                    val codes =
-                        attempt(onFailure = {
-                            show(null)
-                            noticeChannel.send(SignInMethodsNotice.Failed(it))
-                        }) { repository.makeNewRecoveryCodes() } ?: return@launch
-                    show(SignInMethodsOverlay.RecoveryCodes(codes))
+                is SignInMethod.LinkedAccount -> {
+                    remove(method, SignInMethodsNotice.Unlinked) { repository.unlink(method.link.id) }
                 }
             }
         }
     }
 
     /**
-     * Cancel, Close, System back or a swipe on the open sheet or dialog, and the codes sheet's "Done". Answers
-     * whether it closed: the codes sheet stays until they're ticked as saved, and nothing closes mid-change.
+     * The cross, Back, a swipe down or a tap outside closes one layer: back to what the panel opened over, or from an
+     * app's code to its key. The recovery codes stay until they are saved, and nothing closes mid-change.
      */
-    fun onDismiss(): Boolean {
-        val current = overlay.value ?: return true
+    fun onDismiss() {
+        val current = overlay.value ?: return
         val stays =
             when (current) {
-                is SignInMethodsOverlay.RecoveryCodes -> !current.canDismiss
+                is SignInMethodsOverlay.RecoveryCodes -> true
                 is SignInMethodsOverlay.AddAuthenticatorApp -> current.adding
                 is SignInMethodsOverlay.Password -> current.saving
-                is SignInMethodsOverlay.Passkey -> current.saving
+                is SignInMethodsOverlay.RenamePasskey -> current.saving
                 is SignInMethodsOverlay.AddPasskey -> current.adding
                 is SignInMethodsOverlay.Confirm -> current.working
+                is SignInMethodsOverlay.RecoveryCodesLeft -> current.making
+                is SignInMethodsOverlay.Method, SignInMethodsOverlay.AddMethod -> false
             }
-        if (!stays) show(null)
-        return !stays
+        when {
+            stays -> {
+                Unit
+            }
+
+            current is SignInMethodsOverlay.AddAuthenticatorApp && current.enteringCode && !current.expired -> {
+                overlay.value = current.copy(enteringCode = false)
+            }
+
+            else -> {
+                set(behind.removeLastOrNull())
+            }
+        }
     }
 
     // Helpers
 
     /**
-     * Makes [write] after a recent sign-in when needed. Made, the session is read again, so the 13.9 alert
-     * goes, and its value comes back; null when the member cancelled (the sheet or dialog stays as it was),
+     * Makes [write] after a recent sign-in when needed. Made, the session is read again, so the banner
+     * goes, and its value comes back; null when the member cancelled (the panel stays as it was),
      * went on on the web (it closes; the page reloads when they're back), or it failed, which [onFailure] tells.
      */
     private suspend fun <T : Any> attempt(
@@ -429,7 +454,7 @@ class SignInMethodsViewModel(
     ): T? {
         val result =
             try {
-                recentSignIn.run(SignInMethodsWebPaths.SIGN_IN_METHODS, write)
+                recentSignIn.run(SignInMethodsWebPaths.SIGN_IN_METHODS, ConfirmedAct.ChangingSignInMethods, write)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
@@ -456,48 +481,48 @@ class SignInMethodsViewModel(
     }
 
     private suspend fun remove(
-        target: ConfirmTarget,
+        method: SignInMethod,
         removed: SignInMethodsNotice,
         write: suspend () -> Unit,
     ) {
-        attempt(onFailure = { removeFailed(target, it) }, write) ?: return
+        attempt(onFailure = { removeFailed(method, it) }, write) ?: return
         show(null)
         noticeChannel.send(removed)
     }
 
-    /** The dialog closes; a refusal says what kept it, and the cards load again as they were out of date. */
+    /** The question closes; a refusal says what kept the method, and the list loads again as it was out of date. */
     private suspend fun removeFailed(
-        target: ConfirmTarget,
+        method: SignInMethod,
         exception: Exception,
     ) {
         show(null)
         val refusal = (exception as? ApiProblemException)?.toSignInMethodsRefusal()
         if (refusal == SignInMethodsRefusal.LastSecondFactor || refusal == SignInMethodsRefusal.LastSignInMethod) {
-            noticeChannel.send(SignInMethodsNotice.NotRemoved(target, refusal))
+            noticeChannel.send(SignInMethodsNotice.NotRemoved(method, refusal))
             repository.refresh()
         } else {
             noticeChannel.send(SignInMethodsNotice.Failed(exception))
         }
     }
 
-    /** A wrong code is cleared with the web's message; an expired setup shows 13.13. */
+    /** A wrong code is cleared with the web's message; an expired one starts again. */
     private suspend fun addFailed(
         enrolment: TotpEnrolment,
         exception: Exception,
     ) {
         val failure = ((exception as? ApiProblemException)?.toSignInMethodsRefusal() as? SignInMethodsRefusal.SecondFactorFailed)?.failure
-        updateAddApp { sheet ->
-            if (sheet.enrolment != enrolment) return@updateAddApp sheet
+        updateAddApp { panel ->
+            if (panel.enrolment != enrolment) return@updateAddApp panel
             when (failure) {
-                SecondFactorFailure.WrongCode -> sheet.copy(adding = false, code = "", wrongCode = true)
-                SecondFactorFailure.EnrolmentExpired -> sheet.copy(adding = false, code = "", wrongCode = false, expired = true)
-                null -> sheet.copy(adding = false)
+                SecondFactorFailure.WrongCode -> panel.copy(adding = false, code = "", wrongCode = true)
+                SecondFactorFailure.EnrolmentExpired -> panel.copy(adding = false, code = "", wrongCode = false, expired = true)
+                null -> panel.copy(adding = false)
             }
         }
         if (failure == null) noticeChannel.send(SignInMethodsNotice.Failed(exception))
     }
 
-    /** Too short, too long, breached or unchanged stays in the sheet, under the field; anything else is a snackbar. */
+    /** Too short, too long, breached or unchanged stays in the panel, under the field; anything else is a snackbar. */
     private suspend fun passwordFailed(exception: Exception) {
         val rejected = (exception as? ApiProblemException)?.toSignInMethodsRefusal() as? SignInMethodsRefusal.PasswordRejected
         overlay.update { (it as? SignInMethodsOverlay.Password)?.copy(saving = false, rejections = rejected?.reasons.orEmpty()) ?: it }
@@ -517,13 +542,28 @@ class SignInMethodsViewModel(
         expiry =
             viewModelScope.launch {
                 delay(enrolment.expiresAt - clock.now())
-                updateAddApp { sheet ->
-                    if (sheet.enrolment == enrolment) sheet.copy(code = "", wrongCode = false, expired = true) else sheet
+                updateAddApp { panel ->
+                    if (panel.enrolment == enrolment) panel.copy(code = "", wrongCode = false, expired = true) else panel
                 }
             }
     }
 
+    /** Opens [next] by itself, or closes what is open. */
     private fun show(next: SignInMethodsOverlay?) {
+        behind.clear()
+        set(next)
+    }
+
+    /** Opens [next] over what is open, to go back there. */
+    private fun showOver(next: SignInMethodsOverlay) {
+        val open = overlay.value
+        // A second tap while the panel already opens.
+        if (open != null && open::class == next::class) return
+        open?.let { behind += it }
+        set(next)
+    }
+
+    private fun set(next: SignInMethodsOverlay?) {
         if (next !is SignInMethodsOverlay.AddAuthenticatorApp) {
             expiry?.cancel()
             expiry = null
@@ -547,13 +587,14 @@ class SignInMethodsViewModel(
     }
 }
 
-/** The same sheet or dialog with no change under way, as after "Confirm it's you" was cancelled. */
+/** The same panel with no change under way, as after "Confirm it's you" was cancelled. */
 private fun SignInMethodsOverlay.idle(): SignInMethodsOverlay =
     when (this) {
         is SignInMethodsOverlay.AddAuthenticatorApp -> copy(adding = false, restarting = false)
         is SignInMethodsOverlay.Password -> copy(saving = false)
-        is SignInMethodsOverlay.Passkey -> copy(saving = false)
+        is SignInMethodsOverlay.RenamePasskey -> copy(saving = false)
         is SignInMethodsOverlay.AddPasskey -> copy(adding = false)
         is SignInMethodsOverlay.Confirm -> copy(working = false)
-        is SignInMethodsOverlay.RecoveryCodes -> this
+        is SignInMethodsOverlay.RecoveryCodesLeft -> copy(making = false)
+        is SignInMethodsOverlay.RecoveryCodes, is SignInMethodsOverlay.Method, SignInMethodsOverlay.AddMethod -> this
     }

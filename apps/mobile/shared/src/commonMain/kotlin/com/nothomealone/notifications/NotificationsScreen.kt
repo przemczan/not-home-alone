@@ -132,7 +132,7 @@ fun NotificationsScreen(
                 panel = panel,
                 onPanel = { panel = it },
                 onMarkAllRead = actions::markAllRead,
-                onOpenSettings = { navigator.push(NotificationSettingsRoute) },
+                onOpenSettings = { navigator.push(NotificationSettingsRoute()) },
             )
         },
     ) { padding ->

@@ -116,7 +116,7 @@ Adding a place starts with a search
 
 "© OpenStreetMap" in the corner of every map, linking to
 `openstreetmap.org/copyright`, from the tileset's metadata through MapLibre's
-attribution control, and a "Data licences" entry in About, which also covers
+attribution control, and a "Map data" entry in About, which also covers
 names shown without a map, such as in a notification.
 
 ## Prototypes for the build

@@ -22,8 +22,6 @@ import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
-import com.nothomealone.version.NewerAppBanner
-import com.nothomealone.version.NewerAppNotice
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -32,8 +30,7 @@ import kotlin.test.fail
 import kotlin.time.Instant
 
 /**
- * The loading and reach states (designs 11.7, 11.8, 11.13, 11.14) and the newer-app banner (12.3) in light
- * and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`.
+ * The loading and reach states (designs 11.7, 11.8, 11.13, 11.14) in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`.
  * Tab roots draw their top bar with a fixed shell chrome: Anna Nowak, three unread notifications.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -49,22 +46,6 @@ class StatesScreenshotTest {
             },
             "11.13-switched-off" to { SwitchedOffScreen(module = "Tasks", onGoToToday = {}, onBack = {}) },
             "11.14-not-available" to { NotAvailableScreen(title = "Manage rewards", onBack = {}) },
-            "12.3-newer-app" to {
-                TabRoot("Nowakowie", banners = { NewerAppNotice(NewerAppBanner.Available, onUpdate = {}, onDismiss = {}) })
-            },
-            "12.3-newer-app-update-by" to {
-                TabRoot(
-                    "Nowakowie",
-                    banners = {
-                        NewerAppNotice(
-                            NewerAppBanner.UpdateBy(Instant.parse("2027-01-10T12:00:00Z")),
-                            onUpdate = {},
-                            onDismiss = {},
-                            timeZone = TimeZone.UTC,
-                        )
-                    },
-                )
-            },
         )
 
     @Composable
@@ -78,17 +59,15 @@ class StatesScreenshotTest {
         ) { notes -> Column { notes.forEach { ListRow(title = it, trailing = { ListRowChevron() }, onClick = {}) } } }
     }
 
-    /** A tab root: its top bar with the shell's bell and avatar, the [banners] under it, then [content]. */
+    /** A tab root: its top bar, then [content]. */
     @Composable
     private fun TabRoot(
         title: String,
-        banners: @Composable () -> Unit = {},
-        content: @Composable () -> Unit = {},
+        content: @Composable () -> Unit,
     ) {
         val chrome =
             ShellChrome(
                 member = SignedInMember("m1", "Anna Nowak", isAdmin = true, role = MemberRole.Parent, colour = "teal"),
-                banners = banners,
             )
         CompositionLocalProvider(LocalShellChrome provides chrome) {
             Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {

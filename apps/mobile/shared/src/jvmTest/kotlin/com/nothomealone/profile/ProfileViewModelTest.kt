@@ -10,10 +10,17 @@ import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.upload.TusException
 import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.profile.image.LoadedPhoto
 import com.nothomealone.profile.image.PhotoProcessor
 import com.nothomealone.profile.image.PhotoUnreadableException
 import com.nothomealone.profile.image.PickedPhoto
+import com.nothomealone.shell.confirm.ConfirmedAct
+import com.nothomealone.shell.confirm.RecentSignInResult
+import com.nothomealone.shell.confirm.RecentSignInRunner
+import com.nothomealone.shell.signout.SignOutQuestion
+import com.nothomealone.states.OfflineState
+import com.nothomealone.ui.StartedViewModels
 import com.nothomealone.ui.components.CropRect
 import io.ktor.http.Headers
 import kotlinx.coroutines.CompletableDeferred
@@ -49,6 +56,7 @@ class FakeProfileRepository(
     var failure: Exception? = null
     var refreshes = 0
     var confirmations = 0
+    var deletions = 0
     override val profile = state
 
     override suspend fun refresh() {
@@ -73,6 +81,11 @@ class FakeProfileRepository(
     override suspend fun sendEmailConfirmation() {
         failure?.let { throw it }
         confirmations++
+    }
+
+    override suspend fun deleteAccount() {
+        failure?.let { throw it }
+        deletions++
     }
 }
 
@@ -114,6 +127,7 @@ class ProfileViewModelTest {
     private val picked = PickedPhoto("content://photo/1", isCapture = true)
     private val original =
         Profile(
+            username = "anna",
             displayName = "Anna",
             colour = "blue",
             avatarUrl = "/api/v1/files/f1",
@@ -125,6 +139,7 @@ class ProfileViewModelTest {
             familyTimeZone = "Europe/Warsaw",
             birthday = null,
             role = MemberRole.Parent,
+            isAdmin = true,
         )
     private val repository = FakeProfileRepository(original)
     private val processor = FakePhotoProcessor()
@@ -139,6 +154,19 @@ class ProfileViewModelTest {
             override fun openExternally(url: String) = true
         }
 
+    /** How the member answers "Confirm it's you"; null makes the write at once. */
+    private var unconfirmed: RecentSignInResult<Nothing>? = null
+    private val confirm =
+        object : RecentSignInRunner {
+            override suspend fun <T> run(
+                webPath: String,
+                act: ConfirmedAct?,
+                write: suspend () -> T,
+            ): RecentSignInResult<T> = unconfirmed ?: RecentSignInResult.Done(write())
+        }
+
+    private val viewModels = StartedViewModels()
+
     @BeforeTest
     fun setMain() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -146,6 +174,7 @@ class ProfileViewModelTest {
 
     @AfterTest
     fun reset() {
+        viewModels.end()
         Dispatchers.resetMain()
         directory.toFile().deleteRecursively()
     }
@@ -156,7 +185,7 @@ class ProfileViewModelTest {
     ): Pair<ProfileViewModel, SignedInFixture> {
         val fixture = SignedInFixture(backgroundScope, directory, counters.toMutableList())
         fixture.signIn()
-        val model = ProfileViewModel(profiles, processor, fixture.auth, browser)
+        val model = viewModels.add(ProfileViewModel(profiles, processor, fixture.auth, browser, confirm, OfflineState(JvmNetworkMonitor())))
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model to fixture
@@ -165,164 +194,93 @@ class ProfileViewModelTest {
     private fun ProfileViewModel.state() = uiState.value
 
     @Test
-    fun nothingIsSavableAtFirst() =
-        runTest {
-            val (model, _) = model()
-
-            assertFalse(model.state().canSave)
-            assertFalse(model.state().hasUnsavedChanges)
-            assertEquals("Anna", model.state().displayName)
-            assertEquals("blue", model.state().colour)
-        }
-
-    @Test
-    fun editingTheNameOrColourMakesItSavable() =
-        runTest {
-            val (model, _) = model()
-
-            model.onDisplayNameChange("Ania")
-            assertTrue(model.state().hasUnsavedChanges)
-            assertTrue(model.state().canSave)
-
-            model.onDisplayNameChange("Anna")
-            model.onColourChange("teal")
-            assertTrue(model.state().canSave)
-            assertEquals("teal", model.state().colour)
-        }
-
-    @Test
-    fun editingBackToTheOriginalIsNotAChange() =
-        runTest {
-            val (model, _) = model()
-
-            model.onDisplayNameChange("Ania")
-            model.onColourChange("teal")
-            model.onDisplayNameChange("Anna")
-            model.onColourChange("blue")
-
-            assertFalse(model.state().hasUnsavedChanges)
-            assertFalse(model.state().canSave)
-        }
-
-    @Test
-    fun aNameOnlyWhitespaceAroundTheOriginalIsNotAChange() =
-        runTest {
-            val (model, _) = model()
-
-            model.onDisplayNameChange("  Anna ")
-
-            assertFalse(model.state().hasUnsavedChanges)
-        }
-
-    @Test
-    fun aBlankOrTooLongNameCannotBeSaved() =
-        runTest {
-            val (model, _) = model()
-
-            model.onDisplayNameChange("   ")
-            assertFalse(model.state().displayNameValid)
-            assertFalse(model.state().canSave)
-
-            model.onDisplayNameChange("x".repeat(ProfileUiState.DISPLAY_NAME_MAX_LENGTH + 1))
-            assertFalse(model.state().displayNameValid)
-            assertFalse(model.state().canSave)
-
-            model.onDisplayNameChange("x".repeat(ProfileUiState.DISPLAY_NAME_MAX_LENGTH))
-            assertTrue(model.state().canSave)
-
-            model.onSave()
-            model.onDisplayNameChange("   ")
-            model.onSave()
-            assertEquals(1, repository.changes.size)
-        }
-
-    @Test
-    fun savingSendsTheTrimmedNameAndColourThenClearsTheDraft() =
+    fun aNameIsSavedTrimmed() =
         runTest {
             val (model, _) = model()
             model.notices.test {
-                model.onDisplayNameChange("  Ania  ")
-                model.onColourChange("teal")
+                model.onSaveName("  Ania  ")
 
-                model.onSave()
-
-                assertEquals(ProfileNotice.Saved, awaitItem())
-                assertEquals(listOf<ProfileChange>(ProfileChange.NameAndColour("Ania", "teal")), repository.changes)
-                assertNull(model.state().draft)
+                assertEquals(ProfileNotice.NameSaved, awaitItem())
+                assertEquals(listOf<ProfileChange>(ProfileChange.DisplayName("Ania")), repository.changes)
                 assertFalse(model.state().progress.saving)
             }
         }
 
     @Test
-    fun aPickedColourIsSavedAsItsCode() =
+    fun aBlankOrTooLongNameIsNotSent() =
         runTest {
             val (model, _) = model()
-            model.notices.test {
-                model.onColourChange("#3a7bd5")
-                assertTrue(model.state().canSave)
-                assertEquals("#3a7bd5", model.state().colour)
 
-                model.onSave()
+            model.onSaveName("   ")
+            model.onSaveName("x".repeat(ProfileUiState.DISPLAY_NAME_MAX_LENGTH + 1))
+            assertEquals(0, repository.changes.size)
 
-                assertEquals(ProfileNotice.Saved, awaitItem())
-                assertEquals(listOf<ProfileChange>(ProfileChange.NameAndColour("Anna", "#3a7bd5")), repository.changes)
-            }
+            model.onSaveName("x".repeat(ProfileUiState.DISPLAY_NAME_MAX_LENGTH))
+            assertEquals(1, repository.changes.size)
         }
 
     @Test
-    fun aFailedSaveKeepsTheDraft() =
+    fun theLastColourPickedShowsAtOnceAndIsSavedLast() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            val slow =
+                object : ProfileRepository by repository {
+                    override suspend fun change(change: ProfileChange) {
+                        gate.await()
+                        repository.change(change)
+                    }
+                }
+            val (model, _) = model(profiles = slow)
+
+            model.onColourChosen("teal")
+            model.onColourChosen("#3a7bd5")
+            assertEquals("#3a7bd5", model.state().colour)
+
+            gate.complete(Unit)
+            assertEquals(listOf<ProfileChange>(ProfileChange.Colour("teal"), ProfileChange.Colour("#3a7bd5")), repository.changes)
+            assertEquals("#3a7bd5", model.state().colour)
+
+            // Another colour from the web shows once the profile has loaded again.
+            repository.state.value = LoadState.Content(original.copy(colour = "pink"), Instant.parse("2026-12-16T09:00:00Z"))
+            assertEquals("pink", model.state().colour)
+
+            // So does the one there was before the pick.
+            repository.state.value = LoadState.Content(original, Instant.parse("2026-12-16T09:05:00Z"))
+            assertEquals(original.colour, model.state().colour)
+        }
+
+    @Test
+    fun aColourThatCouldNotBeSavedGoesBack() =
         runTest {
             val (model, _) = model()
             repository.failure = RuntimeException("offline")
             model.notices.test {
-                model.onDisplayNameChange("Ania")
-
-                model.onSave()
+                model.onColourChosen("teal")
 
                 assertEquals(ProfileNotice.SaveFailed, awaitItem())
-                assertEquals("Ania", model.state().draft?.displayName)
-                assertTrue(model.state().canSave)
+                assertEquals("blue", model.state().colour)
             }
         }
 
     @Test
-    fun discardingClearsTheDraft() =
-        runTest {
-            val (model, _) = model()
-            model.onDisplayNameChange("Ania")
-
-            model.onDiscard()
-
-            assertNull(model.state().draft)
-            assertFalse(model.state().canSave)
-            assertEquals("Anna", model.state().displayName)
-        }
-
-    @Test
-    fun languageTimeZoneAndBirthdaySaveAtOnce() =
+    fun languageTimeZoneAndBirthdayAreSavedAndSaySo() =
         runTest {
             val (model, _) = model()
             model.notices.test {
-                model.onLanguageChosen("en")
-                assertEquals(ProfileNotice.Saved, awaitItem())
                 model.onLanguageChosen(null)
                 assertEquals(ProfileNotice.Saved, awaitItem())
                 model.onTimeZoneChosen("Europe/London")
                 assertEquals(ProfileNotice.Saved, awaitItem())
-                model.onTimeZoneChosen(null)
-                assertEquals(ProfileNotice.Saved, awaitItem())
-                model.onBirthdayChosen(Birthday(day = 1, month = 2, year = 2000))
-                assertEquals(ProfileNotice.Saved, awaitItem())
-                model.onBirthdayChosen(null)
-                assertEquals(ProfileNotice.Saved, awaitItem())
+                model.onSaveBirthday(Birthday(day = 1, month = 2, year = 2000))
+                assertEquals(ProfileNotice.BirthdaySaved, awaitItem())
+                model.onSaveBirthday(null)
+                assertEquals(ProfileNotice.BirthdayRemoved, awaitItem())
             }
 
             assertEquals(
                 listOf(
-                    ProfileChange.Language("en"),
                     ProfileChange.Language(null),
                     ProfileChange.TimeZone("Europe/London"),
-                    ProfileChange.TimeZone(null),
                     ProfileChange.BirthdayChange(Birthday(day = 1, month = 2, year = 2000)),
                     ProfileChange.BirthdayChange(null),
                 ),
@@ -364,7 +322,7 @@ class ProfileViewModelTest {
 
                 model.onCropDone(CropRect(left = 1, top = 2, size = 3), quarterTurns = 1)
 
-                assertEquals(ProfileNotice.Saved, awaitItem())
+                assertEquals(ProfileNotice.PhotoSaved, awaitItem())
                 assertEquals(listOf(Triple(picked, CropRect(1, 2, 3), 1)), processor.crops)
                 assertContentEquals(processor.avatar, repository.photos.single())
                 assertEquals(listOf(picked), processor.discarded)
@@ -491,7 +449,7 @@ class ProfileViewModelTest {
             model.notices.test {
                 model.onRemovePhoto()
 
-                assertEquals(ProfileNotice.Saved, awaitItem())
+                assertEquals(ProfileNotice.PhotoRemoved, awaitItem())
                 assertEquals(1, repository.removals)
                 assertNull(model.state().progress.pendingPhoto)
             }
@@ -597,21 +555,13 @@ class ProfileViewModelTest {
         }
 
     @Test
-    fun webLinksOpenOnTheServer() =
+    fun theWebOpensOnTheServersProfile() =
         runTest {
-            val (model, fixture) = model()
-            assertEquals("https://home.example", (fixture.auth.session.value as SessionState.SignedIn).server.origin)
+            val (model, _) = model()
 
-            model.onOpenEmailOnWeb()
-            model.onOpenDeleteAccount()
+            model.onOpenOnWeb()
 
-            assertEquals(
-                listOf(
-                    "https://home.example/account/profile",
-                    "https://home.example/account/profile",
-                ),
-                opened,
-            )
+            assertEquals(listOf("https://home.example/account/profile"), opened)
         }
 
     @Test
@@ -661,7 +611,7 @@ class ProfileViewModelTest {
             assertEquals(0, repository.confirmations)
         }
 
-    private fun emailProblem(type: String) =
+    private fun conflict(type: String) =
         ApiProblemException(ApiProblem(type = "/problems/$type", title = type, status = 409), Headers.Empty)
 
     private suspend fun TestScope.noticeAfterConfirming(failure: Exception): ProfileNotice {
@@ -679,7 +629,7 @@ class ProfileViewModelTest {
     @Test
     fun noMailServerSaysTheAddressCantBeConfirmedYetAndLoadsAgain() =
         runTest {
-            assertEquals(ProfileNotice.EmailNotSet("anna@new.example"), noticeAfterConfirming(emailProblem("email-not-set")))
+            assertEquals(ProfileNotice.EmailNotSet("anna@new.example"), noticeAfterConfirming(conflict("email-not-set")))
             assertEquals(1, repository.refreshes)
         }
 
@@ -688,14 +638,14 @@ class ProfileViewModelTest {
         runTest {
             assertEquals(
                 ProfileNotice.EmailSendingFailed("anna@new.example"),
-                noticeAfterConfirming(emailProblem("email-sending-failed")),
+                noticeAfterConfirming(conflict("email-sending-failed")),
             )
         }
 
     @Test
     fun tooManyLinksSaysToWait() =
         runTest {
-            assertEquals(ProfileNotice.EmailRateLimited, noticeAfterConfirming(emailProblem("rate-limited")))
+            assertEquals(ProfileNotice.EmailRateLimited, noticeAfterConfirming(conflict("rate-limited")))
         }
 
     @Test
@@ -709,7 +659,7 @@ class ProfileViewModelTest {
     fun anAddressNoLongerWaitingLoadsTheProfileAgainQuietly() =
         runTest {
             val (model, _) = model()
-            repository.failure = emailProblem("no-pending-email")
+            repository.failure = conflict("no-pending-email")
             model.notices.test {
                 model.onConfirmEmail()
 
@@ -720,42 +670,61 @@ class ProfileViewModelTest {
         }
 
     @Test
-    fun signingOutWithNothingQueuedSignsOutAtOnce() =
-        runTest {
-            val (model, fixture) = model(listOf(QueuedChangesCounter { 0 }))
-
-            model.onSignOut()
-
-            fixture.auth.session.first { it is SessionState.SignedOut }
-            assertEquals(0, model.state().progress.unsentChanges)
-        }
-
-    @Test
-    fun signingOutWithQueuedChangesAsksFirst() =
+    fun signingOutAsksAndCountsWhatWasNotSent() =
         runTest {
             val (model, fixture) = model(listOf(QueuedChangesCounter { 2 }, QueuedChangesCounter { 1 }))
 
             model.onSignOut()
 
-            assertEquals(3, model.state().progress.unsentChanges)
+            assertEquals(SignOutQuestion(unsentChanges = 3), model.state().signOut)
             assertIs<SessionState.SignedIn>(fixture.auth.session.value)
 
             model.onConfirmSignOut()
 
-            assertEquals(0, model.state().progress.unsentChanges)
             fixture.auth.session.first { it is SessionState.SignedOut }
         }
 
     @Test
     fun cancellingTheSignOutKeepsTheSession() =
         runTest {
-            val (model, fixture) = model(listOf(QueuedChangesCounter { 2 }))
+            val (model, fixture) = model()
             model.onSignOut()
+            assertEquals(SignOutQuestion(unsentChanges = 0), model.state().signOut)
 
             model.onCancelSignOut()
 
-            assertEquals(0, model.state().progress.unsentChanges)
+            assertNull(model.state().signOut)
             assertIs<SessionState.SignedIn>(fixture.auth.session.value)
+        }
+
+    @Test
+    fun deletingTheAccountEndsTheSessionOnceConfirmed() =
+        runTest {
+            val (model, fixture) = model()
+
+            unconfirmed = RecentSignInResult.Cancelled
+            model.onDeleteAccount()
+            assertEquals(0, repository.deletions)
+            assertIs<SessionState.SignedIn>(fixture.auth.session.value)
+
+            unconfirmed = null
+            model.onDeleteAccount()
+            fixture.auth.session.first { it is SessionState.SignedOut }
+            assertEquals(1, repository.deletions)
+        }
+
+    @Test
+    fun theLastAdminStaysAndIsToldWhy() =
+        runTest {
+            val (model, fixture) = model()
+            repository.failure = conflict("last-admin")
+            model.notices.test {
+                model.onDeleteAccount()
+
+                assertEquals(ProfileNotice.LastAdmin, awaitItem())
+                assertIs<SessionState.SignedIn>(fixture.auth.session.value)
+                assertFalse(model.state().progress.deletingAccount)
+            }
         }
 
     @Test

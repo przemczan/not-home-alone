@@ -15,7 +15,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import com.nothomealone.platform.JvmDateTimePickers
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +24,6 @@ class DateFieldTest {
     @AfterTest
     fun forgetThePicks() {
         JvmDateTimePickers.nextDate = null
-        JvmDateTimePickers.nextTime = null
     }
 
     private val dueDate = hasContentDescription("Due date") and hasRole(Role.Button)
@@ -84,24 +82,6 @@ class DateFieldTest {
         }
 
     @Test
-    fun aPickedTimeIsShownOnTheTwentyFourHourClock() =
-        runComposeUiTest {
-            setContent {
-                NhaTheme {
-                    var time by remember { mutableStateOf(LocalTime(9, 5)) }
-                    TimeField(label = "Due time", time = time, onTimeChange = { time = it })
-                }
-            }
-            val dueTime = hasContentDescription("Due time") and hasRole(Role.Button)
-            onNode(dueTime and hasText("09:05")).assertIsDisplayed()
-
-            JvmDateTimePickers.nextTime = LocalTime(17, 0)
-            onNode(dueTime).performClick()
-
-            onNode(dueTime and hasText("17:00")).assertIsDisplayed()
-        }
-
-    @Test
     fun anEmptyDateShowsItsPlaceholderUntilADateIsPicked() =
         runComposeUiTest {
             setContent {
@@ -122,17 +102,5 @@ class DateFieldTest {
             onNode(dueDate).performClick()
 
             onNode(dueDate and hasText("Thu 24 Dec 2026")).assertIsDisplayed()
-        }
-
-    @Test
-    fun anEmptyTimeShowsItsPlaceholder() =
-        runComposeUiTest {
-            setContent {
-                NhaTheme {
-                    TimeField(label = "Due time", time = null, placeholder = "No time", pickFrom = LocalTime(18, 0), onTimeChange = {})
-                }
-            }
-
-            onNode(hasContentDescription("Due time") and hasRole(Role.Button) and hasText("No time")).assertIsDisplayed()
         }
 }

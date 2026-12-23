@@ -1,46 +1,39 @@
 package com.nothomealone.tasks.ui.reminders
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.modules.NotificationSettingsPart
 import com.nothomealone.modules.NotificationSettingsSection
 import com.nothomealone.platform.rememberDateTimePicker
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_clock
+import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_timer
+import com.nothomealone.resources.tasks_name
 import com.nothomealone.resources.tasks_reminder_setting_at_due_time
-import com.nothomealone.resources.tasks_reminder_setting_day_time
 import com.nothomealone.resources.tasks_reminder_setting_days
 import com.nothomealone.resources.tasks_reminder_setting_hours
 import com.nothomealone.resources.tasks_reminder_setting_load_failed
 import com.nothomealone.resources.tasks_reminder_setting_minutes
-import com.nothomealone.resources.tasks_reminder_setting_minutes_before
+import com.nothomealone.resources.tasks_reminder_setting_mobile_row_only_date
+import com.nothomealone.resources.tasks_reminder_setting_mobile_row_with_time
 import com.nothomealone.resources.tasks_reminder_setting_save_failed
 import com.nothomealone.resources.tasks_reminder_setting_time_zone
-import com.nothomealone.settings.Choice
-import com.nothomealone.settings.ChoiceList
-import com.nothomealone.settings.RowDivider
-import com.nothomealone.settings.SheetHint
-import com.nothomealone.settings.notifications.LocalNotificationSettingsSnackbar
 import com.nothomealone.tasks.data.REMINDER_MINUTES_BEFORE_CHOICES
 import com.nothomealone.tasks.data.TaskReminderSetting
-import com.nothomealone.ui.components.Alert
-import com.nothomealone.ui.components.AlertVariant
-import com.nothomealone.ui.components.BottomSheet
-import com.nothomealone.ui.components.Icon
-import com.nothomealone.ui.components.ListRow
-import com.nothomealone.ui.components.ListRowChevron
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.FoundSetting
+import com.nothomealone.ui.components.PanelHint
+import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PickRow
+import com.nothomealone.ui.components.ScreenHint
+import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.clockText
-import com.nothomealone.ui.components.rememberBottomSheetState
-import com.nothomealone.ui.theme.NhaSpacing
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.getString
@@ -57,24 +50,26 @@ class TasksNotificationSettings(
     private val viewModel: @Composable () -> TaskReminderSettingViewModel,
 ) : NotificationSettingsSection {
     @Composable
-    override fun Content() = TaskReminderSettingSection(viewModel())
+    override fun part(snackbar: SnackbarHostState): NotificationSettingsPart = taskReminderSettings(viewModel(), snackbar)
 }
 
-/** [TaskReminderSettingSection] on [viewModel], its notices on the screen's snackbar. */
+/** [taskReminderSettings] on [viewModel], its notices on [snackbar]. */
 @Composable
-internal fun TaskReminderSettingSection(viewModel: TaskReminderSettingViewModel) {
+internal fun taskReminderSettings(
+    viewModel: TaskReminderSettingViewModel,
+    snackbar: SnackbarHostState,
+): NotificationSettingsPart {
     val setting by viewModel.setting.collectAsStateWithLifecycle()
-    val snackbar = LocalNotificationSettingsSnackbar.current
     LaunchedEffect(viewModel, snackbar) {
         viewModel.notices.collect { notice ->
             val text =
                 when (notice) {
                     TaskReminderSettingNotice.SaveFailed -> Res.string.tasks_reminder_setting_save_failed
                 }
-            launch { snackbar?.show(getString(text)) }
+            launch { snackbar.show(getString(text)) }
         }
     }
-    TaskReminderSettingSection(
+    return taskReminderSettings(
         setting = setting,
         onDayTimeChange = viewModel::onDayTimeChange,
         onMinutesBeforeChange = viewModel::onMinutesBeforeChange,
@@ -82,71 +77,76 @@ internal fun TaskReminderSettingSection(viewModel: TaskReminderSettingViewModel)
 }
 
 /**
- * The reminder setting as rows of the Tasks group (design 5.2, tasks 0012): the time a task with only a date
- * reminds on its due day, which opens the time picker, and how long before its due moment a timed task
- * reminds, which opens a sheet of the choices. Each change saves at once, as the switches below do, where
- * the web has a Save button. Nothing shows while it loads, as on the web, so the types don't jump.
+ * The reminder setting as rows of the Tasks group (tasks 0012): the time a task with only a date reminds on its due day,
+ * which opens the time picker, and how long before its due moment a timed task reminds, which opens its choices in the
+ * dock. Each change saves at once, as the switches there do. Nothing shows while it loads, as on the web, so the types
+ * don't jump.
  */
 @Composable
-internal fun TaskReminderSettingSection(
+internal fun taskReminderSettings(
     setting: LoadState<TaskReminderSetting>,
     onDayTimeChange: (LocalTime) -> Unit,
     onMinutesBeforeChange: (Int) -> Unit,
-) {
-    when (setting) {
-        LoadState.Loading -> Unit
-        is LoadState.Error -> LoadFailed()
-        is LoadState.Content -> ReminderRows(setting.data, onDayTimeChange, onMinutesBeforeChange)
-    }
-}
-
-@Composable
-private fun LoadFailed() {
-    Box(modifier = Modifier.fillMaxWidth().padding(NhaSpacing.space4)) {
-        Alert(
-            text = stringResource(Res.string.tasks_reminder_setting_load_failed),
-            variant = AlertVariant.Danger,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun ReminderRows(
-    setting: TaskReminderSetting,
-    onDayTimeChange: (LocalTime) -> Unit,
-    onMinutesBeforeChange: (Int) -> Unit,
-) {
+): NotificationSettingsPart {
     val picker = rememberDateTimePicker()
-    val currentOnDayTimeChange by rememberUpdatedState(onDayTimeChange)
-    val sheet = rememberBottomSheetState()
-    val scope = rememberCoroutineScope()
-    val minutesBeforeTitle = stringResource(Res.string.tasks_reminder_setting_minutes_before)
-    ListRow(
-        title = stringResource(Res.string.tasks_reminder_setting_day_time),
-        supportingText = clockText(setting.dayTime),
-        leading = { Icon(icon = Res.drawable.ic_clock, contentDescription = null) },
-        trailing = { ListRowChevron() },
-        onClick = { picker.pickTime(setting.dayTime) { if (it != setting.dayTime) currentOnDayTimeChange(it) } },
-    )
-    RowDivider()
-    ListRow(
-        title = minutesBeforeTitle,
-        supportingText = minutesBeforeLabel(setting.minutesBefore),
-        leading = { Icon(icon = Res.drawable.ic_timer, contentDescription = null) },
-        trailing = { ListRowChevron() },
-        onClick = { scope.launch { sheet.expand() } },
-    )
-    BottomSheet(state = sheet, onDismiss = {}, title = minutesBeforeTitle) {
-        ChoiceList(
-            choices = REMINDER_MINUTES_BEFORE_CHOICES.map { Choice(it, minutesBeforeLabel(it)) },
-            selected = setting.minutesBefore,
-            onChoose = { chosen ->
-                if (chosen != setting.minutesBefore) onMinutesBeforeChange(chosen)
-                scope.launch { sheet.hide() }
-            },
-        )
-        SheetHint(stringResource(Res.string.tasks_reminder_setting_time_zone))
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    return when (setting) {
+        LoadState.Loading -> {
+            NotificationSettingsPart()
+        }
+
+        is LoadState.Error -> {
+            NotificationSettingsPart { ScreenHint(stringResource(Res.string.tasks_reminder_setting_load_failed)) }
+        }
+
+        is LoadState.Content -> {
+            val (dayTime, minutesBefore) = setting.data
+            val where = stringResource(Res.string.tasks_name)
+            NotificationSettingsPart(
+                settings =
+                    listOf(
+                        FoundSetting(
+                            text = stringResource(Res.string.tasks_reminder_setting_mobile_row_only_date),
+                            icon = Res.drawable.ic_calendar,
+                            value = clockText(dayTime),
+                            where = where,
+                            onOpen = { picker.pickTime(dayTime, onDayTimeChange) },
+                        ),
+                        FoundSetting(
+                            text = stringResource(Res.string.tasks_reminder_setting_mobile_row_with_time),
+                            icon = Res.drawable.ic_timer,
+                            value = minutesBeforeLabel(minutesBefore),
+                            where = where,
+                            onOpen = { choosing = true },
+                        ),
+                    ),
+                panel = if (choosing) minutesBeforePanel(minutesBefore, onMinutesBeforeChange, onClose = { choosing = false }) else null,
+            )
+        }
+    }
+}
+
+/** How long before a timed task is due it reminds; a pick saves and closes. */
+@Composable
+private fun minutesBeforePanel(
+    now: Int,
+    onPick: (Int) -> Unit,
+    onClose: () -> Unit,
+): DockPanel {
+    val title = stringResource(Res.string.tasks_reminder_setting_mobile_row_with_time)
+    return DockPanel(key = "task-minutes-before", title = title, onClose = onClose) {
+        PanelTitle(title)
+        REMINDER_MINUTES_BEFORE_CHOICES.forEach { minutes ->
+            PickRow(
+                text = minutesBeforeLabel(minutes),
+                picked = minutes == now,
+                onPick = {
+                    onPick(minutes)
+                    onClose()
+                },
+            )
+        }
+        PanelHint(stringResource(Res.string.tasks_reminder_setting_time_zone))
     }
 }
 

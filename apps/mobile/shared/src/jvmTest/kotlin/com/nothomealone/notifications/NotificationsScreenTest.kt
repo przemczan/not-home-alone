@@ -185,7 +185,7 @@ class NotificationsScreenTest {
             waitFor(hasText("Nothing new"))
             onNode(hasText("New") and isHeading()).assertDoesNotExist()
             onNode(button("Notification settings")).performClick()
-            assertEquals(listOf<Any>(NotificationSettingsRoute), navigator.pushed)
+            assertEquals(listOf<Any>(NotificationSettingsRoute()), navigator.pushed)
         }
 
     @Test

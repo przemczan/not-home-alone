@@ -36,6 +36,8 @@ import com.nothomealone.states.Offline
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.hasRole
+import com.nothomealone.version.NewerAppBanner
+import com.nothomealone.version.NewerAppNoticeState
 import com.nothomealone.waitFor
 import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.DrawableResource
@@ -165,6 +167,20 @@ class TodayScreenTest {
             waitFor(hasText("Jan mentioned you") and hasText("And 2 more notifications") and hasRole(Role.Button))
         }
 
+    @Test
+    fun theDayToUpdateTheAppByIsTheNextStep() =
+        runDesktopComposeUiTest {
+            var updates = 0
+            val banner = NewerAppBanner.UpdateBy(Instant.parse("2027-01-15T12:00:00Z"))
+            showToday(emptyList(), newerApp = NewerAppNoticeState(banner, onUpdate = { updates++ }, onDismiss = {}))
+
+            waitFor(hasText("Update by 15 January"))
+            clickOnUiThread(hasText("Update by 15 January") and hasRole(Role.Button))
+            waitForIdle()
+
+            assertEquals(1, updates)
+        }
+
     private val mention =
         Notification(
             id = "n1",
@@ -182,6 +198,7 @@ class TodayScreenTest {
         offline: Offline? = null,
         unreadNotifications: Int = 0,
         newestNotification: Notification? = null,
+        newerApp: NewerAppNoticeState? = null,
     ) {
         setContent {
             back.Provide {
@@ -198,6 +215,7 @@ class TodayScreenTest {
                                     unreadNotifications = unreadNotifications,
                                     newestNotification = newestNotification,
                                     offline = offline,
+                                    newerApp = newerApp,
                                 ),
                             navigator = NoNavigation,
                         )

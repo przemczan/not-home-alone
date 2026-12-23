@@ -6,6 +6,10 @@ import com.nothomealone.links.AppLink
 import com.nothomealone.links.LinkRouter
 import com.nothomealone.live.InvalidatesOnLiveEvents
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.FoundSetting
+import com.nothomealone.ui.components.SettingRow
+import com.nothomealone.ui.components.SnackbarHostState
 import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -143,15 +147,26 @@ interface ShellBanner {
 }
 
 /**
- * A module's own settings in Settings › Notifications (design 5.2), such as the reminder setting of Tasks:
- * drawn at the top of that module's group, above its notification types, only while the module is on.
- * Calendar's reminder defaults will reuse it. It draws its rows the width of the screen, inside the group's
- * hairlines, and ends with no divider of its own; it gets its state on its own, as through Koin.
+ * A module's own settings in Settings › Notifications, such as when Tasks reminds: at the top of that module's group,
+ * above its notification types, only while the module is on. It gets its state on its own, as through Koin, and
+ * tells what went wrong, such as a save that failed, on the screen's [SnackbarHostState].
  */
 interface NotificationSettingsSection {
     @Composable
-    fun Content()
+    fun part(snackbar: SnackbarHostState): NotificationSettingsPart
 }
+
+/**
+ * What another feature adds to Settings › Notifications: its [settings], which the dock finds too, and the [panel] one of
+ * them has open in the dock. Its [content] is a row for each setting unless it draws more.
+ */
+class NotificationSettingsPart(
+    val settings: List<FoundSetting> = emptyList(),
+    val panel: DockPanel? = null,
+    val content: @Composable () -> Unit = {
+        settings.forEach { SettingRow(text = it.text, icon = it.icon, supporting = it.value, onClick = it.onOpen) }
+    },
+)
 
 /** The server's module keys the app knows. */
 object ModuleKeys {

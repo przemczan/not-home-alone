@@ -17,6 +17,7 @@ import com.nothomealone.settings.notifications.NotificationSettingsContent
 import com.nothomealone.settings.notifications.NotificationSettingsStates
 import com.nothomealone.settings.notifications.NotificationsDeviceSection
 import com.nothomealone.tasks.data.TaskReminderSetting
+import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -30,7 +31,7 @@ import kotlin.test.fail
 import kotlin.time.Instant
 
 /**
- * Notifications (design 5.2) with the task reminder setting at the top of the Tasks group, and its sheet of
+ * Notifications (design 5.2) with the task reminder setting at the top of the Tasks group, and its panel of
  * how long before a timed task reminds, in light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/<design number>-<name>-<light|dark>.png`, for Anna.
  */
@@ -39,20 +40,19 @@ class TaskReminderSettingScreenshotTest {
     private val reminders =
         object : NotificationSettingsSection {
             @Composable
-            override fun Content() {
-                TaskReminderSettingSection(
+            override fun part(snackbar: SnackbarHostState) =
+                taskReminderSettings(
                     setting = LoadState.Content(TaskReminderSetting(LocalTime(8, 0), 60), Instant.parse("2026-12-16T08:00:00Z")),
                     onDayTimeChange = {},
                     onMinutesBeforeChange = {},
                 )
-            }
         }
 
     private val scenes: Map<String, ComposeUiTest.() -> Unit> =
         mapOf(
             "5.2-task-reminders" to {},
             "5.2-task-reminders-before" to {
-                clickOnUiThread(hasText("Tasks with a time: remind me") and hasRole(Role.Button))
+                clickOnUiThread(hasText("Reminders: with a time") and hasRole(Role.Button))
                 waitFor(hasText("1 day before"))
             },
         )
@@ -79,7 +79,6 @@ class TaskReminderSettingScreenshotTest {
                         waitForIdle()
                         act()
                         waitForIdle()
-                        // A sheet is a popup, a root of its own over the screen's: the last root shows both.
                         onAllNodes(isRoot()).onLast().captureRoboImage(path)
                     }
                 } catch (error: AssertionError) {

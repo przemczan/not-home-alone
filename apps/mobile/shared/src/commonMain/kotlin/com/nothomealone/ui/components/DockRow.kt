@@ -255,7 +255,8 @@ fun DockMessageRow(
  * action, and at the right, in grey, the [secondary] one or none. In an open panel the left place is a
  * cross, unless the panel's own row has options of its own, as an event's details do. A [destructive] button is red
  * and names the act. While [busy] it waits with a spinner. [choices] that need words, two at most, are grey wide buttons
- * above it, and wait too. Where the button itself only closes the panel, it needs no cross: [hasCross] is false.
+ * above it, and wait too. Where the button itself only closes the panel, it needs no cross: [hasCross] is false. A screen
+ * that is one choice of its own, such as a photo's crop, has a cross with no panel open: [onCancel] leaves it.
  */
 @Composable
 fun DockButtonRow(
@@ -270,6 +271,7 @@ fun DockButtonRow(
     busy: Boolean = false,
     choices: List<DockChoice> = emptyList(),
     hasCross: Boolean = true,
+    onCancel: (() -> Unit)? = null,
 ) {
     choices.forEach { DockChoiceButton(it, enabled = !busy) }
     val colors = NhaTheme.colors
@@ -279,7 +281,11 @@ fun DockButtonRow(
     // A greyed button says why it can't be used, so its words stay readable.
     val content = if (active) colors.brandForeground else colors.mutedForeground
     DockRowLayout(modifier) {
-        if (hasCross) DockLeftPlace(onOptions)
+        if (onCancel != null) {
+            DockRoundButton(Res.drawable.ic_x, stringResource(Res.string.mobile_components_bottom_sheet_close), onCancel)
+        } else if (hasCross) {
+            DockLeftPlace(onOptions)
+        }
         UnstyledButton(
             onClick = onClick,
             enabled = active,
@@ -359,15 +365,39 @@ fun DockTryAgainRow(
     modifier: Modifier = Modifier,
     onOptions: (() -> Unit)? = null,
     busy: Boolean = false,
+    text: String = stringResource(Res.string.mobile_states_try_again),
 ) {
     DockButtonRow(
-        text = stringResource(Res.string.mobile_states_try_again),
+        text = text,
         onClick = onClick,
         modifier = modifier,
         icon = Res.drawable.ic_refresh_cw,
         onOptions = onOptions,
         busy = busy,
     )
+}
+
+/**
+ * The dock's row while the app works by itself (docs/mobile-app/ui-guidelines.md, section 7): the field is grey and
+ * says in its [text] what the member can do meanwhile, and a cross stops the work ([onStop]) where it can be stopped.
+ */
+@Composable
+fun DockWorkingRow(
+    text: String,
+    modifier: Modifier = Modifier,
+    onStop: (() -> Unit)? = null,
+) {
+    DockRowLayout(modifier) {
+        if (onStop != null) {
+            DockRoundButton(Res.drawable.ic_x, stringResource(Res.string.mobile_components_bottom_sheet_close), onStop)
+        }
+        Box(
+            modifier = Modifier.weight(1f).dockField(focused = false).padding(DockFieldPadding),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(text = text, style = NhaTheme.typography.body, color = NhaTheme.colors.mutedForeground)
+        }
+    }
 }
 
 /** The corners of the dock's controls: concentric with the dock's own, 8 dp in. */

@@ -19,8 +19,6 @@ import com.nothomealone.calendar.data.DAY_REMINDER_DAYS_CHOICES
 import com.nothomealone.calendar.data.ReminderChoice
 import com.nothomealone.calendar.data.TIMED_REMINDER_MINUTES_CHOICES
 import com.nothomealone.calendar.ui.CalendarMessage
-import com.nothomealone.calendar.ui.components.FoundSetting
-import com.nothomealone.calendar.ui.components.SettingsDock
 import com.nothomealone.calendar.ui.components.reminderChoiceLabel
 import com.nothomealone.calendar.ui.components.reminderSettingText
 import com.nothomealone.calendar.view.DEFAULT_BIRTHDAY_REMINDER_TIME
@@ -36,6 +34,9 @@ import com.nothomealone.resources.calendar_reminders_screen_birthdays
 import com.nothomealone.resources.calendar_reminders_screen_getting
 import com.nothomealone.resources.calendar_reminders_screen_hint
 import com.nothomealone.resources.calendar_reminders_screen_load_failed
+import com.nothomealone.resources.calendar_reminders_screen_row_all_day
+import com.nothomealone.resources.calendar_reminders_screen_row_birthdays
+import com.nothomealone.resources.calendar_reminders_screen_row_timed
 import com.nothomealone.resources.calendar_reminders_screen_status
 import com.nothomealone.resources.calendar_reminders_screen_time
 import com.nothomealone.resources.calendar_reminders_screen_timed
@@ -48,8 +49,10 @@ import com.nothomealone.resources.ic_clock
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.ui.components.DetailRow
 import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.FoundSetting
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
+import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.RefreshableLists
@@ -57,6 +60,7 @@ import com.nothomealone.ui.components.ScreenHint
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionTitle
+import com.nothomealone.ui.components.SettingsDock
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.clockText
@@ -98,17 +102,18 @@ fun CalendarRemindersScreen(
     )
 }
 
-/** One of the three defaults, as its row and its panel name it. */
-private enum class DefaultReminder(
+/** One of the three defaults, as its row and its panel name it, here and, with [rowTitle], among the settings of Notifications. */
+internal enum class DefaultReminder(
     val title: StringResource,
+    val rowTitle: StringResource,
     val icon: DrawableResource,
 ) {
-    Timed(Res.string.calendar_reminders_screen_timed, Res.drawable.ic_clock),
-    AllDay(Res.string.calendar_reminders_screen_all_day, Res.drawable.ic_calendar),
-    Birthdays(Res.string.calendar_reminders_screen_birthdays, Res.drawable.ic_cake),
+    Timed(Res.string.calendar_reminders_screen_timed, Res.string.calendar_reminders_screen_row_timed, Res.drawable.ic_clock),
+    AllDay(Res.string.calendar_reminders_screen_all_day, Res.string.calendar_reminders_screen_row_all_day, Res.drawable.ic_calendar),
+    Birthdays(Res.string.calendar_reminders_screen_birthdays, Res.string.calendar_reminders_screen_row_birthdays, Res.drawable.ic_cake),
 }
 
-private fun CalendarReminderSettings.of(reminder: DefaultReminder): ReminderChoice? =
+internal fun CalendarReminderSettings.of(reminder: DefaultReminder): ReminderChoice? =
     when (reminder) {
         DefaultReminder.Timed -> timed
         DefaultReminder.AllDay -> allDay
@@ -149,7 +154,12 @@ internal fun CalendarRemindersContent(
                             )
                         }
                     } ?: emptyList(),
-                panel = open?.let { reminder -> loaded?.let { choicePanel(reminder, it, actions, onClose = { open = null }) } },
+                panel =
+                    open?.let { reminder ->
+                        loaded?.let {
+                            defaultReminderPanel(reminder, stringResource(reminder.title), it, actions, onClose = { open = null })
+                        }
+                    },
                 row = if (settings is LoadState.Error) ({ TryAgainRow(onRefresh) }) else null,
             )
         },
@@ -189,15 +199,17 @@ internal fun CalendarRemindersContent(
     }
 }
 
+/** The choices of [reminder]; a pick saves and closes. A [timeHint] says which clock the time of a day's reminder follows. */
 @Composable
-private fun choicePanel(
+internal fun defaultReminderPanel(
     reminder: DefaultReminder,
+    title: String,
     settings: CalendarReminderSettings,
     actions: CalendarReminderSettingsActions,
     onClose: () -> Unit,
-): DockPanel {
-    val title = stringResource(reminder.title)
-    return DockPanel(key = "default-reminder-$reminder", title = title, onClose = onClose) {
+    timeHint: String? = null,
+): DockPanel =
+    DockPanel(key = "default-reminder-$reminder", title = title, onClose = onClose) {
         PanelTitle(title)
         when (reminder) {
             DefaultReminder.Timed -> {
@@ -215,8 +227,8 @@ private fun choicePanel(
                 DayChoices(settings.birthdays, DEFAULT_BIRTHDAY_REMINDER_TIME, actions.onBirthdaysChange, onClose)
             }
         }
+        if (timeHint != null && reminder != DefaultReminder.Timed) PanelHint(timeHint)
     }
-}
 
 /** None, then each of [choices]; a pick answers through [onPick]. */
 @Composable

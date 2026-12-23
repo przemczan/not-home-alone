@@ -23,6 +23,9 @@ interface PushApi {
     suspend fun pushInfo(): PushInfo
 
     suspend fun saveSubscription(subscription: PushSubscription)
+
+    /** Forgets the endpoint held for this session, if any. */
+    suspend fun deleteSubscription()
 }
 
 /**

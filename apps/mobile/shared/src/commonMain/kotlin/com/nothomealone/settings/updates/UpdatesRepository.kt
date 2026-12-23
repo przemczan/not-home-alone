@@ -9,6 +9,7 @@ import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
 import com.nothomealone.settings.SettingsQueries
+import com.nothomealone.shell.confirm.ConfirmedAct
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.shell.confirm.RecentSignInRunner
 import io.ktor.http.HttpHeaders
@@ -140,7 +141,7 @@ class ApiUpdatesRepository(
     }
 
     override suspend fun install(version: String): RecentSignInResult<UpdateRun?> =
-        recentSignIn.run(AdminWebPaths.UPDATES) {
+        recentSignIn.run(AdminWebPaths.UPDATES, ConfirmedAct.UpdatingServer) {
             try {
                 signedInApi
                     .api()
@@ -156,7 +157,7 @@ class ApiUpdatesRepository(
         }
 
     override suspend fun switchBranch(branch: String): RecentSignInResult<UpdatesOverview> =
-        recentSignIn.run(AdminWebPaths.UPDATES) {
+        recentSignIn.run(AdminWebPaths.UPDATES, ConfirmedAct.ChangingUpdateBranch) {
             try {
                 val overview =
                     signedInApi

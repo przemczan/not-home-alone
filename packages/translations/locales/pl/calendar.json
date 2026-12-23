@@ -317,9 +317,10 @@
       "birthdays": "Urodziny",
       "hint": "Przy każdym wydarzeniu możesz wybrać inne pory. Godziny są liczone w strefie czasowej z twojego profilu.",
       "time": "O której godzinie",
-      "find": "Znajdź ustawienie",
-      "noMatch": "Brak pasujących ustawień",
-      "loadFailed": "Ustawienia się nie wczytały"
+      "loadFailed": "Ustawienia się nie wczytały",
+      "rowTimed": "Przypomnienia: z godziną",
+      "rowAllDay": "Przypomnienia: całodniowe",
+      "rowBirthdays": "Przypomnienia: urodziny"
     }
   },
   "notifications": {

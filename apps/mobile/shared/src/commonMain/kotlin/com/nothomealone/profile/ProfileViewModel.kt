@@ -12,6 +12,12 @@ import com.nothomealone.profile.image.LoadedPhoto
 import com.nothomealone.profile.image.PhotoProcessor
 import com.nothomealone.profile.image.PhotoUnreadableException
 import com.nothomealone.profile.image.PickedPhoto
+import com.nothomealone.shell.confirm.ConfirmedAct
+import com.nothomealone.shell.confirm.RecentSignInResult
+import com.nothomealone.shell.confirm.RecentSignInRunner
+import com.nothomealone.shell.signout.SignOutPrompt
+import com.nothomealone.shell.signout.SignOutQuestion
+import com.nothomealone.states.OfflineState
 import com.nothomealone.ui.components.CropRect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -21,73 +27,97 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * The member's own profile (designs 4.1–4.4): the name and colour as a draft saved with "Save changes",
- * the language, time zone, birthday and photo saved as soon as they're chosen, the web links and Sign out.
+ * The member's own profile: each change saved on its own, what is typed with its Save and what is picked at once,
+ * the photo and its crop, the email's confirmation, signing out and deleting the account.
  */
 class ProfileViewModel(
     private val repository: ProfileRepository,
     private val photoProcessor: PhotoProcessor,
     private val authRepository: AuthRepository,
     private val browserLauncher: BrowserLauncher,
+    private val recentSignIn: RecentSignInRunner,
+    offlineState: OfflineState,
 ) : ViewModel() {
-    private val draft = MutableStateFlow<NameAndColour?>(null)
     private val progress = MutableStateFlow(ProfileProgress())
+    private val signOutPrompt = SignOutPrompt(authRepository, viewModelScope)
     private val noticeChannel = Channel<ProfileNotice>(Channel.BUFFERED)
 
     /** The picked photo being read for the crop screen; cancelled when the member cancels or picks another. */
     private var photoLoad: Job? = null
 
+    /** The last colour picked on its way to the server; the next one waits for it, so the last picked is the one kept. */
+    private var colourSave: Job? = null
+
     /** What the screen tells the member once, as a snackbar. */
     val notices: Flow<ProfileNotice> = noticeChannel.receiveAsFlow()
 
     val uiState: StateFlow<ProfileUiState> =
-        combine(repository.profile, draft, progress, authRepository.session) { profile, draft, progress, session ->
+        combine(
+            repository.profile,
+            progress,
+            authRepository.session,
+            offlineState.offline,
+            signOutPrompt.question,
+        ) { profile, progress, session, offline, signOut ->
             ProfileUiState(
                 profile = profile,
-                draft = draft,
                 progress = progress,
                 serverOrigin = (session as? SessionState.SignedIn)?.server?.origin,
+                offline = offline != null,
+                signOut = signOut,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ProfileUiState())
 
     /** Loads the profile again, such as on coming back to the app after a change on the web. */
     suspend fun refresh() = repository.refresh()
 
-    fun onDisplayNameChange(displayName: String) = editDraft { it.copy(displayName = displayName) }
+    /** "Save the name": one that isn't valid is never sent. */
+    fun onSaveName(displayName: String) {
+        if (!ProfileUiState.isValidDisplayName(displayName)) return
+        saveTyped(ProfileChange.DisplayName(displayName.trim()), ProfileNotice.NameSaved)
+    }
 
-    fun onColourChange(colour: String) = editDraft { it.copy(colour = colour) }
+    /** Null removes it. */
+    fun onSaveBirthday(birthday: Birthday?) =
+        saveTyped(
+            ProfileChange.BirthdayChange(birthday),
+            if (birthday == null) ProfileNotice.BirthdayRemoved else ProfileNotice.BirthdaySaved,
+        )
 
-    /** "Save changes": only enabled once the name or colour changed, so [ProfileUiState.canSave] guards it. */
-    fun onSave() {
-        val state = uiState.value
-        if (!state.canSave) return
-        val draft = state.draft ?: return
-        progress.update { it.copy(saving = true) }
-        viewModelScope.launch {
-            try {
-                repository.change(ProfileChange.NameAndColour(draft.displayName.trim(), draft.colour))
-                this@ProfileViewModel.draft.value = null
-                noticeChannel.send(ProfileNotice.Saved)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                noticeChannel.send(ProfileNotice.SaveFailed)
-            } finally {
-                progress.update { it.copy(saving = false) }
+    /** A colour shows as picked at once, and the one before it comes back when it can't be saved. */
+    fun onColourChosen(colour: String) {
+        if (loadedProfile() == null || colour == uiState.value.colour) return
+        val picked = PickedColour(colour)
+        progress.update { it.copy(pickedColour = picked) }
+        val before = colourSave
+        colourSave =
+            viewModelScope.launch {
+                before?.join()
+                val replacing = loadedProfile()?.colour
+                val saved = attempt(ProfileNotice.SaveFailed) { repository.change(ProfileChange.Colour(colour)) }
+                if (saved) forgetOnceLoaded(picked, replacing) else forget(picked)
             }
+    }
+
+    /** Shows the profile's own colour again once it no longer has the one [picked] took the place of, [replacing]. */
+    private fun forgetOnceLoaded(
+        picked: PickedColour,
+        replacing: String?,
+    ) {
+        viewModelScope.launch {
+            repository.profile.first { it is LoadState.Content && it.data.colour != replacing }
+            forget(picked)
         }
     }
 
-    /** "Discard" in the dialog back with unsaved changes asks. */
-    fun onDiscard() {
-        draft.value = null
-    }
+    private fun forget(picked: PickedColour) = progress.update { if (it.pickedColour === picked) it.copy(pickedColour = null) else it }
 
     /** Null follows the instance's default. */
     fun onLanguageChosen(language: String?) = saveAtOnce(ProfileChange.Language(language))
@@ -95,10 +125,7 @@ class ProfileViewModel(
     /** Null follows the family's zone. */
     fun onTimeZoneChosen(timeZone: String?) = saveAtOnce(ProfileChange.TimeZone(timeZone))
 
-    /** Null removes it. */
-    fun onBirthdayChosen(birthday: Birthday?) = saveAtOnce(ProfileChange.BirthdayChange(birthday))
-
-    /** A photo from the camera or the gallery: read for the crop screen (design 4.3), which opens meanwhile. */
+    /** A photo from the camera or the gallery: read for the crop screen which opens meanwhile. */
     fun onPhotoPicked(photo: PickedPhoto) {
         photoLoad?.cancel()
         progress.update { it.copy(crop = CropState.Loading) }
@@ -120,7 +147,7 @@ class ProfileViewModel(
             }
     }
 
-    /** "Cancel" or back on the crop screen: the photo stays as it was. */
+    /** The cross or Back on the crop screen: the photo stays as it was. */
     fun onCropCancelled() {
         // A photo still loading is discarded as its load is cancelled.
         photoLoad?.cancel()
@@ -131,7 +158,7 @@ class ProfileViewModel(
     }
 
     /**
-     * "Done": crops [crop] of the photo turned [quarterTurns] quarter turns left, shows it at once, and
+     * "Use this photo": crops [crop] of the photo turned [quarterTurns] quarter turns left, shows it at once, and
      * uploads it as the avatar.
      */
     fun onCropDone(
@@ -140,7 +167,7 @@ class ProfileViewModel(
     ) {
         val ready = progress.value.crop as? CropState.Ready ?: return
         val photo = ready.photo.photo
-        val replacing = (uiState.value.profile as? LoadState.Content)?.data?.avatarUrl
+        val replacing = loadedProfile()?.avatarUrl
         progress.update { it.copy(crop = null) }
         viewModelScope.launch {
             try {
@@ -148,7 +175,7 @@ class ProfileViewModel(
                 progress.update { it.copy(pendingPhoto = PendingPhoto(jpeg, replacing, uploading = true)) }
                 repository.setPhoto(jpeg)
                 progress.update { it.copy(pendingPhoto = it.pendingPhoto?.copy(uploading = false)) }
-                noticeChannel.send(ProfileNotice.Saved)
+                noticeChannel.send(ProfileNotice.PhotoSaved)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
@@ -164,26 +191,18 @@ class ProfileViewModel(
     fun onRemovePhoto() {
         progress.update { it.copy(pendingPhoto = null) }
         viewModelScope.launch {
-            try {
-                repository.removePhoto()
-                noticeChannel.send(ProfileNotice.Saved)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                noticeChannel.send(ProfileNotice.SaveFailed)
-            }
+            if (attempt(ProfileNotice.SaveFailed) { repository.removePhoto() }) noticeChannel.send(ProfileNotice.PhotoRemoved)
         }
     }
 
     /**
-     * "Confirm" or "Send again" in the email dialog: a link to the address waiting to be confirmed, and a
+     * "Send the link" or "Send again" in the email panel: a link to the address waiting to be confirmed, and a
      * notice saying where it went or why it didn't. An address no longer waiting, such as one confirmed or
      * dropped on the web meanwhile, loads the profile again instead.
      */
     fun onConfirmEmail() {
-        val state = uiState.value
-        if (state.progress.sendingConfirmation) return
-        val address = (state.profile as? LoadState.Content)?.data?.pendingEmail?.address ?: return
+        if (progress.value.sendingConfirmation) return
+        val address = loadedProfile()?.pendingEmail?.address ?: return
         progress.update { it.copy(sendingConfirmation = true) }
         viewModelScope.launch {
             try {
@@ -193,7 +212,7 @@ class ProfileViewModel(
                 throw cancelled
             } catch (exception: Exception) {
                 val type = (exception as? ApiProblemException)?.problem?.type
-                // The profile the dialog showed is out of date: what it shows now says the rest.
+                // The profile the panel showed is out of date: what it shows now says the rest.
                 if (type == NO_PENDING_EMAIL || type == EMAIL_NOT_SET) refreshQuietly()
                 emailNoticeOf(type, address)?.let { noticeChannel.send(it) }
             } finally {
@@ -203,48 +222,80 @@ class ProfileViewModel(
     }
 
     /**
-     * "Change it, or use a linked account's email, on the web" in the email dialog: both ask for a recent
-     * sign-in the app can't renew, so this opens Account › Profile on the web.
+     * "Open on the web", and changing the email or using a linked account's: both ask for a recent sign-in and more
+     * of a form than the app has.
      */
-    fun onOpenEmailOnWeb() = openOnWeb(WebPaths.PROFILE)
+    fun onOpenOnWeb() {
+        val origin = (authRepository.session.value as? SessionState.SignedIn)?.server?.origin ?: return
+        browserLauncher.openInTab(origin + WebPaths.PROFILE)
+    }
 
-    /** "Delete account": leaving the family is on the web's account page (accounts-and-access 0014). */
-    fun onOpenDeleteAccount() = openOnWeb(WebPaths.PROFILE)
+    fun onSignOut() = signOutPrompt.ask()
 
-    /** "Sign out": asks first only while changes wait to be sent (design 4.4). */
-    fun onSignOut() {
+    fun onConfirmSignOut() = signOutPrompt.confirm()
+
+    fun onCancelSignOut() = signOutPrompt.cancel()
+
+    /**
+     * Deletes the member's own account, once they confirmed it's them when their last sign-in is too old. The server
+     * has ended the session by then, so the phone only forgets it.
+     */
+    fun onDeleteAccount() {
+        if (progress.value.deletingAccount) return
+        progress.update { it.copy(deletingAccount = true) }
         viewModelScope.launch {
-            val queued = authRepository.queuedChanges()
-            if (queued == 0) authRepository.signOut() else progress.update { it.copy(unsentChanges = queued) }
+            try {
+                val result = recentSignIn.run(WebPaths.PROFILE, ConfirmedAct.DeletingAccount) { repository.deleteAccount() }
+                if (result is RecentSignInResult.Done) authRepository.sessionEnded()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                val lastAdmin = (exception as? ApiProblemException)?.problem?.type == LAST_ADMIN
+                noticeChannel.send(if (lastAdmin) ProfileNotice.LastAdmin else ProfileNotice.DeleteFailed)
+            } finally {
+                progress.update { it.copy(deletingAccount = false) }
+            }
         }
     }
 
-    fun onConfirmSignOut() {
-        progress.update { it.copy(unsentChanges = 0) }
-        viewModelScope.launch { authRepository.signOut() }
-    }
+    private fun loadedProfile(): Profile? = (uiState.value.profile as? LoadState.Content)?.data
 
-    fun onCancelSignOut() {
-        progress.update { it.copy(unsentChanges = 0) }
-    }
-
-    private fun editDraft(edit: (NameAndColour) -> NameAndColour) {
-        val profile = (uiState.value.profile as? LoadState.Content)?.data ?: return
-        draft.update { current -> edit(current ?: NameAndColour(profile.displayName, profile.colour)) }
+    /** Saves what a panel's wide button sends, which waits meanwhile; the panel closes on [saved]. */
+    private fun saveTyped(
+        change: ProfileChange,
+        saved: ProfileNotice,
+    ) {
+        if (progress.value.saving) return
+        progress.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            try {
+                if (attempt(ProfileNotice.SaveFailed) { repository.change(change) }) noticeChannel.send(saved)
+            } finally {
+                progress.update { it.copy(saving = false) }
+            }
+        }
     }
 
     private fun saveAtOnce(change: ProfileChange) {
         viewModelScope.launch {
-            try {
-                repository.change(change)
-                noticeChannel.send(ProfileNotice.Saved)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                noticeChannel.send(ProfileNotice.SaveFailed)
-            }
+            if (attempt(ProfileNotice.SaveFailed) { repository.change(change) }) noticeChannel.send(ProfileNotice.Saved)
         }
     }
+
+    /** Whether [write] was made; when it wasn't, the member is told [failed]. */
+    private suspend fun attempt(
+        failed: ProfileNotice,
+        write: suspend () -> Unit,
+    ): Boolean =
+        try {
+            write()
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            noticeChannel.send(failed)
+            false
+        }
 
     private suspend fun refreshQuietly() {
         try {
@@ -256,11 +307,6 @@ class ProfileViewModel(
         }
     }
 
-    private fun openOnWeb(path: String) {
-        val origin = (authRepository.session.value as? SessionState.SignedIn)?.server?.origin ?: return
-        browserLauncher.openInTab(origin + path)
-    }
-
     private object WebPaths {
         const val PROFILE = "/account/profile"
     }
@@ -270,9 +316,8 @@ class ProfileViewModel(
     }
 }
 
-/** The name and colour as edited, before "Save changes". */
-data class NameAndColour(
-    val displayName: String,
+/** A colour just picked, shown at once: while it is saved, and after until the profile loaded again has it. */
+class PickedColour(
     val colour: String,
 )
 
@@ -299,37 +344,28 @@ class PendingPhoto(
 
 /** What is going on besides the profile itself. */
 data class ProfileProgress(
+    /** The name or the birthday is being saved. */
     val saving: Boolean = false,
+    val pickedColour: PickedColour? = null,
     val crop: CropState? = null,
     val pendingPhoto: PendingPhoto? = null,
     /** A confirmation link is on its way to the address waiting to be confirmed. */
     val sendingConfirmation: Boolean = false,
-    /** The changes "Sign out" warns about; 0 with no dialog. */
-    val unsentChanges: Int = 0,
+    val deletingAccount: Boolean = false,
 )
 
 data class ProfileUiState(
     val profile: LoadState<Profile> = LoadState.Loading,
-    val draft: NameAndColour? = null,
     val progress: ProfileProgress = ProfileProgress(),
     val serverOrigin: String? = null,
+    val offline: Boolean = false,
+    /** Null while it isn't asked. */
+    val signOut: SignOutQuestion? = null,
 ) {
     private val loaded: Profile? get() = (profile as? LoadState.Content)?.data
 
-    val displayName: String get() = draft?.displayName ?: loaded?.displayName.orEmpty()
-
-    val colour: String get() = draft?.colour ?: loaded?.colour ?: memberColours.first()
-
-    val hasUnsavedChanges: Boolean
-        get() {
-            val loaded = loaded ?: return false
-            val draft = draft ?: return false
-            return draft.displayName.trim() != loaded.displayName || draft.colour != loaded.colour
-        }
-
-    val displayNameValid: Boolean get() = displayName.trim().length in 1..DISPLAY_NAME_MAX_LENGTH
-
-    val canSave: Boolean get() = hasUnsavedChanges && displayNameValid && !progress.saving
+    val colour: String
+        get() = progress.pickedColour?.colour ?: loaded?.colour ?: memberColours.first()
 
     /** The new photo while it uploads and until the profile shows it, as JPEG bytes. */
     val pendingPhoto: ByteArray?
@@ -350,13 +386,25 @@ data class ProfileUiState(
     companion object {
         /** The contracts' `DISPLAY_NAME_MAX_LENGTH`. */
         const val DISPLAY_NAME_MAX_LENGTH: Int = 60
+
+        fun isValidDisplayName(displayName: String): Boolean = displayName.trim().length in 1..DISPLAY_NAME_MAX_LENGTH
     }
 }
 
 /** A snackbar on the profile. */
 sealed interface ProfileNotice {
-    /** "Profile saved". */
+    /** A pick that closed its panel: "Profile saved". */
     data object Saved : ProfileNotice
+
+    data object NameSaved : ProfileNotice
+
+    data object BirthdaySaved : ProfileNotice
+
+    data object BirthdayRemoved : ProfileNotice
+
+    data object PhotoSaved : ProfileNotice
+
+    data object PhotoRemoved : ProfileNotice
 
     data object SaveFailed : ProfileNotice
 
@@ -391,6 +439,11 @@ sealed interface ProfileNotice {
 
     /** `rate-limited`: too many links in an hour. */
     data object EmailRateLimited : ProfileNotice
+
+    /** The family's last admin can't delete their account. */
+    data object LastAdmin : ProfileNotice
+
+    data object DeleteFailed : ProfileNotice
 }
 
 /** Why the server refused a photo, as an `avatar-unusable` problem's reasons (packages/contracts/src/problem.ts). */
@@ -406,6 +459,7 @@ private const val AVATAR_UNUSABLE = "/problems/avatar-unusable"
 private const val NO_PENDING_EMAIL = "/problems/no-pending-email"
 private const val EMAIL_NOT_SET = "/problems/email-not-set"
 private const val EMAIL_SENDING_FAILED = "/problems/email-sending-failed"
+private const val LAST_ADMIN = "/problems/last-admin"
 private const val RATE_LIMITED = "/problems/rate-limited"
 
 /** What a failed link to [address] says, by its problem [type]; none for `no-pending-email`, which loads again. */

@@ -167,7 +167,7 @@ fun MemberScreen(
                     onBack = navigator::back,
                     onRefresh = viewModel::refresh,
                     onTabChosen = viewModel::onTabChosen,
-                    onOpenAccount = { navigator.push(ProfileRoute) },
+                    onOpenAccount = { navigator.push(ProfileRoute()) },
                     onDiscard = viewModel::onDiscard,
                     onSaveProfile = viewModel::onSaveProfile,
                     onDisplayNameChange = viewModel::onDisplayNameChange,

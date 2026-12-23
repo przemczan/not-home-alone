@@ -6,13 +6,19 @@ import kotlin.test.assertFailsWith
 
 class OpenSourceLibrariesTest {
     @Test
-    fun eachLibraryHasItsLicencesNamesAndPage() {
+    fun eachLibraryHasItsLicencesAndItsPages() {
         val libraries = openSourceLibrariesOf(JSON)
 
         assertEquals(
             listOf(
-                OpenSourceLibrary("Activity Compose", listOf("Apache License 2.0"), "https://spdx.org/licenses/Apache-2.0.html"),
-                OpenSourceLibrary("Tink", emptyList(), "https://github.com/tink-crypto/tink-java"),
+                OpenSourceLibrary(
+                    name = "Activity Compose",
+                    licences = listOf("Apache License 2.0"),
+                    licenceUrl = "https://spdx.org/licenses/Apache-2.0.html",
+                    website = "https://developer.android.com/jetpack/androidx/releases/activity#1.13.0",
+                    licenceText = "Licensed under the Apache License, Version 2.0.",
+                ),
+                OpenSourceLibrary("Tink", emptyList(), website = "https://github.com/tink-crypto/tink-java"),
             ),
             libraries,
         )
@@ -49,7 +55,7 @@ class OpenSourceLibrariesTest {
                "developers":[{"name":"The Android Open Source Project"}],"licenses":["Apache-2.0"],"funding":[]}
             ],
             "licenses":{"Apache-2.0":{"name":"Apache License 2.0","url":"https://spdx.org/licenses/Apache-2.0.html",
-              "spdxId":"Apache-2.0","hash":"Apache-2.0"}}}
+              "content":"Licensed under the Apache License, Version 2.0.","spdxId":"Apache-2.0","hash":"Apache-2.0"}}}
             """
 
         /** One library in three artifacts under one name, one of them with a second licence. */

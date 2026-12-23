@@ -116,7 +116,7 @@ fun PanelHint(
     )
 }
 
-/** What is wrong with the field above it in a form in a dock's panel. It comes into view and is read out as it appears. */
+/** What is wrong with the field above it in a form, in a dock's panel or on the page. It comes into view and is read out as it appears. */
 @Composable
 fun PanelError(
     text: String,
@@ -133,7 +133,7 @@ fun PanelError(
                 .bringIntoViewRequester(view)
                 .semantics { liveRegion = LiveRegionMode.Polite }
                 .fillMaxWidth()
-                .padding(horizontal = NhaSpacing.space3, vertical = NhaSpacing.space1),
+                .padding(horizontal = DesignLook.sidePadding, vertical = NhaSpacing.space1),
     )
 }
 

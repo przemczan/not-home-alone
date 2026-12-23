@@ -116,16 +116,17 @@ class AuthRepository(
     /**
      * Swaps [code] and its PKCE verifier at `POST /api/v1/app-sign-in/token`, keeps the token in the
      * SecureStore only, then loads `GET /api/v1/session`. Answers false when any step fails, which the
-     * member sees as design 1.6.
+     * member sees as design 1.6. [onLinked] is called once the token is kept, before the session loads.
      */
     suspend fun completeSignIn(
         server: ServerAddress,
         code: String,
         codeVerifier: String,
+        onLinked: () -> Unit = {},
     ): Boolean {
         val api = DefaultApi(server.origin, httpClient)
         val outcome =
-            signInWithToken(server, api) {
+            signInWithToken(server, api, onLinked) {
                 api.exchangeAppSignInCode(ExchangeAppSignInCodeRequest(code, codeVerifier, redirectUri)).body().token
             }
         return outcome == GoogleAccountSignInResult.SignedIn
@@ -151,11 +152,12 @@ class AuthRepository(
      * "Continue with Google": a nonce from `POST /api/v1/app-sign-in/google/nonce`, the account picker
      * with it, then the ID token to `POST /api/v1/app-sign-in/google`, whose bearer token is kept as
      * [completeSignIn] keeps it. [onAccountChosen] is called once the picker answered with an account,
-     * before the token is sent.
+     * before the token is sent, and [onLinked] as [completeSignIn] calls it.
      */
     suspend fun signInWithGoogleAccount(
         server: ServerAddress,
         onAccountChosen: () -> Unit = {},
+        onLinked: () -> Unit = {},
     ): GoogleAccountSignInResult {
         val api = DefaultApi(server.origin, httpClient)
         val nonce =
@@ -174,7 +176,7 @@ class AuthRepository(
                 PhoneAccountSignInResult.Failed -> return GoogleAccountSignInResult.Failed
             }
         onAccountChosen()
-        return signInWithToken(server, api) {
+        return signInWithToken(server, api, onLinked) {
             api.signInWithGoogleAccount(SignInWithGoogleAccountRequest(idToken, nonce)).body().token
         }
     }
@@ -186,12 +188,13 @@ class AuthRepository(
      * "Sign in with a passkey" (docs/mobile-app/decisions/0025): options from
      * `POST /api/v1/app-sign-in/passkey/options`, the system's passkey prompt with them, then its answer to
      * `POST /api/v1/app-sign-in/passkey`, whose bearer token is kept as [completeSignIn] keeps it.
-     * [onPasskeyChosen] is called once the prompt answered, before the answer is sent. When passkeys can't
-     * work in the app, nothing is sent and the answer is [PasskeySignInResult.HandOff].
+     * [onPasskeyChosen] is called once the prompt answered, before the answer is sent, and [onLinked] as
+     * [completeSignIn] calls it. When passkeys can't work in the app, nothing is sent and the answer is [PasskeySignInResult.HandOff].
      */
     suspend fun signInWithPasskey(
         server: ServerAddress,
         onPasskeyChosen: () -> Unit = {},
+        onLinked: () -> Unit = {},
     ): PasskeySignInResult {
         val api = PasskeysApi(server.origin, httpClient)
         val result =
@@ -200,7 +203,7 @@ class AuthRepository(
                     start = { api.appSignInRequestOptions() },
                     finish = { authenticationJson ->
                         onPasskeyChosen()
-                        signInWithToken(server, api) { api.signInAppWithPasskey(authenticationJson).body().token }
+                        signInWithToken(server, api, onLinked) { api.signInAppWithPasskey(authenticationJson).body().token }
                     },
                 )
             } catch (cancelled: CancellationException) {
@@ -225,16 +228,18 @@ class AuthRepository(
     }
 
     /**
-     * Gets a bearer token from [swap], keeps it in the SecureStore only, then loads `GET /api/v1/session`.
+     * Gets a bearer token from [swap], keeps it in the SecureStore only, calls [onLinked], then loads `GET /api/v1/session`.
      * Any failure clears what was kept.
      */
     private suspend fun signInWithToken(
         server: ServerAddress,
         api: DefaultApi,
+        onLinked: () -> Unit,
         swap: suspend () -> String,
     ): GoogleAccountSignInResult =
         try {
             tokenStore.save(swap())
+            onLinked()
             val signedIn = api.getSession().body().actualInstance as? GetSession200ResponseOneOf
             if (signedIn == null) {
                 clearLocally()

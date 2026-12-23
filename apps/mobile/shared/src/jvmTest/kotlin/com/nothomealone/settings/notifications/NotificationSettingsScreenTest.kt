@@ -1,11 +1,8 @@
 package com.nothomealone.settings.notifications
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -15,32 +12,37 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.unit.dp
 import com.nothomealone.data.cache.LoadState
-import com.nothomealone.ui.components.Alert
-import com.nothomealone.ui.components.AlertVariant
-import com.nothomealone.ui.components.WithFontScale
+import com.nothomealone.notifications.push.NTFY
+import com.nothomealone.notifications.push.PushDeviceActions
+import com.nothomealone.notifications.push.PushState
+import com.nothomealone.notifications.push.pushOnPhone
+import com.nothomealone.platform.JvmDateTimePickers
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
-import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
 import kotlinx.datetime.LocalTime
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** Notifications (5.2) and its quiet hours sheet (5.3), on their content with fixed states. */
+/** Notifications, its types' switches and its quiet hours, on their content with fixed states. */
 @OptIn(ExperimentalTestApi::class)
 class NotificationSettingsScreenTest {
     private val events = mutableListOf<String>()
 
     private val actions =
         NotificationSettingsActions(
+            onRefresh = { events += "refresh" },
             onInAppChange = { type, inApp -> events += "${type.type} inApp $inApp" },
             onPushChange = { type, push -> events += "${type.type} push $push" },
             onEmailChange = { type, email -> events += "${type.type} email $email" },
@@ -48,9 +50,17 @@ class NotificationSettingsScreenTest {
             onSaveQuietHours = { events += "save $it" },
         )
 
+    private val pushActions = PushDeviceActions(onTurnOn = { events += "push on" }, onTurnOff = { events += "push off" })
+
+    @AfterTest
+    fun forgetThePick() {
+        JvmDateTimePickers.nextTime = null
+    }
+
     private fun ComposeUiTest.show(
-        uiState: NotificationSettingsUiState,
-        deviceSection: NotificationsDeviceSection = NotificationsDeviceSection.None,
+        uiState: NotificationSettingsUiState = NotificationSettingsStates.loaded(NotificationSettingsStates.short),
+        openQuietHours: Boolean = false,
+        push: PushState = PushState.NotAvailable,
     ) {
         setContent {
             NhaTheme {
@@ -58,198 +68,168 @@ class NotificationSettingsScreenTest {
                     uiState = uiState,
                     actions = actions,
                     snackbar = rememberSnackbarHostState(),
-                    deviceSection = deviceSection,
+                    quietHoursOpen = remember { mutableStateOf(openQuietHours) },
+                    deviceSection = FixedPhonePush(push, pushActions),
                 )
             }
         }
         waitForIdle()
     }
 
-    private fun ComposeUiTest.top(matcher: SemanticsMatcher): Float =
-        onNode(matcher, useUnmergedTree = true)
-            .fetchSemanticsNode()
-            .boundsInRoot.top
+    private fun row(text: String) = hasText(text) and hasRole(Role.Button)
+
+    private fun switch(text: String) = hasText(text) and hasRole(Role.Switch)
+
+    private fun ComposeUiTest.top(text: String): Float = onNode(hasText(text), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
+
+    private fun ComposeUiTest.waitUntilGone(matcher: SemanticsMatcher) =
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
 
     @Test
-    fun theTypesAreTheServersByModuleWithAdminAlertsLast() =
+    fun theTypesAreByModuleWithTheAdminsLastAndSayWhereTheyReach() =
         runComposeUiTest {
-            show(NotificationSettingsStates.loaded(NotificationSettingsStates.short))
+            show()
 
-            val chat = top(hasText("CHAT"))
-            val tasks = top(hasText("TASKS"))
-            val adminAlerts = top(hasText("ADMIN ALERTS"))
-            assertTrue(chat < tasks && tasks < adminAlerts, "Chat, Tasks, then Admin alerts: $chat, $tasks, $adminAlerts")
-            assertTrue(top(hasText("Someone mentioned you in chat")) in chat..tasks)
-            assertTrue(top(hasText("Backup failed")) > adminAlerts)
-
-            // Two switches for each of the server's types, a third for those emailed, and no other.
-            val types = NotificationSettingsStates.short.types
-            assertEquals(2 * types.size + types.count { it.emailOffered }, onAllNodes(hasRole(Role.Switch)).fetchSemanticsNodes().size)
+            onNode(hasText("Quiet from 22:00 to 07:00")).assertExists()
+            assertTrue(top("Chat") < top("Tasks") && top("Tasks") < top("For admins"))
+            onNode(row("Messages in rooms") and hasText("In the app")).assertExists()
+            onNode(row("Tasks given to you") and hasText("In the app and push")).assertExists()
+            onNode(row("Backup failed") and hasText("In the app, push and email")).assertExists()
         }
 
     @Test
-    fun eachSwitchIsNamedForItsTypeAndColumnAndSaysWhatItBecomes() =
+    fun aTypeFoundOpensItsSwitchesWhichSaveAtOnce() =
         runComposeUiTest {
-            show(NotificationSettingsStates.loaded(NotificationSettingsStates.short))
+            show()
 
-            onNode(hasContentDescription("New messages in General and family rooms, in the app")).assertIsOn()
-            onNode(hasContentDescription("New messages in General and family rooms, push")).assertIsOff()
-            onNode(hasContentDescription("A task was given to you, push")).performClick()
-            onNode(hasContentDescription("New messages in General and family rooms, push")).performClick()
+            onNode(hasSetTextAction()).performTextInput("tasks given")
+            waitFor(row("Tasks given to you") and hasText("Tasks"))
+            onNode(row("Tasks given to you") and hasText("Tasks")).performClick()
+            waitFor(hasText("A task was given to you"))
+            onNode(switch("Push")).assertIsOn().performClick()
+            onNode(switch("Email")).assertIsOff().performClick()
 
-            assertEquals(listOf("tasks.task-given push false", "chat.room-message push true"), events)
+            assertEquals(listOf("tasks.task-given push false", "tasks.task-given email true"), events)
         }
 
     @Test
-    fun theEmailSwitchIsNamedForItsTypeAndSaves() =
+    fun chatsTypesHaveNoEmailSwitch() =
         runComposeUiTest {
-            show(NotificationSettingsStates.loaded(NotificationSettingsStates.short))
+            show()
 
-            onNode(hasContentDescription("Backup failed, email")).assertIsOn().assertIsEnabled()
-            onNode(hasContentDescription("A task was given to you, email")).assertIsOff().performClick()
+            onNode(row("Mentions")).performClick()
+            waitFor(switch("Push"))
 
-            assertEquals(listOf("tasks.task-given email true"), events)
-            onNode(hasText("Go to your profile")).assertDoesNotExist()
+            onNode(switch("Email")).assertDoesNotExist()
         }
 
     @Test
-    fun chatsTypesHaveNoEmailSwitchButSayWhy() =
-        runComposeUiTest {
-            show(NotificationSettingsStates.loaded(NotificationSettingsStates.short))
-
-            onNode(hasContentDescription("Someone mentioned you in chat, email")).assertDoesNotExist()
-            onNode(hasContentDescription("New messages in General and family rooms, email")).assertDoesNotExist()
-            // One empty cell for each chat type, read out by a screen reader.
-            assertEquals(2, onAllNodes(hasContentDescription("Email isn't offered for this notification")).fetchSemanticsNodes().size)
-        }
-
-    @Test
-    fun withoutAConfirmedEmailTheEmailSwitchesAreDisabledAndTheAlertLeadsToTheProfile() =
+    fun withoutAConfirmedEmailTheSwitchSaysWhyAndLeadsToTheProfile() =
         runComposeUiTest {
             val settings = NotificationSettingsStates.short.copy(emailAvailability = EmailAvailability.NoConfirmedEmail)
             show(NotificationSettingsStates.loaded(settings))
 
-            onNode(hasContentDescription("Backup failed, email")).assertIsNotEnabled()
-            onNode(hasContentDescription("A task was given to you, email")).assertIsNotEnabled()
-            onNode(hasContentDescription("A task was given to you, push")).assertIsEnabled()
-            assertTrue(top(hasText("Confirm your email address to get notifications by email.")) < top(hasText("QUIET HOURS")))
-
-            onNode(hasText("Go to your profile") and hasRole(Role.Button)).performClick()
+            // On, but nothing is emailed until the address is confirmed.
+            onNode(row("Backup failed") and hasText("In the app and push")).performClick()
+            waitFor(switch("Email"))
+            onNode(switch("Confirm your email address to get notifications by email.")).assertIsNotEnabled()
+            onNode(row("Go to your profile")).performClick()
 
             assertEquals(listOf("open profile"), events)
         }
 
     @Test
-    fun withoutAMailServerTheEmailSwitchesAreDisabledAndTheAlertSaysAnAdminSetsItUp() =
+    fun withoutAMailServerTheSwitchSaysAnAdminSetsItUp() =
         runComposeUiTest {
             val settings = NotificationSettingsStates.short.copy(emailAvailability = EmailAvailability.EmailNotSet)
             show(NotificationSettingsStates.loaded(settings))
 
-            onNode(hasContentDescription("Backup failed, email")).assertIsNotEnabled()
-            onNode(hasContentDescription("A task was given to you, email")).assertIsNotEnabled()
-            onNode(
-                hasText("Email isn't set up on this server. An admin can set it up in Settings › Email."),
-                useUnmergedTree = true,
-            ).assertExists()
-            onNode(hasText("Go to your profile")).assertDoesNotExist()
+            onNode(row("Backup failed")).performClick()
+            waitFor(switch("Email isn't set up on this server. An admin can set it up in Settings › Email."))
+
+            onNode(switch("Email")).assertIsNotEnabled()
+            onNode(row("Go to your profile")).assertDoesNotExist()
         }
 
     @Test
-    fun theThreeColumnsFitA360DpPhoneAtTheLargestFontScale() =
+    fun pushFoundWhileOnOpensItsSwitchAndTurnsNothingOff() =
         runComposeUiTest {
-            // A type with all three switches, near the top so the list draws it at this size.
-            val short = NotificationSettingsStates.short
-            val tasksOnly = short.copy(types = short.types.filter { it.moduleKey == "tasks" })
-            setContent {
-                WithFontScale(2f) {
-                    NhaTheme {
-                        Box(modifier = Modifier.width(360.dp)) {
-                            NotificationSettingsContent(
-                                uiState = NotificationSettingsStates.loaded(tasksOnly),
-                                actions = actions,
-                                snackbar = rememberSnackbarHostState(),
-                                deviceSection = NotificationsDeviceSection.None,
-                            )
-                        }
-                    }
-                }
-            }
+            show(push = PushState.Active(distributor = "play", distributors = emptyList()))
+
+            onNode(hasSetTextAction()).performTextInput("push")
+            waitFor(row("Push notifications") and hasText("On"))
+            onNode(row("Push notifications")).performClick()
+            waitFor(hasContentDescription("Close"))
+            assertEquals(emptyList(), events)
+
+            onAllNodes(switch("Push notifications")).onLast().performClick()
+            assertEquals(listOf("push off"), events)
+        }
+
+    @Test
+    fun quietHoursSaveThePickedTimesAndAskBeforeChangesGo() =
+        runComposeUiTest {
+            show(openQuietHours = true)
+            waitFor(hasText("In your time zone, Warsaw. You can change it on your profile."))
+            JvmDateTimePickers.nextTime = LocalTime(21, 30)
+            onNode(row("From")).performClick()
+            waitFor(row("From") and hasText("21:30"))
+
+            onNode(row("Save quiet hours")).performClick()
+            assertEquals(listOf("save ${QuietHours(enabled = true, from = LocalTime(21, 30), to = LocalTime(7, 0))}"), events)
+
+            onNode(hasContentDescription("Close")).performClick()
+            waitFor(row("Discard the changes"))
+            onNode(row("Discard the changes")).performClick()
+            waitUntilGone(hasText("Quiet every night"))
+        }
+
+    @Test
+    fun equalTimesSaySo() =
+        runComposeUiTest {
+            show(
+                NotificationSettingsStates.loaded(NotificationSettingsStates.short).copy(quietHoursSameTimes = true),
+                openQuietHours = true,
+            )
+
+            onNode(hasText("From and To can't be the same time.")).assertExists()
+        }
+
+    @Test
+    fun pushOnThisPhoneSwitchesOff() =
+        runComposeUiTest {
+            show(push = PushState.Active(NTFY.packageName, listOf(NTFY)))
+
+            onNode(switch("Push notifications")).assertIsOn().performClick()
+
+            assertEquals(listOf("push off"), events)
+        }
+
+    @Test
+    fun withPushOffTheStatusSaysSoAndTheRestStillWorks() =
+        runComposeUiTest {
+            show(push = PushState.TurnedOff)
+
+            onNode(hasText("Push is off on this phone")).assertExists()
+            onNode(row("Turn on push here")).performClick()
+            onNode(row("Mentions")).performClick()
+            waitFor(switch("Push"))
+            onNode(switch("Push")).assertIsEnabled()
+
+            assertEquals(listOf("push on"), events)
+        }
+
+    @Test
+    fun settingsThatDidntLoadCanBeTriedAgain() =
+        runComposeUiTest {
+            show(NotificationSettingsUiState(settings = LoadState.Error(IllegalStateException())))
+
+            onNode(hasText("Your settings didn't load")).assertExists()
+            onNode(row("Try again")).performClick()
             waitForIdle()
 
-            val label = onNode(hasText("A task was given to you"), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            val email = onNode(hasContentDescription("A task was given to you, email")).fetchSemanticsNode().boundsInRoot
-            val inApp = onNode(hasContentDescription("A task was given to you, in the app")).fetchSemanticsNode().boundsInRoot
-            assertTrue(label.width > 0f && label.right <= inApp.left, "The type's name keeps its room: $label, $inApp")
-            with(density) { assertTrue(email.right <= 360.dp.toPx(), "The email switch is on the screen: $email") }
+            assertEquals(listOf("refresh"), events)
         }
-
-    @Test
-    fun theSwitchesStayEnabledWhateverThePhoneAllows() =
-        runComposeUiTest {
-            show(NotificationSettingsStates.loaded(NotificationSettingsStates.short), deviceSection = TurnedOffSection)
-
-            onAllNodes(hasRole(Role.Switch)).fetchSemanticsNodes().indices.forEach {
-                onAllNodes(hasRole(Role.Switch))[it].assertIsEnabled()
-            }
-        }
-
-    @Test
-    fun theBoundDeviceSectionShowsAboveQuietHours() =
-        runComposeUiTest {
-            show(NotificationSettingsStates.loaded(NotificationSettingsStates.short), deviceSection = TurnedOffSection)
-
-            assertTrue(top(hasText("Turned off in Android settings")) < top(hasText("QUIET HOURS")))
-        }
-
-    @Test
-    fun theQuietHoursRowSaysWhenTheyAreOn() =
-        runComposeUiTest {
-            show(NotificationSettingsStates.loaded(NotificationSettingsStates.short))
-            onNode(hasText("On · 22:00–07:00"), useUnmergedTree = true).assertExists()
-        }
-
-    @Test
-    fun theQuietHoursRowSaysOff() =
-        runComposeUiTest {
-            val off = NotificationSettingsStates.short.copy(quietHours = NotificationSettingsStates.short.quietHours.copy(enabled = false))
-            show(NotificationSettingsStates.loaded(off))
-            onNode(hasText("Off"), useUnmergedTree = true).assertExists()
-        }
-
-    @Test
-    fun theQuietHoursSheetSavesTheChosenHours() =
-        runComposeUiTest {
-            show(NotificationSettingsStates.loaded(NotificationSettingsStates.short))
-            onNode(hasText("Quiet hours") and hasRole(Role.Button)).performClick()
-            waitFor(hasText("In your time zone (Europe/Warsaw)."))
-            onNode(
-                hasText("Nothing is pushed to you from 22:00 to 07:00. Notifications still arrive in the app."),
-                useUnmergedTree = true,
-            ).assertExists()
-            onNode(hasContentDescription("Quiet hours") and hasRole(Role.Switch)).assertIsOn()
-
-            onNode(hasText("Save quiet hours") and hasRole(Role.Button)).performClick()
-
-            assertEquals(listOf("save ${QuietHours(enabled = true, from = LocalTime(22, 0), to = LocalTime(7, 0))}"), events)
-        }
-
-    @Test
-    fun equalTimesShowTheErrorUnderTheWheels() =
-        runComposeUiTest {
-            show(NotificationSettingsStates.loaded(NotificationSettingsStates.short).copy(quietHoursSameTimes = true))
-            onNode(hasText("Quiet hours") and hasRole(Role.Button)).performClick()
-            waitFor(hasText("In your time zone (Europe/Warsaw)."))
-
-            onNode(hasText("From and To can't be the same time."), useUnmergedTree = true).assertExists()
-        }
-
-    @Test
-    fun aTimeOffTheWheelsStepsGoesToTheNearestStep() {
-        assertEquals(23 * 60, wheelMinutes(LocalTime(22, 58)))
-        assertEquals(22 * 60 + 5, wheelMinutes(LocalTime(22, 7)))
-        assertEquals(0, wheelMinutes(LocalTime(23, 58)))
-        assertEquals(7 * 60, wheelMinutes(LocalTime(7, 0)))
-    }
 
     @Test
     fun groupingKeepsTheServersOrderAndPutsAdminAlertsLast() {
@@ -260,17 +240,13 @@ class NotificationSettingsScreenTest {
     }
 }
 
-/** A stand-in for the section push binds, as it looks with Android's notifications off. */
-private object TurnedOffSection : NotificationsDeviceSection {
+/** This phone's section as push draws it, at a fixed [state]. */
+internal class FixedPhonePush(
+    private val state: PushState,
+    private val actions: PushDeviceActions = PushDeviceActions(),
+) : NotificationsDeviceSection {
     @Composable
-    override fun Content() {
-        Alert(
-            text = "This phone doesn't show NotHomeAlone's notifications.",
-            title = "Turned off in Android settings",
-            variant = AlertVariant.Warning,
-            modifier = Modifier.fillMaxWidth().padding(NhaSpacing.space4),
-        )
-    }
+    override fun phonePush() = pushOnPhone(state, actions)
 }
 
 /** Anna's settings, as on the design's Notifications board. */
@@ -312,6 +288,39 @@ internal object NotificationSettingsStates {
                     type("chat", "room-message", "notifications.roomMessage.settingsLabel", push = false),
                     type("tasks", "task-given", "notifications.taskGiven.settingsLabel"),
                     type("tasks", "task-reminder", "notifications.taskReminder.settingsLabel"),
+                ),
+        )
+
+    /** Every type the server has, as an admin with every module gets them. */
+    val everyType =
+        anna.copy(
+            types =
+                listOf(
+                    type(null, "admin-reset", "types.admin-reset"),
+                    type(null, "backup-failed", "types.backup-failed", email = true),
+                    type(null, "backups-work-again", "types.backups-work-again"),
+                    type(null, "free-space-low", "types.free-space-low"),
+                    type("chat", "mention", "notifications.mention.settingsLabel"),
+                    type("chat", "private-message", "notifications.privateMessage.settingsLabel"),
+                    type("chat", "room-message", "notifications.roomMessage.settingsLabel", push = false),
+                    type("tasks", "task-given", "notifications.taskGiven.settingsLabel"),
+                    type("tasks", "task-waiting-for-approval", "notifications.taskWaitingForApproval.settingsLabel"),
+                    type("tasks", "task-approved", "notifications.taskApproved.settingsLabel"),
+                    type("tasks", "task-sent-back", "notifications.taskSentBack.settingsLabel"),
+                    type("tasks", "mentioned", "notifications.mentioned.settingsLabel"),
+                    type("tasks", "task-reminder", "notifications.taskReminder.settingsLabel"),
+                    type("calendar", "event-reminder", "notifications.eventReminder.settingsLabel"),
+                    type("calendar", "birthday-reminder", "notifications.birthdayReminder.settingsLabel"),
+                    type("calendar", "mentioned", "notifications.mentioned.settingsLabel"),
+                    type("location", "control-handed-over", "notifications.controlHandedOver.settingsLabel"),
+                    type("location", "control-taken-back", "notifications.controlTakenBack.settingsLabel"),
+                    type("location", "child-location-off", "notifications.childLocationOff.settingsLabel"),
+                    type("location", "arrived", "notifications.arrived.settingsLabel"),
+                    type("location", "left", "notifications.left.settingsLabel"),
+                    type("location", "check-in", "notifications.checkIn.settingsLabel"),
+                    type("rewards", "reward-purchase-waiting", "notifications.rewardPurchaseWaiting.settingsLabel"),
+                    type("rewards", "purchase-given", "notifications.purchaseGiven.settingsLabel"),
+                    type("rewards", "purchase-turned-down", "notifications.purchaseTurnedDown.settingsLabel"),
                 ),
         )
 

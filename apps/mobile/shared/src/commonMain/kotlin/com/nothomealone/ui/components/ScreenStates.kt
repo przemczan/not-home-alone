@@ -114,6 +114,23 @@ fun EmptyMessage(
     text: String,
     modifier: Modifier = Modifier,
     roomAbove: Dp = NhaSpacing.space24,
+) = EmptyMessage(title = title, text = text, modifier = modifier, roomAbove = roomAbove) {
+    Box(
+        modifier = Modifier.size(NhaSpacing.space18).background(DesignLook.fill, RoundedCornerShape(NhaRadius.xl)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon = icon, contentDescription = null, size = NhaSpacing.space8, tint = NhaTheme.colors.foreground)
+    }
+}
+
+/** An [EmptyMessage] with a [picture] of its own over the words, such as the app's logo before signing in. */
+@Composable
+fun EmptyMessage(
+    title: String,
+    text: String,
+    modifier: Modifier = Modifier,
+    roomAbove: Dp = NhaSpacing.space24,
+    picture: @Composable () -> Unit,
 ) {
     Column(
         modifier =
@@ -123,16 +140,7 @@ fun EmptyMessage(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .padding(bottom = NhaSpacing.space3)
-                    .size(NhaSpacing.space18)
-                    .background(DesignLook.fill, RoundedCornerShape(NhaRadius.xl)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon = icon, contentDescription = null, size = NhaSpacing.space8, tint = NhaTheme.colors.foreground)
-        }
+        Box(modifier = Modifier.padding(bottom = NhaSpacing.space3)) { picture() }
         Text(
             text = title,
             style = NhaTheme.typography.sectionTitle.copy(fontSize = NhaFontSize.textXl),

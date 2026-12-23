@@ -49,9 +49,9 @@ and behaves.
 - The app reads the saved server address and token. It then calls
   `GET /api/meta`, at start and again when it returns to the foreground
   after an hour or more. With no API version in common, it shows the
-  full-screen "Update the app" or "The server needs an update" and goes no
-  further. In the Download build, the "Update" of 12.1 and 12.3 opens App
-  updates, not a download page
+  full-screen "Update the app" or "Update the server" and goes no
+  further. In the Download build, "Update the app" and Today's word of a
+  newer app open App updates, not a download page
   ([0004](decisions/0004-generated-api-client.md),
   [0018](decisions/0018-version-prompt.md),
   [architecture 0014](../architecture/decisions/0014-telling-old-apps-to-update.md)).
@@ -103,6 +103,10 @@ server's side is in
   distributor and PUTs the endpoint and keys when the server holds another
   one. A shared device never registers. Signing out drops the registration at
   the distributor; the server drops its row with the session.
+- **Turned off on this phone.** The switch in Settings › Notifications drops the
+  registration at the distributor and on the server, and the phone doesn't
+  register again until the member turns push back on. The choice is the phone's,
+  so signing out keeps it. Offline, the server hears of it at the next start.
 - **Showing a push.** One Android channel per module, named after it (Chat,
   Tasks, …), so a member can mute a module in Android's settings; the switches
   per type stay on the server. A push is shown with
@@ -111,15 +115,15 @@ server's side is in
 - **Tapping a push** opens the item with its module's tab root under it and
   marks the notification read. An unknown link, or one into a switched-off
   module, opens the notifications list over Today.
-- **Asking.** On Android 13 and newer, one sheet over Today after the first
+- **Asking.** On Android 13 and newer, one panel over Today after the first
   sign-in (design 1.7, [0020](decisions/0020-notification-permission-in-context.md)),
   then Android's dialog; "Allow" registers at once. After that, only
   Settings › Notifications asks. The app checks the permission again whenever
   it comes to the front.
-- **Settings › Notifications** shows push on this phone: on, with a
-  distributor picker when several are installed; off, with "Turn on
-  notifications"; turned off in Android settings, with "Open Android
-  settings"; no distributor; or not on a shared device (design 5.2).
+- **Settings › Notifications** shows push on this phone: its switch, with the
+  distributor and a picker when several are installed; off, where a tap turns
+  it on; turned off in Android settings, where a tap opens them; no
+  distributor; or not on a shared device.
 
 **Manual delivery check.** CI can't reach FCM or a distributor, so check
 delivery by hand before a release:
@@ -162,19 +166,19 @@ the Android way ([0012](decisions/0012-native-patterns-on-the-web-brand.md)).
 
 | Area                                                  | Screens                                                                                                                                                                                                  |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Sign-in](design/mobile-app.html#a-signin)            | server address and its errors, Custom Tab, finishing, failed, notification ask ([0016](decisions/0016-sign-in-from-the-server-address.md), [0020](decisions/0020-notification-permission-in-context.md)) |
+| [Sign-in](design/new-design.html)                     | rebuilt: server address and its errors, the ways to sign in, finishing step by step, failed ([0016](decisions/0016-sign-in-from-the-server-address.md))                                                  |
 | [App shell](design/new-design.html)                   | rebuilt: the dock with tabs, the More panel, system and predictive back, few modules ([0027](decisions/0027-one-dock-on-every-screen.md))                                                                |
 | [Today](design/new-design.html)                       | rebuilt: Today, adding from its dock, Notifications                                                                                                                                                      |
-| [Profile](design/mobile-app.html#a-profile)           | profile, photo from camera or gallery, crop, email states and confirming, sign out with queued changes                                                                                                   |
-| [Settings](design/mobile-app.html#a-settings)         | notifications (in the app, push, email), quiet hours, theme, language, sessions, the Family group, about ([0019](decisions/0019-theme-and-language-per-device.md))                                       |
+| [Profile](design/new-design.html)                     | rebuilt: profile, photo and colour, crop, name, birthday, email, language, time zone, options, sign out                                                                                                  |
+| [Settings](design/new-design.html)                    | rebuilt: Settings and finding one, notifications, a type, quiet hours, theme, language, sign-in methods, Confirm it's you, signed-in devices, about, licences, map data ([0019](decisions/0019-theme-and-language-per-device.md)) |
 | [Shopping list](design/new-design.html)               | rebuilt: lists, archived lists, one list, an item, options, shopping mode, history and favourites, category order                                                                                        |
 | [Chat](design/new-design.html)                        | rebuilt: chats, one chat, message and chat options, attach, search, pins, files, members, a picture, Send to chat, share in                                                                              |
 | [Notes](design/new-design.html)                       | rebuilt: notes, folders, archived notes, a note, its editor and options, a new note, checklist, version history, save conflict                                                                           |
 | [Tasks](design/mobile-app.html#a-tasks)               | My / All / Completed, a task, new task, approval, points and rewards, comments, "Done!", repeat                                                                                                          |
 | [Calendar](design/new-design.html)                    | rebuilt: agenda, month, week, day, an event, new event, options, birthdays, reminders, the phone calendar link                                                                                           |
 | [States](design/mobile-app.html#a-states)             | skeleton, empty per module, error, offline, pull to refresh, snackbar, confirm, switched off, not available ([0017](decisions/0017-loading-empty-error-offline.md))                                      |
-| [Version prompt](design/mobile-app.html#a-version)    | update the app, the server needs an update, a newer app available ([0018](decisions/0018-version-prompt.md))                                                                                             |
-| [Account security](design/mobile-app.html#a-security) | Sign-in methods, authenticator app, recovery codes, passkeys and linked sign-ins, password, Confirm it's you, the hand-offs to the web                                                                   |
+| [Version prompt](design/new-design.html)              | rebuilt: update the app, update the server, the day to update by, App updates ([0018](decisions/0018-version-prompt.md))                                                                                 |
+| [Account security](design/new-design.html)            | rebuilt: sign-in methods, adding one, a passkey, password, authenticator app, recovery codes, signed-in devices, Confirm it's you                                                                        |
 | [Admin](design/mobile-app.html#a-admin)               | Members, add a member, invitations, a member (profile, permissions, sign-in, access), remove, Family, Modules                                                                                            |
 | [Server admin](design/mobile-app.html#a-server)       | Backups, a failing backup, Updates, update in progress, result, commands where Settings can't install, interrupted                                                                                       |
 
@@ -227,11 +231,29 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     - A saved place shows its radius only, such as "150 m around", as no
       address is kept for it. Addresses show in the search while adding one,
       and finding in the list of places matches names only.
-- **Settings** → Notifications → quiet hours; Theme and Language sheets;
-  Sessions; Sign-in methods; About. The Family group shows what the web lets
-  the member do: an admin gets Members, Name and time zone, Modules, Backups
-  and Updates; a Parent who isn't an admin gets Members only; a Child gets
-  none. All of them are native screens.
+- **Settings**, a main screen in More → the member's row → Profile;
+  Notifications → quiet hours; Sign-in methods; Signed-in devices; About →
+  App updates, Licences and Map data. Theme and Language open from the dock,
+  and its field finds a setting, also what is inside Profile, and push, quiet
+  hours, email and the notification types inside Notifications. The modules'
+  own reminders are found on the Notifications screen only. Rows show what the
+  server says they are set to once it has loaded. The Family rows
+  show what the web lets the member do: an admin gets Members, Family,
+  Modules, Backups and Server updates; a Parent who isn't an admin gets
+  Members only; a Child gets none. All of them are native screens.
+  - **Profile** opens each setting from its dock: the photo and colour, the
+    name, the birthday, the language and the time zone. What is picked saves at
+    once; what is typed has a Save button, as does the birthday. Removing the
+    photo asks first. The email is changed on the web, and an
+    address waiting to be confirmed gets its link from the app. Signing out
+    always asks, and counts the changes not sent yet. A Parent can delete their
+    own account from the options, after the shared Confirm it's you panel.
+  - **Sign-in methods** lists the member's own by section, each opening from
+    the dock to change or remove; one that must stay says why. New recovery
+    codes show once, in a panel only its button closes.
+  - **Signed-in devices** lists this phone, then the others by last use.
+    Signing another one out is done at once; signing out this phone, or
+    everywhere, asks first.
   - **Members** → a member → Profile, Permissions, Sign-in, Access; Add
     member and Invitations. A `/members/<id>` link opens the member's page
     too. On Sign-in, once a one-time password is set, its sheet shows the
@@ -239,27 +261,29 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   - **Updates** polls the running update every 2 s and keeps the screen on
     until it ends, following the server through its restart.
   - **App updates** (About, the Download build only: the `fdroid` APK
-    installed by neither Play nor an F-Droid client) shows the installed
-    version and the app's versions on GitHub, newest first, each with its date
-    and a "Release notes" link. The newest is chosen when it is newer than the
-    installed one, and "Install <version>" downloads it, checks it against the
-    release's signed `SHA256SUMS` and hands it to Android's installer. Older
-    versions are listed, faded and not choosable: Android can't install them
-    over a newer one. "Check for updates" stays the server check, and its
+    installed by neither Play nor an F-Droid client) shows the newest version
+    when it is newer than the installed one, how far its download is, and the
+    app's versions on GitHub, newest first, five at first. "Install <version>"
+    in the dock downloads it, checks it against the release's signed
+    `SHA256SUMS` and hands it to Android's installer; the cross stops the
+    download, and so does leaving the screen. A tap on a version opens it with
+    its release notes and its own Install, or, for an older one, why Android
+    can't install it over a newer one. About's "Check for updates" stays the server check, and its
     snackbar's "Update now" opens App updates. Play and F-Droid installs
-    update through their stores and don't show the row
+    update through their stores: the row only names the store, and opens
+    nothing
     ([0026](decisions/0026-in-app-updates-for-the-github-apk.md)).
-  - **More settings on the web** opens the server's Settings in a Custom
+  - **More on the web** opens the server's Settings in a Custom
     Tab for Files, Email, Sign-in providers and the Audit log.
   - **Writes that still hand off to the web**, each marked by an arrow out
     ([design › Hand-offs](design/mobile-app.html#handoffs)): adding a
     passkey on a server that doesn't trust the app's passkeys, linking a
     sign-in provider, confirming it's you with a linked sign-in, setting up a
-    provider, More settings on the web,
+    provider, More on the web,
     changing the email from Profile, and the server's updates page from the
     version prompt. Every other write on these screens is made in the app;
     one that needs a recent sign-in asks with the shared Confirm it's you
-    sheet first.
+    panel first.
 - **With three modules or fewer** each is a tab. The More tab always shows
   while Settings is available, which is for every member, so a Child with few
   modules still reaches Settings from the tabs. More holds the modules that
@@ -283,9 +307,9 @@ The account security, admin and server admin screens
   `secondFactorEnrolmentRequired` and `recoveryCodesRequired` from
   `GET /session`, as the web does, and keeps them on the signed-in member. An
   admin with either acts as a Parent until they add a second step and save
-  their recovery codes: Sign-in methods and Settings show the 13.9 banner, and
+  their recovery codes: Sign-in methods and Settings show it first, and
   the admin rows and actions stay hidden. Every write on Sign-in methods reads
-  the session again, so the banner goes away without a reload.
+  the session again, so that goes away without a reload.
 - **Refresh on pull and on return.** Members and invitations have no live
   events, so their screens reload on pull to refresh and each time they come
   back to the front, such as after a Custom Tab closes.
@@ -302,14 +326,15 @@ The account security, admin and server admin screens
   `PUT /members/{id}/permissions` by hand.
 - **The authenticator app link.** `TotpEnrolment` carries `otpauthUri`, the
   `otpauth://` link the QR code holds, from both the account and the set-up
-  link enrolment routes. "Open in authenticator app" opens it.
+  link enrolment routes. "Open it on this phone" opens it.
 - **Confirm it's you.** A write the server marks `recentSignIn`
   (`x-recent-sign-in` in `openapi.json`) runs through the shell's
   `RecentSignIn` (`shell/confirm/`): on `recent-sign-in-required` it shows
-  the shared sheet (13.6), confirms the password with `POST /session/confirm`,
+  the shared panel, which says what the member is doing, confirms the
+  password with `POST /session/confirm`,
   which keeps the app's token, and runs the write again. A member with no
-  password gets "Continue on the web" (13.7), which opens the same change in a
-  Custom Tab. Writes waiting at the same time share one sheet. A wrong
+  password gets "Continue on the web", which opens the same change in a
+  Custom Tab. Writes waiting at the same time share one panel. A wrong
   password or a refused passkey there answers 401 `sign-in-failed`, which
   doesn't sign the app out.
 - **Passkeys in the app.** `auth/passkeys/NativePasskeys` is the one place
@@ -323,10 +348,10 @@ The account security, admin and server admin screens
   the same Custom Tab as before. "Sign in with a passkey" on the sign-in
   screen (1.3) sends `app-sign-in/passkey/options` and `app-sign-in/passkey`
   signed out, and keeps the bearer token it answers as the browser sign-in
-  does; when it can't work in the app, the browser sign-in opens by itself
-  with a line saying why. "Add passkey" (13.14) sends
+  does; when it can't work in the app, a question in the dock says so and
+  opens the browser sign-in. "Make the passkey" sends
   `account/passkeys/options` and `account/passkeys`, then reloads the list;
-  "Use a passkey" on Confirm it's you (13.6, 13.7) sends
+  "Use a passkey" on Confirm it's you sends
   `session/confirm/passkey/options` and `session/confirm/passkey`. The
   options and the passkey's answer travel as the WebAuthn JSON, unparsed,
   through `PasskeysApi`, as the generated models name only some of their
@@ -369,7 +394,7 @@ draws them in both themes.
 | Dialog                    | Unstyled `Dialog`                         | blocking questions only                                                        |
 | Menu                      | Unstyled `DropdownMenu`                   | a top bar's overflow                                                           |
 | PullToRefresh             | Foundation                                | nested scroll and our indicator                                                |
-| TimeWheel                 | Foundation                                | snapping lazy columns; quiet hours, event and task times                       |
+| TimeWheel                 | Foundation                                | snapping lazy columns; a pause's or a share's end, a birthday                          |
 | DateGrid                  | Foundation                                | a week or a month of dates, with event dots                                    |
 | TimeGrid                  | Foundation                                | our own week and day grid                                                      |
 | ChatMessage               | Foundation                                | replies, reactions, attachments, "Seen by"                                     |

@@ -379,7 +379,9 @@
       "about": "O każdym zadaniu dla ciebie",
       "onlyDate": "Z samą datą",
       "withTime": "Z godziną",
-      "save": "Zapisz przypomnienia"
+      "save": "Zapisz przypomnienia",
+      "rowOnlyDate": "Przypomnienia: sama data",
+      "rowWithTime": "Przypomnienia: z godziną"
     }
   }
 }

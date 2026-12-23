@@ -1,6 +1,7 @@
 package com.nothomealone.profile
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,12 +25,14 @@ import com.nothomealone.resources.accounts_profile_birthday_year
 import com.nothomealone.resources.accounts_profile_mobile_birthday_no_year
 import com.nothomealone.resources.accounts_profile_mobile_birthday_remove
 import com.nothomealone.resources.accounts_profile_mobile_birthday_save
+import com.nothomealone.text.shortMonthName
 import com.nothomealone.today.monthName
 import com.nothomealone.ui.components.BottomSheet
 import com.nothomealone.ui.components.BottomSheetState
 import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.WheelColumn
+import com.nothomealone.ui.components.largeText
 import com.nothomealone.ui.components.wheelBand
 import com.nothomealone.ui.components.wheelValueStyle
 import com.nothomealone.ui.theme.MinimumTouchTarget
@@ -103,17 +106,19 @@ internal fun BirthdaySheet(
     }
 }
 
+/** The day, the month and the year on three wheels; the days follow the month and the year. At large text the year goes under the others. */
 @Composable
-private fun BirthdayWheels(
+internal fun BirthdayWheels(
     day: Int,
     month: Int,
     year: Int,
     currentYear: Int,
     onChange: (day: Int, month: Int, year: Int) -> Unit,
+    enabled: Boolean = true,
 ) {
     val days = (1..daysInMonth(month, year.takeIf { it != NO_YEAR })).toList()
     val years = remember(currentYear) { listOf(NO_YEAR) + (currentYear downTo currentYear - YEARS_BACK) }
-    val monthNames = Month.entries.map { stringResource(monthName(it)) }
+    val monthNames = Month.entries.map { stringResource(if (largeText) shortMonthName(it) else monthName(it)) }
     val noYear = stringResource(Res.string.accounts_profile_mobile_birthday_no_year)
     val yearLabel: (Int) -> String = { if (it == NO_YEAR) noYear else it.toString() }
 
@@ -137,15 +142,7 @@ private fun BirthdayWheels(
             )
         }
 
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = NhaSpacing.space5, vertical = NhaSpacing.space2)
-                .wheelBand(rowHeight),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val dayAndMonth: @Composable () -> Unit = {
         WheelColumn(
             values = days,
             selectedIndex = day - 1,
@@ -155,6 +152,7 @@ private fun BirthdayWheels(
             width = widthOf(listOf("00")),
             valueStyle = valueStyle,
             label = { it.toString() },
+            enabled = enabled,
         )
         WheelColumn(
             values = MONTHS,
@@ -165,7 +163,10 @@ private fun BirthdayWheels(
             width = widthOf(monthNames),
             valueStyle = valueStyle,
             label = { monthNames[it - 1] },
+            enabled = enabled,
         )
+    }
+    val yearWheel: @Composable () -> Unit = {
         WheelColumn(
             values = years,
             selectedIndex = years.indexOf(year).coerceAtLeast(0),
@@ -175,8 +176,37 @@ private fun BirthdayWheels(
             width = widthOf(listOf(noYear, "0000")),
             valueStyle = valueStyle,
             label = yearLabel,
+            enabled = enabled,
         )
     }
+    if (largeText) {
+        Column {
+            WheelRow(rowHeight) { dayAndMonth() }
+            WheelRow(rowHeight) { yearWheel() }
+        }
+    } else {
+        WheelRow(rowHeight) {
+            dayAndMonth()
+            yearWheel()
+        }
+    }
+}
+
+/** Wheels side by side on one band. */
+@Composable
+private fun WheelRow(
+    rowHeight: Dp,
+    wheels: @Composable () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = NhaSpacing.space5, vertical = NhaSpacing.space2)
+                .wheelBand(rowHeight),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) { wheels() }
 }
 
 /** How many days [month] (1 to 12) has; February has 29 in a leap [year], and without a year. */
@@ -195,7 +225,7 @@ private fun isLeapYear(year: Int): Boolean = year % 4 == 0 && (year % 100 != 0 |
 private val MONTHS: List<Int> = (1..12).toList()
 
 /** The year wheel's first value, "No year". */
-private const val NO_YEAR = 0
+internal const val NO_YEAR = 0
 
 /** How far back the year wheel goes from this year. */
 private const val YEARS_BACK = 120

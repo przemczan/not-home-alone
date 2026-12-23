@@ -355,7 +355,9 @@
       "about": "For every task given to you",
       "onlyDate": "With only a date",
       "withTime": "With a time",
-      "save": "Save the reminders"
+      "save": "Save the reminders",
+      "rowOnlyDate": "Reminders: only a date",
+      "rowWithTime": "Reminders: with a time"
     }
   }
 }

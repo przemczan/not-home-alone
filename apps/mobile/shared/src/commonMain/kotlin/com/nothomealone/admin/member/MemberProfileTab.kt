@@ -41,7 +41,6 @@ import com.nothomealone.resources.accounts_profile_mobile_birthday_not_set
 import com.nothomealone.resources.accounts_profile_username_hint
 import com.nothomealone.resources.accounts_username_taken
 import com.nothomealone.resources.accounts_validation_username
-import com.nothomealone.settings.signinmethods.ui.rememberHeldTextFieldState
 import com.nothomealone.states.ScreenState
 import com.nothomealone.ui.components.Card
 import com.nothomealone.ui.components.Field
@@ -53,6 +52,7 @@ import com.nothomealone.ui.components.Skeleton
 import com.nothomealone.ui.components.SkeletonCircle
 import com.nothomealone.ui.components.SkeletonGroup
 import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.components.rememberHeldTextFieldState
 import com.nothomealone.ui.theme.NhaSpacing
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource

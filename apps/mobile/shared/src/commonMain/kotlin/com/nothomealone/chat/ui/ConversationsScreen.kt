@@ -102,7 +102,7 @@ internal fun ConversationsScreen(
                 onRefresh = viewModel::refresh,
                 onOpen = { navigator.push(ConversationRoute(it)) },
                 onSearchMessages = { navigator.push(MessageSearchRoute(it)) },
-                onOpenNotificationSettings = { navigator.push(NotificationSettingsRoute) },
+                onOpenNotificationSettings = { navigator.push(NotificationSettingsRoute()) },
                 conversation = viewModel.changes.actions(),
                 links = conversationLinksTo(navigator),
                 new =

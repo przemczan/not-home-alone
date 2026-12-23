@@ -57,6 +57,7 @@ import com.nothomealone.resources.mobile_catalogue_sections_screen_row
 import com.nothomealone.resources.mobile_catalogue_sections_screen_states
 import com.nothomealone.resources.mobile_catalogue_sections_section_title
 import com.nothomealone.resources.mobile_catalogue_sections_segmented_control
+import com.nothomealone.resources.mobile_catalogue_sections_setting_rows
 import com.nothomealone.resources.mobile_catalogue_sections_skeleton
 import com.nothomealone.resources.mobile_catalogue_sections_snackbar
 import com.nothomealone.resources.mobile_catalogue_sections_spinner
@@ -158,6 +159,7 @@ internal val catalogueEntries: List<CatalogueEntry> =
         CatalogueEntry("dock-panel", Res.string.mobile_catalogue_sections_dock_panel) { DockPanelSamples() },
         CatalogueEntry("next-step", Res.string.mobile_catalogue_sections_next_step) { NextStepSamples() },
         CatalogueEntry("screen-row", Res.string.mobile_catalogue_sections_screen_row) { ScreenRowSamples() },
+        CatalogueEntry("setting-rows", Res.string.mobile_catalogue_sections_setting_rows) { SettingRowSamples() },
         CatalogueEntry("meter", Res.string.mobile_catalogue_sections_meter) { MeterSamples() },
         CatalogueEntry("date-grid", Res.string.mobile_catalogue_sections_date_grid) { DateGridSamples() },
         CatalogueEntry("section-title", Res.string.mobile_catalogue_sections_section_title) { SectionTitleSamples() },

@@ -23,8 +23,7 @@ import kotlinx.serialization.json.Json
 /** Where the sign-in on a confirmed server stands. */
 enum class SignInStep {
     /**
-     * Design 1.3: the server's card, "Sign in with a passkey" and "Continue with Google" when offered, and
-     * "Sign in in your browser"; also while the browser, the passkey prompt or the account picker is open.
+     * Design 1.3: the server and the ways to sign in, a passkey and Google when offered; also while the browser, the passkey prompt or the account picker is open.
      */
     Ready,
 
@@ -33,6 +32,18 @@ enum class SignInStep {
 
     /** Design 1.6: the same words whatever went wrong. */
     Failed,
+}
+
+/** What the app does by itself while [SignInStep.Finishing], in this order. */
+enum class SignInWork {
+    /** The server checks the passkey or the account picked in the app; after the browser this is done already. */
+    SigningIn,
+
+    /** The code from the browser is being swapped for this phone's token. */
+    LinkingPhone,
+
+    /** The phone has its token and the session is loading. */
+    GettingSession,
 }
 
 /** A line design 1.3 shows after "Sign in with a passkey" or "Continue with Google" didn't sign in. */
@@ -52,13 +63,15 @@ data class SignInUiState(
     /** The server's release from `/api/meta`, null until a check answered. */
     val release: String?,
     val step: SignInStep,
+    /** What is under way while [step] is [SignInStep.Finishing]. */
+    val work: SignInWork = SignInWork.SigningIn,
     /** Whether 1.3 offers "Sign in with a passkey": the server trusts the app with its passkeys. */
     val passkeySignIn: Boolean = false,
     /** Whether 1.3 offers "Continue with Google": this build can, and the server allows it. */
     val googleAccountSignIn: Boolean = false,
     val notice: SignInNotice? = null,
     /**
-     * The passkey couldn't be used in the app: a dialog tells the member sign-in goes on in the browser,
+     * The passkey couldn't be used in the app: a question in the dock tells the member sign-in goes on in the browser,
      * which opens once they continue ([SignInViewModel.onContinueInBrowser]).
      */
     val passkeyHandOff: Boolean = false,
@@ -79,6 +92,7 @@ class SignInViewModel(
     private val versionGate: VersionGate,
 ) : ViewModel() {
     private val step = MutableStateFlow(SignInStep.Ready)
+    private val work = MutableStateFlow(SignInWork.SigningIn)
     private val notice = MutableStateFlow<SignInNotice?>(null)
     private val passkeyHandOff = MutableStateFlow(false)
     private var finishing: Job? = null
@@ -97,11 +111,13 @@ class SignInViewModel(
         combine(
             authRepository.session,
             versionGate.meta,
-            step,
+            combine(step, work, ::Pair),
             combine(authRepository.offersPasskeySignIn, googleAccountSignIn, ::Pair),
             combine(notice, passkeyHandOff, ::Pair),
-        ) { session, meta, step, (passkey, google), (notice, handOff) ->
-            (session as? SessionState.SignedOut)?.let { SignInUiState(it.server, meta?.release, step, passkey, google, notice, handOff) }
+        ) { session, meta, (step, work), (passkey, google), (notice, handOff) ->
+            (session as? SessionState.SignedOut)?.let {
+                SignInUiState(it.server, meta?.release, step, work, passkey, google, notice, handOff)
+            }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
@@ -132,7 +148,11 @@ class SignInViewModel(
         finishing =
             viewModelScope.launch {
                 val result =
-                    authRepository.signInWithGoogleAccount(server, onAccountChosen = { step.value = SignInStep.Finishing })
+                    authRepository.signInWithGoogleAccount(
+                        server,
+                        onAccountChosen = { finish(SignInWork.SigningIn) },
+                        onLinked = ::onLinked,
+                    )
                 when (result) {
                     GoogleAccountSignInResult.SignedIn -> {}
 
@@ -159,7 +179,7 @@ class SignInViewModel(
 
     /**
      * "Sign in with a passkey": the system's passkey prompt, then design 1.5 while the token is swapped.
-     * Closing the prompt returns to 1.3 as it was; when passkeys can't work in the app, a dialog says so and
+     * Closing the prompt returns to 1.3 as it was; when passkeys can't work in the app, a question says so and
      * the browser sign-in opens from it ([onContinueInBrowser]), so the member is never stuck nor left
      * wondering why the browser opened.
      */
@@ -171,7 +191,12 @@ class SignInViewModel(
         step.value = SignInStep.Ready
         finishing =
             viewModelScope.launch {
-                val result = authRepository.signInWithPasskey(server, onPasskeyChosen = { step.value = SignInStep.Finishing })
+                val result =
+                    authRepository.signInWithPasskey(
+                        server,
+                        onPasskeyChosen = { finish(SignInWork.SigningIn) },
+                        onLinked = ::onLinked,
+                    )
                 when (result) {
                     PasskeySignInResult.SignedIn -> {}
 
@@ -191,19 +216,19 @@ class SignInViewModel(
             }
     }
 
-    /** "Continue" on the dialog saying the passkey couldn't be used in the app: the browser sign-in opens. */
+    /** The button of the question saying the passkey couldn't be used in the app: the browser sign-in opens. */
     fun onContinueInBrowser() {
         if (!passkeyHandOff.value) return
         onSignIn()
         notice.value = SignInNotice.PasskeyInBrowser
     }
 
-    /** "Cancel" or Back on that dialog: 1.3 as it was, as when the member closes the passkey prompt. */
+    /** The cross or Back on that question: 1.3 as it was, as when the member closes the passkey prompt. */
     fun onCancelHandOff() {
         passkeyHandOff.value = false
     }
 
-    /** System back on design 1.5: stops the swap and returns to 1.3. */
+    /** The dock's cross and system back on design 1.5: stops the swap and returns to 1.3. */
     fun onCancelFinishing() {
         finishing?.cancel()
         finishing = null
@@ -211,7 +236,7 @@ class SignInViewModel(
         step.value = SignInStep.Ready
     }
 
-    /** "Change", "Change server", and system back on 1.3 and 1.6: back to design 1.1. */
+    /** The server's row, "Change the server", and system back on 1.3 and 1.6: back to design 1.1. */
     fun onChangeServer() {
         finishing?.cancel()
         finishing = null
@@ -238,12 +263,21 @@ class SignInViewModel(
             step.value = SignInStep.Failed
             return
         }
-        step.value = SignInStep.Finishing
+        finish(SignInWork.LinkingPhone)
         finishing =
             viewModelScope.launch {
-                val signedIn = authRepository.completeSignIn(server, returned.code, sentFor.codeVerifier)
+                val signedIn = authRepository.completeSignIn(server, returned.code, sentFor.codeVerifier, onLinked = ::onLinked)
                 if (!signedIn) step.value = SignInStep.Failed
             }
+    }
+
+    private fun finish(first: SignInWork) {
+        work.value = first
+        step.value = SignInStep.Finishing
+    }
+
+    private fun onLinked() {
+        work.value = SignInWork.GettingSession
     }
 
     // Read from the session itself: a link replayed at start can come before uiState's first value.

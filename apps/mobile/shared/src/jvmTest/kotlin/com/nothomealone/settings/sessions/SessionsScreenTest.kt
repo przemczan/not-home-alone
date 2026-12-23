@@ -2,144 +2,120 @@ package com.nothomealone.settings.sessions
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.nothomealone.clickOnUiThread
+import com.nothomealone.shell.signout.SignOutQuestion
+import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
-/** Sessions (5.6) on its content with fixed states, seen on 16 December 2026 in Warsaw. */
+/** Signed-in devices on its content with fixed states, seen on 16 December 2026 in Warsaw. */
 @OptIn(ExperimentalTestApi::class)
 class SessionsScreenTest {
     private val events = mutableListOf<String>()
+    private var uiState by mutableStateOf(SessionsStates.loaded(SessionsStates.anna))
 
-    private val endSession = hasText("End session") and hasRole(Role.Button)
-    private val endAll = hasText("End all sessions") and hasRole(Role.Button)
+    private val actions =
+        SessionsActions(
+            onEndSession = { events += "end ${it.id}" },
+            onSignOut = { uiState = uiState.copy(signOut = SignOutQuestion(unsentChanges = 0)) },
+            onConfirmSignOut = { events += "sign out" },
+            onEndAllSessions = { uiState = uiState.copy(confirmingEndAll = true) },
+            onEndAllConfirmed = { events += "end all" },
+            onEndAllDismissed = { uiState = uiState.copy(confirmingEndAll = false) },
+        )
 
-    /** The content as the ViewModel drives it: "End all sessions" asks, Cancel stops asking. */
     private fun ComposeUiTest.show(sessions: List<OwnSession>) {
-        setContent {
-            NhaTheme {
-                var uiState by remember { mutableStateOf(SessionsStates.loaded(sessions)) }
-                SessionsContent(
-                    uiState = uiState,
-                    actions =
-                        SessionsActions(
-                            onEndSession = { events += "end ${it.id}" },
-                            onEndAllSessions = {
-                                events += "end all?"
-                                uiState = uiState.copy(confirmingEndAll = true)
-                            },
-                            onEndAllConfirmed = {
-                                events += "end all"
-                                uiState = uiState.copy(confirmingEndAll = false, endingAll = true)
-                            },
-                            onEndAllDismissed = {
-                                events += "cancel"
-                                uiState = uiState.copy(confirmingEndAll = false)
-                            },
-                        ),
-                    snackbar = rememberSnackbarHostState(),
-                    now = SessionsStates.now,
-                    timeZone = SessionsStates.timeZone,
-                )
-            }
-        }
+        uiState = SessionsStates.loaded(sessions)
+        setContent { NhaTheme { SessionsContent(uiState, actions, rememberSnackbarHostState(), SessionsStates.clock) } }
         waitForIdle()
     }
 
-    private fun ComposeUiTest.top(matcher: SemanticsMatcher): Float =
-        onNode(matcher, useUnmergedTree = true)
-            .fetchSemanticsNode()
-            .boundsInRoot.top
+    private fun button(text: String) = hasText(text) and hasRole(Role.Button)
+
+    private fun ComposeUiTest.waitUntilGone(matcher: SemanticsMatcher) =
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
 
     @Test
     fun eachDeviceIsNamedAndSaysWhenItWasUsed() =
         runComposeUiTest {
-            show(SessionsStates.anna)
+            show(listOf(SessionsStates.thisPhone, SessionsStates.laptop, SessionsStates.library))
 
+            onNode(hasText("3 devices")).assertExists()
             listOf(
-                "NotHomeAlone app on Pixel 8",
-                "Android 16 · signed in 12 December",
-                "This device",
-                "Last used now",
-                "Firefox on Windows",
-                "Last used 14 December, 21:10",
-                "212.77.98.9",
-                "NotHomeAlone app on Galaxy Tab S9",
-                "Android 15 · last used 13 December, 18:02",
-            ).forEach { onNode(hasText(it), useUnmergedTree = true).assertExists() }
-            assertTrue(top(hasText("NotHomeAlone app on Pixel 8")) < top(hasText("Firefox on Windows")))
-            assertTrue(top(hasText("Firefox on Windows")) < top(hasText("NotHomeAlone app on Galaxy Tab S9")))
+                "The app on Pixel 8" to "Signed in 12 December",
+                "Firefox on Windows" to "Used 14 December",
+                "Safari on macOS" to "Shared device · used 31 December 2025",
+            ).forEach { (name, about) -> onNode(button(name) and hasText(about)).assertExists() }
         }
 
     @Test
-    fun aSharedDeviceSaysSoAndALastYearsDateHasItsYear() =
-        runComposeUiTest {
-            show(listOf(SessionsStates.thisPhone, SessionsStates.library))
-
-            onNode(hasText("Safari on macOS"), useUnmergedTree = true).assertExists()
-            onNode(hasText("Shared device"), useUnmergedTree = true).assertExists()
-            onNode(hasText("Last used 31 December 2025, 16:40"), useUnmergedTree = true).assertExists()
-        }
-
-    @Test
-    fun thisPhoneHasNoEndSession() =
+    fun anotherDeviceIsSignedOutAtOnce() =
         runComposeUiTest {
             show(SessionsStates.anna)
 
-            val buttons = onAllNodes(endSession).fetchSemanticsNodes()
-            assertEquals(2, buttons.size)
-            // Each below this phone's card, on the cards of the laptop and the tablet.
-            assertTrue(buttons.all { it.boundsInRoot.top > top(hasText("Firefox on Windows")) })
-
-            onAllNodes(endSession)[0].performClick()
+            clickOnUiThread(button("Firefox on Windows"))
+            waitFor(button("Sign it out"))
+            onNode(hasText("Signed in 2 November. It ends by itself if it isn't used by 13 January 2027.", substring = true)).assertExists()
+            onNode(hasText("Used 14 December at 21:10")).assertExists()
+            onNode(hasText("From the address 212.77.98.9")).assertExists()
+            clickOnUiThread(button("Sign it out"))
 
             assertEquals(listOf("end ${SessionsStates.laptop.id}"), events)
         }
 
     @Test
-    fun endingAllAsksInADialogFirst() =
+    fun thisPhoneAsksBeforeItSignsOut() =
         runComposeUiTest {
             show(SessionsStates.anna)
 
-            onNode(endAll).performClick()
-            waitFor(hasText("Sign out everywhere?"))
-            onNode(
-                hasText("Every device you're signed in on is signed out, this one too. You sign in again here afterwards."),
-                useUnmergedTree = true,
-            ).assertExists()
-            assertEquals(listOf("end all?"), events)
+            clickOnUiThread(button("The app on Pixel 8"))
+            waitFor(hasText("Sign out on this phone?"))
+            assertEquals(emptyList(), events)
+            clickOnUiThread(button("Sign out"))
 
-            onNode(hasText("Sign out everywhere") and hasRole(Role.Button)).performClick()
-            waitForIdle()
-
-            assertEquals(listOf("end all?", "end all"), events)
-            onNode(hasText("Sign out everywhere?")).assertDoesNotExist()
+            assertEquals(listOf("sign out"), events)
         }
 
     @Test
-    fun cancellingTheDialogEndsNothing() =
+    fun signingOutEverywhereIsInTheOptionsAndAsksFirst() =
         runComposeUiTest {
             show(SessionsStates.anna)
 
-            onNode(endAll).performClick()
-            waitFor(hasText("Sign out everywhere?"))
-            onNode(hasText("Cancel") and hasRole(Role.Button)).performClick()
-            waitForIdle()
+            clickOnUiThread(hasContentDescription("More options"))
+            waitFor(button("Sign out everywhere"))
+            clickOnUiThread(button("Sign out everywhere"))
+            waitFor(hasText("All 3 devices are signed out, this phone too. You sign in again here afterwards."))
+            assertEquals(emptyList(), events)
+            clickOnUiThread(button("Sign out everywhere"))
+            assertEquals(listOf("end all"), events)
 
-            assertEquals(listOf("end all?", "cancel"), events)
-            onNode(hasText("Sign out everywhere?")).assertDoesNotExist()
+            clickOnUiThread(hasContentDescription("Close"))
+            waitUntilGone(hasText("Sign out everywhere?"))
+        }
+
+    @Test
+    fun aDeviceIsFoundByItsName() =
+        runComposeUiTest {
+            show(SessionsStates.anna)
+
+            onNode(hasSetTextAction()).performTextInput("fire")
+            waitFor(button("Firefox on Windows"))
+            clickOnUiThread(button("Firefox on Windows"))
+
+            waitFor(button("Sign it out"))
         }
 }

@@ -36,6 +36,7 @@ import com.nothomealone.resources.common_markdown_editor_heading
 import com.nothomealone.resources.common_markdown_editor_link
 import com.nothomealone.resources.common_markdown_editor_quote
 import com.nothomealone.resources.common_markdown_editor_toolbar
+import com.nothomealone.resources.common_theme_label
 import com.nothomealone.resources.ic_arrow_up
 import com.nothomealone.resources.ic_bold
 import com.nothomealone.resources.ic_calendar
@@ -54,6 +55,7 @@ import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.resources.ic_send
 import com.nothomealone.resources.ic_shopping_basket
 import com.nothomealone.resources.ic_shopping_cart
+import com.nothomealone.resources.ic_sun_moon
 import com.nothomealone.resources.ic_text_quote
 import com.nothomealone.resources.ic_undo_2
 import com.nothomealone.resources.ic_x
@@ -107,6 +109,7 @@ import com.nothomealone.resources.mobile_catalogue_new_design_typed
 import com.nothomealone.resources.mobile_catalogue_new_design_unread_only
 import com.nothomealone.resources.mobile_catalogue_snackbar_undo
 import com.nothomealone.resources.mobile_components_dock_clear
+import com.nothomealone.resources.mobile_sign_in_server_checking_field
 import com.nothomealone.resources.notes_editor_undo
 import com.nothomealone.resources.notes_new_note_note_title
 import com.nothomealone.resources.notes_note_saved
@@ -131,8 +134,10 @@ import com.nothomealone.ui.components.DockTab
 import com.nothomealone.ui.components.DockTool
 import com.nothomealone.ui.components.DockToolRow
 import com.nothomealone.ui.components.DockTryAgainRow
+import com.nothomealone.ui.components.DockWorkingRow
 import com.nothomealone.ui.components.DockWritingRow
 import com.nothomealone.ui.components.EmptyMessage
+import com.nothomealone.ui.components.FoundSetting
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LoadingRows
@@ -150,6 +155,7 @@ import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.ScreenTitleField
 import com.nothomealone.ui.components.SectionTitle
+import com.nothomealone.ui.components.SettingsDock
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
 import com.nothomealone.ui.components.couldNotLoadStatus
@@ -428,7 +434,9 @@ internal fun DockSamples() {
     DockSample { DockButtonRow(text = checkIn, onClick = {}, enabled = false) }
     val notNow = DockChoice(stringResource(Res.string.mobile_catalogue_button_not_now), onClick = {})
     DockSample { DockButtonRow(text = checkIn, onClick = {}, choices = listOf(notNow)) }
+    DockSample { DockWorkingRow(text = stringResource(Res.string.mobile_sign_in_server_checking_field), onStop = {}) }
     DockSample { ToolRow() }
+    SettingsDockSample()
     // Under a main screen that hasn't moved to the new design.
     DockSample(tabs = sampleTabs(), row = null)
 }
@@ -474,6 +482,15 @@ private fun WritingRow() {
         mainEnabled = !value.isBlank,
     ) { modifier ->
         MentionInput(value = value, onValueChange = { value = it }, candidates = emptyList(), modifier = modifier)
+    }
+}
+
+/** The dock of a screen of settings, whose field finds one of them. */
+@Composable
+private fun SettingsDockSample() {
+    val theme = FoundSetting(stringResource(Res.string.common_theme_label), Res.drawable.ic_sun_moon, onOpen = {})
+    DockFrame { state ->
+        SettingsDock(state = state, snackbar = rememberSnackbarHostState(), settings = listOf(theme), panel = null, onOptions = {})
     }
 }
 
@@ -611,7 +628,11 @@ private fun DockSample(
     nextStep: DockNextStep? = null,
     snackbar: SnackbarHostState? = null,
     row: (@Composable () -> Unit)?,
-) {
+) = DockFrame { state -> Dock(state = state, panel = panel, tabs = tabs, nextStep = nextStep, snackbar = snackbar, row = row) }
+
+/** The foot of a page for a [dock], whose panels don't take the catalogue's own Back. */
+@Composable
+private fun DockFrame(dock: @Composable (DockState) -> Unit) {
     val unusedBack =
         remember {
             object : NavigationEventDispatcherOwner {
@@ -627,7 +648,7 @@ private fun DockSample(
                     .background(NhaTheme.colors.page)
                     .padding(top = NhaSpacing.space3),
         ) {
-            Dock(state = remember { DockState() }, panel = panel, tabs = tabs, nextStep = nextStep, snackbar = snackbar, row = row)
+            dock(remember { DockState() })
         }
     }
 }

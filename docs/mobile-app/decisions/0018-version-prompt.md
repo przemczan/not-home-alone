@@ -2,10 +2,10 @@
 
 When the app and the server share no API version, a full screen says which
 one needs updating and goes no further. While the app's API version is only
-deprecated, a banner on the tab roots says a newer app exists. In the last 30
-days before the sunset date, the banner can't be hidden.
+deprecated, Today says a newer app exists. In the last 30 days before the
+sunset date, that can't be hidden.
 
-- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the [design](../design/mobile-app.html) approved at its Review Design gate.
+- **Status:** amended, 2026-12-23, in [Move Settings, Profile and sign-in to the new design](/tasks/20c6af63-465f-4681-b8b5-8af5204800a6): the 12.3 banner became a row on Today, and "Update by {{date}}" the next step above its dock. Agreed 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the [design](../design/mobile-app.html) approved at its Review Design gate.
 
 ## Context
 
@@ -22,34 +22,35 @@ Play, F-Droid and as a direct APK
 
 - **Update the app** (design 12.1): a full screen, with no bar and no way
   past. Back leaves the app. It shows:
-  - one line on why;
-  - the app's and the server's versions, as release and API version, in
-    mono;
-  - one primary button for the build: "Open the Play Store", "Open F-Droid",
-    or "Download the update" for the direct APK (it now opens the App updates
+  - why, and that nothing the family has is lost;
+  - the app's and the server's versions, each a row with its release and API
+    version;
+  - one primary button for the build, in the dock: "Open the Play Store",
+    "Open F-Droid", or "Download the update" for the direct APK (it now opens the App updates
     screen, [0026](0026-in-app-updates-for-the-github-apk.md)).
 
   It shows when `/api/meta` has no version in common and the server's are
   newer, and on any `410 Gone` with type `api-version-retired`.
 
-- **The server needs an update** (12.2): the same full screen when the
+- **Update the server** (12.2): the same full screen when the
   server's versions are older. It says to ask whoever runs the family's
-  server, with "Try again" and "Change server". An admin also gets "Open the
-  server's updates page", which opens the web's Settings › Updates in a
-  Custom Tab.
-- **A newer app is available** (12.3): a banner under the top bar of the tab
-  roots, while the app's API version carries `Deprecation`.
-  - "Update" opens the same store or download as 12.1.
-  - The X hides the banner for this app version.
-  - Within 30 days of the `Sunset` date, the banner comes back, can't be
-    hidden, and reads "Update the app by {{date}} to keep using it."
+  server, with "Try again" and "Change the server". An admin also gets
+  "Update it on the web", which opens the web's Settings › Updates in a
+  Custom Tab. 12.1 has "Change the server" too. Signed in, it signs out first,
+  after asking.
+- **A newer app is available**: a row on Today, while the app's API version
+  carries `Deprecation`.
+  - Updating opens the same store or download as 12.1.
+  - The member can hide it for this app version.
+  - Within 30 days of the `Sunset` date, "Update by {{date}}" shows as the
+    next step above Today's dock instead, and can't be hidden.
 - The check runs at start and whenever the app returns to the foreground
   after an hour or more, so a long-open app learns of a server update.
 
 ## Reasons
 
 - Blocking only when nothing works, and warning well before, means no family
-  meets the full screen without having seen the banner first. The exception
+  meets the full screen without having seen the warning first. The exception
   is a server updated while the app sat unused.
 - Naming which side is old sends the person to the right fix: the store, or
   the family's admin.

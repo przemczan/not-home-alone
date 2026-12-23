@@ -2,6 +2,7 @@ package com.nothomealone.notifications.push
 
 import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignOutCleaner
+import com.nothomealone.platform.DevicePreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -19,14 +21,15 @@ import kotlinx.coroutines.sync.withLock
  * Keeps this phone's push registration in step with the session (docs/notifications/decisions/0008): on
  * every start while signed in it asks the server for its VAPID key and the endpoint it holds, registers at
  * the distributor, and PUTs the endpoint the distributor answers when it isn't the one the server holds.
- * A shared device never registers. Signing out drops the registration at the distributor; the server drops
- * its row with the session.
+ * A shared device never registers, nor a phone whose member turned push off here. Signing out drops the
+ * registration at the distributor; the server drops its row with the session.
  */
 class PushRegistrar(
     private val session: StateFlow<SessionState>,
     private val api: PushApi,
     private val connector: PushConnector,
     private val permission: NotificationPermission,
+    private val devicePreferences: DevicePreferences,
     private val scope: CoroutineScope,
 ) : SignOutCleaner {
     private val current = MutableStateFlow<PushState>(PushState.Checking)
@@ -60,10 +63,24 @@ class PushRegistrar(
     /** Registers when the session, the device, a distributor and Android's permission allow it. */
     suspend fun register() = mutex.withLock { reconcileLocked() }
 
-    /** Shows Android's dialog, then registers at once when the member allows (mobile-app 0020). */
-    suspend fun requestPermission() {
-        permission.request()
+    /** Turns push on here: shows Android's dialog where it is needed, then registers at once when the member allows (mobile-app 0020). */
+    suspend fun turnOn() {
+        devicePreferences.setPushTurnedOff(false)
+        if (permission.status() != PermissionStatus.Granted) permission.request()
         register()
+    }
+
+    /** Turns push off on this phone until [turnOn], at the distributor and on the server. In [scope], as the member may leave the screen. */
+    fun turnOff() {
+        scope.launch {
+            mutex.withLock {
+                devicePreferences.setPushTurnedOff(true)
+                current.value = PushState.TurnedOff
+                connector.unregister()
+                forgetRegistration()
+                deleteSubscription()
+            }
+        }
     }
 
     /** Opens the app's notification page in Android's settings; the state follows on coming back. */
@@ -149,6 +166,12 @@ class PushRegistrar(
             forgetRegistration()
             return
         }
+        if (devicePreferences.pushTurnedOff.first()) {
+            current.value = PushState.TurnedOff
+            // Turning it off didn't reach the server, as when offline.
+            if (info.endpoint != null) deleteSubscription()
+            return
+        }
         if (connector.useDistributor() == null) {
             current.value = PushState.NoDistributor
             return
@@ -166,6 +189,8 @@ class PushRegistrar(
             connector.unregister()
             return
         }
+        // An endpoint asked for before the member turned push off.
+        if (devicePreferences.pushTurnedOff.first()) return
         if (serverEndpoint == null) {
             // Woken by the distributor with nothing read yet this process.
             val info = readInfo() ?: return
@@ -203,6 +228,16 @@ class PushRegistrar(
             if (current.value == PushState.Checking) current.value = PushState.NotAvailable
             null
         }
+
+    private suspend fun deleteSubscription() {
+        try {
+            api.deleteSubscription()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Offline: the distributor has dropped it already, and the next start tries again.
+        }
+    }
 
     private fun activeState(distributor: String) = PushState.Active(distributor, connector.distributors())
 

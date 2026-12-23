@@ -33,6 +33,8 @@ import com.nothomealone.version.UpdateAppScreen
 import com.nothomealone.version.UpdateServerScreen
 import com.nothomealone.version.VersionGate
 import com.nothomealone.version.VersionPrompt
+import com.nothomealone.version.rememberServerChange
+import com.nothomealone.version.serverChangePanel
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -95,7 +97,7 @@ private fun AppContent(
             val covered = if (prompt != null) Modifier.clearAndSetSemantics {} else Modifier
             Box(modifier = covered) { AppShell(session = session, debugTools = debugTools) }
         }
-        prompt?.let { VersionPromptScreen(prompt = it, onLeaveApp = onLeaveApp) }
+        prompt?.let { VersionPromptScreen(it, authRepository, versionGate, onLeaveApp) }
     }
 }
 
@@ -115,14 +117,18 @@ private fun VersionRecheck(
 @Composable
 private fun VersionPromptScreen(
     prompt: VersionPrompt,
+    authRepository: AuthRepository,
+    versionGate: VersionGate,
     onLeaveApp: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
     // The keyboard of a field underneath goes down.
     LaunchedEffect(Unit) { focusManager.clearFocus(force = true) }
+    val serverChange = rememberServerChange(authRepository, versionGate)
+    val question = serverChangePanel(serverChange)
     when (prompt) {
-        is VersionPrompt.UpdateApp -> UpdateAppScreen(prompt = prompt, onLeaveApp = onLeaveApp)
-        is VersionPrompt.UpdateServer -> UpdateServerScreen(prompt = prompt, onLeaveApp = onLeaveApp)
+        is VersionPrompt.UpdateApp -> UpdateAppScreen(prompt, serverChange::start, onLeaveApp, question)
+        is VersionPrompt.UpdateServer -> UpdateServerScreen(prompt, serverChange::start, onLeaveApp, question)
     }
 }
 

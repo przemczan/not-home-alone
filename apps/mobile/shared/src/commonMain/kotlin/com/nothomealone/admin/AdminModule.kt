@@ -175,7 +175,7 @@ object AdminWebPaths {
     const val BACKUPS = "/settings/backups"
     const val UPDATES = "/settings/updates"
 
-    /** "More settings on the web": the web's Settings, with Files, Email, Sign-in providers and the Audit log. */
+    /** "More on the web": the web's Settings, with Files, Email, Sign-in providers and the Audit log. */
     const val SETTINGS = "/settings"
 
     fun member(memberId: String): String = "$MEMBERS/$memberId"

@@ -6,6 +6,7 @@ import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.ProblemTypes
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.settings.InstallMethod
+import com.nothomealone.shell.confirm.ConfirmedAct
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.shell.confirm.RecentSignInRunner
 import io.ktor.http.Headers
@@ -183,6 +184,7 @@ class FakeRecentSignIn : RecentSignInRunner {
 
     override suspend fun <T> run(
         webPath: String,
+        act: ConfirmedAct?,
         write: suspend () -> T,
     ): RecentSignInResult<T> {
         check(webPath == AdminWebPaths.UPDATES)

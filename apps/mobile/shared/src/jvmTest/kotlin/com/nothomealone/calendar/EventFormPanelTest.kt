@@ -191,7 +191,7 @@ class EventFormPanelTest {
             onNode(title).performTextInput("Call")
             tap(hasText("Time zone"))
             onNode(hasSetTextAction()).performTextInput("new york")
-            tap(hasText("America/New_York"))
+            tap(hasText("New York"))
             onNode(hasTestTag("event-form-time-zone") and hasText("America/New_York")).assertExists()
             saveAndWait(host)
 

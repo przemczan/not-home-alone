@@ -24,7 +24,7 @@ class NotificationAsk(
     /** "Turn on notifications": Android's dialog, then the registration at once when allowed. */
     suspend fun turnOn() {
         devicePreferences.setNotificationAskShown()
-        registrar.requestPermission()
+        registrar.turnOn()
     }
 
     /** "Not now", a swipe down or back: the app doesn't ask by itself again. */

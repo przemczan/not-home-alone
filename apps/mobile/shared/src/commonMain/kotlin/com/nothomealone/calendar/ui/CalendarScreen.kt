@@ -187,7 +187,7 @@ internal fun openMemberProfile(
     memberId: String,
     signedInId: String?,
 ) {
-    if (memberId == signedInId) navigator.push(ProfileRoute) else navigator.openLink("/members/$memberId")
+    if (memberId == signedInId) navigator.push(ProfileRoute()) else navigator.openLink("/members/$memberId")
 }
 
 /** What the calendar's controls do: the screen wires them to the view model; tests pass those they follow. */
