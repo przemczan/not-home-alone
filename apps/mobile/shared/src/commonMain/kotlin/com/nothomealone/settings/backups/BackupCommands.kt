@@ -32,9 +32,12 @@ fun restoreCommand(
     }
 }
 
-/** Sets the folder off the server; `<folder>` is the admin's to fill in. */
-fun backupTargetCommand(installMethod: InstallMethod): String {
-    val backupTarget = "nothomealone backup-target <folder>"
+/** Sets the folder off the server: the [folder] set now, for the admin to change, or `<folder>`, theirs to fill in. */
+fun backupTargetCommand(
+    installMethod: InstallMethod,
+    folder: String? = null,
+): String {
+    val backupTarget = "nothomealone backup-target ${folder?.let(::shellQuoted) ?: "<folder>"}"
     return when (installMethod) {
         InstallMethod.Script -> "sudo $backupTarget"
         InstallMethod.Container -> "docker compose exec $COMPOSE_SERVICE $backupTarget"

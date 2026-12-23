@@ -104,6 +104,12 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
     val memberMessage: MemberMessageSlot? get() = null
 
     /**
+     * One member on the module's map, for other modules' screens of a person, such as Location's; null for none. The
+     * shell gives a screen the first one whose module is open to the member with its [MemberMapSlot.needs].
+     */
+    val memberMap: MemberMapSlot? get() = null
+
+    /**
      * The web path the module's pages are under, `/<key>` by default, as the web app has them. A link under
      * it, such as a notification's, opens in the module ([LinkRouter]); a placeholder's opens on the web.
      */

@@ -1,41 +1,45 @@
 package com.nothomealone.settings.backups
 
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.NativeClipboard
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.nothomealone.clickOnUiThread
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.settings.RecordingClipboard
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.OfflineState
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
-import java.awt.datatransfer.DataFlavor
-import java.awt.datatransfer.StringSelection
+import kotlinx.coroutines.CompletableDeferred
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
-/** Settings › Backups (15.1, 15.5): its content with fixed states, and the screen on its ViewModel, in Warsaw. */
+/** Backups: its content with fixed states, and the screen on its ViewModel, on 18 December 2026 in Warsaw. */
 @OptIn(ExperimentalTestApi::class)
 class BackupsScreenTest {
     private val events = mutableListOf<String>()
     private val clipboard = RecordingClipboard()
 
     private fun button(text: String): SemanticsMatcher = hasText(text) and hasRole(Role.Button)
+
+    private fun ComposeUiTest.shows(vararg texts: String) = texts.forEach { onNode(hasText(it)).assertExists() }
+
+    private fun ComposeUiTest.showsNo(vararg texts: String) = texts.forEach { onNode(hasText(it)).assertDoesNotExist() }
+
+    private fun ComposeUiTest.open(text: String) {
+        clickOnUiThread(button(text))
+        waitForIdle()
+    }
 
     private fun runTest(block: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width = WIDTH, height = HEIGHT, block = block)
 
@@ -51,7 +55,7 @@ class BackupsScreenTest {
                                 onBackUpNow = { events += "back up now" },
                             ),
                         snackbar = rememberSnackbarHostState(),
-                        timeZone = BackupsStates.timeZone,
+                        clock = BackupsStates.clock,
                     )
                 }
             }
@@ -59,116 +63,82 @@ class BackupsScreenTest {
         waitForIdle()
     }
 
-    /** The screen on a ViewModel over [repository], as the app shows it. */
-    private fun ComposeUiTest.showScreen(repository: FakeBackupsRepository) {
-        val viewModel = BackupsViewModel(repository)
-        setContent {
-            NhaTheme { BackupsScreen(navigator = NoNavigation, viewModel = viewModel) }
-        }
-        waitFor(button("Back up now"))
-    }
-
-    private fun ComposeUiTest.shows(text: String) {
-        assertTrue(onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(), "No \"$text\"")
-    }
-
     @Test
-    fun aHealthyBackupShowsEveryCardAsTheWebDoes() =
+    fun aHealthyBackupSaysWhenItWasAndWhatIsKeptWhere() =
         runTest {
             show(BackupsStates.loaded())
 
-            shows("18 December 2026, 03:00, 412 MB")
-            shows("19 December 2026, 03:00")
-            shows("Daily")
-            shows("Before an update")
-            shows("2 November 2026, 21:14, 398 MB")
-            shows("sudo nothomealone restore /var/lib/nothomealone/backups/daily-20261218T020000000Z")
-            shows("/mnt/usb-backup")
-            shows("812 GB")
-            shows("18 December 2026, 03:04")
-            shows("120 GB")
-            shows("5 GB")
-            onNode(hasTestTag("backups-failing")).assertDoesNotExist()
-            onNode(hasTestTag("below-reserve")).assertDoesNotExist()
-            onNode(hasText("Command to set the folder"), useUnmergedTree = true).assertDoesNotExist()
-        }
+            shows("Last night at 03:00", "/mnt/usb-backup", "812 GB free", "Next at 03:00")
+            onNode(button("Last night") and hasText("03:00 · Daily") and hasText("412 MB")).assertExists()
+            onNode(button("Monday 2 November") and hasText("21:14 · Before an update")).assertExists()
+            onNode(hasText("120 GB") and hasText("Uploads stop below 5 GB")).assertExists()
 
-    @Test
-    fun aFailingBackupLeadsWithItsDayAndShowsTheSetCommandAndTheReserve() =
-        runTest {
-            show(BackupsStates.loaded(BackupsStates.failing))
-
-            shows("The daily backup of 17 December 2026 failed")
-            shows("The snapshot couldn't be taken. The server's log says why.")
-            shows("Failed")
-            shows("No space left on device")
-            shows("Not set")
-            shows("None yet")
-            shows(
-                "Once a folder on another disk is set, every daily backup is copied there. " +
-                    "Add the optional backup mount from the Compose file, then set the folder with this command:",
-            )
-            shows("docker compose exec nothomealone nothomealone backup-target <folder>")
-            shows("Free space is below the reserve: uploads are refused until more space is free.")
-        }
-
-    @Test
-    fun backUpNowCallsItsAction() =
-        runTest {
-            show(BackupsStates.loaded())
-
-            onNode(button("Back up now")).performClick()
-
+            open("Back up now")
             assertEquals(listOf("back up now"), events)
         }
 
     @Test
-    fun whileBackingUpTheButtonSaysSoAndWaits() =
-        runTest {
-            show(BackupsStates.loaded(backingUp = true))
-
-            onNode(hasTestTag("back-up-now")).assertIsNotEnabled()
-            shows("Backing up…")
-        }
-
-    @Test
-    fun backUpNowSaysSnapshotTaken() =
-        runTest {
-            showScreen(FakeBackupsRepository())
-
-            onNode(button("Back up now")).performClick()
-
-            waitFor(hasText("Snapshot taken."))
-        }
-
-    @Test
-    fun aBackupAlreadyRunningShowsTheBusyAlertInTheCard() =
-        runTest {
-            showScreen(FakeBackupsRepository().apply { backUpFailure = BackupsStates.problem(BackupProblems.BUSY) })
-
-            onNode(button("Back up now")).performClick()
-
-            waitFor(hasText("A backup is already running. Try again once it is done.") and hasAnyAncestor(hasTestTag("backups-on-server")))
-        }
-
-    @Test
-    fun aFailedSnapshotShowsTheFailedAlert() =
-        runTest {
-            show(BackupsStates.loaded(error = BackUpNowError.Failed))
-
-            shows("The snapshot failed. The server's log says why.")
-        }
-
-    @Test
-    fun copyPutsTheRestoreCommandOnTheClipboard() =
+    fun aSnapshotGivesTheCommandThatPutsItBack() =
         runTest {
             show(BackupsStates.loaded())
 
-            onNode(hasTestTag("command-copy") and hasAnyAncestor(hasTestTag("snapshot-${BackupsStates.beforeUpdate.name}")))
-                .performClick()
-            waitForIdle()
+            open("Monday 2 November")
+            shows("21:14 · Before an update · 398 MB")
+            open("Copy the command")
 
-            assertEquals(listOf("sudo nothomealone restore /var/lib/nothomealone/backups/pre-update-20261102T201400000Z"), clipboard.copied)
+            assertEquals(listOf("sudo nothomealone restore ${BackupsStates.beforeUpdate.path}"), clipboard.copied)
+            shows("Command copied")
+        }
+
+    @Test
+    fun aMissingDiskLeadsToTheFolderItsLastCopyAndItsCommand() =
+        runTest {
+            show(BackupsStates.loaded(BackupsStates.diskGone))
+
+            shows("Last night's copy failed", "The last copy failed")
+            open("The folder's disk isn't connected")
+
+            shows("Last copy · Skipped · The disk isn't mounted.", "Unknown", "sudo nothomealone backup-target /mnt/usb-backup")
+        }
+
+    @Test
+    fun aFailedSnapshotSaysWhyAndNoFolderLeadsToSettingOne() =
+        runTest {
+            show(BackupsStates.loaded(BackupsStates.failing))
+
+            shows(
+                "The snapshot couldn't be taken. The server's log says why.\nNo space left on device",
+                "Free space is below the reserve: uploads are refused until more space is free.",
+            )
+            open("Set a folder")
+
+            shows("docker compose exec nothomealone nothomealone backup-target <folder>")
+        }
+
+    @Test
+    fun beforeTheFirstBackupItSaysWhenItComes() =
+        runTest {
+            show(BackupsStates.loaded(BackupsStates.new))
+
+            shows("None yet · first one at 03:00", "No backups yet", "Set a folder")
+        }
+
+    @Test
+    fun manySnapshotsFoldAfterFive() =
+        runTest {
+            show(BackupsStates.loaded(BackupsStates.many))
+
+            showsNo("Monday 2 November")
+            open("3 more in Backups")
+            shows("Monday 2 November")
+        }
+
+    @Test
+    fun offlineItCantBackUpAndSaysWhy() =
+        runTest {
+            show(BackupsStates.loaded(offline = true))
+
+            onNode(button("You're offline. Back up when you're back online")).assertIsNotEnabled()
         }
 
     @Test
@@ -176,26 +146,39 @@ class BackupsScreenTest {
         runTest {
             show(BackupsUiState(status = LoadState.Error(IOException("offline"))))
 
-            shows("Couldn't load the backups.")
-            onNode(button("Try again")).performClick()
-            waitForIdle()
+            shows("The backups can't be loaded")
+            open("Try again")
 
             assertEquals(listOf("refresh"), events)
         }
 
     @Test
-    fun theSkeletonShowsWhileItFirstLoads() =
+    fun backUpNowShowsItsStepThenSaysTheSnapshotIsTakenOrWhyNot() =
         runTest {
-            show(BackupsUiState())
+            val gate = CompletableDeferred<Unit>()
+            val repository = FakeBackupsRepository().apply { backUpGate = gate }
+            val viewModel = BackupsViewModel(repository, OfflineState(JvmNetworkMonitor()))
+            setContent { NhaTheme { BackupsScreen(navigator = Navigation(), viewModel = viewModel) } }
+            waitFor(button("Back up now"))
 
-            onNode(hasTestTag("backups-skeleton"), useUnmergedTree = true).assertExists()
-            onNode(button("Back up now")).assertDoesNotExist()
+            clickOnUiThread(button("Back up now"))
+            waitFor(hasText("Take a snapshot"))
+            shows("Backing up the server", "You can leave this screen")
+            gate.complete(Unit)
+            waitFor(hasText("Snapshot taken."))
+
+            repository.backUpFailure = BackupsStates.problem(BackupProblems.BUSY)
+            waitFor(button("Back up now"))
+            clickOnUiThread(button("Back up now"))
+            waitFor(hasText("A backup is already running. Try again once it is done."))
         }
 
-    private object NoNavigation : ShellNavigator {
+    private inner class Navigation : ShellNavigator {
         override fun push(route: Any) = Unit
 
-        override fun back() = Unit
+        override fun back() {
+            events += "back"
+        }
 
         override fun openModule(moduleKey: String) = Unit
 
@@ -204,24 +187,8 @@ class BackupsScreenTest {
         override fun openLink(path: String) = Unit
     }
 
-    /** The clipboard, which keeps each text copied. */
-    @OptIn(ExperimentalComposeUiApi::class)
-    private class RecordingClipboard : Clipboard {
-        val copied = mutableListOf<String>()
-
-        override suspend fun getClipEntry(): ClipEntry? = null
-
-        override suspend fun setClipEntry(clipEntry: ClipEntry?) {
-            val selection = clipEntry?.nativeClipEntry as StringSelection
-            copied += selection.getTransferData(DataFlavor.stringFlavor) as String
-        }
-
-        @Suppress("OVERRIDE_DEPRECATION")
-        override val nativeClipboard: NativeClipboard get() = error("The tests have no system clipboard")
-    }
-
     private companion object {
         const val WIDTH = 360
-        const val HEIGHT = 2400
+        const val HEIGHT = 1400
     }
 }

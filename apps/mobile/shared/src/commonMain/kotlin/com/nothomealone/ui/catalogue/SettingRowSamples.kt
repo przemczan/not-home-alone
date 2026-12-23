@@ -27,7 +27,9 @@ import com.nothomealone.resources.mobile_catalogue_new_design_unread_only
 import com.nothomealone.resources.mobile_catalogue_theme_auto
 import com.nothomealone.resources.mobile_components_input_invalid
 import com.nothomealone.ui.components.CodeBox
+import com.nothomealone.ui.components.CommandBox
 import com.nothomealone.ui.components.CopyRow
+import com.nothomealone.ui.components.DockCopyCommandRow
 import com.nothomealone.ui.components.LineField
 import com.nothomealone.ui.components.LineFieldKind
 import com.nothomealone.ui.components.QrCodeTile
@@ -36,6 +38,7 @@ import com.nothomealone.ui.components.SettingSwitchRow
 import com.nothomealone.ui.components.WarningRow
 import com.nothomealone.ui.components.WorkStepRow
 import com.nothomealone.ui.components.WorkStepState
+import com.nothomealone.ui.components.rememberCopying
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,6 +49,7 @@ internal fun SettingRowSamples() {
     val label = stringResource(Res.string.mobile_catalogue_new_design_link_title)
     var on by remember { mutableStateOf(true) }
     val password = rememberTextFieldState(address)
+    val copying = rememberCopying(address)
     PageSample {
         WarningRow(
             title = label,
@@ -73,6 +77,15 @@ internal fun SettingRowSamples() {
             onCheckedChange = { on = it },
             supporting = stringResource(Res.string.mobile_catalogue_new_design_list_status),
         )
+        SettingSwitchRow(
+            text = stringResource(Res.string.mobile_catalogue_new_design_unread_only),
+            icon = Res.drawable.ic_bell,
+            checked = false,
+            onCheckedChange = {},
+            supporting = stringResource(Res.string.mobile_catalogue_new_design_hint),
+            blocked = true,
+        )
+        WarningRow(title = label, text = address, icon = Res.drawable.ic_shield_alert)
         LineField(state = rememberTextFieldState(address), label = label, kind = LineFieldKind.WebAddress, icon = Res.drawable.ic_globe)
         LineField(
             state = password,
@@ -85,6 +98,8 @@ internal fun SettingRowSamples() {
         CodeBox(address)
         CodeBox(codes = List(SAMPLE_CODES) { "abkde-1934$it" }, label = label)
         CopyRow(text = label, copies = address, copied = label, failed = stringResource(Res.string.mobile_components_input_invalid))
+        CommandBox(address, copying)
+        DockCopyCommandRow(copying)
         // The logo stands in for a code, which loads from an address.
         QrCodeTile { Image(painterResource(Res.drawable.logo_mark_light), contentDescription = null, modifier = Modifier.fillMaxSize()) }
     }

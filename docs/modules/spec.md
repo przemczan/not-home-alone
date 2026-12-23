@@ -247,7 +247,8 @@ From [0016](decisions/0016-required-modules.md), which supersedes
   `module-switched` event.
 - **Switching on never cascades:** switching a module on switches no other
   on. Turning Tasks back on leaves Rewards off until an admin switches it on.
-- **The cascade is never silent.** In Settings › Modules, switching off a
+- **The cascade is never silent.** In Settings › Modules (Settings › Family in
+  the mobile app), switching off a
   module others require opens a confirm dialog naming every module that will
   go off with it. While a required module is off, the switch of a module that
   needs it is disabled and says so, such as "Needs Tasks".

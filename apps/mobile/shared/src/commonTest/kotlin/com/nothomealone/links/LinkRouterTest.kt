@@ -5,7 +5,6 @@ import com.nothomealone.admin.BackupsRoute
 import com.nothomealone.admin.FamilySettingsRoute
 import com.nothomealone.admin.MemberRoute
 import com.nothomealone.admin.MembersRoute
-import com.nothomealone.admin.ModulesSettingsRoute
 import com.nothomealone.admin.UpdatesRoute
 import com.nothomealone.modules.CalendarComingSoon
 import com.nothomealone.modules.ModuleEntry
@@ -85,7 +84,7 @@ class LinkRouterTest {
                 "/account/profile" to LinkTarget.Web("/account/profile"),
                 "/members" to LinkTarget.Screen(MembersRoute, moduleKey = null),
                 "/settings/family" to LinkTarget.Screen(FamilySettingsRoute, moduleKey = null),
-                "/settings/modules" to LinkTarget.Screen(ModulesSettingsRoute, moduleKey = null),
+                "/settings/modules" to LinkTarget.Screen(FamilySettingsRoute, moduleKey = null),
                 "/members/m1" to LinkTarget.Screen(MemberRoute("m1"), moduleKey = null),
                 "/members/m1/extra" to LinkTarget.Web("/members/m1/extra"),
                 "/settings/backups" to LinkTarget.Screen(BackupsRoute, moduleKey = null),

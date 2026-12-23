@@ -44,7 +44,6 @@ import com.nothomealone.location.ui.map.LocateStep
 import com.nothomealone.location.ui.map.LocationMapUiState
 import com.nothomealone.location.ui.map.LocationMapViewModel
 import com.nothomealone.location.ui.map.isStale
-import com.nothomealone.location.ui.map.messageAction
 import com.nothomealone.location.ui.rememberFamilyMapAreaState
 import com.nothomealone.location.ui.rememberMapLook
 import com.nothomealone.location.ui.rememberOfflineStatus
@@ -103,6 +102,7 @@ import com.nothomealone.resources.location_states_not_sharing
 import com.nothomealone.resources.mobile_dates_day_month
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.memberColor
+import com.nothomealone.shell.membermessage.memberMessageAction
 import com.nothomealone.states.clockTime
 import com.nothomealone.text.shortMonthName
 import com.nothomealone.time.deviceTimeZone
@@ -203,7 +203,7 @@ fun LocationHistoryScreen(
                 },
                 onCheckIn = checkInViewModel::onOpen.takeIf { checkIn.canCheckIn },
                 checkIn = CheckInActions(checkInViewModel),
-                onMessage = messageAction(memberId, uiState.member?.displayName.orEmpty(), navigator, snackbar),
+                onMessage = memberMessageAction(memberId, uiState.member?.displayName.orEmpty(), navigator, snackbar),
                 onOpenPlaces = { navigator.push(LocationPlacesRoute) },
                 onDeleteHistory = viewModel::onDeleteHistory,
                 onDeleteHistoryConfirmed = viewModel::onDeleteHistoryConfirmed,

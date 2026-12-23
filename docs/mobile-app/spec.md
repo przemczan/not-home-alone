@@ -179,8 +179,8 @@ the Android way ([0012](decisions/0012-native-patterns-on-the-web-brand.md)).
 | [States](design/mobile-app.html#a-states)             | skeleton, empty per module, error, offline, pull to refresh, snackbar, confirm, switched off, not available ([0017](decisions/0017-loading-empty-error-offline.md))                                      |
 | [Version prompt](design/new-design.html)              | rebuilt: update the app, update the server, the day to update by, App updates ([0018](decisions/0018-version-prompt.md))                                                                                 |
 | [Account security](design/new-design.html)            | rebuilt: sign-in methods, adding one, a passkey, password, authenticator app, recovery codes, signed-in devices, Confirm it's you                                                                        |
-| [Admin](design/mobile-app.html#a-admin)               | Members, add a member, invitations, a member (profile, permissions, sign-in, access), remove, Family, Modules                                                                                            |
-| [Server admin](design/mobile-app.html#a-server)       | Backups, a failing backup, Updates, update in progress, result, commands where Settings can't install, interrupted                                                                                       |
+| [Admin](design/new-design.html) | rebuilt: Members, add a member, invitations, a member (profile, permissions, sign-in, access), remove, Family with Modules, not open to you |
+| [Server admin](design/new-design.html) | rebuilt: Backups, a failing backup, Server updates, confirm, update in progress, result, commands where Settings can't install, interrupted |
 
 ### Navigation
 
@@ -239,7 +239,7 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   own reminders are found on the Notifications screen only. Rows show what the
   server says they are set to once it has loaded. The Family rows
   show what the web lets the member do: an admin gets Members, Family,
-  Modules, Backups and Server updates; a Parent who isn't an admin gets
+  Backups and Server updates; a Parent who isn't an admin gets
   Members only; a Child gets none. All of them are native screens.
   - **Profile** opens each setting from its dock: the photo and colour, the
     name, the birthday, the language and the time zone. What is picked saves at
@@ -254,11 +254,24 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   - **Signed-in devices** lists this phone, then the others by last use.
     Signing another one out is done at once; signing out this phone, or
     everywhere, asks first.
-  - **Members** → a member → Profile, Permissions, Sign-in, Access; Add
-    member and Invitations. A `/members/<id>` link opens the member's page
-    too. On Sign-in, once a one-time password is set, its sheet shows the
-    password this once with "Copy password", so it can be handed over.
-  - **Updates** polls the running update every 2 s and keeps the screen on
+  - **Members**, a main screen, lists the family and, for an admin, who is
+    invited. Above five members, Parents and Children are sections of their
+    own. The dock finds a member and adds one: an invitation, or an account
+    the Parent creates. A new link shows once, in a panel only its button
+    closes. The member's own row opens Profile.
+  - **A member's page** is one list: profile, permissions, sign-in and
+    access, each only with what the viewer may do. A `/members/<id>` link opens
+    it too. Changing a permission, the admin role or disabling the account is
+    done at once with Undo; removing, unlinking and ending sessions ask first.
+    A new one-time password shows this once with "Copy password", so it can be
+    handed over.
+  - **Family** holds the name, the time zone and the modules' switches; the
+    web's `/settings/modules` opens it, and so does finding "Modules" in
+    Settings. A switch saves at once. Switching off a module others need asks
+    first, naming them.
+  - **Backups** lists the copies, how much room is left and what went wrong,
+    with "Back up now" in the dock.
+  - **Server updates** polls the running update every 2 s and keeps the screen on
     until it ends, following the server through its restart.
   - **App updates** (About, the Download build only: the `fdroid` APK
     installed by neither Play nor an F-Droid client) shows the newest version
@@ -313,12 +326,12 @@ The account security, admin and server admin screens
 - **Refresh on pull and on return.** Members and invitations have no live
   events, so their screens reload on pull to refresh and each time they come
   back to the front, such as after a Custom Tab closes.
-- **Module switches and permissions.** `module-switched` reloads Modules
+- **Module switches and permissions.** `module-switched` reloads Family
   and every member's permissions the app holds (`admin/permissions/<id>`),
   as a switch adds a module to each list or drops it. After a switch the app
   loads the enabled modules again at once, so the bar, More and Rewards
   follow without waiting for the event. `permissions-changed` reaches only
-  the member whose permissions changed, so a member's Permissions tab doesn't
+  the member whose permissions changed, so a member's page doesn't
   follow a change made elsewhere until pull to refresh or coming back to
   the page. The generated
   client's `SetMemberPermissionsRequest` types `permissions` as an enum

@@ -156,22 +156,10 @@ class ApiAdminRepository(
             )
         }
 
-    override fun memberProfile(memberId: String): Flow<LoadState<MemberProfile>> =
-        queryCache.observe(AdminQueries.memberProfile(memberId)) {
-            val origin = origin()
-            signedInApi
-                .api()
-                .getMemberProfile(memberId)
-                .body()
-                .toMemberProfile(origin)
-        }
-
-    override suspend fun refreshMemberProfile(memberId: String) = queryCache.refresh(AdminQueries.memberProfile(memberId))
-
     override suspend fun changeMemberProfile(
         memberId: String,
         change: MemberProfileChange,
-    ): MemberProfile {
+    ): AdminMember {
         val origin = origin()
         // By hand, not the generated request: it leaves nulls out, and null is how a birthday is cleared.
         val profile =
@@ -179,14 +167,14 @@ class ApiAdminRepository(
                 .api(::AdminApi)
                 .updateMemberProfile(memberId, memberProfileBody(change))
                 .body()
-                .toMemberProfile(origin)
-        return profileChanged(memberId, profile)
+                .toAdminMember(origin)
+        return profileChanged(profile)
     }
 
     override suspend fun setMemberPhoto(
         memberId: String,
         jpeg: ByteArray,
-    ): MemberProfile {
+    ): AdminMember {
         // A photo is small: one request, and a failed upload starts again from zero.
         val upload = tusClient.create(length = jpeg.size.toLong(), fileName = PHOTO_FILE_NAME, fileType = PHOTO_FILE_TYPE)
         val fileId =
@@ -202,19 +190,19 @@ class ApiAdminRepository(
                 .api()
                 .setMemberAvatar(memberId, SetOwnAvatarRequest(fileId))
                 .body()
-                .toMemberProfile(origin)
-        return profileChanged(memberId, profile)
+                .toAdminMember(origin)
+        return profileChanged(profile)
     }
 
-    override suspend fun removeMemberPhoto(memberId: String): MemberProfile {
+    override suspend fun removeMemberPhoto(memberId: String): AdminMember {
         val origin = origin()
         val profile =
             signedInApi
                 .api()
                 .removeMemberAvatar(memberId)
                 .body()
-                .toMemberProfile(origin)
-        return profileChanged(memberId, profile)
+                .toAdminMember(origin)
+        return profileChanged(profile)
     }
 
     override fun memberPermissions(memberId: String): Flow<LoadState<List<MemberPermission>>> =
@@ -296,7 +284,7 @@ class ApiAdminRepository(
         recentSignIn.run(AdminWebPaths.member(memberId), ConfirmedAct.ManagingMembers) {
             val origin = origin()
             val member = signedInApi.api().setMemberAdmin(memberId, SetMemberAdminRequest(isAdmin)).body()
-            memberChanged(memberId)
+            memberChanged()
             checkNotNull(member.toAdminMember(origin)) { "The member has no id" }
         }
 
@@ -307,7 +295,7 @@ class ApiAdminRepository(
         recentSignIn.run(AdminWebPaths.member(memberId), ConfirmedAct.ManagingMembers) {
             val origin = origin()
             val member = signedInApi.api().setMemberDisabled(memberId, SetMemberDisabledRequest(disabled)).body()
-            memberChanged(memberId)
+            memberChanged()
             checkNotNull(member.toAdminMember(origin)) { "The member has no id" }
         }
 
@@ -361,26 +349,22 @@ class ApiAdminRepository(
         }
 
     /**
-     * The profile the server answered, kept in place, and the members' lists loaded again, with the calendar, whose
-     * birthdays and events show the member's birthday, name and photo (no live event says so), as the web does.
+     * Every member's page shows the family's list, so it loads again before the change of a [profile] answers, and
+     * with it the calendar, whose birthdays and events show the member's birthday, name and photo (no live event says
+     * so), as the web does.
      */
-    private suspend fun profileChanged(
-        memberId: String,
-        profile: MemberProfile,
-    ): MemberProfile {
-        queryCache.put(AdminQueries.memberProfile(memberId), profile)
-        membersChanged()
+    private suspend fun profileChanged(profile: AdminMember): AdminMember {
+        memberChanged()
         queryCache.invalidate(CalendarQueries.ROOT)
         return profile
     }
 
     /**
-     * A change to what the member's page shows from the family's list, and may show in their profile too, such as
-     * their state. The list loads again before the write answers, so the page never shows the old state once the
-     * write is done, and a second tap meanwhile makes the opposite change rather than the same one again.
+     * A change to what the member's page shows from the family's list, such as their state. The list loads again
+     * before the write answers, so the page never shows the old state once the write is done, and a second tap
+     * meanwhile makes the opposite change rather than the same one again.
      */
-    private suspend fun memberChanged(memberId: String) {
-        queryCache.invalidate(AdminQueries.memberProfile(memberId))
+    private suspend fun memberChanged() {
         queryCache.invalidate(MembersQueries.MEMBERS)
         queryCache.refresh(AdminQueries.MEMBERS)
     }
@@ -420,27 +404,23 @@ internal fun ListMembers200ResponseMembersInner.toAdminMember(origin: String): A
         )
     }
 
-internal fun UpdateOwnProfile200Response.toMemberProfile(origin: String): MemberProfile =
-    MemberProfile(
-        member =
-            AdminMember(
-                id = checkNotNull(id) { "The member's profile has no id" },
-                username = username,
-                displayName = displayName,
-                role = if (role == UpdateOwnProfile200Response.Role.parent) MemberRole.Parent else MemberRole.Child,
-                isAdmin = isAdmin,
-                state =
-                    when (state) {
-                        UpdateOwnProfile200Response.State.active -> MemberState.Active
-                        UpdateOwnProfile200Response.State.setupMinusPending -> MemberState.SetupPending
-                        UpdateOwnProfile200Response.State.disabled -> MemberState.Disabled
-                        UpdateOwnProfile200Response.State.removed -> MemberState.Removed
-                    },
-                colour = customColour ?: colour.value,
-                avatarUrl = avatarUrl?.let { origin + it },
-                birthday = birthday?.toBirthday(),
-            ),
-        email = email,
+internal fun UpdateOwnProfile200Response.toAdminMember(origin: String): AdminMember =
+    AdminMember(
+        id = checkNotNull(id) { "The member's profile has no id" },
+        username = username,
+        displayName = displayName,
+        role = if (role == UpdateOwnProfile200Response.Role.parent) MemberRole.Parent else MemberRole.Child,
+        isAdmin = isAdmin,
+        state =
+            when (state) {
+                UpdateOwnProfile200Response.State.active -> MemberState.Active
+                UpdateOwnProfile200Response.State.setupMinusPending -> MemberState.SetupPending
+                UpdateOwnProfile200Response.State.disabled -> MemberState.Disabled
+                UpdateOwnProfile200Response.State.removed -> MemberState.Removed
+            },
+        colour = customColour ?: colour.value,
+        avatarUrl = avatarUrl?.let { origin + it },
+        birthday = birthday?.toBirthday(),
     )
 
 private fun ListMembers200ResponseMembersInnerBirthday.toBirthday() = Birthday(day = day, month = month, year = year?.toInt())

@@ -16,9 +16,12 @@ object SettingsQueries {
     /** The SSO providers the instance offers to link (13.4). */
     const val SSO_PROVIDERS = "$ROOT/sso-providers"
 
-    /** Settings › Backups (design 15.1); no live event says it changed, so pull to refresh and coming back reload it. */
+    /** Settings › Backups; no live event says it changed, so pull to refresh and coming back reload it. */
     const val BACKUPS = "$ROOT/backups"
 
-    /** Settings › Updates' overview (design 15.2), reloaded like [BACKUPS]; a run in progress is polled apart. */
+    /** Settings › Updates' overview, reloaded like [BACKUPS]; a run in progress is polled apart. */
     const val UPDATES = "$ROOT/updates"
+
+    /** Whether beta versions count as releases, reloaded with [UPDATES]. */
+    const val INCLUDE_BETAS = "$UPDATES/include-betas"
 }

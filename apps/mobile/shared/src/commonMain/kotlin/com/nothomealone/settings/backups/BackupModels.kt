@@ -8,10 +8,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
-/** Settings › Backups (designs 15.1 and 15.5), as `GET /backups` and `POST /backups` answer it. */
+/** Settings › Backups, as `GET /backups` and `POST /backups` answer it. */
 data class BackupStatus(
     val installMethod: InstallMethod,
-    /** The daily backup failing, which the danger alert leads the page with; null while it works. */
+    /** The daily backup failing, which leads the page; null while it works. */
     val failing: BackupFailing?,
     val lastSnapshot: LastSnapshot?,
     /** When the daily backup runs next; null when it isn't scheduled. */
@@ -28,7 +28,10 @@ data class BackupStatus(
 data class BackupFailing(
     val context: BackupFailedContext,
     val day: LocalDate,
-)
+) {
+    /** The backup was made; only its copy off the server failed. */
+    val onlyCopy: Boolean get() = context != BackupFailedContext.SnapshotFailed
+}
 
 /** Why the daily backup failed, as the `backup-failed` notification says it. */
 enum class BackupFailedContext { TargetMissing, NotMounted, NotWritable, OutOfSpace, SnapshotFailed }

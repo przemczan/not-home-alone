@@ -15,7 +15,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.admin.BackupsRoute
 import com.nothomealone.admin.FamilySettingsRoute
 import com.nothomealone.admin.MembersRoute
-import com.nothomealone.admin.ModulesSettingsRoute
 import com.nothomealone.admin.UpdatesRoute
 import com.nothomealone.profile.ProfilePanel
 import com.nothomealone.profile.ProfileRoute
@@ -68,7 +67,6 @@ internal fun SettingsScreen(
                 onLanguageChosen = viewModel::onLanguageChosen,
                 onOpenMembers = { navigator.push(MembersRoute) },
                 onOpenFamily = { navigator.push(FamilySettingsRoute) },
-                onOpenModules = { navigator.push(ModulesSettingsRoute) },
                 onOpenBackups = { navigator.push(BackupsRoute) },
                 onOpenUpdates = { navigator.push(UpdatesRoute) },
                 onOpenOnWeb = viewModel::onOpenOnWeb,
@@ -92,7 +90,6 @@ internal class SettingsActions(
     val onLanguageChosen: (String?) -> Unit = {},
     val onOpenMembers: () -> Unit = {},
     val onOpenFamily: () -> Unit = {},
-    val onOpenModules: () -> Unit = {},
     val onOpenBackups: () -> Unit = {},
     val onOpenUpdates: () -> Unit = {},
     /** Opens a web page, by its path on the member's server, in a Custom Tab. */

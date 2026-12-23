@@ -1,6 +1,7 @@
 package com.nothomealone.settings.updates
 
 import com.nothomealone.admin.AdminWebPaths
+import com.nothomealone.api.models.GetUpdateSettings200Response
 import com.nothomealone.api.models.InstallUpdateRequest
 import com.nothomealone.api.models.SwitchUpdateBranchRequest
 import com.nothomealone.data.api.ApiProblemException
@@ -12,21 +13,30 @@ import com.nothomealone.settings.SettingsQueries
 import com.nothomealone.shell.confirm.ConfirmedAct
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.shell.confirm.RecentSignInRunner
+import io.ktor.client.call.body
 import io.ktor.http.HttpHeaders
 import io.ktor.http.fromHttpToGmtDate
 import io.ktor.util.reflect.typeInfo
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
- * Settings › Updates' data (design 15.2): the release running and the latest, Check now, Install update and the run
+ * Settings › Updates' data: the release running and the latest, Check now, Install update and the run
  * it starts, which [UpdateRunFollower] follows through [run]. Admins only.
  */
 interface UpdatesRepository {
     val overview: Flow<LoadState<UpdatesOverview>>
+
+    /** Whether beta versions count as releases. */
+    val includeBetas: Flow<LoadState<Boolean>>
+
+    /** Saves whether betas count. The server then checks again when it may, so the overview loads again too. */
+    suspend fun setIncludeBetas(include: Boolean)
 
     /** Pull to refresh, "Try again", coming back to the screen, and a followed run once it ended. */
     suspend fun refresh()
@@ -127,7 +137,26 @@ class ApiUpdatesRepository(
                 .toOverview()
         }
 
-    override suspend fun refresh() = queryCache.refresh(SettingsQueries.UPDATES)
+    override val includeBetas: Flow<LoadState<Boolean>> =
+        queryCache.observe(SettingsQueries.INCLUDE_BETAS) {
+            signedInApi
+                .api()
+                .getUpdateSettings()
+                .body()
+                .includeBetas
+        }
+
+    override suspend fun setIncludeBetas(include: Boolean) {
+        val saved = signedInApi.api().changeUpdateSettings(GetUpdateSettings200Response(include)).body()
+        queryCache.put(SettingsQueries.INCLUDE_BETAS, saved.includeBetas)
+        queryCache.refresh(SettingsQueries.UPDATES)
+    }
+
+    override suspend fun refresh() =
+        coroutineScope {
+            launch { queryCache.refresh(SettingsQueries.INCLUDE_BETAS) }
+            queryCache.refresh(SettingsQueries.UPDATES)
+        }
 
     override suspend fun checkNow(): UpdatesOverview {
         val overview =

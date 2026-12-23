@@ -12,7 +12,7 @@ import kotlinx.serialization.encoding.Encoder
 import kotlin.time.Instant
 
 /**
- * Settings › Updates (design 15.2), as `GET /updates` and `POST /updates/check` answer it: the release running, the
+ * Settings › Updates, as `GET /updates` and `POST /updates/check` answer it: the release running, the
  * latest release the check found, the check, whether Settings can install an update, and the last run.
  */
 data class UpdatesOverview(

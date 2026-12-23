@@ -3,24 +3,19 @@ package com.nothomealone.admin.member
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.admin.IssuedLinkShown
-import com.nothomealone.admin.MemberTab
+import com.nothomealone.admin.MemberSection
 import com.nothomealone.admin.data.AdminMember
 import com.nothomealone.admin.data.AdminRefusal
 import com.nothomealone.admin.data.AdminRepository
-import com.nothomealone.admin.data.MemberPermission
-import com.nothomealone.admin.data.MemberProfile
-import com.nothomealone.admin.data.MemberProfileChange
 import com.nothomealone.admin.data.ModulePermission
 import com.nothomealone.admin.data.toAdminRefusal
-import com.nothomealone.admin.memberTabs
+import com.nothomealone.admin.memberSections
 import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.data.api.ApiProblemException
-import com.nothomealone.data.api.FieldChange
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.mapContent
 import com.nothomealone.members.MemberState
-import com.nothomealone.profile.Birthday
 import com.nothomealone.profile.CropState
 import com.nothomealone.profile.PendingPhoto
 import com.nothomealone.profile.ProfileNotice
@@ -31,11 +26,13 @@ import com.nothomealone.settings.signinmethods.data.SignInMethodsRefusal
 import com.nothomealone.settings.signinmethods.data.SsoLinkItem
 import com.nothomealone.settings.signinmethods.data.toSignInMethodsRefusal
 import com.nothomealone.shell.confirm.RecentSignInResult
+import com.nothomealone.states.OfflineState
 import com.nothomealone.ui.components.CropRect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -51,13 +48,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * A member's page (designs 14.4–14.6, 14.12 and 14.13) for the member of [memberId]: the member as the family's
- * list has them, and the tabs [memberTabs] gives the viewer, each loading only while the viewer has it, as the
- * server refuses the others. Profile and Permissions keep their changes until saved; the rest is made at once.
+ * A member's page for the member of [memberId]: the member as the family's list has them, and what [memberSections]
+ * lets the viewer act in, each loading only while they may, as the server refuses the rest. What can be undone is made
+ * at once, with Undo; the rest asks first.
  *
- * Each guarded write asks for a recent sign-in first (13.6) through [AdminRepository]; one the member didn't
- * confirm leaves everything as it was. [refreshSession] reads the viewer's own session again, once they stopped
- * being an admin.
+ * Each guarded write asks for a recent sign-in first through [AdminRepository]; one the viewer didn't confirm leaves
+ * everything as it was. [refreshSession] reads the viewer's own session again, once they stopped being an admin.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MemberViewModel(
@@ -67,50 +63,55 @@ class MemberViewModel(
     private val refreshSession: suspend () -> Unit,
     private val photoProcessor: PhotoProcessor,
     private val removals: MemberRemovals,
+    offlineState: OfflineState,
 ) : ViewModel() {
     private val viewer: Flow<SignedInMember?> =
         session.map { (it as? SessionState.SignedIn)?.member }.distinctUntilChanged()
 
+    /** The member as the page showed them when they were removed, so it stays as it was while it closes. */
+    private val removing = MutableStateFlow<LoadState<AdminMember?>?>(null)
+
     private val member: Flow<LoadState<AdminMember?>> =
-        repository.members.map { members ->
-            members.mapContent { list -> list.firstOrNull { it.id == memberId && it.state != MemberState.Removed } }
+        combine(repository.members, removing) { members, removing ->
+            removing ?: members.mapContent { list -> list.firstOrNull { it.id == memberId && it.state != MemberState.Removed } }
         }
 
-    private val tabs: Flow<List<MemberTab>> =
+    private val sections: Flow<List<MemberSection>> =
         combine(viewer, member) { viewer, member ->
             val loaded = (member as? LoadState.Content)?.data
-            if (viewer == null || loaded == null) emptyList() else memberTabs(viewer, loaded)
+            if (viewer == null || loaded == null) emptyList() else memberSections(viewer, loaded)
         }.distinctUntilChanged()
 
-    private val tabData: Flow<TabData> =
-        combine(
-            tabs.loadedWhile(MemberTab.Profile) { repository.memberProfile(memberId) },
-            tabs.loadedWhile(MemberTab.Permissions) { repository.memberPermissions(memberId) },
-            tabs.loadedWhile(MemberTab.SignIn) { repository.memberSsoLinks(memberId) },
-        ) { profile, permissions, ssoLinks -> TabData(profile, permissions, ssoLinks) }
+    private val permissions = sections.loadedWhile(MemberSection.Permissions) { repository.memberPermissions(memberId) }
+    private val ssoLinks = sections.loadedWhile(MemberSection.SignIn) { repository.memberSsoLinks(memberId) }
 
     private val local = MutableStateFlow(MemberUiState())
     private val noticeChannel = Channel<MemberNotice>(Channel.BUFFERED)
     private val leftChannel = Channel<Unit>(Channel.CONFLATED)
 
-    /** The picked photo being read for the crop screen; cancelled when the member cancels or picks another. */
+    /** The picked photo being read for the crop screen; cancelled when the viewer cancels or picks another. */
     private var photoLoad: Job? = null
 
-    /** What the page tells the member once, as a snackbar. */
+    /** What the page tells the viewer once, as a snackbar. */
     val notices: Flow<MemberNotice> = noticeChannel.receiveAsFlow()
 
     /** The member was removed: the page goes back to Members, which says so. */
     val left: Flow<Unit> = leftChannel.receiveAsFlow()
 
     val uiState: StateFlow<MemberUiState> =
-        combine(viewer, member, tabData, local, session) { viewer, member, data, local, session ->
+        combine(
+            combine(viewer, member, ::Pair),
+            permissions,
+            ssoLinks,
+            local,
+            offlineState.offline,
+        ) { (viewer, member), permissions, ssoLinks, local, offline ->
             local.copy(
                 viewer = viewer,
                 member = member,
-                profile = data.profile,
-                permissions = data.permissions,
-                ssoLinks = data.ssoLinks,
-                serverOrigin = (session as? SessionState.SignedIn)?.server?.origin,
+                permissions = permissions,
+                ssoLinks = ssoLinks,
+                offline = offline != null,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), MemberUiState())
 
@@ -119,82 +120,67 @@ class MemberViewModel(
             ?.displayName
             .orEmpty()
 
-    /** Pull to refresh and "Try again": the member, and the tab shown. */
-    suspend fun refresh() {
-        repository.refreshMembers()
-        when (uiState.value.shownTab) {
-            MemberTab.Profile -> repository.refreshMemberProfile(memberId)
-            MemberTab.Permissions -> repository.refreshMemberPermissions(memberId)
-            MemberTab.SignIn -> repository.refreshMemberSsoLinks(memberId)
-            MemberTab.Access, null -> Unit
+    /** Pull to refresh, "Try again" and the page coming back to the front: the member, and what the viewer may act in. */
+    suspend fun refresh() =
+        coroutineScope {
+            val sections = uiState.value.sections
+            launch { repository.refreshMembers() }
+            if (MemberSection.Permissions in sections) launch { repository.refreshMemberPermissions(memberId) }
+            if (MemberSection.SignIn in sections) launch { repository.refreshMemberSsoLinks(memberId) }
+            Unit
         }
-    }
 
-    fun onTabChosen(tab: MemberTab) {
-        local.update { it.copy(chosenTab = tab) }
-    }
+    // Profile
 
-    /** "Discard" in the dialog Back with changes not saved asks: every tab's changes go. */
-    fun onDiscard() {
-        local.update { it.copy(profileForm = null, permissionDraft = emptyMap()) }
+    /** The form opens with the profile as it is. */
+    fun onEdit() {
+        val state = uiState.value
+        val member = state.loadedMember ?: return
+        if (MemberSection.Profile !in state.sections) return
+        local.update { it.copy(profileForm = MemberProfileForm.of(member)) }
     }
-
-    // Profile (design 14.4)
 
     fun onProfileChanged(change: (MemberProfileForm) -> MemberProfileForm) {
         local.update { state ->
-            val saved =
-                state.profileForm ?: uiState.value.loadedProfile
-                    ?.member
-                    ?.let(MemberProfileForm::of) ?: return@update state
-            if (saved.saving) return@update state
-            val changed = change(saved)
+            val form = state.profileForm ?: return@update state
+            if (form.saving) return@update state
+            val changed = change(form)
             // The server's verdict was on the username as it was.
-            state.copy(profileForm = changed.copy(usernameTaken = changed.usernameTaken && changed.username == saved.username))
+            state.copy(profileForm = changed.copy(usernameTaken = changed.usernameTaken && changed.username == form.username))
         }
     }
 
-    fun onDisplayNameChange(displayName: String) = onProfileChanged { it.copy(displayName = displayName) }
+    /** The form closed. */
+    fun onEditDismissed() {
+        local.update { it.copy(profileForm = null) }
+    }
 
-    fun onUsernameChange(username: String) = onProfileChanged { it.copy(username = username) }
-
-    fun onColourChange(colour: String) = onProfileChanged { it.copy(colour = colour) }
-
-    /** Null removes it. */
-    fun onBirthdayChange(birthday: Birthday?) = onProfileChanged { it.copy(birthday = birthday) }
-
-    /** "Save changes": what differs from the saved profile, at once. */
+    /** The form's wide button: saves what differs, which closes the form; with nothing changed it only closes. */
     fun onSaveProfile() {
-        val state = uiState.value
-        if (!state.canSaveProfile) return
-        val form = state.profileForm ?: return
-        val saved = state.loadedProfile?.member ?: return
+        val form = local.value.profileForm ?: return
+        val saved = uiState.value.loadedMember ?: return
+        if (!form.valid || form.saving) return
+        if (!form.differsFrom(saved)) {
+            onEditDismissed()
+            return
+        }
         local.update { it.copy(profileForm = form.copy(saving = true)) }
         viewModelScope.launch {
             try {
-                repository.changeMemberProfile(memberId, form.changeFrom(saved))
+                val member = repository.changeMemberProfile(memberId, form.changeFrom(saved))
                 local.update { it.copy(profileForm = null) }
-                noticeChannel.send(MemberNotice.ProfileSaved)
+                noticeChannel.send(MemberNotice.ProfileSaved(member.displayName))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
-                val refusal = (exception as? ApiProblemException)?.toAdminRefusal()
-                local.update {
-                    it.copy(
-                        profileForm =
-                            it.profileForm?.copy(
-                                saving = false,
-                                usernameTaken =
-                                    refusal == AdminRefusal.UsernameTaken,
-                            ),
-                    )
-                }
-                if (refusal != AdminRefusal.UsernameTaken) failed(exception)
+                val taken = (exception as? ApiProblemException)?.toAdminRefusal() == AdminRefusal.UsernameTaken
+                local.update { it.copy(profileForm = it.profileForm?.copy(saving = false, usernameTaken = taken)) }
+                if (!taken) failed(exception)
             }
         }
     }
 
-    /** A photo from the camera or the gallery: read for the crop screen (design 4.3), which opens meanwhile. */
+    /** A photo from the camera or the gallery: read for the crop screen, which opens meanwhile. */
     fun onPhotoPicked(photo: PickedPhoto) {
         photoLoad?.cancel()
         local.update { it.copy(crop = CropState.Loading) }
@@ -216,7 +202,7 @@ class MemberViewModel(
             }
     }
 
-    /** "Cancel" or Back on the crop screen: the photo stays as it was. */
+    /** The cross or Back on the crop screen: the photo stays as it was. */
     fun onCropCancelled() {
         photoLoad?.cancel()
         photoLoad = null
@@ -225,7 +211,7 @@ class MemberViewModel(
         if (crop is CropState.Ready) photoProcessor.discard(crop.photo.photo)
     }
 
-    /** "Done" on the crop screen: the cropped photo shows at once and uploads as the member's. */
+    /** "Use this photo" on the crop screen: the cropped photo shows at once and uploads as the member's. */
     fun onCropDone(
         crop: CropRect,
         quarterTurns: Int,
@@ -233,8 +219,7 @@ class MemberViewModel(
         val ready = local.value.crop as? CropState.Ready ?: return
         val photo = ready.photo.photo
         val replacing =
-            uiState.value.loadedProfile
-                ?.member
+            uiState.value.loadedMember
                 ?.avatarUrl
         local.update { it.copy(crop = null) }
         viewModelScope.launch {
@@ -243,7 +228,7 @@ class MemberViewModel(
                 local.update { it.copy(pendingPhoto = PendingPhoto(jpeg, replacing, uploading = true)) }
                 repository.setMemberPhoto(memberId, jpeg)
                 local.update { it.copy(pendingPhoto = it.pendingPhoto?.copy(uploading = false)) }
-                noticeChannel.send(MemberNotice.ProfileSaved)
+                noticeChannel.send(MemberNotice.Photo(ProfileNotice.PhotoSaved))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
@@ -255,13 +240,13 @@ class MemberViewModel(
         }
     }
 
-    /** "Remove photo": at once, and the initials show in the member's colour again. */
+    /** The photo goes, and the initials show in the member's colour again. */
     fun onRemovePhoto() {
         local.update { it.copy(pendingPhoto = null) }
         viewModelScope.launch {
             try {
                 repository.removeMemberPhoto(memberId)
-                noticeChannel.send(MemberNotice.ProfileSaved)
+                noticeChannel.send(MemberNotice.Photo(ProfileNotice.PhotoRemoved))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
@@ -270,80 +255,47 @@ class MemberViewModel(
         }
     }
 
-    // Permissions (design 14.5)
+    // Permissions
 
-    /** Edit, View or None for the module of [moduleKey]; picking what is saved drops the change. */
-    fun onPermissionPicked(
+    /** What the member may do in the module of [moduleKey]. */
+    fun onSavePermission(
         moduleKey: String,
         permission: ModulePermission,
     ) {
-        val saved = (uiState.value.permissions as? LoadState.Content)?.data?.firstOrNull { it.moduleKey == moduleKey } ?: return
-        local.update { state ->
-            if (state.savingPermissions) return@update state
-            val draft =
-                if (permission ==
-                    saved.permission
-                ) {
-                    state.permissionDraft - moduleKey
-                } else {
-                    state.permissionDraft + (moduleKey to permission)
-                }
-            state.copy(permissionDraft = draft)
-        }
+        val before = uiState.value.permissionOn(moduleKey)?.permission ?: return
+        if (permission == before) return
+        setPermissions(mapOf(moduleKey to permission), MemberNotice.PermissionSaved(name, moduleKey, before))
     }
 
-    /** "Reset to default": the role's default, saved with the others. */
-    fun onPermissionReset(moduleKey: String) {
-        val row = uiState.value.permissionRows.firstOrNull { it.moduleKey == moduleKey } ?: return
-        onPermissionPicked(moduleKey, row.roleDefault)
+    /** Every permission as it is usual for the member's role. */
+    fun onUsualPermissions() {
+        val state = uiState.value
+        val changes = state.changesToUsual
+        if (changes.isEmpty()) return
+        val before = state.loadedPermissions.filter { it.moduleKey in changes }.associate { it.moduleKey to it.permission }
+        setPermissions(changes, MemberNotice.UsualPermissions(before))
     }
 
-    /** "Save permissions": every change still counting at once; once saved, every pick goes, as on the web. */
-    fun onSavePermissions() {
-        val changes = uiState.value.permissionChanges
-        if (local.value.savingPermissions || changes.isEmpty()) return
-        local.update { it.copy(savingPermissions = true) }
-        viewModelScope.launch {
-            try {
-                when (repository.setMemberPermissions(memberId, changes)) {
-                    is RecentSignInResult.Done -> {
-                        // Picks wait while saving, so what is left counts no more, such as a module switched off.
-                        local.update { it.copy(permissionDraft = emptyMap()) }
-                        noticeChannel.send(MemberNotice.PermissionsSaved)
-                    }
+    private fun setPermissions(
+        changes: Map<String, ModulePermission>,
+        notice: MemberNotice,
+    ) = work(MemberWork.Permissions, { repository.setMemberPermissions(memberId, changes) }) { noticeChannel.send(notice) }
 
-                    RecentSignInResult.Cancelled, RecentSignInResult.HandedOff -> {}
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (exception: Exception) {
-                failed(exception)
-            } finally {
-                local.update { it.copy(savingPermissions = false) }
-            }
-        }
-    }
+    // Sign-in
 
-    // Sign-in (design 14.12)
-
-    /** "Create set-up link": shown once on 14.9. */
+    /** A link the member chooses a new password with, shown once. */
     fun onCreateSetupLink() =
-        work(MemberWork.SetupLink) {
-            when (val result = repository.issueSetupLink(memberId)) {
-                is RecentSignInResult.Done -> {
-                    local.update { it.copy(issued = IssuedLinkShown.SetupLink(name, result.value)) }
-                }
-
-                RecentSignInResult.Cancelled, RecentSignInResult.HandedOff -> {}
-            }
+        work(MemberWork.SetupLink, { repository.issueSetupLink(memberId) }) { link ->
+            local.update { it.copy(issued = IssuedLinkShown.SetupLink(name, link)) }
         }
 
-    /** "Done" on 14.9, once the sheet is off screen: the link is forgotten. */
-    fun onIssuedDone() {
+    /** The new link's panel closed: the link is forgotten. [sayCopied] is false where Android said so itself. */
+    fun onIssuedClosed(sayCopied: Boolean) {
         local.update { it.copy(issued = null) }
+        if (sayCopied) noticeChannel.trySend(MemberNotice.LinkCopied)
     }
 
-    /** "Set one-time password": the sheet opens empty. */
+    /** Choosing a password for the member: the form opens empty. */
     fun onOneTimePassword() {
         local.update { it.copy(oneTimePassword = OneTimePasswordForm()) }
     }
@@ -351,15 +303,15 @@ class MemberViewModel(
     fun onOneTimePasswordChange(password: String) {
         local.update { state ->
             val form = state.oneTimePassword ?: return@update state
-            if (form.submitting || form.set) return@update state
+            if (form.submitting) return@update state
             state.copy(oneTimePassword = form.copy(password = password, rejections = emptySet()))
         }
     }
 
-    /** "Set password" in the sheet: once set, the sheet shows the password this once, to copy. */
+    /** The form's wide button: once the password is set, the form closes and the password is forgotten. */
     fun onOneTimePasswordSubmitted() {
         val form = local.value.oneTimePassword ?: return
-        if (form.submitting || form.set) return
+        if (form.submitting) return
         if (form.lengthRejection != null) {
             local.update { it.copy(oneTimePassword = form.copy(checked = true)) }
             return
@@ -367,11 +319,9 @@ class MemberViewModel(
         local.update { it.copy(oneTimePassword = form.copy(checked = true, submitting = true)) }
         viewModelScope.launch {
             try {
-                val result = repository.setOneTimePassword(memberId, form.password)
-                local.update { state ->
-                    val open = state.oneTimePassword ?: return@update state
-                    state.copy(oneTimePassword = open.copy(submitting = false, set = result is RecentSignInResult.Done))
-                }
+                val done = repository.setOneTimePassword(memberId, form.password) is RecentSignInResult.Done
+                local.update { it.copy(oneTimePassword = it.oneTimePassword?.copy(submitting = false)?.takeUnless { done }) }
+                if (done) noticeChannel.send(MemberNotice.PasswordSet(name))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
@@ -385,167 +335,142 @@ class MemberViewModel(
         }
     }
 
-    /** The sheet closed by Cancel, Done, Back or a swipe: the password is forgotten. */
+    /** The form closed: the password is forgotten. */
     fun onOneTimePasswordDismissed() {
         local.update { it.copy(oneTimePassword = null) }
     }
 
-    /** "Unlink": the dialog asks first. */
     fun onUnlink(link: SsoLinkItem) = confirm(MemberConfirmation.Unlink(link))
 
-    /** "End all sessions": the dialog asks first. */
     fun onEndSessions() = confirm(MemberConfirmation.EndSessions)
 
-    // Access (designs 14.6 and 14.13)
+    // Access
 
-    /** "Make admin" or "Remove admin", with Undo; an admin on their own row asks first ("Stop being admin"). */
+    /** Made an admin, or no longer one; an admin asks before giving up their own rights. */
     fun onToggleAdmin() {
         val member = uiState.value.loadedMember ?: return
-        if (uiState.value.isSelf) {
-            confirm(MemberConfirmation.StopBeingAdmin)
-        } else {
-            setAdmin(member, !member.isAdmin, undoable = true)
-        }
+        if (uiState.value.isSelf) confirm(MemberConfirmation.StopBeingAdmin) else setAdmin(!member.isAdmin, undoable = true)
     }
 
-    /** "Disable" or "Enable", with Undo. */
+    /** The account disabled, or enabled again. */
     fun onToggleDisabled() {
         val member = uiState.value.loadedMember ?: return
-        setDisabled(member, member.state != MemberState.Disabled, undoable = true)
+        setDisabled(member.state != MemberState.Disabled, undoable = true)
     }
 
     /** Undo on the snackbar [notice] showed. */
     fun onUndo(notice: MemberNotice) {
-        val member = uiState.value.loadedMember ?: return
+        if (!notice.undoable) return
         when (notice) {
-            is MemberNotice.AdminChanged -> if (notice.undoable) setAdmin(member, !notice.isAdmin, undoable = false)
-            is MemberNotice.DisabledChanged -> if (notice.undoable) setDisabled(member, !notice.disabled, undoable = false)
+            is MemberNotice.PermissionSaved -> setPermissions(mapOf(notice.moduleKey to notice.before), MemberNotice.PermissionsUndone)
+            is MemberNotice.UsualPermissions -> setPermissions(notice.before, MemberNotice.PermissionsUndone)
+            is MemberNotice.AdminChanged -> setAdmin(!notice.isAdmin, undoable = false)
+            is MemberNotice.DisabledChanged -> setDisabled(!notice.disabled, undoable = false)
             else -> Unit
         }
     }
 
-    /** "Remove member": 14.13 asks first. */
     fun onRemove() = confirm(MemberConfirmation.Remove)
 
-    /** The dialog's Cancel, Back or a tap outside it. */
+    /** The question's cross, Back or a tap outside it. */
     fun onConfirmationDismissed() {
         local.update { it.copy(confirming = null) }
     }
 
-    /** The dialog's red or primary button. */
+    /** The question's red button, which waits until the change is made. */
     fun onConfirmed() {
-        val confirmation = local.value.confirming ?: return
-        local.update { it.copy(confirming = null) }
-        when (confirmation) {
-            is MemberConfirmation.Unlink -> unlink(confirmation.link)
-            MemberConfirmation.EndSessions -> endSessions()
-            MemberConfirmation.Remove -> remove()
-            MemberConfirmation.StopBeingAdmin -> stopBeingAdmin()
-        }
-    }
-
-    private fun unlink(link: SsoLinkItem) =
-        work(MemberWork.Unlink) {
-            when (repository.unlinkMemberSso(memberId, link.id)) {
-                is RecentSignInResult.Done -> {
-                    noticeChannel.send(MemberNotice.Unlinked(name, link.providerName))
+        when (val confirmation = local.value.confirming ?: return) {
+            is MemberConfirmation.Unlink -> {
+                val link = confirmation.link
+                work(MemberWork.Unlink, { repository.unlinkMemberSso(memberId, link.id) }) {
+                    noticeChannel.send(MemberNotice.Unlinked(link.providerName))
                 }
-
-                RecentSignInResult.Cancelled, RecentSignInResult.HandedOff -> {}
             }
-        }
 
-    private fun endSessions() =
-        work(MemberWork.EndSessions) {
-            when (val result = repository.endMemberSessions(memberId)) {
-                is RecentSignInResult.Done -> {
-                    noticeChannel.send(MemberNotice.SessionsEnded(result.value))
+            MemberConfirmation.EndSessions -> {
+                work(MemberWork.EndSessions, { repository.endMemberSessions(memberId) }) {
+                    noticeChannel.send(MemberNotice.SessionsEnded(name))
                 }
-
-                RecentSignInResult.Cancelled, RecentSignInResult.HandedOff -> {}
             }
-        }
 
-    private fun remove() {
-        val removedName = name
-        work(MemberWork.Remove) {
-            when (repository.removeMember(memberId)) {
-                is RecentSignInResult.Done -> {
-                    removals.removed(removedName)
-                    leftChannel.send(Unit)
-                }
-
-                RecentSignInResult.Cancelled, RecentSignInResult.HandedOff -> {}
+            MemberConfirmation.Remove -> {
+                remove()
             }
-        }
-    }
 
-    private fun stopBeingAdmin() =
-        work(MemberWork.Admin) {
-            when (repository.setMemberAdmin(memberId, isAdmin = false)) {
-                is RecentSignInResult.Done -> {
-                    // The viewer acts as a Parent from now on: their own row's page shows what a Parent sees.
+            MemberConfirmation.StopBeingAdmin -> {
+                work(MemberWork.Admin, { repository.setMemberAdmin(memberId, isAdmin = false) }) {
+                    // The viewer acts as a Parent from now on: their own page shows what a Parent sees.
                     refreshSession()
                     noticeChannel.send(MemberNotice.StoppedBeingAdmin)
                 }
-
-                RecentSignInResult.Cancelled, RecentSignInResult.HandedOff -> {}
             }
-        }
-
-    private fun setAdmin(
-        member: AdminMember,
-        isAdmin: Boolean,
-        undoable: Boolean,
-    ) = work(MemberWork.Admin) {
-        when (repository.setMemberAdmin(memberId, isAdmin)) {
-            is RecentSignInResult.Done -> {
-                noticeChannel.send(MemberNotice.AdminChanged(member.displayName, isAdmin, undoable))
-            }
-
-            RecentSignInResult.Cancelled, RecentSignInResult.HandedOff -> {}
         }
     }
 
+    private fun remove() {
+        val removedName = name
+        work(MemberWork.Remove, ::removeMember) {
+            removals.removed(removedName)
+            leftChannel.send(Unit)
+        }
+    }
+
+    private suspend fun removeMember(): RecentSignInResult<Unit> {
+        removing.value = uiState.value.member
+        var removed = false
+        try {
+            return repository.removeMember(memberId).also { removed = it is RecentSignInResult.Done }
+        } finally {
+            if (!removed) removing.value = null
+        }
+    }
+
+    private fun setAdmin(
+        isAdmin: Boolean,
+        undoable: Boolean,
+    ) = work(MemberWork.Admin, { repository.setMemberAdmin(memberId, isAdmin) }) { member ->
+        noticeChannel.send(MemberNotice.AdminChanged(member.displayName, isAdmin, undoable))
+    }
+
     private fun setDisabled(
-        member: AdminMember,
         disabled: Boolean,
         undoable: Boolean,
-    ) = work(MemberWork.Disabled) {
-        when (repository.setMemberDisabled(memberId, disabled)) {
-            is RecentSignInResult.Done -> {
-                noticeChannel.send(MemberNotice.DisabledChanged(member.displayName, disabled, undoable))
-            }
-
-            RecentSignInResult.Cancelled, RecentSignInResult.HandedOff -> {}
-        }
+    ) = work(MemberWork.Disabled, { repository.setMemberDisabled(memberId, disabled) }) { member ->
+        noticeChannel.send(MemberNotice.DisabledChanged(member.displayName, disabled, undoable))
     }
 
     private fun confirm(confirmation: MemberConfirmation) {
         local.update { it.copy(confirming = confirmation) }
     }
 
-    /** Runs [write] as [kind], unless one of its kind is on its way already; a failure says why. */
-    private fun work(
+    /**
+     * Runs [write] as [kind], unless one of its kind is on its way already, and then [onDone]; a failure says why. The
+     * question that asked about it stays until it ended.
+     */
+    private fun <T> work(
         kind: MemberWork,
-        write: suspend () -> Unit,
+        write: suspend () -> RecentSignInResult<T>,
+        onDone: suspend (T) -> Unit,
     ) {
         if (kind in local.value.working) return
         local.update { it.copy(working = it.working + kind) }
         viewModelScope.launch {
             try {
-                write()
+                val result = write()
+                if (result is RecentSignInResult.Done) onDone(result.value)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
                 failed(exception)
             } finally {
-                local.update { it.copy(working = it.working - kind) }
+                local.update { state ->
+                    state.copy(working = state.working - kind, confirming = state.confirming?.takeUnless { it.work == kind })
+                }
             }
         }
     }
 
-    /** Says why [exception] refused the change; a member gone meanwhile loads the list again, so 11.14 shows. */
+    /** Says why [exception] refused the change; a member gone meanwhile loads the list again, so the page says so. */
     private suspend fun failed(exception: Exception) {
         val refusal = (exception as? ApiProblemException)?.toAdminRefusal()
         val notice =
@@ -571,12 +496,12 @@ class MemberViewModel(
         }
     }
 
-    /** [load]'s states while the viewer has [tab], as the server refuses a tab's data to anyone else. */
-    private fun <T> Flow<List<MemberTab>>.loadedWhile(
-        tab: MemberTab,
+    /** [load]'s states while the viewer may act in [section], as the server refuses it to anyone else. */
+    private fun <T> Flow<List<MemberSection>>.loadedWhile(
+        section: MemberSection,
         load: () -> Flow<LoadState<T>>,
     ): Flow<LoadState<T>> =
-        map { tab in it }
+        map { section in it }
             .distinctUntilChanged()
             .flatMapLatest { offered -> if (offered) load() else flowOf(LoadState.Loading) }
 
@@ -584,18 +509,3 @@ class MemberViewModel(
         const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }
-
-private data class TabData(
-    val profile: LoadState<MemberProfile>,
-    val permissions: LoadState<List<MemberPermission>>,
-    val ssoLinks: LoadState<List<SsoLinkItem>>,
-)
-
-/** What "Save changes" sends: only the fields that differ from [saved]. */
-private fun MemberProfileForm.changeFrom(saved: AdminMember): MemberProfileChange =
-    MemberProfileChange(
-        displayName = displayName.trim().takeIf { it != saved.displayName },
-        username = username.trim().takeIf { it != saved.username },
-        colour = colour.takeIf { it != saved.colour },
-        birthday = if (birthday != saved.birthday) FieldChange(birthday) else null,
-    )

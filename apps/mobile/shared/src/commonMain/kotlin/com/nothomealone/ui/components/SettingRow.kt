@@ -3,8 +3,6 @@ package com.nothomealone.ui.components
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_chevron_right
-import com.nothomealone.resources.ic_external_link
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import org.jetbrains.compose.resources.DrawableResource
@@ -45,14 +43,7 @@ fun SettingRow(
     opensWeb: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
-    val arrow: @Composable () -> Unit = {
-        Icon(
-            icon = if (opensWeb) Res.drawable.ic_external_link else Res.drawable.ic_chevron_right,
-            contentDescription = null,
-            size = NhaSpacing.space5,
-            tint = NhaTheme.colors.subtleForeground,
-        )
-    }
+    val arrow: @Composable () -> Unit = { RowArrow(opensWeb) }
     ScreenRow(
         title = text,
         supporting = supporting,
@@ -65,7 +56,7 @@ fun SettingRow(
     )
 }
 
-/** A setting that is on or off, saved at once: the whole row is the switch. */
+/** A setting that is on or off, saved at once: the whole row is the switch. One [blocked] by another is dimmed, as an [OptionSwitchRow]. */
 @Composable
 fun SettingSwitchRow(
     text: String,
@@ -75,6 +66,7 @@ fun SettingSwitchRow(
     modifier: Modifier = Modifier,
     supporting: String? = null,
     enabled: Boolean = true,
+    blocked: Boolean = false,
 ) = OptionSwitchRow(
     text = text,
     checked = checked,
@@ -84,4 +76,5 @@ fun SettingSwitchRow(
     supporting = supporting,
     enabled = enabled,
     minHeight = if (supporting != null) NhaSpacing.space16 else NhaSpacing.space14,
+    blocked = blocked,
 )

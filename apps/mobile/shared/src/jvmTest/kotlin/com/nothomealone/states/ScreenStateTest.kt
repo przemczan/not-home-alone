@@ -16,6 +16,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
+import com.nothomealone.admin.FamilyRow
+import com.nothomealone.admin.NotOpenContent
+import com.nothomealone.admin.members.MembersStates
 import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
@@ -150,21 +153,35 @@ class ScreenStateTest {
             setContent { NhaTheme { SwitchedOffScreen(module = "Tasks", onGoToToday = { today++ }, onBack = {}) } }
 
             onNode(hasText("Tasks is switched off") and isHeading()).assertIsDisplayed()
-            onNode(hasText("An admin can switch it on again in Settings › Modules.")).assertIsDisplayed()
+            onNode(hasText("An admin can switch it on again in Settings › Family.")).assertIsDisplayed()
             onNode(button("Go to Today")).performClick()
             assertEquals(1, today)
         }
 
     @Test
-    fun notAvailableKeepsTheNameAndGoesBack() =
+    fun aScreenNotOpenToTheViewerSaysWhomToAsk() =
         runComposeUiTest {
-            var back = 0
-            setContent { NhaTheme { NotAvailableScreen(title = "Manage rewards", onBack = { back++ }) } }
+            var today = 0
+            var viewer by mutableStateOf(MembersStates.tomekViewer)
+            var row by mutableStateOf(FamilyRow.Backups)
+            setContent {
+                NhaTheme { NotOpenContent("Backups", row, viewer, listOf(MembersStates.anna), onGoToToday = { today++ }, onBack = {}) }
+            }
 
-            onNode(hasText("Manage rewards")).assertIsDisplayed()
-            onNode(hasText("Not available") and isHeading()).assertIsDisplayed()
-            onNode(hasText("This isn't available to you. Ask a parent or an admin if you need it.")).assertIsDisplayed()
-            onNode(button("Go back")).performClick()
-            assertEquals(1, back)
+            onNode(hasText("Backups")).assertIsDisplayed()
+            onNode(hasText("Not open to you")).assertIsDisplayed()
+            onNode(hasText("Only admins see this") and isHeading()).assertIsDisplayed()
+            onNode(hasText("Ask Anna if you need it.")).assertIsDisplayed()
+            onNode(button("Go to Today")).performClick()
+            assertEquals(1, today)
+
+            // An admin who doesn't act as one yet needs nobody else.
+            viewer = MembersStates.annaViewer.copy(secondFactorEnrolmentRequired = true)
+            waitForIdle()
+            onNode(hasText("You act as a Parent, not an admin, until you add a passkey or an authenticator app.")).assertIsDisplayed()
+
+            row = FamilyRow.Members
+            waitForIdle()
+            onNode(hasText("Ask a Parent if you need it.")).assertIsDisplayed()
         }
 }

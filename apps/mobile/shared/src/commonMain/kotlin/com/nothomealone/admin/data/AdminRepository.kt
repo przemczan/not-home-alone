@@ -6,7 +6,7 @@ import com.nothomealone.shell.confirm.RecentSignInResult
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Every admin call of the app (designs 14.1–14.15): the members and invitations, a member's profile,
+ * Every admin call of the app: the members and invitations, a member's profile,
  * permissions, sign-in and access, the family's settings and the modules, kept in memory only under
  * [AdminQueries].
  *
@@ -39,25 +39,21 @@ interface AdminRepository {
     /** "Create the account": the member and their set-up link. */
     suspend fun addMember(member: NewMember): RecentSignInResult<AddedMember>
 
-    /** A member's profile (design 14.4), loaded again after each change of it. */
-    fun memberProfile(memberId: String): Flow<LoadState<MemberProfile>>
-
-    suspend fun refreshMemberProfile(memberId: String)
-
+    /** Answers once the family's list shows the change, as setting and removing their photo do. */
     suspend fun changeMemberProfile(
         memberId: String,
         change: MemberProfileChange,
-    ): MemberProfile
+    ): AdminMember
 
     /** Uploads [jpeg] via tus and makes it the member's photo; a refusal is the `avatar-unusable` problem. */
     suspend fun setMemberPhoto(
         memberId: String,
         jpeg: ByteArray,
-    ): MemberProfile
+    ): AdminMember
 
-    suspend fun removeMemberPhoto(memberId: String): MemberProfile
+    suspend fun removeMemberPhoto(memberId: String): AdminMember
 
-    /** What the member may do in each module that is on (design 14.5). */
+    /** What the member may do in each module that is on. */
     fun memberPermissions(memberId: String): Flow<LoadState<List<MemberPermission>>>
 
     suspend fun refreshMemberPermissions(memberId: String)
@@ -68,7 +64,7 @@ interface AdminRepository {
         changes: Map<String, ModulePermission>,
     ): RecentSignInResult<List<MemberPermission>>
 
-    /** "Create set-up link": a new 24-hour link, and older ones stop working (design 14.12). */
+    /** "Create set-up link": a new 24-hour link, and older ones stop working. */
     suspend fun issueSetupLink(memberId: String): RecentSignInResult<IssuedLink>
 
     /** "Set one-time password": every session of the member's ends. */
@@ -77,7 +73,7 @@ interface AdminRepository {
         password: String,
     ): RecentSignInResult<Unit>
 
-    /** The member's linked sign-ins (design 14.12). */
+    /** The member's linked sign-ins. */
     fun memberSsoLinks(memberId: String): Flow<LoadState<List<SsoLinkItem>>>
 
     suspend fun refreshMemberSsoLinks(memberId: String)
@@ -87,13 +83,13 @@ interface AdminRepository {
         linkId: String,
     ): RecentSignInResult<Unit>
 
-    /** "Make admin" or "Remove admin" (design 14.6). */
+    /** "Make admin" or "Remove admin". */
     suspend fun setMemberAdmin(
         memberId: String,
         isAdmin: Boolean,
     ): RecentSignInResult<AdminMember>
 
-    /** "Disable" or "Enable account" (design 14.6). */
+    /** "Disable" or "Enable account". */
     suspend fun setMemberDisabled(
         memberId: String,
         disabled: Boolean,
@@ -102,17 +98,17 @@ interface AdminRepository {
     /** "End all sessions": answers how many ended. */
     suspend fun endMemberSessions(memberId: String): RecentSignInResult<Int>
 
-    /** "Remove member" (design 14.13): there is no Undo. */
+    /** "Remove member": there is no Undo. */
     suspend fun removeMember(memberId: String): RecentSignInResult<Unit>
 
     val familySettings: Flow<LoadState<FamilySettings>>
 
     suspend fun refreshFamilySettings()
 
-    /** "Save changes" on 14.7; the session is read again, so the family's name follows in Today's top bar. */
+    /** Saves both at once; the session is read again, so the family's name follows everywhere. */
     suspend fun changeFamilySettings(settings: FamilySettings): RecentSignInResult<FamilySettings>
 
-    /** Every module, in the server's order, on or off (design 14.8). */
+    /** Every module, in the server's order, on or off. */
     val modules: Flow<LoadState<List<ModuleSwitch>>>
 
     suspend fun refreshModules()

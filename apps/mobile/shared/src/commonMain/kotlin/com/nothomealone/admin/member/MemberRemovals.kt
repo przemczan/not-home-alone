@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 
 /**
- * The members a member's page removed (design 14.13), by their display name, for Members to say so once the
+ * The members a member's page removed, by their display name, for Members to say so once the
  * page has gone back to it: "Removed {{name}} from the family.".
  */
 class MemberRemovals {

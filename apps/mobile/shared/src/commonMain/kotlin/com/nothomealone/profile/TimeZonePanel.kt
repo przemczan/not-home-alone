@@ -21,6 +21,7 @@ import com.nothomealone.resources.accounts_profile_mobile_time_zone_no_match
 import com.nothomealone.resources.accounts_profile_mobile_time_zone_phone
 import com.nothomealone.resources.accounts_profile_mobile_time_zone_search
 import com.nothomealone.resources.accounts_profile_time_zone_label
+import com.nothomealone.resources.common_settings_family_mobile_time_zone_about
 import com.nothomealone.resources.ic_globe
 import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_smartphone
@@ -84,6 +85,32 @@ internal fun ownTimeZonePanel(
         now = clock.now,
     )
 
+/** The family's time zone, with the time in each at [clock]'s now, this phone's first: a pick is saved at once. */
+@Composable
+internal fun familyTimeZonePanel(
+    key: Any,
+    timeZone: String,
+    clock: ProfileClock,
+    onTimeZoneChosen: (String) -> Unit,
+    onClose: () -> Unit,
+): DockPanel =
+    zonesPanel(
+        key = key,
+        suggested =
+            listOfNotNull(
+                phonesZone(clock.zone.id),
+                SuggestedZone(timeZone, Res.drawable.ic_globe).takeIf { timeZone != clock.zone.id },
+            ),
+        picked = timeZone,
+        onPick = { zone ->
+            if (zone != null && zone != timeZone) onTimeZoneChosen(zone)
+            onClose()
+        },
+        onClose = onClose,
+        about = stringResource(Res.string.common_settings_family_mobile_time_zone_about),
+        now = clock.now,
+    )
+
 /** A zone offered before all the others, by its [title] or, without one, its city. */
 private data class SuggestedZone(
     val zone: String,
@@ -93,6 +120,8 @@ private data class SuggestedZone(
     val answer: String? = zone,
 )
 
+private fun phonesZone(zone: String) = SuggestedZone(zone, Res.drawable.ic_smartphone, Res.string.accounts_profile_mobile_time_zone_phone)
+
 /** The family's, the phone's and, when it is neither, the one set now. */
 private fun suggestedZones(
     timeZone: String?,
@@ -101,7 +130,7 @@ private fun suggestedZones(
 ): List<SuggestedZone> =
     listOfNotNull(
         SuggestedZone(familyTimeZone, Res.drawable.ic_house, Res.string.accounts_profile_mobile_time_zone_family, answer = null),
-        SuggestedZone(phoneTimeZone, Res.drawable.ic_smartphone, Res.string.accounts_profile_mobile_time_zone_phone),
+        phonesZone(phoneTimeZone),
         timeZone?.takeIf { it != phoneTimeZone }?.let { SuggestedZone(it, Res.drawable.ic_globe) },
     )
 
@@ -212,4 +241,13 @@ private fun zonesShown(
         shown += ZONES_AT_ONCE
     }
     return shown
+}
+
+/** Whether [zone] holds [query], whatever the case, a space matching the zone's underscores. */
+internal fun matchesZone(
+    zone: String,
+    query: String,
+): Boolean {
+    val wanted = query.trim().replace('_', ' ')
+    return wanted.isEmpty() || zone.replace('_', ' ').contains(wanted, ignoreCase = true)
 }

@@ -387,6 +387,11 @@
       "moveRight": "Move right",
       "moveUp": "Move up",
       "moveDown": "Move down"
+    },
+    "command": {
+      "copy": "Copy the command",
+      "copied": "Command copied",
+      "copyFailed": "Copying didn't work. Select the command and copy it by hand."
     }
   },
   "signIn": {
@@ -559,8 +564,14 @@
     "serverError": "The server couldn't answer. Try again in a moment.",
     "stale": "Couldn't refresh. Showing what was loaded at {{time}}.",
     "offline": "Offline. Showing what was loaded at {{time}}.",
-    "notAvailable": "This isn't available to you. Ask a parent or an admin if you need it.",
-    "goBack": "Go back"
+    "notOpen": "Not open to you",
+    "onlyAdmins": "Only admins see this",
+    "onlyParents": "Only Parents see this",
+    "askNamed": "Ask {{name}} if you need it.",
+    "askAdmin": "Ask an admin if you need it.",
+    "askParent": "Ask a Parent if you need it.",
+    "switchedOff": "Switched off",
+    "switchedOffText": "An admin can switch it on again in Settings › Family."
   },
   "newerApp": {
     "text": "A new version of the app is available",

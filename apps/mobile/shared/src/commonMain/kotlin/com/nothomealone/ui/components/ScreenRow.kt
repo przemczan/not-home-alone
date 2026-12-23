@@ -55,6 +55,7 @@ import com.composeunstyled.Text
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_chevron_right
+import com.nothomealone.resources.ic_external_link
 import com.nothomealone.resources.mobile_components_menu_more
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaMemberColor
@@ -84,6 +85,9 @@ enum class RowEmphasis {
 
     /** Ticked off: struck through and quiet. */
     Done,
+
+    /** Out of use, such as a disabled account: quiet, and its second line says why. */
+    Off,
 }
 
 /** What swiping a row to the right does: the row's main action, which a tap on its circle does too. */
@@ -191,7 +195,8 @@ fun OptionRow(
 
 /**
  * One thing known about what the panel shows, such as an event's place: an [icon] and its [text], whole however
- * long, over a [supporting] line that says what it is. One that opens something ([onClick]) has an arrow at its end.
+ * long, over a [supporting] line that says what it is. One that opens something ([onClick]) has an arrow at its end,
+ * another one when it [opensWeb].
  */
 @Composable
 fun DetailRow(
@@ -199,6 +204,7 @@ fun DetailRow(
     icon: DrawableResource,
     modifier: Modifier = Modifier,
     supporting: String? = null,
+    opensWeb: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     RowBox(
@@ -210,16 +216,19 @@ fun DetailRow(
     ) {
         LeadSlot { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.foreground) }
         RowWords(title = text, supporting = supporting, value = null, wrap = true)
-        if (onClick != null) {
-            Icon(
-                icon = Res.drawable.ic_chevron_right,
-                contentDescription = null,
-                size = NhaSpacing.space5,
-                tint = NhaTheme.colors.subtleForeground,
-            )
-        }
+        if (onClick != null) RowArrow(opensWeb)
     }
 }
+
+/** The arrow at the end of a row that opens something in the app, or on the web. */
+@Composable
+internal fun RowArrow(opensWeb: Boolean = false) =
+    Icon(
+        icon = if (opensWeb) Res.drawable.ic_external_link else Res.drawable.ic_chevron_right,
+        contentDescription = null,
+        size = NhaSpacing.space5,
+        tint = NhaTheme.colors.subtleForeground,
+    )
 
 /**
  * One of a long set to pick from, such as the lists: its [text] over a [supporting] line, with a check at its end
@@ -382,7 +391,7 @@ internal fun RowScope.RowWords(
     val done = emphasis == RowEmphasis.Done
     val weight: FontWeight =
         when (emphasis) {
-            RowEmphasis.Plain -> NhaFontWeight.weightMedium
+            RowEmphasis.Plain, RowEmphasis.Off -> NhaFontWeight.weightMedium
             RowEmphasis.New -> NhaFontWeight.weightSemibold
             RowEmphasis.Done -> NhaFontWeight.weightRegular
         }
@@ -396,7 +405,12 @@ internal fun RowScope.RowWords(
                     textDecoration = if (done) TextDecoration.LineThrough else null,
                 ),
             fontWeight = weight,
-            color = if (done) colors.subtleForeground else color,
+            color =
+                when (emphasis) {
+                    RowEmphasis.Done -> colors.subtleForeground
+                    RowEmphasis.Off -> colors.mutedForeground
+                    RowEmphasis.Plain, RowEmphasis.New -> color
+                },
             maxLines = lines,
             overflow = TextOverflow.Ellipsis,
         )

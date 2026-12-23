@@ -13,6 +13,7 @@ import com.nothomealone.resources.accounts_members_title
 import com.nothomealone.resources.accounts_profile_language_label
 import com.nothomealone.resources.accounts_settings_mobile_about
 import com.nothomealone.resources.accounts_settings_mobile_about_app
+import com.nothomealone.resources.accounts_settings_mobile_family_supporting
 import com.nothomealone.resources.accounts_settings_mobile_follow_profile
 import com.nothomealone.resources.accounts_settings_mobile_last_backup
 import com.nothomealone.resources.accounts_settings_mobile_last_backup_failed
@@ -33,7 +34,9 @@ import com.nothomealone.resources.accounts_settings_mobile_your_account
 import com.nothomealone.resources.common_account_menu_notifications
 import com.nothomealone.resources.common_account_menu_profile
 import com.nothomealone.resources.common_account_menu_sign_in_methods
-import com.nothomealone.resources.common_settings_family_group
+import com.nothomealone.resources.common_settings_backups_mobile_last_copy_failed
+import com.nothomealone.resources.common_settings_family_name_label
+import com.nothomealone.resources.common_settings_family_time_zone_label
 import com.nothomealone.resources.common_settings_sections_backups
 import com.nothomealone.resources.common_settings_sections_family
 import com.nothomealone.resources.common_settings_sections_modules
@@ -332,20 +335,7 @@ private fun familySetting(
         }
 
         FamilyRow.Family -> {
-            Setting(
-                text = stringResource(Res.string.common_settings_sections_family),
-                icon = Res.drawable.ic_house,
-                supporting = stringResource(Res.string.common_settings_family_group),
-                onOpen = actions.onOpenFamily,
-            )
-        }
-
-        FamilyRow.Modules -> {
-            Setting(
-                text = stringResource(Res.string.common_settings_sections_modules),
-                icon = Res.drawable.ic_blocks,
-                onOpen = actions.onOpenModules,
-            )
+            familySettingsSetting(actions)
         }
 
         FamilyRow.Backups -> {
@@ -378,12 +368,33 @@ private fun familySetting(
     }
 
 @Composable
+private fun familySettingsSetting(actions: SettingsActions): Setting {
+    val title = stringResource(Res.string.common_settings_sections_family)
+    return Setting(
+        text = title,
+        icon = Res.drawable.ic_house,
+        supporting = stringResource(Res.string.accounts_settings_mobile_family_supporting),
+        inside =
+            listOf(
+                Res.string.common_settings_family_name_label to Res.drawable.ic_house,
+                Res.string.common_settings_family_time_zone_label to Res.drawable.ic_globe,
+                Res.string.common_settings_sections_modules to Res.drawable.ic_blocks,
+            ).map { (name, icon) -> FoundSetting(stringResource(name), icon, where = title, onOpen = actions.onOpenFamily) },
+        onOpen = actions.onOpenFamily,
+    )
+}
+
+@Composable
 private fun backupsText(
     status: BackupStatus,
     clock: PhoneClock,
 ): String {
     val last = status.lastSnapshot
     return when {
+        status.failing?.onlyCopy == true -> {
+            stringResource(Res.string.common_settings_backups_mobile_last_copy_failed)
+        }
+
         status.failing != null || last?.outcome == BackupOutcome.Failed -> {
             stringResource(Res.string.accounts_settings_mobile_last_backup_failed)
         }

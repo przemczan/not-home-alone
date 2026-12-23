@@ -2,6 +2,8 @@ package com.nothomealone.settings.backups
 
 import app.cash.turbine.test
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,6 +24,8 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BackupsViewModelTest {
+    private val network = JvmNetworkMonitor()
+
     @BeforeTest
     fun setMain() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -34,13 +38,13 @@ class BackupsViewModelTest {
 
     /** The ViewModel with its state collected, as the screen does. */
     private fun TestScope.model(repository: FakeBackupsRepository): BackupsViewModel {
-        val model = BackupsViewModel(repository)
+        val model = BackupsViewModel(repository, OfflineState(network))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
     }
 
     @Test
-    fun itShowsTheStatusTheRepositoryLoads() =
+    fun itShowsTheStatusTheRepositoryLoadsAndWhetherThePhoneIsOffline() =
         runTest {
             val repository = FakeBackupsRepository()
             val model = model(repository)
@@ -52,6 +56,9 @@ class BackupsViewModelTest {
             repository.statusState.value = LoadState.Error(IOException("offline"))
 
             assertIs<LoadState.Error>(model.uiState.value.status)
+
+            network.network.value = null
+            assertTrue(model.uiState.value.offline)
         }
 
     @Test
@@ -91,7 +98,7 @@ class BackupsViewModelTest {
         }
 
     @Test
-    fun aBackupAlreadyRunningShowsTheBusyAlert() =
+    fun aBackupAlreadyRunningSaysSo() =
         runTest {
             val repository = FakeBackupsRepository().apply { backUpFailure = BackupsStates.problem(BackupProblems.BUSY) }
             val model = model(repository)
@@ -106,7 +113,7 @@ class BackupsViewModelTest {
         }
 
     @Test
-    fun aFailedSnapshotShowsTheFailedAlertUntilTheNextTry() =
+    fun aFailedSnapshotSaysSoUntilTheNextTry() =
         runTest {
             val repository = FakeBackupsRepository().apply { backUpFailure = BackupsStates.problem(BackupProblems.FAILED) }
             val model = model(repository)

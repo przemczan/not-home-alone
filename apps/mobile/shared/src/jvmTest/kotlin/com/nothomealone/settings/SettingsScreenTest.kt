@@ -62,7 +62,6 @@ class SettingsScreenTest {
             onLanguageChosen = { events += "language $it" },
             onOpenMembers = { events += "members" },
             onOpenFamily = { events += "family" },
-            onOpenModules = { events += "modules" },
             onOpenBackups = { events += "backups" },
             onOpenUpdates = { events += "updates" },
             onOpenOnWeb = { events += "web $it" },
@@ -88,8 +87,7 @@ class SettingsScreenTest {
                 "Sign-in methods" to "Passkeys, password and Google",
                 "Signed-in devices" to "3",
                 "Members" to "5",
-                "Name and time zone" to "Family",
-                "Modules" to "Modules",
+                "Family" to "Name, time zone and modules",
                 "Backups" to "Last one: 03:00",
                 "Server updates" to "Version 1.7.0 is out",
                 "More on the web" to "Files, email and the audit log",
@@ -104,7 +102,6 @@ class SettingsScreenTest {
                     "devices",
                     "members",
                     "family",
-                    "modules",
                     "backups",
                     "updates",
                     "web /settings",
@@ -121,7 +118,12 @@ class SettingsScreenTest {
 
             onNode(hasText("Signed in as Tomek Nowak")).assertExists()
             onNode(row("Members")).assertExists()
-            listOf("Modules", "Backups", "Server updates", "More on the web").forEach { onNode(hasText(it)).assertDoesNotExist() }
+            listOf(
+                "Name, time zone and modules",
+                "Backups",
+                "Server updates",
+                "More on the web",
+            ).forEach { onNode(hasText(it)).assertDoesNotExist() }
 
             onNode(hasSetTextAction()).performTextInput("backups")
             waitFor(hasText("No setting matches"))
@@ -172,8 +174,11 @@ class SettingsScreenTest {
             onNode(hasSetTextAction()).performTextInput("to you")
             waitFor(row("Messages to you") and hasText("Notifications · Chat"))
             onNode(row("Messages to you")).performClick()
+            onNode(hasSetTextAction()).performTextInput("modul")
+            waitFor(row("Modules") and hasText("Family"))
+            onNode(row("Modules") and hasText("Family")).performClick()
 
-            assertEquals(listOf("notifications", "quiet hours", "profile Birthday", "type chat.private-message"), events)
+            assertEquals(listOf("notifications", "quiet hours", "profile Birthday", "type chat.private-message", "family"), events)
         }
 
     @Test

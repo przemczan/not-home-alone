@@ -7,6 +7,7 @@ import com.nothomealone.members.MemberState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MemberAccessTest {
@@ -38,7 +39,7 @@ class MemberAccessTest {
     private val janRow = member("jan", MemberRole.Child)
     private val olaRow = member("ola", MemberRole.Child)
 
-    private val allTabs = listOf(MemberTab.Profile, MemberTab.Permissions, MemberTab.SignIn, MemberTab.Access)
+    private val allSections = listOf(MemberSection.Profile, MemberSection.Permissions, MemberSection.SignIn, MemberSection.Access)
 
     @Test
     fun anAdminActsAsOneOnlyWithBothSecondStepsDone() {
@@ -50,16 +51,16 @@ class MemberAccessTest {
 
     @Test
     fun anAdminManagesEveryoneButThemselves() {
-        assertEquals(allTabs, memberTabs(anna, tomekRow))
-        assertEquals(allTabs, memberTabs(anna, janRow))
-        assertEquals(allTabs, memberTabs(anna, ewaRow))
+        assertEquals(allSections, memberSections(anna, tomekRow))
+        assertEquals(allSections, memberSections(anna, janRow))
+        assertEquals(allSections, memberSections(anna, ewaRow))
         assertTrue(mayManage(anna, ewaRow))
         assertTrue(mayMarkAdmin(anna, ewaRow))
     }
 
     @Test
     fun anAdminOnTheirOwnRowSeesAccessOnlyToStopBeingAdmin() {
-        assertEquals(listOf(MemberTab.Access), memberTabs(anna, annaRow))
+        assertEquals(listOf(MemberSection.Access), memberSections(anna, annaRow))
         assertFalse(mayManage(anna, annaRow))
         assertTrue(mayManageProfile(anna, annaRow))
         assertTrue(mayMarkAdmin(anna, annaRow))
@@ -71,38 +72,38 @@ class MemberAccessTest {
     }
 
     @Test
-    fun aParentManagesAChildInEveryTab() {
-        assertEquals(allTabs, memberTabs(tomek, janRow))
+    fun aParentManagesAChildInEverySection() {
+        assertEquals(allSections, memberSections(tomek, janRow))
         assertTrue(mayManageProfile(tomek, janRow))
         assertFalse(mayMarkAdmin(tomek, janRow))
     }
 
     @Test
     fun aParentHasNothingToChangeForAnotherParent() {
-        assertEquals(emptyList(), memberTabs(tomek, annaRow))
+        assertEquals(emptyList(), memberSections(tomek, annaRow))
         assertFalse(mayManage(tomek, annaRow))
         assertFalse(mayManageProfile(tomek, annaRow))
     }
 
     @Test
     fun aParentOnTheirOwnRowIsSentToTheirAccount() {
-        assertEquals(emptyList(), memberTabs(tomek, tomekRow))
+        assertEquals(emptyList(), memberSections(tomek, tomekRow))
         assertTrue(mayManageProfile(tomek, tomekRow))
     }
 
     @Test
     fun anAdminStillNeedingASecondStepActsAsAParent() {
-        assertEquals(allTabs, memberTabs(annaNeedingSecondStep, janRow))
-        assertEquals(emptyList(), memberTabs(annaNeedingSecondStep, tomekRow))
-        assertEquals(emptyList(), memberTabs(annaNeedingSecondStep, annaRow))
+        assertEquals(allSections, memberSections(annaNeedingSecondStep, janRow))
+        assertEquals(emptyList(), memberSections(annaNeedingSecondStep, tomekRow))
+        assertEquals(emptyList(), memberSections(annaNeedingSecondStep, annaRow))
         assertFalse(mayInvite(annaNeedingSecondStep))
     }
 
     @Test
     fun aChildManagesNobody() {
-        assertEquals(emptyList(), memberTabs(jan, olaRow))
-        assertEquals(emptyList(), memberTabs(jan, annaRow))
-        assertEquals(emptyList(), memberTabs(jan, janRow))
+        assertEquals(emptyList(), memberSections(jan, olaRow))
+        assertEquals(emptyList(), memberSections(jan, annaRow))
+        assertEquals(emptyList(), memberSections(jan, janRow))
         assertTrue(mayManageProfile(jan, janRow))
         assertFalse(mayManageProfile(jan, olaRow))
     }
@@ -110,13 +111,20 @@ class MemberAccessTest {
     @Test
     fun theFamilyGroupFollowsTheViewer() {
         assertEquals(
-            listOf(FamilyRow.Members, FamilyRow.Family, FamilyRow.Modules, FamilyRow.Backups, FamilyRow.Updates, FamilyRow.MoreOnWeb),
+            listOf(FamilyRow.Members, FamilyRow.Family, FamilyRow.Backups, FamilyRow.Updates, FamilyRow.MoreOnWeb),
             familyRows(anna),
         )
         assertEquals(listOf(FamilyRow.Members), familyRows(annaNeedingSecondStep))
         assertEquals(listOf(FamilyRow.Members), familyRows(annaNeedingRecoveryCodes))
         assertEquals(listOf(FamilyRow.Members), familyRows(tomek))
         assertEquals(emptyList(), familyRows(jan))
+    }
+
+    @Test
+    fun theAdminToAskIsAnotherWhoCanSignIn() {
+        assertEquals(annaRow, adminToAsk(tomek, listOf(tomekRow, annaRow, janRow)))
+        assertNull(adminToAsk(tomek, listOf(tomekRow, annaRow.copy(state = MemberState.Disabled))))
+        assertNull(adminToAsk(anna, listOf(annaRow)))
     }
 
     @Test
@@ -131,7 +139,7 @@ class MemberAccessTest {
     @Test
     fun aViewerWithNoRoleKnownManagesNobody() {
         val unknown = SignedInMember("x", "X", isAdmin = true, role = null)
-        assertEquals(emptyList(), memberTabs(unknown, janRow))
+        assertEquals(emptyList(), memberSections(unknown, janRow))
         assertEquals(emptyList(), familyRows(unknown))
     }
 }

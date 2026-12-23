@@ -10,6 +10,7 @@ import com.nothomealone.notifications.UnreadNotificationCount
 import com.nothomealone.shell.confirm.RecentSignIn
 import com.nothomealone.shell.confirm.RecentSignInRunner
 import com.nothomealone.shell.itemactions.ItemActionRouter
+import com.nothomealone.shell.membermap.MemberMapRouter
 import com.nothomealone.shell.membermessage.MemberMessageRouter
 import com.nothomealone.shell.placepicker.PlacePickerRouter
 import org.koin.core.module.Module
@@ -18,7 +19,7 @@ import org.koin.dsl.module
 
 /**
  * What the signed-in shell reads: the enabled modules, Profile and Settings, the bell's count, the modules'
- * placeholders, the item actions' and place pickers' routing, and Confirm it's you.
+ * placeholders, the item actions', place pickers' and persons' screens' routing, and Confirm it's you.
  */
 val shellModule: Module =
     module {
@@ -41,6 +42,7 @@ val shellModule: Module =
         single { ItemActionRouter(get(), get()) }
         single { PlacePickerRouter(get()) }
         single { MemberMessageRouter(get()) }
+        single { MemberMapRouter(get()) }
         single {
             val scope = this
             AccountScreens { scope.getAll<AccountScreenEntry>() }

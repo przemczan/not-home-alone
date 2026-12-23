@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -17,13 +18,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Settings › Backups (designs 15.1 and 15.5): whether backups work, as the server says, and Back up now. While a
- * snapshot is being taken the button says "Backing up…" and the rest of the screen stays usable; once taken the
- * card shows the new status and "Snapshot taken." shows as a snackbar. If it can't be taken, the card says why
- * in an alert until the next try, as the web's page does.
+ * Settings › Backups: whether backups work, as the server says, and Back up now. Once a snapshot is taken the new status
+ * shows and a snackbar says so. If it can't be taken, the screen says why until the next try, as the web's page does.
  */
 class BackupsViewModel(
     private val repository: BackupsRepository,
+    offlineState: OfflineState,
 ) : ViewModel() {
     private val local = MutableStateFlow(LocalState())
     private val noticeChannel = Channel<BackupsNotice>(Channel.BUFFERED)
@@ -32,8 +32,13 @@ class BackupsViewModel(
     val notices: Flow<BackupsNotice> = noticeChannel.receiveAsFlow()
 
     val uiState: StateFlow<BackupsUiState> =
-        combine(repository.status, local) { status, local ->
-            BackupsUiState(status = status, backingUp = local.backingUp, backUpNowError = local.backUpNowError)
+        combine(repository.status, local, offlineState.offline) { status, local, offline ->
+            BackupsUiState(
+                status = status,
+                backingUp = local.backingUp,
+                backUpNowError = local.backUpNowError,
+                offline = offline != null,
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), BackupsUiState())
 
     /** Pull to refresh, "Try again" and coming back to the screen. */
@@ -45,7 +50,7 @@ class BackupsViewModel(
         local.update { it.copy(backingUp = true, backUpNowError = null) }
         viewModelScope.launch {
             try {
-                // The repository puts the new status in the cache, which the card then shows.
+                // The repository puts the new status in the cache, which the screen then shows.
                 repository.backUpNow()
                 noticeChannel.send(BackupsNotice.SnapshotTaken)
             } catch (cancelled: CancellationException) {
@@ -79,11 +84,12 @@ data class BackupsUiState(
     val status: LoadState<BackupStatus> = LoadState.Loading,
     /** "Back up now" is taking a snapshot. */
     val backingUp: Boolean = false,
-    /** Why the last "Back up now" failed, shown in the card until the next try. */
+    /** Why the last "Back up now" failed, shown until the next try. */
     val backUpNowError: BackUpNowError? = null,
+    val offline: Boolean = false,
 )
 
-/** Why "Back up now" failed, as the web's alert in the card says it. */
+/** Why "Back up now" failed. */
 sealed interface BackUpNowError {
     /** "A backup is already running. Try again once it is done." */
     data object Busy : BackUpNowError

@@ -33,10 +33,13 @@ import com.nothomealone.resources.rewards_mobile_points_turned_down_by
 import com.nothomealone.resources.rewards_mobile_points_undone_by
 import com.nothomealone.resources.rewards_mobile_points_yours
 import com.nothomealone.resources.rewards_mobile_to_approve
+import com.nothomealone.resources.rewards_name
 import com.nothomealone.resources.rewards_points_adjust
 import com.nothomealone.resources.rewards_points_by_at
 import com.nothomealone.resources.rewards_states_load_failed_hint
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.NotAvailableScreen
+import com.nothomealone.states.SwitchedOffScreen
 import com.nothomealone.tasks.rewards.PointsHistoryRoute
 import com.nothomealone.tasks.rewards.data.PointsEntry
 import com.nothomealone.tasks.rewards.data.PointsEntryKind
@@ -140,11 +143,15 @@ internal fun PointsHistoryContent(
     panels: PointsPanels = remember { PointsPanels() },
 ) {
     if (uiState.around.switchedOff) {
-        RewardsSwitchedOff(onGoToToday = actions.onGoToToday, onBack = actions.onBack)
+        SwitchedOffScreen(stringResource(Res.string.rewards_name), onGoToToday = actions.onGoToToday, onBack = actions.onBack)
         return
     }
     if (uiState.notAvailable) {
-        PointsNotAvailable(onBack = actions.onBack)
+        NotAvailableScreen(
+            title = stringResource(Res.string.rewards_mobile_history),
+            onGoToToday = actions.onGoToToday,
+            onBack = actions.onBack,
+        )
         return
     }
     val member = uiState.member

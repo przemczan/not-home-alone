@@ -4,14 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.admin.data.AdminRefusal
 import com.nothomealone.admin.data.AdminRepository
-import com.nothomealone.admin.data.FAMILY_NAME_MAX_LENGTH
 import com.nothomealone.admin.data.FamilySettings
+import com.nothomealone.admin.data.ModuleSwitch
 import com.nothomealone.admin.data.toAdminRefusal
+import com.nothomealone.admin.modules.goingOffWith
+import com.nothomealone.admin.modules.requiredOff
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.shell.confirm.RecentSignInResult
+import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,70 +27,131 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Settings › Family (design 14.7): the family's name and time zone, as saved, with the member's edits over
- * them until "Save changes" saves both at once after a recent sign-in (13.6). A field not edited follows the
- * saved value, so a change made elsewhere shows. Saved, the edits are forgotten and a snackbar says so; a
- * sign-in the member didn't confirm leaves the edits as they were.
+ * Family: its name, its time zone and its modules, each saved by itself after a recent sign-in; one the member didn't
+ * confirm leaves everything as it was. A module whose required modules are off can't go on ([requiredOff]), and
+ * switching off one that others need asks first, as they go off with it ([goingOffWith]).
  */
 class FamilySettingsViewModel(
     private val repository: AdminRepository,
+    offlineState: OfflineState,
 ) : ViewModel() {
     private val local = MutableStateFlow(LocalState())
-    private val noticeChannel = Channel<FamilySettingsNotice>(Channel.BUFFERED)
+    private val noticeChannel = Channel<FamilyNotice>(Channel.BUFFERED)
 
     /** What the screen tells the member once, as a snackbar. */
-    val notices: Flow<FamilySettingsNotice> = noticeChannel.receiveAsFlow()
+    val notices: Flow<FamilyNotice> = noticeChannel.receiveAsFlow()
 
     val uiState: StateFlow<FamilySettingsUiState> =
-        combine(repository.familySettings, local) { settings, local ->
-            val saved = (settings as? LoadState.Content)?.data
+        combine(
+            repository.familySettings,
+            repository.modules,
+            local,
+            offlineState.offline,
+        ) { settings, modules, local, offline ->
             FamilySettingsUiState(
-                settings = settings,
-                name = local.name ?: saved?.name.orEmpty(),
-                timeZone = local.timeZone ?: saved?.timeZone.orEmpty(),
+                family = familyOf(settings, modules),
                 saving = local.saving,
+                pending = local.pending,
+                confirmingOff = local.confirmingOff,
+                offline = offline != null,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), FamilySettingsUiState())
 
-    /** "Try again". */
-    suspend fun refresh() = repository.refreshFamilySettings()
+    /** Pull to refresh and "Try again". */
+    suspend fun refresh() =
+        coroutineScope {
+            launch { repository.refreshFamilySettings() }
+            launch { repository.refreshModules() }
+            Unit
+        }
 
-    fun onNameChange(name: String) {
-        local.update { if (it.saving) it else it.copy(name = name) }
-    }
+    /** An empty [name] saves none, and the app says NotHomeAlone. */
+    fun onSaveName(name: String) = save(FamilyNotice.NameSaved) { it.copy(name = name.trim().ifEmpty { null }) }
 
-    fun onTimeZoneChosen(timeZone: String) {
-        local.update { if (it.saving) it else it.copy(timeZone = timeZone) }
-    }
+    fun onTimeZoneChosen(timeZone: String) = save(FamilyNotice.TimeZoneSaved) { it.copy(timeZone = timeZone) }
 
-    /** "Save changes": both values at once, unless the name is too long. */
-    fun onSave() {
-        val state = uiState.value
-        if (!state.canSave || state.nameTooLong) return
-        val settings = FamilySettings(name = state.name.trim().ifEmpty { null }, timeZone = state.timeZone)
+    /** Saves the settings as [change] makes them: the server takes both at once, so the other goes as it is. */
+    private fun save(
+        saved: FamilyNotice,
+        change: (FamilySettings) -> FamilySettings,
+    ) {
+        val settings = uiState.value.loaded?.settings ?: return
+        if (local.value.saving) return
         local.update { it.copy(saving = true) }
         viewModelScope.launch {
             try {
-                when (repository.changeFamilySettings(settings)) {
-                    is RecentSignInResult.Done -> {
-                        local.update { LocalState() }
-                        noticeChannel.send(FamilySettingsNotice.Saved)
-                    }
-
-                    RecentSignInResult.Cancelled, RecentSignInResult.HandedOff -> {}
-                }
+                if (repository.changeFamilySettings(change(settings)) is RecentSignInResult.Done) noticeChannel.send(saved)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
-                val notice =
+                noticeChannel.send(
                     when ((exception as? ApiProblemException)?.toAdminRefusal()) {
-                        AdminRefusal.Forbidden -> FamilySettingsNotice.Forbidden
-                        AdminRefusal.Invalid -> FamilySettingsNotice.Invalid
-                        else -> FamilySettingsNotice.Failed(exception)
-                    }
-                noticeChannel.send(notice)
+                        AdminRefusal.Forbidden -> FamilyNotice.SettingsForbidden
+                        AdminRefusal.Invalid -> FamilyNotice.Invalid
+                        else -> FamilyNotice.Failed(exception)
+                    },
+                )
             } finally {
                 local.update { it.copy(saving = false) }
+            }
+        }
+    }
+
+    fun onSwitch(
+        module: ModuleSwitch,
+        on: Boolean,
+    ) {
+        val modules = uiState.value.loaded?.modules ?: return
+        if (local.value.pending != null || module.on == on) return
+        if (on) {
+            val needed = requiredOff(module, modules)
+            if (needed.isNotEmpty()) {
+                noticeChannel.trySend(FamilyNotice.RequiresOff(needed.map { it.key }))
+                return
+            }
+        } else {
+            val withIt = goingOffWith(module.key, modules)
+            if (withIt.isNotEmpty()) {
+                local.update { it.copy(confirmingOff = SwitchingOff(module, withIt)) }
+                return
+            }
+        }
+        switch(module.key, on)
+    }
+
+    /** The server switches off those that need the module too. */
+    fun onSwitchOffConfirmed() {
+        val switchingOff = local.value.confirmingOff ?: return
+        local.update { it.copy(confirmingOff = null) }
+        switch(switchingOff.module.key, on = false)
+    }
+
+    fun onSwitchOffDismissed() {
+        local.update { it.copy(confirmingOff = null) }
+    }
+
+    private fun switch(
+        key: String,
+        on: Boolean,
+    ) {
+        if (local.value.pending != null) return
+        local.update { it.copy(pending = PendingSwitch(key, on)) }
+        viewModelScope.launch {
+            try {
+                // Done, the modules load again; not confirmed, the switch goes back as it was.
+                repository.switchModule(key, on)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                noticeChannel.send(
+                    when (val refusal = (exception as? ApiProblemException)?.toAdminRefusal()) {
+                        is AdminRefusal.ModuleRequiresModule -> FamilyNotice.RequiresOff(refusal.moduleKeys)
+                        AdminRefusal.Forbidden -> FamilyNotice.ModulesForbidden
+                        else -> FamilyNotice.Failed(exception)
+                    },
+                )
+            } finally {
+                local.update { it.copy(pending = null) }
             }
         }
     }
@@ -96,50 +161,35 @@ class FamilySettingsViewModel(
     }
 }
 
-/** The member's edits, null for a field that follows the saved value. */
 private data class LocalState(
-    val name: String? = null,
-    val timeZone: String? = null,
     val saving: Boolean = false,
+    val pending: PendingSwitch? = null,
+    val confirmingOff: SwitchingOff? = null,
 )
 
-data class FamilySettingsUiState(
-    val settings: LoadState<FamilySettings> = LoadState.Loading,
-    /** The name in the field, as typed. */
-    val name: String = "",
-    /** The IANA zone chosen. */
-    val timeZone: String = "",
-    val saving: Boolean = false,
-) {
-    private val saved: FamilySettings? get() = (settings as? LoadState.Content)?.data
-
-    /** "Use at most 60 characters." under the field. */
-    val nameTooLong: Boolean get() = name.trim().length > FAMILY_NAME_MAX_LENGTH
-
-    /** Something differs from what is saved. */
-    val changed: Boolean
-        get() {
-            val saved = saved ?: return false
-            return name.trim() != saved.name.orEmpty().trim() || timeZone != saved.timeZone
+/** Both as one, from when the older of them loaded: an error while either is missing, stale once either couldn't refresh. */
+private fun familyOf(
+    settings: LoadState<FamilySettings>,
+    modules: LoadState<List<ModuleSwitch>>,
+): LoadState<Family> =
+    when {
+        settings is LoadState.Error -> {
+            settings
         }
 
-    /** "Save changes" is enabled once something changed, and not while saving. */
-    val canSave: Boolean get() = changed && !saving
-}
+        modules is LoadState.Error -> {
+            modules
+        }
 
-/** A snackbar on Settings › Family. */
-sealed interface FamilySettingsNotice {
-    /** "Family settings saved." */
-    data object Saved : FamilySettingsNotice
+        settings is LoadState.Content && modules is LoadState.Content -> {
+            LoadState.Content(
+                Family(settings.data, modules.data),
+                loadedAt = minOf(settings.loadedAt, modules.loadedAt),
+                staleError = settings.staleError ?: modules.staleError,
+            )
+        }
 
-    /** "Only an admin can change the family settings." */
-    data object Forbidden : FamilySettingsNotice
-
-    /** "The server refused these values. Check them and try again." */
-    data object Invalid : FamilySettingsNotice
-
-    /** The server refused otherwise, or couldn't be reached. */
-    data class Failed(
-        val cause: Exception,
-    ) : FamilySettingsNotice
-}
+        else -> {
+            LoadState.Loading
+        }
+    }

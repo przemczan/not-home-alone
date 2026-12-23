@@ -4,95 +4,67 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.NativeClipboard
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.SystemBack
 import com.nothomealone.admin.IssuedLinkShown
-import com.nothomealone.admin.addMemberChoices
+import com.nothomealone.clickOnUiThread
 import com.nothomealone.data.cache.LoadState
-import com.nothomealone.platform.JvmTextSharer
+import com.nothomealone.settings.RecordingClipboard
+import com.nothomealone.settings.SettingsHost
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
-import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
-import java.awt.datatransfer.DataFlavor
-import java.awt.datatransfer.StringSelection
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Members (14.1–14.3, 14.9–14.11, 14.15) on its content with fixed states, as the ViewModel drives it. */
+/** Members on its content with fixed states, as the ViewModel drives it, on 18 December 2026 in Warsaw. */
 @OptIn(ExperimentalTestApi::class)
 class MembersScreenTest {
     private val events = mutableListOf<String>()
-    private val sharer = JvmTextSharer()
     private val clipboard = RecordingClipboard()
     private val back = SystemBack()
     private var uiState: MembersUiState by mutableStateOf(MembersStates.state())
 
     private fun button(text: String): SemanticsMatcher = hasText(text) and hasRole(Role.Button)
 
-    private fun ComposeUiTest.show(state: MembersUiState) {
+    private fun ComposeUiTest.shows(vararg texts: String) = texts.forEach { onNode(hasText(it)).assertExists() }
+
+    private fun ComposeUiTest.showsNo(vararg texts: String) = texts.forEach { onNode(hasText(it)).assertDoesNotExist() }
+
+    private fun ComposeUiTest.tap(matcher: SemanticsMatcher) {
+        clickOnUiThread(matcher)
+        waitForIdle()
+    }
+
+    private fun runTest(block: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width = 360, height = 780, block = block)
+
+    private fun ComposeUiTest.show(
+        state: MembersUiState,
+        clipboard: Clipboard = this@MembersScreenTest.clipboard,
+    ) {
         uiState = state
         setContent {
             back.Provide {
                 CompositionLocalProvider(LocalClipboard provides clipboard) {
-                    NhaTheme {
-                        MembersContent(
-                            uiState = uiState,
-                            actions =
-                                MembersActions(
-                                    onTabChosen = { uiState = uiState.copy(tab = it) },
-                                    onOpenMember = { events += "open ${it.id}" },
-                                    onAddMember = { way ->
-                                        events += "add $way"
-                                        val choices = uiState.addChoices
-                                        uiState =
-                                            uiState.copy(
-                                                addForm =
-                                                    MembersStates.addForm(
-                                                        choices,
-                                                        way ?: if (choices.invite) AddWay.Invite else AddWay.Create,
-                                                    ),
-                                            )
-                                    },
-                                    onSendAgain = { events += "send ${it.id}" },
-                                    onRevoke = { uiState = uiState.copy(confirmingRevoke = it) },
-                                    onRevokeConfirmed = {
-                                        events += "revoke ${uiState.confirmingRevoke?.id}"
-                                        uiState = uiState.copy(confirmingRevoke = null)
-                                    },
-                                    onRevokeDismissed = {
-                                        events += "cancel"
-                                        uiState = uiState.copy(confirmingRevoke = null)
-                                    },
-                                    onIssuedDone = {
-                                        events += "done"
-                                        uiState = uiState.copy(issued = null)
-                                    },
-                                    addMember =
-                                        AddMemberActions(
-                                            onChange = { change -> uiState.addForm?.let { uiState = uiState.copy(addForm = change(it)) } },
-                                            onSubmit = { events += "submit" },
-                                            onDismissed = { uiState = uiState.copy(addForm = null) },
-                                        ),
-                                ),
-                            snackbar = rememberSnackbarHostState(),
-                            textSharer = sharer,
-                            timeZone = MembersStates.timeZone,
-                        )
+                    SettingsHost {
+                        MembersContent(uiState, actions, rememberSnackbarHostState(), MembersStates.clock)
                     }
                 }
             }
@@ -100,209 +72,205 @@ class MembersScreenTest {
         waitForIdle()
     }
 
+    private val actions =
+        MembersActions(
+            onRefresh = { events += "refresh" },
+            onRefreshInvitations = { events += "refresh invitations" },
+            onOpenMember = { events += "open ${it.id}" },
+            onOpenProfile = { events += "profile" },
+            onOpenFamily = { events += "family" },
+            onAddMember = { events += "add" },
+            onAddNamed = { events += "add $it" },
+            onAddChanged = { change -> uiState = uiState.copy(addForm = uiState.addForm?.let(change)) },
+            onAddSubmitted = { events += "submit" },
+            onAddDismissed = { uiState = uiState.copy(addForm = null) },
+            onSendAgain = { events += "send ${it.id}" },
+            onRevoke = { uiState = uiState.copy(confirmingRevoke = it) },
+            onRevokeConfirmed = {
+                events += "take back ${uiState.confirmingRevoke?.id}"
+                uiState = uiState.copy(confirmingRevoke = null)
+            },
+            onRevokeDismissed = { uiState = uiState.copy(confirmingRevoke = null) },
+            onShareLink = { events += "share $it" },
+            onIssuedClosed = { sayCopied ->
+                events += "closed $sayCopied"
+                uiState = uiState.copy(issued = null)
+            },
+        )
+
     @Test
-    fun eachMemberShowsTheirNameUsernameAndBadges() =
-        runComposeUiTest {
-            show(MembersStates.state())
+    fun eachRowSaysWhoTheyAreAndOpensThemOrTheViewersProfile() =
+        runTest {
+            show(MembersStates.state(members = MembersStates.content(listOf(MembersStates.anna, MembersStates.ewa, MembersStates.kuba))))
 
-            fun inRow(
-                id: String,
-                text: String,
-            ) = onNode(hasText(text) and hasAnyAncestor(hasTestTag("member-$id")), useUnmergedTree = true).assertExists()
+            shows("3 members · 2 invitations", "Family", "Invited", "Parent · hasn't set up the account", "Child · disabled")
+            onNode(button("ewa.kowalska@gmail.com") and hasText("As a Parent · until 25 December")).assertExists()
+            onNode(button("Invitation link") and hasText("As a Child · until tomorrow at 11:00")).assertExists()
 
-            inRow("anna", "Anna")
-            inRow("anna", "You")
-            inRow("anna", "@anna")
-            inRow("anna", "Parent")
-            inRow("anna", "Admin")
-            inRow("jan", "Child")
-            inRow("ewa", "Set-up pending")
-            inRow("kuba", "Disabled")
-            assertTrue(onAllNodes(hasText("You"), useUnmergedTree = true).fetchSemanticsNodes().size == 1)
-
-            onNode(hasTestTag("member-jan")).performClick()
-            assertEquals(listOf("open jan"), events)
+            tap(button("Kuba"))
+            tap(button("Parent · admin · you"))
+            assertEquals(listOf("open kuba", "profile"), events)
         }
 
     @Test
-    fun anAdminSeesTheChipsWithTheOpenCountAndTheFab() =
-        runComposeUiTest {
-            show(MembersStates.state())
+    fun manyMembersAreInvitedThenParentsThenChildrenEachCountedAndFolded() =
+        runTest {
+            show(MembersStates.state(members = MembersStates.content(MembersStates.many)))
 
-            onNode(hasTestTag("members-tabs")).assertExists()
-            onNode(hasText("2") and hasAnyAncestor(hasTestTag("members-tab-invitations")), useUnmergedTree = true).assertExists()
-            onNode(hasTestTag("members-fab")).performClick()
-            waitFor(hasText("Add a member"))
-            assertEquals(listOf("add null"), events)
+            fun top(text: String) = onNode(hasText(text)).fetchSemanticsNode().positionInRoot.y
+            showsNo("Family")
+            assertTrue(top("Invited") < top("Parents"))
+            onNode(hasText("Parents") and hasText("10")).assertExists()
+            shows("5 more in Parents")
         }
 
     @Test
-    fun aParentSeesNoChipsButMayAddAChild() =
-        runComposeUiTest {
-            show(MembersStates.state(viewer = MembersStates.tomekViewer))
+    fun aParentWhoIsntAnAdminSeesNoInvitationsAndAddsOnlyAChild() =
+        runTest {
+            val tomek = MembersStates.tomekViewer
+            show(MembersStates.state(tomek))
+            showsNo("Invited")
+            tap(hasContentDescription("More options"))
+            shows("Your profile")
+            showsNo("Family and modules")
 
-            onNode(hasTestTag("members-tabs")).assertDoesNotExist()
-            onNode(hasText("Invitations")).assertDoesNotExist()
-
-            onNode(hasTestTag("members-fab")).performClick()
-            waitFor(hasText("Add a member"))
-
-            onNode(hasText("Invite with a link")).assertDoesNotExist()
-            onNode(hasTestTag("create-child-only")).assertExists()
-            onNode(hasText("As a Parent, you add a Child. They set a password with a set-up link.")).assertExists()
-            onNode(hasTestTag("create-role")).assertDoesNotExist()
-            onNode(button("Add member") and hasAnyAncestor(hasTestTag("add-member"))).assertExists()
-        }
-
-    @Test
-    fun theAddSheetSwapsTheFieldsForTheWayChosen() =
-        runComposeUiTest {
-            show(MembersStates.state().copy(addForm = MembersStates.addForm(addMemberChoices(MembersStates.annaViewer))))
-            waitFor(hasText("Add a member"))
-
-            onNode(hasText("Link works for")).assertExists()
-            onNode(button("Create invitation")).assertExists()
-
-            onNode(hasText("Create the account")).performClick()
-            waitForIdle()
-
-            onNode(hasText("Link works for")).assertDoesNotExist()
-            onNode(hasText("Display name")).assertExists()
-            onNode(hasTestTag("create-role")).assertExists()
-            assertEquals(AddWay.Create, uiState.addForm?.way)
-
-            onNode(hasTestTag("add-member-submit")).performClick()
+            uiState = uiState.copy(addForm = MembersStates.addForm(tomek))
+            waitFor(hasText("Only an admin can add a Parent"))
+            showsNo("Send a link", "Joins as a")
+            tap(button("Add the child"))
             assertEquals(listOf("submit"), events)
         }
 
     @Test
-    fun aTakenUsernameShowsUnderItsField() =
-        runComposeUiTest {
-            val form =
-                MembersStates
-                    .addForm(addMemberChoices(MembersStates.tomekViewer))
-                    .copy(displayName = "Jan", username = "jan", usernameTaken = true)
-            show(MembersStates.state(viewer = MembersStates.tomekViewer).copy(addForm = form))
-            waitFor(hasText("Add a member"))
+    fun theDockFindsAMemberOrAddsOneByName() =
+        runTest {
+            show(MembersStates.state())
 
-            onNode(hasText("That username is taken. Choose another."), useUnmergedTree = true).assertExists()
+            onNode(hasSetTextAction()).performTextInput("ewa")
+            waitFor(hasText("Add “ewa” as a member"))
+            onAllNodes(button("Grandma Ewa")).onLast().assertExists()
+
+            onNode(hasSetTextAction()).performTextReplacement("Zo")
+            waitFor(hasText("Nobody in the family is called “Zo”."))
+            tap(button("Add “Zo” as a member"))
+            assertEquals(listOf("add Zo"), events)
         }
 
     @Test
-    fun invitationsShowSendAgainOnlyWithAnEmail() =
-        runComposeUiTest {
-            show(MembersStates.state(tab = MembersTab.Invitations))
+    fun theFormSwapsItsFieldsForTheWayAndAsksBeforeWhatWasTypedGoes() =
+        runTest {
+            show(MembersStates.state().copy(addForm = MembersStates.addForm()))
 
-            onNode(hasText("Joins as a Parent")).assertExists()
-            onNode(hasText("Expires on 25 Dec · made by Anna on 18 Dec")).assertExists()
-            onNode(hasText("ewa.kowalska@gmail.com · emailed on 18 Dec")).assertExists()
-            onNode(hasText("Joins as a Child")).assertExists()
-            onNode(hasTestTag("invitation-send-again") and hasAnyAncestor(hasTestTag("invitation-inv-ewa"))).assertExists()
-            onNode(hasTestTag("invitation-send-again") and hasAnyAncestor(hasTestTag("invitation-inv-link"))).assertDoesNotExist()
+            shows("The link works for", "Make the link")
+            showsNo("Email language")
+            onNode(hasContentDescription("Email") and hasSetTextAction()).performTextInput("ewa@poczta.example")
+            waitForIdle()
+            shows("Email language")
 
-            onNode(hasTestTag("invitation-send-again")).performClick()
+            tap(hasText("Make the account") and hasRole(Role.RadioButton))
+            showsNo("The link works for")
+            onNode(hasContentDescription("Name") and hasSetTextAction()).performTextInput("Łucja Nowak")
+            waitForIdle()
+            onNode(hasContentDescription("Username") and hasText("lucja.nowak")).assertExists()
+
+            uiState = uiState.copy(addForm = uiState.addForm?.copy(usernameTaken = UsernameError.Taken("lucja.nowak2")))
+            waitFor(hasText("Someone else has this username. Try lucja.nowak2."))
+
+            tap(hasContentDescription("Close"))
+            assertNotNull(uiState.addForm)
+            tap(button("Discard the changes"))
+            assertNull(uiState.addForm)
+        }
+
+    @Test
+    fun anEmailedInvitationIsSentAgainOrTakenBackOnceAsked() =
+        runTest {
+            show(MembersStates.state())
+
+            tap(button("ewa.kowalska@gmail.com"))
+            shows("Invited as a Parent", "You invited them today", "Emailed today at 09:00", "Works until 25 December")
+            tap(button("Send again"))
             assertEquals(listOf("send inv-ewa"), events)
+
+            tap(button("ewa.kowalska@gmail.com"))
+            tap(hasContentDescription("More options"))
+            tap(button("Take the invitation back"))
+            shows("Take the invitation back?")
+            assertEquals(listOf("send inv-ewa"), events)
+            tap(button("Take it back"))
+            assertEquals(listOf("send inv-ewa", "take back inv-ewa"), events)
         }
 
     @Test
-    fun revokeAsksWithTheWebsDialog() =
-        runComposeUiTest {
-            show(MembersStates.state(tab = MembersTab.Invitations))
+    fun anInvitationWithoutAnEmailIsOnlyTakenBack() =
+        runTest {
+            show(MembersStates.state())
 
-            onNode(hasTestTag("invitation-revoke") and hasAnyAncestor(hasTestTag("invitation-inv-link"))).performClick()
-            waitFor(hasText("Revoke this invitation?"))
-            onNode(hasText("Its link stops working at once. Whoever has it can't join with it.")).assertExists()
-            onNode(button("Cancel")).performClick()
-            waitForIdle()
-            assertEquals(listOf("cancel"), events)
-
-            onNode(hasTestTag("invitation-revoke") and hasAnyAncestor(hasTestTag("invitation-inv-link"))).performClick()
-            waitFor(hasText("Revoke this invitation?"))
-            onNode(button("Revoke invitation")).performClick()
-            waitForIdle()
-            assertEquals(listOf("cancel", "revoke inv-link"), events)
+            tap(button("Invitation link"))
+            shows("Tomek invited them today", "Only a link, no email")
+            showsNo("Send again")
+            tap(button("Take the invitation back"))
+            shows("Take the invitation back?")
         }
 
     @Test
-    fun noOpenInvitationsOffersInvitingWithoutTheFab() =
-        runComposeUiTest {
-            show(MembersStates.state(invitations = MembersStates.content(emptyList()), tab = MembersTab.Invitations))
-
-            onNode(hasText("No open invitations")).assertExists()
-            onNode(hasTestTag("members-fab")).assertDoesNotExist()
-            onNode(button("Invite with a link")).performClick()
-            waitFor(hasText("Add a member"))
-            assertEquals(listOf("add Invite"), events)
-        }
-
-    @Test
-    fun onlyYouOffersAddingWithoutTheFab() =
-        runComposeUiTest {
-            show(MembersStates.state(members = MembersStates.content(listOf(MembersStates.anna))))
-
-            onNode(hasText("Only you so far")).assertExists()
-            onNode(hasTestTag("members-fab")).assertDoesNotExist()
-        }
-
-    @Test
-    fun aLoadErrorHasNoChipsNorFab() =
-        runComposeUiTest {
-            show(MembersStates.state(members = LoadState.Error(java.io.IOException("offline"))))
-
-            onNode(hasText("Couldn't load the members.")).assertExists()
-            onNode(button("Try again")).assertExists()
-            onNode(hasTestTag("members-tabs")).assertDoesNotExist()
-            onNode(hasTestTag("members-fab")).assertDoesNotExist()
-        }
-
-    @Test
-    fun theLinkSheetCopiesSharesAndOnlyDoneClosesIt() =
-        runComposeUiTest {
+    fun aNewLinkClosesOnlyOnceCopied() =
+        runTest {
             show(MembersStates.state().copy(issued = IssuedLinkShown.Invitation(MembersStates.issuedToEwa)))
-            waitFor(hasText("Invitation link"))
 
-            onNode(hasText("Hand this link to whoever joins as a Parent. It works once and expires on 25 December 2026.")).assertExists()
-            onNode(hasText("Sent to ewa.kowalska@gmail.com."), useUnmergedTree = true).assertExists()
-            onNode(hasTestTag("issued-link-copy")).performClick()
-            waitFor(button("Copied"))
-            onNode(hasTestTag("issued-link-share")).performClick()
-            waitForIdle()
-            assertEquals(listOf(MembersStates.link.url), clipboard.copied)
-            assertEquals(listOf(MembersStates.link.url), sharer.shared)
-
+            shows("Give it to whoever joins as a Parent", "Emailed to ewa.kowalska@gmail.com", MembersStates.link.url)
+            tap(button("Share it another way"))
             runOnUiThread { back.press() }
             waitForIdle()
-            onNode(hasText("Invitation link")).assertExists()
-            assertTrue("done" !in events)
+            assertEquals(listOf("share ${MembersStates.link.url}"), events)
 
-            onNode(hasTestTag("issued-link-done")).performClick()
-            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Invitation link")).fetchSemanticsNodes().isEmpty() }
-            assertEquals(listOf("done"), events)
+            tap(button("Copy and close"))
+            assertEquals(listOf(MembersStates.link.url), clipboard.copied)
+            assertEquals("closed true", events.last())
         }
 
     @Test
-    fun aSetUpLinkNamesTheMemberWithoutAnEmailNotice() =
-        runComposeUiTest {
-            show(MembersStates.state().copy(issued = IssuedLinkShown.SetupLink("Jan", MembersStates.link)))
-            waitFor(hasText("Set-up link for Jan"))
+    fun aLinkThatCantBeCopiedMayBeClosedWithout() =
+        runTest {
+            val broken =
+                object : Clipboard by clipboard {
+                    override suspend fun setClipEntry(clipEntry: ClipEntry?) = error("The clipboard is full")
+                }
+            show(MembersStates.state().copy(issued = IssuedLinkShown.SetupLink("Zosia", MembersStates.setupLink)), broken)
 
-            onNode(hasText("Hand this link to Jan in person. It works once and expires on 25 December 2026.")).assertExists()
-            onNode(hasTestTag("issued-link-email")).assertDoesNotExist()
+            shows("A link for Zosia", "It works once, until tomorrow at 09:41")
+            showsNo("Close without copying")
+            tap(button("Copy and close"))
+            shows("Copying didn't work. Select the link and copy it by hand.")
+            assertTrue(events.isEmpty())
+            tap(button("Close without copying"))
+            assertEquals(listOf("closed false"), events)
         }
 
-    /** The clipboard, which keeps each text copied. */
-    @OptIn(ExperimentalComposeUiApi::class)
-    private class RecordingClipboard : Clipboard {
-        val copied = mutableListOf<String>()
+    @Test
+    fun onlyTheViewerPointsAtThePlus() =
+        runTest {
+            show(
+                MembersStates.state(
+                    members = MembersStates.content(listOf(MembersStates.anna)),
+                    invitations = MembersStates.content(emptyList()),
+                ),
+            )
 
-        override suspend fun getClipEntry(): ClipEntry? = null
-
-        override suspend fun setClipEntry(clipEntry: ClipEntry?) {
-            val selection = clipEntry?.nativeClipEntry as StringSelection
-            copied += selection.getTransferData(DataFlavor.stringFlavor) as String
+            shows("Only you so far", "Add the rest of the family")
+            tap(hasContentDescription("Add a member") and hasRole(Role.Button))
+            assertEquals(listOf("add"), events)
         }
 
-        @Suppress("OVERRIDE_DEPRECATION")
-        override val nativeClipboard: NativeClipboard get() = error("The tests have no system clipboard")
-    }
+    @Test
+    fun whatDidntLoadIsTriedAgain() =
+        runTest {
+            show(MembersStates.state(invitations = LoadState.Error(IOException("offline"))))
+            tap(button("The invitations can't be loaded"))
+
+            uiState = MembersStates.state(members = LoadState.Error(IOException("offline")))
+            waitFor(hasText("The members can't be loaded"))
+            tap(button("Try again"))
+            assertEquals(listOf("refresh invitations", "refresh"), events)
+        }
 }

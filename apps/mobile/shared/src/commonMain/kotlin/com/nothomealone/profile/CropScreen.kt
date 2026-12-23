@@ -27,15 +27,16 @@ import com.nothomealone.ui.components.rememberCropState
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A new photo over the profile, full screen on black in both themes: the photo under a still circle, which the member
- * drags and pinches, and turns from the dock. A spinner shows while the photo is read. "Use this photo" hands over the
- * square under the circle; the cross and Back leave the photo as it was.
+ * A new photo over the profile or a member's page, full screen on black in both themes: the photo under a still circle,
+ * which the viewer drags and pinches, and turns from the dock. The [title] says whose it is. A spinner shows while the
+ * photo is read. "Use this photo" hands over the square under the circle; the cross and Back leave the photo as it was.
  */
 @Composable
 internal fun CropScreen(
     crop: CropState,
     onDone: (crop: CropRect, quarterTurns: Int) -> Unit,
     onCancel: () -> Unit,
+    title: String = stringResource(Res.string.accounts_profile_mobile_crop_title),
 ) {
     NavigationEventHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -43,7 +44,6 @@ internal fun CropScreen(
         onBackCompleted = onCancel,
     )
     LightSystemBarIcons()
-    val title = stringResource(Res.string.accounts_profile_mobile_crop_title)
     val ready = crop as? CropState.Ready
     val cropState = ready?.let { rememberCropState(it.photo.width, it.photo.height) }
     PictureLayout(

@@ -23,25 +23,6 @@ class UpdateCommandsTest {
     }
 
     @Test
-    fun numbersTheStepsOfARunFrom1To5() {
-        val steps =
-            listOf(
-                UpdateRunStep.Downloading,
-                UpdateRunStep.Checking,
-                UpdateRunStep.BackingUp,
-                UpdateRunStep.Installing,
-                UpdateRunStep.Restarting,
-            )
-        assertEquals(listOf(1, 2, 3, 4, 5), steps.map(::stepIndex))
-        assertEquals(UPDATE_STEP_COUNT, steps.size)
-    }
-
-    @Test
-    fun putsBuildingWhereDownloadingIs() {
-        assertEquals(1, stepIndex(UpdateRunStep.Building))
-    }
-
-    @Test
     fun readsAGitHubRepositoryOffTheGitModeUrl() {
         listOf(
             "https://github.com/anna/nothomealone",
@@ -50,10 +31,5 @@ class UpdateCommandsTest {
             "ssh://git@github.com/anna/nothomealone.git",
         ).forEach { assertEquals("anna/nothomealone", githubRepository(it), it) }
         assertNull(githubRepository("https://gitlab.com/anna/nothomealone.git"))
-    }
-
-    @Test
-    fun givesRollingBackNoNumber() {
-        assertNull(stepIndex(UpdateRunStep.RollingBack))
     }
 }

@@ -3,26 +3,26 @@ package com.nothomealone.admin.members
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.admin.AddMemberChoices
+import com.nothomealone.admin.FamilyRow
 import com.nothomealone.admin.IssuedLinkShown
 import com.nothomealone.admin.addMemberChoices
 import com.nothomealone.admin.data.AdminMember
 import com.nothomealone.admin.data.AdminRefusal
 import com.nothomealone.admin.data.AdminRepository
-import com.nothomealone.admin.data.INVITATION_LIFETIMES_IN_DAYS
 import com.nothomealone.admin.data.Invitation
 import com.nothomealone.admin.data.InvitationEmail
 import com.nothomealone.admin.data.NewInvitation
 import com.nothomealone.admin.data.NewMember
 import com.nothomealone.admin.data.toAdminRefusal
+import com.nothomealone.admin.familyRows
 import com.nothomealone.admin.mayInvite
 import com.nothomealone.admin.member.MemberRemovals
-import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
-import com.nothomealone.auth.SignedInMember
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.MemberState
 import com.nothomealone.shell.confirm.RecentSignInResult
+import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -41,12 +41,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Members (designs 14.1–14.3, 14.9–14.11 and 14.15): the family's members, and for an admin the open
- * invitations, which load again on pull to refresh and each time the screen comes back to the front, as
- * neither has live events. "Add member" opens 14.2 with what [addMemberChoices] offers the viewer; the link
- * made shows once on 14.9. A row opens the member's page (14.4), which says here once it removed the member.
+ * Members: the family's members, and for an admin the open invitations, which load again on pull to refresh and
+ * each time the screen comes back to the front, as neither has live events. A member is added with what
+ * [addMemberChoices] offers the viewer; the link made shows once. A member's page says here once it removed them.
  *
- * Each write asks for a recent sign-in first (13.6); one the member didn't confirm leaves everything as it was.
+ * Each write asks for a recent sign-in first; one the member didn't confirm leaves everything as it was.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MembersViewModel(
@@ -54,13 +53,15 @@ class MembersViewModel(
     private val session: StateFlow<SessionState>,
     familyLanguage: Flow<String?>,
     removals: MemberRemovals,
+    offlineState: OfflineState,
+    /** The shell's Profile, which the viewer's own row pushes; null when the shell has none. */
+    val profileRoute: Any? = null,
 ) : ViewModel() {
-    private val viewer: Flow<SignedInMember?> =
-        session.map { (it as? SessionState.SignedIn)?.member }.distinctUntilChanged()
+    private val signedIn: Flow<SessionState.SignedIn?> = session.map { it as? SessionState.SignedIn }
 
     private val invitations: Flow<LoadState<List<Invitation>>?> =
-        viewer
-            .map { it != null && mayInvite(it) }
+        signedIn
+            .map { it != null && mayInvite(it.member) }
             .distinctUntilChanged()
             .flatMapLatest { admin -> if (admin) repository.invitations else flowOf(null) }
 
@@ -71,19 +72,27 @@ class MembersViewModel(
     val notices: Flow<MembersNotice> = noticeChannel.receiveAsFlow()
 
     val uiState: StateFlow<MembersUiState> =
-        combine(viewer, repository.members, invitations, familyLanguage, local) { viewer, members, invitations, language, local ->
+        combine(
+            signedIn,
+            repository.members,
+            invitations,
+            familyLanguage,
+            combine(local, offlineState.offline, ::Pair),
+        ) { signedIn, members, invitations, language, (local, offline) ->
+            val viewer = signedIn?.member
             MembersUiState(
                 viewerId = viewer?.id,
-                mayInvite = viewer != null && mayInvite(viewer),
                 addChoices = viewer?.let(::addMemberChoices) ?: AddMemberChoices.none,
+                mayOpenFamily = viewer != null && FamilyRow.Family in familyRows(viewer),
+                familyName = signedIn?.family?.name,
                 members = members.withoutRemoved(),
                 invitations = invitations,
-                tab = local.tab,
                 familyLanguage = language,
                 addForm = local.addForm,
                 issued = local.issued,
                 confirmingRevoke = local.confirmingRevoke,
                 sending = local.sending,
+                offline = offline != null,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), MembersUiState())
 
@@ -98,28 +107,23 @@ class MembersViewModel(
         if (viewer != null && mayInvite(viewer)) repository.refreshInvitations()
     }
 
-    /** "Try again" on the invitations. */
+    /** A tap on the invitations that couldn't be loaded. */
     suspend fun refreshInvitations() = repository.refreshInvitations()
 
-    fun onTabChosen(tab: MembersTab) {
-        local.update { it.copy(tab = tab) }
-    }
+    /** The plus: a link to join with, for a viewer who may make one. */
+    fun onAddMember() = openForm { choices -> if (choices.invite) AddWay.Invite else AddWay.Create }
 
-    /** "Add member", or "Invite with a link" with [way] Invite: 14.2 opens on that way when the viewer has it. */
-    fun onAddMember(way: AddWay? = null) {
-        val state = uiState.value
-        val choices = state.addChoices
+    /** Someone's [name] typed in the dock: an account for them. */
+    fun onAddNamed(name: String) = openForm(name) { AddWay.Create }
+
+    private fun openForm(
+        name: String = "",
+        way: (AddMemberChoices) -> AddWay,
+    ) {
+        val choices = uiState.value.addChoices
         if (!choices.any || local.value.addForm != null) return
-        val opening =
-            when {
-                way == AddWay.Invite && choices.invite -> AddWay.Invite
-                way == AddWay.Create && choices.createRoles.isNotEmpty() -> AddWay.Create
-                choices.invite -> AddWay.Invite
-                else -> AddWay.Create
-            }
-        local.update {
-            it.copy(addForm = AddMemberForm(choices = choices, way = opening, createRole = choices.createRoles.first()))
-        }
+        val form = AddMemberForm(choices = choices, way = way(choices), createRole = choices.createRoles.first())
+        local.update { it.copy(addForm = form.withDisplayName(name)) }
     }
 
     fun onAddFormChanged(change: (AddMemberForm) -> AddMemberForm) {
@@ -131,19 +135,19 @@ class MembersViewModel(
                 addForm =
                     changed.copy(
                         // The server's verdict was on the value as it was.
-                        usernameTaken = changed.usernameTaken && changed.username == form.username,
+                        usernameTaken = changed.usernameTaken.takeIf { changed.username == form.username },
                         emailRefused = changed.emailRefused && changed.email == form.email,
                     ),
             )
         }
     }
 
-    /** The sheet closed by Cancel, Back, a swipe or a tap outside it. */
+    /** The form closed. */
     fun onAddDismissed() {
         local.update { it.copy(addForm = null) }
     }
 
-    /** "Create invitation" or "Add member" at the foot of the sheet. */
+    /** The form's wide button. */
     fun onAddSubmitted() {
         val form = local.value.addForm ?: return
         if (form.submitting) return
@@ -207,7 +211,7 @@ class MembersViewModel(
                 val refusal = (exception as? ApiProblemException)?.toAdminRefusal()
                 failed(
                     when (refusal) {
-                        AdminRefusal.UsernameTaken -> form.copy(usernameTaken = true)
+                        AdminRefusal.UsernameTaken -> form.copy(usernameTaken = UsernameError.Taken(suggestionFor(member.username)))
                         AdminRefusal.Forbidden -> form.copy(error = AddMemberError.AddForbidden)
                         else -> form.copy(error = AddMemberError.Failed(exception))
                     },
@@ -228,17 +232,20 @@ class MembersViewModel(
         }
     }
 
-    /** The sheet as it was, ready to submit again, unless it was closed meanwhile. */
+    private fun suggestionFor(username: String): String = freeUsername(username, known = uiState.value.family.map { it.username })
+
+    /** The form as it was, ready to submit again, unless it was closed meanwhile. */
     private fun failed(form: AddMemberForm) {
         local.update { state -> if (state.addForm == null) state else state.copy(addForm = form.copy(submitting = false)) }
     }
 
-    /** "Done" on 14.9, once the sheet is off screen: the link is forgotten. */
-    fun onIssuedDone() {
+    /** The link's panel closed: the link is forgotten. [sayCopied] tells that it was copied. */
+    fun onIssuedClosed(sayCopied: Boolean) {
         local.update { it.copy(issued = null) }
+        if (sayCopied) viewModelScope.launch { noticeChannel.send(MembersNotice.LinkCopied) }
     }
 
-    /** "Send again": emails the invitation with a new link. Sent, a snackbar says so; else the new link shows (14.9). */
+    /** "Send again": emails the invitation with a new link. Sent, a snackbar says so; else the new link shows. */
     fun onSendAgain(invitation: Invitation) {
         if (invitation.email == null || invitation.id in local.value.sending) return
         local.update { it.copy(sending = it.sending + invitation.id) }
@@ -274,17 +281,17 @@ class MembersViewModel(
         }
     }
 
-    /** "Revoke": the dialog asks first. */
+    /** "Take the invitation back": asks first. */
     fun onRevoke(invitation: Invitation) {
         local.update { it.copy(confirmingRevoke = invitation) }
     }
 
-    /** The dialog's Cancel, Back or a tap outside it. */
+    /** The question's cross, Back or a tap outside it. */
     fun onRevokeDismissed() {
         local.update { it.copy(confirmingRevoke = null) }
     }
 
-    /** "Revoke invitation". */
+    /** The question's red button. */
     fun onRevokeConfirmed() {
         val invitation = local.value.confirmingRevoke ?: return
         local.update { it.copy(confirmingRevoke = null) }
@@ -301,7 +308,7 @@ class MembersViewModel(
                 throw cancelled
             } catch (exception: Exception) {
                 if ((exception as? ApiProblemException)?.toAdminRefusal() == AdminRefusal.NotFound) {
-                    // Used, revoked or expired meanwhile: it leaves the list.
+                    // Used, taken back or expired meanwhile: it leaves the list.
                     refreshQuietly()
                     noticeChannel.send(MembersNotice.InvitationGone)
                 } else {
@@ -327,7 +334,6 @@ class MembersViewModel(
 }
 
 private data class LocalState(
-    val tab: MembersTab = MembersTab.Members,
     val addForm: AddMemberForm? = null,
     val issued: IssuedLinkShown? = null,
     val confirmingRevoke: Invitation? = null,
@@ -337,162 +343,3 @@ private data class LocalState(
 /** A removed member stays under their name on what they made, but isn't one of the family any more. */
 private fun LoadState<List<AdminMember>>.withoutRemoved(): LoadState<List<AdminMember>> =
     if (this is LoadState.Content) copy(data = data.filterNot { it.state == MemberState.Removed }) else this
-
-/** Members and Invitations, the radio chips an admin sees. */
-enum class MembersTab { Members, Invitations }
-
-data class MembersUiState(
-    val viewerId: String? = null,
-    /** The chips and the invitations, an admin's only. */
-    val mayInvite: Boolean = false,
-    val addChoices: AddMemberChoices = AddMemberChoices.none,
-    val members: LoadState<List<AdminMember>> = LoadState.Loading,
-    /** Null for anyone but an admin. */
-    val invitations: LoadState<List<Invitation>>? = null,
-    val tab: MembersTab = MembersTab.Members,
-    /** The family's language, which an invitation's email is in unless another is chosen; null while unknown. */
-    val familyLanguage: String? = null,
-    /** 14.2, while open. */
-    val addForm: AddMemberForm? = null,
-    /** 14.9, while open. */
-    val issued: IssuedLinkShown? = null,
-    /** "Revoke this invitation?" is asked. */
-    val confirmingRevoke: Invitation? = null,
-    /** The invitations being sent again. */
-    val sending: Set<String> = emptySet(),
-) {
-    /** The tab shown: Invitations only to an admin. */
-    val shownTab: MembersTab get() = if (mayInvite) tab else MembersTab.Members
-
-    /** 14.15: the viewer is the family's only member. */
-    val onlyYou: Boolean
-        get() {
-            val members = (members as? LoadState.Content)?.data ?: return false
-            return members.size == 1 && members.single().id == viewerId
-        }
-
-    /** The open invitations, for the chip's count; null until loaded. */
-    val openInvitations: Int?
-        get() = (invitations as? LoadState.Content)?.data?.size
-
-    /** The chips and the FAB wait until the list loads. */
-    val loaded: Boolean get() = members is LoadState.Content
-
-    val showsChips: Boolean get() = mayInvite && loaded
-
-    /** The FAB, unless an empty state offers the same action (14.10, 14.15). */
-    val showsFab: Boolean
-        get() =
-            addChoices.any && loaded &&
-                when (shownTab) {
-                    MembersTab.Members -> !onlyYou
-                    MembersTab.Invitations -> (openInvitations ?: 0) > 0
-                }
-}
-
-/** The two ways to join (design 14.2). */
-enum class AddWay { Invite, Create }
-
-/** What 14.2 holds: the way chosen, both ways' fields, and what the server said of them. */
-data class AddMemberForm(
-    val choices: AddMemberChoices,
-    val way: AddWay,
-    val inviteRole: MemberRole = MemberRole.Child,
-    val lifetimeInDays: Int = INVITATION_LIFETIMES_IN_DAYS[1],
-    val email: String = "",
-    /** `en` or `pl`; null for the family's. */
-    val language: String? = null,
-    val displayName: String = "",
-    val username: String = "",
-    val createRole: MemberRole = MemberRole.Child,
-    /** Submitted once, so the fields' own errors show. */
-    val checked: Boolean = false,
-    val submitting: Boolean = false,
-    /** `username-taken` for the username as it is. */
-    val usernameTaken: Boolean = false,
-    /** `validation-failed` for the email as it is. */
-    val emailRefused: Boolean = false,
-    /** Why the server refused, for the form as a whole. */
-    val error: AddMemberError? = null,
-) {
-    val trimmedEmail: String get() = email.trim().lowercase()
-
-    val emailValid: Boolean get() = trimmedEmail.isEmpty() || EMAIL_PATTERN.matches(trimmedEmail)
-
-    val displayNameValid: Boolean get() = displayName.trim().length in 1..DISPLAY_NAME_MAX_LENGTH
-
-    val usernameValid: Boolean
-        get() = username.trim().length in USERNAME_MIN_LENGTH..USERNAME_MAX_LENGTH && USERNAME_PATTERN.matches(username.trim())
-
-    val emailError: Boolean get() = (checked && !emailValid) || emailRefused
-
-    val displayNameError: Boolean get() = checked && !displayNameValid
-
-    val usernameError: UsernameError?
-        get() =
-            when {
-                checked && !usernameValid -> UsernameError.Invalid
-                usernameTaken -> UsernameError.Taken
-                else -> null
-            }
-
-    val valid: Boolean
-        get() =
-            when (way) {
-                AddWay.Invite -> emailValid
-                AddWay.Create -> displayNameValid && usernameValid
-            }
-
-    companion object {
-        /** The contracts' limits (packages/contracts/src/accounts.ts). */
-        const val DISPLAY_NAME_MAX_LENGTH = 60
-        const val USERNAME_MIN_LENGTH = 3
-        const val USERNAME_MAX_LENGTH = 32
-        private val USERNAME_PATTERN = Regex("^[A-Za-z0-9._-]+$")
-        private val EMAIL_PATTERN = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
-    }
-}
-
-enum class UsernameError { Invalid, Taken }
-
-/** Why the server refused 14.2, said over its buttons. */
-sealed interface AddMemberError {
-    /** "Only an admin can invite." */
-    data object InviteForbidden : AddMemberError
-
-    /** "You can't add this member." */
-    data object AddForbidden : AddMemberError
-
-    data class Failed(
-        val cause: Exception,
-    ) : AddMemberError
-}
-
-/** A snackbar on Members. */
-sealed interface MembersNotice {
-    /** "Sent to {{email}}.", after Send again. */
-    data class Sent(
-        val email: String,
-    ) : MembersNotice
-
-    /** Send again with no mail server set up. */
-    data object EmailNotSet : MembersNotice
-
-    /** Send again on an invitation without an email. */
-    data object NoEmail : MembersNotice
-
-    /** The invitation was already used, revoked or expired: it leaves the list. */
-    data object InvitationGone : MembersNotice
-
-    data object Revoked : MembersNotice
-
-    /** "Removed {{name}} from the family.", once the member's page removed them (design 14.13). */
-    data class Removed(
-        val name: String,
-    ) : MembersNotice
-
-    /** The server refused otherwise, or couldn't be reached. */
-    data class Failed(
-        val cause: Exception,
-    ) : MembersNotice
-}

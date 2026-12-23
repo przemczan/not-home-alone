@@ -1,7 +1,11 @@
 package com.nothomealone.location
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import com.nothomealone.auth.AuthRepository
+import com.nothomealone.data.cache.LoadState
 import com.nothomealone.di.AppScope
 import com.nothomealone.links.AppLink
 import com.nothomealone.live.LiveProtocol
@@ -34,8 +38,10 @@ import com.nothomealone.location.ui.today.LocationTodaySection
 import com.nothomealone.location.ui.today.LocationTodayViewModel
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.EnabledModules
+import com.nothomealone.modules.MemberMapSlot
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
+import com.nothomealone.modules.ModulePermission
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.PlacePickerSlot
 import com.nothomealone.modules.TabPlace
@@ -52,6 +58,7 @@ import com.nothomealone.time.nowEachMinute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import org.koin.compose.koinInject
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.scope.Scope
@@ -95,6 +102,20 @@ object LocationModuleEntry : ModuleEntry {
 
     /** The family's places, for another module's form, such as a Calendar event's place. */
     override val placePicker: PlacePickerSlot = LocationPlacePicker
+
+    /** Someone who may be seen on the family map, for another module's screen of them, such as an admin's. */
+    override val memberMap: MemberMapSlot =
+        object : MemberMapSlot {
+            override val needs: ModulePermission = ModulePermission.View
+
+            @Composable
+            override fun routeOf(memberId: String): Any? {
+                val repository = koinInject<LocationRepository>()
+                val members by repository.membersOnMap.collectAsStateWithLifecycle(LoadState.Loading)
+                val shown = (members as? LoadState.Content)?.data.orEmpty()
+                return LocationMemberRoute(memberId).takeIf { shown.any { it.member.id == memberId } }
+            }
+        }
 
     override val invalidations: Map<String, Set<String>> =
         listOf(

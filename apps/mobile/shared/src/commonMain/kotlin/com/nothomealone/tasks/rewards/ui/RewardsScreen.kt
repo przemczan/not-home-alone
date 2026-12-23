@@ -40,6 +40,7 @@ import com.nothomealone.resources.rewards_states_load_failed_hint
 import com.nothomealone.resources.rewards_tabs_points
 import com.nothomealone.shell.MainScreenDock
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.SwitchedOffScreen
 import com.nothomealone.tasks.EveryonesTasksRoute
 import com.nothomealone.tasks.rewards.PointsHistoryRoute
 import com.nothomealone.tasks.rewards.data.NewReward
@@ -143,7 +144,7 @@ internal fun RewardsContent(
     panels: RewardsPanels = remember { RewardsPanels() },
 ) {
     if (uiState.around.switchedOff) {
-        RewardsSwitchedOff(onGoToToday = actions.onGoToToday, onBack = actions.onBack)
+        SwitchedOffScreen(stringResource(Res.string.rewards_name), onGoToToday = actions.onGoToToday, onBack = actions.onBack)
         return
     }
     val find = rememberFindText()

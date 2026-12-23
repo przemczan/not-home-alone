@@ -260,7 +260,7 @@ class RewardsScreenTest {
         runDesktopComposeUiTest {
             showHistory(RewardsStates.historyState(viewer = RewardsStates.child, memberId = RewardsStates.JAN))
 
-            onNode(hasText("Not available") and isHeading()).assertExists()
+            onNode(hasText("This isn't open to you") and isHeading()).assertExists()
             onNode(hasTestTag("points-history")).assertDoesNotExist()
         }
     }

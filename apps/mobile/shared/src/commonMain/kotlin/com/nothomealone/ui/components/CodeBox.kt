@@ -10,27 +10,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.composeunstyled.Text
-import com.nothomealone.platform.plainTextClipEntry
-import com.nothomealone.platform.sensitivePlainTextClipEntry
-import com.nothomealone.platform.systemConfirmsCopy
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_copy
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 /** Text to copy or type elsewhere exactly as it is, such as a link or a key, on a grey box; it can be selected. */
 @Composable
@@ -89,30 +78,15 @@ fun CopyRow(
     supporting: String? = null,
     secret: Boolean = false,
 ) {
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    var done by remember(copies) { mutableStateOf<Boolean?>(null) }
-    val saysCopied = done == true && !systemConfirmsCopy
+    val copying = rememberCopying(copies, secret)
     OptionRow(
-        text = if (saysCopied) copied else text,
-        icon = if (saysCopied) Res.drawable.ic_check else Res.drawable.ic_copy,
+        text = if (copying.saysCopied) copied else text,
+        icon = if (copying.saysCopied) Res.drawable.ic_check else Res.drawable.ic_copy,
         supporting = supporting,
         modifier = modifier,
-        onClick = {
-            scope.launch {
-                done =
-                    try {
-                        clipboard.setClipEntry(if (secret) sensitivePlainTextClipEntry(copies) else plainTextClipEntry(copies))
-                        true
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        false
-                    }
-            }
-        },
+        onClick = { copying.copy() },
     )
-    if (done == false) PanelError(failed)
+    if (copying.failed) PanelError(failed)
 }
 
 private const val CODE_COLUMNS = 2

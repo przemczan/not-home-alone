@@ -39,7 +39,10 @@ fun OptionSwitchRow(
     enabled = enabled,
 )
 
-/** An [OptionSwitchRow] about someone or something with its own [lead], such as a member's avatar; the [text] names it. */
+/**
+ * An [OptionSwitchRow] about someone or something with its own [lead], such as a member's avatar; the [text] names it.
+ * One [blocked] by another is dimmed and says so in [supporting], and a tap still answers, with what to do first.
+ */
 @Composable
 fun OptionSwitchRow(
     text: String,
@@ -50,6 +53,7 @@ fun OptionSwitchRow(
     supporting: String? = null,
     enabled: Boolean = true,
     minHeight: Dp = NhaSpacing.space13,
+    blocked: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     UnstyledSwitch(
@@ -57,7 +61,7 @@ fun OptionSwitchRow(
         onCheckedChange = onCheckedChange,
         enabled = enabled,
         interactionSource = interactionSource,
-        modifier = modifier.fillMaxWidth().then(if (enabled) Modifier else Modifier.alpha(DisabledAlpha)),
+        modifier = modifier.fillMaxWidth().then(if (enabled && !blocked) Modifier else Modifier.alpha(DisabledAlpha)),
     ) {
         Row(
             modifier =

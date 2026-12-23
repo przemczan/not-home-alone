@@ -6,7 +6,7 @@ import com.nothomealone.members.MemberState
 import com.nothomealone.profile.Birthday
 import kotlin.time.Instant
 
-/** A member as the admin screens show them (design 14.1 and 14.4): the list's row and the member page's header. */
+/** A member as the admin screens show them: the list's row and the member page's header. */
 data class AdminMember(
     val id: String,
     val username: String,
@@ -21,14 +21,7 @@ data class AdminMember(
     val birthday: Birthday?,
 )
 
-/** A member's profile as a Parent or an admin edits it (design 14.4): the member and the email they set themselves. */
-data class MemberProfile(
-    val member: AdminMember,
-    /** Their confirmed email, theirs alone to change; null for a member without one. */
-    val email: String?,
-)
-
-/** One change to a member's profile (design 14.4); a field left null stays as it is. */
+/** One change to a member's profile; a field left null stays as it is. */
 data class MemberProfileChange(
     val displayName: String? = null,
     val username: String? = null,
@@ -115,7 +108,7 @@ data class AddedMember(
 /** What a member may do in a module (modules 0010). */
 enum class ModulePermission { Edit, View, None }
 
-/** A member's permission on one module (design 14.5), and their role's default it starts from. */
+/** A member's permission on one module, and their role's default it starts from. */
 data class MemberPermission(
     val moduleKey: String,
     val permission: ModulePermission,
@@ -124,7 +117,7 @@ data class MemberPermission(
     val overridden: Boolean,
 )
 
-/** A module as Settings › Modules switches it (design 14.8). */
+/** A module as Family switches it. */
 data class ModuleSwitch(
     val key: String,
     val on: Boolean,
@@ -134,7 +127,7 @@ data class ModuleSwitch(
     val permission: ModulePermission,
 )
 
-/** Settings › Family (design 14.7). */
+/** The family's name and time zone. */
 data class FamilySettings(
     /** Null or empty, the app shows NotHomeAlone. */
     val name: String?,

@@ -7,14 +7,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
-import com.nothomealone.SystemBack
 import com.nothomealone.admin.SettingsStates
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.ui.components.hasRole
@@ -25,85 +29,117 @@ import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Settings › Family (14.7) on its content with fixed states, as the ViewModel drives it. */
+/** Family and what opens from its dock, on its content with fixed states. */
 @OptIn(ExperimentalTestApi::class)
 class FamilySettingsScreenTest {
     private val events = mutableListOf<String>()
-    private val back = SystemBack()
     private var uiState: FamilySettingsUiState by mutableStateOf(SettingsStates.family())
 
     private fun button(text: String): SemanticsMatcher = hasText(text) and hasRole(Role.Button)
 
+    private fun switch(module: String): SemanticsMatcher = hasText(module) and isToggleable()
+
     private fun ComposeUiTest.show(state: FamilySettingsUiState) {
         uiState = state
         setContent {
-            back.Provide {
-                NhaTheme {
-                    FamilySettingsContent(
-                        uiState = uiState,
-                        actions =
-                            FamilySettingsActions(
-                                onRetry = { events += "retry" },
-                                onNameChange = { uiState = uiState.copy(name = it) },
-                                onTimeZoneChosen = {
-                                    events += "zone $it"
-                                    uiState = uiState.copy(timeZone = it)
-                                },
-                                onSave = { events += "save" },
-                            ),
-                        snackbar = rememberSnackbarHostState(),
-                        deviceTimeZone = "Europe/Warsaw",
-                    )
-                }
+            NhaTheme {
+                FamilySettingsContent(
+                    uiState = uiState,
+                    actions =
+                        FamilySettingsActions(
+                            onRefresh = { events += "refresh" },
+                            onSaveName = { events += "name $it" },
+                            onTimeZoneChosen = { events += "zone $it" },
+                            onSwitch = { module, on -> events += "switch ${module.key} ${if (on) "on" else "off"}" },
+                            onSwitchOffConfirmed = { events += "confirm" },
+                            onSwitchOffDismissed = { events += "cancel" },
+                        ),
+                    snackbar = rememberSnackbarHostState(),
+                    clock = SettingsStates.clock,
+                )
             }
         }
         waitForIdle()
     }
 
     @Test
-    fun theFormShowsTheNameAndTimeZoneAndSavesOnceChanged() =
+    fun theNameSavesFromItsOwnPanel() =
+        runComposeUiTest {
+            show(SettingsStates.family())
+            onNode(hasText("Everyone in The Nowaks uses these")).assertExists()
+
+            onNode(button("Family name") and hasText("The Nowaks")).performClick()
+            waitFor(button("Save the name"))
+            onNode(hasSetTextAction()).performTextReplacement("Nowakowie")
+            onNode(button("Save the name")).performClick()
+
+            assertEquals(listOf("name Nowakowie"), events)
+        }
+
+    @Test
+    fun aTimeZonePickedSavesAtOnce() =
         runComposeUiTest {
             show(SettingsStates.family())
 
-            onNode(hasText("Family name (optional)")).assertExists()
-            onNode(hasText("Up to 60 characters. Left empty, the app shows NotHomeAlone.")).assertExists()
-            onNode(hasText("New events and due times use it.")).assertExists()
-            onNode(hasTestTag("family-save")).assertIsNotEnabled()
+            onNode(button("Time zone") and hasText("Warsaw")).performClick()
+            waitFor(hasText("New events and due times use it"))
+            onNode(button("This phone's") and hasText("Warsaw · 09:41")).assertExists()
+            onNode(hasSetTextAction()).performTextInput("London")
+            waitFor(button("London"))
+            onNode(button("London")).performClick()
 
-            onNode(hasTestTag("family-name")).performTextReplacement("Nowakowie")
+            assertEquals(listOf("zone Europe/London"), events)
+        }
+
+    @Test
+    fun eachModuleSaysWhatItNeedsAndSwitches() =
+        runComposeUiTest {
+            show(SettingsStates.family())
+            onNode(switch("Rewards") and hasText("Needs Tasks")).assertIsOn()
+
+            uiState = SettingsStates.family(modules = SettingsStates.tasksOff)
             waitForIdle()
-            assertEquals("Nowakowie", uiState.name)
-            onNode(hasTestTag("family-save")).assertIsEnabled()
-            onNode(hasTestTag("family-save")).performClick()
-            assertEquals(listOf("save"), events)
+            onNode(switch("Rewards") and hasText("Switch on Tasks first")).assertIsOff()
+            listOf("Tasks", "Rewards", "Notes").forEach { onNode(switch(it)).performScrollTo().performClick() }
+
+            assertEquals(listOf("switch tasks on", "switch rewards on", "switch notes off"), events)
         }
 
     @Test
-    fun aNameTooLongSaysSo() =
-        runComposeUiTest {
-            show(SettingsStates.family().copy(name = "N".repeat(61)))
-
-            onNode(hasText("Use at most 60 characters."), useUnmergedTree = true).assertExists()
-        }
-
-    @Test
-    fun theTimeZoneOpensTheZonesWithThePhonesFirst() =
+    fun theDockFindsAModuleAndSwitchesIt() =
         runComposeUiTest {
             show(SettingsStates.family())
 
-            onNode(hasTestTag("family-time-zone"), useUnmergedTree = true).performClick()
-            waitFor(hasText("Use this device's zone (Europe/Warsaw)"))
+            onNode(hasSetTextAction()).performTextInput("note")
+            waitFor(button("Notes") and hasText("Modules"))
+            onNode(button("Notes") and hasText("Modules")).performClick()
+
+            assertEquals(listOf("switch notes off"), events)
+        }
+
+    @Test
+    fun switchingOffAModuleOthersNeedAsksInTheDock() =
+        runComposeUiTest {
+            show(SettingsStates.switchingTasksOff)
+
+            onNode(hasText("Switch off Tasks?")).assertExists()
+            onNode(
+                hasText("Rewards needs Tasks, so it is switched off too. Nothing is deleted, and you can switch both on again."),
+            ).assertExists()
+            onNode(button("Switch off both")).performClick()
+            onNode(hasContentDescription("Close") and hasClickAction()).performClick()
+
+            assertEquals(listOf("confirm", "cancel"), events)
         }
 
     @Test
     fun aLoadErrorOffersTryAgain() =
         runComposeUiTest {
-            show(SettingsStates.family(settings = LoadState.Error(IOException("offline"))))
+            show(FamilySettingsUiState(family = LoadState.Error(IOException("offline"))))
 
-            onNode(hasText("Couldn't load the family settings.")).assertExists()
-            onNode(hasTestTag("family-save")).assertDoesNotExist()
+            onNode(hasText("The family settings can't be loaded")).assertExists()
             onNode(button("Try again")).performClick()
             waitForIdle()
-            assertEquals(listOf("retry"), events)
+            assertEquals(listOf("refresh"), events)
         }
 }

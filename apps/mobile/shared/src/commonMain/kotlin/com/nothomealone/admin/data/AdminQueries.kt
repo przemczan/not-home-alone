@@ -17,7 +17,7 @@ object AdminQueries {
 
     const val FAMILY = "$ROOT/family"
 
-    /** Under it, each member's own keys: [memberProfile] and [memberSsoLinks]. */
+    /** Under it, each member's own keys: [memberSsoLinks]. */
     const val MEMBER = "$ROOT/member"
 
     /**
@@ -25,8 +25,6 @@ object AdminQueries {
      * switched on or off adds it to or drops it from every member's list, so `module-switched` loads them all again.
      */
     const val PERMISSIONS = "$ROOT/permissions"
-
-    fun memberProfile(memberId: String): String = "$MEMBER/$memberId/profile"
 
     fun memberSsoLinks(memberId: String): String = "$MEMBER/$memberId/sso-links"
 

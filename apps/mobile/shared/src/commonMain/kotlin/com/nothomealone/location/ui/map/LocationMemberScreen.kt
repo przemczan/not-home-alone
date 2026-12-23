@@ -5,7 +5,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -69,7 +68,6 @@ import com.nothomealone.resources.location_phone_family_map_back_when_sharing
 import com.nothomealone.resources.location_phone_family_map_battery
 import com.nothomealone.resources.location_phone_family_map_history_of
 import com.nothomealone.resources.location_phone_family_map_message
-import com.nothomealone.resources.location_phone_family_map_message_failed
 import com.nothomealone.resources.location_phone_family_map_no_answer
 import com.nothomealone.resources.location_phone_family_map_only_map
 import com.nothomealone.resources.location_phone_family_map_place_alerts
@@ -82,7 +80,7 @@ import com.nothomealone.resources.location_states_battery_percent
 import com.nothomealone.resources.location_states_unnamed_place
 import com.nothomealone.shell.LocalShellChrome
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shell.membermessage.rememberMemberMessage
+import com.nothomealone.shell.membermessage.memberMessageAction
 import com.nothomealone.time.nowEachMinute
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockAction
@@ -102,8 +100,6 @@ import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
 import com.nothomealone.ui.components.rememberSnackbarHostState
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -149,39 +145,13 @@ fun LocationMemberScreen(
                 onRetryMap = { viewModel.refreshMap(look) },
                 onLocate = { viewModel.locate(memberId) },
                 onOpenHistory = { navigator.push(LocationHistoryRoute(memberId)) },
-                onMessage = messageAction(memberId, name, navigator, snackbar),
+                onMessage = memberMessageAction(memberId, name, navigator, snackbar),
                 onOpenPlaces = { navigator.push(LocationPlacesRoute) },
                 onOpenPlace = { navigator.push(LocationPlaceRoute(it)) },
                 onOpenMember = { navigator.replace(LocationMemberRoute(it)) },
                 onNewPlaceAt = { at -> navigator.push(LocationNewPlaceRoute(latitude = at.latitude, longitude = at.longitude)) },
             ),
     )
-}
-
-/**
- * Opens the messages with [memberId], called [name], or says on [snackbar] that they couldn't be opened; null while no
- * module offers them.
- */
-@Composable
-internal fun messageAction(
-    memberId: String,
-    name: String,
-    navigator: ShellNavigator,
-    snackbar: SnackbarHostState,
-): (() -> Unit)? {
-    val scope = rememberCoroutineScope()
-    val message = rememberMemberMessage() ?: return null
-    return {
-        scope.launch {
-            try {
-                navigator.push(message.routeTo(memberId))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                snackbar.show(getString(Res.string.location_phone_family_map_message_failed, name))
-            }
-        }
-    }
 }
 
 /** What the person's screen does: [LocationMemberScreen] wires it; tests pass only what they follow. */

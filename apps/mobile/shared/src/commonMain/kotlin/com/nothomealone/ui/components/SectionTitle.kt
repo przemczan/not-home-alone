@@ -3,6 +3,7 @@ package com.nothomealone.ui.components
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -39,8 +40,8 @@ const val SECTION_ROWS_SHOWN = 5
 fun <T> List<T>.sectionRows(expanded: Boolean): List<T> = if (expanded) this else take(SECTION_ROWS_SHOWN)
 
 /**
- * The small title over the rows it groups, a heading for screen readers, with how many there are ([count]) and a
- * quiet action, such as "Clear", at its end.
+ * The small title over the rows it groups, a heading for screen readers, with how many there are ([count]), a word on
+ * them all ([value]), such as when the next one comes, and a quiet action, such as "Clear", at its end.
  *
  * Given [onExpandedChange] the whole title folds the section away and back, a chevron shows which, and screen
  * readers offer to expand or collapse it. The caller leaves the rows out while not [expanded].
@@ -50,6 +51,7 @@ fun SectionTitle(
     title: String,
     modifier: Modifier = Modifier,
     count: Int? = null,
+    value: String? = null,
     action: String? = null,
     onAction: () -> Unit = {},
     expanded: Boolean = true,
@@ -67,6 +69,7 @@ fun SectionTitle(
             SectionWords(
                 title = title,
                 count = count,
+                value = value,
                 modifier = Modifier.weight(1f).padding(start = side, end = end).semantics(mergeDescendants = true) { heading() },
             )
         } else {
@@ -100,7 +103,7 @@ fun SectionTitle(
                     horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SectionWords(title, count, Modifier.weight(1f))
+                    SectionWords(title, count, value, Modifier.weight(1f))
                     Icon(
                         icon = if (expanded) Res.drawable.ic_chevron_up else Res.drawable.ic_chevron_down,
                         contentDescription = null,
@@ -116,25 +119,31 @@ fun SectionTitle(
     }
 }
 
+/** At large text the [value] goes under the [title]. */
 @Composable
 private fun SectionWords(
     title: String,
     count: Int?,
+    value: String?,
     modifier: Modifier,
 ) {
-    Row(
-        modifier = modifier.padding(top = NhaSpacing.space3Point5, bottom = NhaSpacing.space1Point5),
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5),
-    ) {
-        Text(
-            text = title,
-            style = NhaTheme.typography.label,
-            color = NhaTheme.colors.mutedForeground,
-            modifier = Modifier.weight(1f),
-        )
-        if (count != null) Text(text = count.toString(), style = NhaTheme.typography.label, color = NhaTheme.colors.subtleForeground)
+    Column(modifier = modifier.padding(top = NhaSpacing.space3Point5, bottom = NhaSpacing.space1Point5)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5)) {
+            Text(
+                text = title,
+                style = NhaTheme.typography.label,
+                color = NhaTheme.colors.mutedForeground,
+                modifier = Modifier.weight(1f),
+            )
+            if (count != null) SectionValue(count.toString())
+            if (value != null && !largeText) SectionValue(value)
+        }
+        if (value != null && largeText) SectionValue(value)
     }
 }
+
+@Composable
+private fun SectionValue(text: String) = Text(text = text, style = NhaTheme.typography.label, color = NhaTheme.colors.subtleForeground)
 
 @Composable
 private fun SectionAction(

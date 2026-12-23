@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import com.composeunstyled.Text
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_chevron_right
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
@@ -30,13 +29,15 @@ import org.jetbrains.compose.resources.DrawableResource
 /**
  * What to know before anything else in a panel, on a grey box, such as why a Parent sent a task back: the [title] over
  * its [text], both whole however long. The [lead] is a picture of what the title says, such as that Parent's avatar, so
- * screen readers skip it. One that leads to what to do about it ([onClick]) has an arrow at its end.
+ * screen readers skip it. One that leads to what to do about it ([onClick]) has an arrow at its end, another one
+ * when it [opensWeb].
  */
 @Composable
 fun CalloutRow(
     title: String,
     text: String,
     modifier: Modifier = Modifier,
+    opensWeb: Boolean = false,
     onClick: (() -> Unit)? = null,
     lead: @Composable () -> Unit,
 ) {
@@ -67,25 +68,22 @@ fun CalloutRow(
             Text(text = title, style = DesignLook.rowTitle, color = NhaTheme.colors.foreground)
             Text(text = text, style = NhaTheme.typography.bodySm, color = NhaTheme.colors.mutedForeground)
         }
-        if (onClick != null) {
-            Icon(
-                icon = Res.drawable.ic_chevron_right,
-                contentDescription = null,
-                size = NhaSpacing.space5,
-                tint = NhaTheme.colors.subtleForeground,
-            )
-        }
+        if (onClick != null) RowArrow(opensWeb)
     }
 }
 
-/** A [CalloutRow] about something that needs doing, such as a second step to add: a tap goes straight to the fix. */
+/**
+ * A [CalloutRow] about something that needs doing, such as a second step to add: a tap goes straight to the fix. One whose
+ * fix isn't in the app only says what is wrong.
+ */
 @Composable
 fun WarningRow(
     title: String,
     text: String,
     icon: DrawableResource,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-) = CalloutRow(title = title, text = text, modifier = modifier, onClick = onClick) {
+    opensWeb: Boolean = false,
+) = CalloutRow(title = title, text = text, modifier = modifier, opensWeb = opensWeb, onClick = onClick) {
     Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.warningForeground)
 }

@@ -6,6 +6,7 @@ import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.ProblemTypes
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.settings.InstallMethod
+import com.nothomealone.settings.PhoneClock
 import com.nothomealone.shell.confirm.ConfirmedAct
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.shell.confirm.RecentSignInRunner
@@ -13,12 +14,14 @@ import io.ktor.http.Headers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
-/** The Nowaks' server on 18 December 2026 in Warsaw, as designs 15.2–15.7 show it: 1.6.0 runs, 1.7.0 is out. */
+/** The Nowaks' server on 18 December 2026 in Warsaw: 1.6.0 runs, 1.7.0 is out. */
 object UpdatesStates {
     val timeZone = TimeZone.of("Europe/Warsaw")
+    internal val clock = PhoneClock(timeZone, LocalDate(2026, 12, 18))
     val loadedAt = Instant.parse("2026-12-18T09:00:00Z")
 
     val latest =
@@ -66,7 +69,7 @@ object UpdatesStates {
     val rolledBack = ended(UpdateRunState.RolledBack, UpdateRunReason.StartFailed, UpdateRunStep.RollingBack)
     val interruptedRun = ended(UpdateRunState.Interrupted, UpdateRunReason.Interrupted, UpdateRunStep.Installing)
 
-    /** 15.2: the install script runs the server, and 1.7.0 is out. */
+    /** The install script runs the server, and 1.7.0 is out. */
     val newer =
         UpdatesOverview(
             installMethod = InstallMethod.Script,
@@ -86,10 +89,10 @@ object UpdatesStates {
             run = lastUpdate,
         )
 
-    /** 15.6: a container, which updates by pulling the image. */
+    /** A container, which updates by pulling the image. */
     val container = newer.copy(installMethod = InstallMethod.Container, repository = null)
 
-    /** 15.7: the update to 1.7.0 stopped half-way. */
+    /** The update to 1.7.0 stopped half-way. */
     val interrupted = newer.copy(run = interruptedRun)
 
     val switchedOff = newer.copy(availability = UpdateAvailability.SwitchedOff)
@@ -150,12 +153,15 @@ object UpdatesStates {
         checkError: CheckNowError? = null,
         installError: InstallError? = null,
         switchError: SwitchBranchError? = null,
+        offline: Boolean = false,
     ) = UpdatesUiState(
         overview = content(overview),
         checking = checking,
         checkError = checkError,
         installError = installError,
         switchError = switchError,
+        includeBetas = false,
+        offline = offline,
         card = card,
     )
 
@@ -216,6 +222,11 @@ class FakeUpdatesRepository(
 ) : UpdatesRepository {
     val overviewState = MutableStateFlow<LoadState<UpdatesOverview>>(UpdatesStates.content(overview))
     val calls = mutableListOf<String>()
+    val betasState = MutableStateFlow<LoadState<Boolean>>(UpdatesStates.content(false))
+    var betasFailure: Exception? = null
+
+    /** What saving the betas waits for; null saves at once. */
+    var betasAnswer: CompletableDeferred<Unit>? = null
     var checkAnswer: UpdatesOverview = overview
     var checkFailure: Exception? = null
     var installAnswer: UpdateRun? = UpdatesStates.running(UpdateRunStep.Downloading)
@@ -223,6 +234,14 @@ class FakeUpdatesRepository(
     val runAnswers = ArrayDeque<() -> UpdateRun?>()
 
     override val overview: Flow<LoadState<UpdatesOverview>> = overviewState
+    override val includeBetas: Flow<LoadState<Boolean>> = betasState
+
+    override suspend fun setIncludeBetas(include: Boolean) {
+        calls += "betas $include"
+        betasAnswer?.await()
+        betasFailure?.let { throw it }
+        betasState.value = UpdatesStates.content(include)
+    }
 
     override suspend fun refresh() {
         calls += "refresh"

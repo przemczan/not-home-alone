@@ -393,6 +393,11 @@
       "moveRight": "Przesuń w prawo",
       "moveUp": "Przesuń w górę",
       "moveDown": "Przesuń w dół"
+    },
+    "command": {
+      "copy": "Kopiuj polecenie",
+      "copied": "Skopiowano polecenie",
+      "copyFailed": "Kopiowanie nie zadziałało. Zaznacz polecenie i skopiuj je ręcznie."
     }
   },
   "signIn": {
@@ -569,8 +574,14 @@
     "serverError": "Serwer nie odpowiedział. Spróbuj ponownie za chwilę.",
     "stale": "Nie udało się odświeżyć. Widzisz dane wczytane o {{time}}.",
     "offline": "Brak połączenia. Widzisz dane wczytane o {{time}}.",
-    "notAvailable": "To nie jest dla Ciebie dostępne. Jeśli tego potrzebujesz, poproś rodzica lub administratora.",
-    "goBack": "Wróć"
+    "notOpen": "Niedostępne dla Ciebie",
+    "onlyAdmins": "Widzą to tylko administratorzy",
+    "onlyParents": "Widzą to tylko Rodzice",
+    "askNamed": "W razie potrzeby pomoże {{name}}.",
+    "askAdmin": "Jeśli tego potrzebujesz, poproś administratora.",
+    "askParent": "Jeśli tego potrzebujesz, poproś Rodzica.",
+    "switchedOff": "Wyłączony",
+    "switchedOffText": "Administrator może go ponownie włączyć w Ustawieniach › Rodzina."
   },
   "newerApp": {
     "text": "Jest nowa wersja aplikacji",

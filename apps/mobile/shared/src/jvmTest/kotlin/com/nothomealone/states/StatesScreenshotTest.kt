@@ -11,6 +11,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.nothomealone.admin.FamilyRow
+import com.nothomealone.admin.NotOpenContent
+import com.nothomealone.admin.members.MembersStates
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.data.cache.LoadState
@@ -20,6 +23,7 @@ import com.nothomealone.shell.TabRootTopBar
 import com.nothomealone.ui.components.ListRow
 import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.Skeleton
+import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -45,7 +49,21 @@ class StatesScreenshotTest {
                 TabRoot("Notes") { notes(LoadState.Content(NOTES, loadedAt, staleError = unreachable)) }
             },
             "11.13-switched-off" to { SwitchedOffScreen(module = "Tasks", onGoToToday = {}, onBack = {}) },
-            "11.14-not-available" to { NotAvailableScreen(title = "Manage rewards", onBack = {}) },
+            "11.13-switched-off-text-200" to { WithFontScale(2f) { SwitchedOffScreen(module = "Tasks", onGoToToday = {}, onBack = {}) } },
+            "11.14-not-available" to { Backups() },
+            "11.14-not-available-text-200" to { WithFontScale(2f) { Backups() } },
+        )
+
+    /** Backups as a Parent who isn't an admin finds it. */
+    @Composable
+    private fun Backups() =
+        NotOpenContent(
+            title = "Backups",
+            row = FamilyRow.Backups,
+            viewer = MembersStates.tomekViewer,
+            members = MembersStates.few,
+            onGoToToday = {},
+            onBack = {},
         )
 
     @Composable

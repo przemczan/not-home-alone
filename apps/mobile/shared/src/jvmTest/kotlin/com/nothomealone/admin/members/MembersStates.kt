@@ -1,6 +1,5 @@
 package com.nothomealone.admin.members
 
-import com.nothomealone.admin.AddMemberChoices
 import com.nothomealone.admin.SettingsStates
 import com.nothomealone.admin.addMemberChoices
 import com.nothomealone.admin.data.AddedMember
@@ -12,7 +11,6 @@ import com.nothomealone.admin.data.InvitationEmail
 import com.nothomealone.admin.data.IssuedInvitation
 import com.nothomealone.admin.data.IssuedLink
 import com.nothomealone.admin.data.MemberPermission
-import com.nothomealone.admin.data.MemberProfile
 import com.nothomealone.admin.data.MemberProfileChange
 import com.nothomealone.admin.data.ModulePermission
 import com.nothomealone.admin.data.ModuleSwitch
@@ -25,9 +23,9 @@ import com.nothomealone.auth.SignedInMember
 import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
-import com.nothomealone.data.cache.mapContent
 import com.nothomealone.members.MemberState
 import com.nothomealone.profile.Birthday
+import com.nothomealone.settings.PhoneClock
 import com.nothomealone.settings.signinmethods.data.SsoLinkItem
 import com.nothomealone.settings.signinmethods.data.SsoProviderKind
 import com.nothomealone.shell.confirm.RecentSignInResult
@@ -35,12 +33,14 @@ import io.ktor.http.Headers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
-/** The Nowaks on 18 December 2026 in Warsaw, as designs 14.1–14.15 show them. */
+/** The Nowaks on 18 December 2026 in Warsaw. */
 object MembersStates {
     val timeZone: TimeZone = TimeZone.of("Europe/Warsaw")
+    internal val clock = PhoneClock(timeZone, today = LocalDate(2026, 12, 18))
     val loadedAt: Instant = Instant.parse("2026-12-18T09:00:00Z")
 
     private fun member(
@@ -70,7 +70,19 @@ object MembersStates {
     val kuba = member("kuba", "Kuba", MemberRole.Child, "orange", state = MemberState.Disabled)
     val gone = member("gone", "Piotr", MemberRole.Parent, "red", state = MemberState.Removed)
 
+    /** So many that Parents and Children have sections of their own. */
     val family = listOf(anna, tomek, jan, ola, ewa, kuba)
+
+    /** As few as one section holds. */
+    val few = listOf(anna, tomek, ola, jan, ewa)
+
+    /** 23 members, whose sections fold. */
+    val many =
+        family +
+            List(
+                7,
+            ) { member("parent-$it", listOf("Marek", "Zofia Nowak-Wiśniewska, Grandma", "Adam")[it % 3], MemberRole.Parent, "teal") } +
+            List(10) { member("child-$it", listOf("Hania", "Staś", "Maja", "Leon")[it % 4], MemberRole.Child, "pink") }
 
     val annaViewer = SignedInMember(id = "anna", displayName = "Anna", isAdmin = true, role = MemberRole.Parent, colour = "teal")
     val tomekViewer = SignedInMember(id = "tomek", displayName = "Tomek", isAdmin = false, role = MemberRole.Parent, colour = "blue")
@@ -100,6 +112,7 @@ object MembersStates {
     val invitations = listOf(toEwa, linkOnly)
 
     val link = IssuedLink(url = "https://home.nowak.family/join#q7Rk2mXv9TbW4pLs", expiresAt = Instant.parse("2026-12-25T08:00:00Z"))
+    val setupLink = IssuedLink(url = "https://home.nowak.family/set-up#c5Kd91ZbTq7nYw3e", expiresAt = Instant.parse("2026-12-19T08:41:00Z"))
     val issuedToEwa = IssuedInvitation(invitation = toEwa, link = link, email = InvitationEmail.Sent)
 
     /** Tomek's permissions as 14.5 shows them: Calendar set to View, apart from a Parent's Edit. */
@@ -130,23 +143,25 @@ object MembersStates {
     /** Members as [viewer] sees it with [members] and, for an admin, [invitations]. */
     fun state(
         viewer: SignedInMember = annaViewer,
-        members: LoadState<List<AdminMember>> = content(family),
+        members: LoadState<List<AdminMember>> = content(few),
         invitations: LoadState<List<Invitation>> = content(MembersStates.invitations),
-        tab: MembersTab = MembersTab.Members,
     ) = MembersUiState(
         viewerId = viewer.id,
-        mayInvite = mayInvite(viewer),
         addChoices = addMemberChoices(viewer),
+        mayOpenFamily = mayInvite(viewer),
+        familyName = "Nowakowie",
         members = members,
         invitations = if (mayInvite(viewer)) invitations else null,
-        tab = tab,
         familyLanguage = "en",
     )
 
     fun addForm(
-        choices: AddMemberChoices,
-        way: AddWay = if (choices.invite) AddWay.Invite else AddWay.Create,
-    ) = AddMemberForm(choices = choices, way = way, createRole = choices.createRoles.first())
+        viewer: SignedInMember = annaViewer,
+        way: AddWay = if (mayInvite(viewer)) AddWay.Invite else AddWay.Create,
+    ): AddMemberForm {
+        val choices = addMemberChoices(viewer)
+        return AddMemberForm(choices = choices, way = way, createRole = choices.createRoles.first())
+    }
 
     fun problem(type: String) = ApiProblemException(ApiProblem(type = type, title = type, status = 400), Headers.Empty)
 }
@@ -216,17 +231,10 @@ class FakeAdminRepository(
 
     private fun memberOf(memberId: String): AdminMember = (membersState.value as LoadState.Content).data.first { it.id == memberId }
 
-    override fun memberProfile(memberId: String): Flow<LoadState<MemberProfile>> =
-        membersState.map { members -> members.mapContent { list -> MemberProfile(list.first { it.id == memberId }, email = null) } }
-
-    override suspend fun refreshMemberProfile(memberId: String) {
-        calls += "refresh profile $memberId"
-    }
-
     override suspend fun changeMemberProfile(
         memberId: String,
         change: MemberProfileChange,
-    ): MemberProfile {
+    ): AdminMember {
         calls += "profile $memberId $change"
         failure?.let { throw it }
         val member = memberOf(memberId)
@@ -238,26 +246,26 @@ class FakeAdminRepository(
                 birthday = if (change.birthday != null) change.birthday.value else member.birthday,
             )
         changed(saved)
-        return MemberProfile(saved, email = null)
+        return saved
     }
 
     override suspend fun setMemberPhoto(
         memberId: String,
         jpeg: ByteArray,
-    ): MemberProfile {
+    ): AdminMember {
         calls += "photo $memberId"
         failure?.let { throw it }
         val saved = memberOf(memberId).copy(avatarUrl = "https://home.example/avatars/$memberId.jpg")
         changed(saved)
-        return MemberProfile(saved, email = null)
+        return saved
     }
 
-    override suspend fun removeMemberPhoto(memberId: String): MemberProfile {
+    override suspend fun removeMemberPhoto(memberId: String): AdminMember {
         calls += "remove photo $memberId"
         failure?.let { throw it }
         val saved = memberOf(memberId).copy(avatarUrl = null)
         changed(saved)
-        return MemberProfile(saved, email = null)
+        return saved
     }
 
     private fun permissionsOf(memberId: String) =

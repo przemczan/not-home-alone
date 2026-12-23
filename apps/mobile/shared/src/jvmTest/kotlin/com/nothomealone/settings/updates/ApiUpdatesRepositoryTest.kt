@@ -24,7 +24,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -374,6 +376,21 @@ class ApiUpdatesRepositoryTest {
 
             answer("GET /api/v1/updates/run", updatesJson("null"))
             assertNull(repository.run())
+        }
+
+    @Test
+    fun includingBetasIsSavedAndLoadsTheOverviewAgain() =
+        runTest {
+            val repository = repository()
+            answer("GET /api/v1/updates/settings", """{"includeBetas":false}""")
+            answer("PUT /api/v1/updates/settings", """{"includeBetas":true}""")
+
+            repository.includeBetas.filterIsInstance<LoadState.Content<Boolean>>().map { it.data }.test {
+                assertEquals(false, awaitItem())
+                repository.setIncludeBetas(true)
+                assertEquals(true, awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
         }
 
     private companion object {

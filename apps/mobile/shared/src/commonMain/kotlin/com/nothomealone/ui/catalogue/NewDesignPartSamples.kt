@@ -18,6 +18,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import com.nothomealone.notifications.shortWeekday
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.accounts_members_mobile_disabled
 import com.nothomealone.resources.common_colours_red
 import com.nothomealone.resources.common_colours_teal
 import com.nothomealone.resources.ic_battery_low
@@ -272,6 +273,13 @@ internal fun ScreenRowSamples() {
             onClick = {},
         )
         ScreenRow(
+            title = ola,
+            supporting = stringResource(Res.string.accounts_members_mobile_disabled),
+            emphasis = RowEmphasis.Off,
+            lead = { Avatar(name = ola, color = colors.members.violet) },
+            onClick = {},
+        )
+        ScreenRow(
             title = milk,
             supporting = stringResource(Res.string.mobile_catalogue_new_design_milk_amount),
             large = true,
@@ -408,6 +416,7 @@ internal fun SectionTitleSamples() {
     PageSample {
         SectionTitle(title = stringResource(Res.string.mobile_catalogue_new_design_produce))
         SectionTitle(title = stringResource(Res.string.mobile_catalogue_new_design_dairy), count = 4)
+        SectionTitle(title = stringResource(Res.string.mobile_catalogue_new_design_dairy), value = history)
         SectionTitle(
             title = stringResource(Res.string.mobile_catalogue_new_design_bought),
             action = stringResource(Res.string.mobile_catalogue_new_design_clear),

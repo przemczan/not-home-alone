@@ -8,6 +8,7 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
 import com.nothomealone.server
 import com.nothomealone.shell.confirm.RecentSignInResult
+import com.nothomealone.states.OfflineState
 import com.nothomealone.version.VersionGate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
@@ -24,9 +25,9 @@ import kotlin.time.Instant
 import kotlin.time.TimeSource
 
 /**
- * Settings › Updates (designs 15.2–15.7), as the web's apps/web/src/surfaces/settings/updates-settings-page.tsx:
- * the release running and the latest, Check now, and the Update card, which installs the latest release through
- * Confirm it's you, follows the run it starts (15.3) and shows how it ended (15.4) until "Done".
+ * Settings › Updates, as the web's apps/web/src/surfaces/settings/updates-settings-page.tsx: the release running and the
+ * latest, Check now, whether betas count, and installing the latest release through Confirm it's you, which follows the
+ * run it starts and shows how it ended until "Done".
  *
  * A run is followed only while the screen collects [followRuns], which [UpdatesScreen] does while it is started:
  * leaving the screen, or the app, stops asking the server; coming back follows the run anew from where it is. Once a
@@ -38,6 +39,7 @@ class UpdatesViewModel(
     private val queryCache: QueryCache,
     private val versionGate: VersionGate,
     private val session: StateFlow<SessionState>,
+    offlineState: OfflineState,
     timeSource: TimeSource = TimeSource.Monotonic,
     private val clock: Clock = Clock.System,
 ) : ViewModel() {
@@ -54,13 +56,13 @@ class UpdatesViewModel(
     private var finishedRequestId: String? = null
 
     val uiState: StateFlow<UpdatesUiState> =
-        combine(repository.overview, local) { overview, local ->
+        combine(repository.overview, local, repository.includeBetas, offlineState.offline) { overview, local, includeBetas, offline ->
             val run = (overview as? LoadState.Content)?.data?.run
             val follow = local.follow
             // The overview from before a run followed here ended still shows it running until it loads again.
             val running = run?.takeIf { it.state == UpdateRunState.Running && it.requestId != finishedRequestId }
             UpdatesUiState(
-                // The server restarting fails the overview's loads too; the run's own card says so instead.
+                // The server restarting fails the overview's loads too; the run itself says so instead.
                 overview =
                     if (follow is UpdateRunFollowState.Following &&
                         overview is LoadState.Content
@@ -75,6 +77,9 @@ class UpdatesViewModel(
                 installError = local.installError,
                 switchingTo = local.switchingTo,
                 switchError = local.switchError,
+                includeBetas = local.savingBetas ?: (includeBetas as? LoadState.Content)?.data,
+                betasError = local.betasError,
+                offline = offline != null,
                 card =
                     when {
                         local.result != null -> UpdateCard.Result(local.result)
@@ -107,6 +112,7 @@ class UpdatesViewModel(
     private suspend fun followRunsTheOverviewShows() {
         repository.overview.collect { state ->
             val run = (state as? LoadState.Content)?.data?.run ?: return@collect
+            local.update { if (it.result != null && run.replaces(it.result)) it.copy(result = null) else it }
             val idle = following.value == null && local.value.result == null
             if (run.state == UpdateRunState.Running && idle && run.requestId != finishedRequestId) followAnew()
         }
@@ -135,7 +141,7 @@ class UpdatesViewModel(
         following.update { (it ?: 0) + 1 }
     }
 
-    /** "Check now": asks GitHub for the latest release; the Release card then shows it. */
+    /** "Check now": asks GitHub for the latest release; the screen then shows it. */
     fun checkNow() {
         if (local.value.checking) return
         local.update { it.copy(checking = true, checkError = null) }
@@ -153,7 +159,7 @@ class UpdatesViewModel(
     }
 
     /**
-     * "Install update": installs the latest release, or in git mode the branch's latest commit, after Confirm it's you
+     * Installs the latest release, or in git mode the branch's latest commit, after Confirm it's you
      * if the server asks for it, then follows it.
      */
     fun install() {
@@ -177,7 +183,7 @@ class UpdatesViewModel(
                         following.update { (it ?: 0) + 1 }
                     }
 
-                    // The card stays as it was; back from the web, the overview loads again.
+                    // Nothing changes; back from the web, the overview loads again.
                     RecentSignInResult.Cancelled, RecentSignInResult.HandedOff -> {}
                 }
             } catch (cancelled: CancellationException) {
@@ -211,10 +217,31 @@ class UpdatesViewModel(
         }
     }
 
+    /** "Include beta versions", shown at once and put back if it can't be saved; one changed while it saves is saved next. */
+    fun setIncludeBetas(include: Boolean) {
+        val saving = local.value.savingBetas != null
+        local.update { it.copy(savingBetas = include, betasError = null) }
+        if (saving) return
+        viewModelScope.launch {
+            try {
+                var saved: Boolean? = null
+                while (saved != local.value.savingBetas) {
+                    saved = local.value.savingBetas?.also { repository.setIncludeBetas(it) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                local.update { it.copy(betasError = exception) }
+            } finally {
+                local.update { it.copy(savingBetas = null) }
+            }
+        }
+    }
+
     /** "Try again" once following failed or the server stayed away: follows the run anew. */
     fun followAgain() = followAnew()
 
-    /** "Done" under a run's result: the Update card shows what can be done now. */
+    /** "Done" under a run's result: the screen shows what can be done now. */
     fun done() {
         local.update { it.copy(result = null) }
     }
@@ -231,11 +258,23 @@ private data class LocalState(
     val installError: InstallError? = null,
     val switchingTo: String? = null,
     val switchError: SwitchBranchError? = null,
+    /** What "Include beta versions" is being set to; null while it isn't. */
+    val savingBetas: Boolean? = null,
+    val betasError: Exception? = null,
     /** How the run followed now stands; null while none is followed. */
     val follow: UpdateRunFollowState? = null,
-    /** The run that ended while followed here, shown until "Done". */
+    /** The run that ended while followed here, shown until "Done", or until the overview shows what came after it. */
     val result: UpdateRun? = null,
 )
+
+/** Whether the overview shows this run instead of how [ended] did: a later run, or the same one put right on the server. */
+private fun UpdateRun.replaces(ended: UpdateRun): Boolean =
+    if (requestId == ended.requestId) {
+        // An overview from before it ended still shows it running.
+        state != UpdateRunState.Running && (state != ended.state || reason != ended.reason)
+    } else {
+        startedAt > ended.startedAt
+    }
 
 private fun Exception.toCheckNowError(now: Instant): CheckNowError =
     when ((this as? ApiProblemException)?.problem?.type) {
@@ -269,29 +308,34 @@ data class UpdatesUiState(
     val overview: LoadState<UpdatesOverview> = LoadState.Loading,
     /** "Check now" is asking GitHub. */
     val checking: Boolean = false,
-    /** Why the last "Check now" failed, shown under the Release card until the next try. */
+    /** Why the last "Check now" failed, shown until the next try. */
     val checkError: CheckNowError? = null,
-    /** "Install update" is starting the run. */
+    /** The run is being started. */
     val installing: Boolean = false,
-    /** Why the last "Install update" was refused, shown above the button. */
+    /** Why the last install was refused, shown until the next try. */
     val installError: InstallError? = null,
     /** The branch a switch is going to, while the server switches; null otherwise. */
     val switchingTo: String? = null,
-    /** Why the last switch of the branch was refused, shown under the picker until the next try. */
+    /** Why the last switch of the branch was refused, shown until the next try. */
     val switchError: SwitchBranchError? = null,
-    /** What the Update card shows of a run; null while it shows what can be done (15.2, 15.6, 15.7). */
+    /** Whether beta versions count as releases; null while that isn't known, as from an older server. */
+    val includeBetas: Boolean? = null,
+    /** Why "Include beta versions" couldn't be saved, shown until the next try. */
+    val betasError: Exception? = null,
+    val offline: Boolean = false,
+    /** The run followed or ended here; null while the screen shows what can be done. */
     val card: UpdateCard? = null,
 )
 
-/** The Update card while a run is followed or once it ended. */
+/** What the screen is about while a run is followed or once it ended. */
 sealed interface UpdateCard {
-    /** 15.3: the run goes on; while [serverAway] the server restarts, or puts the version before back. */
+    /** The run goes on; while [serverAway] the server restarts, or puts the version before back. */
     data class Progress(
         val run: UpdateRun,
         val serverAway: Boolean,
     ) : UpdateCard
 
-    /** 15.4: how the run ended, until "Done". */
+    /** How the run ended, until "Done". */
     data class Result(
         val run: UpdateRun,
     ) : UpdateCard
@@ -305,7 +349,7 @@ sealed interface UpdateCard {
     ) : UpdateCard
 }
 
-/** Why "Check now" failed, as the web's alert says it. */
+/** Why "Check now" failed. */
 sealed interface CheckNowError {
     /** Asked too often: try again after [retryAt], or later when the server didn't say. */
     data class RateLimited(
@@ -321,7 +365,7 @@ sealed interface CheckNowError {
     ) : CheckNowError
 }
 
-/** Why "Install update" was refused, as the web's alert says it; the overview loads again meanwhile. */
+/** Why installing was refused; the overview loads again meanwhile. */
 sealed interface InstallError {
     data object InProgress : InstallError
 
@@ -339,7 +383,7 @@ sealed interface InstallError {
     ) : InstallError
 }
 
-/** Why switching to [branch] was refused, as the web's alert says it; the overview loads again meanwhile. */
+/** Why switching to [branch] was refused; the overview loads again meanwhile. */
 data class SwitchBranchError(
     val branch: String,
     val reason: SwitchBranchReason,
