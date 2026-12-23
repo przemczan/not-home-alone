@@ -16,7 +16,6 @@ import com.nothomealone.calendar.data.CalendarFeedLink
 import com.nothomealone.calendar.ui.CalendarMessage
 import com.nothomealone.calendar.ui.components.FoundSetting
 import com.nothomealone.calendar.ui.components.SettingsDock
-import com.nothomealone.calendar.ui.components.loadedStatus
 import com.nothomealone.calendar.view.wallClockIn
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
@@ -70,6 +69,7 @@ import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.clockText
+import com.nothomealone.ui.components.loadedStatus
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import kotlinx.coroutines.launch

@@ -372,7 +372,8 @@
       "time": "Godzina",
       "anotherTime": "Inna godzina",
       "setDay": "Ustaw {{day}}",
-      "setDayAt": "Ustaw {{day}} o {{time}}"
+      "setDayAt": "Ustaw {{day}} o {{time}}",
+      "noTime": "Bez godziny"
     }
   },
   "signIn": {

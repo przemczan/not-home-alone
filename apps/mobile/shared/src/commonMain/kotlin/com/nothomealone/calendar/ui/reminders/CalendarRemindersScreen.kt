@@ -21,7 +21,6 @@ import com.nothomealone.calendar.data.TIMED_REMINDER_MINUTES_CHOICES
 import com.nothomealone.calendar.ui.CalendarMessage
 import com.nothomealone.calendar.ui.components.FoundSetting
 import com.nothomealone.calendar.ui.components.SettingsDock
-import com.nothomealone.calendar.ui.components.loadedStatus
 import com.nothomealone.calendar.ui.components.reminderChoiceLabel
 import com.nothomealone.calendar.ui.components.reminderSettingText
 import com.nothomealone.calendar.view.DEFAULT_BIRTHDAY_REMINDER_TIME
@@ -61,6 +60,7 @@ import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.clockText
+import com.nothomealone.ui.components.loadedStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalTime

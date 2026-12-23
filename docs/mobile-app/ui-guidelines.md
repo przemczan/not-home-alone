@@ -45,6 +45,8 @@ draws them on a working phone, and
 - **The format tools take the field's place** while someone writes a note.
   They never sit in a second bar above the keyboard. The text saves itself, so
   the status line says "Saved" and the check only closes the keyboard.
+- **A panel whose wide button only closes it**, such as "Well done" after a
+  Child's task, has no cross beside it.
 - **A list with nothing to add and no main action**, such as the category order,
   keeps the field to find in it.
 - **Tabs** show under the dock's row on main screens only: Today, Shopping,

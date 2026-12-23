@@ -37,8 +37,36 @@
     "mobile": {
       "thisWeek": "W tym tygodniu",
       "later": "Później",
-      "allDone": "Wszystko zrobione",
-      "rewards": "Punkty i nagrody"
+      "rewards": "Punkty i nagrody",
+      "yours": "Twoje",
+      "everyone": "Wszyscy",
+      "waiting": "Czekające",
+      "waitingForYou": "Czekające na ciebie",
+      "waitingForApproval": "Czekają na twoją akceptację",
+      "waitingForParent": "Czekają na rodzica",
+      "sentBack": "Do poprawy",
+      "statusOverdue": "{{count}} po terminie",
+      "statusToday": "{{count}} na dziś",
+      "statusDueToday": "{{count}} na dziś",
+      "statusToApprove": "{{count}} do akceptacji",
+      "statusWaiting": "{{count}} do akceptacji rodzica",
+      "statusOpen": "{{count}} do zrobienia",
+      "newestFirst": "Najnowsze na górze",
+      "nothingToApprove": "Nic do akceptacji",
+      "getting": "Pobieranie zadań",
+      "find": "Znajdź zadanie",
+      "findOrAdd": "Znajdź lub dodaj zadanie",
+      "add": "Dodaj zadanie",
+      "offlineField": "Dodasz po odzyskaniu połączenia",
+      "addTyped": "Dodaj „{{title}}” do swoich zadań",
+      "noMatch": "Nie ma takiego zadania",
+      "steps": "Kroki: {{ticked}} z {{total}}",
+      "doneBy": "{{name}} · zrobione {{when}}",
+      "doneByYou": "Zrobione, {{when}}",
+      "approvedBy": "Akceptacja: {{name}}",
+      "emptyYoursTitle": "Wszystko zrobione",
+      "emptyYours": "Tu pokażą się zadania dla ciebie. Wpisz nowe poniżej albo daj komuś zadanie.",
+      "loadFailed": "Nie udało się wczytać zadań"
     }
   },
   "row": {
@@ -143,15 +171,55 @@
         "medium": "Średni priorytet",
         "high": "Wysoki priorytet"
       },
-      "doneByWaiting": "Zrobione przez: {{name}}, czeka na akceptację rodzica",
       "wellDone": "Brawo, {{name}}!",
       "wellDoneNoName": "Brawo!",
-      "youFinished": "Zadanie „{{title}}” jest zrobione.",
-      "pointsOnApproval": "Punkty dostaniesz, gdy rodzic zaakceptuje zadanie.",
-      "pointsAdded_one": "Dodano {{points, number}} punkt",
-      "pointsAdded_few": "Dodano {{points, number}} punkty",
-      "pointsAdded_many": "Dodano {{points, number}} punktów",
-      "pointsAdded_other": "Dodano {{points, number}} punktu"
+      "markDone": "Oznacz jako zrobione",
+      "undoDone": "Oznacz jako niezrobione",
+      "steps": "{{ticked}} z {{total}}",
+      "overdueSince": "Po terminie od: {{when}}",
+      "doneByWhen": "Zrobione: {{name}}, {{when}}",
+      "doneByYouWhen": "Zrobione przez ciebie, {{when}}",
+      "approveHint_one": "{{name}}: zrobione, {{when}}. Akceptacja doda {{points, number}} punkt.",
+      "approveHint_few": "{{name}}: zrobione, {{when}}. Akceptacja doda {{points, number}} punkty.",
+      "approveHint_many": "{{name}}: zrobione, {{when}}. Akceptacja doda {{points, number}} punktów.",
+      "approveHint_other": "{{name}}: zrobione, {{when}}. Akceptacja doda {{points, number}} punktu.",
+      "doneHint": "{{name}}: zrobione, {{when}}.",
+      "doneHintYou": "Oznaczone przez ciebie jako zrobione, {{when}}.",
+      "givenToYou": "Dla ciebie",
+      "givenToName": "Dla: {{name}}",
+      "onlyYou": "Tylko ty je widzisz",
+      "gone": "Nie znaleziono zadania",
+      "notLoaded": "Nie udało się wczytać zadania",
+      "deleteTitle": "Usunąć {{title}}?",
+      "deleteText": "Zniknie dla wszystkich, razem z komentarzami. Nie da się tego cofnąć.",
+      "deleteTextPrivate": "Zniknie razem z komentarzami. Nie da się tego cofnąć.",
+      "deleteSeriesText": "To zadanie się powtarza. Usunąć tylko to, czy wszystkie otwarte razem z powtarzaniem? Zrobione zostaną. Nie da się tego cofnąć.",
+      "deleteThis": "Usuń tylko to",
+      "deleteSeries": "Usuń całą serię",
+      "sendBackTitle": "Odeślij „{{title}}” do poprawy",
+      "sendBackText": "Zadanie znów będzie do zrobienia, a {{name}} zobaczy powód. Punkty nie zostaną dodane.",
+      "sendBackTextNoPoints": "Zadanie znów będzie do zrobienia, a {{name}} zobaczy powód.",
+      "sendBackLabel": "Co jeszcze trzeba zrobić?",
+      "sendBackExample": "Na przykład: schowaj ubrania",
+      "sendBackCount": "{{count}} z {{max}}",
+      "sendBackConfirm": "Odeślij do poprawy",
+      "saved": "Zapisano {{title}}",
+      "deleted": "Usunięto {{title}}",
+      "wellDoneWaiting_one": "Zadanie „{{title}}” jest zrobione. Rodzic je sprawdzi i dostaniesz {{points, number}} punkt.",
+      "wellDoneWaiting_few": "Zadanie „{{title}}” jest zrobione. Rodzic je sprawdzi i dostaniesz {{points, number}} punkty.",
+      "wellDoneWaiting_many": "Zadanie „{{title}}” jest zrobione. Rodzic je sprawdzi i dostaniesz {{points, number}} punktów.",
+      "wellDoneWaiting_other": "Zadanie „{{title}}” jest zrobione. Rodzic je sprawdzi i dostaniesz {{points, number}} punktu.",
+      "wellDoneAdded_one": "Zadanie „{{title}}” jest zrobione. Dostajesz {{points, number}} punkt.",
+      "wellDoneAdded_few": "Zadanie „{{title}}” jest zrobione. Dostajesz {{points, number}} punkty.",
+      "wellDoneAdded_many": "Zadanie „{{title}}” jest zrobione. Dostajesz {{points, number}} punktów.",
+      "wellDoneAdded_other": "Zadanie „{{title}}” jest zrobione. Dostajesz {{points, number}} punktu.",
+      "pointsNow_one": "Teraz {{points, number}} punkt",
+      "pointsNow_few": "Teraz {{points, number}} punkty",
+      "pointsNow_many": "Teraz {{points, number}} punktów",
+      "pointsNow_other": "Teraz {{points, number}} punktu",
+      "pointsOnceApproved": "{{points}} po akceptacji",
+      "backToYourTasks": "Wróć do swoich zadań",
+      "notDoneYet": "Jeszcze nie jest zrobione"
     }
   },
   "form": {
@@ -189,16 +257,21 @@
     "pointsInvalid": "Wpisz liczbę całkowitą od 0 do 100.",
     "pointsLocked": "Zadanie jest zrobione, więc jego punkty nie mogą się zmienić.",
     "mobile": {
-      "noDueDate": "Bez terminu",
-      "noDueTime": "Bez godziny",
-      "removeDueDate": "Usuń termin",
-      "removeDueTime": "Usuń godzinę",
-      "remindersFollow": "Przypomnienia działają według ustawienia, które ma {{name}}.",
-      "remindersFollowYours": "Przypomnienia działają według twojego ustawienia.",
-      "discardTitle": "Odrzucić zmiany?",
-      "discardBody": "Zmiany w tym zadaniu nie są jeszcze zapisane.",
-      "discard": "Odrzuć",
-      "keepEditing": "Edytuj dalej"
+      "name": "Nazwa zadania",
+      "due": "Termin",
+      "today": "Dziś",
+      "tomorrow": "Jutro",
+      "otherDay": "Inny dzień",
+      "noDate": "Bez terminu",
+      "time": "Godzina",
+      "addMore": "Dodaj więcej",
+      "addDescription": "Co warto wiedzieć",
+      "save": "Zapisz zadanie",
+      "stepPosition": "Krok {{number}} z {{count}}",
+      "moveUp": "W górę",
+      "moveDown": "W dół",
+      "changeStep": "Zmień krok",
+      "deleteStep": "Usuń krok"
     }
   },
   "toast": {
@@ -234,8 +307,7 @@
   },
   "statuses": {
     "open": "Do zrobienia",
-    "waiting-for-approval": "Czeka na akceptację",
-    "done": "Zrobione"
+    "waiting-for-approval": "Czeka na akceptację"
   },
   "notifications": {
     "taskGiven": {
@@ -301,6 +373,13 @@
     "loadFailed": "Nie udało się wczytać ustawień przypomnień.",
     "timeZone": "Godzina jest liczona w twojej strefie czasowej.",
     "timeZoneNamed": "Godzina jest liczona w twojej strefie czasowej, {{zone}}.",
-    "changeTimeZone": "Zmień ją w profilu"
+    "changeTimeZone": "Zmień ją w profilu",
+    "mobile": {
+      "title": "Kiedy ci przypominać",
+      "about": "O każdym zadaniu dla ciebie",
+      "onlyDate": "Z samą datą",
+      "withTime": "Z godziną",
+      "save": "Zapisz przypomnienia"
+    }
   }
 }

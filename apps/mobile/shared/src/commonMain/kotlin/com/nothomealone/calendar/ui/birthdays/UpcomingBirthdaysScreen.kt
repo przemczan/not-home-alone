@@ -20,7 +20,6 @@ import com.nothomealone.calendar.ui.components.BirthdayRow
 import com.nothomealone.calendar.ui.components.birthdayAhead
 import com.nothomealone.calendar.ui.components.birthdayName
 import com.nothomealone.calendar.ui.components.birthdayTag
-import com.nothomealone.calendar.ui.components.loadedStatus
 import com.nothomealone.calendar.ui.components.reminderSettingText
 import com.nothomealone.calendar.ui.event.EventFormRequest
 import com.nothomealone.calendar.ui.event.eventPanel
@@ -73,6 +72,7 @@ import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.loadedStatus
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import kotlinx.datetime.LocalDate

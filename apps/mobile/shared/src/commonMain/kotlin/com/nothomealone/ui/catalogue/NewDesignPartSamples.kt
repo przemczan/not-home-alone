@@ -51,6 +51,7 @@ import com.nothomealone.resources.mobile_catalogue_avatar_anna
 import com.nothomealone.resources.mobile_catalogue_avatar_jan
 import com.nothomealone.resources.mobile_catalogue_avatar_tomek
 import com.nothomealone.resources.mobile_catalogue_field_error
+import com.nothomealone.resources.mobile_catalogue_new_design_add_item
 import com.nothomealone.resources.mobile_catalogue_new_design_add_more
 import com.nothomealone.resources.mobile_catalogue_new_design_all_day
 import com.nothomealone.resources.mobile_catalogue_new_design_bought
@@ -99,11 +100,14 @@ import com.nothomealone.resources.mobile_catalogue_new_design_who
 import com.nothomealone.resources.mobile_components_input_invalid
 import com.nothomealone.text.wordStartRanges
 import com.nothomealone.ui.components.ActiveFilterChip
+import com.nothomealone.ui.components.AddLineRow
 import com.nothomealone.ui.components.AddMoreChip
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.AvatarStack
 import com.nothomealone.ui.components.AvatarStackMember
+import com.nothomealone.ui.components.BigNumber
+import com.nothomealone.ui.components.CalloutRow
 import com.nothomealone.ui.components.Checkbox
 import com.nothomealone.ui.components.CheckboxShape
 import com.nothomealone.ui.components.ChipGroup
@@ -141,6 +145,7 @@ import com.nothomealone.ui.components.PictureGridRow
 import com.nothomealone.ui.components.PictureStrip
 import com.nothomealone.ui.components.ProgressRing
 import com.nothomealone.ui.components.QuantityRow
+import com.nothomealone.ui.components.ReorderableRows
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.RowSwipe
 import com.nothomealone.ui.components.SaidRow
@@ -286,15 +291,20 @@ internal fun ScreenRowSamples() {
             lead = { LeadTile(Res.drawable.ic_circle_alert) },
             wrap = true,
         )
+        CalloutRow(title = ola, text = message) { Avatar(name = ola, color = colors.members.violet) }
         ScreenText(stringResource(Res.string.mobile_catalogue_new_design_screen_text))
         ScreenHint(stringResource(Res.string.mobile_catalogue_new_design_hint))
     }
 }
 
-/** A step's meter over its sentence. */
+/** A number a screen is about, and a step's meter over its sentence. */
 @Composable
 internal fun MeterSamples() {
     PageSample {
+        BigNumber(
+            value = stringResource(Res.string.location_states_battery_percent, "64"),
+            unit = stringResource(Res.string.location_states_battery),
+        )
         Meter(part = 2, all = 5)
         PanelText(stringResource(Res.string.location_phone_setup_battery_lead))
     }
@@ -308,6 +318,10 @@ internal fun ItemFormSamples() {
     var wrong by remember { mutableStateOf(false) }
     var weekdays by remember { mutableStateOf(setOf(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY)) }
     val list = stringResource(Res.string.mobile_catalogue_new_design_list)
+    val milk = stringResource(Res.string.mobile_catalogue_new_design_milk)
+    val dairy = stringResource(Res.string.mobile_catalogue_new_design_dairy)
+    var lines by remember(milk, dairy) { mutableStateOf(listOf(milk, dairy)) }
+    val newLine = rememberTextFieldState()
     PanelSample {
         QuantityRow(
             label = stringResource(Res.string.mobile_catalogue_new_design_quantity),
@@ -351,6 +365,21 @@ internal fun ItemFormSamples() {
             placeholder = stringResource(Res.string.mobile_catalogue_new_design_description),
         )
         PanelHint(stringResource(Res.string.mobile_catalogue_new_design_hint))
+        ReorderableRows(
+            items = lines,
+            key = { it },
+            onMove = { line, to -> lines = (lines - line).let { it.take(to) + line + it.drop(to) } },
+        ) { line, handle ->
+            ScreenRow(title = line, trailing = handle, onClick = {})
+        }
+        AddLineRow(
+            state = newLine,
+            placeholder = stringResource(Res.string.mobile_catalogue_new_design_add_item),
+            addLabel = stringResource(Res.string.mobile_catalogue_new_design_add_item),
+            onAdd = { line ->
+                if (line !in lines) lines = lines + line
+            },
+        )
         PickRow(text = list, picked = true, onPick = {})
         PickRow(text = stringResource(Res.string.mobile_catalogue_new_design_family), picked = false, onPick = {})
         val ola = stringResource(Res.string.mobile_catalogue_new_design_ola)

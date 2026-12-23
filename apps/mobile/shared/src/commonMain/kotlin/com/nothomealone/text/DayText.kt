@@ -16,6 +16,7 @@ import com.nothomealone.resources.calendar_views_mobile_months_may
 import com.nothomealone.resources.calendar_views_mobile_months_november
 import com.nothomealone.resources.calendar_views_mobile_months_october
 import com.nothomealone.resources.calendar_views_mobile_months_september
+import com.nothomealone.resources.common_nav_today
 import com.nothomealone.resources.mobile_today_date
 import com.nothomealone.today.monthName
 import com.nothomealone.today.weekdayName
@@ -80,3 +81,15 @@ fun dayHeading(date: LocalDate): String =
         date.day.toString(),
         stringResource(monthName(date.month)),
     )
+
+/** A past day over a list's rows: "Today", "Sunday 20 December", or with its year when that isn't [today]'s. */
+@Composable
+internal fun pastDayTitle(
+    day: LocalDate,
+    today: LocalDate?,
+): String =
+    when {
+        day == today -> stringResource(Res.string.common_nav_today)
+        today != null && day.year != today.year -> weekdayDateText(day).resolve()
+        else -> dayHeading(day)
+    }

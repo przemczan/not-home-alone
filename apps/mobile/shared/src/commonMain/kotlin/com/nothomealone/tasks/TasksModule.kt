@@ -30,7 +30,7 @@ import com.nothomealone.tasks.ui.familyToday
 import com.nothomealone.tasks.ui.form.TaskFormViewModel
 import com.nothomealone.tasks.ui.reminders.TaskReminderSettingViewModel
 import com.nothomealone.tasks.ui.reminders.TasksNotificationSettings
-import com.nothomealone.tasks.ui.sheet.TaskViewModel
+import com.nothomealone.tasks.ui.task.TaskViewModel
 import com.nothomealone.tasks.ui.today.TasksTodayAdding
 import com.nothomealone.tasks.ui.today.TasksTodaySection
 import com.nothomealone.tasks.ui.today.TasksTodayViewModel
@@ -152,7 +152,7 @@ val tasksModule: Module =
         single<TasksRepository> { ApiTasksRepository(get(), get()) }
         viewModelOf(::TaskReminderSettingViewModel)
         // The list, Today's part, a task's sheet by its id and its comments by its id; today is the family's.
-        viewModel { TasksViewModel(get(), get(), taskViewer(), familyTimeZone(), get()) }
+        viewModel { TasksViewModel(get(), get(), taskViewer(), familyTimeZone(), get(), get()) }
         viewModel { TasksTodayViewModel(get(), get(), taskViewer(), familyTimeZone(), get()) }
         viewModel { params -> TaskViewModel(params.get(), get(), get(), taskViewer()) }
         viewModel { params -> TaskCommentsViewModel(params.get(), get(), get(), taskViewer()) }

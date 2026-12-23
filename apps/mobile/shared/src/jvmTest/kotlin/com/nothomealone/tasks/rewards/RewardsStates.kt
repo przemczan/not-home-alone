@@ -2,6 +2,8 @@ package com.nothomealone.tasks.rewards
 
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.members.Member
+import com.nothomealone.members.MemberState
 import com.nothomealone.tasks.rewards.data.PointsEntry
 import com.nothomealone.tasks.rewards.data.PointsEntryKind
 import com.nothomealone.tasks.rewards.data.PointsHistory
@@ -10,13 +12,18 @@ import com.nothomealone.tasks.rewards.data.Purchase
 import com.nothomealone.tasks.rewards.data.PurchaseStatus
 import com.nothomealone.tasks.rewards.data.Reward
 import com.nothomealone.tasks.rewards.data.RewardsViewer
+import com.nothomealone.tasks.rewards.ui.LoadedRewards
 import com.nothomealone.tasks.rewards.ui.PointsHistoryUiState
+import com.nothomealone.tasks.rewards.ui.RewardsAround
+import com.nothomealone.tasks.rewards.ui.RewardsPeople
 import com.nothomealone.tasks.rewards.ui.RewardsUiState
+import com.nothomealone.tasks.rewards.ui.childrenFirst
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
 /**
- * The points and rewards as their screens' tests and screenshots draw them: design 9.5's family in Warsaw, Anna
+ * The points and rewards as their screens' tests and screenshots draw them: a family in Warsaw on Monday 21 December 2026, Anna
  * ([ANNA]) a Parent, Ola ([OLA]) her daughter with 45 points and 10 more waiting for approval, Jan and Tomek.
  */
 object RewardsStates {
@@ -32,7 +39,7 @@ object RewardsStates {
     val child: RewardsViewer = RewardsViewer(OLA, MemberRole.Child)
 
     val film = Reward("film", "Pick Friday's film", "", 30, active = true)
-    val later = Reward("later", "Stay up 30 minutes later", "", 40, active = true)
+    val later = Reward("later", "Stay up 30 minutes later", "On a Friday or a Saturday", 40, active = true)
     val iceCream = Reward("ice-cream", "Ice-cream trip", "", 50, active = true)
     val sleepover = Reward("sleepover", "Sleepover with Zosia", "", 120, active = true)
     val dessert = Reward("dessert", "Extra dessert", "", 15, active = false)
@@ -54,31 +61,58 @@ object RewardsStates {
     /** Every purchase, as a Parent sees them. */
     val purchases: List<Purchase> = listOf(cinema, screenTime, olasFilm)
 
-    /** Design 9.5 as Ola sees it: her total, 10 points waiting, the active rewards and her purchases. */
-    fun childState(): RewardsUiState =
+    val members: Map<String, Member> =
+        listOf(
+            Member(ANNA, "Anna", "teal", null, MemberState.Active, MemberRole.Parent),
+            Member(OLA, "Ola", "violet", null, MemberState.Active, MemberRole.Child),
+            Member(JAN, "Jan", "green", null, MemberState.Active, MemberRole.Child),
+            Member(TOMEK, "Tomek", "blue", null, MemberState.Active, MemberRole.Parent),
+        ).associateBy(Member::id)
+
+    private fun around(viewer: RewardsViewer) = RewardsAround(viewer, zone = zone, today = LocalDate(2026, 12, 21))
+
+    private fun content(
+        totals: List<PointsTotal>,
+        rewards: List<Reward>,
+        purchases: List<Purchase>,
+    ) = LoadState.Content(LoadedRewards(totals, rewards, purchases), loadedAt)
+
+    /** Rewards as Ola sees them: her points, 10 more waiting, the active rewards and her purchases. */
+    fun childState(rewards: List<Reward> = shop): RewardsUiState =
         RewardsUiState(
-            viewer = child,
-            zone = zone,
-            totals = LoadState.Content(listOf(olaTotal), loadedAt),
-            rewards = LoadState.Content(shop, loadedAt),
-            purchases = LoadState.Content(purchases.filter { it.memberId == OLA }, loadedAt),
-            waitingPoints = 10,
+            around = around(child),
+            people = RewardsPeople(members, mapOf(OLA to 10)),
+            loaded = content(listOf(olaTotal), rewards, purchases.filter { it.memberId == OLA }),
         )
 
-    /** Design 9.5 as Anna sees it: everyone's totals, the purchases waiting and every reward. */
-    fun parentState(): RewardsUiState =
+    /** Rewards as Anna sees them: everyone's points, the purchases waiting and every reward. */
+    fun parentState(
+        rewards: List<Reward> = all,
+        purchases: List<Purchase> = this.purchases,
+        totals: List<PointsTotal> = this.totals,
+    ): RewardsUiState =
         RewardsUiState(
-            viewer = parent,
-            zone = zone,
-            totals = LoadState.Content(totals, loadedAt),
-            rewards = LoadState.Content(all, loadedAt),
-            purchases = LoadState.Content(purchases, loadedAt),
+            around = around(parent),
+            people = RewardsPeople(members, mapOf(OLA to 10, JAN to 5)),
+            loaded = content(totals, rewards, purchases),
+        )
+
+    /** A big family with 34 rewards and 12 purchases to hand over, their names long and their numbers high. */
+    fun busyState(): RewardsUiState =
+        parentState(
+            rewards = List(34) { Reward("r$it", "$it. Choose the music in the car for a week", "", 1200 + it, active = it < 30) },
+            purchases =
+                List(12) {
+                    val name = "Sleepover at the grandparents' with a friend"
+                    purchase("p$it", name, 1200, JAN, PurchaseStatus.Waiting, "2026-12-19T10:00:00Z")
+                },
+            totals = totals + List(5) { PointsTotal("x$it", "Aleksandra ${it + 1}", 2480) },
         )
 
     /** Ola's latest changes, newest first, as a Parent opens them from her total. */
     val olasHistory: List<PointsEntry> =
         listOf(
-            entry("e1", PointsEntryKind.TaskApproved, 10, "2026-12-20T18:00:00Z", taskTitle = "Tidy your room"),
+            entry("e1", PointsEntryKind.TaskApproved, 10, "2026-12-21T08:05:00Z", taskTitle = "Tidy your room"),
             entry("e2", PointsEntryKind.ByHand, -5, "2026-12-18T09:00:00Z", reason = "Left the bike in the rain"),
             entry("e3", PointsEntryKind.RewardBought, -25, "2026-12-12T15:00:00Z", rewardName = "Extra screen time", by = OLA),
             entry("e4", PointsEntryKind.ByHand, 15, "2026-12-10T19:30:00Z", reason = "Helped with the shopping"),
@@ -90,14 +124,15 @@ object RewardsStates {
     fun historyState(
         viewer: RewardsViewer = parent,
         memberId: String = OLA,
+        entries: List<PointsEntry> = olasHistory,
         hasMore: Boolean = false,
     ): PointsHistoryUiState =
         PointsHistoryUiState(
-            viewer = viewer,
-            zone = zone,
+            around = around(viewer),
             memberId = memberId,
-            history = LoadState.Content(PointsHistory(olasHistory, hasMore), loadedAt),
-            totals = if (viewer == parent) totals else listOf(olaTotal),
+            people = RewardsPeople(members, mapOf(OLA to 10)),
+            history = LoadState.Content(PointsHistory(entries, hasMore), loadedAt),
+            totals = if (viewer == parent) childrenFirst(totals, RewardsPeople(members)) else listOf(olaTotal),
         )
 
     private fun purchase(

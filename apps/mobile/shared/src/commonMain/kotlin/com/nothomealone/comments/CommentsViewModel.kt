@@ -31,7 +31,7 @@ const val COMMENT_BODY_MAX_LENGTH = 2000
 
 /**
  * One thing's comments, as the web's `CommentsSection` (design 9.6): [source]'s comments with their authors
- * named from [membersRepository], the composer's text, and the comment the member is asked to delete. A send
+ * named from [membersRepository], and the text being written. A send
  * or a delete that fails is a [CommentsNotice], which the screen shows as a snackbar.
  */
 class CommentsViewModel(
@@ -60,23 +60,6 @@ class CommentsViewModel(
     fun mayDelete(comment: Comment): Boolean = source.mayDelete(comment)
 
     fun onValueChange(value: MentionValue) = composer.update { it.copy(value = value) }
-
-    /**
-     * Sends what the composer holds, its mentions as tokens, and empties it once the server took it, unless
-     * the member typed on meanwhile.
-     */
-    fun send() {
-        val state = composer.value
-        if (state.sending || state.value.isBlank) return
-        composer.update { it.copy(sending = true) }
-        viewModelScope.launch {
-            try {
-                if (deliver(state.value)) composer.update { if (it.value == state.value) it.copy(value = MentionValue()) else it }
-            } finally {
-                composer.update { it.copy(sending = false) }
-            }
-        }
-    }
 
     /** What is written and not sent yet, as it is now: [CommentsUiState.value] follows a moment later. */
     val draft: MentionValue get() = composer.value.value
@@ -119,20 +102,6 @@ class CommentsViewModel(
         }
     }
 
-    /** Long-press's "Delete comment": asks first, for a comment the member may delete. */
-    fun askDelete(comment: Comment) {
-        if (source.mayDelete(comment)) composer.update { it.copy(confirmingDelete = comment) }
-    }
-
-    fun cancelDelete() = composer.update { it.copy(confirmingDelete = null) }
-
-    /** The dialog's "Delete the comment". */
-    fun confirmDelete() {
-        val comment = composer.value.confirmingDelete ?: return
-        composer.update { it.copy(confirmingDelete = null) }
-        delete(comment)
-    }
-
     /** Deletes [comment], once the member said so. */
     fun delete(comment: Comment) {
         viewModelScope.launch {
@@ -159,16 +128,12 @@ class CommentsViewModel(
         candidates = candidates,
         viewerId = viewerId,
         value = state.value,
-        sending = state.sending,
         returned = state.returned,
-        confirmingDelete = state.confirmingDelete,
     )
 
     private data class ComposerState(
         val value: MentionValue = MentionValue(),
-        val sending: Boolean = false,
         val returned: MentionValue? = null,
-        val confirmingDelete: Comment? = null,
     )
 
     private companion object {
@@ -184,14 +149,9 @@ data class CommentsUiState(
     val candidates: List<Member> = emptyList(),
     val viewerId: String? = null,
     val value: MentionValue = MentionValue(),
-    val sending: Boolean = false,
     /** A comment that couldn't be sent, for the dock's field to take back ([CommentsViewModel.takeReturned]). */
     val returned: MentionValue? = null,
-    /** The comment the delete dialog asks about; null while it is closed. */
-    val confirmingDelete: Comment? = null,
-) {
-    val canSend: Boolean get() = !sending && !value.isBlank
-}
+)
 
 /** Why a send or a delete failed, as the web's comments section says it. */
 enum class CommentsNotice {

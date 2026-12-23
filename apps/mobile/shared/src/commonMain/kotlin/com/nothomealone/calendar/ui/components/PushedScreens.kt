@@ -1,8 +1,6 @@
 package com.nothomealone.calendar.ui.components
 
 import androidx.compose.runtime.Composable
-import com.nothomealone.calendar.view.wallClockIn
-import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_reminders_screen_find
 import com.nothomealone.resources.calendar_reminders_screen_no_match
@@ -13,36 +11,10 @@ import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
-import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
-import com.nothomealone.ui.components.clockText
-import com.nothomealone.ui.components.couldNotLoadStatus
-import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberFindText
-import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** The status line of a screen the calendar pushes: offline, [getting] it, couldn't load, or what [ready] says of what loaded. */
-@Composable
-internal fun <T> loadedStatus(
-    state: LoadState<T>,
-    offline: Boolean,
-    timeZone: TimeZone,
-    getting: StringResource,
-    ready: @Composable (T) -> ScreenStatus,
-): ScreenStatus {
-    val content = state as? LoadState.Content
-    val asOf = content?.let { clockText(wallClockIn(it.loadedAt, timeZone).time) }
-    return when {
-        offline -> offlineStatus(asOf = asOf)
-        state == LoadState.Loading -> ScreenStatus(stringResource(getting))
-        content == null -> couldNotLoadStatus()
-        content.staleError != null -> couldNotLoadStatus(asOf = asOf)
-        else -> ready(content.data)
-    }
-}
 
 /** A setting as "Find a setting" finds it, with what it is set to; [onOpen] does what a tap on its row does. */
 internal class FoundSetting(

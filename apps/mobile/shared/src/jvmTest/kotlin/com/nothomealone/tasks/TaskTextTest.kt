@@ -4,7 +4,6 @@ import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.tasks.data.TaskStatus
 import com.nothomealone.tasks.ui.TaskNotice
-import com.nothomealone.tasks.ui.rowDue
 import com.nothomealone.tasks.ui.taskNoticeText
 import com.nothomealone.tasks.ui.todayDueText
 import com.nothomealone.text.ResourceText
@@ -18,9 +17,7 @@ import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /** The tasks' words: the snackbars of design 11.11 and when a task is due, in English and Polish. */
 class TaskTextTest {
@@ -95,21 +92,6 @@ class TaskTextTest {
                 taskNoticeText(TaskNotice.Failed(changed)).inLanguage("en"),
             )
             assertEquals("Only a Parent can do that.", taskNoticeText(TaskNotice.Failed(forbidden)).inLanguage("en"))
-        }
-
-    @Test
-    fun aRowSaysWhenItsTaskIsDue() =
-        runTest {
-            val overdue = rowDue(task(dueDate = LocalDate(2026, 12, 13)), today)!!
-            assertEquals("Due 13 Dec", overdue.text.inLanguage("en"))
-            assertTrue(overdue.overdue)
-
-            assertEquals("18:00", rowDue(task(dueDate = today, dueTime = LocalTime(18, 0)), today)!!.text.inLanguage("en"))
-            assertEquals("Today", rowDue(task(dueDate = today), today)!!.text.inLanguage("en"))
-            val nextYear = task(dueDate = LocalDate(2027, 1, 5), dueTime = LocalTime(9, 30))
-            assertEquals("Due 5 Jan 2027 at 09:30", rowDue(nextYear, today)!!.text.inLanguage("en"))
-            // A done task is never late any more.
-            assertFalse(rowDue(task(dueDate = LocalDate(2026, 12, 13), status = TaskStatus.Done), today)!!.overdue)
         }
 
     @Test

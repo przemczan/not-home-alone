@@ -3,6 +3,7 @@ package com.nothomealone.tasks.ui.today
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,9 +22,11 @@ import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.tasks.data.Task
 import com.nothomealone.tasks.data.TaskStatus
 import com.nothomealone.tasks.ui.TaskNotices
+import com.nothomealone.tasks.ui.WellDoneState
 import com.nothomealone.tasks.ui.mayTick
 import com.nothomealone.tasks.ui.taskRowTag
 import com.nothomealone.tasks.ui.todayDueText
+import com.nothomealone.tasks.ui.wellDonePanel
 import com.nothomealone.text.resolve
 import com.nothomealone.ui.components.Checkbox
 import com.nothomealone.ui.components.CheckboxShape
@@ -59,7 +62,8 @@ internal fun tasksTodayContent(
     snackbar: SnackbarHostState,
 ): TodaySectionContent {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    TaskNotices(actions = viewModel.actions, snackbar = snackbar, members = uiState.members)
+    val wellDone = remember { WellDoneState() }
+    TaskNotices(actions = viewModel.actions, snackbar = snackbar, wellDone = wellDone, members = uiState.members)
     val due = (uiState.tasks as? LoadState.Content)?.data.orEmpty()
     val today = uiState.today
     return TodaySectionContent(
@@ -80,6 +84,7 @@ internal fun tasksTodayContent(
                     )
                 }
             },
+        panel = wellDonePanel(wellDone, viewModel.actions, uiState.members),
     )
 }
 

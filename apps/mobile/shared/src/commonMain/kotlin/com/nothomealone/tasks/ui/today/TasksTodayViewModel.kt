@@ -15,8 +15,7 @@ import com.nothomealone.tasks.data.TasksRepository
 import com.nothomealone.tasks.data.dueTodayOrOverdue
 import com.nothomealone.tasks.ui.TaskActions
 import com.nothomealone.tasks.ui.familyToday
-import com.nothomealone.tasks.ui.form.newTaskDraft
-import com.nothomealone.tasks.ui.form.newTaskOf
+import com.nothomealone.tasks.ui.form.addTitled
 import com.nothomealone.tasks.ui.withJustDone
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -93,7 +92,7 @@ class TasksTodayViewModel(
     suspend fun addTask(
         title: String,
         memberId: String,
-    ): Task = repository.createTask(newTaskOf(newTaskDraft().copy(title = title, assigneeId = memberId)))
+    ): Task = repository.addTitled(title, memberId)
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L

@@ -21,11 +21,12 @@ import com.nothomealone.tasks.rewards.data.RewardsQueries
 import com.nothomealone.tasks.rewards.data.RewardsRepository
 import com.nothomealone.tasks.rewards.data.RewardsViewer
 import com.nothomealone.tasks.rewards.data.rewardsViewerOf
-import com.nothomealone.tasks.rewards.ui.ManageRewardsScreen
 import com.nothomealone.tasks.rewards.ui.PointsHistoryScreen
 import com.nothomealone.tasks.rewards.ui.PointsHistoryViewModel
+import com.nothomealone.tasks.rewards.ui.RewardsAround
 import com.nothomealone.tasks.rewards.ui.RewardsScreen
 import com.nothomealone.tasks.rewards.ui.RewardsViewModel
+import com.nothomealone.tasks.rewards.ui.rewardsAroundOf
 import com.nothomealone.time.familyTimeZone
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -46,7 +47,7 @@ object RewardsEvents {
 }
 
 /**
- * Rewards in the shell (design 9.5): no tab and no row of More, as it is reached from the trophy on Tasks and by
+ * Rewards in the shell: a tile of More but no tab, so its root is pushed, from More, from Tasks and by
  * `/rewards` links; its screens; and what each live event loads again. A purchase given or turned down moves the
  * buyer's points too, and approving a task adds points, so both load the totals and histories again.
  */
@@ -97,17 +98,20 @@ class RewardsModuleEntry : ModuleEntry {
 fun NavGraphBuilder.rewardsGraph(navigator: ShellNavigator) {
     composable<RewardsRoute> { RewardsScreen(navigator = navigator) }
     composable<PointsHistoryRoute> { entry -> PointsHistoryScreen(route = entry.toRoute(), navigator = navigator) }
-    composable<ManageRewardsRoute> { ManageRewardsScreen(navigator = navigator) }
 }
 
 val rewardsModule: Module =
     module {
         single { RewardsModuleEntry() } bind ModuleEntry::class
         single<RewardsRepository> { ApiRewardsRepository(get(), get()) }
-        // Rewards and Manage rewards share one model; each history by its route. Dates are the family's.
-        viewModel { RewardsViewModel(get(), get(), rewardsViewer(), rewardsSwitchedOff(), familyTimeZone()) }
-        viewModel { params -> PointsHistoryViewModel(params.get(), get(), rewardsViewer(), rewardsSwitchedOff(), familyTimeZone()) }
+        viewModel { RewardsViewModel(get(), get(), get(), rewardsAround()) }
+        // Each history by its route.
+        viewModel { params -> PointsHistoryViewModel(params.get(), get(), get(), get(), rewardsAround()) }
     }
+
+/** What both screens look at the rewards with; their dates are the family's. */
+internal fun Scope.rewardsAround(): Flow<RewardsAround> =
+    rewardsAroundOf(rewardsViewer(), rewardsSwitchedOff(), familyTimeZone(), get(), get())
 
 /** The member's [RewardsViewer]: what they may do while Rewards is on for them. */
 internal fun Scope.rewardsViewer(): Flow<RewardsViewer> =
@@ -116,7 +120,7 @@ internal fun Scope.rewardsViewer(): Flow<RewardsViewer> =
         get<EnabledModules>().permissionOf(ModuleKeys.REWARDS).map { it != null }.distinctUntilChanged(),
     )
 
-/** Whether the modules, once loaded, say Rewards is off for the member: its open screens show design 11.13. */
+/** Whether the modules, once loaded, say Rewards is off for the member: its open screens say so. */
 internal fun Scope.rewardsSwitchedOff(): Flow<Boolean> =
     get<EnabledModules>()
         .keys

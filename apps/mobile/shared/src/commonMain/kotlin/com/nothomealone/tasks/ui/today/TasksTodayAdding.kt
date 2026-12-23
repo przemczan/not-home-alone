@@ -2,6 +2,7 @@ package com.nothomealone.tasks.ui.today
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.modules.TodayTypedAdding
@@ -11,10 +12,9 @@ import com.nothomealone.resources.tasks_today_mobile_added
 import com.nothomealone.resources.tasks_today_mobile_label
 import com.nothomealone.resources.tasks_today_mobile_send
 import com.nothomealone.resources.tasks_today_mobile_typed
-import com.nothomealone.shell.OwnViewModelStore
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.tasks.ui.form.TaskFormRequest
-import com.nothomealone.tasks.ui.form.TaskFormSheet
+import com.nothomealone.tasks.ui.form.taskFormPanel
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.SnackbarHostState
 import org.jetbrains.compose.resources.DrawableResource
@@ -36,13 +36,18 @@ object TasksTodayAdding : TodayAdding {
         navigator: ShellNavigator,
         snackbar: SnackbarHostState,
         onClosed: () -> Unit,
-    ): DockPanel? {
+    ): DockPanel {
         // Said through TasksTodaySection's notices, as this form is gone before its snackbar is.
         val actions = koinViewModel<TasksTodayViewModel>().actions
-        OwnViewModelStore {
-            TaskFormSheet(request = TaskFormRequest.New, onDismiss = onClosed, onSaved = actions::sayAdded)
-        }
-        return null
+        return taskFormPanel(
+            request = remember { TaskFormRequest.New() },
+            snackbar = snackbar,
+            onClose = onClosed,
+            onSaved = { task ->
+                actions.sayAdded(task)
+                onClosed()
+            },
+        )
     }
 
     @Composable

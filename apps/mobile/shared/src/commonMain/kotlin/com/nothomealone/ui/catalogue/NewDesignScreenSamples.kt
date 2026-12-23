@@ -34,6 +34,7 @@ import com.nothomealone.resources.ic_arrow_up
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_cloud_off
+import com.nothomealone.resources.ic_history
 import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_image
 import com.nothomealone.resources.ic_layout_grid
@@ -94,6 +95,8 @@ import com.nothomealone.resources.mobile_catalogue_new_design_typed
 import com.nothomealone.resources.mobile_catalogue_new_design_unread_only
 import com.nothomealone.resources.mobile_catalogue_snackbar_undo
 import com.nothomealone.resources.mobile_components_dock_clear
+import com.nothomealone.resources.rewards_mobile_find
+import com.nothomealone.resources.rewards_mobile_history
 import com.nothomealone.ui.components.ActiveFilterChip
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.Checkbox
@@ -355,6 +358,14 @@ internal fun DockSamples() {
         )
     }
     DockSample { AddItemRow(state = rememberTextFieldState(), onSend = {}, onOptions = {}, enabled = false) }
+    // A list to look at only.
+    DockSample {
+        DockFieldRow(
+            state = rememberTextFieldState(),
+            placeholder = stringResource(Res.string.rewards_mobile_find),
+            secondary = DockAction(stringResource(Res.string.rewards_mobile_history), Res.drawable.ic_history) {},
+        )
+    }
     DockSample { WritingRow() }
     DockSample {
         DockMessageRow(
@@ -637,6 +648,7 @@ private fun eventDatePanel(): DockPanel =
         onSet = { _, _ -> },
         onClose = {},
         minDate = SampleToday,
+        timeFrom = LocalTime(hour = 16, minute = 0),
     )
 
 /** Only its wide button closes it. */

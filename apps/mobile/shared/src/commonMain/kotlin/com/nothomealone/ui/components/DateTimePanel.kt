@@ -17,6 +17,7 @@ import com.nothomealone.resources.ic_clock
 import com.nothomealone.resources.mobile_components_date_another_time
 import com.nothomealone.resources.mobile_components_date_earlier_month
 import com.nothomealone.resources.mobile_components_date_later_month
+import com.nothomealone.resources.mobile_components_date_no_time
 import com.nothomealone.resources.mobile_components_date_set_day
 import com.nothomealone.resources.mobile_components_date_set_day_at
 import com.nothomealone.resources.mobile_components_date_time
@@ -44,6 +45,8 @@ private val PickableYears = 1900..2199
  * to turn, whose days before [minDate] can't be picked, then the times the caller offers for the picked day
  * ([timesOn]), the one set now among them, and "Another time" in the phone's own picker. Its wide button names what it
  * sets, "Set Tue 22 Dec at 11:00", and answers through [onSet]; [onClose] returns with nothing set.
+ * With [timeFrom] the time may be left out: "No time" stands first, which a null [time] picks, and "Another time" then
+ * starts there.
  */
 @Composable
 fun dateTimePanel(
@@ -56,6 +59,7 @@ fun dateTimePanel(
     onClose: () -> Unit,
     minDate: LocalDate? = null,
     timesOn: (LocalDate) -> List<LocalTime> = { UsualTimes },
+    timeFrom: LocalTime? = null,
 ): DockPanel {
     var pickedDate by remember(key, date) { mutableStateOf(date) }
     var pickedTime by remember(key, time) { mutableStateOf(time) }
@@ -82,9 +86,18 @@ fun dateTimePanel(
             trailing = { MonthSteps(month, minDate, onMonthChange = { month = it }) },
         )
         DateGrid(days = monthDays(month, minDate), today = today, picked = pickedDate, onPick = { pickedDate = it })
-        pickedTime?.let { chosen ->
+        val chosen = pickedTime
+        (chosen ?: timeFrom)?.let { startsAt ->
             PanelLabel(stringResource(Res.string.mobile_components_date_time))
             ChipGroup {
+                if (timeFrom != null) {
+                    ChoiceChip(
+                        text = stringResource(Res.string.mobile_components_date_no_time),
+                        selected = chosen == null,
+                        onSelectedChange = { pickedTime = null },
+                        onlyOne = true,
+                    )
+                }
                 (timesOn(pickedDate) + listOfNotNull(time)).distinct().sorted().forEach { offered ->
                     ChoiceChip(
                         text = clockText(offered),
@@ -97,8 +110,8 @@ fun dateTimePanel(
             OptionRow(
                 text = stringResource(Res.string.mobile_components_date_another_time),
                 icon = Res.drawable.ic_clock,
-                value = clockText(chosen),
-                onClick = { picker.pickTime(chosen) { pickedTime = it } },
+                value = chosen?.let { clockText(it) },
+                onClick = { picker.pickTime(startsAt) { pickedTime = it } },
             )
         }
     }

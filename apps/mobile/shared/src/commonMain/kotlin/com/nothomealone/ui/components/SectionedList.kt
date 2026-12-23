@@ -52,7 +52,8 @@ internal class SectionJump {
 /**
  * A screen's list in [sections], the empty ones left out, after the row [before] them all: a long section
  * folds, unless not [foldsLong] as in shopping mode, and once there are many rows each title says how many it holds
- * (docs/mobile-app/ui-guidelines.md, section 6). A [jump] scrolls to a section's title.
+ * (docs/mobile-app/ui-guidelines.md, section 6). A [jump] scrolls to a section's title. A list with [paging] loads on
+ * as its end nears; it neither folds nor counts, as not all of a section may have loaded.
  */
 @Composable
 internal fun <T> SectionedList(
@@ -62,15 +63,17 @@ internal fun <T> SectionedList(
     before: (@Composable () -> Unit)? = null,
     foldsLong: Boolean = true,
     jump: SectionJump = remember { SectionJump() },
+    paging: ListPaging? = null,
+    modifier: Modifier = Modifier,
     row: @Composable (T) -> Unit,
 ) {
     var unfolded by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val shown = sections.filter { it.rows.isNotEmpty() }
-    val counted = shown.sumOf { it.rows.size } > ROWS_WITHOUT_COUNTS
+    val counted = paging == null && shown.sumOf { it.rows.size } > ROWS_WITHOUT_COUNTS
     val state = rememberLazyListState()
     val reducedMotion = NhaTheme.reducedMotion
 
-    fun isWhole(section: RowsSection<T>): Boolean = !foldsLong || section.key in unfolded
+    fun isWhole(section: RowsSection<T>): Boolean = !foldsLong || paging != null || section.key in unfolded
     LaunchedEffect(jump.to) {
         val target = shown.indexOfFirst { it.key == jump.to }
         if (target >= 0) {
@@ -84,7 +87,8 @@ internal fun <T> SectionedList(
         // A list at its top keeps its first title in place, so a row arriving over it would stay out of sight.
         if (hasBefore && state.firstVisibleItemIndex <= 1 && state.firstVisibleItemScrollOffset == 0) state.scrollToItem(0)
     }
-    LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = padding) {
+    paging?.LoadNearEnd(state)
+    LazyColumn(state = state, modifier = modifier.fillMaxSize(), contentPadding = padding) {
         if (before != null) item(key = "before") { before() }
         shown.forEach { section ->
             section(
@@ -96,6 +100,7 @@ internal fun <T> SectionedList(
                 row = row,
             )
         }
+        if (paging != null) item(key = "load-more") { paging.Foot() }
     }
 }
 

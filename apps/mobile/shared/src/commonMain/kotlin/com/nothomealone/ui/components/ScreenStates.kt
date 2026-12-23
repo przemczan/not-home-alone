@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import com.composeunstyled.Text
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.mobile_components_status_could_not_load
@@ -104,6 +105,7 @@ fun LoadingRows(
 /**
  * What fills a list with nothing in it: an [icon], a [title] and one sentence that points at the dock, where the
  * first one is added. A list that couldn't load and has nothing cached uses it too, with a [DockTryAgainRow] in the dock.
+ * In a panel, which is only as high as what it holds, it takes less [roomAbove].
  */
 @Composable
 fun EmptyMessage(
@@ -111,12 +113,13 @@ fun EmptyMessage(
     title: String,
     text: String,
     modifier: Modifier = Modifier,
+    roomAbove: Dp = NhaSpacing.space24,
 ) {
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(start = NhaSpacing.space10, end = NhaSpacing.space10, top = NhaSpacing.space24, bottom = NhaSpacing.space6),
+                .padding(start = NhaSpacing.space10, end = NhaSpacing.space10, top = roomAbove, bottom = NhaSpacing.space6),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
     ) {

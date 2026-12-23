@@ -8,13 +8,14 @@ import com.nothomealone.modules.ModulePermission
 import com.nothomealone.repeat.Repeat
 import com.nothomealone.repeat.RepeatEnd
 import com.nothomealone.tasks.data.ChecklistStep
+import com.nothomealone.tasks.data.SentBack
 import com.nothomealone.tasks.data.Task
 import com.nothomealone.tasks.data.TaskCategory
 import com.nothomealone.tasks.data.TaskList
 import com.nothomealone.tasks.data.TaskPriority
 import com.nothomealone.tasks.data.TaskStatus
-import com.nothomealone.tasks.data.TaskView
 import com.nothomealone.tasks.data.TaskViewer
+import com.nothomealone.tasks.ui.TasksFilter
 import com.nothomealone.tasks.ui.TasksUiState
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -56,7 +57,7 @@ object TasksStates {
 
     val binsRepeat: Repeat = Repeat.Weekly(1, setOf(DayOfWeek.TUESDAY, DayOfWeek.FRIDAY), RepeatEnd.Never)
 
-    /** "Take the bins out", Jan's weekly chore with its checklist, as the sheet of design 9.2 shows it. */
+    /** "Take the bins out", Jan's weekly chore with its checklist, as design 9.2 shows it. */
     val bins: Task =
         task(
             id = "bins",
@@ -103,7 +104,7 @@ object TasksStates {
             doneAt = Instant.parse("2026-12-15T06:55:00Z"),
         )
 
-    /** Design 9.1's All view, under each of its groups. */
+    /** The family's open tasks of design 9.1, some under each group. */
     val all: List<Task> =
         listOf(
             task(id = "stairs", title = "Hoover the stairs", assigneeId = JAN, dueDate = LocalDate(2026, 12, 13), points = 10),
@@ -138,9 +139,21 @@ object TasksStates {
             task(id = "plumber", title = "Call the plumber", assigneeId = ME, dueDate = null, private = true, ownerId = ME),
         )
 
-    /** Ola's own tasks of design 9.7, her room waiting for approval. */
+    /** Ola's bed, which a Parent sent back with a reason. */
+    val bed: Task =
+        task(
+            id = "bed",
+            title = "Make your bed",
+            assigneeId = OTHER,
+            dueDate = today,
+            points = 5,
+            sentBack = SentBack(Instant.parse("2026-12-21T07:00:00Z"), "The pillows are on the floor"),
+        )
+
+    /** Ola's own tasks of design 9.7, her room waiting for approval and her bed sent back. */
     val olas: List<Task> =
         listOf(
+            bed,
             room,
             task(
                 id = "piano",
@@ -162,21 +175,51 @@ object TasksStates {
             task(id = "spelling", title = "Spelling homework", assigneeId = OTHER, dueDate = LocalDate(2026, 12, 23), points = 5),
         )
 
-    /** The Tasks screen on [view] with [tasks], as [viewer] sees it, filtered to the waiting ones when [waitingOnly]. */
+    /** What Anna's family finished, newest first: her own today, and two a Parent approved the day before. */
+    val finished: List<Task> =
+        listOf(
+            task(
+                id = "photo",
+                title = "Send the class photo",
+                assigneeId = ME,
+                status = TaskStatus.Done,
+                doneAt = Instant.parse("2026-12-21T08:15:00Z"),
+            ),
+            task(
+                id = "hamster",
+                title = "Clean the hamster cage",
+                assigneeId = JAN,
+                points = 15,
+                status = TaskStatus.Done,
+                doneBy = JAN,
+                doneAt = Instant.parse("2026-12-20T15:00:00Z"),
+            ).copy(approvedBy = TOMEK),
+            task(
+                id = "potatoes",
+                title = "Peel the potatoes",
+                assigneeId = OTHER,
+                points = 5,
+                status = TaskStatus.Done,
+                doneBy = OTHER,
+                doneAt = Instant.parse("2026-12-20T11:00:00Z"),
+            ).copy(approvedBy = ME),
+        )
+
+    /** The Tasks screen with [filter] picked over [tasks], open and done ones, as [viewer] sees it. */
     fun state(
-        view: TaskView = TaskView.All,
+        filter: TasksFilter = TasksFilter.Yours,
         tasks: List<Task> = all,
         viewer: TaskViewer = parent,
-        hasMore: Boolean = false,
-        waitingOnly: Boolean = false,
-    ): TasksUiState =
-        TasksUiState(
-            view = view,
-            tasks = LoadState.Content(TaskList(tasks, hasMore), FakeTasksRepository.LOADED_AT),
+    ): TasksUiState {
+        val (done, open) = tasks.partition { it.status == TaskStatus.Done }
+        return TasksUiState(
+            picked = filter,
+            open = LoadState.Content(TaskList(open, hasMore = false), FakeTasksRepository.LOADED_AT),
+            done = LoadState.Content(TaskList(done, hasMore = false), FakeTasksRepository.LOADED_AT),
             today = today,
             zone = zone,
             members = members.associateBy { it.id },
             viewer = viewer,
-            waitingOnly = waitingOnly,
         )
+    }
 }

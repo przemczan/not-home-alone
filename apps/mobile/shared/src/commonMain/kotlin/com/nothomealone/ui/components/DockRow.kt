@@ -39,6 +39,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -94,8 +95,8 @@ class DockChoice(
  * plus that opens the [fullForm]. While the field holds text or the focus, the left place is a cross that
  * clears it and stops typing, and with text in it the right place is an arrow that calls [onSend] with the
  * trimmed text and empties the field. The keyboard's own Send does the same on a [singleLine] field. A list you
- * can only look at gives no [onSend]: its field only finds, so the right place stays empty and the keyboard
- * offers Search, which closes it. A screen or panel that is there to type in, such as a search or a place, takes
+ * can only look at gives no [onSend]: its field only finds, so the right place has the [secondary] action in grey,
+ * or stays empty, and the keyboard offers Search, which closes it. A screen or panel that is there to type in, such as a search or a place, takes
  * the focus as it opens ([focusOnOpen]).
  *
  * While not [enabled], as in a read-only module offline, the field and the plus are greyed and the
@@ -110,6 +111,7 @@ fun DockFieldRow(
     modifier: Modifier = Modifier,
     onOptions: (() -> Unit)? = null,
     fullForm: DockAction? = null,
+    secondary: DockAction? = null,
     sendIcon: DrawableResource = Res.drawable.ic_arrow_up,
     enabled: Boolean = true,
     singleLine: Boolean = true,
@@ -175,6 +177,8 @@ fun DockFieldRow(
             DockRoundButton(icon = sendIcon, label = sendLabel.orEmpty(), onClick = ::send, main = true, enabled = enabled)
         } else if (!hasText && fullForm != null) {
             DockRoundButton(icon = fullForm.icon, label = fullForm.label, onClick = fullForm.onClick, main = true, enabled = enabled)
+        } else if (!hasText && secondary != null) {
+            DockRoundButton(icon = secondary.icon, label = secondary.label, onClick = secondary.onClick, count = secondary.count)
         }
     }
 }
@@ -251,7 +255,7 @@ fun DockMessageRow(
  * action, and at the right, in grey, the [secondary] one or none. In an open panel the left place is a
  * cross, unless the panel's own row has options of its own, as an event's details do. A [destructive] button is red
  * and names the act. While [busy] it waits with a spinner. A [choice] that needs words is a grey wide button above
- * it, and waits too.
+ * it, and waits too. Where the button itself only closes the panel, it needs no cross: [hasCross] is false.
  */
 @Composable
 fun DockButtonRow(
@@ -265,6 +269,7 @@ fun DockButtonRow(
     enabled: Boolean = true,
     busy: Boolean = false,
     choice: DockChoice? = null,
+    hasCross: Boolean = true,
 ) {
     if (choice != null) DockChoiceButton(choice, enabled = !busy)
     val colors = NhaTheme.colors
@@ -274,7 +279,7 @@ fun DockButtonRow(
     // A greyed button says why it can't be used, so its words stay readable.
     val content = if (active) colors.brandForeground else colors.mutedForeground
     DockRowLayout(modifier) {
-        DockLeftPlace(onOptions)
+        if (hasCross) DockLeftPlace(onOptions)
         UnstyledButton(
             onClick = onClick,
             enabled = active,
@@ -450,9 +455,19 @@ private fun DockRoundButton(
             Icon(icon = icon, contentDescription = label, tint = content)
         }
         // The button says the number, so it isn't read twice.
-        if (count > 0) Box(Modifier.align(Alignment.TopEnd).clearAndSetSemantics {}) { Count(count = count, isNew = false) }
+        if (count > 0) {
+            Box(Modifier.align(Alignment.TopEnd).growingOutwards().clearAndSetSemantics {}) { Count(count = count, isNew = false) }
+        }
     }
 }
+
+/** Keeps the middle of a count where a small one has it, so large text grows it away from the icon as much as over it. */
+private fun Modifier.growingOutwards(): Modifier =
+    layout { measurable, constraints ->
+        val count = measurable.measure(constraints)
+        val small = NhaSpacing.space5.roundToPx()
+        layout(small, small) { count.placeRelative((small - count.width) / 2, (small - count.height) / 2) }
+    }
 
 private fun mainColor(
     colors: NhaColors,

@@ -366,7 +366,8 @@
       "time": "Time",
       "anotherTime": "Another time",
       "setDay": "Set {{day}}",
-      "setDayAt": "Set {{day}} at {{time}}"
+      "setDayAt": "Set {{day}} at {{time}}",
+      "noTime": "No time"
     }
   },
   "signIn": {

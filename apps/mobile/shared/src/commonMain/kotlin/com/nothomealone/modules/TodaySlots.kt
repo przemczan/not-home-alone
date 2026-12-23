@@ -37,6 +37,8 @@ class TodaySectionContent(
     val status: ScreenStatus? = null,
     /** Rows of Today's options panel. */
     val options: List<TodayOption> = emptyList(),
+    /** What the section opened in Today's dock by itself, such as "Well done!" after a tick; null for nothing. */
+    val panel: DockPanel? = null,
 )
 
 enum class TodaySectionState {

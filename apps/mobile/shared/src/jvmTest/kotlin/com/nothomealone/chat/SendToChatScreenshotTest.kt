@@ -6,9 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
@@ -19,7 +17,6 @@ import com.nothomealone.chat.data.LastUsedChat
 import com.nothomealone.chat.ui.sendtochat.SendToChatAction
 import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
-import com.nothomealone.data.cache.LoadState
 import com.nothomealone.links.LinkedModule
 import com.nothomealone.links.LocalLinkedModules
 import com.nothomealone.modules.ModuleAccess
@@ -34,33 +31,43 @@ import com.nothomealone.shoppinglist.ShoppingStates
 import com.nothomealone.shoppinglist.ui.ShoppingListActions
 import com.nothomealone.shoppinglist.ui.ShoppingListContent
 import com.nothomealone.shoppinglist.ui.rememberListItemActions
-import com.nothomealone.tasks.FakeTasksRepository
 import com.nothomealone.tasks.TasksStates
-import com.nothomealone.tasks.ui.TasksContent
-import com.nothomealone.tasks.ui.TasksScreenActions
-import com.nothomealone.tasks.ui.sheet.TaskSheetActions
-import com.nothomealone.tasks.ui.sheet.TaskSheetContent
-import com.nothomealone.tasks.ui.sheet.TaskUiState
-import com.nothomealone.tasks.ui.sheet.rememberTaskItemActions
-import com.nothomealone.ui.components.BottomSheetValue
+import com.nothomealone.tasks.ui.TaskPanelHost
+import com.nothomealone.tasks.ui.openedTask
 import com.nothomealone.ui.components.hasRole
-import com.nothomealone.ui.components.rememberBottomSheetState
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.ThemeMode
 import com.nothomealone.waitFor
 import io.github.takahirom.roborazzi.captureRoboImage
 import io.ktor.http.Headers
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * "Send to chat" over a list, whose screen has the new design, and over a task's sheet, whose hasn't, in light and
- * dark on a 360 × 780 dp phone, as `screenshots/screens/send-to-chat-<name>-<light|dark>.png`.
+ * "Send to chat" over a list and over a task's panel, in light and dark on a 360 × 780 dp phone, as `screenshots/screens/send-to-chat-<name>-<light|dark>.png`.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class SendToChatScreenshotTest {
+    @BeforeTest
+    fun setMain() {
+        // The task's view model loads at once on the test's thread.
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun reset() {
+        Dispatchers.resetMain()
+    }
+
     private class Scene(
         val act: ComposeUiTest.() -> Unit,
         val content: @Composable (SendToChatAction) -> Unit,
@@ -76,29 +83,29 @@ class SendToChatScreenshotTest {
             Headers.Empty,
         )
 
-    private fun ComposeUiTest.openSendToChat(options: SemanticsMatcher) {
+    private fun ComposeUiTest.openSendToChat() {
         onNode(options).performClick()
         waitFor(hasText("Send to chat"))
         onNode(hasText("Send to chat")).performClick()
         waitFor(hasText("Shows as a card in the chat"))
     }
 
-    private val listOptions = hasContentDescription("More options") and hasRole(Role.Button)
+    private val options = hasContentDescription("More options") and hasRole(Role.Button)
 
     private val scenes =
         mapOf(
-            "list" to Scene(act = { openSendToChat(listOptions) }, content = { ListScreen(it) }),
+            "list" to Scene(act = { openSendToChat() }, content = { ListScreen(it) }),
             "list-refused" to
                 Scene(
                     act = {
-                        openSendToChat(listOptions)
+                        openSendToChat()
                         onNode(hasText("Send") and hasRole(Role.Button)).performClick()
                         waitFor(hasText("This can't be sent: it is no longer available to link to."))
                     },
                     content = { ListScreen(it) },
                     failure = refusal,
                 ),
-            "task" to Scene(act = { openSendToChat(hasTestTag("task-more")) }, content = { TaskScreen(it) }),
+            "task" to Scene(act = { openSendToChat() }, content = { TaskScreen(it) }),
         )
 
     @Composable
@@ -115,22 +122,8 @@ class SendToChatScreenshotTest {
     }
 
     @Composable
-    private fun TaskScreen(action: SendToChatAction) {
-        val snackbar = rememberSnackbarHostState()
-        val router = remember { fakeItemActionRouter(action) }
-        TasksContent(uiState = TasksStates.state(), snackbar = snackbar, actions = TasksScreenActions())
-        TaskSheetContent(
-            state = rememberBottomSheetState(BottomSheetValue.Expanded),
-            uiState =
-                TaskUiState(
-                    task = LoadState.Content(TasksStates.bins, FakeTasksRepository.LOADED_AT),
-                    members = TasksStates.members.associateBy { it.id },
-                    viewer = TasksStates.parent,
-                ),
-            actions = TaskSheetActions(),
-            itemActions = rememberTaskItemActions(TasksStates.bins, NoNavigation, snackbar, router),
-        )
-    }
+    private fun TaskScreen(action: SendToChatAction) =
+        TaskPanelHost { snackbar -> openedTask(TasksStates.bins, snackbar, router = remember { fakeItemActionRouter(action) }) }
 
     @Test
     fun everySceneLooksAsRecorded() {
@@ -159,7 +152,6 @@ class SendToChatScreenshotTest {
         val access = MutableStateFlow<ModuleAccess?>(ModuleAccess.Open(ModulePermission.Edit))
         val action = SendToChatAction(repository, access, MutableStateFlow(true), LastUsedChat())
         setContent {
-            // The task's screen draws its top bar inside the shell only.
             CalendarStates.Host(mode) {
                 CompositionLocalProvider(LocalLinkedModules provides linkedModules) { scene.content(action) }
             }

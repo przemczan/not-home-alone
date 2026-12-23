@@ -101,8 +101,8 @@ class RowSwipe(
  * A tap opens it ([onClick]), holding it opens its options ([onOptions]), which the dots must offer too, and a
  * [swipe] to the right does its main action. A [bar] in a member's colour before the text says whose it is.
  * A search marks the letters it found, [titleMarks] and [supportingMarks].
- * At large text the value goes under the title. A [large] row is for reading at arm's length, as in shopping mode.
- * With [wrap] both texts show in full on as many lines as they need, as in an explanation.
+ * At large text the value goes under the title. A [strongValue] is what the row is about, as an amount. A [large] row is for reading at arm's length, as in shopping mode.
+ * With [wrap] both texts show in full on as many lines as they need, as in an explanation, whose [lead] stands at its top.
  */
 @Composable
 fun ScreenRow(
@@ -110,6 +110,7 @@ fun ScreenRow(
     modifier: Modifier = Modifier,
     supporting: String? = null,
     value: String? = null,
+    strongValue: Boolean = false,
     lead: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     emphasis: RowEmphasis = RowEmphasis.Plain,
@@ -134,7 +135,7 @@ fun ScreenRow(
             onClick = onClick,
             onOptions = onOptions,
             modifier = Modifier.swipeAction(swipe),
-            verticalAlignment = if (wrap) Alignment.Top else Alignment.CenterVertically,
+            verticalAlignment = if (wrap && supporting != null) Alignment.Top else Alignment.CenterVertically,
         ) {
             LeadSlot { lead?.invoke() }
             RowWords(
@@ -148,7 +149,7 @@ fun ScreenRow(
                 titleMarks = titleMarks,
                 supportingMarks = supportingMarks,
             )
-            RowValue(value, Modifier.align(Alignment.CenterVertically))
+            RowValue(value, Modifier.align(Alignment.CenterVertically), strong = strongValue)
             if (trailing != null) Box(modifier = Modifier.align(Alignment.CenterVertically)) { trailing() }
         }
     }
@@ -418,12 +419,14 @@ private fun marked(
 internal fun RowValue(
     value: String?,
     modifier: Modifier = Modifier,
+    strong: Boolean = false,
 ) {
     if (value == null || largeText) return
     Text(
         text = value,
         style = NhaTheme.typography.bodySm,
-        color = NhaTheme.colors.subtleForeground,
+        fontWeight = if (strong) NhaFontWeight.weightSemibold else null,
+        color = if (strong) NhaTheme.colors.foreground else NhaTheme.colors.subtleForeground,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier =

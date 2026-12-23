@@ -30,22 +30,20 @@ class RewardsRulesTest {
     }
 
     @Test
-    fun thePointsWaitingAreThoseOfTheMembersTasksWaitingForApproval() {
+    fun thePointsToApproveAreOfWhoGetsThemNotOfWhoMarkedTheTaskDone() {
         val waiting = waitingTask("room", points = 10, pointsMemberId = ME)
         val tasks =
             listOf(
                 waiting,
                 waitingTask("dishes", points = 5, pointsMemberId = ME),
-                // Someone else's points, and a task with points not yet done, wait for nobody here.
-                waitingTask("bins", points = 20, pointsMemberId = OTHER),
+                // Given to someone else, so theirs, though ME marked it done.
+                waitingTask("bins", points = 20, pointsMemberId = OTHER).copy(doneBy = ME),
                 task(id = "open", points = 8),
                 task(id = "done", points = 7, status = TaskStatus.Done, pointsAdded = 7),
             )
 
-        assertEquals(15, pointsWaitingFor(ME, tasks))
-        assertEquals(20, pointsWaitingFor(OTHER, tasks))
-        assertEquals(0, pointsWaitingFor(null, tasks))
-        assertEquals(0, pointsWaitingFor(ME, emptyList()))
+        assertEquals(mapOf(ME to 15, OTHER to 20), pointsToApprove(tasks))
+        assertEquals(emptyMap(), pointsToApprove(emptyList()))
     }
 
     @Test

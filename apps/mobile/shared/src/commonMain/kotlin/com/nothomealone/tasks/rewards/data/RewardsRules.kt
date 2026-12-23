@@ -1,29 +1,26 @@
 package com.nothomealone.tasks.rewards.data
 
 import com.nothomealone.tasks.data.Task
-import com.nothomealone.tasks.data.TaskStatus
+import com.nothomealone.tasks.data.waitingForApproval
 
 /*
  * The rules the Rewards screens work out on the phone, as the web's rewards pages do (docs/rewards/spec.md).
  */
 
 /**
- * The points still waiting for a Parent's approval that will be [memberId]'s: the points of [tasks], the All view
- * as listed, that wait for approval with [memberId] as whose points they are (design 9.5).
+ * How many points still wait for a Parent's approval, by the member who gets them: whom the task is given to, or for
+ * anyone's task who marked it done (docs/tasks/spec.md). [tasks] is the All view as listed.
  */
-fun pointsWaitingFor(
-    memberId: String?,
-    tasks: List<Task>,
-): Int =
-    if (memberId == null) {
-        0
-    } else {
-        tasks.filter { it.status == TaskStatus.WaitingForApproval && it.pointsMemberId == memberId }.sumOf { it.points }
-    }
+fun pointsToApprove(tasks: List<Task>): Map<String, Int> =
+    waitingForApproval(tasks)
+        .mapNotNull { task -> task.pointsMemberId?.let { it to task.points } }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { it.value.sum() }
+        .filterValues { it > 0 }
 
 /**
  * The purchases a Parent, [memberId], hands over or turns down: the other members' waiting ones. A Parent's own
- * purchase is given at once, so one still listed as waiting isn't theirs to answer (design 9.5).
+ * purchase is given at once, so one still listed as waiting isn't theirs to answer.
  */
 fun purchasesToAnswer(
     memberId: String?,

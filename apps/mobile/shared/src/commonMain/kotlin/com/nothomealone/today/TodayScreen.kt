@@ -204,6 +204,7 @@ internal fun TodayContent(
                 navigator = navigator,
                 snackbar = snackbar,
                 options = sections.flatMap(TodaySectionContent::options),
+                sectionPanel = sections.firstNotNullOfOrNull(TodaySectionContent::panel),
                 retry = retry.takeIf { failed },
                 nothingLoaded = nothingLoaded,
             )
@@ -351,6 +352,7 @@ private fun TodayDock(
     navigator: ShellNavigator,
     snackbar: SnackbarHostState,
     options: List<TodayOption>,
+    sectionPanel: DockPanel?,
     retry: Retry?,
     nothingLoaded: Boolean,
 ) {
@@ -369,6 +371,10 @@ private fun TodayDock(
         when {
             form != null -> {
                 form
+            }
+
+            sectionPanel != null -> {
+                sectionPanel
             }
 
             openPanel == OpenPanel.Options -> {

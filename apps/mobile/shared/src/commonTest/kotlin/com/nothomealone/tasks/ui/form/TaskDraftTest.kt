@@ -82,6 +82,15 @@ class TaskDraftTest {
     }
 
     @Test
+    fun aStepMovesToItsNewPlace() {
+        val draft = listOf("Scales", "Etude", "Sight-reading").fold(titled) { draft, text -> draft.withStepAdded(text) }
+
+        assertEquals(listOf("Etude", "Sight-reading", "Scales"), draft.withStepMoved(key = 0, to = 2).steps.map { it.text })
+        assertEquals(listOf("Sight-reading", "Scales", "Etude"), draft.withStepMoved(key = 2, to = 0).steps.map { it.text })
+        assertEquals(draft, draft.withStepMoved(key = 0, to = -1))
+    }
+
+    @Test
     fun aNewTaskSendsEveryFieldWithItsStepsTrimmedAndEmptiedOnesLeftOut() {
         val draft =
             titled

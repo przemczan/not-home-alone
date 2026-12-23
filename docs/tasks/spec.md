@@ -288,32 +288,45 @@ the [role table](../accounts-and-access/spec.md#roles-and-permissions)
 
 ## On the phone
 
-The mobile app's Tasks behave as the web's, with the same rules and
-permissions ([mobile-app design 9](../mobile-app/design/mobile-app.html#a-tasks)).
-Points and Rewards show only while the Rewards module is on
-([Rewards on the phone](../rewards/spec.md#on-the-phone)).
+The mobile app's Tasks follow the same rules and permissions as the web's, in
+the app's [new design](../mobile-app/design/new-design.html) and its
+[UI guidelines](../mobile-app/ui-guidelines.md). Points and Rewards show only
+while the Rewards module is on ([Rewards on the phone](../rewards/spec.md#on-the-phone)).
 
-- **Tasks** opens from More, with My tasks, All and Completed. Open tasks are
-  grouped Overdue, Today, This week, Later and No due date, by the family's
-  day; This week runs to Sunday. Completed loads 30 at a time as it scrolls.
+- **Tasks** opens from More on the member's own tasks. Unlike the web's "My
+  tasks", these include the ones anyone can do. The dock's options switch
+  between Yours, Everyone, Waiting (a Parent's only) and Done, and open Points
+  and rewards and the reminder time. Any but Yours shows as a chip under the
+  header, which takes it off.
+- **The list** groups open tasks by due day: Overdue, Today, This week, Later
+  and No due date, by the family's day; This week runs to Sunday. Above them a
+  Parent sees what waits for their approval, and a Child what was sent back,
+  with the reason. A Child's tasks that wait for a Parent come after Today's.
+  Done goes by day, newest first, and loads 30 at a time as it scrolls.
+- **The dock's field** finds an open task by its name, or adds one for the
+  member at once. The plus opens the empty form. Without edit, the field only
+  finds.
 - **Ticking** a task, or swiping it right, marks it done with an Undo snackbar,
   which offers Undo only where the [rules](#who-may-do-what) allow it; for a
   recurring task it says when the next copy is due.
-- **A task** opens as a sheet with its checklist, its comments' count and the
-  actions the member may take. Deleting a recurring task asks "This task only"
-  or "The whole series".
-- **The form** is a full-height sheet, and asks before throwing away changes.
-  A Parent sets a shared task's points there while it is open or waiting.
-- **Waiting for approval** is a filter of a Parent's All view, with its count.
-  Each waiting task shows as a card with who did it, when and its points, and
-  Approve or Send back; Send back asks for a reason, which the task's sheet
-  then shows.
-- **A Child** who ticks a task with points gets the Done! sheet, saying
-  whether the points were added or wait for approval, with Undo while allowed.
+- **A task** opens from the dock with its details, its steps to tick and Mark
+  as done, or Approve and Send back for a Parent. Its comments, with their
+  count, are beside that button, and Edit, Share and Delete are in its options.
+  Send back asks for a reason. Deleting a recurring task asks whether to delete
+  only this one or the whole series. A task deleted elsewhere says so.
+- **The form** opens from the dock too, with the fields most tasks need first
+  and the others under "Add more". It asks before throwing away changes. A
+  Parent sets a shared task's points there while it is open or waiting.
+- **A Child** who ticks a task with points gets the "Well done" panel, saying
+  whether the points were added or wait for a Parent, with "It isn't done yet"
+  while they may undo it. While they wait, it shows the points now and once
+  approved.
 - **Comments** mention the task's assignees as on the web.
-- **The reminder setting** is in Settings › Notifications, at the top of
-  Tasks. Reminders arrive as push notifications from the server; the phone
-  schedules none.
+- **When to remind you** opens from Tasks' options, and is in Settings ›
+  Notifications too, at the top of Tasks. Reminders arrive as push
+  notifications from the server; the phone schedules none.
+- **Offline**, what was loaded can be read, with when it was loaded, and nothing
+  can be added.
 - **Today** shows the To do section, and the Tasks tile in More has the number
-  of tasks due today. Changes by others arrive live, and a `/tasks/<id>` link opens
-  the task.
+  of tasks due today. Changes by others arrive live, and a `/tasks/<id>` link
+  opens the task.

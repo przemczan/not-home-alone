@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -136,25 +137,28 @@ fun PanelError(
     )
 }
 
-/** The small label over a group of controls in a dock's panel, such as "Members", with an optional [value] at its end, such as how many are picked. */
+/**
+ * The small label over a group of controls in a dock's panel, such as "Members", with an optional [value] at its end,
+ * such as how many are picked, or under it where large text leaves no room.
+ */
 @Composable
 fun PanelLabel(
     text: String,
     modifier: Modifier = Modifier,
     value: String? = null,
 ) {
-    Row(
+    FlowRow(
         modifier =
             modifier
                 .fillMaxWidth()
                 .padding(start = NhaSpacing.space3, end = NhaSpacing.space3, top = NhaSpacing.space3Point5, bottom = NhaSpacing.space1),
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
             text = text,
             style = NhaTheme.typography.label,
             color = NhaTheme.colors.mutedForeground,
-            modifier = Modifier.weight(1f).semantics { heading() },
+            modifier = Modifier.padding(end = NhaSpacing.space2).semantics { heading() },
         )
         if (value != null) Text(text = value, style = NhaTheme.typography.label, color = NhaTheme.colors.mutedForeground)
     }

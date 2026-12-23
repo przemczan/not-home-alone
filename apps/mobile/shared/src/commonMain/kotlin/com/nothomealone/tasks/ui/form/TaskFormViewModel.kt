@@ -32,7 +32,10 @@ import kotlin.time.Clock
 
 /** What the form opens for: a new task, or [task] to edit. */
 sealed interface TaskFormRequest {
-    data object New : TaskFormRequest
+    /** A new task, whose [title] may be written already, as typed in the dock. */
+    data class New(
+        val title: String = "",
+    ) : TaskFormRequest
 
     data class Edit(
         val task: Task,
@@ -68,7 +71,7 @@ class TaskFormViewModel(
 ) : ViewModel() {
     private val initial: TaskDraft =
         when (request) {
-            TaskFormRequest.New -> newTaskDraft()
+            is TaskFormRequest.New -> newTaskDraft().copy(title = request.title)
             is TaskFormRequest.Edit -> taskDraftOf(request.task)
         }
     private val now = clock.now().toLocalDateTime(familyTimeZoneOf(familyZone))
@@ -115,11 +118,15 @@ class TaskFormViewModel(
         }
     }
 
-    /** Make the task, or Save changes; the button is off while the draft has problems or, editing, no changes. */
+    /** Make the task, or Save the task: with problems its fields say which, and editing with no changes only closes. */
     fun onSave() {
         val state = form.value
         val withPoints = withPoints(state.draft, viewerState.value)
-        if (state.saving || problemsOf(state.draft, withPoints).isNotEmpty()) return
+        if (state.saving) return
+        if (problemsOf(state.draft, withPoints).isNotEmpty()) {
+            form.update { it.copy(titleTouched = true) }
+            return
+        }
         val task = (request as? TaskFormRequest.Edit)?.task
         if (task == null) {
             send { repository.createTask(newTaskOf(state.draft, withPoints)) }
@@ -166,12 +173,6 @@ class TaskFormViewModel(
         val draft = state.draft
         val withPoints = withPoints(draft, viewer)
         val problems = problemsOf(draft, withPoints)
-        val valid = problems.isEmpty()
-        val changed =
-            when (request) {
-                TaskFormRequest.New -> true
-                is TaskFormRequest.Edit -> !changesOf(request.task, draft, withPoints).isEmpty
-            }
         // A refused member shows on Given to, while it shows; a private task has none, so the alert says it.
         val assigneeRefused = state.serverError == TaskFormError.AssigneeNotAllowed
         // Refused points show on Points; once the field went with Rewards, the alert says it.
@@ -180,7 +181,6 @@ class TaskFormViewModel(
             draft = draft,
             isNew = request is TaskFormRequest.New,
             hasChanges = draft != initial,
-            canSave = valid && changed && !state.saving,
             errors =
                 buildSet {
                     if (state.titleTouched && TaskDraftProblem.NeedsTitle in problems) add(TaskFieldError.NeedsTitle)
@@ -228,7 +228,7 @@ class TaskFormViewModel(
 /** The form's own state: the draft and how its last save went. */
 private data class FormState(
     val draft: TaskDraft,
-    /** Whether the member typed in the title, after which an empty one says so. */
+    /** Whether the member typed in the title or tried to save, after which an empty one says so. */
     val titleTouched: Boolean = false,
     val serverError: TaskFormError? = null,
     val saveFailed: Boolean = false,
@@ -240,8 +240,6 @@ data class TaskFormUiState(
     val isNew: Boolean,
     /** Whether the member changed anything since the form opened, so closing asks first. */
     val hasChanges: Boolean = false,
-    /** Whether Save is on: the draft may be sent and, editing, something changed. */
-    val canSave: Boolean = false,
     val errors: Set<TaskFieldError> = emptySet(),
     val saveFailure: TaskSaveFailure? = null,
     val saving: Boolean = false,
