@@ -30,6 +30,7 @@ sealed interface PagedSearchState<out T> {
     /** Nothing could be loaded. */
     data class Failed(
         val query: String,
+        val cause: Exception,
     ) : PagedSearchState<Nothing>
 }
 
@@ -102,7 +103,7 @@ class PagedSearch<T>(
         val next = found.nextPage
         val kept = if (next is NextPage.Loading) found.copy(nextPage = NextPage.Waiting(next.cursor)) else found
         mutableState.value = kept
-        run(onFailure = kept) {
+        run(onFailure = { kept }) {
             val page = loadPage(kept.query, null)
             val same = page.total == kept.total && page.items.map(keyOf) == kept.items.take(page.items.size).map(keyOf)
             if (same) kept else foundOf(kept.query, page.items, page)
@@ -119,7 +120,7 @@ class PagedSearch<T>(
                 is NextPage.Loading, NextPage.None -> return
             }
         mutableState.value = found.copy(nextPage = NextPage.Loading(cursor))
-        run(onFailure = found.copy(nextPage = NextPage.Failed(cursor))) {
+        run(onFailure = { found.copy(nextPage = NextPage.Failed(cursor)) }) {
             val page = loadPage(found.query, cursor)
             foundOf(found.query, found.items + page.items, page)
         }
@@ -128,7 +129,7 @@ class PagedSearch<T>(
     private fun search(afterPause: Boolean) {
         val asked = query
         mutableState.value = PagedSearchState.Searching(asked)
-        run(onFailure = PagedSearchState.Failed(asked)) {
+        run(onFailure = { PagedSearchState.Failed(asked, it) }) {
             if (afterPause) delay(TYPING_PAUSE)
             val page = loadPage(asked, null)
             foundOf(asked, page.items, page)
@@ -148,7 +149,7 @@ class PagedSearch<T>(
     )
 
     private fun run(
-        onFailure: PagedSearchState<T>,
+        onFailure: (Exception) -> PagedSearchState<T>,
         load: suspend () -> PagedSearchState<T>,
     ) {
         running?.cancel()
@@ -159,8 +160,8 @@ class PagedSearch<T>(
                         load()
                     } catch (cancelled: CancellationException) {
                         throw cancelled
-                    } catch (_: Exception) {
-                        onFailure
+                    } catch (failure: Exception) {
+                        onFailure(failure)
                     }
             }
     }

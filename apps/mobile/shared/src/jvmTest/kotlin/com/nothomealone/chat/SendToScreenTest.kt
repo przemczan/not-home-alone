@@ -41,7 +41,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** Send to's own behaviour (design 7.8), on [SendToScreen] wired to its view model over fakes. */
+/** Send to's own behaviour, on [SendToScreen] wired to its view model over fakes. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class SendToScreenTest {
     private val repository = FakeChatRepository()

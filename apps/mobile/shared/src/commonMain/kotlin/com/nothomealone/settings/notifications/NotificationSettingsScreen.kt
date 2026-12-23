@@ -22,6 +22,7 @@ import com.nothomealone.modules.NotificationSettingsPart
 import com.nothomealone.modules.NotificationSettingsSection
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_settings_mobile_everywhere
+import com.nothomealone.resources.accounts_settings_mobile_getting_notifications
 import com.nothomealone.resources.accounts_settings_mobile_no_push_from_to
 import com.nothomealone.resources.accounts_settings_mobile_off
 import com.nothomealone.resources.accounts_settings_mobile_push_off
@@ -29,17 +30,16 @@ import com.nothomealone.resources.accounts_settings_mobile_quiet_hours_save_fail
 import com.nothomealone.resources.accounts_settings_mobile_type_email_unavailable
 import com.nothomealone.resources.accounts_settings_mobile_type_save_failed
 import com.nothomealone.resources.calendar_reminders_screen_load_failed
-import com.nothomealone.resources.calendar_screens_load_failed_text
 import com.nothomealone.resources.common_account_menu_notifications
 import com.nothomealone.resources.ic_bell
 import com.nothomealone.resources.ic_moon
-import com.nothomealone.resources.notifications_settings_loading
 import com.nothomealone.resources.notifications_settings_quiet_hours_saved
 import com.nothomealone.resources.notifications_settings_quiet_hours_title
 import com.nothomealone.resources.notifications_settings_types_empty
 import com.nothomealone.shell.AccountScreens
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.RefreshOnReturn
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FoundSetting
 import com.nothomealone.ui.components.LoadingRows
@@ -175,7 +175,7 @@ internal fun NotificationSettingsContent(
                 uiState.settings,
                 uiState.offline,
                 TimeZone.currentSystemDefault(),
-                Res.string.notifications_settings_loading,
+                Res.string.accounts_settings_mobile_getting_notifications,
             ) { settings ->
                 ScreenStatus(
                     if (push.off) stringResource(Res.string.accounts_settings_mobile_push_off) else quietHoursText(settings.quietHours),
@@ -209,7 +209,7 @@ internal fun NotificationSettingsContent(
                     ScreenMessage(
                         icon = Res.drawable.ic_bell,
                         title = stringResource(Res.string.calendar_reminders_screen_load_failed),
-                        text = stringResource(Res.string.calendar_screens_load_failed_text),
+                        text = stringResource(loadErrorReason(settings.cause)),
                         padding = padding,
                     )
                 }

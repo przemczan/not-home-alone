@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.mobile_components_avatar_stack_overflow
+import com.nothomealone.ui.components.atAnyFontScale
 import com.nothomealone.ui.theme.NhaFontSize
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaSpacing
@@ -42,7 +44,7 @@ import org.jetbrains.compose.resources.stringResource
  * map"). The member whose card is open is larger and ringed in their colour; a stale position is faded; while "locate
  * now" asks the member's phone a ring of their colour pulses out of the dot (design 1.3). Only drawn: the renderer
  * centres it on the spot and makes it tappable, so the dot stays in its middle, with as much room above it as the
- * label takes below. Google Maps draws a marker once as a picture, so there the ring stands still.
+ * label takes below. Screen readers say its [label][MapMarker.label], never the initials. Google Maps draws a marker once as a picture, so there the ring stands still.
  */
 @Composable
 fun MapMarkerPin(
@@ -50,7 +52,10 @@ fun MapMarkerPin(
     modifier: Modifier = Modifier,
 ) {
     Layout(
-        modifier = modifier.alpha(if (marker.stale) STALE_ALPHA else 1f),
+        modifier =
+            modifier
+                .alpha(if (marker.stale) STALE_ALPHA else 1f)
+                .clearAndSetSemantics { contentDescription = marker.label },
         content = {
             if (marker.others.isEmpty()) MarkerDot(marker) else MarkerFaces(marker)
             if (marker.name.isNotEmpty()) MarkerLabel(marker.name)
@@ -92,7 +97,15 @@ private fun MarkerCount(text: String) {
                 .border(NhaSpacing.space0Point5, Color.White, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = text, style = NhaTheme.typography.label, color = NhaTheme.colors.foreground, singleLine = true)
+        Text(
+            text = text,
+            style = NhaTheme.typography.label,
+            fontSize =
+                NhaTheme.typography.label.fontSize
+                    .atAnyFontScale(),
+            color = NhaTheme.colors.foreground,
+            singleLine = true,
+        )
     }
 }
 
@@ -121,7 +134,7 @@ private fun MarkerDot(marker: MapMarker) {
         Text(
             text = marker.initials,
             style = NhaTheme.typography.label,
-            fontSize = NhaFontSize.textSm,
+            fontSize = NhaFontSize.textSm.atAnyFontScale(),
             fontWeight = NhaFontWeight.weightSemibold,
             color = Color.White,
             textAlign = TextAlign.Center,
@@ -179,9 +192,13 @@ fun MapYouDot(
     )
 }
 
-/** A ring of [colour] growing out of the dot and fading, again and again, drawn past the pin's own bounds. */
+/**
+ * A ring of [colour] growing out of the dot and fading, again and again, drawn past the pin's own bounds. With reduced
+ * motion it stands still halfway.
+ */
 @Composable
 private fun pulse(colour: Color): Modifier {
+    if (NhaTheme.reducedMotion) return Modifier.pulseRing(colour) { STILL_PULSE }
     val transition = rememberInfiniteTransition(label = "locating")
     val progress by transition.animateFloat(
         initialValue = 0f,
@@ -189,13 +206,19 @@ private fun pulse(colour: Color): Modifier {
         animationSpec = infiniteRepeatable(tween(PULSE_MILLIS), RepeatMode.Restart),
         label = "locating pulse",
     )
-    return Modifier.drawBehind {
+    return Modifier.pulseRing(colour) { progress }
+}
+
+private fun Modifier.pulseRing(
+    colour: Color,
+    progress: () -> Float,
+): Modifier =
+    drawBehind {
         drawCircle(
-            color = colour.copy(alpha = PULSE_ALPHA * (1f - progress)),
-            radius = size.minDimension / 2 * (1f + PULSE_GROWTH * progress),
+            color = colour.copy(alpha = PULSE_ALPHA * (1f - progress())),
+            radius = size.minDimension / 2 * (1f + PULSE_GROWTH * progress()),
         )
     }
-}
 
 /** A stale position shows, but plainly isn't where the member is now (design 2, "Last seen"). */
 private const val STALE_ALPHA = 0.5f
@@ -211,6 +234,7 @@ private const val YOU_OUTLINE_ALPHA = 0.6f
 
 private const val PULSE_MILLIS = 1_400
 private const val PULSE_ALPHA = 0.45f
+private const val STILL_PULSE = 0.5f
 
 /** How far past the dot the ring grows, as a share of its radius. */
 private const val PULSE_GROWTH = 1.2f

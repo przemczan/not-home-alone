@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 
-/** What the event form opens for (design 10.7). */
+/** What the event form opens for. */
 sealed interface EventFormRequest {
     /**
      * A new event: from New event, with no [start] while today is picked, or with [start] on the family's wall
@@ -70,7 +70,7 @@ sealed interface EventFormRequest {
     ) : EventFormRequest
 }
 
-/** A save of a repeating event, asking which occurrences its [changes] are for, from [scopes] (design 10.8). */
+/** A save of a repeating event, asking which occurrences its [changes] are for, from [scopes]. */
 data class ScopeQuestion(
     val changes: CalendarEventChanges,
     val scopes: List<EventScope>,
@@ -89,7 +89,7 @@ enum class EventFieldError {
 }
 
 /**
- * The event form (design 10.7) for [request], as the web's event-form.tsx: the draft, the checks made before
+ * The event form for [request], as the web's event-form.tsx: the draft, the checks made before
  * sending, the save, and the scope a change of a repeating event asks for. A new event starts in [familyZone],
  * at the next whole hour of [clock] unless picked. Saving answers the event the server returns through
  * [saved]; a form the server refuses shows on its field, any other failure as "couldn't be saved".
@@ -104,7 +104,7 @@ class EventFormViewModel(
     membersRepository: MembersRepository,
     permissions: Flow<CalendarPermissions>,
     private val familyZone: String,
-    clock: Clock,
+    val clock: Clock,
 ) : ViewModel() {
     private val initial: EventDraft =
         when (request) {

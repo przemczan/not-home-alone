@@ -14,19 +14,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
-import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_calendar
-import com.nothomealone.resources.ic_house
-import com.nothomealone.resources.ic_layout_grid
-import com.nothomealone.resources.ic_message_circle
-import com.nothomealone.resources.ic_shopping_cart
 import com.nothomealone.shell.LocalMainTabs
-import com.nothomealone.shell.MainTabs
+import com.nothomealone.shell.mainTabs
 import com.nothomealone.shoppinglist.ui.OutboxStatus
 import com.nothomealone.shoppinglist.ui.ShoppingListsActions
 import com.nothomealone.shoppinglist.ui.ShoppingListsContent
 import com.nothomealone.shoppinglist.ui.ShoppingListsUiState
-import com.nothomealone.ui.components.DockTab
 import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
@@ -50,18 +43,7 @@ class ShoppingListsScreenshotTest {
         val act: ComposeUiTest.() -> Unit = {},
     )
 
-    private val tabs =
-        MainTabs(
-            tabs =
-                listOf(
-                    DockTab("Today", Res.drawable.ic_house, selected = false) {},
-                    DockTab("Shopping", Res.drawable.ic_shopping_cart, selected = true) {},
-                    DockTab("Calendar", Res.drawable.ic_calendar, selected = false) {},
-                    DockTab("Chat", Res.drawable.ic_message_circle, selected = false) {},
-                    DockTab("More", Res.drawable.ic_layout_grid, selected = false) {},
-                ),
-            more = null,
-        )
+    private val tabs = mainTabs(selected = "Shopping")
 
     private val manyLists =
         listOf(

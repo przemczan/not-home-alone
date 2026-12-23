@@ -1,7 +1,6 @@
 package com.nothomealone.chat.ui.sendtochat
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
@@ -28,12 +27,11 @@ import com.nothomealone.resources.chat_share_add_message
 import com.nothomealone.resources.common_links_untitled
 import com.nothomealone.resources.ic_link
 import com.nothomealone.resources.ic_send
-import com.nothomealone.ui.components.Alert
-import com.nothomealone.ui.components.AlertVariant
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.PanelError
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTextField
@@ -130,13 +128,7 @@ private fun SendRow(
 ) {
     val problem = uiState.blocked?.let(::blockText) ?: uiState.refusal?.let(::refusalText)
     Column {
-        if (problem != null) {
-            Alert(
-                text = stringResource(problem),
-                variant = AlertVariant.Danger,
-                modifier = Modifier.fillMaxWidth().padding(start = NhaSpacing.space3, end = NhaSpacing.space3, top = NhaSpacing.space2),
-            )
-        }
+        if (problem != null) PanelError(stringResource(problem), Modifier.padding(top = NhaSpacing.space2))
         if (uiState.blocked == null && uiState.chats.conversations is LoadState.Error) {
             TryAgainRow(onRefresh = onRetry)
         } else {

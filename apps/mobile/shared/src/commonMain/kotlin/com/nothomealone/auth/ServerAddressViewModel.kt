@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Why the address can't be used, each shown under the field with its own words (design 1.2). */
+/** Why the address can't be used, each shown under the field with its own words. */
 enum class ServerAddressError {
     Unreachable,
     NotNotHomeAlone,
@@ -30,7 +30,7 @@ data class ServerAddressUiState(
 }
 
 /**
- * Design 1.1 and 1.2: the server's address, checked against `/api/meta` before the browser opens
+ * The server's address, checked against `/api/meta` before the browser opens
  * (docs/mobile-app/decisions/0016). A version mismatch keeps the server and opens the version prompt.
  */
 class ServerAddressViewModel(

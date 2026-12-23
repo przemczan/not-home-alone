@@ -40,6 +40,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
 import com.nothomealone.notifications.shortWeekday
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.common_moments_today
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
@@ -56,7 +58,7 @@ private const val MAX_DOTS = 3
 /** One day of a [DateGrid]. */
 class DateGridDay(
     val date: LocalDate,
-    /** What screen readers call it, such as "Saturday 26 December, 2 events". */
+    /** What screen readers call it, such as "Saturday 26 December, 2 events"; the grid says "Today" before it. */
     val label: String,
     /** The members' colours of what is on that day. */
     val dots: List<Color> = emptyList(),
@@ -112,6 +114,7 @@ private fun DateCell(
     modifier: Modifier,
 ) {
     val colors = NhaTheme.colors
+    val label = if (today) "${stringResource(Res.string.common_moments_today)}, ${day.label}" else day.label
     val interactionSource = remember { MutableInteractionSource() }
     val ring = if (picked) Modifier.border(NhaSpacing.space0Point5, colors.foreground, CircleShape) else Modifier
     // A gap between today's fill and the ring, so both show on a picked today. Drawn, not laid out: the number keeps its room.
@@ -150,7 +153,7 @@ private fun DateCell(
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Visible,
-                modifier = Modifier.semantics { contentDescription = day.label },
+                modifier = Modifier.semantics { contentDescription = label },
             )
         }
         Dots(day.dots)

@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.Place
@@ -128,14 +127,10 @@ fun untilText(
     return stringResource(Res.string.mobile_notifications_day_and_time, stringResource(shortWeekday(day.dayOfWeek)), time)
 }
 
-/** How the line under a member's name reads: a Child's location off in the warning colour, a silent phone muted. */
-enum class LineTone { Default, Warning, Muted }
-
 /** The line under a member's name: where they are, or what the caller is shown instead, with an icon or none. */
 data class MemberLine(
     val icon: DrawableResource?,
     val text: String,
-    val tone: LineTone,
 )
 
 /**
@@ -163,27 +158,25 @@ fun memberLine(
                     } else {
                         stringResource(Res.string.location_states_paused_until, untilText(until, now, timeZone))
                     },
-                tone = LineTone.Default,
             )
         }
 
         onMap.sharing == SharingState.NotSharing -> {
-            MemberLine(Res.drawable.ic_eye_off, stringResource(Res.string.location_states_not_sharing), LineTone.Default)
+            MemberLine(Res.drawable.ic_eye_off, stringResource(Res.string.location_states_not_sharing))
         }
 
         onMap.sharing == SharingState.LocationOff -> {
-            MemberLine(Res.drawable.ic_map_pin_off, stringResource(Res.string.location_states_location_off), LineTone.Warning)
+            MemberLine(Res.drawable.ic_map_pin_off, stringResource(Res.string.location_states_location_off))
         }
 
         latest == null -> {
-            MemberLine(Res.drawable.ic_map_pin, stringResource(Res.string.location_states_no_position_yet), LineTone.Muted)
+            MemberLine(Res.drawable.ic_map_pin, stringResource(Res.string.location_states_no_position_yet))
         }
 
         isStale(latest.recordedAt, now) -> {
             MemberLine(
                 icon = Res.drawable.ic_clock,
                 text = stringResource(Res.string.location_states_last_seen, agoText(latest.recordedAt, now, timeZone)),
-                tone = LineTone.Muted,
             )
         }
 
@@ -192,7 +185,6 @@ fun memberLine(
             MemberLine(
                 icon = places.find { it.id == placeId }?.icon?.drawable,
                 text = placeNameText(latest.placeName) ?: stringResource(Res.string.location_states_unnamed_place),
-                tone = LineTone.Default,
             )
         }
     }
@@ -231,32 +223,6 @@ fun whereaboutsText(
         onMap.sharing == SharingState.LocationOff -> stringResource(Res.string.location_states_location_off)
         place != null && onMap.onMap -> place.name
         else -> shortMemberText(onMap, now, timeZone)
-    }
-}
-
-/** The colour of a [MemberLine]'s [tone]. */
-@Composable
-fun lineColour(tone: LineTone): Color =
-    when (tone) {
-        LineTone.Default -> NhaTheme.colors.mutedForeground
-        LineTone.Warning -> NhaTheme.colors.warningForeground
-        LineTone.Muted -> NhaTheme.colors.subtleForeground
-    }
-
-/** A [MemberLine] drawn: its icon and text in its tone's colour, on one line. */
-@Composable
-fun MemberLineText(
-    line: MemberLine,
-    modifier: Modifier = Modifier,
-) {
-    val colour = lineColour(line.tone)
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        line.icon?.let { Icon(icon = it, contentDescription = null, size = NhaSpacing.space4, tint = colour) }
-        Text(text = line.text, style = NhaTheme.typography.bodySm, color = colour, singleLine = true, overflow = TextOverflow.Ellipsis)
     }
 }
 

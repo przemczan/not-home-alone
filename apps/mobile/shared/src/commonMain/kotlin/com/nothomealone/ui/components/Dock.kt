@@ -92,7 +92,7 @@ internal val LocalDockClose = compositionLocalOf<(() -> Unit)?> { null }
  * A [ScreenLayout] places it.
  *
  * - [row] is its one row of three places: a [DockFieldRow], a [DockWritingRow], a [DockMessageRow], a [DockButtonRow] or a
- *   [DockTryAgainRow]. Only a [DockTabsFrame]'s dock has none.
+ *   [DockTryAgainRow].
  * - [tabs], on main screens only, show under the row. They hide while typing and while the panel has a
  *   row of its own.
  * - [panel] opens upwards from the row: options, details, a form or a question. The row's left place is a
@@ -120,7 +120,7 @@ fun Dock(
     tabs: List<DockTab> = emptyList(),
     nextStep: DockNextStep? = null,
     snackbar: SnackbarHostState? = null,
-    row: (@Composable () -> Unit)?,
+    row: @Composable () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -217,13 +217,12 @@ fun Dock(
                                 }
 
                                 panel?.standsOnTabs != true -> {
-                                    row?.invoke()
+                                    row()
                                 }
                             }
                         }
                         if (tabs.isNotEmpty() && ownRow == null && !typing && !(rests && resting.view == PanelView.OnlyMap)) {
-                            val alone = row == null && shown == null
-                            DockTabs(tabs, if (alone) Modifier.padding(top = NhaSpacing.space1Point5) else Modifier)
+                            DockTabs(tabs)
                         }
                     }
                 }

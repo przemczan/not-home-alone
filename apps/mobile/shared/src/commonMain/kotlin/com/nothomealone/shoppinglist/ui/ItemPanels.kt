@@ -3,6 +3,8 @@ package com.nothomealone.shoppinglist.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_file_text
@@ -22,7 +24,6 @@ import com.nothomealone.resources.shopping_list_item_panel_delete_offline
 import com.nothomealone.resources.shopping_list_item_quantity
 import com.nothomealone.resources.shopping_list_item_save
 import com.nothomealone.resources.shopping_list_list_unknown_member
-import com.nothomealone.shell.memberColor
 import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.shoppinglist.data.ShoppingItem
 import com.nothomealone.shoppinglist.data.favouriteNamed
@@ -35,6 +36,7 @@ import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.theme.memberColor
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -268,6 +270,14 @@ private fun AddedBy(
     ScreenRow(
         title = stringResource(Res.string.shopping_list_item_panel_added_by_member, name),
         supporting = shoppingDay(item.addedAt),
-        lead = { Avatar(name = name, color = memberColor(member?.colour), size = AvatarSize.Sm, photoUrl = member?.avatarUrl) },
+        lead = {
+            Avatar(
+                name = name,
+                color = memberColor(member?.colour),
+                size = AvatarSize.Sm,
+                photoUrl = member?.avatarUrl,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
+        },
     )
 }

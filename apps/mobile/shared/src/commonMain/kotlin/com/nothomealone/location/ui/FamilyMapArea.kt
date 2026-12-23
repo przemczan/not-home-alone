@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,12 +42,11 @@ import com.nothomealone.resources.location_map_failed_title
 import com.nothomealone.resources.location_map_not_set_up_body
 import com.nothomealone.resources.location_map_not_set_up_title
 import com.nothomealone.resources.location_map_set_up_title
-import com.nothomealone.resources.location_map_view_load_failed
 import com.nothomealone.resources.location_phone_map_set_up_on_web
 import com.nothomealone.resources.mobile_states_try_again
 import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockButtonRow
-import com.nothomealone.ui.components.EmptyState
+import com.nothomealone.ui.components.EmptyMessage
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.launch
@@ -111,11 +109,12 @@ fun FamilyMapArea(
 
             is LoadState.Error -> {
                 MapMessage(messagePadding) {
-                    EmptyState(
+                    EmptyMessage(
                         icon = Res.drawable.ic_map,
-                        title = stringResource(Res.string.location_map_view_load_failed),
+                        title = stringResource(Res.string.location_map_failed_title),
                         text = stringResource(Res.string.location_map_failed_ask_admin),
-                        modifier = Modifier.fillMaxWidth().testTag("location-map-error"),
+                        roomAbove = NhaSpacing.space8,
+                        modifier = Modifier.testTag("location-map-error"),
                     )
                 }
             }
@@ -170,11 +169,12 @@ private fun MapLoadFailed(
     padding: PaddingValues,
 ) {
     MapMessage(padding) {
-        EmptyState(
+        EmptyMessage(
             icon = Res.drawable.ic_map,
             title = stringResource(Res.string.location_map_failed_title),
             text = if (canSetUpMap) failedSourceText(spec.source) else stringResource(Res.string.location_map_failed_ask_admin),
-            modifier = Modifier.fillMaxWidth().testTag("location-map-failed"),
+            roomAbove = NhaSpacing.space8,
+            modifier = Modifier.testTag("location-map-failed"),
         )
     }
 }
@@ -219,9 +219,8 @@ private fun MapMessage(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(NhaTheme.colors.muted)
-                .padding(padding)
-                .padding(top = NhaSpacing.space8),
+                .background(NhaTheme.colors.page)
+                .padding(padding),
         contentAlignment = Alignment.TopCenter,
     ) { content() }
 }
@@ -233,14 +232,15 @@ private fun MapNotSetUp(
     padding: PaddingValues,
 ) {
     MapMessage(padding) {
-        EmptyState(
+        EmptyMessage(
             icon = Res.drawable.ic_map,
             title = stringResource(if (canSetUpMap) Res.string.location_map_set_up_title else Res.string.location_map_not_set_up_title),
             text =
                 stringResource(
                     if (canSetUpMap) Res.string.location_phone_map_set_up_on_web else Res.string.location_map_not_set_up_body,
                 ),
-            modifier = Modifier.fillMaxWidth().testTag("location-map-not-set-up"),
+            roomAbove = NhaSpacing.space8,
+            modifier = Modifier.testTag("location-map-not-set-up"),
         )
     }
 }

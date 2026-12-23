@@ -95,7 +95,7 @@ class CategoryOrderScreenTest {
             tap("Bakery")
 
             onNode(hasText("Number 4 of 11")).assertExists()
-            onNode(hasText("You can look at the order, but not change it")).assertExists()
+            onNode(hasText("You can look at the order, but not change it.")).assertExists()
             onNode(button("Move up")).assertDoesNotExist()
             assertEquals(emptyList(), events)
         }

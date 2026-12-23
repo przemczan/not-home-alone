@@ -40,7 +40,6 @@ import com.nothomealone.resources.shopping_list_screens_find_or_add
 import com.nothomealone.resources.shopping_list_screens_getting_lists
 import com.nothomealone.resources.shopping_list_screens_list_count
 import com.nothomealone.resources.shopping_list_screens_lists_load_failed
-import com.nothomealone.resources.shopping_list_screens_load_failed_text
 import com.nothomealone.resources.shopping_list_screens_name_your_list
 import com.nothomealone.resources.shopping_list_screens_no_archived_text
 import com.nothomealone.resources.shopping_list_screens_no_lists
@@ -56,6 +55,7 @@ import com.nothomealone.shoppinglist.ShoppingHistoryRoute
 import com.nothomealone.shoppinglist.ShoppingListRoute
 import com.nothomealone.shoppinglist.ShoppingModeRoute
 import com.nothomealone.shoppinglist.data.ShoppingList
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.ActiveFilterChip
 import com.nothomealone.ui.components.ChipRow
 import com.nothomealone.ui.components.DockAction
@@ -65,8 +65,8 @@ import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
-import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.ROWS_WITHOUT_COUNTS
 import com.nothomealone.ui.components.RefreshableLists
@@ -240,7 +240,7 @@ private fun ListsBody(
             ScreenMessage(
                 icon = Res.drawable.ic_shopping_basket,
                 title = stringResource(Res.string.shopping_list_screens_lists_load_failed),
-                text = stringResource(Res.string.shopping_list_screens_load_failed_text),
+                text = stringResource(loadErrorReason(uiState.lists.cause)),
                 padding = padding,
             )
         }
@@ -508,7 +508,7 @@ private fun foundPanel(
                 onClick = { onAdd(text) },
             )
         } else if (found.isEmpty()) {
-            PanelText(stringResource(Res.string.shopping_list_screens_no_match))
+            NoMatchText(stringResource(Res.string.shopping_list_screens_no_match))
         }
     }
 }

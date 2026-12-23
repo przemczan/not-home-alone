@@ -2,7 +2,6 @@ package com.nothomealone.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -12,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -281,46 +279,6 @@ class DockTest {
             onNodeWithText("Chat").assertIsDisplayed()
             onNodeWithText("Calendar").assertDoesNotExist()
             onNodeWithContentDescription("Calendar").assertMinimumTouchTarget()
-        }
-
-    /** Under a screen not yet moved, More opens over it, and Back closes it. */
-    @Test
-    fun aTabsFrameKeepsTheScreenAboveTheDockWhileMoreOpens() =
-        runComposeUiTest {
-            var more by mutableStateOf(false)
-            setContent {
-                back.Provide {
-                    NhaTheme {
-                        DockTabsFrame(
-                            tabs = listOf(DockTab("More", Res.drawable.ic_house, selected = false) { more = true }),
-                            panel =
-                                if (more) {
-                                    DockPanel(key = "more", title = "More", onClose = { more = false }, standsOnTabs = true) {
-                                        ScreenRow(title = "Tasks")
-                                    }
-                                } else {
-                                    null
-                                },
-                            modifier = Modifier.size(360.dp, 640.dp),
-                        ) {
-                            Box(Modifier.fillMaxSize()) { ScreenRow(title = "Milk", modifier = Modifier.align(Alignment.BottomStart)) }
-                        }
-                    }
-                }
-            }
-            waitForIdle()
-            val rowBottom = onNodeWithText("Milk").getBoundsInRoot().bottom
-            assertTrue(rowBottom <= onNodeWithText("More").getBoundsInRoot().top)
-
-            onNodeWithText("More").performClick()
-            waitForIdle()
-            onNodeWithText("Tasks").assertIsDisplayed()
-            onNodeWithText("More").assertIsDisplayed()
-            onNodeWithText("Milk").assertDoesNotExist()
-
-            pressBack()
-            onNodeWithText("Tasks").assertDoesNotExist()
-            assertEquals(rowBottom, onNodeWithText("Milk").getBoundsInRoot().bottom)
         }
 
     @Test

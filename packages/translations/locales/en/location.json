@@ -51,7 +51,7 @@
       "loadFailed": "The map couldn't be loaded."
     },
     "failed": {
-      "title": "The map couldn't load",
+      "title": "The map didn't load",
       "hosted": "{{provider}} didn't answer, or refused the key. The list still shows where everyone is.",
       "hostedNoKey": "{{provider}} didn't answer. The list still shows where everyone is.",
       "mapFile": "The family's map file didn't load. The list still shows where everyone is.",
@@ -511,7 +511,7 @@
       "title": "You're sharing your location",
       "body": "{{names}}, your parents, can see where you are on the family map. While it shares, your phone shows a notification.",
       "parentDecides": "A parent decides this for you. Ask them if you'd like to talk about it.",
-      "ok": "OK"
+      "gotIt": "Got it"
     },
     "locate": {
       "channel": "Locate now",
@@ -533,10 +533,13 @@
       "dotNotSharing": "You, not sharing"
     },
     "history": {
+      "getting": "Getting the history",
+      "notLoaded": "The history didn't load",
+      "deleted": "Your location history is deleted",
       "otherDay": "{{weekday}}, {{date}}",
       "keptDays_one": "{{day}} · kept {{count}} day",
       "keptDays_other": "{{day}} · kept {{count}} days",
-      "newestOnly": "{{day}} · only the newest position",
+      "newestOnly": "Only the newest position is kept",
       "noPositions": "{{day}} · no positions",
       "nothingYet": "Nothing is kept yet. New positions show here from now on.",
       "fromTo": "{{from}} to {{to}}",
@@ -547,6 +550,10 @@
       "nothingKnown": "No positions"
     },
     "sharing": {
+      "pauseText_one": "{{names}} sees “Paused until …” instead of where you are. Place alerts about you stop until then.",
+      "pauseText_other": "{{names}} see “Paused until …” instead of where you are. Place alerts about you stop until then.",
+      "pauseTextNobody": "Whoever sees you sees “Paused until …” instead of where you are. Place alerts about you stop until then.",
+      "parentsSee": "When you pause or stop, your parents see “Paused until …” or “Not sharing”, never nothing.",
       "sharedDevice": "This phone is signed in as a shared device, so it can't switch sharing on or add anyone.",
       "anotherTime": "Another time",
       "chooseOthers": "You choose about the others",
@@ -581,13 +588,13 @@
         "childrenBody": "Each is off until you turn them on."
       },
       "background": {
-        "title": "When the app is closed",
-        "disclosure": "NotHomeAlone collects location data to enable the family map, place alerts and \"locate now\" even when the app is closed or not in use.",
-        "chooseTitle": "Choose \"{{option}}\"",
+        "title": "With the app closed",
+        "disclosure": "NotHomeAlone collects location data to enable the family map, place alerts and “locate now” even when the app is closed or not in use.",
+        "chooseTitle": "Choose “{{option}}”",
         "chooseBody": "It's on the next screen, which Android shows.",
         "allowAllTheTime": "Allow all the time",
         "withoutTitle": "Without it",
-        "withoutBody": "Sharing stops when your phone restarts or Android closes the app, and \"locate now\" needs a tap on this phone."
+        "withoutBody": "Sharing stops when your phone restarts or Android closes the app, and “locate now” needs a tap on this phone."
       },
       "battery": {
         "title": "Battery",
@@ -595,7 +602,7 @@
         "optimisationTitle": "Battery optimisation off",
         "optimisationHint": "Android asks you next",
         "unusedTitle": "Don't pause the app",
-        "unusedHint": "Turn off \"Pause app activity if unused\""
+        "unusedHint": "Turn off “Pause app activity if unused”"
       },
       "maker": {
         "title": "{{maker}} settings",
@@ -606,11 +613,11 @@
         },
         "xiaomiBatterySaver": {
           "title": "Battery saver",
-          "hint": "Choose \"No restrictions\""
+          "hint": "Choose “No restrictions”"
         },
         "huaweiAppLaunch": {
           "title": "App launch",
-          "hint": "Turn off \"Manage automatically\" for NotHomeAlone, then turn on all three switches"
+          "hint": "Turn off “Manage automatically” for NotHomeAlone, then turn on all three switches"
         },
         "samsungNeverSleeping": {
           "title": "Never sleeping apps",
@@ -618,7 +625,7 @@
         },
         "samsungAppBattery": {
           "title": "App battery: Unrestricted",
-          "hint": "On the app's page, choose Battery, then \"Unrestricted\""
+          "hint": "On the app's page, choose Battery, then “Unrestricted”"
         },
         "colorosBackground": {
           "title": "Background activity",
@@ -654,7 +661,7 @@
       },
       "background": {
         "title": "Background location",
-        "hint": "Choose \"{{option}}\""
+        "hint": "Choose “{{option}}”"
       },
       "batteryOptimisation": {
         "title": "Battery optimisation",
@@ -666,6 +673,10 @@
       }
     },
     "familyMap": {
+      "getting": "Getting who's on the map",
+      "locating": "Locating",
+      "selected": "selected",
+      "outOfDate": "position out of date",
       "sharingWith_one": "You're sharing with {{count}} person",
       "sharingWith_other": "You're sharing with {{count}} people",
       "notSharing": "You're not sharing",
@@ -694,6 +705,7 @@
       "messageFailed": "{{name}}'s messages couldn't be opened. Try again."
     },
     "places": {
+      "getting": "Getting the places",
       "count_one": "{{count}} place",
       "count_other": "{{count}} places",
       "noneYet": "None yet",
@@ -702,7 +714,7 @@
       "otherPlaces": "Other places",
       "find": "Find a place",
       "findOrAdd": "Find or add a place",
-      "addTyped": "Add \"{{name}}\" as a place",
+      "addTyped": "Add “{{name}}” as a place",
       "noMatch": "No place has that name.",
       "emptyText": "Add home, school or training below, then pick whom you're told about when they arrive or leave.",
       "emptyViewOnly": "The places your family adds show here.",
@@ -722,7 +734,7 @@
       "aroundIt": "Around it",
       "movePin": "Move the pin",
       "save": "Save the place",
-      "saveChanges": "Save the changes"
+      "notLoaded": "The places didn't load"
     }
   },
   "places": {
@@ -829,14 +841,14 @@
       "nothingBody": "The map knows streets, house numbers and many named places, but not every shop or surgery. Try the street and number, or put the pin there yourself.",
       "sourceMapFile": "Searched on your family's map. What you type stays on your server.",
       "sourceHosted": "Searched with {{provider}}. What you type is sent to {{provider}}.",
-      "failed": "Couldn't search right now."
+      "failed": "Couldn't search right now"
     }
   },
   "checkIn": {
     "open": "Check in",
     "title": "Check in",
     "sentWithPosition": "Sent with where you are now",
-    "waitingForPosition": "Finding your position…",
+    "waitingForPosition": "Finding your position",
     "noPosition": "Your position isn't known yet. Check that location is on.",
     "texts": {
       "arrived": "I've arrived",
@@ -850,7 +862,8 @@
     "noOneToTell": "Nobody else sees the map yet.",
     "postToChat": "Also post in General",
     "postToChatHint": "Everyone in General reads it, not only the people picked.",
-    "send": "Send \"{{text}}\"",
+    "offline": "Check in when you're online",
+    "send": "Send “{{text}}”",
     "sent": "Check-in sent",
     "failed": "Couldn't send the check-in.",
     "chatOff": "The family chat is switched off, so the check-in wasn't sent. Send it without posting to chat.",

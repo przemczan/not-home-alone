@@ -29,7 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Approval and points on the Tasks screen (designs 9.1, 9.4 and 9.7): what waits comes first for a Parent, who approves
+ * Approval and points on the Tasks screen: what waits comes first for a Parent, who approves
  * it or sends it back, a Child sees first what came back, and points show only while Rewards is on.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
@@ -156,7 +156,7 @@ class TasksApprovalTest {
 
             tap(hasTestTag("task-tick-piano"))
 
-            waitFor(hasText("“Practise the piano” is done.", substring = true))
+            waitFor(hasText("“Practise the piano” is done", substring = true))
             onNode(hasTestTag("task-well-done-close")).assertDoesNotExist()
         }
 }

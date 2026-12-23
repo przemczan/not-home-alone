@@ -8,8 +8,6 @@ draws them on a working phone, and
 
 - **Must** and **never** are rules. To break one, change it here and in a new
   ADR first, then on every screen it touches.
-- A screen not yet moved to this design keeps its old layout until its own
-  Task moves the whole screen. Never mix the two on one screen.
 - For the web app, the [design system spec](../design-system/spec.md) applies.
 
 ## 1. Every screen has the same three parts
@@ -179,8 +177,10 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
   `#2b2b28` in dark. `muted` is darker than the page in dark, so it can't
   stand in. `subtleForeground` is under 4.5:1 on `fillDock` in dark, so the
   dock's hint doesn't use it.
-- **Orange has one meaning:** the main action, what is new, and today. One
-  orange button per screen. Never for a tick, a tab or a selection.
+- **Orange has one meaning:** the main action, what is new or meant for you,
+  such as an unread line or a mention of you, and today. One orange button per
+  screen. Never for a tick, a tab, a selection or a pin. The text cursor and a
+  running spinner or progress bar also have the brand's colour.
 - **Member colours** show only on people and what belongs to them.
 - **A colour someone picked** for a note or a folder shows only in its tile at
   the row's start, never behind the whole row.
@@ -213,7 +213,8 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
   grid is 48 dp high and a seventh of the width, or of what the hours leave.
 - At the largest text sizes only the active tab keeps its label, a tab's
   count stops at "9+", and a value at a row's end moves under the title. The
-  faces at a header's end go, so the title has the room. An avatar's initials
+  faces at a header's end go, so the title has the room, and the title and
+  the status line may take two lines. An avatar's initials
   keep their size, and an emoji to react with grows only to fit its button.
 - Every icon button has a spoken label. Colour is never the only sign.
 

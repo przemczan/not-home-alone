@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
@@ -73,7 +74,6 @@ import com.composeunstyled.UnstyledButton
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_mentions_list_label
-import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.DesignSurface
@@ -81,11 +81,13 @@ import com.nothomealone.ui.components.DisabledAlpha
 import com.nothomealone.ui.components.DockFieldPadding
 import com.nothomealone.ui.components.LocalDesignSurface
 import com.nothomealone.ui.components.dockField
+import com.nothomealone.ui.components.largeText
 import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import com.nothomealone.ui.theme.nhaFocusRing
 import org.jetbrains.compose.resources.stringResource
 
@@ -99,7 +101,7 @@ fun mentionRowTag(memberId: String): String = "mention-row-$memberId"
 private const val MAX_LINES = 6
 
 /**
- * The composer's text field over a [MentionValue] (design 7.9): the text as shown, each mention `@Name`
+ * The composer's text field over a [MentionValue]: the text as shown, each mention `@Name`
  * drawn as in the bubbles, as one piece that Backspace removes whole ([MentionValue.edited]).
  *
  * Typing `@` at a word's start opens the members just above the field: those of [candidates] with a word of
@@ -214,8 +216,7 @@ private fun MentionField(
         } else {
             PaddingValues(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space2Point5 + NhaSpacing.spacePx)
         }
-    val mentionStyle =
-        SpanStyle(color = colors.brandSubtleForeground, background = colors.brandSubtle, fontWeight = NhaFontWeight.weightMedium)
+    val mentionStyle = SpanStyle(fontWeight = NhaFontWeight.weightSemibold)
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -242,7 +243,7 @@ private fun MentionField(
                         text = placeholder,
                         style = typography.body,
                         color = if (inDock) colors.mutedForeground else colors.subtleForeground,
-                        maxLines = 1,
+                        maxLines = if (largeText) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -351,7 +352,13 @@ private fun MentionRow(
                 .testTag(mentionRowTag(member.id)),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(name = member.displayName, color = memberColor(member.colour), size = AvatarSize.Sm, photoUrl = member.avatarUrl)
+            Avatar(
+                name = member.displayName,
+                color = memberColor(member.colour),
+                size = AvatarSize.Sm,
+                photoUrl = member.avatarUrl,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
             Text(text = typedInBold(member.displayName, typed), style = NhaTheme.typography.body, color = colors.foreground)
         }
     }

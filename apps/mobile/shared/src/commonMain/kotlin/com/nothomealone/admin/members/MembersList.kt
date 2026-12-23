@@ -33,18 +33,17 @@ import com.nothomealone.resources.accounts_members_mobile_not_set_up
 import com.nothomealone.resources.accounts_members_mobile_parents
 import com.nothomealone.resources.accounts_members_mobile_tap_to_try_again
 import com.nothomealone.resources.accounts_members_mobile_you
-import com.nothomealone.resources.calendar_screens_load_failed_text
 import com.nothomealone.resources.common_settings_sections_family
 import com.nothomealone.resources.ic_link
 import com.nothomealone.resources.ic_mail
 import com.nothomealone.resources.ic_users
 import com.nothomealone.settings.PhoneClock
-import com.nothomealone.shell.memberColor
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.EmptyMessage
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenMessage
@@ -53,6 +52,7 @@ import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.largeText
 import com.nothomealone.ui.theme.NhaSpacing
+import com.nothomealone.ui.theme.memberColor
 import org.jetbrains.compose.resources.stringResource
 
 /** A row of the list, of whichever section. */
@@ -95,7 +95,7 @@ internal fun MembersList(
             ScreenMessage(
                 icon = Res.drawable.ic_users,
                 title = stringResource(Res.string.accounts_members_mobile_not_loaded),
-                text = stringResource(Res.string.calendar_screens_load_failed_text),
+                text = stringResource(loadErrorReason(uiState.members.cause)),
                 padding = padding,
             )
         }
@@ -222,7 +222,7 @@ private fun MemberRow(
             modifier = Modifier.clearAndSetSemantics {},
         )
     },
-    trailing = { ListRowChevron() },
+    trailing = { RowArrow() },
     wrap = largeText,
     onClick = onClick,
 )
@@ -244,7 +244,7 @@ private fun InvitationRow(
             untilText(invitation.expiresAt, clock),
         ),
     lead = { LeadTile(if (invitation.email != null) Res.drawable.ic_mail else Res.drawable.ic_link) },
-    trailing = { ListRowChevron() },
+    trailing = { RowArrow() },
     wrap = largeText,
     onClick = onClick,
 )

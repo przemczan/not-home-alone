@@ -103,9 +103,9 @@ class AppUpdatesScreenTest {
         runTest {
             show(AppUpdatesStates.upToDate)
 
-            onNode(hasText("0.4.1") and hasText("is the newest version")).assertExists()
+            onNode(hasText("0.4.1") and hasText("is the latest")).assertExists()
             onNode(hasText("Install ", substring = true) and hasRole(Role.Button)).assertDoesNotExist()
-            onNode(button("Check for updates")).performClick()
+            onNode(button("Check now")).performClick()
             waitForIdle()
 
             assertEquals(listOf("refresh"), events)
@@ -205,7 +205,7 @@ class AppUpdatesScreenTest {
             runTest {
                 show(AppUpdatesUiState(installedVersion = "0.3.0", versions = LoadState.Error(cause)))
 
-                onNode(hasText("Couldn't load the app versions")).assertExists()
+                onNode(hasText("The app versions didn't load")).assertExists()
                 onNode(hasText(reason)).assertExists()
                 onNode(button("Try again")).performClick()
                 waitForIdle()
@@ -221,7 +221,7 @@ class AppUpdatesScreenTest {
             show(AppUpdatesStates.list, offline = true)
 
             onNode(hasText("Offline", substring = true) and hasRole(Role.Button).not()).assertExists()
-            onNode(button("You're offline. Install when you're back online")).assertIsNotEnabled()
+            onNode(button("Install when you're online")).assertIsNotEnabled()
             onNode(hasContentDescription("Back") and hasRole(Role.Button)).performClick()
 
             assertEquals(listOf("back"), events)

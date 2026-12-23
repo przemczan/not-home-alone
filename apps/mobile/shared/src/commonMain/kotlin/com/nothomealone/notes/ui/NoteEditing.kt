@@ -42,10 +42,10 @@ data class NoteEditingState(
 }
 
 /**
- * The open note's title and text as the member edits them (design 8.3), as the web's note-page.tsx keeps its
+ * The open note's title and text as the member edits them, as the web's note-page.tsx keeps its
  * draft, but saved [autosaveDelay] after typing stops rather than from a Save footer. Every save names the
  * version the edit started from; what is typed while a save runs stays a change, rebased on the version it
- * made. A save refused as saved since pauses autosave until the member answers the conflict (8.6) with
+ * made. A save refused as saved since pauses autosave until the member answers the conflict with
  * [saveMine], [keepMine] or [discard]. Saves run one at a time in [scope].
  */
 class NoteEditing(
@@ -232,7 +232,7 @@ class NoteEditing(
     }
 
     companion object {
-        /** How long after typing stops the note saves (design 8.3: "a moment"). */
+        /** How long after typing stops the note saves ("a moment"). */
         val AUTOSAVE_DELAY: Duration = 1.seconds
     }
 }

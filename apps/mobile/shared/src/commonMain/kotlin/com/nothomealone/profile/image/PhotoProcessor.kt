@@ -5,7 +5,7 @@ import com.nothomealone.ui.components.CropRect
 import org.koin.core.module.Module
 
 /**
- * A photo the member took or picked (design 4.2), by where the platform reads it: a content URI on Android.
+ * A photo the member took or picked, by where the platform reads it: a content URI on Android.
  * [isCapture] marks a camera capture the app wrote itself, which [PhotoProcessor.discard] deletes.
  */
 data class PickedPhoto(
@@ -21,7 +21,7 @@ class LoadedPhoto(
     val height: Int,
 )
 
-/** Turns a picked photo into the avatar the server takes (design 4.3), off the main thread. */
+/** Turns a picked photo into the avatar the server takes, off the main thread. */
 interface PhotoProcessor {
     /**
      * Reads [photo] turned upright by its EXIF orientation, with a preview of at most [PREVIEW_MAX_SIDE]

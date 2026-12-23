@@ -49,7 +49,6 @@ import com.nothomealone.resources.common_nav_unread
 import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_layout_grid
 import com.nothomealone.shell.confirm.ConfirmItsYouHost
-import com.nothomealone.states.OfflineStateBanner
 import com.nothomealone.today.TodayRoute
 import com.nothomealone.ui.catalogue.ComponentCatalogue
 import com.nothomealone.ui.components.DockTab
@@ -65,9 +64,9 @@ import org.koin.compose.koinInject
 /**
  * The signed-in shell (docs/mobile-app/decisions/0013): every main screen over
  * the tabs of its dock, More's panel, and system back. A pushed screen has no tabs. A share
- * from another app waiting in the [ShareInbox], delivered now or before a sign-in, pushes Send to (design 7.8);
- * a tapped push waiting in [NotificationTaps] opens what it is about, and the notification ask (design 1.7)
- * opens over Today when [NotificationAsk] says to. Confirm it's you (design 13.6) opens over any screen, as does
+ * from another app waiting in the [ShareInbox], delivered now or before a sign-in, pushes Send to;
+ * a tapped push waiting in [NotificationTaps] opens what it is about, and the notification ask
+ * opens over Today when [NotificationAsk] says to. Confirm it's you opens over any screen, as does
  * a Child's one-time location notice (design 3.8).
  */
 @Composable
@@ -136,11 +135,6 @@ internal fun SignedInShell(
         onPauseOrDispose {}
     }
 
-    val chrome =
-        ShellChrome(
-            member = signedIn.member,
-            banners = { ShellBanners(enabled) },
-        )
     val mainTabs =
         MainTabs(
             tabs =
@@ -180,7 +174,7 @@ internal fun SignedInShell(
         )
     val linkedModules = remember(enabledModules) { linkedModulesOf(enabledModules.registered) }
     CompositionLocalProvider(
-        LocalShellChrome provides chrome,
+        LocalSignedInMember provides signedIn.member,
         LocalMainTabs provides mainTabs,
         LocalLinkedModules provides linkedModules,
     ) {
@@ -203,16 +197,6 @@ internal fun SignedInShell(
     StepsOnFirstOpenSlot(navigation)
     // Over every screen and sheet: a write waiting for a recent sign-in asks here, wherever it was made.
     ConfirmItsYouHost()
-}
-
-/**
- * The banners under every tab root's top bar: offline, at most once, then those of the [enabled] modules, such as
- * the shopping list's while its offline changes are sent.
- */
-@Composable
-private fun ShellBanners(enabled: List<ModuleEntry>) {
-    OfflineStateBanner()
-    enabled.forEach { module -> module.banner?.let { banner -> key(module.key) { banner.Content() } } }
 }
 
 /** Keeps [modulesOnBackStack] to the modules of every tab's back stack, each as it was last shown. */

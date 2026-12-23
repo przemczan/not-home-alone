@@ -16,7 +16,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.intl.Locale
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
@@ -41,10 +40,7 @@ import com.nothomealone.resources.chat_uploads_paused
 import com.nothomealone.resources.chat_uploads_progress
 import com.nothomealone.resources.chat_uploads_retry
 import com.nothomealone.resources.ic_circle_alert
-import com.nothomealone.resources.ic_rotate_cw
 import com.nothomealone.resources.ic_x
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.ButtonVariant
 import com.nothomealone.ui.components.DesignLook
 import com.nothomealone.ui.components.IconButton
 import com.nothomealone.ui.components.LeadSlot
@@ -53,6 +49,7 @@ import com.nothomealone.ui.components.ProgressBar
 import com.nothomealone.ui.components.RowBox
 import com.nothomealone.ui.components.RowWords
 import com.nothomealone.ui.components.Spinner
+import com.nothomealone.ui.components.TryAgainChip
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import org.jetbrains.compose.resources.stringResource
@@ -94,7 +91,11 @@ internal fun BeingSent(
                 LeadSlot { LeadTile(Res.drawable.ic_circle_alert) }
                 RowWords(title = stringResource(Res.string.chat_screens_not_sent_title), supporting = null, value = null, wrap = true)
             }
-            TryAgain(stringResource(Res.string.chat_screens_try_again), onClick = actions.onRetryFiles)
+            TryAgainChip(
+                description = stringResource(Res.string.chat_screens_try_again),
+                onClick = actions.onRetryFiles,
+                modifier = Modifier.underWords(),
+            )
         }
     }
 }
@@ -125,23 +126,12 @@ private fun UploadRow(
         )
     }
     if (failure?.retryable == true) {
-        TryAgain(stringResource(Res.string.chat_uploads_retry, upload.name), onClick = { actions.onRetryUpload(upload.id) })
+        TryAgainChip(
+            description = stringResource(Res.string.chat_uploads_retry, upload.name),
+            onClick = { actions.onRetryUpload(upload.id) },
+            modifier = Modifier.underWords(),
+        )
     }
-}
-
-/** "Try again" under a row's words; [description] says what it tries. */
-@Composable
-private fun TryAgain(
-    description: String,
-    onClick: () -> Unit,
-) {
-    Button(
-        text = stringResource(Res.string.chat_screens_try_again),
-        onClick = onClick,
-        variant = ButtonVariant.Secondary,
-        leadingIcon = Res.drawable.ic_rotate_cw,
-        modifier = Modifier.underWords().semantics { contentDescription = description },
-    )
 }
 
 /** In line with the words of the row above: past its side, its 44 dp slot and the gap. */

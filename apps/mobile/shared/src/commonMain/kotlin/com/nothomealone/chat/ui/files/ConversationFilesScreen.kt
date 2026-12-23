@@ -33,7 +33,6 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_files_count
 import com.nothomealone.resources.chat_screens_files_load_failed_title
 import com.nothomealone.resources.chat_screens_find_file
-import com.nothomealone.resources.chat_screens_load_failed_text
 import com.nothomealone.resources.chat_screens_no_files
 import com.nothomealone.resources.chat_screens_no_files_text
 import com.nothomealone.resources.chat_screens_no_files_view_only
@@ -45,6 +44,7 @@ import com.nothomealone.resources.ic_image
 import com.nothomealone.resources.ic_paperclip
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.RefreshOnReturn
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockFieldRow
@@ -133,6 +133,7 @@ internal fun ConversationFilesContent(
     val title = stringResource(Res.string.chat_screens_option_files)
     if (chat.gone) return GoneChatScreen(title, actions.onBack)
     val found = uiState.found
+    val failure = uiState.failure
     val nameOf = rememberNameOf(chat.members)
     var viewedFileId by rememberSaveable { mutableStateOf<String?>(null) }
     Box(modifier = Modifier.fillMaxSize()) {
@@ -145,7 +146,7 @@ internal fun ConversationFilesContent(
             dock = { dock ->
                 Dock(state = dock, snackbar = snackbar) {
                     when {
-                        uiState.failed -> {
+                        failure != null -> {
                             DockTryAgainRow(onClick = actions.onRetry)
                         }
 
@@ -169,8 +170,8 @@ internal fun ConversationFilesContent(
             },
         ) { padding ->
             when {
-                uiState.failed -> {
-                    FilesFailed(padding)
+                failure != null -> {
+                    FilesFailed(failure, padding)
                 }
 
                 found == null -> {
@@ -222,7 +223,7 @@ private fun filesStatus(uiState: ConversationFilesUiState): ScreenStatus {
     val found = uiState.found
     return when {
         uiState.chat.offline -> offlineStatus()
-        uiState.failed -> couldNotLoadStatus()
+        uiState.failure != null -> couldNotLoadStatus()
         found == null -> uiState.chat.status(detail = null)
         found.noneSentYet -> uiState.chat.status(stringResource(Res.string.chat_screens_none_yet))
         found.total == 0 -> ScreenStatus(stringResource(Res.string.chat_screens_nothing_found))
@@ -231,13 +232,15 @@ private fun filesStatus(uiState: ConversationFilesUiState): ScreenStatus {
 }
 
 @Composable
-private fun FilesFailed(padding: PaddingValues) =
-    ScreenMessage(
-        icon = Res.drawable.ic_image,
-        title = stringResource(Res.string.chat_screens_files_load_failed_title),
-        text = stringResource(Res.string.chat_screens_load_failed_text),
-        padding = padding,
-    )
+private fun FilesFailed(
+    cause: Exception,
+    padding: PaddingValues,
+) = ScreenMessage(
+    icon = Res.drawable.ic_image,
+    title = stringResource(Res.string.chat_screens_files_load_failed_title),
+    text = stringResource(loadErrorReason(cause)),
+    padding = padding,
+)
 
 @Composable
 private fun NoFilesYet(

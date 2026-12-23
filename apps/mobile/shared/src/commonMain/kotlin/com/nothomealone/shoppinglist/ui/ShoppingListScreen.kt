@@ -33,7 +33,6 @@ import com.nothomealone.resources.shopping_list_screens_bought
 import com.nothomealone.resources.shopping_list_screens_everything_bought
 import com.nothomealone.resources.shopping_list_screens_getting_list
 import com.nothomealone.resources.shopping_list_screens_list_load_failed
-import com.nothomealone.resources.shopping_list_screens_load_failed_text
 import com.nothomealone.resources.shopping_list_screens_nothing_on_it
 import com.nothomealone.resources.shopping_list_screens_to_buy
 import com.nothomealone.shell.ShellNavigator
@@ -49,6 +48,7 @@ import com.nothomealone.shoppinglist.data.NewItem
 import com.nothomealone.shoppinglist.data.ShoppingItem
 import com.nothomealone.shoppinglist.data.ShoppingList
 import com.nothomealone.shoppinglist.data.ShownItem
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockFieldRow
@@ -260,7 +260,7 @@ internal fun OneListBody(
             ScreenMessage(
                 icon = Res.drawable.ic_shopping_basket,
                 title = stringResource(Res.string.shopping_list_screens_list_load_failed),
-                text = stringResource(Res.string.shopping_list_screens_load_failed_text),
+                text = stringResource(loadErrorReason(uiState.list.cause)),
                 padding = padding,
             )
         }

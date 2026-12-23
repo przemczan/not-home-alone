@@ -325,7 +325,7 @@ class ApiAdminRepository(
             val changed = signedInApi.api().changeFamilySettings(request).body()
             val saved = FamilySettings(name = changed.name, timeZone = changed.timeZone)
             queryCache.put(AdminQueries.FAMILY, saved)
-            // The top bar's name and the calendar's family time follow from the answer itself.
+            // The header's name and the calendar's family time follow from the answer itself.
             authRepository.familyChanged(Family(name = saved.name, timeZone = saved.timeZone))
             saved
         }

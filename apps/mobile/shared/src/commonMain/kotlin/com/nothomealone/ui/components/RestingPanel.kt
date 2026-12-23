@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
@@ -147,7 +148,8 @@ internal fun RestingPanelContent(
         } else {
             Modifier.animateContentSize(tween(NhaDuration.durationSlow, easing = NhaEasing.easeSheet))
         }
-    Column(modifier = modifier.fillMaxWidth().then(motion)) {
+    val name = panel?.takeIf { it.view == PanelView.Open }?.title
+    Column(modifier = modifier.fillMaxWidth().semantics { if (name != null) paneTitle = name }.then(motion)) {
         if (panel == null || panel.view == PanelView.OnlyMap) return@Column
         if (panel.onClose == null) PanelHandle(panel)
         when {
@@ -255,7 +257,8 @@ private fun PanelHandle(panel: RestingPanel) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(NhaSpacing.space5)
+                // Without an arrow it is the only thing to tap.
+                .height(if (panel.heading) NhaSpacing.space5 else NhaSpacing.space12)
                 .draggable(
                     state = rememberDraggableState { pulled += it },
                     orientation = Orientation.Vertical,

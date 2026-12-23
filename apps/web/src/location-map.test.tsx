@@ -386,12 +386,12 @@ describe("the family map", () => {
       admin: false,
       says: "Try again later, or ask an admin to check the map.",
     },
-  ])("tells $who when the map couldn't load, and draws it again", async ({ admin, says }) => {
+  ])("tells $who when the map didn't load, and draws it again", async ({ admin, says }) => {
     mapLoad.fails = true;
     stubApi(locationApi({ admin }));
     const { user } = renderApp("/location", [locationSurface]);
 
-    expect(await screen.findByRole("heading", { name: "The map couldn't load" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "The map didn't load" })).toBeVisible();
     expect(screen.getByText(says)).toBeVisible();
     expect(
       screen

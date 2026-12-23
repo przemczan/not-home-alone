@@ -51,7 +51,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** The task reminder setting in Settings › Notifications (design 5.2), at the top of the Tasks group. */
+/** The task reminder setting in Settings › Notifications, at the top of the Tasks group. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class TaskReminderSettingTest {
     private val repository = FakeReminderRepository(TaskReminderSetting(dayTime = LocalTime(9, 30), minutesBefore = 60))

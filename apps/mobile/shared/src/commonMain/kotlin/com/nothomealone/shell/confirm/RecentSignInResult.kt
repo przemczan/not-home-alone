@@ -37,6 +37,6 @@ sealed interface RecentSignInResult<out T> {
     /** The member left "Confirm it's you" with the cross, Back or a swipe: the write is dropped. */
     data object Cancelled : RecentSignInResult<Nothing>
 
-    /** The member went on in a Custom Tab, where they make the change themselves (design 13.7). */
+    /** The member went on in a Custom Tab, where they make the change themselves. */
     data object HandedOff : RecentSignInResult<Nothing>
 }

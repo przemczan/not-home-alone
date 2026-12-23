@@ -4,7 +4,7 @@ Theme is Auto, Light or Dark, kept on this phone. Language follows the
 member's profile, and this phone can override it through Android's per-app
 language. Notifications and push keep the profile's language.
 
-- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the [design](../design/mobile-app.html) approved at its Review Design gate.
+- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the design approved at its Review Design gate. That design page was retired and is in git history; [new-design.html](../design/new-design.html) draws the screens now.
 
 ## Context
 
@@ -19,12 +19,12 @@ language.
 
 ## Decision
 
-- **Theme** ([5.4](../design/mobile-app.html#s-settings-theme)):
+- **Theme** ([design](../design/new-design.html#settings)):
   - Auto, Light or Dark, in a sheet from Settings › This device. Auto, the
     default, follows Android's dark theme and switches with it.
   - The choice is kept on this phone only, as the web keeps it per browser.
   - A tap applies the theme at once, without a restart.
-- **Language** ([5.5](../design/mobile-app.html#s-settings-language)):
+- **Language** ([design](../design/new-design.html#settings)):
   - "Follow my profile", the default, shows the app in the profile's
     language, and changes when the profile changes on the web or on the
     phone.

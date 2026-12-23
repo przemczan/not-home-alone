@@ -6,7 +6,7 @@ import androidx.room3.PrimaryKey
 
 /**
  * A list of the lists screen as last loaded, in the server's order ([position]). Its items are kept too once
- * it was opened, or because it is pinned ([itemsSavedAt]), so it opens with no signal (design 6.7). Times
+ * it was opened, or because it is pinned ([itemsSavedAt]), so it opens with no signal. Times
  * are epoch milliseconds.
  */
 @Entity(tableName = "offline_lists")
@@ -69,7 +69,7 @@ data class OutboxEntity(
     val payload: String?,
 )
 
-/** An outbox change that was never applied, named in the notice until the member dismisses it (design 6.8). */
+/** An outbox change that was never applied, named in the notice until the member dismisses it. */
 @Entity(tableName = "dropped_changes")
 data class DroppedChangeEntity(
     @PrimaryKey val changeId: String,

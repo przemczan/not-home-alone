@@ -11,11 +11,11 @@ import com.nothomealone.shoppinglist.ui.ShoppingListsScreen
 import com.nothomealone.shoppinglist.ui.ShoppingModeScreen
 import kotlinx.serialization.Serializable
 
-/** Design 6.1, the Shopping tab's root. */
+/** The Shopping tab's root. */
 @Serializable
 data object ShoppingListsRoute
 
-/** Design 6.2: one list; an item's details and the add form are its sheets, not routes. */
+/** One list; an item's details and the add form are its sheets, not routes. */
 @Serializable
 data class ShoppingListRoute(
     val listId: String,
@@ -28,11 +28,11 @@ data class ShoppingModeRoute(
     val overList: Boolean = false,
 )
 
-/** Design 6.4: the family's favourites and history. */
+/** The family's favourites and history. */
 @Serializable
 data object ShoppingHistoryRoute
 
-/** Design 6.5: the family's category order. */
+/** The family's category order. */
 @Serializable
 data object CategoryOrderRoute
 

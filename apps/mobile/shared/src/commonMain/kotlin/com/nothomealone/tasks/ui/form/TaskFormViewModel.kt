@@ -55,7 +55,7 @@ enum class TaskFieldError { NeedsTitle, AssigneeNotAllowed, PointsInvalid, Point
 enum class TaskSaveFailure { AssigneeNotAllowed, PointsNeedRewards, Failed }
 
 /**
- * The task form (design 9.3) for [request], as the web's task-form.tsx: the draft, the checks made before sending
+ * The task form for [request], as the web's task-form.tsx: the draft, the checks made before sending
  * and the save. A date or a time picked first starts on today and the next whole hour of [clock] in [familyZone].
  * Saving answers the task the server returns through [saved]; the server's refusal of the member it is given to
  * shows on Given to, of points while Rewards is off on Points, any other failure as "couldn't be saved". A Parent

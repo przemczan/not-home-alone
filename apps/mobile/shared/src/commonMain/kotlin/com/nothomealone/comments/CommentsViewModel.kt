@@ -30,7 +30,7 @@ import kotlinx.coroutines.sync.withLock
 const val COMMENT_BODY_MAX_LENGTH = 2000
 
 /**
- * One thing's comments, as the web's `CommentsSection` (design 9.6): [source]'s comments with their authors
+ * One thing's comments, as the web's `CommentsSection`: [source]'s comments with their authors
  * named from [membersRepository], and the text being written. A send
  * or a delete that fails is a [CommentsNotice], which the screen shows as a snackbar.
  */

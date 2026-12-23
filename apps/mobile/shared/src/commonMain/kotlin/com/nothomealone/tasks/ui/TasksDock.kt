@@ -22,6 +22,7 @@ import com.nothomealone.resources.tasks_list_mobile_add
 import com.nothomealone.resources.tasks_list_mobile_add_typed
 import com.nothomealone.resources.tasks_list_mobile_everyone
 import com.nothomealone.resources.tasks_list_mobile_find
+import com.nothomealone.resources.tasks_list_mobile_find_done
 import com.nothomealone.resources.tasks_list_mobile_find_or_add
 import com.nothomealone.resources.tasks_list_mobile_no_match
 import com.nothomealone.resources.tasks_list_mobile_offline_field
@@ -40,11 +41,10 @@ import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
-import com.nothomealone.ui.components.ListRowChevron
+import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
-import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
@@ -77,7 +77,7 @@ internal fun tasksPanel(
     when (panels.open) {
         TasksPanel.Options -> optionsPanel(panels, uiState, actions, reminderTime)
         TasksPanel.Reminders -> taskRemindersPanel(snackbar = snackbar, onClose = panels::close)
-        null -> if (find.open && uiState.open is LoadState.Content) foundPanel(find, uiState, actions) else null
+        null -> if (find.open && uiState.loaded is LoadState.Content) foundPanel(find, uiState, actions) else null
     }
 
 /** The time of day a task with only a date reminds the member at; null until loaded. */
@@ -134,13 +134,12 @@ private fun optionsPanel(
             icon = Res.drawable.ic_bell,
             onClick = { panels.open = TasksPanel.Reminders },
             value = reminderTime(),
-            trailing = { ListRowChevron() },
             modifier = Modifier.testTag("tasks-reminders"),
         )
     }
 }
 
-/** The open tasks of that name, whoever's they are, then a new one for the member when they may add it. */
+/** The open tasks of that name, whoever's they are, then a new one for the member when they may add it; under Done the finished ones loaded, alone. */
 @Composable
 private fun foundPanel(
     find: FindText,
@@ -149,11 +148,20 @@ private fun foundPanel(
 ): DockPanel? {
     val today = uiState.today ?: return null
     val text = find.text
-    val mayAdd = uiState.viewer.mayEdit
-    val found = uiState.openTasks.filter { it.title.contains(text, ignoreCase = true) }.take(FOUND_SHOWN)
+    val finished = uiState.filter == TasksFilter.Done
+    val mayAdd = uiState.viewer.mayEdit && !finished
+    val tasks = if (finished) uiState.doneTasks else uiState.openTasks
+    val found = tasks.filter { it.title.contains(text, ignoreCase = true) }.take(FOUND_SHOWN)
     return DockPanel(
         key = "tasks-found",
-        title = stringResource(if (mayAdd) Res.string.tasks_list_mobile_find_or_add else Res.string.tasks_list_mobile_find),
+        title =
+            stringResource(
+                when {
+                    finished -> Res.string.tasks_list_mobile_find_done
+                    mayAdd -> Res.string.tasks_list_mobile_find_or_add
+                    else -> Res.string.tasks_list_mobile_find
+                },
+            ),
         onClose = find::close,
         keepsTyping = true,
     ) {
@@ -174,12 +182,12 @@ private fun foundPanel(
                 modifier = Modifier.testTag("tasks-add-typed"),
             )
         } else if (found.isEmpty()) {
-            PanelText(stringResource(Res.string.tasks_list_mobile_no_match))
+            NoMatchText(stringResource(Res.string.tasks_list_mobile_no_match))
         }
     }
 }
 
-/** The field that finds a task or adds one for the member, with the plus for the form; without edit it only finds. */
+/** The field that finds a task or adds one for the member, with the plus for the form; without edit, and under Done, it only finds. */
 @Composable
 internal fun TasksDockRow(
     uiState: TasksUiState,
@@ -190,6 +198,17 @@ internal fun TasksDockRow(
     val onOptions = { panels.open = TasksPanel.Options }
     if (uiState.loaded is LoadState.Error) {
         TryAgainRow(actions.onRefresh, onOptions)
+        return
+    }
+    val newTask = DockAction(stringResource(Res.string.tasks_list_new_task)) { actions.onNewTask() }
+    if (uiState.filter == TasksFilter.Done) {
+        DockFieldRow(
+            state = find.input,
+            placeholder = stringResource(Res.string.tasks_list_mobile_find_done),
+            onOptions = onOptions,
+            fullForm = newTask.takeIf { uiState.viewer.mayEdit && !uiState.offline },
+            maxLength = TASK_TITLE_MAX_LENGTH,
+        )
         return
     }
     if (!uiState.viewer.mayEdit) {
@@ -215,7 +234,7 @@ internal fun TasksDockRow(
         sendLabel = stringResource(Res.string.tasks_today_mobile_send),
         onSend = actions.onAdd,
         onOptions = onOptions,
-        fullForm = DockAction(stringResource(Res.string.tasks_list_new_task)) { actions.onNewTask() },
+        fullForm = newTask,
         enabled = !uiState.offline,
         maxLength = TASK_TITLE_MAX_LENGTH,
     )

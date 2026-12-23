@@ -13,11 +13,11 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_pause
 import com.nothomealone.resources.ic_timer
 import com.nothomealone.resources.location_phone_sharing_another_time
+import com.nothomealone.resources.location_phone_sharing_pause_text
+import com.nothomealone.resources.location_phone_sharing_pause_text_nobody
 import com.nothomealone.resources.location_phone_sharing_save
 import com.nothomealone.resources.location_sharing_check_ins_description
 import com.nothomealone.resources.location_sharing_pause_dialog_confirm
-import com.nothomealone.resources.location_sharing_pause_dialog_description
-import com.nothomealone.resources.location_sharing_pause_dialog_description_nobody
 import com.nothomealone.resources.location_sharing_pause_dialog_hour
 import com.nothomealone.resources.location_sharing_pause_dialog_hour_until
 import com.nothomealone.resources.location_sharing_pause_dialog_title
@@ -97,9 +97,9 @@ internal fun pausePanel(
         val seeing = sharing.seeing
         PanelText(
             if (seeing.isEmpty()) {
-                stringResource(Res.string.location_sharing_pause_dialog_description_nobody)
+                stringResource(Res.string.location_phone_sharing_pause_text_nobody)
             } else {
-                pluralStringResource(Res.plurals.location_sharing_pause_dialog_description, seeing.size, namesOf(seeing))
+                pluralStringResource(Res.plurals.location_phone_sharing_pause_text, seeing.size, namesOf(seeing))
             },
         )
         EndChips(

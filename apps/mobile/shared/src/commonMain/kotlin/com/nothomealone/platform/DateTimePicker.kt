@@ -5,7 +5,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 /**
- * The system's date and time pickers, which a date or time field opens (design 9.3): each starts on
+ * The system's date and time pickers, which a date or time field opens: each starts on
  * the value the field shows, and a value the member picks goes to `onPicked`; backing out calls nothing.
  */
 interface DateTimePicker {

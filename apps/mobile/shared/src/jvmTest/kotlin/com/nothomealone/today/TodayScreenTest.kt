@@ -1,7 +1,6 @@
 package com.nothomealone.today
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,8 +28,6 @@ import com.nothomealone.notifications.Notification
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.common_nav_today
 import com.nothomealone.resources.ic_sun
-import com.nothomealone.shell.LocalMainTabs
-import com.nothomealone.shell.MainTabs
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.Offline
 import com.nothomealone.ui.components.DockPanel
@@ -155,7 +152,7 @@ class TodayScreenTest {
                 offline = Offline(since = null),
             )
 
-            waitFor(hasContentDescription("You're offline. Add when you're back online"))
+            waitFor(hasContentDescription("Add when you're online"))
             onNode(tryAgain).assertDoesNotExist()
         }
 
@@ -203,23 +200,21 @@ class TodayScreenTest {
         setContent {
             back.Provide {
                 CalendarStates.Host {
-                    CompositionLocalProvider(LocalMainTabs provides MainTabs(emptyList(), more = null)) {
-                        TodayContent(
-                            uiState =
-                                TodayUiState(
-                                    memberName = "Anna",
-                                    now = LocalDateTime(2026, 12, 15, 9, 30),
-                                    enabled = modules,
-                                    modules = TodaySectionState.Shown,
-                                    mayAddTo = modules.filter { it.todayAdding != null }.map(ModuleEntry::key).toSet(),
-                                    unreadNotifications = unreadNotifications,
-                                    newestNotification = newestNotification,
-                                    offline = offline,
-                                    newerApp = newerApp,
-                                ),
-                            navigator = NoNavigation,
-                        )
-                    }
+                    TodayContent(
+                        uiState =
+                            TodayUiState(
+                                memberName = "Anna",
+                                now = LocalDateTime(2026, 12, 15, 9, 30),
+                                enabled = modules,
+                                modules = TodaySectionState.Shown,
+                                mayAddTo = modules.filter { it.todayAdding != null }.map(ModuleEntry::key).toSet(),
+                                unreadNotifications = unreadNotifications,
+                                newestNotification = newestNotification,
+                                offline = offline,
+                                newerApp = newerApp,
+                            ),
+                        navigator = NoNavigation,
+                    )
                 }
             }
         }

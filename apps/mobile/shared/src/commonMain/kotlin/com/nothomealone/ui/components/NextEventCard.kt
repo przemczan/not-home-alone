@@ -30,7 +30,7 @@ import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.nhaFocusRing
 
 /**
- * The next event on Today, the only card of the new design (docs/mobile-app/ui-guidelines.md, section 1): how soon
+ * The next event on Today, the only card in the app (docs/mobile-app/ui-guidelines.md, section 1): how soon
  * it is ([startsIn], such as "In 49 minutes"), its [title], then its time and place ([details]) and who takes part.
  */
 @Composable

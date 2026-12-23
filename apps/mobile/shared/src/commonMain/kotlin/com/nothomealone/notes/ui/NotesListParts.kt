@@ -29,15 +29,14 @@ import com.nothomealone.resources.ic_lock
 import com.nothomealone.resources.ic_notebook_pen
 import com.nothomealone.resources.notes_checklist_done
 import com.nothomealone.resources.notes_filing_pinned
-import com.nothomealone.resources.notes_list_load_failed
-import com.nothomealone.resources.notes_list_load_failed_hint
 import com.nothomealone.resources.notes_list_other_notes
 import com.nothomealone.resources.notes_mobile_list_earlier
+import com.nothomealone.resources.notes_mobile_list_not_loaded
 import com.nothomealone.resources.notes_mobile_list_this_month
 import com.nothomealone.resources.notes_mobile_list_this_week
 import com.nothomealone.resources.notes_mobile_note_only_you
 import com.nothomealone.resources.notes_untitled
-import com.nothomealone.shell.memberColor
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.text.wordStartRanges
 import com.nothomealone.time.weekStart
 import com.nothomealone.ui.components.ChipRow
@@ -52,6 +51,7 @@ import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -98,8 +98,8 @@ internal fun NotesBody(
         is LoadState.Error -> {
             ScreenMessage(
                 icon = Res.drawable.ic_notebook_pen,
-                title = stringResource(Res.string.notes_list_load_failed),
-                text = stringResource(Res.string.notes_list_load_failed_hint),
+                title = stringResource(Res.string.notes_mobile_list_not_loaded),
+                text = stringResource(loadErrorReason(notes.cause)),
                 padding = padding,
             )
         }

@@ -25,6 +25,7 @@ import com.nothomealone.calendar.ui.reminders.CalendarRemindersContent
 import com.nothomealone.calendar.view.CalendarView
 import com.nothomealone.calendar.view.MemberFilter
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.shell.mainTabs
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.ThemeMode
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -33,7 +34,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The calendar's root (designs 10.1 to 10.5) with its options, what its field finds and its states, Upcoming birthdays, the phone calendar link with no link, an active one
+ * The calendar's root with its options, what its field finds and its states, Upcoming birthdays, the phone calendar link with no link, an active one
  * and the panel of one just made, and the default reminders, in light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/<design number>-<name>-<light|dark>.png`, with [CalendarStates]' December at a fixed now.
  */
@@ -118,7 +119,7 @@ class CalendarScreenshotTest {
                 val path = "screenshots/screens/$key-${mode.name.lowercase()}.png"
                 try {
                     runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-                        setContent { CalendarStates.Host(mode) { scene() } }
+                        setContent { CalendarStates.Host(mode, mainTabs(selected = "Calendar")) { scene() } }
                         waitForIdle()
                         acts[key]?.invoke(this)
                         waitForIdle()

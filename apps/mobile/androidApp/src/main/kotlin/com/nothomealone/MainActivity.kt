@@ -20,8 +20,8 @@ import kotlinx.coroutines.launch
 import org.koin.java.KoinJavaComponent.get
 
 /**
- * The app's one activity. Besides the launcher and the sign-in link it takes what other apps share
- * (design 7.8), into the [ShareInbox], where it waits through a sign-in until the signed-in shell shows
+ * The app's one activity. Besides the launcher and the sign-in link it takes what other apps share,
+ * into the [ShareInbox], where it waits through a sign-in until the signed-in shell shows
  * Send to. It is the same activity, not one of its own in the sharing app's task, so the sign-in's return,
  * the uploads and the conversation the share opens all stay on the app's own task; Close on Send to moves
  * that task back, which shows the app that shared again. A tap on a shown push opens it too, and waits in
@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
             savedInstanceState.getBundle(PENDING_SHARE)?.let { shareInbox.deliver(sharedContentFrom(it)) }
         }
         lifecycleScope.launch { shareInbox.leaves.collect { moveTaskToBack(true) } }
-        // System back on the version prompt (design 12.1, 12.2) closes the app.
+        // System back on the version prompt closes the app.
         setContent { App(debugTools = BuildConfig.DEBUG, onLeaveApp = { finish() }) }
     }
 

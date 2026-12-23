@@ -41,8 +41,8 @@ import org.koin.compose.koinInject
 
 /**
  * The app's root: the theme and language this phone chose (docs/mobile-app/decisions/0019), and the navigation graph every screen hangs from (docs/mobile-app/decisions/0009).
- * It reads the kept session at start and routes on it: design 1.1 with no server, 1.3 to 1.6 signed out,
- * the shell signed in. A version prompt (design 12.1, 12.2) covers everything while the app and the server share
+ * It reads the kept session at start and routes on it: the server's address with no server, sign-in when signed out,
+ * the shell signed in. A version prompt covers everything while the app and the server share
  * no API version (docs/mobile-app/decisions/0018); its system back calls [onLeaveApp], which closes the app.
  * [debugTools] adds the screens only the debug build has, such as the component catalogue.
  */

@@ -60,7 +60,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
-/** One conversation's own behaviour (design 7.2, 7.3, 7.9), on [ConversationContent] wired to its view model. */
+/** One conversation's own behaviour, on [ConversationContent] wired to its view model. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class ConversationScreenTest {
     private val repository = FakeChatRepository()

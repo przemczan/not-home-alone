@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Who may restore one of a note's versions (design 8.5): its owner while private, anyone with edit once shared. */
+/** Who may restore one of a note's versions: its owner while private, anyone with edit once shared. */
 class NotesPermissionsRestoreTest {
     @Test
     fun theOwnerRestoresTheirPrivateNote() {

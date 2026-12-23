@@ -27,7 +27,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * The task form (design 9.3) for [request] in the dock's panel: the name, whom it is given to, when it is due and, for
+ * The task form for [request] in the dock's panel: the name, whom it is given to, when it is due and, for
  * a Parent while Rewards is on, its points, then the rest under "Add more" until it is set. The day with its time, the
  * repeat and a step open in panels over it, which keep the draft; with changes it asks before it closes. The task the
  * server returned goes to [onSaved], which takes the form away; a save that failed says so on [snackbar] and keeps it.

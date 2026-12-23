@@ -27,11 +27,11 @@ import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
-import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenMessage
@@ -171,7 +171,7 @@ private fun LibraryRow(
     ScreenRow(
         title = library.name,
         supporting = library.licenceNames,
-        trailing = { ListRowChevron() },
+        trailing = { RowArrow() },
         onClick = onClick,
     )
 }

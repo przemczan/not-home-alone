@@ -26,7 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 
-// The Notifications list (design 3.2) against a MockEngine server, in English.
+// The Notifications list against a MockEngine server, in English.
 @OptIn(ExperimentalTestApi::class)
 class NotificationsScreenTest {
     private val server =
@@ -117,7 +117,7 @@ class NotificationsScreenTest {
         runComposeUiTest {
             server.failingCursors += "c1"
             showTheList()
-            val failed = button("Couldn't load older notifications")
+            val failed = button("The older notifications didn't load")
             waitFor(failed)
 
             server.failingCursors.clear()

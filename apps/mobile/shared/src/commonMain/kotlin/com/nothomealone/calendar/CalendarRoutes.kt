@@ -11,13 +11,13 @@ import com.nothomealone.calendar.view.ViewTarget
 import com.nothomealone.shell.ShellNavigator
 import kotlinx.serialization.Serializable
 
-/** Design 10.1 to 10.4, the calendar, its tab root. */
+/** The calendar, its tab root. */
 @Serializable
 data object CalendarRoute
 
 /**
  * One event at [occurrence], as a link opens it (`/calendar/events/<id>?at=<key>`): the calendar with the event's
- * panel (design 10.6) open; closing it goes back to where the link was.
+ * panel open; closing it goes back to where the link was.
  */
 @Serializable
 data class CalendarEventRoute(

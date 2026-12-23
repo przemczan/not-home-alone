@@ -40,6 +40,7 @@ class DateGridTest {
                     }
                 }
             }
+            onNodeWithContentDescription("Today, 22 December").assertExists()
             onNodeWithContentDescription("24 December").assertIsSelected()
             onNodeWithContentDescription("26 December").performClick()
             assertEquals(listOf(LocalDate(2026, 12, 26)), picks)

@@ -147,7 +147,7 @@ class SignInMethodsScreenTest {
         runComposeUiTest {
             show(SignInMethodsUiState(methods = LoadState.Error(IllegalStateException())))
 
-            onNode(hasText("Your sign-in methods can't be loaded")).assertExists()
+            onNode(hasText("Your sign-in methods didn't load")).assertExists()
             click(button("Try again"))
 
             assertEquals(listOf("refresh"), events)

@@ -13,7 +13,6 @@ import com.nothomealone.resources.shopping_list_list_screen_mark_to_buy
 import com.nothomealone.resources.shopping_list_offline_waiting
 import com.nothomealone.shoppinglist.data.ShownItem
 import com.nothomealone.ui.components.Badge
-import com.nothomealone.ui.components.BadgeTone
 import com.nothomealone.ui.components.Checkbox
 import com.nothomealone.ui.components.CheckboxShape
 import com.nothomealone.ui.components.RowEmphasis
@@ -56,7 +55,7 @@ internal fun ItemRow(
         lead = { ItemCircle(shown, mayTick, large, actions.onSetBought) },
         trailing =
             if (isNew) {
-                { Badge(text = stringResource(Res.string.shopping_list_list_new_badge), tone = BadgeTone.Accent) }
+                { Badge(text = stringResource(Res.string.shopping_list_list_new_badge)) }
             } else {
                 null
             },

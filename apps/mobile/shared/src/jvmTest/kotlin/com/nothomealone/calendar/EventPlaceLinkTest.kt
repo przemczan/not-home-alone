@@ -18,7 +18,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** An event's place on its panel (design 10.6): written, it opens the maps app; linked, it opens in the app. */
+/** An event's place on its panel: written, it opens the maps app; linked, it opens in the app. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class EventPlaceLinkTest {
     private val links = mutableListOf<String>()

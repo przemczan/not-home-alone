@@ -96,7 +96,8 @@ data class ConversationFilesUiState(
     /** The ids of the files whose original is being saved. */
     val saving: Set<String> = emptySet(),
 ) {
-    val failed: Boolean get() = photos is PagedSearchState.Failed || others is PagedSearchState.Failed
+    /** Why either part failed to load, or null. */
+    val failure: Exception? get() = ((photos as? PagedSearchState.Failed) ?: (others as? PagedSearchState.Failed))?.cause
 
     /** Both parts, once both are loaded. */
     internal val found: FoundFiles?

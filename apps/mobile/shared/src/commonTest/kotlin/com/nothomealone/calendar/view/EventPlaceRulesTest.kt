@@ -12,7 +12,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** An event's place, written or picked as a link (design 10.7), as the web's event form sends it. */
+/** An event's place, written or picked as a link, as the web's event form sends it. */
 class EventPlaceRulesTest {
     private val family = "Europe/Warsaw"
     private val school = StoredLink("places", "school")

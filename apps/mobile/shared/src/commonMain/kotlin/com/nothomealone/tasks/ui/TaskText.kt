@@ -78,7 +78,7 @@ fun dueText(task: Task): ResourceText? {
     return ResourceText.Single(Res.string.tasks_task_due_at, listOf(date, ResourceText.Plain(clockText(time))))
 }
 
-/** An open group's heading in the list (design 9.1). */
+/** An open group's heading in the list. */
 fun dueGroupTitle(group: DueGroup): StringResource =
     when (group) {
         DueGroup.Overdue -> Res.string.tasks_list_groups_overdue

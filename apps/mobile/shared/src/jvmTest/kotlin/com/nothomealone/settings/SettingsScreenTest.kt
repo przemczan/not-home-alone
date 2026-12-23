@@ -20,20 +20,13 @@ import com.nothomealone.admin.FamilyRow
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.clickOnUiThread
-import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_calendar
-import com.nothomealone.resources.ic_house
-import com.nothomealone.resources.ic_layout_grid
-import com.nothomealone.resources.ic_message_circle
-import com.nothomealone.resources.ic_shopping_cart
 import com.nothomealone.settings.backups.BackupsStates
 import com.nothomealone.settings.notifications.NotificationSettingsStates
 import com.nothomealone.settings.signinmethods.ui.SecondStepBanner
 import com.nothomealone.settings.signinmethods.ui.SignInMethodsStates
 import com.nothomealone.settings.updates.UpdatesStates
 import com.nothomealone.shell.LocalMainTabs
-import com.nothomealone.shell.MainTabs
-import com.nothomealone.ui.components.DockTab
+import com.nothomealone.shell.mainTabs
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -347,15 +340,7 @@ internal fun SettingsHost(
     mode: ThemeMode = ThemeMode.Light,
     content: @Composable () -> Unit,
 ) {
-    val tabs =
-        listOf(
-            DockTab("Today", Res.drawable.ic_house, selected = false) {},
-            DockTab("Shopping", Res.drawable.ic_shopping_cart, selected = false) {},
-            DockTab("Calendar", Res.drawable.ic_calendar, selected = false) {},
-            DockTab("Chat", Res.drawable.ic_message_circle, selected = false) {},
-            DockTab("More", Res.drawable.ic_layout_grid, selected = true) {},
-        )
-    NhaTheme(mode) { CompositionLocalProvider(LocalMainTabs provides MainTabs(tabs, more = null), content = content) }
+    NhaTheme(mode) { CompositionLocalProvider(LocalMainTabs provides mainTabs(selected = "More"), content = content) }
 }
 
 /** Anna, an admin, as the design draws Settings, and the others who see less of it. */

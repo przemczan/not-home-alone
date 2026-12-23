@@ -20,7 +20,7 @@ import kotlinx.serialization.Serializable
 data object SignedInRoute
 
 /**
- * The app's screens, routed on the [session]: design 1.1 with no server, 1.3 to 1.6 signed out, and the
+ * The app's screens, routed on the [session]: the server's address with no server, sign-in when signed out, and the
  * signed-in shell with its tabs (docs/mobile-app/decisions/0013). [debugTools] adds the screens only the
  * debug build has, such as the component catalogue.
  */

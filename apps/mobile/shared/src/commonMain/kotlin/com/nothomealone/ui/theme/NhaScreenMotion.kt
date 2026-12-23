@@ -8,6 +8,6 @@ object NhaScreenMotion {
     /** The fade between screens of a navigation graph, in milliseconds. */
     val durationScreen: Int = 350
 
-    /** A pushed screen sliding in, in the new design (docs/mobile-app/ui-guidelines.md, section 8), in milliseconds. */
+    /** A pushed screen sliding in (docs/mobile-app/ui-guidelines.md, section 8), in milliseconds. */
     val durationPushedScreen: Int = 240
 }

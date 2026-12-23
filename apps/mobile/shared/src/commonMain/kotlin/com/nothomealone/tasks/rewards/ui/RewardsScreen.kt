@@ -36,11 +36,11 @@ import com.nothomealone.resources.rewards_rewards_empty_shop
 import com.nothomealone.resources.rewards_rewards_empty_shop_title
 import com.nothomealone.resources.rewards_rewards_empty_waiting_title
 import com.nothomealone.resources.rewards_rewards_new
-import com.nothomealone.resources.rewards_states_load_failed_hint
 import com.nothomealone.resources.rewards_tabs_points
 import com.nothomealone.shell.MainScreenDock
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.SwitchedOffScreen
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.tasks.EveryonesTasksRoute
 import com.nothomealone.tasks.rewards.PointsHistoryRoute
 import com.nothomealone.tasks.rewards.data.NewReward
@@ -275,7 +275,7 @@ private fun RewardsBody(
             ScreenMessage(
                 icon = Res.drawable.ic_trophy,
                 title = stringResource(Res.string.rewards_mobile_load_failed),
-                text = stringResource(Res.string.rewards_states_load_failed_hint),
+                text = stringResource(loadErrorReason(uiState.loaded.cause)),
                 padding = padding,
             )
         }

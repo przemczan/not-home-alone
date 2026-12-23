@@ -23,14 +23,14 @@ import kotlinx.serialization.json.Json
 /** Where the sign-in on a confirmed server stands. */
 enum class SignInStep {
     /**
-     * Design 1.3: the server and the ways to sign in, a passkey and Google when offered; also while the browser, the passkey prompt or the account picker is open.
+     * The server and the ways to sign in, a passkey and Google when offered; also while the browser, the passkey prompt or the account picker is open.
      */
     Ready,
 
-    /** Design 1.5: the code came back, or a passkey or an account was picked, and is being swapped. */
+    /** The code came back, or a passkey or an account was picked, and is being swapped. */
     Finishing,
 
-    /** Design 1.6: the same words whatever went wrong. */
+    /** The same words whatever went wrong. */
     Failed,
 }
 
@@ -46,7 +46,7 @@ enum class SignInWork {
     GettingSession,
 }
 
-/** A line design 1.3 shows after "Sign in with a passkey" or "Continue with Google" didn't sign in. */
+/** A line the sign-in screen shows after "Sign in with a passkey" or "Continue with Google" didn't sign in. */
 enum class SignInNotice {
     /** Passkeys can't work in the app with this server or phone; the browser sign-in opens instead. */
     PasskeyInBrowser,
@@ -65,9 +65,9 @@ data class SignInUiState(
     val step: SignInStep,
     /** What is under way while [step] is [SignInStep.Finishing]. */
     val work: SignInWork = SignInWork.SigningIn,
-    /** Whether 1.3 offers "Sign in with a passkey": the server trusts the app with its passkeys. */
+    /** Whether the sign-in screen offers "Sign in with a passkey": the server trusts the app with its passkeys. */
     val passkeySignIn: Boolean = false,
-    /** Whether 1.3 offers "Continue with Google": this build can, and the server allows it. */
+    /** Whether the sign-in screen offers "Continue with Google": this build can, and the server allows it. */
     val googleAccountSignIn: Boolean = false,
     val notice: SignInNotice? = null,
     /**
@@ -78,7 +78,7 @@ data class SignInUiState(
 )
 
 /**
- * Design 1.3 to 1.6: opens the server's `/app-sign-in` in the browser with a new PKCE pair, reads the
+ * Sign-in: opens the server's `/app-sign-in` in the browser with a new PKCE pair, reads the
  * code the app link brings back, and swaps it (accounts-and-access 0016, architecture 0007). "Sign in with a
  * passkey" signs in with Credential Manager instead when the server trusts the app (mobile-app 0025), and on
  * the Play build "Continue with Google" with the phone's Google account, when the server offers it.
@@ -106,7 +106,7 @@ class SignInViewModel(
             .mapLatest { server -> server != null && authRepository.offersGoogleAccountSignIn(server) }
             .onStart { emit(false) }
 
-    /** Null once the session has no server to sign in to, as the app then shows design 1.1 instead. */
+    /** Null once the session has no server to sign in to, as the app then shows the address screen instead. */
     val uiState: StateFlow<SignInUiState?> =
         combine(
             authRepository.session,
@@ -136,8 +136,8 @@ class SignInViewModel(
     }
 
     /**
-     * "Continue with Google": the account picker, then design 1.5 while the token is swapped. Closing the
-     * picker returns to 1.3 as it was; an account that needs a second factor goes on in the browser.
+     * "Continue with Google": the account picker, then signing in while the token is swapped. Closing the
+     * picker returns to the sign-in screen as it was; an account that needs a second factor goes on in the browser.
      */
     fun onSignInWithGoogle() {
         val server = signedOutServer() ?: return
@@ -178,8 +178,8 @@ class SignInViewModel(
     }
 
     /**
-     * "Sign in with a passkey": the system's passkey prompt, then design 1.5 while the token is swapped.
-     * Closing the prompt returns to 1.3 as it was; when passkeys can't work in the app, a question says so and
+     * "Sign in with a passkey": the system's passkey prompt, then signing in while the token is swapped.
+     * Closing the prompt returns to the sign-in screen as it was; when passkeys can't work in the app, a question says so and
      * the browser sign-in opens from it ([onContinueInBrowser]), so the member is never stuck nor left
      * wondering why the browser opened.
      */
@@ -223,12 +223,12 @@ class SignInViewModel(
         notice.value = SignInNotice.PasskeyInBrowser
     }
 
-    /** The cross or Back on that question: 1.3 as it was, as when the member closes the passkey prompt. */
+    /** The cross or Back on that question: the sign-in screen as it was, as when the member closes the passkey prompt. */
     fun onCancelHandOff() {
         passkeyHandOff.value = false
     }
 
-    /** The dock's cross and system back on design 1.5: stops the swap and returns to 1.3. */
+    /** The dock's cross and system back while signing in: stops the swap and returns to the sign-in screen. */
     fun onCancelFinishing() {
         finishing?.cancel()
         finishing = null
@@ -236,7 +236,7 @@ class SignInViewModel(
         step.value = SignInStep.Ready
     }
 
-    /** The server's row, "Change the server", and system back on 1.3 and 1.6: back to design 1.1. */
+    /** The server's row, "Change the server", and system back on the sign-in screens: back to the address screen. */
     fun onChangeServer() {
         finishing?.cancel()
         finishing = null

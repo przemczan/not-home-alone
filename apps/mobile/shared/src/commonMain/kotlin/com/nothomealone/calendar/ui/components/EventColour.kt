@@ -8,9 +8,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Dp
-import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.theme.NhaMemberColor
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 
 /** An item's colours: its member's, or the neutral tone when it has none. */
 @Composable

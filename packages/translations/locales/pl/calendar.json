@@ -151,7 +151,6 @@
     "birthYear": "Rok urodzenia",
     "moreActions": "Więcej działań",
     "mobile": {
-      "ends": "Koniec: {{when}}",
       "noMapsApp": "Na tym telefonie nie ma aplikacji z mapami."
     },
     "panel": {
@@ -167,7 +166,7 @@
       "deleteText": "Zniknie z kalendarza wszystkich. Nie da się tego cofnąć.",
       "deleteTextPrivate": "Zniknie z twojego kalendarza. Nie da się tego cofnąć.",
       "deleted": "Usunięto: {{title}}",
-      "notLoaded": "Wydarzenie się nie wczytało",
+      "notLoaded": "Nie udało się wczytać wydarzenia",
       "gone": "Nie ma takiego wydarzenia"
     }
   },
@@ -211,7 +210,7 @@
     },
     "screen": {
       "title": "Urodziny",
-      "getting": "Pobieranie urodzin",
+      "getting": "Wczytywanie urodzin",
       "next": "Najbliższe: {{birthday}}",
       "nextToday": "Dziś: {{name}}",
       "noneStatus": "Brak w najbliższych 12 miesiącach",
@@ -228,7 +227,7 @@
       "whose": "Czyje urodziny?",
       "emptyTitle": "Nie ma jeszcze urodzin",
       "emptyText": "Wpisz imię poniżej. Urodziny z profili członków rodziny też się tu pojawią.",
-      "loadFailed": "Urodziny się nie wczytały",
+      "loadFailed": "Nie udało się wczytać urodzin",
       "date": "Data",
       "save": "Dodaj urodziny"
     }
@@ -310,14 +309,14 @@
     "screen": {
       "title": "Przypomnienia kalendarza",
       "status": "Tylko dla ciebie · zapisuje się od razu",
-      "getting": "Pobieranie ustawień",
+      "getting": "Wczytywanie ustawień",
       "before": "Przypomnij mi przed",
       "timed": "Wydarzenia o godzinie",
       "allDay": "Wydarzenia całodniowe",
       "birthdays": "Urodziny",
       "hint": "Przy każdym wydarzeniu możesz wybrać inne pory. Godziny są liczone w strefie czasowej z twojego profilu.",
       "time": "O której godzinie",
-      "loadFailed": "Ustawienia się nie wczytały",
+      "loadFailed": "Nie udało się wczytać ustawień",
       "rowTimed": "Przypomnienia: z godziną",
       "rowAllDay": "Przypomnienia: całodniowe",
       "rowBirthdays": "Przypomnienia: urodziny"
@@ -490,10 +489,16 @@
     "forYou_other": "{{count}} dla ciebie",
     "nothingPlanned": "Nic nie zaplanowano",
     "getting": "Wczytywanie wydarzeń",
-    "loadFailed": "Kalendarz się nie wczytał",
-    "loadFailedText": "Serwer nie odpowiada. Sprawdź, czy działa, i spróbuj ponownie.",
+    "loadFailed": "Nie udało się wczytać kalendarza",
     "showMonth": "Pokaż miesiąc",
     "showWeek": "Pokaż tydzień",
+    "goToDate": "Przejdź do daty",
+    "previousDay": "Poprzedni dzień",
+    "nextDay": "Następny dzień",
+    "previousWeek": "Poprzedni tydzień",
+    "nextWeek": "Następny tydzień",
+    "previousMonth": "Poprzedni miesiąc",
+    "nextMonth": "Następny miesiąc",
     "emptyTitle": "Nic jeszcze nie zaplanowano",
     "emptyText": "Wpisz poniżej pierwsze wydarzenie, na przykład wizytę u dentysty albo trening.",
     "today": "Dziś · {{day}}",

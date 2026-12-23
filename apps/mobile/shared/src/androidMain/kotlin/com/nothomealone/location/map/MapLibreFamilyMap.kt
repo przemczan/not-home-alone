@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.ui.theme.NhaSpacing
+import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.minimumTouchTarget
 import com.nothomealone.ui.theme.tappable
 import kotlinx.coroutines.CancellationException
@@ -280,6 +281,7 @@ object MapLibreFamilyMap :
         val shown = remember(mapState) { ShownPart() }
         val density = LocalDensity.current
         var size by remember { mutableStateOf(DpSize.Zero) }
+        val reducedMotion = NhaTheme.reducedMotion
         FrameCamera(mapState, framed, shown, focus, everythingShown(markers, path))
         KeepShown(
             shown = shown,
@@ -290,7 +292,7 @@ object MapLibreFamilyMap :
                 MapView(LatLng(at.center.latitude, at.center.longitude), at.zoom)
                     .takeIf { framed.value || mapState.cameraMoveReason == CameraMoveReason.Gesture }
             },
-            move = { mapState.showAt(it.centre, it.zoom, animate = true) },
+            move = { mapState.showAt(it.centre, it.zoom, animate = !reducedMotion) },
         )
         if (onCameraMove != null) ReportCamera(mapState, framed, onCameraMove)
         MaplibreMap(
@@ -374,7 +376,7 @@ object MapLibreFamilyMap :
     /**
      * Moves the camera to what [focus] shows: once there is something to show, again when its
      * [intent][MapFocus.intent] changes, and never as positions move, so the member's own panning stays. The
-     * first move jumps; later ones ease.
+     * first move jumps; later ones ease, unless the phone asks for reduced motion.
      */
     @Composable
     private fun FrameCamera(
@@ -384,13 +386,14 @@ object MapLibreFamilyMap :
         focus: MapFocus,
         everything: MapBounds?,
     ) {
+        val still by rememberUpdatedState(NhaTheme.reducedMotion)
         val latestFocus by rememberUpdatedState(focus)
         val latestEverything by rememberUpdatedState(everything)
         LaunchedEffect(mapState, focus.intent, everything == null) {
             while (true) {
                 try {
                     shown.moving.withLock {
-                        if (mapState.frame(latestFocus, latestEverything, animate = framed.value)) framed.value = true
+                        if (mapState.frame(latestFocus, latestEverything, animate = framed.value && !still)) framed.value = true
                     }
                     return@LaunchedEffect
                 } catch (moved: CancellationException) {

@@ -4,7 +4,7 @@ The app looks like NotHomeAlone and behaves like an Android app: the web's
 tokens, type, icons and words, on edge-to-edge screens with a bottom bar,
 system back, bottom sheets and pull to refresh.
 
-- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the [design](../design/mobile-app.html) approved at its Review Design gate.
+- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the design approved at its Review Design gate. That design page was retired and is in git history; [new-design.html](../design/new-design.html) draws the screens now. By [0027](0027-one-dock-on-every-screen.md), the bottom bar's tabs sit in the dock and there is no floating action button.
 
 ## Context
 
@@ -43,9 +43,9 @@ it into a different product.
 - **Our own drawing, not Material's:** a pressed state is a flat tint
   (`control-press`), not a ripple. Shapes are the token radii. Elevation is the
   token shadows. There are no tonal surfaces.
-- The [design file](../design/mobile-app.html) is the reference for every
-  screen. Where the phone needs words the web doesn't have, its notes list
-  them as new strings for `packages/translations`.
+- The design file is the reference for every screen. Where the phone needs
+  words the web doesn't have, its notes list them as new strings for
+  `packages/translations`.
 
 ## Reasons
 

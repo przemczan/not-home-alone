@@ -71,7 +71,7 @@ fun dotsByDay(events: List<ViewEvent>): Map<LocalDate, List<String>> {
 fun pickableMembers(members: List<Member>): List<Member> = members.filter { it.state != MemberState.Removed }
 
 /**
- * The members whose events the calendar keeps (design 10.1), in the order ticked; none ticked is "Show all". It
+ * The members whose events the calendar keeps, in the order ticked; none ticked is "Show all". It
  * applies at once, to the items already loaded.
  */
 data class MemberFilter(

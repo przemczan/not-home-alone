@@ -22,7 +22,6 @@ import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_composer_send
 import com.nothomealone.resources.chat_screens_go_to_today
-import com.nothomealone.resources.chat_screens_load_failed_text
 import com.nothomealone.resources.chat_screens_load_failed_title
 import com.nothomealone.resources.chat_screens_share_not_open
 import com.nothomealone.resources.chat_screens_share_not_open_text
@@ -32,6 +31,7 @@ import com.nothomealone.resources.chat_share_send_to
 import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockMessageRow
@@ -191,7 +191,7 @@ private fun SharedAndChats(
                 EmptyMessage(
                     icon = Res.drawable.ic_message_circle,
                     title = stringResource(Res.string.chat_screens_load_failed_title),
-                    text = stringResource(Res.string.chat_screens_load_failed_text),
+                    text = stringResource(loadErrorReason(chats.conversations.cause)),
                 )
             }
             return@LazyColumn

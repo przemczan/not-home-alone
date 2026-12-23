@@ -86,7 +86,7 @@ class PushRegistrar(
     /** Opens the app's notification page in Android's settings; the state follows on coming back. */
     fun openAndroidSettings() = permission.openSettings()
 
-    /** Uses [packageName] from now on, registering there (design 5.2's distributor picker). */
+    /** Uses [packageName] from now on, registering there (the distributor picker). */
     suspend fun chooseDistributor(packageName: String) =
         mutex.withLock {
             current.value = PushState.Checking

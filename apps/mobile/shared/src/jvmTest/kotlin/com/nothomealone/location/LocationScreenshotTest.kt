@@ -18,7 +18,6 @@ import com.nothomealone.location.map.FamilyMapRenderers
 import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.location.map.LatLng
 import com.nothomealone.location.map.MapSource
-import com.nothomealone.location.phone.LocationFix
 import com.nothomealone.location.setup.LocationSetupActions
 import com.nothomealone.location.setup.LocationSetupContent
 import com.nothomealone.location.setup.LocationSetupUiState
@@ -51,7 +50,7 @@ import kotlin.test.fail
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * Location's screens in the new design (docs/mobile-app/design/new-design.html, Location), in light and dark, on a
+ * Location's screens in the design (docs/mobile-app/design/new-design.html, Location), in light and dark, on a
  * 360 × 780 dp phone, as `screenshots/screens/<name>-<light|dark>.png`: the family map in its three views, with a small
  * family and a big one, in each state of the member's sharing and of the map; one person; a day's history; and the
  * permission set-up. Each is its Content with a fixed state, at a fixed now, in UTC, the map drawn by the plain

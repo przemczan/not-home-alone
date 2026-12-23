@@ -75,7 +75,7 @@ object ChatEvents {
 }
 
 /**
- * Chat in the shell (design 7): its tab with the member's unread count, its screens, "Send to chat" on other
+ * Chat in the shell: its tab with the member's unread count, its screens, "Send to chat" on other
  * modules' items, and what each live event loads again, as the web's chat-surface.tsx maps them. The app's
  * invalidations are by event type, not by conversation, so an event loads again every conversation's key of
  * its kind that a screen shows; one nobody shows loads when it is next shown.

@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Links in messages (design 7.2's bubbles, with no design of their own: the web's ItemLink in the mobile
+ * Links in messages (bubbles, with no design of their own: the web's ItemLink in the mobile
  * tokens) in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`:
  * [ConversationContent] with [MessageLinksFixture]'s messages.
  */

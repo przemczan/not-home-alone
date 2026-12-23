@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-/** A new note or checklist (design 8.3), as [route] opens it: its [draft], and the [folders] it can go in. */
+/** A new note or checklist, as [route] opens it: its [draft], and the [folders] it can go in. */
 class NewNoteViewModel(
     route: NewNoteRoute,
     /** The title a checklist with none is made with, "Checklist" in the member's language. */

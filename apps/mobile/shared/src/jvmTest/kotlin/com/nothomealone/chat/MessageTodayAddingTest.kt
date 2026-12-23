@@ -2,17 +2,24 @@ package com.nothomealone.chat
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.nothomealone.chat.ui.ConversationsViewModel
-import com.nothomealone.chat.ui.today.NewConversationForm
+import com.nothomealone.chat.ui.today.newConversationPanel
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.OfflineState
+import com.nothomealone.ui.components.Dock
+import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.NhaTheme
@@ -48,23 +55,51 @@ class MessageTodayAddingTest {
             override fun now(): Instant = ChatStates.NOW
         }
 
+    private val snackbar = SnackbarHostState()
+
+    private fun button(text: String): SemanticsMatcher = hasText(text) and hasRole(Role.Button)
+
+    /** The form in a dock, as Today shows it until it closed. */
+    private fun ComposeUiTest.openTheForm() {
+        val model = ConversationsViewModel(FakeChatRepository(), clock, OfflineState(JvmNetworkMonitor(), clock), flowOf(true))
+        var open by mutableStateOf(true)
+        val onClosed: () -> Unit = {
+            open = false
+            events += "closed"
+        }
+        setContent {
+            NhaTheme {
+                val panel = if (open) newConversationPanel(navigator, snackbar, onClosed, model) else null
+                Dock(state = remember { DockState() }, panel = panel, row = {})
+            }
+        }
+    }
+
     @Test
     fun theFormGivesWayToTheConversationPicked() =
         runComposeUiTest {
-            val model = ConversationsViewModel(FakeChatRepository(), clock, OfflineState(JvmNetworkMonitor(), clock), flowOf(true))
-            val snackbar = SnackbarHostState()
-            var open by mutableStateOf(true)
-            val onClosed: () -> Unit = {
-                open = false
-                events += "closed"
-            }
-            setContent { NhaTheme { if (open) NewConversationForm(navigator, snackbar, onClosed, model) } }
+            openTheForm()
 
-            val ola = hasText("Ola") and hasRole(Role.Button)
-            waitFor(ola)
-            onNode(ola).performClick()
+            waitFor(button("Ola"))
+            onNode(button("Ola")).performClick()
             waitUntil(timeoutMillis = 5_000) { events.size == 2 }
 
             assertEquals(listOf("closed", "push ${ConversationRoute(ChatStates.DM_OLA)}"), events)
+        }
+
+    @Test
+    fun theRoomMadeOpensThoughItsFormClosedBefore() =
+        runComposeUiTest {
+            openTheForm()
+
+            waitFor(button("Make a room"))
+            onNode(button("Make a room")).performClick()
+            waitFor(hasSetTextAction())
+            onNode(hasSetTextAction()).performTextInput("Books")
+            onNode(hasText("Everyone")).performClick()
+            onNode(button("Make the room")).performClick()
+            waitUntil(timeoutMillis = 5_000) { events.size == 2 }
+
+            assertEquals(listOf("closed", "push ${ConversationRoute("c-made-1")}"), events)
         }
 }

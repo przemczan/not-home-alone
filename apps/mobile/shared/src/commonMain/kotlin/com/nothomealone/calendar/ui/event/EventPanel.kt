@@ -54,7 +54,6 @@ import com.nothomealone.resources.ic_tag
 import com.nothomealone.resources.ic_trash_2
 import com.nothomealone.resources.ic_users
 import com.nothomealone.shell.itemactions.ItemActions
-import com.nothomealone.shell.memberColor
 import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.AvatarStack
@@ -69,6 +68,7 @@ import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import io.ktor.http.HttpStatusCode
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.pluralStringResource

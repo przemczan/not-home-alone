@@ -1,5 +1,6 @@
 package com.nothomealone.location.ui.map
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -10,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.composeunstyled.Text
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.data.MemberOnMap
@@ -23,13 +25,12 @@ import com.nothomealone.resources.ic_battery_low
 import com.nothomealone.resources.location_map_empty_body
 import com.nothomealone.resources.location_map_empty_title
 import com.nothomealone.resources.location_map_load_failed
-import com.nothomealone.resources.location_map_loading
 import com.nothomealone.resources.location_map_not_on_map
 import com.nothomealone.resources.location_phone_family_map_everyone
 import com.nothomealone.resources.location_phone_family_map_family
+import com.nothomealone.resources.location_phone_family_map_getting
 import com.nothomealone.resources.location_phone_family_map_low_battery
 import com.nothomealone.resources.location_phone_family_map_low_battery_icon
-import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.ChipRow
@@ -44,6 +45,7 @@ import com.nothomealone.ui.components.RestingPanelLine
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
@@ -75,7 +77,7 @@ internal fun familyPanel(
     return when {
         loaded == null -> {
             val failed = members is LoadState.Error
-            val text = stringResource(if (failed) Res.string.location_map_load_failed else Res.string.location_map_loading)
+            val text = stringResource(if (failed) Res.string.location_map_load_failed else Res.string.location_phone_family_map_getting)
             panel(
                 folded = { RestingPanelLine(text, onClick = { onViewChange(PanelView.Open) }) },
                 open = { if (failed) PanelText(text) else LoadingRows() },
@@ -173,7 +175,8 @@ private fun PersonRow(
     ScreenRow(
         title = onMap.member.displayName,
         supporting = memberLine(onMap, now, timeZone).text,
-        lead = { MemberAvatar(onMap.member, AvatarSize.Sm) },
+        // The title already says the name.
+        lead = { Box(modifier = Modifier.clearAndSetSemantics {}) { MemberAvatar(onMap.member, AvatarSize.Sm) } },
         trailing =
             latest?.let {
                 {

@@ -20,7 +20,7 @@ import com.nothomealone.shoppinglist.ui.ShoppingListsUiState
 import com.nothomealone.shoppinglist.ui.Visit
 import kotlin.time.Instant
 
-/** The shopping lists the screens' tests show, as on design 6.1, seen by Anna (`m1`). */
+/** The shopping lists the screens' tests show, seen by Anna (`m1`). */
 object ShoppingStates {
     /** Anna with edit, a Parent. */
     val editor = ShoppingPermissions(memberId = "m1", canEdit = true, isParentOrAdmin = true)
@@ -100,7 +100,7 @@ object ShoppingStates {
         saving = saving,
     )
 
-    /** Weekly shop as on design 6.2: Butter was changed offline and waits to be sent; three items are bought. */
+    /** Weekly shop: Butter was changed offline and waits to be sent; three items are bought. */
     val items =
         listOf(
             item("i1", "Tomatoes", Category.Produce, unit = ItemUnit.Kilograms),

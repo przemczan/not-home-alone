@@ -301,12 +301,11 @@
     "bought_few": "{{count}} kupione",
     "bought_many": "{{count}} kupionych",
     "bought_other": "{{count}} kupione",
-    "gettingLists": "Pobieranie list",
-    "gettingList": "Pobieranie listy",
+    "gettingLists": "Wczytywanie list",
+    "gettingList": "Wczytywanie listy",
     "noLists": "Nie ma jeszcze list",
     "listsLoadFailed": "Nie udało się wczytać list",
     "listLoadFailed": "Nie udało się wczytać listy",
-    "loadFailedText": "Serwer nie odpowiedział. Sprawdź, czy działa, i spróbuj ponownie.",
     "findOrAdd": "Znajdź lub dodaj listę",
     "find": "Znajdź listę",
     "nameYourList": "Nazwij swoją listę",
@@ -399,7 +398,7 @@
     "itemCount_many": "{{count}} pozycji",
     "itemCount_other": "{{count}} pozycje",
     "nothingYet": "Jeszcze nic",
-    "getting": "Pobieranie historii",
+    "getting": "Wczytywanie historii",
     "boughtLately": "Ostatnio kupione",
     "find": "Znajdź coś, co kupujesz",
     "noMatch": "Nic, co kupujesz, się tak nie nazywa",
@@ -418,7 +417,7 @@
   },
   "orderScreen": {
     "status": "Na każdej liście, dla całej rodziny",
-    "getting": "Pobieranie kolejności",
+    "getting": "Wczytywanie kolejności",
     "find": "Znajdź kategorię",
     "noMatch": "Żadna kategoria się tak nie nazywa",
     "loadFailed": "Nie udało się wczytać kolejności",
@@ -429,7 +428,7 @@
     "first": "Na początek",
     "last": "Na koniec",
     "moved": "{{name}} ma teraz numer {{position}}",
-    "viewOnly": "Możesz zobaczyć kolejność, ale nie możesz jej zmieniać",
+    "viewOnly": "Możesz zobaczyć kolejność, ale nie możesz jej zmieniać.",
     "needsConnection": "Jesteś offline. Zmiana kolejności wymaga połączenia."
   }
 }

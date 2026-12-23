@@ -46,7 +46,7 @@ import com.nothomealone.ui.components.questionPanel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** Deleting can't be undone, so it asks first: of a repeating task, this one only or the whole series (design 11.12). */
+/** Deleting can't be undone, so it asks first: of a repeating task, this one only or the whole series. */
 @Composable
 internal fun taskDeletePanel(
     task: Task,
@@ -87,7 +87,7 @@ internal fun taskDeletePanel(
 }
 
 /**
- * Asks why [task] goes back (design 9.4): up to 200 characters, then [onSend]. A blank reason says it is needed; a
+ * Asks why [task] goes back: up to 200 characters, then [onSend]. A blank reason says it is needed; a
  * failure says why and keeps the panel open, with what was typed. [onSent] follows once it was sent, or decided elsewhere first.
  */
 @Composable

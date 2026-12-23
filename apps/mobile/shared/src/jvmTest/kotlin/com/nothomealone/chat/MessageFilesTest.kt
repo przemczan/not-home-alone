@@ -49,7 +49,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** A message's files in its bubble and the image viewer (design 7.2), on [ConversationContent]. */
+/** A message's files in its bubble and the image viewer, on [ConversationContent]. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class MessageFilesTest {
     private val downloaded = mutableListOf<MessageFile>()

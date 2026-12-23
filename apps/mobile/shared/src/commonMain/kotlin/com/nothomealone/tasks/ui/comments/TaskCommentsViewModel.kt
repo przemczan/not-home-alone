@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * A task's comments (design 9.6): the [TaskCommentsSource] the shared thread reads, with the member's
+ * A task's comments: the [TaskCommentsSource] the shared thread reads, with the member's
  * [TaskViewer] kept as it is now for who may delete.
  */
 class TaskCommentsViewModel(

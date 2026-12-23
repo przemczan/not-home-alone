@@ -20,13 +20,17 @@ import com.nothomealone.location.map.MapFocus
 import com.nothomealone.location.map.MapMarker
 import com.nothomealone.location.map.MapPlace
 import com.nothomealone.location.map.MapYou
+import com.nothomealone.location.phone.joinNames
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.location_phone_family_map_out_of_date
+import com.nothomealone.resources.location_phone_family_map_selected
+import com.nothomealone.resources.location_phone_names_and
 import com.nothomealone.resources.location_phone_you_dot
 import com.nothomealone.resources.location_phone_you_dot_not_sharing
 import com.nothomealone.resources.location_phone_you_dot_paused
-import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.initials
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
@@ -100,27 +104,36 @@ internal fun MembersMap(
 @Composable
 private fun MarkerGroup.toMarker(uiState: LocationMapUiState): MapMarker {
     val first = pins.first()
+    val place = first.placeId?.let(uiState::place)?.name
     return MapMarker(
         id = id,
         position = first.position,
         accuracyMeters = first.accuracyMeters,
         initials = initials(first.name),
         colour = memberColor(first.colour).color,
-        name =
-            if (shared) {
-                first.placeId
-                    ?.let(uiState::place)
-                    ?.name
-                    .orEmpty()
-            } else {
-                first.name
-            },
+        label = markerLabel(pins.map { it.name }, place, first.selected, first.faded),
+        name = if (shared) place.orEmpty() else first.name,
         selected = first.selected,
         stale = first.faded,
         locating = pins.any { it.locating },
         others = pins.drop(1).map { MapFace(initials(it.name), memberColor(it.colour).color) },
     )
 }
+
+/** What screen readers say for a marker: the [names] there, the [place], and that it is [selected] or [stale]. */
+@Composable
+internal fun markerLabel(
+    names: List<String>,
+    place: String?,
+    selected: Boolean,
+    stale: Boolean = false,
+): String =
+    listOfNotNull(
+        joinNames(names) { rest, last -> stringResource(Res.string.location_phone_names_and, rest, last) },
+        place,
+        if (selected) stringResource(Res.string.location_phone_family_map_selected) else null,
+        if (stale) stringResource(Res.string.location_phone_family_map_out_of_date) else null,
+    ).joinToString()
 
 /** The member's own dot: in their colour while their family sees them, grey and named so otherwise (design 1.5). */
 @Composable

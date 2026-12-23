@@ -30,7 +30,6 @@ import com.nothomealone.resources.accounts_settings_mobile_other_devices
 import com.nothomealone.resources.accounts_settings_mobile_sign_device_out
 import com.nothomealone.resources.accounts_settings_mobile_signed_in_devices
 import com.nothomealone.resources.accounts_settings_mobile_signing_out_everywhere
-import com.nothomealone.resources.calendar_screens_load_failed_text
 import com.nothomealone.resources.common_errors_generic
 import com.nothomealone.resources.common_server_unreachable
 import com.nothomealone.resources.ic_log_out
@@ -39,6 +38,7 @@ import com.nothomealone.settings.PhoneClock
 import com.nothomealone.settings.dayText
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.signout.signOutPanel
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.text.ResourceText
 import com.nothomealone.text.resolve
 import com.nothomealone.ui.components.Dock
@@ -192,7 +192,7 @@ internal fun SessionsContent(
                     ScreenMessage(
                         icon = Res.drawable.ic_smartphone,
                         title = stringResource(Res.string.accounts_settings_mobile_devices_not_loaded),
-                        text = stringResource(Res.string.calendar_screens_load_failed_text),
+                        text = stringResource(loadErrorReason(uiState.sessions.cause)),
                         padding = padding,
                     )
                 }

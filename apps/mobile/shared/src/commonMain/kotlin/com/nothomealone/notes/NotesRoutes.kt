@@ -12,32 +12,32 @@ import com.nothomealone.notes.ui.history.NoteVersionScreen
 import com.nothomealone.shell.ShellNavigator
 import kotlinx.serialization.Serializable
 
-/** Design 8.1, the notes, Notes' root, opened from More. */
+/** The notes, Notes' root, opened from More. */
 @Serializable
 data object NotesRoute
 
-/** Design 8.2: one of the member's folders. */
+/** One of the member's folders. */
 @Serializable
 data class NoteFolderRoute(
     val folderId: String,
 )
 
-/** Design 8.2 for No folder: the notes the member filed in none. */
+/** No folder: the notes the member filed in none. */
 @Serializable
 data object NoFolderRoute
 
-/** Design 8.2 for the Archive: the notes the member archived. */
+/** The Archive: the notes the member archived. */
 @Serializable
 data object NotesArchiveRoute
 
-/** One note; its actions sheet (design 8.7) is not a route. */
+/** One note; its actions sheet is not a route. */
 @Serializable
 data class NoteRoute(
     val noteId: String,
 )
 
 /**
- * A new note, filed in [folderId] once made from a folder, a checklist when [checklist] (design 8.3); [title] is
+ * A new note, filed in [folderId] once made from a folder, a checklist when [checklist]; [title] is
  * in its title already, as typed by the member.
  */
 @Serializable

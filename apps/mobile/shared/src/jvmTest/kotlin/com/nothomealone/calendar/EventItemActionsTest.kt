@@ -28,7 +28,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The actions other modules offer among an event's options (design 10.6), such as Send to chat. */
+/** The actions other modules offer among an event's options, such as Send to chat. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class EventItemActionsTest {
     private val sendToChat = FakeSendToChat()

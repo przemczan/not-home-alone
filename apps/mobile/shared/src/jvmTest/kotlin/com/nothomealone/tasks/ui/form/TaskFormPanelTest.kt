@@ -60,7 +60,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** The task form and its pickers in the dock (design 9.3), on its view model over the fake repository. */
+/** The task form and its pickers in the dock, on its view model over the fake repository. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class TaskFormPanelTest {
     private val saved = mutableListOf<Task>()
@@ -242,7 +242,7 @@ class TaskFormPanelTest {
     @Test
     fun aParentGivesPointsFromZeroToAHundred() =
         test(TaskFormRequest.New(title = "Practise the piano"), rewardsParent) { repository ->
-            tap(hasContentDescription("More"))
+            tap(hasContentDescription("Points, more"))
             onNode(points and hasText("5")).assertExists()
             onNode(points).performTextReplacement("150")
             waitFor(hasText("Enter a whole number from 0 to 100."))

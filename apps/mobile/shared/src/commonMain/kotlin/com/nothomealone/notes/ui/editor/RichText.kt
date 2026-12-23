@@ -32,7 +32,7 @@ import com.nothomealone.ui.theme.NhaTheme
 
 /**
  * How formatted note text looks, the same in [NoteEditor] and [MarkdownView]: the web's prose
- * (design-system MarkdownEditor/prose.ts) with design 8.3's quote and list spacing. Body text for
+ * (design-system MarkdownEditor/prose.ts) with the design's quote and list spacing. Body text for
  * paragraphs and list items, section titles for headings 1 and 2 and card titles for 3, links in the link
  * colour and underlined, quotes in the muted colour behind a bar.
  */

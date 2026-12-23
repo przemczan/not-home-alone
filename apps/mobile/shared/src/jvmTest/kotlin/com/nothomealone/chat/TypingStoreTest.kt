@@ -16,7 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
 
-/** Who shows as typing (design 7.2's typing line), in virtual time. */
+/** Who shows as typing (the typing line), in virtual time. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TypingStoreTest {
     @Test

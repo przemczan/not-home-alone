@@ -8,7 +8,7 @@ import com.nothomealone.ui.components.SnackbarHostState
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
-/** A module's part of Today: what is new or due there, in the shared rows of the new design. */
+/** A module's part of Today: what is new or due there, in the shared rows. */
 interface TodaySection {
     /** Its place among the other modules' sections, lowest first. */
     val order: Int
@@ -79,9 +79,9 @@ interface TodayAdding {
     val worksOffline: Boolean get() = false
 
     /**
-     * The form the tile opens, as the panel of Today's dock, gone once it calls [onClosed]. One still in the old design
-     * draws its sheet over Today and returns null, and one that has its form on a screen of its own pushes that screen
-     * and calls [onClosed] at once.
+     * The form the tile opens, as the panel of Today's dock, gone once it calls [onClosed]. Null once its panel closed
+     * while what it made is still on its way, and for one that has its form on a screen of its own, which pushes that
+     * screen and calls [onClosed] at once.
      */
     @Composable
     fun form(

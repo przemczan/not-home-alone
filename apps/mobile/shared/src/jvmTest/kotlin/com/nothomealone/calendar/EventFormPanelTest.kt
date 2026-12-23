@@ -40,7 +40,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The event form and its pickers in the calendar's dock (designs 10.7 and 10.8), over the fake repository. */
+/** The event form and its pickers in the calendar's dock, over the fake repository. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class EventFormPanelTest {
     private val title = hasTestTag("event-form-title")
@@ -171,7 +171,7 @@ class EventFormPanelTest {
             tap(hasContentDescription("Thursday"))
             // Monday is the day it starts, so it stays.
             tap(hasContentDescription("Monday"))
-            tap(hasContentDescription("More") and !hasContentDescription("More options"))
+            tap(hasContentDescription(", more", substring = true))
             tap(hasText("After a number of times"))
             tap(hasTestTag("repeat-set"))
             onNode(hasText("Every 2 weeks on Mon, Thu, 10 times")).assertExists()

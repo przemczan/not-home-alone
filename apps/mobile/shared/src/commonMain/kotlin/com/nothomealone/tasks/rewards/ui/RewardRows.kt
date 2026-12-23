@@ -11,7 +11,6 @@ import com.nothomealone.resources.rewards_mobile_child_line
 import com.nothomealone.resources.rewards_mobile_child_line_back
 import com.nothomealone.resources.rewards_mobile_off
 import com.nothomealone.resources.rewards_mobile_to_approve
-import com.nothomealone.shell.memberColor
 import com.nothomealone.tasks.rewards.data.PointsTotal
 import com.nothomealone.tasks.rewards.data.Purchase
 import com.nothomealone.tasks.rewards.data.PurchaseStatus
@@ -23,8 +22,9 @@ import com.nothomealone.today.greetingName
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.ListRowChevron
+import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 
@@ -76,7 +76,7 @@ internal fun MemberPointsRow(
         supporting = people.toApprove[total.memberId]?.let { counted(Res.plurals.rewards_mobile_to_approve, it) },
         value = pointsText(total.points),
         lead = { MemberFace(total.memberId, total.displayName, people) },
-        trailing = { ListRowChevron() },
+        trailing = { RowArrow() },
         onClick = onOpen,
         modifier = Modifier.testTag("rewards-total-${total.memberId}"),
     )

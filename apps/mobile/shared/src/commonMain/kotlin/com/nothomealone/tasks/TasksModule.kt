@@ -15,7 +15,7 @@ import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.modules.TodaySection
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_list_checks
+import com.nothomealone.resources.ic_square_check
 import com.nothomealone.resources.tasks_name
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.tasks.data.ApiTasksRepository
@@ -64,8 +64,8 @@ object TasksEvents {
 }
 
 /**
- * Tasks in the shell (design 9): a tile of More with how many of the member's tasks are due today or overdue,
- * which also puts the dot on More (2.1); its screens; its part of Today and adding to it from there; its reminder setting in
+ * Tasks in the shell: a tile of More with how many of the member's tasks are due today or overdue,
+ * which also puts the dot on More; its screens; its part of Today and adding to it from there; its reminder setting in
  * Settings › Notifications; and what each live event loads again. A task's change can move it between every view,
  * so each one loads again every view and every task shown; the count and Today read the All view, so they move
  * with it.
@@ -81,7 +81,7 @@ class TasksModuleEntry(
     override val tab: ModuleTab =
         ModuleTab(
             Res.string.tasks_name,
-            Res.drawable.ic_list_checks,
+            Res.drawable.ic_square_check,
             TabPlace.More,
             order = 1,
         )

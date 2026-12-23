@@ -35,7 +35,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The profile (designs 4.1–4.4) in light and dark, on a 360 × 780 dp phone, as
+ * The profile in light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/<design number>-<name>-<light|dark>.png`: [ProfileContent] with a fixed state.
  */
 @OptIn(ExperimentalTestApi::class)

@@ -21,14 +21,14 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** A note with a heading, bold and italic text and a list, as on design 8.3. */
+/** A note with a heading, bold and italic text and a list. */
 internal val formattedNote =
     NotesStates.note(
         title = "Ski trip",
         text = "## Before we go\n\nPack **warm socks** and the *ski passes*.\n\n- Check the car tyres\n- Book the cabin\n- Buy snacks",
     )
 
-/** A packing list as on design 8.4: two of five ticked, one indented. */
+/** A packing list: two of five ticked, one indented. */
 internal val packingNote = NotesStates.note(title = "Packing for the mountains", text = "We leave on **Friday** at 7.")
 
 internal val packingItems =

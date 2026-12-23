@@ -31,8 +31,8 @@ import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LeadTime
+import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.PanelLabel
-import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.clockText
@@ -47,12 +47,13 @@ import kotlin.time.Instant
 /** How many zones show at first, and more each time the list is scrolled near its end. */
 private const val ZONES_AT_ONCE = 20
 
-/** Picks an IANA time zone in the dock's panel over the form that opened it, answering through [onPick]; [timeZone] is the one set now. */
+/** Picks an IANA time zone in the dock's panel over the form that opened it, with the time in each at [now], answering through [onPick]; [timeZone] is the one set. */
 @Composable
 fun timeZonePanel(
     key: Any,
     timeZone: String,
     familyTimeZone: String,
+    now: Instant,
     onPick: (String) -> Unit,
     onClose: () -> Unit,
 ): DockPanel =
@@ -62,6 +63,7 @@ fun timeZonePanel(
         picked = timeZone,
         onPick = { zone -> onPick(zone ?: familyTimeZone) },
         onClose = onClose,
+        now = now,
     )
 
 /** The member's own time zone, with the time in each at [clock]'s now; the family's is followed, so it answers null. */
@@ -136,7 +138,7 @@ private fun suggestedZones(
 
 /**
  * The [suggested] zones, then every zone the phone knows by its city; typing in the dock's field leaves those whose
- * name matches. With [now], each says what time it is there.
+ * name matches. Each says what time it is there at [now].
  */
 @Composable
 private fun zonesPanel(
@@ -145,8 +147,8 @@ private fun zonesPanel(
     picked: String?,
     onPick: (String?) -> Unit,
     onClose: () -> Unit,
+    now: Instant,
     about: String? = null,
-    now: Instant? = null,
 ): DockPanel {
     val input = rememberTextFieldState()
     val query = input.text.toString().trim()
@@ -180,10 +182,10 @@ private fun zonesPanel(
                 // The one set now is ticked once: among the suggested ones while they show.
                 picked = zone.id == picked && !(suggests && suggested.any { it.answer == picked }),
                 onPick = { onPick(zone.id) },
-                lead = now?.let { { LeadTime(timeIn(zone.id, it)) } },
+                lead = { LeadTime(timeIn(zone.id, now)) },
             )
         }
-        if (found.isEmpty()) PanelText(stringResource(Res.string.accounts_profile_mobile_time_zone_no_match, query))
+        if (found.isEmpty()) NoMatchText(stringResource(Res.string.accounts_profile_mobile_time_zone_no_match, query))
     }
 }
 
@@ -204,15 +206,15 @@ private val Regions =
 private fun SuggestedRow(
     suggested: SuggestedZone,
     picked: Boolean,
-    now: Instant?,
+    now: Instant,
     onPick: () -> Unit,
 ) {
     val city = zoneName(suggested.zone)
-    val time = now?.let { timeIn(suggested.zone, it) }
+    val time = timeIn(suggested.zone, now)
     val title = suggested.title?.let { stringResource(it) }
     PickRow(
         text = title ?: city,
-        supporting = listOfNotNull(city.takeIf { title != null }, time).joinToString(" · ").ifEmpty { null },
+        supporting = if (title == null) time else "$city · $time",
         picked = picked,
         onPick = onPick,
         lead = { LeadTile(suggested.icon) },

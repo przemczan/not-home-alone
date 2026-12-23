@@ -35,22 +35,21 @@ import com.nothomealone.data.cache.isNotFound
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.chat_conversation_loading
 import com.nothomealone.resources.chat_direct_say_hi
 import com.nothomealone.resources.chat_direct_start
-import com.nothomealone.resources.chat_messages_empty
 import com.nothomealone.resources.chat_room_empty_family
 import com.nothomealone.resources.chat_room_empty_private
-import com.nothomealone.resources.chat_screens_load_failed_text
+import com.nothomealone.resources.chat_screens_getting_chat
 import com.nothomealone.resources.chat_screens_messages_load_failed_title
 import com.nothomealone.resources.chat_screens_new_count
+import com.nothomealone.resources.chat_screens_no_messages_yet
 import com.nothomealone.resources.chat_screens_not_sent_title
 import com.nothomealone.resources.chat_screens_sending_files
 import com.nothomealone.resources.ic_chevron_up
 import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shell.memberColor
 import com.nothomealone.states.clockTime
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.AvatarStack
 import com.nothomealone.ui.components.AvatarStackMember
 import com.nothomealone.ui.components.Dock
@@ -70,6 +69,7 @@ import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.mentions.MentionValue
 import com.nothomealone.ui.mentions.plainMessageText
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
@@ -374,7 +374,7 @@ private fun conversationStatus(
         }
 
         content == null -> {
-            ScreenStatus(stringResource(Res.string.chat_conversation_loading))
+            ScreenStatus(stringResource(Res.string.chat_screens_getting_chat))
         }
 
         messages?.staleError != null -> {
@@ -562,16 +562,17 @@ private fun Messages(
 ) {
     val conversation = (uiState.conversation as? LoadState.Content)?.data
     val loaded = (uiState.messages as? LoadState.Content)?.data
+    val failure = ((uiState.conversation as? LoadState.Error) ?: (uiState.messages as? LoadState.Error))?.cause
     when {
         gone -> {
             GoneMessage(padding)
         }
 
-        uiState.conversation is LoadState.Error || uiState.messages is LoadState.Error -> {
+        failure != null -> {
             ScreenMessage(
                 icon = Res.drawable.ic_message_circle,
                 title = stringResource(Res.string.chat_screens_messages_load_failed_title),
-                text = stringResource(Res.string.chat_screens_load_failed_text),
+                text = stringResource(loadErrorReason(failure)),
                 padding = padding,
             )
         }
@@ -622,11 +623,11 @@ private fun NoMessagesYet(
             }
 
             ConversationKind.PrivateRoom -> {
-                stringResource(Res.string.chat_messages_empty) to stringResource(Res.string.chat_room_empty_private)
+                stringResource(Res.string.chat_screens_no_messages_yet) to stringResource(Res.string.chat_room_empty_private)
             }
 
             else -> {
-                stringResource(Res.string.chat_messages_empty) to stringResource(Res.string.chat_room_empty_family)
+                stringResource(Res.string.chat_screens_no_messages_yet) to stringResource(Res.string.chat_room_empty_family)
             }
         }
     ScreenMessage(icon = Res.drawable.ic_message_circle, title = title, text = text, padding = padding)

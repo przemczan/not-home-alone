@@ -56,4 +56,5 @@ fun DockCopyCommandRow(
     icon = if (copying.saysCopied) Res.drawable.ic_check else Res.drawable.ic_copy,
     onClick = { copying.copy() },
     choices = choices,
+    announced = copying.saysCopied,
 )

@@ -42,7 +42,6 @@ import com.nothomealone.resources.calendar_feed_screen_turning_off
 import com.nothomealone.resources.calendar_feed_title
 import com.nothomealone.resources.calendar_reminders_screen_getting
 import com.nothomealone.resources.calendar_reminders_screen_load_failed
-import com.nothomealone.resources.calendar_screens_load_failed_text
 import com.nothomealone.resources.calendar_screens_off
 import com.nothomealone.resources.calendar_screens_on
 import com.nothomealone.resources.common_errors_generic
@@ -53,17 +52,18 @@ import com.nothomealone.resources.ic_power
 import com.nothomealone.resources.ic_smartphone
 import com.nothomealone.resources.ic_user
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.text.shortDayAndMonth
-import com.nothomealone.ui.components.DetailRow
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FoundSetting
 import com.nothomealone.ui.components.LoadingRows
-import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.ScreenText
+import com.nothomealone.ui.components.SettingRow
+import com.nothomealone.ui.components.SettingSwitchRow
 import com.nothomealone.ui.components.SettingsDock
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
@@ -189,7 +189,7 @@ internal fun CalendarFeedContent(
                     CalendarMessage(
                         icon = Res.drawable.ic_smartphone,
                         title = stringResource(Res.string.calendar_reminders_screen_load_failed),
-                        text = stringResource(Res.string.calendar_screens_load_failed_text),
+                        text = stringResource(loadErrorReason(link.cause)),
                         padding = padding,
                     )
                 }
@@ -266,7 +266,7 @@ private fun FeedSettings(
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
         val intro = if (link == null) Res.string.calendar_feed_screen_intro_off else Res.string.calendar_feed_screen_intro_on
         ScreenText(stringResource(intro))
-        OptionSwitchRow(
+        SettingSwitchRow(
             text = stringResource(Res.string.calendar_feed_only_taking_part),
             icon = Res.drawable.ic_user,
             checked = uiState.onlyTakingPart,
@@ -276,20 +276,20 @@ private fun FeedSettings(
             modifier = Modifier.testTag("feed-only-taking-part"),
         )
         if (link == null) {
-            DetailRow(
+            SettingRow(
                 text = stringResource(Res.string.calendar_feed_screen_private),
                 icon = Res.drawable.ic_lock,
                 supporting = stringResource(Res.string.calendar_feed_screen_private_hint),
             )
         } else {
-            DetailRow(
+            SettingRow(
                 text = stringResource(Res.string.calendar_feed_renew_title),
                 icon = Res.drawable.ic_link,
                 supporting = stringResource(Res.string.calendar_feed_screen_renew_hint),
                 onClick = actions.onRenew,
                 modifier = Modifier.testTag("feed-renew"),
             )
-            DetailRow(
+            SettingRow(
                 text = stringResource(Res.string.calendar_feed_screen_turn_off),
                 icon = Res.drawable.ic_power,
                 supporting = stringResource(Res.string.calendar_feed_screen_turn_off_hint),

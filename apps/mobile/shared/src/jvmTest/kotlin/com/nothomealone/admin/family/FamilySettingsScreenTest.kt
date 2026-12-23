@@ -137,7 +137,7 @@ class FamilySettingsScreenTest {
         runComposeUiTest {
             show(FamilySettingsUiState(family = LoadState.Error(IOException("offline"))))
 
-            onNode(hasText("The family settings can't be loaded")).assertExists()
+            onNode(hasText("The family settings didn't load")).assertExists()
             onNode(button("Try again")).performClick()
             waitForIdle()
             assertEquals(listOf("refresh"), events)

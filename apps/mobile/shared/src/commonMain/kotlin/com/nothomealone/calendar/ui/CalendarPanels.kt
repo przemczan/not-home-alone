@@ -25,6 +25,7 @@ import com.nothomealone.resources.calendar_screens_add_typed
 import com.nothomealone.resources.calendar_screens_agenda
 import com.nothomealone.resources.calendar_screens_find
 import com.nothomealone.resources.calendar_screens_find_or_add
+import com.nothomealone.resources.calendar_screens_go_to_date
 import com.nothomealone.resources.calendar_screens_mine
 import com.nothomealone.resources.calendar_screens_no_match
 import com.nothomealone.resources.calendar_screens_off
@@ -50,7 +51,6 @@ import com.nothomealone.resources.ic_plus
 import com.nothomealone.resources.ic_rows_3
 import com.nothomealone.resources.ic_smartphone
 import com.nothomealone.shell.MainScreenDock
-import com.nothomealone.shell.memberColor
 import com.nothomealone.text.shortDayAndMonth
 import com.nothomealone.today.greetingName
 import com.nothomealone.ui.components.Avatar
@@ -66,6 +66,7 @@ import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LeadTime
+import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.OptionTile
@@ -77,12 +78,16 @@ import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.clockText
+import com.nothomealone.ui.components.dateTimePanel
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 /** The calendar's own panels, beside what the dock's field finds. */
 internal sealed interface CalendarPanel {
     data object Options : CalendarPanel
+
+    data object GoToDate : CalendarPanel
 
     /** Those of [day] that don't fit on its hours. */
     data class More(
@@ -153,6 +158,7 @@ private fun addTyped(
 @Composable
 internal fun calendarPanel(
     open: CalendarPanel?,
+    onOpen: (CalendarPanel) -> Unit,
     onClose: () -> Unit,
     input: ViewInput,
     find: FindText,
@@ -161,10 +167,31 @@ internal fun calendarPanel(
     actions: CalendarActions,
 ): DockPanel? =
     when {
-        open is CalendarPanel.Options -> optionsPanel(input.uiState, options(), actions, onClose)
-        open is CalendarPanel.More -> morePanel(open, input, actions, onClose)
-        find.open -> foundPanel(find, found(), input, actions)
-        else -> null
+        open is CalendarPanel.Options -> {
+            optionsPanel(
+                input.uiState,
+                options(),
+                actions,
+                onGoToDate = { onOpen(CalendarPanel.GoToDate) },
+                onClose,
+            )
+        }
+
+        open is CalendarPanel.GoToDate -> {
+            goToDatePanel(input.uiState, actions, onBack = { onOpen(CalendarPanel.Options) }, onClose)
+        }
+
+        open is CalendarPanel.More -> {
+            morePanel(open, input, actions, onClose)
+        }
+
+        find.open -> {
+            foundPanel(find, found(), input, actions)
+        }
+
+        else -> {
+            null
+        }
     }
 
 @Composable
@@ -172,6 +199,7 @@ private fun optionsPanel(
     state: CalendarUiState,
     options: CalendarOptions,
     actions: CalendarActions,
+    onGoToDate: () -> Unit,
     onClose: () -> Unit,
 ): DockPanel {
     val title = stringResource(Res.string.calendar_name)
@@ -201,6 +229,11 @@ private fun optionsPanel(
             )
         }
         OptionRow(
+            text = stringResource(Res.string.calendar_screens_go_to_date),
+            icon = Res.drawable.ic_calendar,
+            onClick = onGoToDate,
+        )
+        OptionRow(
             text = stringResource(Res.string.calendar_birthdays_screen_title),
             icon = Res.drawable.ic_cake,
             onClick = closeThen(actions.onUpcomingBirthdays),
@@ -223,6 +256,27 @@ private fun optionsPanel(
         )
     }
 }
+
+/** Any day, months away too, which the view then shows. */
+@Composable
+private fun goToDatePanel(
+    state: CalendarUiState,
+    actions: CalendarActions,
+    onBack: () -> Unit,
+    onClose: () -> Unit,
+): DockPanel =
+    dateTimePanel(
+        key = "calendar-go-to-date",
+        title = stringResource(Res.string.calendar_screens_go_to_date),
+        date = state.date,
+        time = null,
+        today = state.today,
+        onSet = { date, _ ->
+            onClose()
+            actions.onDatePick(date)
+        },
+        onClose = onBack,
+    )
 
 private fun CalendarView.nameAndIcon() =
     when (this) {
@@ -320,7 +374,7 @@ private fun foundPanel(
             }
 
             found.events.isEmpty() && !mayEdit -> {
-                PanelText(stringResource(Res.string.calendar_screens_no_match))
+                NoMatchText(stringResource(Res.string.calendar_screens_no_match))
             }
         }
         if (mayEdit) {

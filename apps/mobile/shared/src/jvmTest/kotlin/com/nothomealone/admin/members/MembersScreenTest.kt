@@ -266,10 +266,10 @@ class MembersScreenTest {
     fun whatDidntLoadIsTriedAgain() =
         runTest {
             show(MembersStates.state(invitations = LoadState.Error(IOException("offline"))))
-            tap(button("The invitations can't be loaded"))
+            tap(button("The invitations didn't load"))
 
             uiState = MembersStates.state(members = LoadState.Error(IOException("offline")))
-            waitFor(hasText("The members can't be loaded"))
+            waitFor(hasText("The members didn't load"))
             tap(button("Try again"))
             assertEquals(listOf("refresh invitations", "refresh"), events)
         }

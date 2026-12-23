@@ -52,7 +52,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * The signed-in shell (designs 2.1, 2.4, 3.1 and the offline banner of 11.9) in light and dark, on a
+ * The signed-in shell with its offline banner, in light and dark, on a
  * 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`. The whole app runs
  * as in ShellTest, against a MockEngine server, at a fixed time in UTC.
  */
@@ -80,7 +80,7 @@ class ShellScreenshotTest {
             "3.1-today-empty" to Scene(answers = NOTHING_TODAY, shown = hasText("Nothing for today")),
             "3.1-today-a-lot" to Scene(answers = A_LOT_TODAY, shown = hasText("Event 2")) { _ -> waitFor(hasText("Task 2")) },
             "3.1-today-could-not-load" to
-                Scene(answers = ANSWERS_OF_TODAY.associateWith { null }, shown = hasText("Couldn't load today")),
+                Scene(answers = ANSWERS_OF_TODAY.associateWith { null }, shown = hasText("Today didn't load")),
             "3.1-today-part-could-not-load" to Scene(answers = mapOf(TASKS to null)) { _ -> waitFor(hasText("Try again")) },
             "3.1-today-add" to
                 Scene { _ ->
@@ -123,7 +123,7 @@ class ShellScreenshotTest {
                     try {
                         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
                             setContent { WithFontScale(scene.fontScale) { App() } }
-                            waitFor(hasText("Good morning, Anna") and isHeading())
+                            waitFor(hasText(if (scene.fontScale > 1f) "Good morning" else "Good morning, Anna") and isHeading())
                             waitFor(scene.shown)
                             if (UNREAD_COUNT !in scene.answers) {
                                 // The dot on More and the row on Today, once the notifications have loaded.
@@ -218,19 +218,19 @@ class ShellScreenshotTest {
                     """"state":"active","colour":"$colour","customColour":null,"avatarUrl":null,"birthday":null}"""
             }
 
-        /** Today's events on the Calendar card of 3.1, as the design has them. */
+        /** Today's events on Today's Calendar card, as the design has them. */
         val TODAYS_OCCURRENCES_JSON: String =
             listOf(
                 todaysEvent("e1", "Swimming", "Aquapark", listOf("m4"), "16:30", "17:30"),
                 todaysEvent("e2", "Parents' evening", "School", listOf("m1", "m2"), "19:00", "20:00"),
             ).joinToString(separator = ",", prefix = """{"occurrences":[""", postfix = "]}")
 
-        /** The week's birthdays on the Calendar card of 3.1, as the design has them: Jan turns 12 on Saturday. */
+        /** The week's birthdays on Today's Calendar card, as the design has them: Jan turns 12 on Saturday. */
         const val WEEKS_BIRTHDAYS_JSON: String =
             """{"birthdays":[{"source":"event","eventId":"e3","occurrence":"2026-12-19","title":"Jan's birthday",""" +
                 """"date":"2026-12-19","turns":12}]}"""
 
-        /** Anna's two tasks due today, on the Tasks card of 3.1 and counted on More's Tasks row (2.1). */
+        /** Anna's two tasks due today, on Today's Tasks card and counted on More's Tasks row. */
         val TODAYS_TASKS_JSON: String =
             listOf(
                 todaysTask("t1", "Take the bins out", "\"m1\"", "\"18:00\""),

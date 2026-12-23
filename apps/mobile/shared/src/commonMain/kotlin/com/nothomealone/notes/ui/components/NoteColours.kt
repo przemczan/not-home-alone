@@ -5,9 +5,9 @@ import com.nothomealone.notes.data.NoteColour
 import com.nothomealone.profile.colourName
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.notes_mobile_note_no_colour
-import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.ColourTile
 import com.nothomealone.ui.components.ColourTiles
+import com.nothomealone.ui.theme.memberColor
 import org.jetbrains.compose.resources.stringResource
 
 /** The colour of a note or a folder to pick; for a note, [allowNone], which "None" is first. */

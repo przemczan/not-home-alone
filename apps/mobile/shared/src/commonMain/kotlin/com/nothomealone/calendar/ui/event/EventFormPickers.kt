@@ -1,6 +1,7 @@
 package com.nothomealone.calendar.ui.event
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import com.nothomealone.calendar.view.EVENT_PLACE_MAX_LENGTH
 import com.nothomealone.calendar.view.EventDraft
 import com.nothomealone.calendar.view.PlaceKind
@@ -131,6 +132,7 @@ internal fun eventPickerPanel(
                 key = "event-time-zone",
                 timeZone = draft.timeZone,
                 familyTimeZone = uiState.familyZone,
+                now = remember { viewModel.clock.now() },
                 onPick = { zone -> set { copy(timeZone = zone) } },
                 onClose = fields::closePicker,
             )

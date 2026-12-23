@@ -56,7 +56,7 @@ fun steppedQuantity(
     language: String,
 ): String? = parseQuantity(text)?.let { formatQuantity(it + step, language) }?.takeIf { parseQuantity(it) != null }
 
-/** An item's fields as its form holds them while typed (design 6.4): the quantity stays text until read. */
+/** An item's fields as its form holds them while typed: the quantity stays text until read. */
 data class ItemDraft(
     val name: String,
     val quantity: String,
@@ -124,6 +124,6 @@ fun newItemOf(fields: ItemFields): NewItem =
         note = fields.note,
     )
 
-/** The item a tapped suggestion adds at once (design 6.3): its name, category and unit, and its last quantity. */
+/** The item a tapped suggestion adds at once: its name, category and unit, and its last quantity. */
 fun newItemOf(suggestion: Suggestion): NewItem =
     NewItem(name = suggestion.name, quantity = suggestion.lastQuantity, unit = suggestion.unit, category = suggestion.category)

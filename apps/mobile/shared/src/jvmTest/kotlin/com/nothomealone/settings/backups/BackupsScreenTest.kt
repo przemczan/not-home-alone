@@ -138,7 +138,7 @@ class BackupsScreenTest {
         runTest {
             show(BackupsStates.loaded(offline = true))
 
-            onNode(button("You're offline. Back up when you're back online")).assertIsNotEnabled()
+            onNode(button("Back up when you're online")).assertIsNotEnabled()
         }
 
     @Test
@@ -146,7 +146,7 @@ class BackupsScreenTest {
         runTest {
             show(BackupsUiState(status = LoadState.Error(IOException("offline"))))
 
-            shows("The backups can't be loaded")
+            shows("The backups didn't load")
             open("Try again")
 
             assertEquals(listOf("refresh"), events)

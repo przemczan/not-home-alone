@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.intl.Locale
 import com.nothomealone.members.Member
 import com.nothomealone.modules.ModuleKeys
@@ -26,6 +28,7 @@ import com.nothomealone.resources.mobile_newer_app_date
 import com.nothomealone.resources.mobile_notifications_day_and_month
 import com.nothomealone.resources.mobile_notifications_day_and_time
 import com.nothomealone.resources.mobile_notifications_mark_read
+import com.nothomealone.resources.mobile_notifications_new
 import com.nothomealone.resources.mobile_notifications_weekdays_short_friday
 import com.nothomealone.resources.mobile_notifications_weekdays_short_monday
 import com.nothomealone.resources.mobile_notifications_weekdays_short_saturday
@@ -33,7 +36,6 @@ import com.nothomealone.resources.mobile_notifications_weekdays_short_sunday
 import com.nothomealone.resources.mobile_notifications_weekdays_short_thursday
 import com.nothomealone.resources.mobile_notifications_weekdays_short_tuesday
 import com.nothomealone.resources.mobile_notifications_weekdays_short_wednesday
-import com.nothomealone.shell.memberColor
 import com.nothomealone.states.clockTime
 import com.nothomealone.today.monthName
 import com.nothomealone.ui.components.Avatar
@@ -41,6 +43,7 @@ import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.RowSwipe
 import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
@@ -67,6 +70,7 @@ internal fun NotificationRow(
 ) {
     val text = rememberNotificationText(notification)
     val markRead = stringResource(Res.string.mobile_notifications_mark_read)
+    val new = stringResource(Res.string.mobile_notifications_new)
     ScreenRow(
         title = text?.title.orEmpty(),
         // An empty line while the text is read, so the row keeps its height.
@@ -76,7 +80,7 @@ internal fun NotificationRow(
         emphasis = if (read) RowEmphasis.Plain else RowEmphasis.New,
         swipe = if (read) null else RowSwipe(label = markRead, icon = Res.drawable.ic_check, onSwipe = onMarkRead),
         onClick = { onOpen(text) },
-        modifier = modifier,
+        modifier = if (read) modifier else modifier.semantics(mergeDescendants = true) { stateDescription = new },
     )
 }
 

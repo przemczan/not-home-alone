@@ -21,7 +21,6 @@ import com.nothomealone.resources.notes_mobile_history_kept
 import com.nothomealone.resources.notes_mobile_history_now
 import com.nothomealone.resources.notes_mobile_history_open
 import com.nothomealone.resources.notes_mobile_history_restored
-import com.nothomealone.shell.memberColor
 import com.nothomealone.shell.rememberOwnViewModelStoreOwner
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
@@ -32,6 +31,7 @@ import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel

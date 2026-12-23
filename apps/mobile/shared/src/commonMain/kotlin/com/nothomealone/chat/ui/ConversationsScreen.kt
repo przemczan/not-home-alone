@@ -25,14 +25,13 @@ import com.nothomealone.chat.data.unreadLabel
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_list_empty_view_only
-import com.nothomealone.resources.chat_list_loading
 import com.nothomealone.resources.chat_list_title
 import com.nothomealone.resources.chat_screens_empty_text
 import com.nothomealone.resources.chat_screens_empty_title
 import com.nothomealone.resources.chat_screens_filtered_text
 import com.nothomealone.resources.chat_screens_find
 import com.nothomealone.resources.chat_screens_find_or_start
-import com.nothomealone.resources.chat_screens_load_failed_text
+import com.nothomealone.resources.chat_screens_getting_chats
 import com.nothomealone.resources.chat_screens_load_failed_title
 import com.nothomealone.resources.chat_screens_make_room
 import com.nothomealone.resources.chat_screens_new_chat
@@ -45,14 +44,15 @@ import com.nothomealone.resources.chat_screens_rooms_only
 import com.nothomealone.resources.chat_screens_unread_in_chats
 import com.nothomealone.resources.chat_screens_unread_only
 import com.nothomealone.resources.chat_unknown_member
-import com.nothomealone.resources.ic_bell
 import com.nothomealone.resources.ic_message_circle
+import com.nothomealone.resources.ic_message_square_dot
 import com.nothomealone.resources.ic_user
 import com.nothomealone.resources.ic_users
 import com.nothomealone.settings.NotificationSettingsRoute
 import com.nothomealone.shell.MainScreenDock
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.clockTime
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.text.foldForSearch
 import com.nothomealone.ui.components.ActiveFilterChip
 import com.nothomealone.ui.components.ChipRow
@@ -229,7 +229,7 @@ private fun chatsStatus(
     return when {
         uiState.offline -> offlineStatus(asOf = loadedAt)
         uiState.conversations is LoadState.Error -> couldNotLoadStatus()
-        content == null -> ScreenStatus(stringResource(Res.string.chat_list_loading))
+        content == null -> ScreenStatus(stringResource(Res.string.chat_screens_getting_chats))
         content.staleError != null -> couldNotLoadStatus(asOf = loadedAt)
         else -> ScreenStatus(unreadStatus(content.data))
     }
@@ -272,7 +272,7 @@ private fun ChatsBody(
             ScreenMessage(
                 icon = Res.drawable.ic_message_circle,
                 title = stringResource(Res.string.chat_screens_load_failed_title),
-                text = stringResource(Res.string.chat_screens_load_failed_text),
+                text = stringResource(loadErrorReason(uiState.conversations.cause)),
                 padding = padding,
             )
         }
@@ -298,7 +298,7 @@ private fun NoChats(
     val icon =
         when (filter) {
             ChatsFilter.All -> Res.drawable.ic_message_circle
-            ChatsFilter.Unread -> Res.drawable.ic_bell
+            ChatsFilter.Unread -> Res.drawable.ic_message_square_dot
             ChatsFilter.Rooms -> Res.drawable.ic_users
             ChatsFilter.People -> Res.drawable.ic_user
         }

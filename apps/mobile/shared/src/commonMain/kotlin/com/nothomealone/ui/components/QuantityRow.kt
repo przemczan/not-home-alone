@@ -2,6 +2,7 @@ package com.nothomealone.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,7 +85,7 @@ fun StepRow(
     modifier: Modifier = Modifier,
 ) {
     SteppedRow(label, icon, modifier) {
-        Steps(onLess, onMore) {
+        Steps(label, onLess, onMore) {
             Text(
                 text = value,
                 style = amountStyle(),
@@ -135,19 +136,20 @@ private fun Stepper(
     onLess: (() -> Unit)?,
     onMore: (() -> Unit)?,
 ) {
-    Steps(onLess, onMore) { Amount(label, state) }
+    Steps(label, onLess, onMore) { Amount(label, state) }
 }
 
 @Composable
 private fun Steps(
+    label: String,
     onLess: (() -> Unit)?,
     onMore: (() -> Unit)?,
     amount: @Composable () -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5), verticalAlignment = Alignment.CenterVertically) {
-        StepButton(Res.drawable.ic_minus, stringResource(Res.string.mobile_components_quantity_less), onLess)
+        StepButton(Res.drawable.ic_minus, stringResource(Res.string.mobile_components_quantity_less, label), onLess)
         amount()
-        StepButton(Res.drawable.ic_plus, stringResource(Res.string.mobile_components_quantity_more), onMore)
+        StepButton(Res.drawable.ic_plus, stringResource(Res.string.mobile_components_quantity_more, label), onMore)
     }
 }
 
@@ -169,8 +171,11 @@ private fun Amount(
     // Narrow enough to leave the label whole beside it; a longer amount scrolls.
     val width = if (largeText) NhaSpacing.space24 else NhaSpacing.space14
     val style = amountStyle()
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
     UnstyledTextField(
         state = state,
+        interactionSource = interactionSource,
         accessibilityLabel = label,
         cursorBrush = SolidColor(colors.indicator),
         selectionColors = TextSelectionColors(handleColor = colors.indicator, backgroundColor = colors.ringHalo),
@@ -178,7 +183,12 @@ private fun Amount(
         textColor = colors.foreground,
         lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.width(width).heightIn(min = NhaSpacing.controlLg),
+        modifier =
+            Modifier
+                .width(width)
+                .heightIn(min = NhaSpacing.controlLg)
+                // The buttons change it; what is typed is read out by itself.
+                .semantics { if (!focused) liveRegion = LiveRegionMode.Polite },
     ) {
         Box(modifier = Modifier.heightIn(min = NhaSpacing.controlLg), contentAlignment = Alignment.Center) {
             TextInput(modifier = Modifier.fillMaxWidth())

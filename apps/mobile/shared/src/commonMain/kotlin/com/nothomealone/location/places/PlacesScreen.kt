@@ -38,22 +38,21 @@ import com.nothomealone.resources.location_phone_places_empty_text
 import com.nothomealone.resources.location_phone_places_empty_view_only
 import com.nothomealone.resources.location_phone_places_find
 import com.nothomealone.resources.location_phone_places_find_or_add
+import com.nothomealone.resources.location_phone_places_getting
 import com.nothomealone.resources.location_phone_places_in_use
 import com.nothomealone.resources.location_phone_places_no_match
 import com.nothomealone.resources.location_phone_places_none_yet
+import com.nothomealone.resources.location_phone_places_not_loaded
 import com.nothomealone.resources.location_phone_places_other_places
 import com.nothomealone.resources.location_phone_places_someone_here
 import com.nothomealone.resources.location_places_empty_title
 import com.nothomealone.resources.location_places_list_label
-import com.nothomealone.resources.location_places_load_failed
-import com.nothomealone.resources.location_places_loading
 import com.nothomealone.resources.location_places_no_alerts
 import com.nothomealone.resources.location_places_search_field
 import com.nothomealone.resources.location_places_search_title
 import com.nothomealone.resources.location_places_title
-import com.nothomealone.shell.LocalShellChrome
+import com.nothomealone.shell.LocalSignedInMember
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shell.memberColor
 import com.nothomealone.states.clockTime
 import com.nothomealone.states.loadErrorReason
 import com.nothomealone.time.deviceTimeZone
@@ -67,12 +66,12 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockTryAgainRow
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.LocalDesignSurface
+import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
-import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.RefreshableLists
+import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenMessage
@@ -80,8 +79,10 @@ import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.largeText
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.pluralStringResource
@@ -108,7 +109,7 @@ fun PlacesScreen(
         uiState = uiState,
         search = search,
         searchText = searchViewModel.query,
-        meId = LocalShellChrome.current.member.id,
+        meId = LocalSignedInMember.current.id,
         offlineStatus = rememberOfflineStatus(uiState.places),
         actions =
             PlacesActions(
@@ -223,7 +224,7 @@ private fun placesStatus(
 ): ScreenStatus =
     when (state) {
         LoadState.Loading -> {
-            ScreenStatus(stringResource(Res.string.location_places_loading))
+            ScreenStatus(stringResource(Res.string.location_phone_places_getting))
         }
 
         is LoadState.Error -> {
@@ -265,7 +266,7 @@ private fun PlacesBody(
         is LoadState.Error -> {
             ScreenMessage(
                 icon = Res.drawable.ic_map_pin,
-                title = stringResource(Res.string.location_places_load_failed),
+                title = stringResource(Res.string.location_phone_places_not_loaded),
                 text = stringResource(loadErrorReason(places.cause)),
                 padding = padding,
             )
@@ -335,7 +336,8 @@ private fun PlaceListRow(
         title = row.place.name,
         supporting = supporting,
         lead = { LeadTile(row.place.icon.drawable) },
-        trailing = { if (row.hereNow.isEmpty()) ListRowChevron() else HereNowAvatars(row.hereNow) },
+        trailing = { if (row.hereNow.isEmpty()) RowArrow() else HereNowAvatars(row.hereNow) },
+        wrap = largeText,
         onClick = { onOpen(row.place.id) },
         modifier = Modifier.testTag("location-place-${row.place.id}"),
     )
@@ -346,6 +348,8 @@ internal fun HereNowAvatars(members: List<Member>) {
     val inDock = LocalDesignSurface.current == DesignSurface.Dock
     AvatarStack(
         members = members.map { AvatarStackMember(it.displayName, memberColor(it.colour), it.avatarUrl) },
+        // One fewer leaves a place's name the room for a whole word.
+        max = if (largeText) 2 else 3,
         ring = if (inDock) NhaTheme.colors.popover else NhaTheme.colors.page,
     )
 }
@@ -404,7 +408,7 @@ private fun foundPanel(
                 onClick = { onAdd(text) },
             )
         } else if (found.isEmpty()) {
-            PanelText(stringResource(Res.string.location_phone_places_no_match))
+            NoMatchText(stringResource(Res.string.location_phone_places_no_match))
         }
     }
 }

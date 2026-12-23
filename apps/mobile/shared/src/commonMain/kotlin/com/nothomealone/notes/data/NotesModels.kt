@@ -22,7 +22,7 @@ enum class NoteColour(
 }
 
 /**
- * What a note's actions read (design 8.7), the same on a card and on the open note: whose it is, whether it
+ * What a note's actions read, the same on a card and on the open note: whose it is, whether it
  * is shared, its colour, and the viewer's own filing of it.
  */
 sealed interface NoteDetails {
@@ -88,7 +88,7 @@ data class NoteFolder(
 
 /** Where in their notebook the member looks: every note, a folder of theirs, No folder or the Archive. */
 sealed interface NotesPlace {
-    /** Every note not archived, in any folder or none: the notes screen (design 8.1). */
+    /** Every note not archived, in any folder or none: the notes screen. */
     data object All : NotesPlace
 
     data class Folder(

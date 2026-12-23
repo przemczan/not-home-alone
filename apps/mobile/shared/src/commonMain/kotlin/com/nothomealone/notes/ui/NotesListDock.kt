@@ -23,8 +23,8 @@ import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
-import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.TryAgainRow
 import org.jetbrains.compose.resources.stringResource
 
@@ -110,7 +110,7 @@ private fun foundPanel(
                 modifier = Modifier.testTag("notes-add-typed"),
             )
         } else if (found.isEmpty()) {
-            PanelText(stringResource(Res.string.notes_mobile_list_no_match))
+            NoMatchText(stringResource(Res.string.notes_mobile_list_no_match))
         }
     }
 }

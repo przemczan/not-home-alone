@@ -207,6 +207,9 @@ data class TasksUiState(
 
     val openTasks: List<Task> get() = (open as? LoadState.Content)?.data?.tasks.orEmpty()
 
+    /** The done tasks loaded so far. */
+    val doneTasks: List<Task> get() = (done as? LoadState.Content)?.data?.tasks.orEmpty()
+
     /** Every task waiting for a Parent. */
     val waiting: List<Task> get() = waitingForApproval(openTasks)
 

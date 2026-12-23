@@ -57,7 +57,6 @@ import com.nothomealone.resources.notes_checklist_new_item
 import com.nothomealone.resources.notes_editor_saving
 import com.nothomealone.resources.notes_filing_pin
 import com.nothomealone.resources.notes_filing_unpin
-import com.nothomealone.resources.notes_list_load_failed_hint
 import com.nothomealone.resources.notes_list_offline
 import com.nothomealone.resources.notes_mobile_checklist_add_typed
 import com.nothomealone.resources.notes_mobile_note_done
@@ -65,13 +64,13 @@ import com.nothomealone.resources.notes_mobile_note_edit
 import com.nothomealone.resources.notes_mobile_note_getting
 import com.nothomealone.resources.notes_mobile_note_gone_text
 import com.nothomealone.resources.notes_mobile_note_gone_title
+import com.nothomealone.resources.notes_mobile_note_not_loaded
 import com.nothomealone.resources.notes_mobile_note_offline_field
 import com.nothomealone.resources.notes_mobile_note_private_status
 import com.nothomealone.resources.notes_mobile_note_shared_status
 import com.nothomealone.resources.notes_mobile_note_title
 import com.nothomealone.resources.notes_mobile_note_tools
 import com.nothomealone.resources.notes_note_back_to_notes
-import com.nothomealone.resources.notes_note_load_failed
 import com.nothomealone.resources.notes_note_note_title
 import com.nothomealone.resources.notes_note_save_failed
 import com.nothomealone.resources.notes_note_saved
@@ -80,6 +79,7 @@ import com.nothomealone.resources.notes_note_unsaved
 import com.nothomealone.resources.notes_untitled
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.itemactions.ItemActionRouter
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.states.rememberOfflineGuard
 import com.nothomealone.today.greetingName
 import com.nothomealone.ui.components.DesignLook
@@ -570,14 +570,14 @@ private fun NoteNotLoaded(
     timeZone: TimeZone,
 ) {
     val offline by options.guard.isOffline.collectAsState()
-    val failed = uiState.note is LoadState.Error
+    val failure = (uiState.note as? LoadState.Error)?.cause
     ScreenLayout(
         title = stringResource(Res.string.notes_mobile_note_title),
         status = loadedStatus(uiState.note, offline, timeZone, Res.string.notes_mobile_note_getting) { ScreenStatus("") },
         onBack = actions.onBack,
         dock = { dock ->
             Dock(state = dock, snackbar = options.snackbar) {
-                if (failed) {
+                if (failure != null) {
                     TryAgainRow(actions.onRefresh)
                 } else {
                     DockButtonRow(
@@ -590,11 +590,11 @@ private fun NoteNotLoaded(
             }
         },
     ) { padding ->
-        if (failed) {
+        if (failure != null) {
             ScreenMessage(
                 icon = Res.drawable.ic_notebook_pen,
-                title = stringResource(Res.string.notes_note_load_failed),
-                text = stringResource(Res.string.notes_list_load_failed_hint),
+                title = stringResource(Res.string.notes_mobile_note_not_loaded),
+                text = stringResource(loadErrorReason(failure)),
                 padding = padding,
             )
         } else {

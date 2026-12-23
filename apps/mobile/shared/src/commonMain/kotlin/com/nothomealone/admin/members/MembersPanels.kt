@@ -18,8 +18,8 @@ import com.nothomealone.text.foldForSearch
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
-import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import org.jetbrains.compose.resources.stringResource
 
@@ -124,7 +124,7 @@ internal fun foundMembersPanel(
                 onPick(item)
             })
         }
-        if (found.isEmpty()) PanelText(stringResource(Res.string.accounts_members_mobile_no_match, text))
+        if (found.isEmpty()) NoMatchText(stringResource(Res.string.accounts_members_mobile_no_match, text))
         if (uiState.addChoices.any) {
             OptionRow(
                 text = stringResource(Res.string.accounts_members_mobile_add_typed, text),

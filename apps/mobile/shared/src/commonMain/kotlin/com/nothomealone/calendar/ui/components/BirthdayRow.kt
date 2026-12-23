@@ -15,12 +15,12 @@ import com.nothomealone.resources.calendar_birthdays_turns
 import com.nothomealone.resources.calendar_today_mobile_birthday_in_days
 import com.nothomealone.resources.calendar_today_mobile_birthday_tomorrow
 import com.nothomealone.resources.ic_cake
-import com.nothomealone.shell.memberColor
 import com.nothomealone.text.shortDayAndMonth
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource

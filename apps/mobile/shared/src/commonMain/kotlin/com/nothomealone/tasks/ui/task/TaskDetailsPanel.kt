@@ -112,7 +112,7 @@ internal class ShownTask(
 )
 
 /**
- * The task itself (design 9.2): its title over when it is due or who did it, with whose it is, then what else is known
+ * The task itself: its title over when it is due or who did it, with whose it is, then what else is known
  * of it and its steps. The wide button finishes it, approves it or opens it again, as the member may, with Comments at
  * the right; when they may do neither, Comments are the wide button. The dots are there while it [hasOptions].
  */

@@ -8,7 +8,7 @@ import com.nothomealone.tasks.ui.TasksFilter
 import com.nothomealone.tasks.ui.TasksScreen
 import kotlinx.serialization.Serializable
 
-/** Design 9.1, the Tasks screen, opened from More. */
+/** The Tasks screen, opened from More. */
 @Serializable
 data object TasksRoute
 
@@ -17,7 +17,7 @@ data object TasksRoute
 data object EveryonesTasksRoute
 
 /**
- * One task, as a link opens it (`/tasks/<id>`): the Tasks screen with the task's panel (design 9.2) open;
+ * One task, as a link opens it (`/tasks/<id>`): the Tasks screen with the task's panel open;
  * closing it goes back to where the link was.
  */
 @Serializable

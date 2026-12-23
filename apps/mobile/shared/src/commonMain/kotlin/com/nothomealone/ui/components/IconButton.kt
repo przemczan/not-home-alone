@@ -36,7 +36,6 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * An icon-only button on Unstyled Button: a 48 × 48 dp circle in the muted text colour that shades
  * while pressed. [contentDescription] is what screen readers say for it, as it has no text.
- * [filled] draws it on the Ember brand fill, for the one action of a composer such as Send.
  */
 @Composable
 fun IconButton(
@@ -45,25 +44,12 @@ fun IconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    filled: Boolean = false,
 ) {
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val background =
-        when {
-            filled && !enabled -> colors.accentPressed
-            filled && pressed -> colors.brandPressed
-            filled -> colors.brand
-            enabled && pressed -> colors.accentPressed
-            else -> Color.Transparent
-        }
-    val content =
-        when {
-            !enabled -> colors.disabledForeground
-            filled -> colors.brandForeground
-            else -> colors.mutedForeground
-        }
+    val background = if (enabled && pressed) colors.accentPressed else Color.Transparent
+    val content = if (enabled) colors.mutedForeground else colors.disabledForeground
 
     UnstyledButton(
         onClick = onClick,
@@ -81,21 +67,14 @@ fun IconButton(
     }
 }
 
-/** Icon buttons as on the design's component board: plain, filled and disabled. */
+/** Icon buttons, the last one disabled. */
 @Composable
 internal fun IconButtonSamples() {
     Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
         IconButton(Res.drawable.ic_arrow_left, stringResource(Res.string.mobile_catalogue_icon_button_back), onClick = {})
         IconButton(Res.drawable.ic_search, stringResource(Res.string.mobile_catalogue_icon_button_search), onClick = {})
         IconButton(Res.drawable.ic_ellipsis_vertical, stringResource(Res.string.mobile_catalogue_icon_button_more), onClick = {})
-        IconButton(Res.drawable.ic_send, stringResource(Res.string.mobile_catalogue_icon_button_send), onClick = {}, filled = true)
-        IconButton(
-            Res.drawable.ic_send,
-            stringResource(Res.string.mobile_catalogue_icon_button_send),
-            onClick = {},
-            enabled = false,
-            filled = true,
-        )
+        IconButton(Res.drawable.ic_send, stringResource(Res.string.mobile_catalogue_icon_button_send), onClick = {}, enabled = false)
     }
 }
 

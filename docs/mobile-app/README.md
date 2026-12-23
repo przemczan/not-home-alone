@@ -5,9 +5,8 @@ Compose Multiplatform, iOS later, on the same API, tokens and texts as the web
 app.
 
 - [spec.md](spec.md): the app, its foundations as a stack table, start, online and offline, the sources it shares with the web, and the design: screens by area, the navigation map, the components and what each is built on, sizes, sheets and dialogs, and states.
-- [design/mobile-app.html](design/mobile-app.html): the design, one self-contained file that opens offline. Every screen and state in light and dark, the component board, and a note per screen on its native patterns, new strings and the docs it implements.
-- [ui-guidelines.md](ui-guidelines.md): the rules every new or changed screen follows: where each action goes, panels, maps, lots of data, states, look, words, access, and a checklist before review.
-- [design/new-design.html](design/new-design.html): the redesign, agreed for every new or changed screen ([0027](decisions/0027-one-dock-on-every-screen.md)): a working phone, the general layout, every module, Settings, Profile and sign-in with little and a lot of data, states, a dark theme, shared components and what changes from today.
+- [ui-guidelines.md](ui-guidelines.md): the rules every screen follows: where each action goes, panels, maps, lots of data, states, look, words, access, and a checklist before review.
+- [design/new-design.html](design/new-design.html): the design of every screen ([0027](decisions/0027-one-dock-on-every-screen.md)), one self-contained file that opens offline: a working phone, the general layout, every module, Settings, Profile and sign-in with little and a lot of data, states, a dark theme, shared components and what changed from the first design, which was retired and is in git history.
 
 ## Decisions
 
@@ -23,12 +22,12 @@ app.
 - [0010-testing.md](decisions/0010-testing.md): unit, Compose UI and Roborazzi screenshot tests on the JVM, all in `mobile:check`.
 - [0011-play-and-fdroid-flavors.md](decisions/0011-play-and-fdroid-flavors.md): `play` and `fdroid` flavors; the F-Droid build contains no Google libraries, and a check enforces it.
 - [0012-native-patterns-on-the-web-brand.md](decisions/0012-native-patterns-on-the-web-brand.md): the web's tokens, type, icons and words, laid out with Android's patterns: edge-to-edge, system back, bottom sheets, pull to refresh.
-- [0013-navigation.md](decisions/0013-navigation.md): the web's phone bar with More as a sheet, the bell and the avatar on tab roots, a back stack per tab, system and predictive back.
+- [0013-navigation.md](decisions/0013-navigation.md): the web's five phone tabs with the rest in More, a back stack per tab, system and predictive back; its top bar's actions, bell and avatar and its floating button are superseded by 0027.
 - [0014-sizes-in-dp-and-sp.md](decisions/0014-sizes-in-dp-and-sp.md): 48 dp touch targets, 16 sp body text, nothing under 14 sp, the font scale never capped; supersedes 0002's 44 dp line.
-- [0015-sheets-and-dialogs.md](decisions/0015-sheets-and-dialogs.md): bottom sheets for actions, pickers, details and forms; dialogs only for blocking questions; Undo in a snackbar.
+- [0015-sheets-and-dialogs.md](decisions/0015-sheets-and-dialogs.md): actions, pickers, details and forms open from the bottom, and Undo is in a snackbar; its centred dialog, Save and close in a sheet's header and the top bar's menu are superseded by 0027.
 - [0016-sign-in-from-the-server-address.md](decisions/0016-sign-in-from-the-server-address.md): the server address first, checked against `/api/meta`, then sign-in in a Custom Tab and the token swap.
-- [0017-loading-empty-error-offline.md](decisions/0017-loading-empty-error-offline.md): skeletons, empty states with one action, errors with and without a cache, and offline with only the shopping list editable.
-- [0018-version-prompt.md](decisions/0018-version-prompt.md): a full-screen stop when the app or the server is too old, and a soft banner when a newer app is out.
+- [0017-loading-empty-error-offline.md](decisions/0017-loading-empty-error-offline.md): skeletons, empty states, errors with and without a cache, and offline with only the shopping list editable; its banners, the empty state's button and the floating button are superseded by 0027.
+- [0018-version-prompt.md](decisions/0018-version-prompt.md): a full-screen stop when the app or the server is too old, a row on Today when a newer app is out, and in the last 30 days "Update by" the date as the next step above Today's dock.
 - [0019-theme-and-language-per-device.md](decisions/0019-theme-and-language-per-device.md): theme per phone; language follows the profile with a per-phone override through Android's per-app language; push keeps the profile's.
 - [0020-notification-permission-in-context.md](decisions/0020-notification-permission-in-context.md): one sheet over Today after the first sign-in, then Android's dialog; after that only from Settings.
 - [0021-application-id-and-package.md](decisions/0021-application-id-and-package.md): application ID `com.notnullsoft.nothomealone` for both flavors, `.debug` on debug builds, and the package `com.nothomealone`.
@@ -64,8 +63,7 @@ app.
 - Does ogen give sealed unions on our OpenAPI file, enough to replace openapi-generator by a later ADR? (Prototype)
 - Does iOS's URLSession send a hand-set `Authorization` header on the socket's upgrade? Answer before the iOS target ships. (Prototype)
 - Do Compose Unstyled's components work with VoiceOver on iOS? Answer before the iOS target ships. (Prototype)
-- The strings the design's notes propose go to `packages/translations` as each screen is built. (Task)
-- Bought items clear with an Undo snackbar (6.5), where the web asks in a dialog first. Should the web follow? (Grilling)
+- Bought items clear with an Undo snackbar, where the web asks in a dialog first. Should the web follow? (Grilling)
 
 ## Answered questions
 

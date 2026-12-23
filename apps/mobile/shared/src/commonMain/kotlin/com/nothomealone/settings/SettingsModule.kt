@@ -59,7 +59,7 @@ data object LicencesRoute
 @Serializable
 data object DataLicencesRoute
 
-/** The member's settings, as the shell's Settings entry (design 5.1–5.7). */
+/** The member's settings, as the shell's Settings entry. */
 object SettingsScreenEntry : AccountScreenEntry {
     override val key: String = AccountScreenKeys.SETTINGS
 

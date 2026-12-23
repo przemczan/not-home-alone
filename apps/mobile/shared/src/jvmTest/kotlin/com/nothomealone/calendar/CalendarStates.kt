@@ -23,9 +23,9 @@ import com.nothomealone.calendar.view.viewEventsOf
 import com.nothomealone.calendar.view.visibleRange
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.shell.LocalMainTabs
-import com.nothomealone.shell.LocalShellChrome
+import com.nothomealone.shell.LocalSignedInMember
 import com.nothomealone.shell.MainTabs
-import com.nothomealone.shell.ShellChrome
+import com.nothomealone.shell.noMainTabs
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
 import kotlinx.datetime.LocalDate
@@ -207,22 +207,20 @@ object CalendarStates {
                 },
         )
 
-    /** What the shell gives a tab root's top bar: Anna, a Parent. */
-    private val chrome =
-        ShellChrome(
-            member = SignedInMember("m1", "Anna", isAdmin = false, role = MemberRole.Parent, colour = "teal"),
-        )
+    /** What the shell gives a tab root's header: Anna, a Parent. */
+    private val viewer = SignedInMember("m1", "Anna", isAdmin = false, role = MemberRole.Parent, colour = "teal")
 
-    /** Draws [content] in [mode]'s theme with the shell's chrome around a tab root. */
+    /** Draws [content] in [mode]'s theme with the shell's member, and [tabs] under a main screen. */
     @Composable
     fun Host(
         mode: ThemeMode = ThemeMode.Light,
+        tabs: MainTabs = noMainTabs,
         content: @Composable () -> Unit,
     ) {
         NhaTheme(mode) {
             CompositionLocalProvider(
-                LocalShellChrome provides chrome,
-                LocalMainTabs provides MainTabs(emptyList(), more = null),
+                LocalSignedInMember provides viewer,
+                LocalMainTabs provides tabs,
                 content = content,
             )
         }

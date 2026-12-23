@@ -7,13 +7,13 @@ import com.nothomealone.location.phone.joinNames
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.location_phone_names_and
-import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.AvatarStack
 import com.nothomealone.ui.components.AvatarStackMember
 import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import org.jetbrains.compose.resources.stringResource
 
 /** A member's avatar in their colour, with their photo when they have one. */

@@ -77,7 +77,7 @@ class MessageSearchTest {
             repository.failure = IOException()
             search.onQuery("garage")
             advanceUntilIdle()
-            assertEquals(PagedSearchState.Failed("garage"), search.state.value)
+            assertEquals("garage", assertIs<PagedSearchState.Failed>(search.state.value).query)
 
             repository.failure = null
             search.retry()

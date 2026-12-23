@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 /**
  * About: this build and where it updates from, and the server it talks to, from `/api/meta`
  * as the version check last read it. The direct APK build checks for updates with the same check, which
- * opens design 12.1 itself when the server needs a newer app; its App updates installs one
+ * opens the version prompt itself when the server needs a newer app; its App updates installs one
  * (docs/mobile-app/decisions/0026).
  */
 class AboutViewModel(
@@ -73,7 +73,7 @@ class AboutViewModel(
                     when (val verdict = versionGate.check(server)) {
                         is MetaVerdict.Ok -> if (serverSpeaksNewer(verdict.meta)) AboutNotice.NewerApp else AboutNotice.UpToDate
 
-                        // The version gate shows 12.1 or 12.2 over the app.
+                        // The version gate shows its prompt over the app.
                         is MetaVerdict.AppTooOld, is MetaVerdict.ServerTooOld -> null
 
                         else -> AboutNotice.Unreachable

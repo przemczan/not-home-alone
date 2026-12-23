@@ -549,7 +549,7 @@
       "title": "Udostępniasz swoją lokalizację",
       "body": "{{names}}, czyli Twoi rodzice, widzą na rodzinnej mapie, gdzie jesteś. Dopóki lokalizacja jest udostępniana, telefon pokazuje powiadomienie.",
       "parentDecides": "Tę decyzję podejmuje za Ciebie rodzic. Jeśli chcesz o tym porozmawiać, daj mu znać.",
-      "ok": "OK"
+      "gotIt": "Rozumiem"
     },
     "locate": {
       "channel": "Zlokalizuj teraz",
@@ -571,12 +571,15 @@
       "dotNotSharing": "Ty, nie udostępniasz"
     },
     "history": {
+      "getting": "Wczytywanie historii",
+      "notLoaded": "Nie udało się wczytać historii",
+      "deleted": "Twoja historia lokalizacji została usunięta",
       "otherDay": "{{weekday}}, {{date}}",
       "keptDays_one": "{{day}} · historia z {{count}} dnia",
       "keptDays_few": "{{day}} · historia z {{count}} dni",
       "keptDays_many": "{{day}} · historia z {{count}} dni",
       "keptDays_other": "{{day}} · historia z {{count}} dnia",
-      "newestOnly": "{{day}} · tylko najnowsza pozycja",
+      "newestOnly": "Przechowywana jest tylko najnowsza pozycja",
       "noPositions": "{{day}} · brak pozycji",
       "nothingYet": "Nic jeszcze nie zapisano. Od teraz nowe pozycje pojawią się tutaj.",
       "fromTo": "{{from}}–{{to}}",
@@ -587,6 +590,12 @@
       "nothingKnown": "Brak pozycji"
     },
     "sharing": {
+      "pauseText_one": "{{names}} zobaczy „Wstrzymane do …” zamiast miejsca, w którym jesteś. Do tego czasu nie będzie powiadomień o miejscach dotyczących ciebie.",
+      "pauseText_few": "{{names}} zobaczą „Wstrzymane do …” zamiast miejsca, w którym jesteś. Do tego czasu nie będzie powiadomień o miejscach dotyczących ciebie.",
+      "pauseText_many": "{{names}} zobaczą „Wstrzymane do …” zamiast miejsca, w którym jesteś. Do tego czasu nie będzie powiadomień o miejscach dotyczących ciebie.",
+      "pauseText_other": "{{names}} zobaczą „Wstrzymane do …” zamiast miejsca, w którym jesteś. Do tego czasu nie będzie powiadomień o miejscach dotyczących ciebie.",
+      "pauseTextNobody": "Kto cię widzi, zobaczy „Wstrzymane do …” zamiast miejsca, w którym jesteś. Do tego czasu nie będzie powiadomień o miejscach dotyczących ciebie.",
+      "parentsSee": "Gdy wstrzymasz lub zatrzymasz udostępnianie, rodzice zobaczą „Wstrzymane do …” albo „Nie udostępnia”, nigdy nic.",
       "sharedDevice": "Ten telefon jest zalogowany jako urządzenie współdzielone, więc nie może włączyć udostępniania ani dodać nikogo nowego.",
       "anotherTime": "Inna godzina",
       "chooseOthers": "O pozostałych decydujesz Ty",
@@ -623,7 +632,7 @@
         "childrenBody": "Dla każdego jest wyłączone, dopóki go nie włączysz."
       },
       "background": {
-        "title": "Po zamknięciu aplikacji",
+        "title": "Aplikacja w tle",
         "disclosure": "NotHomeAlone zbiera dane o lokalizacji, aby działały rodzinna mapa, powiadomienia o miejscach i „Zlokalizuj teraz”, nawet gdy aplikacja jest zamknięta lub nieużywana.",
         "chooseTitle": "Wybierz „{{option}}”",
         "chooseBody": "Ta opcja jest na następnym ekranie, który pokaże Android.",
@@ -708,6 +717,10 @@
       }
     },
     "familyMap": {
+      "getting": "Wczytywanie osób na mapie",
+      "locating": "Lokalizowanie",
+      "selected": "wybrana osoba",
+      "outOfDate": "nieaktualna pozycja",
       "sharingWith_one": "Udostępniasz {{count}} osobie",
       "sharingWith_few": "Udostępniasz {{count}} osobom",
       "sharingWith_many": "Udostępniasz {{count}} osobom",
@@ -738,6 +751,7 @@
       "messageFailed": "Nie udało się otworzyć wiadomości ({{name}}). Spróbuj ponownie."
     },
     "places": {
+      "getting": "Wczytywanie miejsc",
       "count_one": "{{count}} miejsce",
       "count_few": "{{count}} miejsca",
       "count_many": "{{count}} miejsc",
@@ -768,7 +782,7 @@
       "aroundIt": "Wokół",
       "movePin": "Przesuń pinezkę",
       "save": "Zapisz miejsce",
-      "saveChanges": "Zapisz zmiany"
+      "notLoaded": "Nie udało się wczytać miejsc"
     }
   },
   "places": {
@@ -879,14 +893,14 @@
       "nothingBody": "Mapa zna ulice, numery domów i wiele nazwanych miejsc, ale nie każdy sklep czy gabinet. Wpisz ulicę z numerem albo postaw pinezkę samodzielnie.",
       "sourceMapFile": "Wyniki z mapy twojej rodziny. To, co wpisujesz, zostaje na twoim serwerze.",
       "sourceHosted": "Wyniki z {{provider}}. To, co wpisujesz, trafia do {{provider}}.",
-      "failed": "Nie udało się teraz wyszukać."
+      "failed": "Nie udało się teraz wyszukać"
     }
   },
   "checkIn": {
     "open": "Zamelduj się",
     "title": "Zamelduj się",
     "sentWithPosition": "Wysyłane z miejscem, w którym teraz jesteś",
-    "waitingForPosition": "Ustalanie Twojego położenia…",
+    "waitingForPosition": "Ustalanie Twojego położenia",
     "noPosition": "Twoje położenie nie jest jeszcze znane. Sprawdź, czy lokalizacja jest włączona.",
     "texts": {
       "arrived": "Jestem na miejscu",
@@ -900,6 +914,7 @@
     "noOneToTell": "Nikt inny nie widzi jeszcze mapy.",
     "postToChat": "Opublikuj też w kanale Ogólny",
     "postToChatHint": "Przeczytają to wszyscy w kanale Ogólny, nie tylko wybrane osoby.",
+    "offline": "Zameldujesz się, gdy będziesz online",
     "send": "Wyślij „{{text}}”",
     "sent": "Wysłano meldunek",
     "failed": "Nie udało się wysłać meldunku.",

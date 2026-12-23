@@ -3,7 +3,7 @@ package com.nothomealone.appupdate
 import androidx.compose.runtime.Composable
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.accounts_settings_mobile_check_for_updates
+import com.nothomealone.resources.common_settings_updates_check_button
 import com.nothomealone.resources.ic_download
 import com.nothomealone.resources.ic_external_link
 import com.nothomealone.resources.mobile_app_updates_confirm
@@ -71,7 +71,7 @@ internal fun AppUpdatesDock(
 
             // This app is the newest.
             (uiState.versions as? LoadState.Content)?.data?.isNotEmpty() == true -> {
-                TryAgainRow(actions.onRefresh, text = stringResource(Res.string.accounts_settings_mobile_check_for_updates))
+                TryAgainRow(actions.onRefresh, text = stringResource(Res.string.common_settings_updates_check_button))
             }
 
             uiState.versions != LoadState.Loading -> {

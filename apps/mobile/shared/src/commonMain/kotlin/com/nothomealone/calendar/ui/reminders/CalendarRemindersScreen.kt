@@ -41,13 +41,12 @@ import com.nothomealone.resources.calendar_reminders_screen_status
 import com.nothomealone.resources.calendar_reminders_screen_time
 import com.nothomealone.resources.calendar_reminders_screen_timed
 import com.nothomealone.resources.calendar_reminders_screen_title
-import com.nothomealone.resources.calendar_screens_load_failed_text
 import com.nothomealone.resources.ic_bell
 import com.nothomealone.resources.ic_cake
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_clock
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.ui.components.DetailRow
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FoundSetting
 import com.nothomealone.ui.components.LoadingRows
@@ -60,6 +59,7 @@ import com.nothomealone.ui.components.ScreenHint
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionTitle
+import com.nothomealone.ui.components.SettingRow
 import com.nothomealone.ui.components.SettingsDock
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
@@ -174,7 +174,7 @@ internal fun CalendarRemindersContent(
                     CalendarMessage(
                         icon = Res.drawable.ic_bell,
                         title = stringResource(Res.string.calendar_reminders_screen_load_failed),
-                        text = stringResource(Res.string.calendar_screens_load_failed_text),
+                        text = stringResource(loadErrorReason(settings.cause)),
                         padding = padding,
                     )
                 }
@@ -183,7 +183,7 @@ internal fun CalendarRemindersContent(
                     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
                         SectionTitle(stringResource(Res.string.calendar_reminders_screen_before))
                         DefaultReminder.entries.forEach { reminder ->
-                            DetailRow(
+                            SettingRow(
                                 text = stringResource(reminder.title),
                                 icon = reminder.icon,
                                 supporting = reminderSettingText(settings.data.of(reminder)),

@@ -15,18 +15,18 @@ import com.nothomealone.resources.chat_screens_notification_settings
 import com.nothomealone.resources.chat_screens_search_messages_for
 import com.nothomealone.resources.chat_screens_view_all
 import com.nothomealone.resources.chat_screens_view_unread
-import com.nothomealone.resources.ic_bell
 import com.nothomealone.resources.ic_message_circle
+import com.nothomealone.resources.ic_message_square_dot
 import com.nothomealone.resources.ic_plus
 import com.nothomealone.resources.ic_search
 import com.nothomealone.resources.ic_settings
 import com.nothomealone.resources.ic_user
 import com.nothomealone.resources.ic_users
 import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
-import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.DrawableResource
@@ -59,7 +59,7 @@ private class FilterTile(
 private val FilterTiles =
     listOf(
         FilterTile(ChatsFilter.All, Res.string.chat_screens_view_all, Res.drawable.ic_message_circle),
-        FilterTile(ChatsFilter.Unread, Res.string.chat_screens_view_unread, Res.drawable.ic_bell),
+        FilterTile(ChatsFilter.Unread, Res.string.chat_screens_view_unread, Res.drawable.ic_message_square_dot),
         FilterTile(ChatsFilter.Rooms, Res.string.chat_list_rooms, Res.drawable.ic_users),
         FilterTile(ChatsFilter.People, Res.string.chat_list_people, Res.drawable.ic_user),
     )
@@ -122,7 +122,7 @@ internal fun chatsFoundPanel(
                 onClick = { onSearchMessages(text) },
             )
         } else if (found.isEmpty()) {
-            PanelText(stringResource(Res.string.chat_list_no_match, text))
+            NoMatchText(stringResource(Res.string.chat_list_no_match, text))
         }
         if (onMakeRoom != null) {
             OptionRow(

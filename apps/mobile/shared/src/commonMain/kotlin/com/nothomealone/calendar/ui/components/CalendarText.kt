@@ -5,9 +5,7 @@ import com.nothomealone.calendar.view.ViewEvent
 import com.nothomealone.calendar.view.ViewTarget
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.calendar_all_day
 import com.nothomealone.resources.calendar_birthdays_mobile_profile
-import com.nothomealone.resources.calendar_birthdays_turns
 import com.nothomealone.text.monthTitle
 import com.nothomealone.text.shortMonthName
 import com.nothomealone.text.standaloneMonthName
@@ -15,7 +13,6 @@ import com.nothomealone.today.greetingName
 import com.nothomealone.ui.components.clockText
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -66,20 +63,3 @@ fun peopleAndPlace(
     event: ViewEvent,
     members: Map<String, Member>,
 ): String = listOf(participantNames(event, members), event.place).filter(String::isNotBlank).joinToString(" · ")
-
-/**
- * The line under an item's title: an all-day one's "All day", with "Turns 12" on a birthday whose year is
- * known; a timed one's people and place, "Ola · Dance studio", led by [times] when given.
- */
-@Composable
-fun viewEventDetails(
-    event: ViewEvent,
-    members: Map<String, Member>,
-    times: String? = null,
-): String {
-    if (event.allDay) {
-        val turns = event.turns?.let { pluralStringResource(Res.plurals.calendar_birthdays_turns, it, it) }
-        return listOfNotNull(stringResource(Res.string.calendar_all_day), turns).joinToString(" · ")
-    }
-    return listOfNotNull(times, peopleAndPlace(event, members).ifEmpty { null }).joinToString(" · ")
-}

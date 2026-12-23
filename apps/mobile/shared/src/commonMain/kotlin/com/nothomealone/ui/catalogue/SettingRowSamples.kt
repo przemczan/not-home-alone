@@ -18,12 +18,12 @@ import com.nothomealone.resources.ic_info
 import com.nothomealone.resources.ic_shield_alert
 import com.nothomealone.resources.ic_sun_moon
 import com.nothomealone.resources.logo_mark_light
-import com.nothomealone.resources.mobile_catalogue_new_design_hint
-import com.nothomealone.resources.mobile_catalogue_new_design_link_address
-import com.nothomealone.resources.mobile_catalogue_new_design_link_title
-import com.nothomealone.resources.mobile_catalogue_new_design_list
-import com.nothomealone.resources.mobile_catalogue_new_design_list_status
-import com.nothomealone.resources.mobile_catalogue_new_design_unread_only
+import com.nothomealone.resources.mobile_catalogue_design_hint
+import com.nothomealone.resources.mobile_catalogue_design_link_address
+import com.nothomealone.resources.mobile_catalogue_design_link_title
+import com.nothomealone.resources.mobile_catalogue_design_list
+import com.nothomealone.resources.mobile_catalogue_design_list_status
+import com.nothomealone.resources.mobile_catalogue_design_unread_only
 import com.nothomealone.resources.mobile_catalogue_theme_auto
 import com.nothomealone.resources.mobile_components_input_invalid
 import com.nothomealone.ui.components.CodeBox
@@ -45,15 +45,15 @@ import org.jetbrains.compose.resources.stringResource
 /** A screen of settings: what needs doing first, a setting with its value, one on the web and a switch; then one line to type, the steps of work, text to copy as it is, and the tile of a QR code. */
 @Composable
 internal fun SettingRowSamples() {
-    val address = stringResource(Res.string.mobile_catalogue_new_design_link_address)
-    val label = stringResource(Res.string.mobile_catalogue_new_design_link_title)
+    val address = stringResource(Res.string.mobile_catalogue_design_link_address)
+    val label = stringResource(Res.string.mobile_catalogue_design_link_title)
     var on by remember { mutableStateOf(true) }
     val password = rememberTextFieldState(address)
     val copying = rememberCopying(address)
     PageSample {
         WarningRow(
             title = label,
-            text = stringResource(Res.string.mobile_catalogue_new_design_hint),
+            text = stringResource(Res.string.mobile_catalogue_design_hint),
             icon = Res.drawable.ic_shield_alert,
             onClick = {},
         )
@@ -71,18 +71,18 @@ internal fun SettingRowSamples() {
             onClick = {},
         )
         SettingSwitchRow(
-            text = stringResource(Res.string.mobile_catalogue_new_design_unread_only),
+            text = stringResource(Res.string.mobile_catalogue_design_unread_only),
             icon = Res.drawable.ic_bell,
             checked = on,
             onCheckedChange = { on = it },
-            supporting = stringResource(Res.string.mobile_catalogue_new_design_list_status),
+            supporting = stringResource(Res.string.mobile_catalogue_design_list_status),
         )
         SettingSwitchRow(
-            text = stringResource(Res.string.mobile_catalogue_new_design_unread_only),
+            text = stringResource(Res.string.mobile_catalogue_design_unread_only),
             icon = Res.drawable.ic_bell,
             checked = false,
             onCheckedChange = {},
-            supporting = stringResource(Res.string.mobile_catalogue_new_design_hint),
+            supporting = stringResource(Res.string.mobile_catalogue_design_hint),
             blocked = true,
         )
         WarningRow(title = label, text = address, icon = Res.drawable.ic_shield_alert)
@@ -94,7 +94,7 @@ internal fun SettingRowSamples() {
             // Not from the start: an error scrolls the catalogue to itself.
             error = if (password.text.isEmpty()) stringResource(Res.string.mobile_components_input_invalid) else null,
         )
-        WorkStepState.entries.forEach { WorkStepRow(title = stringResource(Res.string.mobile_catalogue_new_design_list), state = it) }
+        WorkStepState.entries.forEach { WorkStepRow(title = stringResource(Res.string.mobile_catalogue_design_list), state = it) }
         CodeBox(address)
         CodeBox(codes = List(SAMPLE_CODES) { "abkde-1934$it" }, label = label)
         CopyRow(text = label, copies = address, copied = label, failed = stringResource(Res.string.mobile_components_input_invalid))

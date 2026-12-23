@@ -1,9 +1,7 @@
 package com.nothomealone.calendar.ui.components
 
 import androidx.compose.runtime.Composable
-import com.nothomealone.calendar.data.MyEventReminders
 import com.nothomealone.calendar.data.ReminderChoice
-import com.nothomealone.calendar.data.ReminderSource
 import com.nothomealone.calendar.view.ReminderAmount
 import com.nothomealone.calendar.view.daysAmount
 import com.nothomealone.calendar.view.minutesAmount
@@ -13,11 +11,6 @@ import com.nothomealone.resources.calendar_reminders_at_start_inline
 import com.nothomealone.resources.calendar_reminders_day_at
 import com.nothomealone.resources.calendar_reminders_days
 import com.nothomealone.resources.calendar_reminders_hours
-import com.nothomealone.resources.calendar_reminders_mine_birthday
-import com.nothomealone.resources.calendar_reminders_mine_default
-import com.nothomealone.resources.calendar_reminders_mine_none
-import com.nothomealone.resources.calendar_reminders_mine_off
-import com.nothomealone.resources.calendar_reminders_mine_own
 import com.nothomealone.resources.calendar_reminders_minutes
 import com.nothomealone.resources.calendar_reminders_none
 import com.nothomealone.resources.calendar_reminders_none_inline
@@ -90,7 +83,7 @@ fun reminderChoiceText(choice: ReminderChoice): String =
         }
     }
 
-/** A default reminder on a row of its own (design 5.2): "1 hour before", "On the day at 08:00", "None". */
+/** A default reminder on a row of its own: "1 hour before", "On the day at 08:00", "None". */
 @Composable
 fun reminderSettingText(choice: ReminderChoice?): String =
     when (choice) {
@@ -106,29 +99,4 @@ fun reminderChoicesText(choices: List<ReminderChoice>): String =
         stringResource(Res.string.calendar_reminders_none_inline)
     } else {
         choices.map { reminderChoiceText(it) }.joinToString(", ")
-    }
-
-/** What the member gets on an occurrence (design 10.6): "Default: 1 hour before", "Off", "None". */
-@Composable
-fun myRemindersSummary(reminders: MyEventReminders): String =
-    when (reminders.source) {
-        ReminderSource.Own -> {
-            if (reminders.effective.isEmpty()) {
-                stringResource(Res.string.calendar_reminders_mine_off)
-            } else {
-                stringResource(Res.string.calendar_reminders_mine_own, reminderChoicesText(reminders.effective))
-            }
-        }
-
-        ReminderSource.Default -> {
-            stringResource(Res.string.calendar_reminders_mine_default, reminderChoicesText(reminders.effective))
-        }
-
-        ReminderSource.Birthday -> {
-            stringResource(Res.string.calendar_reminders_mine_birthday, reminderChoicesText(reminders.effective))
-        }
-
-        ReminderSource.None -> {
-            stringResource(Res.string.calendar_reminders_mine_none)
-        }
     }

@@ -24,9 +24,9 @@ import com.nothomealone.resources.ic_key_round
 import com.nothomealone.resources.ic_log_out
 import com.nothomealone.settings.Setting
 import com.nothomealone.settings.SettingsSection
-import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
+import com.nothomealone.ui.theme.memberColor
 import org.jetbrains.compose.resources.stringResource
 
 /** Profile's rows by section, each with what it is set to now. */

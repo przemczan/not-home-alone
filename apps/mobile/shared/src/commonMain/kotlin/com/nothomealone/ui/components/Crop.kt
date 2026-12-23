@@ -134,7 +134,7 @@ fun rememberCropState(
 ): CropState = rememberSaveable(imageWidth, imageHeight, saver = CropState.Saver) { CropState(imageWidth, imageHeight) }
 
 /**
- * The photo crop of the crop screen (4.3): a still circle over the photo, which the member drags and
+ * The photo crop of the crop screen: a still circle over the photo, which the member drags and
  * pinches under it. The photo can't be moved or zoomed out so far that it leaves any of the circle
  * uncovered, and zooms in up to [MAXIMUM_CROP_ZOOM] times past that. [CropState.rotate] turns it a
  * quarter turn left.

@@ -3,13 +3,7 @@
     "title": "Components",
     "open": "Component catalogue",
     "button": {
-      "save": "Save",
-      "signIn": "Sign in in your browser",
-      "cancel": "Cancel",
-      "notNow": "Not now",
-      "delete": "Delete",
-      "send": "Send",
-      "add": "Add item"
+      "notNow": "Not now"
     },
     "iconButton": {
       "back": "Back",
@@ -17,57 +11,11 @@
       "more": "More options",
       "send": "Send"
     },
-    "fab": {
-      "newList": "New list"
-    },
-    "badge": {
-      "shared": "Shared",
-      "inFourDays": "In 4 days",
-      "approved": "Approved",
-      "waiting": "Waiting",
-      "overdue": "Overdue",
-      "thisDevice": "This device"
-    },
     "avatar": {
       "anna": "Anna Nowak",
       "tomek": "Tomek Nowak",
       "jan": "Jan Nowak",
       "ola": "Ola Nowak"
-    },
-    "card": {
-      "title": "This week",
-      "seeAll": "See all",
-      "body": "Three events and two tasks.",
-      "raised": "A raised card",
-      "tappable": "A card you can tap"
-    },
-    "listRow": {
-      "weeklyShop": "Weekly shop",
-      "toBuy": "7 to buy",
-      "theme": "Theme",
-      "auto": "Auto",
-      "lastSynced": "Last synced",
-      "time": "08:30",
-      "selected": "Family calendar",
-      "selectedSupporting": "Shown on the home screen"
-    },
-    "input": {
-      "search": "Search lists",
-      "prefix": "https://",
-      "address": "home.nowak.family",
-      "addressLabel": "Server address",
-      "invalidAddress": "home.nowak.fam",
-      "invalidAddressLabel": "Server address with an error",
-      "email": "anna@nowak.family",
-      "emailLabel": "Email",
-      "disabled": "Not available offline"
-    },
-    "field": {
-      "serverAddress": "Server address",
-      "address": "home.nowak.family",
-      "hint": "Ask whoever set up NotHomeAlone for your family.",
-      "invalidAddress": "home.nowak.fam",
-      "error": "Can't reach home.nowak.fam. Check the address and your connection."
     },
     "switch": {
       "notifications": "Notifications",
@@ -84,33 +32,10 @@
       "doneByJan": "Done by Jan",
       "unlabelled": "Apples"
     },
-    "radio": {
-      "repeat": "Repeat",
-      "never": "Never",
-      "daily": "Every day",
-      "weekly": "Every week",
-      "remindMe": "Remind me",
-      "atTime": "At the time",
-      "dayBefore": "A day before"
-    },
     "segmentedControl": {
       "my": "My",
       "all": "All",
       "completed": "Completed"
-    },
-    "chip": {
-      "dairy": "Dairy",
-      "bakery": "Bakery",
-      "ola": "Ola",
-      "fruit": "Fruit"
-    },
-    "topBar": {
-      "shopping": "Shopping",
-      "weeklyShop": "Weekly shop",
-      "shared": "Shared with the family",
-      "calendar": "Calendar",
-      "search": "Search",
-      "more": "More options"
     },
     "bottomBar": {
       "today": "Today",
@@ -119,38 +44,6 @@
       "chat": "Chat",
       "more": "More",
       "newMessages": "New messages"
-    },
-    "alert": {
-      "info": "Lists you share show up for everyone in the family.",
-      "success": "Saved. The family can see it now.",
-      "warningTitle": "Turned off in Android settings",
-      "warningText": "This phone doesn't show NotHomeAlone's notifications.",
-      "danger": "Couldn't save the list. Check your connection.",
-      "tryAgain": "Try again"
-    },
-    "offlineBanner": {
-      "text": "Offline · since 08:30"
-    },
-    "emptyState": {
-      "title": "No lists yet",
-      "text": "Make a list for the weekly shop and share it with the family.",
-      "newList": "New list"
-    },
-    "dialog": {
-      "deleteTitle": "Delete this list?",
-      "deleteText": "Weekly shop and its 7 items will be deleted for everyone.",
-      "cancel": "Cancel",
-      "delete": "Delete",
-      "signOutTitle": "Sign out?",
-      "signOutText": "2 changes aren't sent yet. They'll be lost.",
-      "stay": "Stay signed in",
-      "signOut": "Sign out"
-    },
-    "menu": {
-      "rename": "Rename",
-      "share": "Share",
-      "archive": "Archive",
-      "delete": "Delete"
     },
     "snackbar": {
       "done": "“Take the bins out” is done.",
@@ -169,7 +62,7 @@
       "from": "From",
       "to": "To"
     },
-    "newDesign": {
+    "design": {
       "list": "Weekly shop",
       "listStatus": "5 to buy · shared with the family",
       "addItem": "Add an item",
@@ -243,30 +136,15 @@
       "hint": "It shows under the name on the list."
     },
     "sections": {
-      "button": "Button",
       "iconButton": "Icon button",
-      "fab": "Floating action button",
-      "input": "Input",
-      "field": "Field",
       "switch": "Switch",
       "checkbox": "Checkbox",
-      "radio": "Radio",
       "segmentedControl": "Segmented control",
-      "chip": "Chip",
       "badge": "Badge",
       "count": "Count",
       "dot": "Dot",
       "avatar": "Avatar",
       "avatarStack": "Avatar stack",
-      "card": "Card",
-      "listRow": "List row",
-      "topBar": "Top bar",
-      "alert": "Alert",
-      "offlineBanner": "Offline banner",
-      "emptyState": "Empty state",
-      "bottomSheet": "Bottom sheet",
-      "dialog": "Dialog",
-      "menu": "Menu",
       "snackbar": "Snackbar",
       "progressBar": "Progress bar",
       "spinner": "Spinner",
@@ -295,6 +173,9 @@
       "auto": "Auto",
       "light": "Light",
       "dark": "Dark"
+    },
+    "badge": {
+      "new": "New"
     }
   },
   "components": {
@@ -313,10 +194,7 @@
       "back": "Back"
     },
     "bottomSheet": {
-      "close": "Close",
-      "handleLowest": "Sheet, lowest stop. Double-tap to expand.",
-      "handleMiddle": "Sheet, middle stop. Double-tap to expand.",
-      "handleTop": "Sheet, full height. Double-tap to go to the lowest stop."
+      "close": "Close"
     },
     "menu": {
       "more": "More options"
@@ -362,8 +240,11 @@
       "couldNotRefresh": "Couldn't refresh · as of {{time}}"
     },
     "quantity": {
-      "less": "Less",
-      "more": "More"
+      "less": "{{label}}, less",
+      "more": "{{label}}, more"
+    },
+    "row": {
+      "opensInBrowser": "Opens in the browser"
     },
     "date": {
       "earlierMonth": "Earlier month",
@@ -481,11 +362,6 @@
       "nothingNew": "Nothing new",
       "waiting_one": "{{count}} new",
       "waiting_other": "{{count}} new"
-    },
-    "comingSoon": {
-      "title": "Coming to the app",
-      "text": "{{name}} isn't in the app yet. Open it on the web for now.",
-      "openOnWeb": "Open on the web"
     }
   },
   "dates": {
@@ -513,6 +389,11 @@
       "morning": "Good morning, {{name}}",
       "afternoon": "Good afternoon, {{name}}",
       "evening": "Good evening, {{name}}"
+    },
+    "greetingShort": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
     },
     "date": "{{weekday}} {{day}} {{month}}",
     "weekdays": {
@@ -543,8 +424,7 @@
       "nothingNeedsAttention": "Nothing needs your attention. Add something below when you think of it."
     },
     "loadFailed": {
-      "title": "Couldn't load today",
-      "text": "Check the connection, then try again."
+      "title": "Today didn't load"
     },
     "moreNotifications_one": "And {{count}} more notification",
     "moreNotifications_other": "And {{count}} more notifications",
@@ -556,14 +436,12 @@
       "send": "Add",
       "failed": "Couldn't add “{{text}}”",
       "offline": "You're offline. The rest can be added when you're back online.",
-      "offlineField": "You're offline. Add when you're back online"
+      "offlineField": "Add when you're online"
     }
   },
   "states": {
     "tryAgain": "Try again",
     "serverError": "The server couldn't answer. Try again in a moment.",
-    "stale": "Couldn't refresh. Showing what was loaded at {{time}}.",
-    "offline": "Offline. Showing what was loaded at {{time}}.",
     "notOpen": "Not open to you",
     "onlyAdmins": "Only admins see this",
     "onlyParents": "Only Parents see this",
@@ -571,7 +449,8 @@
     "askAdmin": "Ask an admin if you need it.",
     "askParent": "Ask a Parent if you need it.",
     "switchedOff": "Switched off",
-    "switchedOffText": "An admin can switch it on again in Settings › Family."
+    "switchedOffText": "An admin can switch it on again in Settings › Family.",
+    "checkConnection": "Check your connection, then try again."
   },
   "newerApp": {
     "text": "A new version of the app is available",
@@ -584,10 +463,11 @@
     "new": "New",
     "earlier": "Earlier",
     "settings": "Notification settings",
+    "getting": "Getting the notifications",
     "emptyText": "What needs your attention shows up here. Choose what that is in the settings below.",
-    "loadFailedTitle": "Couldn't load your notifications",
-    "olderFailed": "Couldn't load older notifications",
-    "offline": "You're offline. Mark as read when you're back online",
+    "loadFailedTitle": "Your notifications didn't load",
+    "olderFailed": "The older notifications didn't load",
+    "offline": "Mark as read when you're online",
     "markRead": "Mark as read",
     "markAllReadFailed": "The notifications couldn't be marked read. Try again.",
     "fallbackTitle": "New notification",
@@ -657,7 +537,7 @@
     "getting": "Getting the versions",
     "runs": "Runs {{version}}",
     "out": "is out",
-    "newest": "is the newest version",
+    "newest": "is the latest",
     "gettingReady": "is about to download",
     "megabytes": "{{done}} of {{all}} MB",
     "megabytesDone": "{{done}} MB",
@@ -668,9 +548,9 @@
     "released": "Released {{date}}",
     "releaseNotes": "Release notes",
     "install": "Install {{version}}",
-    "installOffline": "You're offline. Install when you're back online",
+    "installOffline": "Install when you're online",
     "olderVersions": "Android can't install an older version over a newer one. To go back, uninstall the app first, then install the older version from GitHub.",
-    "loadFailed": "Couldn't load the app versions",
+    "loadFailed": "The app versions didn't load",
     "githubUnreachable": "GitHub can't be reached. Check your connection and try again.",
     "githubRefused": "GitHub didn't send the list just now. Try again in a few minutes.",
     "empty": {

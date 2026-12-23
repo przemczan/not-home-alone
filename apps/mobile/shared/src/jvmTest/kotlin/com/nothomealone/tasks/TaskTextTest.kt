@@ -19,7 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** The tasks' words: the snackbars of design 11.11 and when a task is due, in English and Polish. */
+/** The tasks' words: the snackbars and when a task is due, in English and Polish. */
 class TaskTextTest {
     private val systemLocale = Locale.getDefault()
 
@@ -39,9 +39,9 @@ class TaskTextTest {
     @Test
     fun aTaskMarkedDoneSaysSo() =
         runTest {
-            assertEquals("“Take the bins out” is done.", taskNoticeText(TaskNotice.Done(done, offersUndo = true)).inLanguage("en"))
+            assertEquals("“Take the bins out” is done", taskNoticeText(TaskNotice.Done(done, offersUndo = true)).inLanguage("en"))
             assertEquals(
-                "Zadanie „Take the bins out” jest zrobione.",
+                "Zadanie „Take the bins out” jest zrobione",
                 taskNoticeText(TaskNotice.Done(done, offersUndo = true)).inLanguage("pl"),
             )
         }

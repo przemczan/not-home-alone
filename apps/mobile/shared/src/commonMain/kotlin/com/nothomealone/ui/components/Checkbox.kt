@@ -62,12 +62,12 @@ enum class CheckboxShape {
 
 /**
  * A checkbox on Unstyled Checkbox: a [CheckboxShape.Square] or [CheckboxShape.Round] box with a 2 dp
- * border that fills with the indicator colour and shows a check when [checked]. [queued] draws its
+ * border that fills with ink and shows a check when [checked]. [queued] draws its
  * border dashed, for an item whose change is waiting to be sent.
  *
  * With [showLabel] the [label] (body text) follows the box and the whole row, at least 48 dp high, is
  * the checkbox: one node with the Checkbox role, its state, disabled and the label. With
- * `showLabel = false`, for a [ListRow]'s slot, only the box shows, in a 48 × 48 dp target, and the
+ * `showLabel = false`, for a [ScreenRow]'s slot, only the box shows, in a 48 × 48 dp target, and the
  * [label] is its content description. A [large] one is for a row read at arm's length. While not [enabled] it fades to the design's disabled opacity.
  */
 @Composable
@@ -128,11 +128,7 @@ private fun CheckboxScope.CheckboxBox(
             round -> NhaSpacing.space7
             else -> NhaSpacing.space6
         }
-    // In the new design a tick is never orange (docs/mobile-app/ui-guidelines.md, section 8).
-    val newDesign = LocalDesignSurface.current != null
-    val checkedColor = if (newDesign) colors.primary else colors.indicator
-    val checkColor = if (newDesign) colors.primaryForeground else colors.brandForeground
-    val borderColor = if (checked) checkedColor else colors.input
+    val borderColor = if (checked) colors.primary else colors.input
     val borderWidth = NhaSpacing.space0Point5
     val edge =
         if (queued) {
@@ -146,7 +142,7 @@ private fun CheckboxScope.CheckboxBox(
             Modifier
                 .size(boxSize)
                 .nhaFocusRing(interactionSource, outline)
-                .background(if (checked) checkedColor else colors.card, outline)
+                .background(if (checked) colors.primary else colors.card, outline)
                 .then(edge),
         contentAlignment = Alignment.Center,
     ) {
@@ -158,7 +154,7 @@ private fun CheckboxScope.CheckboxBox(
                 icon = Res.drawable.ic_check,
                 contentDescription = null,
                 size = if (round) NhaSpacing.space4Point5 else NhaSpacing.space4,
-                tint = checkColor,
+                tint = colors.primaryForeground,
             )
         }
     }

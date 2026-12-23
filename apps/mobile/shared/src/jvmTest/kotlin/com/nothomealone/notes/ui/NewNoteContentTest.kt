@@ -20,7 +20,6 @@ import com.nothomealone.notes.NotesHost
 import com.nothomealone.notes.NotesStates
 import com.nothomealone.waitFor
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /** A new note and a new checklist, before they are made. */
 @OptIn(ExperimentalTestApi::class)
@@ -154,7 +153,7 @@ class NewNoteContentTest {
         runComposeUiTest {
             showDraft(title = "Candles", offline = true)
 
-            onNode(hasText("Add notes when you’re online"), useUnmergedTree = true).assertExists()
+            onNode(hasText("Add when you're online"), useUnmergedTree = true).assertExists()
             onNode(hasTestTag("note-title")).assertIsNotEnabled()
             onNode(hasTestTag("note-editor")).assertIsNotEnabled()
         }

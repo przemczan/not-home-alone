@@ -20,7 +20,7 @@ import com.nothomealone.ui.theme.NhaTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The note editor and its tools together, as the note screen has them in its dock (design 8.3). */
+/** The note editor and its tools together, as the note screen has them in its dock. */
 @OptIn(ExperimentalTestApi::class)
 class NoteEditorTest {
     private val changes = mutableListOf<String>()

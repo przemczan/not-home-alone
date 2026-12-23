@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The panels of the family map's dock in the new design (docs/mobile-app/design/new-design.html, Location), in light and
+ * The panels of the family map's dock in the design (docs/mobile-app/design/new-design.html, Location), in light and
  * dark, on a 360 × 780 dp phone, as `screenshots/screens/<name>-<light|dark>.png`: the member's own sharing, for Anna, a
  * Parent, and for Ola, a Child without control, and check-in. Each is the map's Content with a panel open, at a fixed
  * now, in UTC.

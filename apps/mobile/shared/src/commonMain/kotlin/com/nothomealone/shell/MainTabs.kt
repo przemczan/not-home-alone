@@ -11,7 +11,6 @@ import com.nothomealone.ui.components.DockNextStep
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.DockTab
-import com.nothomealone.ui.components.DockTabsFrame
 import com.nothomealone.ui.components.RestingPanel
 import com.nothomealone.ui.components.SnackbarHostState
 
@@ -50,14 +49,4 @@ fun MainScreenDock(
         snackbar = snackbar,
         row = row,
     )
-}
-
-/**
- * A main screen not yet moved to the new design, over the shell's tabs. Its module's Task takes this away and
- * gives the screen a [MainScreenDock].
- */
-@Composable
-fun UnmovedMainScreen(content: @Composable () -> Unit) {
-    val main = LocalMainTabs.current
-    DockTabsFrame(tabs = main.tabs, panel = main.more, content = content)
 }

@@ -20,7 +20,7 @@ import com.nothomealone.chat.ui.conversationName
 import com.nothomealone.chat.ui.listTime
 import com.nothomealone.chat.ui.rememberNameOf
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.chat_messages_loading
+import com.nothomealone.resources.chat_screens_getting_messages
 import com.nothomealone.resources.chat_screens_message_count
 import com.nothomealone.resources.chat_screens_nothing_found
 import com.nothomealone.resources.chat_screens_search_messages
@@ -108,7 +108,7 @@ internal fun MessageSearchContent(
             }
 
             is PagedSearchState.Failed -> {
-                SearchFailed(padding)
+                SearchFailed(search.cause, padding)
             }
 
             is PagedSearchState.Found -> {
@@ -124,7 +124,7 @@ private fun searchStatus(uiState: MessageSearchUiState): ScreenStatus? {
     return when {
         uiState.offline -> offlineStatus()
         search is PagedSearchState.Failed -> couldNotLoadStatus()
-        search is PagedSearchState.Searching -> ScreenStatus(stringResource(Res.string.chat_messages_loading))
+        search is PagedSearchState.Searching -> ScreenStatus(stringResource(Res.string.chat_screens_getting_messages))
         search !is PagedSearchState.Found -> null
         search.total == 0 -> ScreenStatus(stringResource(Res.string.chat_screens_nothing_found))
         else -> ScreenStatus(pluralStringResource(Res.plurals.chat_screens_message_count, search.total, search.total))

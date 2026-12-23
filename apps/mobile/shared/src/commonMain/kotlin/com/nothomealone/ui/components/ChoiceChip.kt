@@ -30,8 +30,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_plus
+import com.nothomealone.resources.ic_refresh_cw
 import com.nothomealone.resources.ic_x
 import com.nothomealone.resources.mobile_components_filter_chip_remove
+import com.nothomealone.resources.mobile_states_try_again
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
@@ -43,7 +45,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A chip to pick from a set with: a 40 dp pill in a 48 dp touch area, grey, and ink once [selected]. Of a set
  * where one is picked at a time ([onlyOne]) screen readers announce it as a radio button, else as a checkbox.
- * [leading], such as a member's avatar, or an [icon] goes before the text.
+ * [leading], such as a member's avatar, or an [icon] goes before the text, which takes two lines at large text.
  */
 @Composable
 fun ChoiceChip(
@@ -74,6 +76,7 @@ fun ChoiceChip(
         modifier = modifier.then(pick).then(if (enabled) Modifier else Modifier.alpha(DisabledAlpha)),
         icon = icon,
         leading = leading,
+        maxLines = if (largeText) 2 else 1,
     )
 }
 
@@ -117,6 +120,26 @@ fun AddMoreChip(
         interactionSource = interactionSource,
         modifier = modifier.clickable(interactionSource, indication = null, role = Role.Button, onClick = onClick),
         icon = icon,
+    )
+}
+
+/** "Try again" under what failed, such as a file that wasn't sent; its [description] says what it tries. */
+@Composable
+fun TryAgainChip(
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    ChipPill(
+        text = stringResource(Res.string.mobile_states_try_again),
+        filled = false,
+        interactionSource = interactionSource,
+        modifier =
+            modifier
+                .clickable(interactionSource, indication = null, role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = description },
+        icon = Res.drawable.ic_refresh_cw,
     )
 }
 
@@ -205,6 +228,7 @@ private fun ChipPill(
     trailingIcon: DrawableResource? = null,
     trailingIconLabel: String? = null,
     leading: (@Composable () -> Unit)? = null,
+    maxLines: Int = 1,
 ) {
     val colors = NhaTheme.colors
     val content = if (filled) colors.primaryForeground else colors.foreground
@@ -237,7 +261,7 @@ private fun ChipPill(
                 style = DesignLook.status,
                 fontWeight = if (detail == null) NhaFontWeight.weightMedium else NhaFontWeight.weightSemibold,
                 color = content,
-                maxLines = 1,
+                maxLines = maxLines,
                 overflow = TextOverflow.Ellipsis,
             )
             if (detail != null) Text(text = detail, style = DesignLook.status, color = content, maxLines = 1)

@@ -16,10 +16,9 @@ import com.nothomealone.notes.data.ChecklistItem
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_refresh_cw
 import com.nothomealone.resources.notes_checklist_done
-import com.nothomealone.resources.notes_checklist_load_failed
 import com.nothomealone.resources.notes_checklist_ticked_by
 import com.nothomealone.resources.notes_mobile_checklist_heading
-import com.nothomealone.shell.memberColor
+import com.nothomealone.resources.notes_mobile_note_checklist_not_loaded
 import com.nothomealone.states.OfflineGuard
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
@@ -31,6 +30,7 @@ import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.theme.NhaSpacing
+import com.nothomealone.ui.theme.memberColor
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -58,7 +58,7 @@ internal fun LazyListScope.checklistSection(
         is LoadState.Error -> {
             item(key = "checklist-load-failed") {
                 ScreenRow(
-                    title = stringResource(Res.string.notes_checklist_load_failed),
+                    title = stringResource(Res.string.notes_mobile_note_checklist_not_loaded),
                     wrap = true,
                     lead = { Icon(icon = Res.drawable.ic_refresh_cw, contentDescription = null) },
                     onClick = actions.onRetry,

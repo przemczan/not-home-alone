@@ -4,7 +4,7 @@ Actions, pickers, details and forms open in a bottom sheet. A centred dialog
 is kept for a question that blocks and has few outcomes. Undo after an action
 is a snackbar.
 
-- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the [design](../design/mobile-app.html) approved at its Review Design gate. The centred dialog, the header's Save and close buttons and the top bar's menu are superseded by [0027](0027-one-dock-on-every-screen.md).
+- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the design approved at its Review Design gate. That design page was retired and is in git history; [new-design.html](../design/new-design.html) draws the screens now. The centred dialog, the header's Save and close buttons and the top bar's menu are superseded by [0027](0027-one-dock-on-every-screen.md).
 
 ## Context
 

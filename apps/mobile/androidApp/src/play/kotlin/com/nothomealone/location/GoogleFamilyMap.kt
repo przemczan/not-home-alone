@@ -52,6 +52,7 @@ import com.nothomealone.location.map.MapYouDot
 import com.nothomealone.location.map.ShownPart
 import com.nothomealone.location.map.bounds
 import com.nothomealone.location.map.everythingShown
+import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.sync.withLock
 import kotlin.math.cos
@@ -105,13 +106,14 @@ object GoogleFamilyMap : FamilyMapRenderer {
         val framed = remember { FramedOnce() }
         val shown = remember { ShownPart() }
         var size by remember { mutableStateOf(DpSize.Zero) }
+        val still by rememberUpdatedState(NhaTheme.reducedMotion)
         val latestFocus by rememberUpdatedState(focus)
         val latestEverything by rememberUpdatedState(everything)
         // Framed again only when what the member asked to see changes, never as positions move, so their panning stays.
         LaunchedEffect(loaded, focus.intent, everything == null) {
             if (!loaded) return@LaunchedEffect
             shown.moving.withLock {
-                val animate = framed.value
+                val animate = framed.value && !still
                 val focusNow = latestFocus
                 val everythingNow = latestEverything
                 when {
@@ -133,7 +135,7 @@ object GoogleFamilyMap : FamilyMapRenderer {
                 MapView(LatLng(at.target.latitude, at.target.longitude), at.zoom.toDouble())
                     .takeIf { framed.value || camera.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE }
             },
-            move = { camera.showAt(it.centre, it.zoom, animate = true) },
+            move = { camera.showAt(it.centre, it.zoom, animate = !still) },
         )
 
         // Once framed or moved by the member: never the map's own first view at 0,0, which is no spot anyone chose.
@@ -226,6 +228,7 @@ object GoogleFamilyMap : FamilyMapRenderer {
                     marker,
                     state = rememberUpdatedMarkerState(marker.position.google()),
                     anchor = Offset(0.5f, 0.5f),
+                    contentDescription = marker.label,
                     // The member whose card is open is drawn over the others.
                     zIndex = if (marker.selected) 1f else 0f,
                     onClick = {
@@ -258,7 +261,7 @@ object GoogleFamilyMap : FamilyMapRenderer {
         if (position.zoom > maxZoom) show(CameraUpdateFactory.zoomTo(maxZoom.toFloat()), animate)
     }
 
-    /** Moves the camera, easing unless it is the first move, which jumps (the shortest duration Google takes). */
+    /** Moves the camera, easing if [animate], else jumping (the shortest duration Google takes). */
     private suspend fun CameraPositionState.show(
         update: CameraUpdate,
         animate: Boolean,

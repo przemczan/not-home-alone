@@ -48,12 +48,12 @@ import com.nothomealone.resources.calendar_birthdays_screen_remind
 import com.nothomealone.resources.calendar_birthdays_screen_sources
 import com.nothomealone.resources.calendar_birthdays_screen_title
 import com.nothomealone.resources.calendar_birthdays_screen_whose
-import com.nothomealone.resources.calendar_screens_load_failed_text
 import com.nothomealone.resources.calendar_screens_offline_field
 import com.nothomealone.resources.ic_bell
 import com.nothomealone.resources.ic_cake
 import com.nothomealone.resources.ic_plus
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.text.monthTitle
 import com.nothomealone.text.standaloneMonthName
 import com.nothomealone.ui.components.Dock
@@ -63,8 +63,8 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
-import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
@@ -238,7 +238,7 @@ private fun BirthdaysBody(
             CalendarMessage(
                 icon = Res.drawable.ic_cake,
                 title = stringResource(Res.string.calendar_birthdays_screen_load_failed),
-                text = stringResource(Res.string.calendar_screens_load_failed_text),
+                text = stringResource(loadErrorReason(months.cause)),
                 padding = padding,
             )
         }
@@ -350,7 +350,7 @@ private fun foundPanel(
                 modifier = Modifier.testTag("birthdays-add-typed"),
             )
         } else if (found.isEmpty()) {
-            PanelText(stringResource(Res.string.calendar_birthdays_screen_no_match))
+            NoMatchText(stringResource(Res.string.calendar_birthdays_screen_no_match))
         }
     }
 }

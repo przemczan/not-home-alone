@@ -8,7 +8,7 @@ package com.nothomealone.admin.data
 object AdminQueries {
     const val ROOT = "admin"
 
-    /** Every member, as Members (14.1) always asks the server for. */
+    /** Every member, as Members always asks the server for. */
     const val MEMBERS = "$ROOT/members"
 
     const val INVITATIONS = "$ROOT/invitations"

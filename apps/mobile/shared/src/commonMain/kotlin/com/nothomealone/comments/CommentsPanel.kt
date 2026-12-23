@@ -14,6 +14,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.data.cache.LoadState
@@ -36,7 +37,6 @@ import com.nothomealone.resources.common_comments_title
 import com.nothomealone.resources.common_comments_unknown_member
 import com.nothomealone.resources.ic_copy
 import com.nothomealone.resources.ic_trash_2
-import com.nothomealone.shell.memberColor
 import com.nothomealone.states.clockTime
 import com.nothomealone.states.loadErrorReason
 import com.nothomealone.text.resolve
@@ -58,9 +58,9 @@ import com.nothomealone.ui.mentions.MentionQuery
 import com.nothomealone.ui.mentions.mentionMatches
 import com.nothomealone.ui.mentions.mentionRowTag
 import com.nothomealone.ui.mentions.mentionedText
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
@@ -343,7 +343,14 @@ private fun MentionRow(
     onPick: () -> Unit,
 ) = ScreenRow(
     title = member.displayName,
-    lead = { Avatar(name = member.displayName, color = memberColor(member.colour), photoUrl = member.avatarUrl) },
+    lead = {
+        Avatar(
+            name = member.displayName,
+            color = memberColor(member.colour),
+            photoUrl = member.avatarUrl,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+    },
     onClick = onPick,
     modifier = Modifier.testTag(mentionRowTag(member.id)),
 )

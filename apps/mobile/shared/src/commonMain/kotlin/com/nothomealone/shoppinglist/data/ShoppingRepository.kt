@@ -32,7 +32,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 
 /**
- * The shopping list (design 6, live-updates 0007). Reads load online first through the QueryCache and are
+ * The shopping list (live-updates 0007). Reads load online first through the QueryCache and are
  * kept on the phone as they load: the lists screen, each list opened and every pinned list, the category
  * order and the suggestions. Offline, or with the server unreachable, they come from that copy, marked
  * [ListsScreenData.fromOfflineCopy]. Changes to items go through the [Outbox], online or not, and show at

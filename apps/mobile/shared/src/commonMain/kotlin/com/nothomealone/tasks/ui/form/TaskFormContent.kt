@@ -9,13 +9,13 @@ import com.nothomealone.resources.common_errors_points_need_rewards
 import com.nothomealone.resources.common_repeat_label
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_clock
+import com.nothomealone.resources.ic_coins
 import com.nothomealone.resources.ic_file_text
 import com.nothomealone.resources.ic_flag
 import com.nothomealone.resources.ic_list_checks
 import com.nothomealone.resources.ic_lock
 import com.nothomealone.resources.ic_repeat
 import com.nothomealone.resources.ic_tag
-import com.nothomealone.resources.ic_trophy
 import com.nothomealone.resources.ic_users
 import com.nothomealone.resources.tasks_form_add_step
 import com.nothomealone.resources.tasks_form_assignee
@@ -44,7 +44,6 @@ import com.nothomealone.resources.tasks_priorities_low
 import com.nothomealone.resources.tasks_priorities_medium
 import com.nothomealone.resources.tasks_task_anyone
 import com.nothomealone.resources.tasks_task_unknown_member
-import com.nothomealone.shell.memberColor
 import com.nothomealone.tasks.data.CHECKLIST_STEP_MAX_LENGTH
 import com.nothomealone.tasks.data.TASK_DESCRIPTION_MAX_LENGTH
 import com.nothomealone.tasks.data.TASK_TITLE_MAX_LENGTH
@@ -74,6 +73,7 @@ import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.ValueRow
 import com.nothomealone.ui.components.clockText
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -213,7 +213,7 @@ private fun Points(
 ) {
     QuantityRow(
         label = stringResource(Res.string.tasks_form_points),
-        icon = Res.drawable.ic_trophy,
+        icon = Res.drawable.ic_coins,
         state = fields.points,
         onLess = fields.steppedPoints(-1),
         onMore = fields.steppedPoints(1),

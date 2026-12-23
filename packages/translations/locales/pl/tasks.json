@@ -53,9 +53,10 @@
       "statusOpen": "{{count}} do zrobienia",
       "newestFirst": "Najnowsze na górze",
       "nothingToApprove": "Nic do akceptacji",
-      "getting": "Pobieranie zadań",
+      "getting": "Wczytywanie zadań",
       "find": "Znajdź zadanie",
       "findOrAdd": "Znajdź lub dodaj zadanie",
+      "findDone": "Znajdź zrobione zadanie",
       "add": "Dodaj zadanie",
       "offlineField": "Dodasz po odzyskaniu połączenia",
       "addTyped": "Dodaj „{{title}}” do swoich zadań",
@@ -165,7 +166,7 @@
     "sendBackReasonRequired": "Napisz, dlaczego zadanie wraca.",
     "sendBackConfirm": "Odeślij",
     "mobile": {
-      "done": "Zadanie „{{title}}” jest zrobione.",
+      "done": "Zadanie „{{title}}” jest zrobione",
       "priorities": {
         "low": "Niski priorytet",
         "medium": "Średni priorytet",
@@ -196,7 +197,7 @@
       "deleteSeriesText": "To zadanie się powtarza. Usunąć tylko to, czy wszystkie otwarte razem z powtarzaniem? Zrobione zostaną. Nie da się tego cofnąć.",
       "deleteThis": "Usuń tylko to",
       "deleteSeries": "Usuń całą serię",
-      "sendBackTitle": "Odeślij „{{title}}” do poprawy",
+      "sendBackTitle": "Odeślij do poprawy: {{title}}",
       "sendBackText": "Zadanie znów będzie do zrobienia, a {{name}} zobaczy powód. Punkty nie zostaną dodane.",
       "sendBackTextNoPoints": "Zadanie znów będzie do zrobienia, a {{name}} zobaczy powód.",
       "sendBackLabel": "Co jeszcze trzeba zrobić?",
@@ -270,7 +271,7 @@
       "stepPosition": "Krok {{number}} z {{count}}",
       "moveUp": "W górę",
       "moveDown": "W dół",
-      "changeStep": "Zmień krok",
+      "changeStep": "Zapisz krok",
       "deleteStep": "Usuń krok"
     }
   },
@@ -377,8 +378,6 @@
     "mobile": {
       "title": "Kiedy ci przypominać",
       "about": "O każdym zadaniu dla ciebie",
-      "onlyDate": "Z samą datą",
-      "withTime": "Z godziną",
       "save": "Zapisz przypomnienia",
       "rowOnlyDate": "Przypomnienia: sama data",
       "rowWithTime": "Przypomnienia: z godziną"

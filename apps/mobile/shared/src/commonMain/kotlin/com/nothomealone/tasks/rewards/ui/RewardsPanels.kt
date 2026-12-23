@@ -43,6 +43,7 @@ import com.nothomealone.ui.components.DockChoice
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelText
@@ -352,7 +353,7 @@ private fun foundPanel(
                 modifier = Modifier.testTag("rewards-add-typed"),
             )
         } else if (found.isEmpty()) {
-            PanelText(stringResource(Res.string.rewards_mobile_no_match))
+            NoMatchText(stringResource(Res.string.rewards_mobile_no_match))
         }
     }
 }

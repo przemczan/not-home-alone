@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.map
 import kotlin.time.Instant
 
 /**
- * The member's notifications (design 3.2) from `/api/v1/notifications`: the list a page at a time, the
+ * The member's notifications from `/api/v1/notifications`: the list a page at a time, the
  * unread count and the newest unread one, which Today and More show, and marking them read. All sit under [NotificationQueries.ROOT], so a
  * `notifications-changed` event, or a mark here, loads them again.
  */

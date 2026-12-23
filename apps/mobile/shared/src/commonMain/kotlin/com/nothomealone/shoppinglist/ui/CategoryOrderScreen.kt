@@ -43,9 +43,9 @@ import com.nothomealone.resources.shopping_list_order_screen_position
 import com.nothomealone.resources.shopping_list_order_screen_position_only
 import com.nothomealone.resources.shopping_list_order_screen_status
 import com.nothomealone.resources.shopping_list_order_screen_view_only
-import com.nothomealone.resources.shopping_list_screens_load_failed_text
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shoppinglist.data.Category
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
@@ -54,6 +54,7 @@ import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
 import com.nothomealone.ui.components.PanelText
@@ -167,7 +168,7 @@ private fun OrderBody(
             ScreenMessage(
                 icon = Res.drawable.ic_list_ordered,
                 title = stringResource(Res.string.shopping_list_order_screen_load_failed),
-                text = stringResource(Res.string.shopping_list_screens_load_failed_text),
+                text = stringResource(loadErrorReason(order.cause)),
                 padding = padding,
             )
         }
@@ -350,6 +351,6 @@ private fun foundPanel(
                 },
             )
         }
-        if (found.isEmpty()) PanelText(stringResource(Res.string.shopping_list_order_screen_no_match))
+        if (found.isEmpty()) NoMatchText(stringResource(Res.string.shopping_list_order_screen_no_match))
     }
 }

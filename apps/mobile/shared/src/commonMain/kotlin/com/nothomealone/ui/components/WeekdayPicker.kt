@@ -2,7 +2,6 @@ package com.nothomealone.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,8 +40,8 @@ fun WeekdayPicker(
 ) {
     val colors = NhaTheme.colors
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = DesignLook.sidePadding),
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
+        // So little at the sides, and the gaps inside the touch areas, that each day is 48 dp wide on a 360 dp phone.
+        modifier = modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space1),
     ) {
         DayOfWeek.entries.forEach { weekday ->
             val selected = weekday in picked
@@ -54,7 +53,7 @@ fun WeekdayPicker(
                     Modifier
                         .weight(1f)
                         .toggleable(selected, interactionSource, indication = null, role = Role.Checkbox) { onToggle(weekday) }
-                        .padding(vertical = NhaSpacing.space1)
+                        .padding(horizontal = NhaSpacing.space0Point5, vertical = NhaSpacing.space1)
                         .heightIn(min = NhaSpacing.space10)
                         .nhaFocusRing(interactionSource, CircleShape)
                         .background(if (selected) colors.primary else DesignLook.fill, CircleShape),

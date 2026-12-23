@@ -1,7 +1,7 @@
 /**
  * Writes the native app's vector drawables into apps/mobile/shared's composeResources/drawable/:
- * `ic_<name>.xml` for every Lucide icon the mobile designs use (the keys of the `ICONS` table in
- * docs/mobile-app/design/mobile-app.html and the symbols in new-design.html), drawn from the lucide-react this package pins with the
+ * `ic_<name>.xml` for every Lucide icon the app's Kotlin code uses (`Res.drawable.ic_<name>` or its
+ * import, under shared/src and androidApp/src), drawn from the lucide-react this package pins with the
  * web's stroke, and `logo_*.xml` from the logo files in src/brand. It also writes the app's
  * NOTICE.md, which names that lucide-react version and carries its licence.
  * The outputs are committed; `--check` fails when one differs, is missing, or when the drawable
@@ -22,10 +22,8 @@ const shared = new URL("apps/mobile/shared/", repoRoot);
 const drawable = new URL("src/commonMain/composeResources/drawable/", shared);
 const brand = new URL("src/brand/", packageRoot);
 
-/** The mobile design; its `ICONS` table holds every icon its screens draw. */
-export const designPath = "docs/mobile-app/design/mobile-app.html";
-/** The new mobile design; it draws its icons from `<symbol id="i-…">`s. */
-export const newDesignPath = "docs/mobile-app/design/new-design.html";
+/** The source folders whose Kotlin names the icons the app draws. */
+const appSources = ["apps/mobile/shared/src/", "apps/mobile/androidApp/src/"];
 const scriptPath = "packages/design-system/scripts/build-mobile-icons.ts";
 
 /** The web's Icon stroke (src/components/Icon/Icon.tsx). */
@@ -55,7 +53,7 @@ function numbers(...values: number[]): string {
 }
 
 /** The resource name of an icon: `ic_` and its Lucide name, dashes as underscores. */
-export function iconResource(name: string): string {
+function iconResource(name: string): string {
   return `ic_${name.replaceAll("-", "_")}`;
 }
 
@@ -284,27 +282,25 @@ export function renderVector(vector: Vector): string {
 
 // --- Lucide icons -------------------------------------------------------------------------------
 
-/** The icon names the design draws: the keys of its `ICONS` table, sorted. */
-export function designIcons(html: string): string[] {
-  const table = /^const ICONS = \{\n([\s\S]*?)^\};/m.exec(html)?.[1];
-  if (table === undefined)
-    throw new Error(`${designPath} has no \`const ICONS = { ... };\` table.`);
-  const names = Array.from(table.matchAll(/^ {2}"([a-z0-9-]+)":/gm), (match) => match[1] ?? "");
-  const used = Array.from(html.matchAll(/data-i="([^"]+)"/g), (match) => match[1] ?? "");
-  const missing = [...new Set(used)].filter((name) => !names.includes(name));
-  if (missing.length > 0)
-    throw new Error(`${designPath} uses icons its ICONS table lacks: ${missing.join(", ")}.`);
+/** The icon names Kotlin sources use as `ic_<name>` resources, as Lucide writes them, sorted. */
+export function usedIcons(sources: readonly string[]): string[] {
+  // Not `R.drawable.ic_…`: those are Android resources of the app's own.
+  const names = sources.flatMap((source) =>
+    Array.from(source.matchAll(/\b(?:Res\.drawable|resources)\.ic_([a-z0-9_]+)/g), (match) =>
+      (match[1] ?? "").replaceAll("_", "-"),
+    ),
+  );
+  if (names.length === 0) throw new Error("The app's Kotlin uses no `ic_` resource.");
   return [...new Set(names)].toSorted();
 }
 
-/** The icon names the new design draws: the ids of its symbols, without their `i-`, sorted. */
-export function newDesignIcons(html: string): string[] {
-  const names = Array.from(
-    html.matchAll(/<symbol id="i-([a-z0-9-]+)"/g),
-    (match) => match[1] ?? "",
-  );
-  if (names.length === 0) throw new Error(`${newDesignPath} has no \`<symbol id="i-…">\`.`);
-  return [...new Set(names)].toSorted();
+function kotlinSources(): string[] {
+  return appSources.flatMap((path) => {
+    const folder = fileURLToPath(new URL(path, repoRoot));
+    return readdirSync(folder, { recursive: true, encoding: "utf8" })
+      .filter((file) => file.endsWith(".kt"))
+      .map((file) => readFileSync(join(folder, file), "utf8"));
+  });
 }
 
 const lucideRoot = dirname(
@@ -332,7 +328,7 @@ export function lucideVersion(): string {
 type IconNode = readonly (readonly [string, Attributes])[];
 
 interface LucideIcon {
-  /** Its name in Lucide, which an old name the design uses (an alias) leads to. */
+  /** Its name in Lucide, which an old name the app uses (an alias) leads to. */
   readonly name: string;
   readonly node: IconNode;
 }
@@ -348,7 +344,7 @@ export async function lucideIcon(name: string): Promise<LucideIcon> {
     text = readFileSync(lucideIconFile(name), "utf8");
   } catch {
     throw new Error(
-      `"${name}" in the mobile designs isn't an icon of lucide-react ${lucideVersion()}.`,
+      `"${name}" in the app's code isn't an icon of lucide-react ${lucideVersion()}.`,
     );
   }
   const renamed = /export \{ default \} from '\.\/([a-z0-9-]+)\.mjs';/.exec(text)?.[1];
@@ -556,19 +552,12 @@ function drawablePath(resource: string): string {
   return fileURLToPath(new URL(`${resource}.xml`, drawable));
 }
 
-function readRepoFile(path: string): string {
-  return readFileSync(new URL(path, repoRoot), "utf8");
-}
-
 /** The files the generator owns, with the text each should have. */
 export async function outputs(): Promise<Output[]> {
   const version = lucideVersion();
-  const names = new Set([
-    ...designIcons(readRepoFile(designPath)),
-    ...newDesignIcons(readRepoFile(newDesignPath)),
-  ]);
+  const names = usedIcons(kotlinSources());
   const icons = await Promise.all(
-    [...names].map(async (name) => ({
+    names.map(async (name) => ({
       path: drawablePath(iconResource(name)),
       expected: renderVector(await iconVector(name, version)),
     })),
@@ -641,7 +630,7 @@ async function main(argv: readonly string[]): Promise<number> {
     const stale = await staleOutputs();
     for (const path of stale)
       console.error(
-        `${path} is out of date with the mobile design, lucide-react or src/brand: run \`pnpm mobile-icons\` in packages/design-system.`,
+        `${path} is out of date with the app's code, lucide-react or src/brand: run \`pnpm mobile-icons\` in packages/design-system.`,
       );
     return stale.length === 0 ? 0 : 1;
   }

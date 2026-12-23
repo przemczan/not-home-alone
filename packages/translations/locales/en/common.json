@@ -73,7 +73,7 @@
     "notAvailable": {
       "title": "Not available",
       "heading": "This isn't open to you",
-      "body": "Ask a parent or an admin if you need it."
+      "body": "Ask a Parent or an admin if you need it."
     }
   },
   "links": {
@@ -152,7 +152,7 @@
       "invalid": "The server refused these values. Check them and try again.",
       "mobile": {
         "getting": "Getting the family settings",
-        "notLoaded": "The family settings can't be loaded",
+        "notLoaded": "The family settings didn't load",
         "status": "Everyone in {{family}} uses these",
         "statusNoName": "Everyone in the family uses these",
         "nameAndTime": "Name and time",
@@ -452,7 +452,7 @@
       },
       "mobile": {
         "getting": "Getting the backups",
-        "notLoaded": "The backups can't be loaded",
+        "notLoaded": "The backups didn't load",
         "lastNight": "Last night",
         "firstAt": "None yet · first one at {{time}}",
         "nextAt": "Next at {{time}}",
@@ -465,7 +465,7 @@
         "now": "Now",
         "takeSnapshot": "Take a snapshot",
         "canLeave": "You can leave this screen",
-        "offline": "You're offline. Back up when you're back online",
+        "offline": "Back up when you're online",
         "emptyTitle": "No backups yet",
         "emptyText": "The server makes one every night at {{time}}. You can also make the first one now.",
         "emptyTextNow": "You can make the first one now.",
@@ -649,7 +649,7 @@
         "done": "Done",
         "lost": "The server hasn't answered for 10 minutes. Check it on the server, then try again.",
         "getting": "Getting the updates",
-        "notLoaded": "The updates can't be loaded",
+        "notLoaded": "The updates didn't load",
         "runs": "Runs {{version}}",
         "checked": "Checked {{moment}}",
         "notChecked": "Not checked yet",
@@ -692,8 +692,8 @@
         "updates": "Updates",
         "betasHint": "They may have bugs",
         "fromTo": "{{from}} to {{to}}",
-        "offline": "You're offline. Update when you're back online",
-        "offlineCheck": "You're offline. Check when you're back online",
+        "offline": "Update when you're online",
+        "offlineCheck": "Check when you're online",
         "checksOff": "Release checks are off",
         "onServer": "On the server",
         "showCommand": "Show the command",
@@ -1055,13 +1055,11 @@
     "violet": "Violet",
     "pink": "Pink",
     "custom": "Custom colour",
-    "pickerTitle": "Pick your colour",
     "pickerHue": "Hue",
     "pickerShade": "Saturation and brightness",
     "hex": "Colour code",
     "hexInvalid": "Use #rrggbb, such as #3a7bd5.",
-    "pickerApply": "Use this colour",
-    "pickerCancel": "Cancel"
+    "pickerApply": "Use this colour"
   },
   "secondFactorPrompt": {
     "title": "Add a passkey or an authenticator app",
@@ -1131,9 +1129,6 @@
     "until": "{{rule}} until {{date}}",
     "times_one": "{{rule}}, once",
     "times_other": "{{rule}}, {{count}} times",
-    "fewer": "Fewer",
-    "more": "More",
-    "done": "Done",
     "panel": {
       "set": "Set the repeat",
       "endsOn": "On {{date}}",

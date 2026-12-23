@@ -14,9 +14,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * One occurrence's comments (design 10.6 › Comments, the thread of 9.6): the [CalendarCommentsSource] the shared
+ * One occurrence's comments: the [CalendarCommentsSource] the shared
  * thread reads, with the member's [CalendarPermissions] kept as they are now for who may delete, and the event's
- * title for the top bar.
+ * title for the header.
  */
 class EventCommentsViewModel(
     eventId: String,

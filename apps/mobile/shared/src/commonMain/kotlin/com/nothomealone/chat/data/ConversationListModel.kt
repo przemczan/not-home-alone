@@ -79,12 +79,6 @@ fun directMessagePartner(
     viewerId: String?,
 ): String? = if (conversation.kind == ConversationKind.Direct) conversation.memberIds.firstOrNull { it != viewerId } else null
 
-/** The member's direct message with [memberId], if they have one. */
-fun findDirectMessage(
-    conversations: List<Conversation>,
-    memberId: String,
-): Conversation? = conversations.firstOrNull { it.kind == ConversationKind.Direct && memberId in it.memberIds }
-
 /** The members the viewer may add to a conversation or write to: every active one but them, by name. */
 fun otherMembers(
     members: List<Member>,

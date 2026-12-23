@@ -151,7 +151,6 @@
     "birthYear": "Year of birth",
     "moreActions": "More actions",
     "mobile": {
-      "ends": "Ends {{when}}",
       "noMapsApp": "No app on this phone opens maps."
     },
     "panel": {
@@ -463,9 +462,15 @@
     "nothingPlanned": "Nothing planned",
     "getting": "Getting the events",
     "loadFailed": "The calendar didn't load",
-    "loadFailedText": "The server didn't answer. Check that it's running, then try again.",
     "showMonth": "Show the month",
     "showWeek": "Show the week",
+    "goToDate": "Go to a date",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
     "emptyTitle": "Nothing planned yet",
     "emptyText": "Type the first event below, such as a dentist visit or training.",
     "today": "Today · {{day}}",

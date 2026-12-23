@@ -12,7 +12,6 @@ import com.nothomealone.repeat.repeatSummaryText
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_circle_check
-import com.nothomealone.resources.ic_list_checks
 import com.nothomealone.resources.ic_lock
 import com.nothomealone.resources.ic_square_check
 import com.nothomealone.resources.tasks_list_empty_all
@@ -22,7 +21,6 @@ import com.nothomealone.resources.tasks_list_empty_completed_title
 import com.nothomealone.resources.tasks_list_empty_mine
 import com.nothomealone.resources.tasks_list_empty_waiting
 import com.nothomealone.resources.tasks_list_empty_waiting_title
-import com.nothomealone.resources.tasks_list_load_failed
 import com.nothomealone.resources.tasks_list_mobile_approved_by
 import com.nothomealone.resources.tasks_list_mobile_done_by
 import com.nothomealone.resources.tasks_list_mobile_done_by_you
@@ -37,7 +35,7 @@ import com.nothomealone.resources.tasks_task_mark_done
 import com.nothomealone.resources.tasks_task_mobile_only_you
 import com.nothomealone.resources.tasks_task_undo_done
 import com.nothomealone.resources.tasks_today_mobile_anyone
-import com.nothomealone.shell.memberColor
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.tasks.data.DueGroup
 import com.nothomealone.tasks.data.Task
 import com.nothomealone.tasks.data.TaskList
@@ -64,6 +62,8 @@ import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.clockText
 import com.nothomealone.ui.theme.NhaSpacing
+import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.DrawableResource
@@ -87,7 +87,7 @@ internal fun TasksBody(
             ScreenMessage(
                 icon = Res.drawable.ic_square_check,
                 title = stringResource(Res.string.tasks_list_mobile_load_failed),
-                text = stringResource(Res.string.tasks_list_load_failed),
+                text = stringResource(loadErrorReason(loaded.cause)),
                 padding = padding,
             )
         }
@@ -262,7 +262,12 @@ internal fun FoundTaskRow(
     actions: TasksScreenActions,
     onOpen: () -> Unit,
 ) {
-    val kind = if (task.status == TaskStatus.WaitingForApproval) RowKind.Waiting else RowKind.ToDo
+    val kind =
+        when {
+            uiState.filter == TasksFilter.Done -> RowKind.Done
+            task.status == TaskStatus.WaitingForApproval -> RowKind.Waiting
+            else -> RowKind.ToDo
+        }
     ListedTaskRow(ListedTask(task, kind), uiState, today, actions, tag = "task-found-${task.id}", onOpen = onOpen)
 }
 
@@ -331,8 +336,19 @@ private fun trailingOf(
     uiState: TasksUiState,
 ): (@Composable () -> Unit)? =
     when {
-        task.private -> ({ Icon(icon = Res.drawable.ic_lock, contentDescription = stringResource(Res.string.tasks_task_mobile_only_you)) })
+        task.private -> (
+            {
+                Icon(
+                    icon = Res.drawable.ic_lock,
+                    contentDescription = stringResource(Res.string.tasks_task_mobile_only_you),
+                    size = NhaSpacing.space4Point5,
+                    tint = NhaTheme.colors.mutedForeground,
+                )
+            }
+        )
+
         uiState.pointsFirst || task.assigneeId !in uiState.members -> null
+
         else -> ({ MemberAvatar(task.assigneeId, uiState, AvatarSize.Sm) })
     }
 
@@ -455,7 +471,7 @@ private fun TasksEmpty(
             }
 
             TasksFilter.Everyone -> {
-                EmptyWords(Res.drawable.ic_list_checks, Res.string.tasks_list_empty_all_title, Res.string.tasks_list_empty_all)
+                EmptyWords(Res.drawable.ic_square_check, Res.string.tasks_list_empty_all_title, Res.string.tasks_list_empty_all)
             }
 
             TasksFilter.Waiting -> {

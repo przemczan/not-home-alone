@@ -27,8 +27,8 @@ import com.nothomealone.chat.ui.showChat
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_files_count
-import com.nothomealone.resources.chat_messages_loading
 import com.nothomealone.resources.chat_screens_files_load_failed_title
+import com.nothomealone.resources.chat_screens_getting_messages
 import com.nothomealone.resources.chat_screens_message_count
 import com.nothomealone.resources.chat_screens_messages_section
 import com.nothomealone.resources.chat_screens_nothing_found
@@ -105,13 +105,14 @@ internal fun ConversationSearchContent(
     val title = stringResource(Res.string.chat_screens_search_in, chat.name()).trim()
     if (chat.gone) return GoneChatScreen(title, actions.onBack)
     val found = uiState.found
+    val failure = uiState.failure
     ScreenLayout(
         title = title,
         status = searchStatus(uiState),
         onBack = actions.onBack,
         dock = { dock ->
             Dock(state = dock) {
-                if (uiState.failed) {
+                if (failure != null) {
                     DockTryAgainRow(onClick = actions.onRetry)
                 } else {
                     DockFieldRow(
@@ -126,7 +127,7 @@ internal fun ConversationSearchContent(
     ) { padding ->
         when {
             uiState.nothingTyped -> SearchStart(padding)
-            uiState.failed -> SearchFailed(padding)
+            failure != null -> SearchFailed(failure, padding)
             found == null -> LoadingRows()
             found.nothing -> NothingFound(found.query, padding)
             else -> ResultList(found, chat.members, now, timeZone, actions, padding)
@@ -139,9 +140,9 @@ private fun searchStatus(uiState: ConversationSearchUiState): ScreenStatus? {
     val found = uiState.found
     return when {
         uiState.chat.offline -> offlineStatus()
-        uiState.failed -> couldNotLoadStatus()
+        uiState.failure != null -> couldNotLoadStatus()
         uiState.nothingTyped -> null
-        found == null -> ScreenStatus(stringResource(Res.string.chat_messages_loading))
+        found == null -> ScreenStatus(stringResource(Res.string.chat_screens_getting_messages))
         found.nothing -> ScreenStatus(stringResource(Res.string.chat_screens_nothing_found))
         else -> ScreenStatus(foundCounts(found))
     }

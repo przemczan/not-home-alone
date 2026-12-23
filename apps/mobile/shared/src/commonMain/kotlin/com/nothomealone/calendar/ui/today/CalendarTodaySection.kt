@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.calendar.CalendarModuleEntry
 import com.nothomealone.calendar.UpcomingBirthdaysRoute
@@ -42,7 +43,6 @@ import com.nothomealone.resources.calendar_today_mobile_later
 import com.nothomealone.resources.calendar_today_mobile_now
 import com.nothomealone.resources.ic_cake
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarStackMember
 import com.nothomealone.ui.components.LeadTile
@@ -52,6 +52,7 @@ import com.nothomealone.ui.components.SectionMoreRow
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.sectionRows
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -230,7 +231,12 @@ private fun BirthdayTodayRow(
             when (birthday) {
                 is UpcomingBirthday.Profile -> {
                     val member = members[birthday.memberId]
-                    Avatar(name = name, color = memberColor(member?.colour), photoUrl = member?.avatarUrl)
+                    Avatar(
+                        name = name,
+                        color = memberColor(member?.colour),
+                        photoUrl = member?.avatarUrl,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
                 }
 
                 is UpcomingBirthday.Event -> {

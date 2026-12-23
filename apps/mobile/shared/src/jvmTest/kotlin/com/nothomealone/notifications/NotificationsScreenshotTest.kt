@@ -25,7 +25,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * The Notifications list (design 3.2) in each of its states, in light and dark, on a 360 × 780 dp phone, as
+ * The Notifications list in each of its states, in light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/3.2-notifications[-<state>]-<light|dark>.png`, at a fixed time in UTC.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -49,7 +49,7 @@ class NotificationsScreenshotTest {
             "-empty" to Scene(shown = hasText("No notifications yet"), server = { serverOf(emptyList()) }),
             "-loading" to
                 Scene(
-                    shown = hasText("Loading the notifications"),
+                    shown = hasText("Getting the notifications"),
                     server = { serverOf(emptyList()).apply { silent = true } },
                 ),
             "-offline" to

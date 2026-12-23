@@ -612,7 +612,7 @@ class ApiAdminRepositoryTest {
             assertEquals(RecentSignInResult.Done(FamilySettings(null, "Europe/London")), result)
             assertBody("""{"name":"","timeZone":"Europe/London"}""", "PUT /api/v1/settings/family")
             assertEquals(FamilySettings(null, "Europe/London"), repository.familySettings.loaded())
-            // The answer is the signed-in family from now on, so Today's top bar follows without reading the session.
+            // The answer is the signed-in family from now on, so Today's header follows without reading the session.
             assertEquals(Family(name = null, timeZone = "Europe/London"), signedInFamily())
             assertEquals(listOf("GET /api/v1/settings/family", "PUT /api/v1/settings/family"), seen())
             assertEquals(listOf(AdminWebPaths.FAMILY), webPaths)

@@ -27,6 +27,7 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.shell.itemactions.fakeItemActionRouter
+import com.nothomealone.shell.mainTabs
 import com.nothomealone.tasks.data.Task
 import com.nothomealone.tasks.data.TaskStatus
 import com.nothomealone.tasks.ui.TaskNotice
@@ -60,9 +61,9 @@ import kotlin.test.fail
 import kotlin.time.Instant
 
 /**
- * Tasks as Anna, a Parent, and as Ola, a Child, with its filters and states (designs 9.1, 9.7, 11.6 and 11.11) and what
- * opens from its dock: its options, what it finds, a task with its options, questions and comments (9.2, 9.4 and 9.6),
- * and the Done! panel (9.7). In light and dark, on a 360 × 780 dp phone, as
+ * Tasks as Anna, a Parent, and as Ola, a Child, with its filters and states and what
+ * opens from its dock: its options, what it finds, a task with its options, questions and comments,
+ * and the Done! panel. In light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/<design number>-<name>-<light|dark>.png`, with [TasksStates]' family.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
@@ -155,7 +156,7 @@ class TasksScreenshotTest {
     private val ticked =
         Scene {
             val snackbar = rememberSnackbarHostState()
-            LaunchedEffect(snackbar) { snackbar.show("“Book the boiler service” is done.", actionLabel = "Undo") }
+            LaunchedEffect(snackbar) { snackbar.show("“Book the boiler service” is done", actionLabel = "Undo") }
             val state = remember { TasksStates.state() }
             val open =
                 state.openTasks.map { if (it.id == "boiler") it.copy(status = TaskStatus.Done, doneBy = ME) else it }
@@ -230,7 +231,12 @@ class TasksScreenshotTest {
                 val path = "screenshots/screens/$key-${mode.name.lowercase()}.png"
                 try {
                     runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-                        setContent { CalendarStates.Host(mode) { WithFontScale(scene.fontScale) { scene.content() } } }
+                        setContent {
+                            CalendarStates.Host(
+                                mode,
+                                mainTabs(selected = "More"),
+                            ) { WithFontScale(scene.fontScale) { scene.content() } }
+                        }
                         waitForIdle()
                         scene.act(this)
                         waitForIdle()

@@ -6,12 +6,11 @@ import com.nothomealone.admin.FamilySettingsRoute
 import com.nothomealone.admin.MemberRoute
 import com.nothomealone.admin.MembersRoute
 import com.nothomealone.admin.UpdatesRoute
-import com.nothomealone.modules.CalendarComingSoon
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
-import com.nothomealone.modules.NotesComingSoon
 import com.nothomealone.modules.TabPlace
+import com.nothomealone.modules.TestModules
 import com.nothomealone.notes.NoteRoute
 import com.nothomealone.notes.NotesModuleEntry
 import com.nothomealone.notifications.NotificationsRoute
@@ -58,8 +57,8 @@ class LinkRouterTest {
         override fun NavGraphBuilder.graph(navigator: ShellNavigator) = Unit
     }
 
-    private val router = LinkRouter(listOf(Tasks, Rewards, CalendarComingSoon, NotesComingSoon))
-    private val allOn = setOf(ModuleKeys.TASKS, "rewards", ModuleKeys.CALENDAR, ModuleKeys.NOTES)
+    private val router = LinkRouter(listOf(Tasks, Rewards, TestModules.notes))
+    private val allOn = setOf(ModuleKeys.TASKS, "rewards", ModuleKeys.NOTES)
 
     @Test
     fun aModuleBuiltInTheAppOpensTheScreenItRoutesTo() {
@@ -69,8 +68,8 @@ class LinkRouterTest {
     /** What a notification's link opens, the module's key with each screen so its root goes under it. */
     @Test
     fun theDeepLinkTable() {
-        val router = LinkRouter(listOf(ShoppingListModuleEntry, Tasks, CalendarComingSoon), shellLinkScreens)
-        val on = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.TASKS, ModuleKeys.CALENDAR)
+        val router = LinkRouter(listOf(ShoppingListModuleEntry, Tasks), shellLinkScreens)
+        val on = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.TASKS)
         val table =
             mapOf(
                 "/shopping-list/l1" to LinkTarget.Screen(ShoppingListRoute("l1"), ModuleKeys.SHOPPING_LIST),
@@ -151,12 +150,12 @@ class LinkRouterTest {
     }
 
     @Test
-    fun aPlaceholderModuleOpensOnTheWeb() {
+    fun aModuleTheAppHasNoScreensForOpensOnTheWeb() {
         assertEquals(LinkTarget.Web("/calendar/events/e1?at=2026-12-15"), router.route("/calendar/events/e1?at=2026-12-15", allOn))
     }
 
     @Test
-    fun aSwitchedOffModuleShowsSwitchedOffPlaceholdersToo() {
+    fun aSwitchedOffModuleShowsSwitchedOff() {
         val on = allOn - ModuleKeys.TASKS - ModuleKeys.NOTES
 
         assertEquals(LinkTarget.SwitchedOff(ModuleKeys.TASKS), router.route("/tasks/t1", on))

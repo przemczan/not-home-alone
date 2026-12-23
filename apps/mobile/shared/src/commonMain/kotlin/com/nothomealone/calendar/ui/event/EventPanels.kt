@@ -48,7 +48,6 @@ import com.nothomealone.shell.itemactions.rememberItemActions
 import com.nothomealone.shell.rememberOwnViewModelStoreOwner
 import com.nothomealone.text.shortMonthName
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.OldDesign
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.questionPanel
 import kotlinx.coroutines.flow.filterNotNull
@@ -132,7 +131,7 @@ private fun eventPanelsSaver(form: EventFormRequest?): Saver<EventPanelsState, L
     )
 
 /**
- * The panel for a screen's dock while an event or the form is open through [state] (designs 10.6 to 10.8), or null:
+ * The panel for a screen's dock while an event or the form is open through [state], or null:
  * the form ([eventFormPanel]), whose save opens the event saved, or the event, its options, the question before
  * deleting it, the member's own reminders on it or its comments. Back closes one of them at a time. The event's view
  * models live as long as it is open, so one opened again starts afresh.
@@ -217,7 +216,7 @@ internal fun openedEventPanel(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val event = (uiState.event as? LoadState.Content)?.data
     val itemActions = event?.let { rememberEventItemActions(it, shownZone, navigator, snackbar, itemActionRouter) }
-    OldDesign { itemActions?.OpenSheet() }
+    itemActions?.OpenSheet()
     EventNotices(viewModel, snackbar)
 
     fun close() {

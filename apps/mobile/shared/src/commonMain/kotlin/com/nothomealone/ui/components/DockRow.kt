@@ -41,8 +41,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -256,7 +258,8 @@ fun DockMessageRow(
  * cross, unless the panel's own row has options of its own, as an event's details do. A [destructive] button is red
  * and names the act. While [busy] it waits with a spinner. [choices] that need words, two at most, are grey wide buttons
  * above it, and wait too. Where the button itself only closes the panel, it needs no cross: [hasCross] is false. A screen
- * that is one choice of its own, such as a photo's crop, has a cross with no panel open: [onCancel] leaves it.
+ * that is one choice of its own, such as a photo's crop, has a cross with no panel open: [onCancel] leaves it. While
+ * [announced], as once it says "Copied", its text is read out.
  */
 @Composable
 fun DockButtonRow(
@@ -272,6 +275,7 @@ fun DockButtonRow(
     choices: List<DockChoice> = emptyList(),
     hasCross: Boolean = true,
     onCancel: (() -> Unit)? = null,
+    announced: Boolean = false,
 ) {
     choices.forEach { DockChoiceButton(it, enabled = !busy) }
     val colors = NhaTheme.colors
@@ -298,7 +302,8 @@ fun DockButtonRow(
                     .heightIn(min = NhaSpacing.controlLg)
                     .nhaFocusRing(interactionSource, ControlShape)
                     .clip(ControlShape)
-                    .background(mainColor(colors, active, pressed, destructive)),
+                    .background(mainColor(colors, active, pressed, destructive))
+                    .semantics { if (announced) liveRegion = LiveRegionMode.Polite },
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
@@ -574,19 +579,18 @@ private fun RowScope.DockField(
                     .padding(DockFieldPadding),
             contentAlignment = Alignment.CenterStart,
         ) {
-            TextInput(
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = {
-                    Text(
-                        text = placeholder,
-                        style = typography.body,
-                        // A quieter hint falls short of 4.5:1 on the dock's fill in dark.
-                        color = colors.mutedForeground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-            )
+            // Not the input's own placeholder, which a field of a single line keeps on one line.
+            if (state.text.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    style = typography.body,
+                    // A quieter hint falls short of 4.5:1 on the dock's fill in dark.
+                    color = colors.mutedForeground,
+                    maxLines = if (largeText) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TextInput(modifier = Modifier.fillMaxWidth())
         }
     }
 }

@@ -27,7 +27,6 @@ import com.nothomealone.resources.accounts_member_mobile_photo_of
 import com.nothomealone.resources.accounts_member_open_account
 import com.nothomealone.resources.accounts_member_undo
 import com.nothomealone.resources.accounts_members_title
-import com.nothomealone.resources.calendar_screens_load_failed_text
 import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.resources.ic_pencil
 import com.nothomealone.resources.ic_user
@@ -40,6 +39,7 @@ import com.nothomealone.shell.membermap.rememberMemberMapRoute
 import com.nothomealone.shell.membermessage.memberMessageAction
 import com.nothomealone.states.NotAvailableScreen
 import com.nothomealone.states.RefreshOnReturn
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.CropRect
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockAction
@@ -224,7 +224,7 @@ internal fun MemberContent(
                         ScreenMessage(
                             icon = Res.drawable.ic_user,
                             title = stringResource(Res.string.accounts_member_mobile_not_loaded),
-                            text = stringResource(Res.string.calendar_screens_load_failed_text),
+                            text = stringResource(loadErrorReason(uiState.member.cause)),
                             padding = padding,
                         )
                     }

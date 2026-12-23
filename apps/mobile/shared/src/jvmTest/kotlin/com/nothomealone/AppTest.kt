@@ -107,7 +107,7 @@ class AppTest {
 
             waitFor(hasText(", Anna", substring = true) and isHeading())
             // The server lists no modules here.
-            waitFor(hasText("Couldn't load today"))
+            waitFor(hasText("Today didn't load"))
             openMore()
             clickOnUiThread(memberRow)
             // The server has no profile to give here: Sign out can't depend on it, so the options have it.

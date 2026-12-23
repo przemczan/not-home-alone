@@ -1,6 +1,5 @@
 package com.nothomealone.ui.components
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
@@ -34,7 +33,7 @@ class IconButtonTest {
             var clicks = 0
             setContent {
                 NhaTheme {
-                    IconButton(Res.drawable.ic_send, contentDescription = "Send", onClick = { clicks++ }, enabled = false, filled = true)
+                    IconButton(Res.drawable.ic_send, contentDescription = "Send", onClick = { clicks++ }, enabled = false)
                 }
             }
 
@@ -44,18 +43,10 @@ class IconButtonTest {
         }
 
     @Test
-    fun plainAndFilledHaveAMinimumTouchTarget() =
+    fun hasAMinimumTouchTarget() =
         runComposeUiTest {
-            setContent {
-                NhaTheme {
-                    Column {
-                        IconButton(Res.drawable.ic_arrow_left, contentDescription = "Back", onClick = {})
-                        IconButton(Res.drawable.ic_send, contentDescription = "Send", onClick = {}, filled = true)
-                    }
-                }
-            }
+            setContent { NhaTheme { IconButton(Res.drawable.ic_arrow_left, contentDescription = "Back", onClick = {}) } }
 
             onNode(hasContentDescription("Back") and hasRole(Role.Button)).assertMinimumTouchTarget()
-            onNode(hasContentDescription("Send") and hasRole(Role.Button)).assertMinimumTouchTarget()
         }
 }

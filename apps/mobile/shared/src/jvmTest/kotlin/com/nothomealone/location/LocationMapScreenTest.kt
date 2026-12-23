@@ -3,6 +3,7 @@ package com.nothomealone.location
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -25,6 +26,7 @@ import com.nothomealone.location.ui.map.LocationMemberActions
 import com.nothomealone.location.ui.map.LocationMemberContent
 import com.nothomealone.location.ui.map.MapPanelsUiState
 import com.nothomealone.location.ui.map.MemberLocate
+import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.waitFor
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -42,6 +44,7 @@ class LocationMapScreenTest {
     private fun ComposeUiTest.showMap(
         members: List<MemberOnMap> = LocationStates.sharing,
         settings: SharingSettings = LocationStates.annasSharing,
+        offlineStatus: ScreenStatus? = null,
     ) {
         setContent {
             back.Provide {
@@ -61,6 +64,7 @@ class LocationMapScreenTest {
                                 onCheckIn = { events += "check in" },
                             ),
                         timeZone = TimeZone.UTC,
+                        offlineStatus = offlineStatus,
                     )
                 }
             }
@@ -117,7 +121,7 @@ class LocationMapScreenTest {
             showMap()
 
             onNode(
-                hasText("J") and hasClickAction() and hasAnyAncestor(hasTestTag("location-map")),
+                hasContentDescription("Jan", substring = true) and hasClickAction() and hasAnyAncestor(hasTestTag("location-map")),
             ).performSemanticsAction(SemanticsActions.OnClick)
 
             assertEquals(listOf("open m4"), events)
@@ -129,6 +133,21 @@ class LocationMapScreenTest {
             showMap()
             onNode(hasText("Check in")).performClick()
             assertEquals(listOf("check in"), events)
+        }
+
+    @Test
+    fun offlineTheWideButtonSaysWhenToCheckIn() =
+        runComposeUiTest {
+            showMap(offlineStatus = ScreenStatus("Offline"))
+            onNode(hasText("Check in when you're online")).assertIsNotEnabled()
+        }
+
+    @Test
+    fun aSharedMarkerSaysEveryoneThereAndThePlace() =
+        runComposeUiTest {
+            val ola = LocationStates.sharing.first { it.member.id == "m2" }
+            showMap(LocationStates.sharing + ola.copy(member = ola.member.copy(id = "m9", displayName = "Hania")))
+            onNode(hasContentDescription("Hania and Ola, School") and hasClickAction()).assertExists()
         }
 
     @Test

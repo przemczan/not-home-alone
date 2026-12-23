@@ -16,7 +16,6 @@ import com.nothomealone.admin.modules.requiredOff
 import com.nothomealone.calendar.view.zoneName
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.calendar_screens_load_failed_text
 import com.nothomealone.resources.common_settings_family_mobile_name_and_time
 import com.nothomealone.resources.common_settings_family_mobile_no_name
 import com.nothomealone.resources.common_settings_family_mobile_not_loaded
@@ -31,6 +30,7 @@ import com.nothomealone.resources.common_settings_modules_on
 import com.nothomealone.resources.common_settings_modules_title
 import com.nothomealone.resources.ic_globe
 import com.nothomealone.resources.ic_house
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.FoundSetting
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.ScreenHint
@@ -63,7 +63,7 @@ internal fun FamilyList(
             ScreenMessage(
                 icon = Res.drawable.ic_house,
                 title = stringResource(Res.string.common_settings_family_mobile_not_loaded),
-                text = stringResource(Res.string.calendar_screens_load_failed_text),
+                text = stringResource(loadErrorReason(family.cause)),
                 padding = padding,
             )
         }

@@ -4,8 +4,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -14,9 +16,11 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -179,6 +183,7 @@ class CalendarScreenTest {
                         CalendarActions(
                             onViewChange = viewModel::onViewChange,
                             onDatePick = viewModel::onDatePick,
+                            onStep = viewModel::onStep,
                             onToggleMember = viewModel::onToggleMember,
                             onShowAll = viewModel::onShowAll,
                             onTakingPartChange = viewModel::onTakingPartChange,
@@ -222,6 +227,41 @@ class CalendarScreenTest {
 
             onNode(hasTestTag("calendar-dates-handle")).performClick()
             waitUntil(timeoutMillis = 5_000) { viewModel.uiState.value.view == CalendarView.Agenda }
+        }
+
+    private fun ComposeUiTest.act(
+        node: SemanticsMatcher,
+        label: String,
+    ) {
+        val action = onNode(node).fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == label }
+        runOnUiThread { action.action() }
+    }
+
+    @Test
+    fun aScreenReaderStepsWithTheHandlesActionsAndTheWeeksDates() =
+        withViewModel { viewModel ->
+            act(hasTestTag("calendar-dates-handle"), "Next week")
+            waitUntil(timeoutMillis = 5_000) { viewModel.uiState.value.date == LocalDate(2026, 12, 28) }
+
+            viewModel.onViewChange(CalendarView.Week)
+            waitFor(hasContentDescription("28 Dec – 3 Jan"))
+            act(hasContentDescription("28 Dec – 3 Jan"), "Previous week")
+            waitUntil(timeoutMillis = 5_000) { viewModel.uiState.value.date == LocalDate(2026, 12, 21) }
+        }
+
+    @Test
+    fun theOptionsGoToAnyDate() =
+        withViewModel { viewModel ->
+            onNodeWithContentDescription("More options").performClick()
+            waitFor(hasText("Go to a date"))
+            onNodeWithText("Go to a date").performScrollTo().performClick()
+            waitFor(hasTestTag("date-set"))
+            onNodeWithContentDescription("Later month").performClick()
+            waitFor(hasTestTag("date-2027-01-13"))
+            onNode(hasTestTag("date-2027-01-13")).performClick()
+            onNode(hasTestTag("date-set")).performClick()
+
+            waitUntil(timeoutMillis = 5_000) { viewModel.uiState.value.date == LocalDate(2027, 1, 13) }
         }
 
     @Test

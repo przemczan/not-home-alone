@@ -47,7 +47,7 @@ class WellDoneState {
 }
 
 /**
- * The Done! panel (design 9.7) for a screen's dock once a Child ticked a task with points, or null: what they did and
+ * The Done! panel for a screen's dock once a Child ticked a task with points, or null: what they did and
  * earned and, while a Parent has yet to approve it, their points now and then. "It isn't done yet" opens the task again
  * where they may. The task leaves the lists once the panel closed.
  */

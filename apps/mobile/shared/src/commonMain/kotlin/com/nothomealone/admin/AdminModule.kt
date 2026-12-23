@@ -131,7 +131,7 @@ object AdminScreens {
     }
 }
 
-/** The web's pages of the admin screens: their links, and where "Continue on the web" (13.7) goes on. */
+/** The web's pages of the admin screens: their links, and where "Continue on the web" goes on. */
 object AdminWebPaths {
     const val MEMBERS = "/members"
     const val FAMILY = "/settings/family"

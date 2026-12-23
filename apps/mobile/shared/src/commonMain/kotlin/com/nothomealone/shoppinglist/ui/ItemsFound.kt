@@ -18,8 +18,8 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
+import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
-import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.ScreenRow
 import org.jetbrains.compose.resources.stringResource
 
@@ -68,7 +68,7 @@ internal fun itemsFoundPanel(
                 onClick = { onAdd(NewItem(text)) },
             )
         } else if (found.items.isEmpty()) {
-            PanelText(stringResource(Res.string.shopping_list_list_screen_no_match))
+            NoMatchText(stringResource(Res.string.shopping_list_list_screen_no_match))
         }
     }
 }

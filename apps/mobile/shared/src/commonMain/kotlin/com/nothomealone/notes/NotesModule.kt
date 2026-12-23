@@ -53,7 +53,7 @@ object NotesEvents {
 }
 
 /**
- * Notes in the shell (design 8): their More row, their screens, and what each live event loads again, as
+ * Notes in the shell: their More row, their screens, and what each live event loads again, as
  * the web's notes-surface.tsx maps them. The app's invalidations are by event type, not by note, so an
  * event about a note loads again every note's key a screen shows; one nobody shows loads when next shown.
  * `note-hidden` and `note-deleted` also reach an open note through the LiveEventStream, which then says why

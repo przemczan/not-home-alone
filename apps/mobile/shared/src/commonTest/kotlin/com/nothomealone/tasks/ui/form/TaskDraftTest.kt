@@ -23,7 +23,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The task form's rules (design 9.3, docs/tasks/spec.md), as the web's task-form.tsx. */
+/** The task form's rules (docs/tasks/spec.md), as the web's task-form.tsx. */
 class TaskDraftTest {
     private val weekly = Repeat.Weekly(interval = 1, weekdays = setOf(DayOfWeek.MONDAY), ends = RepeatEnd.Never)
     private val titled = newTaskDraft().copy(title = "Practise the piano")

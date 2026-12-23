@@ -34,7 +34,6 @@ import com.nothomealone.tasks.ui.comments.TaskCommentsViewModel
 import com.nothomealone.tasks.ui.form.TaskFormRequest
 import com.nothomealone.tasks.ui.form.taskFormPanel
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.OldDesign
 import com.nothomealone.ui.components.SnackbarHostState
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -99,7 +98,7 @@ private val taskPanelsSaver: Saver<TaskPanelsState, String> =
     Saver(save = { it.opened.orEmpty() }, restore = { TaskPanelsState(it.ifEmpty { null }) })
 
 /**
- * The panel for a screen's dock while a task or the form is open through [state] (designs 9.2 to 9.6), or null: the
+ * The panel for a screen's dock while a task or the form is open through [state], or null: the
  * form ([taskFormPanel]), whose save opens the task saved, or the task, its options, the question before deleting it,
  * why it goes back or its comments. Back closes one of them at a time. Marking done and a Parent's approval go through
  * the screen's [actions]. The task's view models live as long as it is open, so one opened again starts afresh.
@@ -185,7 +184,7 @@ internal fun openedTaskPanel(
     val gone = uiState.task.isNotFound() && uiState.pending != TaskAction.Delete
     val task = (uiState.task as? LoadState.Content)?.data?.takeUnless { gone }
     val itemActions = task?.let { rememberTaskItemActions(it, navigator, snackbar, itemActionRouter) }
-    OldDesign { itemActions?.OpenSheet() }
+    itemActions?.OpenSheet()
     LaunchedEffect(uiState.failure) { uiState.failure?.let { snackbar.show(getString(actionErrorText(it))) } }
 
     fun close() {

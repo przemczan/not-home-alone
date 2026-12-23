@@ -7,9 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.common_repeat_end_kinds_after
-import com.nothomealone.resources.common_repeat_end_kinds_never
-import com.nothomealone.resources.common_repeat_end_kinds_on
 import com.nothomealone.resources.common_repeat_interval_units_day
 import com.nothomealone.resources.common_repeat_interval_units_month
 import com.nothomealone.resources.common_repeat_interval_units_week
@@ -72,11 +69,4 @@ internal fun intervalUnitName(unit: RepeatUnit): PluralStringResource =
         RepeatUnit.Week -> Res.plurals.common_repeat_interval_units_week
         RepeatUnit.Month -> Res.plurals.common_repeat_interval_units_month
         RepeatUnit.Year -> Res.plurals.common_repeat_interval_units_year
-    }
-
-internal fun endKindName(kind: RepeatEndKind): StringResource =
-    when (kind) {
-        RepeatEndKind.Never -> Res.string.common_repeat_end_kinds_never
-        RepeatEndKind.On -> Res.string.common_repeat_end_kinds_on
-        RepeatEndKind.After -> Res.string.common_repeat_end_kinds_after
     }

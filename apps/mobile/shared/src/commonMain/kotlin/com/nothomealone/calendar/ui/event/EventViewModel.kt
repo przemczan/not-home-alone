@@ -54,7 +54,7 @@ enum class EventNotice {
 enum class EventAction { Delete, Share, Reminders }
 
 /**
- * One event at [occurrence] (design 10.6): the event, the members who take part as the family draws them, the
+ * One event at [occurrence]: the event, the members who take part as the family draws them, the
  * member's permissions, their own reminders on it and how many comments it has, and Delete, Share, opening the
  * place and changing those reminders. A delete answers [deleted], which closes the sheet; a share loads the event
  * again, made shared, through the repository; a change of reminders answers them for the occurrence shown, and

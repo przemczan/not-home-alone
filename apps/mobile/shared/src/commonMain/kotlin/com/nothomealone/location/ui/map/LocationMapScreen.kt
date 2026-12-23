@@ -43,6 +43,7 @@ import com.nothomealone.resources.ic_map_pin_check
 import com.nothomealone.resources.ic_maximize
 import com.nothomealone.resources.ic_play
 import com.nothomealone.resources.ic_triangle_alert
+import com.nothomealone.resources.location_check_in_offline
 import com.nothomealone.resources.location_check_in_open
 import com.nothomealone.resources.location_map_controls_show_everyone
 import com.nothomealone.resources.location_map_empty_share
@@ -57,7 +58,7 @@ import com.nothomealone.resources.location_phone_family_map_show_where_iam
 import com.nothomealone.resources.location_phone_may_stop_title
 import com.nothomealone.resources.location_states_paused_until
 import com.nothomealone.resources.location_your_location_nobody_sees
-import com.nothomealone.shell.LocalShellChrome
+import com.nothomealone.shell.LocalSignedInMember
 import com.nothomealone.shell.MainScreenDock
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.RefreshOnReturn
@@ -115,7 +116,7 @@ fun LocationMapScreen(
         uiState = uiState,
         map = map,
         panelsUiState = MapPanelsUiState(sharing, missing, mayStopViewModel.backgroundOption, checkIn),
-        canSetUpMap = actsAsAdmin(LocalShellChrome.current.member),
+        canSetUpMap = actsAsAdmin(LocalSignedInMember.current),
         now = now,
         renderers = renderers,
         snackbar = snackbar,
@@ -252,7 +253,7 @@ internal fun LocationMapContent(
                         }
                     },
                 snackbar = snackbar,
-            ) { MapRow(uiState, map, area, canSetUpMap, yourSharing, camera, actions, panels) }
+            ) { MapRow(uiState, map, area, canSetUpMap, yourSharing, camera, actions, panels, offline = offlineStatus != null) }
         },
     ) { padding ->
         FamilyMapArea(
@@ -284,7 +285,7 @@ internal fun LocationMapContent(
     }
 }
 
-/** The dock's row of the family map: options, the one wide button, and Show where I am. */
+/** The dock's row of the family map: options, the one wide button, and Show where I am. Checking in waits while [offline]. */
 @Composable
 private fun MapRow(
     uiState: LocationMapUiState,
@@ -295,6 +296,7 @@ private fun MapRow(
     camera: FamilyCamera,
     actions: LocationMapActions,
     panels: MapPanels,
+    offline: Boolean,
 ) {
     val onOptions = { panels.show(MapPanel.YourLocation) }
     val membersFailed = uiState.members is LoadState.Error
@@ -314,6 +316,7 @@ private fun MapRow(
     val showYou = stringResource(Res.string.location_phone_family_map_show_where_iam)
     val mode = yourSharing?.takeIf { it.canEdit }?.mode
     val onCheckIn = actions.onCheckIn
+    val waits = offline && onCheckIn != null && mode != YourLocationMode.Paused && mode != YourLocationMode.Off
     val (text, icon, onClick) =
         when {
             mode == YourLocationMode.Paused -> {
@@ -325,7 +328,10 @@ private fun MapRow(
             }
 
             onCheckIn != null -> {
-                Triple(Res.string.location_check_in_open, Res.drawable.ic_map_pin_check) {
+                Triple(
+                    if (waits) Res.string.location_check_in_offline else Res.string.location_check_in_open,
+                    Res.drawable.ic_map_pin_check,
+                ) {
                     onCheckIn()
                     panels.show(MapPanel.CheckIn)
                 }
@@ -339,6 +345,7 @@ private fun MapRow(
         text = stringResource(text),
         onClick = onClick,
         icon = icon,
+        enabled = !waits,
         onOptions = onOptions,
         secondary = uiState.yourDot?.let { DockAction(showYou, Res.drawable.ic_locate_fixed, onClick = camera::showYou) },
     )

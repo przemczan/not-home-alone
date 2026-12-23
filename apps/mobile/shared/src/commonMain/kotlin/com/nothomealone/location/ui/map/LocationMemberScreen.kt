@@ -49,7 +49,6 @@ import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.resources.location_locate_action
 import com.nothomealone.resources.location_locate_again
 import com.nothomealone.resources.location_locate_failed
-import com.nothomealone.resources.location_locate_locating
 import com.nothomealone.resources.location_locate_no_answer_note
 import com.nothomealone.resources.location_locate_no_phone
 import com.nothomealone.resources.location_locate_too_soon
@@ -67,6 +66,7 @@ import com.nothomealone.resources.location_phone_family_map_accuracy
 import com.nothomealone.resources.location_phone_family_map_back_when_sharing
 import com.nothomealone.resources.location_phone_family_map_battery
 import com.nothomealone.resources.location_phone_family_map_history_of
+import com.nothomealone.resources.location_phone_family_map_locating
 import com.nothomealone.resources.location_phone_family_map_message
 import com.nothomealone.resources.location_phone_family_map_no_answer
 import com.nothomealone.resources.location_phone_family_map_only_map
@@ -78,7 +78,7 @@ import com.nothomealone.resources.location_phone_family_map_updated
 import com.nothomealone.resources.location_places_metres
 import com.nothomealone.resources.location_states_battery_percent
 import com.nothomealone.resources.location_states_unnamed_place
-import com.nothomealone.shell.LocalShellChrome
+import com.nothomealone.shell.LocalSignedInMember
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.membermessage.memberMessageAction
 import com.nothomealone.time.nowEachMinute
@@ -134,7 +134,7 @@ fun LocationMemberScreen(
         memberId = memberId,
         uiState = uiState,
         map = map,
-        canSetUpMap = actsAsAdmin(LocalShellChrome.current.member),
+        canSetUpMap = actsAsAdmin(LocalSignedInMember.current),
         now = now,
         renderers = renderers,
         snackbar = snackbar,
@@ -300,7 +300,7 @@ private fun memberStatus(
     val latest = onMap.latest?.takeIf { onMap.onMap }
     return when {
         step == LocateStep.Locating -> {
-            ScreenStatus(stringResource(Res.string.location_locate_locating), StatusDot.Live)
+            ScreenStatus(stringResource(Res.string.location_phone_family_map_locating), StatusDot.Live)
         }
 
         onMap.sharing == SharingState.LocationOff || (latest != null && isStale(latest.recordedAt, now)) -> {
@@ -335,7 +335,7 @@ private fun MemberRow(
                 text =
                     stringResource(
                         when (step) {
-                            LocateStep.Locating -> Res.string.location_locate_locating
+                            LocateStep.Locating -> Res.string.location_phone_family_map_locating
                             LocateStep.NoAnswer -> Res.string.location_locate_again
                             else -> Res.string.location_locate_action
                         },

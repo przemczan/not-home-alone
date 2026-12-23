@@ -17,14 +17,13 @@ import com.nothomealone.resources.chat_general
 import com.nothomealone.resources.chat_list_preview
 import com.nothomealone.resources.chat_list_preview_own
 import com.nothomealone.resources.chat_list_unread
-import com.nothomealone.resources.chat_messages_empty
 import com.nothomealone.resources.chat_messages_yesterday
+import com.nothomealone.resources.chat_screens_no_messages_yet
 import com.nothomealone.resources.chat_unknown_member
 import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_lock
 import com.nothomealone.resources.ic_user
 import com.nothomealone.resources.ic_users
-import com.nothomealone.shell.memberColor
 import com.nothomealone.states.clockTime
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
@@ -32,6 +31,7 @@ import com.nothomealone.ui.components.Count
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
@@ -82,10 +82,16 @@ internal fun ConversationLead(
     if (kind == ConversationKind.Direct && partner != null) MemberLead(partner) else LeadTile(kindIcon(kind))
 }
 
-/** A member's avatar at a row's start. */
+/** A member's avatar at the start of a row that names them, so it isn't read out. */
 @Composable
 internal fun MemberLead(member: Member) {
-    Avatar(name = member.displayName, color = memberColor(member.colour), size = AvatarSize.Md, photoUrl = member.avatarUrl)
+    Avatar(
+        name = member.displayName,
+        color = memberColor(member.colour),
+        size = AvatarSize.Md,
+        photoUrl = member.avatarUrl,
+        modifier = Modifier.clearAndSetSemantics {},
+    )
 }
 
 /** General's translated name, a direct message's other member, or a room's own name. */
@@ -108,7 +114,7 @@ private fun unknownMemberTitle(): String = stringResource(Res.string.chat_unknow
 @Composable
 private fun previewText(row: ConversationRow): String {
     val preview = row.preview
-    if (preview == null) return stringResource(Res.string.chat_messages_empty)
+    if (preview == null) return stringResource(Res.string.chat_screens_no_messages_yet)
     val link = preview.link
     val body =
         when {

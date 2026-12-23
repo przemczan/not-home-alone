@@ -11,7 +11,7 @@ import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.platform.AppInfo
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.platform.DevicePreferences
-import com.nothomealone.ui.components.Button
+import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
@@ -72,7 +72,7 @@ class NewerAppNoticeTest {
                             browserLauncher = browser,
                             clock = Clock.System,
                         )
-                    if (notice != null) Button(text = "Update", onClick = notice.onUpdate)
+                    if (notice != null) DockButtonRow(text = "Update", onClick = notice.onUpdate)
                 }
             }
             waitFor(hasText("Update") and hasRole(Role.Button))

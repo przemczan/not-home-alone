@@ -12,12 +12,12 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.location_today_family
 import com.nothomealone.resources.location_today_map
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shell.memberColor
 import com.nothomealone.today.greetingName
 import com.nothomealone.ui.components.Face
 import com.nothomealone.ui.components.FaceRow
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel

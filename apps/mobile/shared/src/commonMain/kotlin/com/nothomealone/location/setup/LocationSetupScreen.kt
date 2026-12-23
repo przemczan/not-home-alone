@@ -67,9 +67,9 @@ import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockChoice
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.Meter
 import com.nothomealone.ui.components.PanelText
+import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
@@ -218,7 +218,7 @@ private fun SettingRow(
                 else -> null
             },
         lead = { LeadTile(if (done) Res.drawable.ic_check else icon) },
-        trailing = if (open != null) ({ ListRowChevron() }) else null,
+        trailing = if (open != null) ({ RowArrow() }) else null,
         wrap = true,
         onClick = open,
     )

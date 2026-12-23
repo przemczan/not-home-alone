@@ -88,7 +88,7 @@ class CheckInAndPlacePickerTest {
             offered = true
             waitForIdle()
             onNode(hasText("Check in")).performClick()
-            waitFor(hasText("Send \"I've arrived\""))
+            waitFor(hasText("Send “I've arrived”"))
 
             assertEquals(listOf("open"), events)
         }
@@ -102,7 +102,7 @@ class CheckInAndPlacePickerTest {
             onNode(hasText("I've left")).performClick()
             onNode(hasTestTag("location-pick-m4")).performClick()
             onNode(hasTestTag("check-in-post-to-chat")).performClick()
-            onNode(hasText("Send \"I'm home\"")).performClick()
+            onNode(hasText("Send “I'm home”")).performClick()
 
             assertEquals(listOf("open", "text Left", "recipient m4 true", "chat true", "send"), events)
         }
@@ -112,8 +112,8 @@ class CheckInAndPlacePickerTest {
         runComposeUiTest {
             showMap({ found.copy(position = CheckInPosition.Finding, mayPostToChat = false) })
 
-            onNode(hasText("Finding your position…")).assertExists()
-            onNode(hasText("Send \"I've arrived\"")).assertIsNotEnabled()
+            onNode(hasText("Finding your position")).assertExists()
+            onNode(hasText("Send “I've arrived”")).assertIsNotEnabled()
             onNode(hasTestTag("check-in-post-to-chat")).assertDoesNotExist()
         }
 

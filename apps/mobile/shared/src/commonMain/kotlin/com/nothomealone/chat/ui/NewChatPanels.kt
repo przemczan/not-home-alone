@@ -47,7 +47,7 @@ internal class NewConversationActions(
 
 /** A new room as filled in: its [name], and whether the whole family sees it or only the members [picked]. */
 @Stable
-internal class RoomForm(
+private class RoomForm(
     val name: TextFieldState,
 ) {
     var forEveryone by mutableStateOf(false)
@@ -65,7 +65,7 @@ internal class RoomForm(
 }
 
 @Composable
-internal fun rememberRoomForm(name: String = ""): RoomForm {
+private fun rememberRoomForm(name: String = ""): RoomForm {
     val field = rememberTextFieldState(name)
     return remember(field) { RoomForm(field) }
 }
@@ -94,7 +94,7 @@ internal fun newChatPanel(
 
 /** A row per member to write to. */
 @Composable
-internal fun NewChatPeople(
+private fun NewChatPeople(
     others: List<Member>,
     onPick: (Member) -> Unit,
 ) {
@@ -138,7 +138,7 @@ internal fun newRoomPanel(
 
 /** The new room's name, who sees it and, unless everyone does, its members from [others]. */
 @Composable
-internal fun NewRoomFields(
+private fun NewRoomFields(
     form: RoomForm,
     others: List<Member>,
     onDone: () -> Unit,

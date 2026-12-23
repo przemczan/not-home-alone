@@ -44,7 +44,7 @@ fun dueTodayOf(
 /**
  * Tasks' part of Today: the member's tasks due today or overdue, overdue first, as [dueTodayOf] picks
  * them, today on the family's clock. A task ticked here stays in place, struck through, while its snackbar
- * shows (design 11.11).
+ * shows.
  */
 class TasksTodayViewModel(
     private val repository: TasksRepository,

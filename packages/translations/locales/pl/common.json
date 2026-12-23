@@ -75,7 +75,7 @@
     "notAvailable": {
       "title": "Niedostępne",
       "heading": "To nie jest dla Ciebie dostępne",
-      "body": "Jeśli tego potrzebujesz, poproś rodzica lub administratora."
+      "body": "Jeśli tego potrzebujesz, poproś Rodzica lub administratora."
     }
   },
   "links": {
@@ -166,7 +166,7 @@
       "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie.",
       "mobile": {
         "getting": "Wczytywanie ustawień rodziny",
-        "notLoaded": "Nie można wczytać ustawień rodziny",
+        "notLoaded": "Nie udało się wczytać ustawień rodziny",
         "status": "Wspólne dla wszystkich: {{family}}",
         "statusNoName": "Wspólne dla całej rodziny",
         "nameAndTime": "Nazwa i czas",
@@ -472,7 +472,7 @@
       },
       "mobile": {
         "getting": "Wczytywanie kopii zapasowych",
-        "notLoaded": "Nie można wczytać kopii zapasowych",
+        "notLoaded": "Nie udało się wczytać kopii zapasowych",
         "lastNight": "Ostatniej nocy",
         "firstAt": "Jeszcze żadnej · pierwsza o {{time}}",
         "nextAt": "Następna o {{time}}",
@@ -485,7 +485,7 @@
         "now": "Teraz",
         "takeSnapshot": "Zrobienie migawki",
         "canLeave": "Możesz opuścić ten ekran",
-        "offline": "Jesteś offline. Zrobisz kopię po powrocie do sieci",
+        "offline": "Zrobisz kopię po odzyskaniu połączenia",
         "emptyTitle": "Nie ma jeszcze kopii zapasowych",
         "emptyText": "Serwer robi kopię co noc o {{time}}. Pierwszą możesz też zrobić teraz.",
         "emptyTextNow": "Pierwszą możesz zrobić teraz.",
@@ -669,7 +669,7 @@
         "done": "Gotowe",
         "lost": "Serwer nie odpowiada od 10 minut. Sprawdź go na serwerze, a potem spróbuj ponownie.",
         "getting": "Wczytywanie aktualizacji",
-        "notLoaded": "Nie można wczytać aktualizacji",
+        "notLoaded": "Nie udało się wczytać aktualizacji",
         "runs": "Działa {{version}}",
         "checked": "Sprawdzono {{moment}}",
         "notChecked": "Jeszcze nie sprawdzano",
@@ -714,8 +714,8 @@
         "updates": "Aktualizacje",
         "betasHint": "Mogą zawierać błędy",
         "fromTo": "Z {{from}} do {{to}}",
-        "offline": "Jesteś offline. Zaktualizujesz po powrocie do sieci",
-        "offlineCheck": "Jesteś offline. Sprawdzisz po powrocie do sieci",
+        "offline": "Zaktualizujesz po odzyskaniu połączenia",
+        "offlineCheck": "Sprawdzisz po odzyskaniu połączenia",
         "checksOff": "Sprawdzanie wersji jest wyłączone",
         "onServer": "Na serwerze",
         "showCommand": "Pokaż polecenie",
@@ -1081,13 +1081,11 @@
     "violet": "Fioletowy",
     "pink": "Różowy",
     "custom": "Własny kolor",
-    "pickerTitle": "Wybierz swój kolor",
     "pickerHue": "Odcień",
     "pickerShade": "Nasycenie i jasność",
     "hex": "Kod koloru",
     "hexInvalid": "Użyj formatu #rrggbb, np. #3a7bd5.",
-    "pickerApply": "Użyj tego koloru",
-    "pickerCancel": "Anuluj"
+    "pickerApply": "Użyj tego koloru"
   },
   "secondFactorPrompt": {
     "title": "Dodaj klucz dostępu lub aplikację uwierzytelniającą",
@@ -1175,9 +1173,6 @@
     "times_few": "{{rule}}, {{count}} razy",
     "times_many": "{{rule}}, {{count}} razy",
     "times_other": "{{rule}}, {{count}} razu",
-    "fewer": "Mniej",
-    "more": "Więcej",
-    "done": "Gotowe",
     "panel": {
       "set": "Ustaw powtarzanie",
       "endsOn": "{{date}}",
@@ -1213,7 +1208,7 @@
       "yours": "Twój komentarz",
       "copy": "Skopiuj tekst",
       "copied": "Skopiowano tekst",
-      "notLoaded": "Komentarze się nie wczytały"
+      "notLoaded": "Nie udało się wczytać komentarzy"
     }
   }
 }

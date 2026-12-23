@@ -68,7 +68,6 @@ import com.nothomealone.settings.notifications.quietHoursText
 import com.nothomealone.settings.notifications.title
 import com.nothomealone.settings.signinmethods.data.SignInMethods
 import com.nothomealone.settings.updates.UpdatesOverview
-import com.nothomealone.shell.memberColor
 import com.nothomealone.text.shortMomentText
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.FoundSetting
@@ -76,6 +75,8 @@ import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SettingRow
+import com.nothomealone.ui.components.largeText
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -183,6 +184,7 @@ internal fun SettingsSectionRows(section: SettingsSection) {
                 title = setting.text,
                 supporting = setting.supporting,
                 value = setting.value,
+                wrap = largeText,
                 lead = lead,
                 onClick = setting.onOpen,
             )

@@ -46,7 +46,6 @@ import com.nothomealone.resources.location_phone_places_move_pin
 import com.nothomealone.resources.location_phone_places_name
 import com.nothomealone.resources.location_phone_places_pick_title
 import com.nothomealone.resources.location_phone_places_save
-import com.nothomealone.resources.location_phone_places_save_changes
 import com.nothomealone.resources.location_phone_places_use_spot
 import com.nothomealone.resources.location_places_form_icon
 import com.nothomealone.resources.location_places_form_name_required
@@ -226,14 +225,7 @@ internal fun PlaceFormContent(
                 when {
                     !picking -> {
                         DockButtonRow(
-                            text =
-                                stringResource(
-                                    if (uiState.editing) {
-                                        Res.string.location_phone_places_save_changes
-                                    } else {
-                                        Res.string.location_phone_places_save
-                                    },
-                                ),
+                            text = stringResource(Res.string.location_phone_places_save),
                             onClick = actions.onSave,
                             enabled = uiState.canSave(name.text),
                             busy = uiState.saving,

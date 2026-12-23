@@ -56,6 +56,7 @@
       "getting": "Getting the tasks",
       "find": "Find a task",
       "findOrAdd": "Find or add a task",
+      "findDone": "Find a finished task",
       "add": "Add a task",
       "offlineField": "Add when you're online",
       "addTyped": "Add “{{title}}” to your tasks",
@@ -161,7 +162,7 @@
     "sendBackReasonRequired": "Say why the task goes back.",
     "sendBackConfirm": "Send back",
     "mobile": {
-      "done": "“{{title}}” is done.",
+      "done": "“{{title}}” is done",
       "priorities": {
         "low": "Low priority",
         "medium": "Medium priority",
@@ -190,7 +191,7 @@
       "deleteSeriesText": "This task repeats. Delete only this one, or every open one and the repeat too? The ones already done stay. You can't undo this.",
       "deleteThis": "Delete only this one",
       "deleteSeries": "Delete the whole series",
-      "sendBackTitle": "Send back “{{title}}”",
+      "sendBackTitle": "Send back {{title}}",
       "sendBackText": "It opens again for {{name}}, who sees your reason. No points are added.",
       "sendBackTextNoPoints": "It opens again for {{name}}, who sees your reason.",
       "sendBackLabel": "What is still to do?",
@@ -258,7 +259,7 @@
       "stepPosition": "Step {{number}} of {{count}}",
       "moveUp": "Move up",
       "moveDown": "Move down",
-      "changeStep": "Change the step",
+      "changeStep": "Save the step",
       "deleteStep": "Remove the step"
     }
   },
@@ -353,8 +354,6 @@
     "mobile": {
       "title": "When to remind you",
       "about": "For every task given to you",
-      "onlyDate": "With only a date",
-      "withTime": "With a time",
       "save": "Save the reminders",
       "rowOnlyDate": "Reminders: only a date",
       "rowWithTime": "Reminders: with a time"

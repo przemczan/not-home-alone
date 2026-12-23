@@ -124,7 +124,7 @@ class Outbox(
     /** How many of the member's changes wait to be sent. */
     val count: Flow<Int> = pending.map { it.size }.distinctUntilChanged()
 
-    /** The changes the server didn't apply, or too old to send, for the notice until dismissed (design 6.8). */
+    /** The changes the server didn't apply, or too old to send, for the notice until dismissed. */
     val dropped: Flow<List<DroppedChange>> =
         dao.observeDropped().map { changes -> changes.map { DroppedChange(it.changeId, it.itemName) } }
 

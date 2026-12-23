@@ -67,6 +67,8 @@ const screens: readonly Screen[] = [
 test("the web app's screenshots", async ({ browser }) => {
   const family = await makeDemoFamily(browser);
   const page = family.anna.page;
+  // So no tab's underline is caught on its way.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   for (const screen of screens) {
     await test.step(screen.name, async () => {
       await page.goto(screen.path(family));

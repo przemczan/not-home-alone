@@ -11,7 +11,6 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.clickOnUiThread
 import com.nothomealone.data.cache.LoadState
-import com.nothomealone.ui.components.Button
 import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState

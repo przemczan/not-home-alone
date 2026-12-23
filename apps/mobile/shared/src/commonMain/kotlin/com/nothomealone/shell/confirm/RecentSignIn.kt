@@ -24,7 +24,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Confirm it's you (design 13.6 and 13.7): runs a write the server marks `recentSignIn` (`x-recent-sign-in`
+ * Confirm it's you: runs a write the server marks `recentSignIn` (`x-recent-sign-in`
  * in packages/contracts/openapi.json) and, when the member's last sign-in is too old, asks them to confirm
  * it's them, then makes the write again by itself. Every native write marked so goes through [run]: the
  * changes on Sign-in methods, and the admin changes on a member, invitations, Family and Modules, and
@@ -288,14 +288,14 @@ class RecentSignIn(
 }
 
 /**
- * The sheet's state: 13.6 asks for the password, 13.7 has a member without one use their passkey or sends
+ * The sheet's state: it asks for the password, or has a member without one use their passkey or sends
  * them to the web.
  */
 data class ConfirmPrompt(
     val hasPassword: Boolean,
     /**
      * A way the web can confirm and the app can't: a linked sign-in, or a passkey when [passkey] is false.
-     * 13.6 offers "Confirm on the web instead", and 13.7 with [passkey] "Continue on the web".
+     * The password sheet offers "Confirm on the web instead", and the other with [passkey] "Continue on the web".
      */
     val otherWays: Boolean,
     /** The member has a passkey and the server trusts the app's passkeys: the sheet offers "Use a passkey". */

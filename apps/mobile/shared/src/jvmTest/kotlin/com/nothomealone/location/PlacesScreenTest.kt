@@ -132,7 +132,7 @@ class PlacesScreenTest {
             showList()
             onNode(hasSetTextAction()).performTextInput("sch")
             waitFor(hasText("150 m around"))
-            onNode(hasText("Add \"sch\" as a place")).performClick()
+            onNode(hasText("Add “sch” as a place")).performClick()
             waitFor(hasText("Pick it on the map"))
 
             assertEquals("sch", "${words.text}")
@@ -166,7 +166,7 @@ class PlacesScreenTest {
             onNode(hasSetTextAction()).performTextInput("zoo")
 
             waitFor(hasText("No place has that name."))
-            onNode(hasText("Add \"zoo\" as a place")).assertDoesNotExist()
+            onNode(hasText("Add “zoo” as a place")).assertDoesNotExist()
         }
 
     @Test
@@ -238,7 +238,7 @@ class PlacesScreenTest {
             waitFor(hasText("Use this spot"))
             onNode(hasText("Use this spot")).performClick()
 
-            waitFor(hasText("Save the changes"))
+            waitFor(hasText("Save the place"))
             assertEquals(listOf("spot ${school.centre}"), events)
         }
 
@@ -259,7 +259,7 @@ class PlacesScreenTest {
             showForm(editSchool, name = "School", renderers = failingRenderers)
             onNode(hasText("Try again")).performClick()
             waitForIdle()
-            onNode(hasText("Save the changes")).performClick()
+            onNode(hasText("Save the place")).performClick()
             assertEquals(listOf("retry map", "save"), events)
         }
 }

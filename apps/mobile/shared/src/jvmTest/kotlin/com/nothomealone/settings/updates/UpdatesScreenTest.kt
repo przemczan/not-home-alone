@@ -348,7 +348,7 @@ class UpdatesScreenTest {
         runTest {
             show(UpdatesUiState(overview = LoadState.Error(IOException("offline"))))
 
-            shows("The updates can't be loaded")
+            shows("The updates didn't load")
             open("Try again")
 
             assertEquals(listOf("refresh"), events)

@@ -169,10 +169,10 @@ class MemberScreenTest {
     fun whatCouldntLoadIsTriedAgain() =
         runTest {
             show(MemberStates.state().copy(permissions = LoadState.Error(IOException("offline"))))
-            tap(button("The permissions can't be loaded"))
+            tap(button("The permissions didn't load"))
 
             uiState = MemberUiState(viewer = MembersStates.annaViewer, member = LoadState.Error(IOException("offline")))
-            waitFor(hasText("This member can't be loaded"))
+            waitFor(hasText("This member didn't load"))
             tap(button("Try again"))
             assertEquals(listOf("refresh", "refresh"), events)
         }

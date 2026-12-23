@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The open note and a new one (designs 8.3, 8.4 and 8.6) in light and dark, on a 360 × 780 dp phone, as
+ * The open note and a new one in light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/<design number>-<name>-<light|dark>.png`: a note to read, written in and with its
  * options open; a note with its checklist part ticked; the conflict panel over the member's draft; and a new note, its
  * options, and a new checklist.

@@ -24,8 +24,7 @@ import kotlinx.coroutines.flow.first
 
 /**
  * A [panel] in a dock of its own over the whole window, for a form that opens on another module's screen, such as
- * "Send to chat" on a task: it looks the same over a screen with a dock, one not yet moved to the new design and a
- * [BottomSheet]. The [panel] needs a row of its own.
+ * "Send to chat" on a task: it looks the same over a screen and over another panel. The [panel] needs a row of its own.
  *
  * It rises from the bottom as it is composed, and sinks once it isn't [open]; [onGone] follows when it is off the
  * screen, for the caller to stop composing it. It closes as any panel does, by asking [DockPanel.onClose].

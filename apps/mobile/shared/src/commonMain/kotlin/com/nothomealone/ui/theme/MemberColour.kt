@@ -1,8 +1,13 @@
 package com.nothomealone.ui.theme
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import kotlin.math.roundToInt
+
+/** The member colour [name] stands for in the current theme, by [memberColourOf]. */
+@Composable
+fun memberColor(name: String?): NhaMemberColor = memberColourOf(name, NhaTheme.colors)
 
 /**
  * The member colour [colour] stands for in the theme of [colors]: one of the eight by name, such as `teal`, or

@@ -75,12 +75,11 @@ import com.nothomealone.resources.chat_reply_go_to
 import com.nothomealone.resources.ic_pin
 import com.nothomealone.resources.ic_reply
 import com.nothomealone.resources.ic_trash_2
-import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.AvatarStack
 import com.nothomealone.ui.components.AvatarStackMember
-import com.nothomealone.ui.components.Chip
+import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.mentions.MessageSegment
 import com.nothomealone.ui.mentions.mentionedText
@@ -92,6 +91,7 @@ import com.nothomealone.ui.theme.NhaEasing
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import com.nothomealone.ui.theme.nhaFocusRing
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
@@ -102,7 +102,7 @@ import kotlin.math.roundToInt
  * One message of a conversation, in one column as the web's ChatMessage (design-system 0017, option A):
  * the author's avatar in the gutter, their name, the time and "Pinned" on the first of a group
  * ([position]), then the content as wide as the screen, with no bubble. The viewer's own looks the same,
- * their name in Ember text; the avatar carries the member's colour, the name and the text never do
+ * their name included; the avatar carries the member's colour, the name and the text never do
  * (decision 0007). A message mentioning the viewer, not their own, takes the soft Ember tint with a bar
  * at its edge. The following messages of a group leave the gutter empty.
  *
@@ -152,7 +152,6 @@ fun ChatMessage(
             MessageRow(
                 message = message,
                 author = author,
-                own = own,
                 mentionsViewer = mentionsViewer,
                 position = position,
                 viewerId = viewerId,
@@ -188,7 +187,6 @@ private val ReplyThreshold = 64.dp
 private fun MessageRow(
     message: Message,
     author: Member?,
-    own: Boolean,
     mentionsViewer: Boolean,
     position: GroupPosition,
     viewerId: String?,
@@ -263,7 +261,7 @@ private fun MessageRow(
         )
         Column(modifier = Modifier.weight(1f)) {
             if (heads) {
-                Header(name = name, own = own, time = time, pinned = message.pinned != null)
+                Header(name = name, time = time, pinned = message.pinned != null)
             } else {
                 // The name isn't shown on a following message; screen readers still hear who wrote it.
                 Box(modifier = Modifier.semantics { contentDescription = name })
@@ -385,11 +383,10 @@ private fun AuthorButton(
 /** How far a pressed avatar dims, as the web's hover and pressed opacity. */
 private const val PRESSED_ALPHA = 0.7f
 
-/** The name, the viewer's own in Ember text, then the time and, on a pinned message, "Pinned". */
+/** The name, then the time and, on a pinned message, "Pinned". */
 @Composable
 private fun Header(
     name: String,
-    own: Boolean,
     time: String,
     pinned: Boolean,
 ) {
@@ -398,7 +395,7 @@ private fun Header(
         Text(
             text = name,
             style = NhaTheme.typography.body.copy(fontWeight = NhaFontWeight.weightSemibold),
-            color = if (own) colors.brandSubtleForeground else colors.foreground,
+            color = colors.foreground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
@@ -414,7 +411,7 @@ private fun Header(
     }
 }
 
-/** A pin in the indicator colour and "Pinned". */
+/** A pin and "Pinned". */
 @Composable
 private fun PinMark(modifier: Modifier = Modifier) {
     Row(
@@ -422,7 +419,7 @@ private fun PinMark(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon = Res.drawable.ic_pin, contentDescription = null, size = 14.dp, tint = NhaTheme.colors.indicator)
+        Icon(icon = Res.drawable.ic_pin, contentDescription = null, size = 14.dp, tint = NhaTheme.colors.mutedForeground)
         Text(
             text = stringResource(Res.string.chat_messages_pinned),
             style = NhaTheme.typography.label,
@@ -560,12 +557,12 @@ private fun ReactionChips(
             val who = reaction.memberIds.joinToString(", ") { if (it == viewerId) you else nameOf(it) }
             val name = reactionOf(reaction.emoji)?.let { stringResource(it.name) } ?: reaction.emoji
             val description = stringResource(Res.string.chat_reactions_chip, name, who)
-            Chip(
+            ChoiceChip(
                 text = reaction.memberIds.size.toString(),
                 selected = viewerId != null && viewerId in reaction.memberIds,
                 onSelectedChange = { onToggle(reaction.emoji) },
                 enabled = enabled,
-                leading = { Text(text = reaction.emoji, modifier = Modifier.clearAndSetSemantics {}) },
+                leading = { Text(text = reaction.emoji) },
                 modifier = Modifier.semantics { contentDescription = description },
             )
         }

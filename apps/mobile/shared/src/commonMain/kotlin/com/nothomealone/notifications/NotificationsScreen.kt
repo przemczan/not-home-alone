@@ -29,6 +29,7 @@ import com.nothomealone.resources.ic_refresh_cw
 import com.nothomealone.resources.ic_settings
 import com.nothomealone.resources.mobile_notifications_earlier
 import com.nothomealone.resources.mobile_notifications_empty_text
+import com.nothomealone.resources.mobile_notifications_getting
 import com.nothomealone.resources.mobile_notifications_load_failed_title
 import com.nothomealone.resources.mobile_notifications_mark_all_read_failed
 import com.nothomealone.resources.mobile_notifications_new
@@ -39,7 +40,6 @@ import com.nothomealone.resources.mobile_shell_more_nothing_new
 import com.nothomealone.resources.mobile_shell_more_waiting
 import com.nothomealone.resources.mobile_states_try_again
 import com.nothomealone.resources.notifications_page_empty
-import com.nothomealone.resources.notifications_page_loading
 import com.nothomealone.resources.notifications_page_mark_all_read
 import com.nothomealone.resources.notifications_page_mark_read_failed
 import com.nothomealone.resources.notifications_page_title
@@ -86,12 +86,12 @@ import org.koin.compose.koinInject
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** The Notifications list's route (design 3.2), which Today and More push. */
+/** The Notifications list's route, which Today and More push. */
 @Serializable
 data object NotificationsRoute
 
 /**
- * The Notifications list (design 3.2), pushed over the tab: New, then Earlier, loading more as it scrolls.
+ * The Notifications list, pushed over the tab: New, then Earlier, loading more as it scrolls.
  * Tapping a notification marks it read and opens its link, or its whole text when it has none; swiping it right
  * marks it read, and the dock marks all read. Pull to refresh loads it again.
  */
@@ -228,7 +228,7 @@ private fun statusOf(
     return when {
         offline != null -> offlineStatus(asOf = content?.let { clockTime(offline.since ?: it.loadedAt, timeZone) })
         state is LoadState.Error -> couldNotLoadStatus()
-        content == null -> ScreenStatus(stringResource(Res.string.notifications_page_loading))
+        content == null -> ScreenStatus(stringResource(Res.string.mobile_notifications_getting))
         content.staleError != null -> couldNotLoadStatus(asOf = clockTime(content.loadedAt, timeZone))
         new > 0 -> ScreenStatus(pluralStringResource(Res.plurals.mobile_shell_more_waiting, new, new), StatusDot.New)
         else -> ScreenStatus(stringResource(Res.string.mobile_shell_more_nothing_new))

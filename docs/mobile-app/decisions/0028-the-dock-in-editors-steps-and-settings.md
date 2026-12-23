@@ -5,7 +5,7 @@ set-up step or changes a setting. The format tools take the field's place, a
 second choice that needs words sits above the main button, and settings are
 found by typing.
 
-- **Status:** proposed, 2026-12-22, in [Design the mobile screens the first design left out](/tasks/3e2630cb-b65d-47a4-87d5-7ca950f8ce9d). It is agreed once the [design](../design/new-design.html) of those screens passes its Review Design gate.
+- **Status:** agreed, 2026-12-22, in [Design the mobile screens the first design left out](/tasks/3e2630cb-b65d-47a4-87d5-7ca950f8ce9d), with the [design](../design/new-design.html) of those screens approved at its Review Design gate.
 - **Extends** [0027](0027-one-dock-on-every-screen.md), which drew Today,
   Shopping, Calendar, Chat and Location.
 

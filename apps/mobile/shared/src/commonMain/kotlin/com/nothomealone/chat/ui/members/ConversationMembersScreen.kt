@@ -39,13 +39,13 @@ import com.nothomealone.resources.chat_screens_add_to_chat
 import com.nothomealone.resources.chat_screens_everyone_in
 import com.nothomealone.resources.chat_screens_find_member
 import com.nothomealone.resources.chat_screens_find_or_add_member
-import com.nothomealone.resources.chat_screens_load_failed_text
 import com.nothomealone.resources.chat_screens_made_this_room
 import com.nothomealone.resources.chat_screens_member_you
 import com.nothomealone.resources.chat_screens_members_load_failed_title
 import com.nothomealone.resources.chat_screens_nothing_with
 import com.nothomealone.resources.ic_users
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.text.foldForSearch
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockAction
@@ -54,7 +54,7 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LoadingRows
-import com.nothomealone.ui.components.PanelText
+import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
@@ -180,7 +180,7 @@ internal fun ConversationMembersContent(
                 ScreenMessage(
                     icon = Res.drawable.ic_users,
                     title = stringResource(Res.string.chat_screens_members_load_failed_title),
-                    text = stringResource(Res.string.chat_screens_load_failed_text),
+                    text = stringResource(loadErrorReason(content.cause)),
                     padding = padding,
                 )
             }
@@ -301,7 +301,7 @@ private fun foundPanel(
                 onClick = { onAdd(member) },
             )
         }
-        if (found.isEmpty() && toAdd.isEmpty()) PanelText(stringResource(Res.string.chat_screens_nothing_with, text))
+        if (found.isEmpty() && toAdd.isEmpty()) NoMatchText(stringResource(Res.string.chat_screens_nothing_with, text))
     }
 }
 

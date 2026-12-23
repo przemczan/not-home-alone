@@ -44,6 +44,7 @@ import com.nothomealone.location.ui.map.LocateStep
 import com.nothomealone.location.ui.map.LocationMapUiState
 import com.nothomealone.location.ui.map.LocationMapViewModel
 import com.nothomealone.location.ui.map.isStale
+import com.nothomealone.location.ui.map.markerLabel
 import com.nothomealone.location.ui.rememberFamilyMapAreaState
 import com.nothomealone.location.ui.rememberMapLook
 import com.nothomealone.location.ui.rememberOfflineStatus
@@ -58,12 +59,10 @@ import com.nothomealone.resources.ic_map_pin_check
 import com.nothomealone.resources.ic_maximize
 import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.resources.ic_trash_2
+import com.nothomealone.resources.location_check_in_offline
 import com.nothomealone.resources.location_check_in_open
 import com.nothomealone.resources.location_history_foot_note
-import com.nothomealone.resources.location_history_kept
 import com.nothomealone.resources.location_history_kept_newest_only
-import com.nothomealone.resources.location_history_load_failed
-import com.nothomealone.resources.location_history_loading
 import com.nothomealone.resources.location_history_none
 import com.nothomealone.resources.location_history_not_shared
 import com.nothomealone.resources.location_history_not_shared_unnamed
@@ -75,15 +74,18 @@ import com.nothomealone.resources.location_history_today
 import com.nothomealone.resources.location_history_yesterday
 import com.nothomealone.resources.location_locate_action
 import com.nothomealone.resources.location_locate_again
-import com.nothomealone.resources.location_locate_locating
+import com.nothomealone.resources.location_phone_family_map_locating
 import com.nothomealone.resources.location_phone_family_map_message
 import com.nothomealone.resources.location_phone_family_map_only_map
 import com.nothomealone.resources.location_phone_family_map_places_and_alerts
 import com.nothomealone.resources.location_phone_family_map_your_history
+import com.nothomealone.resources.location_phone_history_deleted
 import com.nothomealone.resources.location_phone_history_from_to
+import com.nothomealone.resources.location_phone_history_getting
 import com.nothomealone.resources.location_phone_history_kept_days
 import com.nothomealone.resources.location_phone_history_newest_only
 import com.nothomealone.resources.location_phone_history_no_positions
+import com.nothomealone.resources.location_phone_history_not_loaded
 import com.nothomealone.resources.location_phone_history_not_shared_with_you
 import com.nothomealone.resources.location_phone_history_nothing_known
 import com.nothomealone.resources.location_phone_history_nothing_yet
@@ -95,13 +97,12 @@ import com.nothomealone.resources.location_sharing_delete_dialog_backups
 import com.nothomealone.resources.location_sharing_delete_dialog_body
 import com.nothomealone.resources.location_sharing_delete_dialog_title
 import com.nothomealone.resources.location_sharing_history_delete
-import com.nothomealone.resources.location_sharing_history_deleted
 import com.nothomealone.resources.location_states_hours
 import com.nothomealone.resources.location_states_minutes
 import com.nothomealone.resources.location_states_not_sharing
+import com.nothomealone.resources.location_your_location_history_kept
 import com.nothomealone.resources.mobile_dates_day_month
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shell.memberColor
 import com.nothomealone.shell.membermessage.memberMessageAction
 import com.nothomealone.states.clockTime
 import com.nothomealone.text.shortMonthName
@@ -132,6 +133,7 @@ import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -174,7 +176,7 @@ fun LocationHistoryScreen(
     LaunchedEffect(viewModel) {
         viewModel.notices.collect { notice ->
             when (notice) {
-                HistoryNotice.Deleted -> launch { snackbar.show(getString(Res.string.location_sharing_history_deleted)) }
+                HistoryNotice.Deleted -> launch { snackbar.show(getString(Res.string.location_phone_history_deleted)) }
                 is HistoryNotice.DeleteFailed -> launch { snackbar.show(getString(failureText(notice.cause))) }
             }
         }
@@ -289,7 +291,7 @@ internal fun LocationHistoryContent(
                 resting = daysPanel(title, uiState, mapUiState.places, view, { view = it }, now, timeZone, actions.onDay),
                 snackbar = snackbar,
             ) {
-                HistoryRow(memberId, uiState, mapUiState, map, area, actions, panels)
+                HistoryRow(memberId, uiState, mapUiState, map, area, actions, panels, offline = offlineStatus != null)
             }
         },
     ) { padding ->
@@ -335,7 +337,7 @@ private fun historyStatus(
     val kept = uiState.historyDays
     return when {
         step == LocateStep.Locating -> {
-            ScreenStatus(stringResource(Res.string.location_locate_locating), StatusDot.Live)
+            ScreenStatus(stringResource(Res.string.location_phone_family_map_locating), StatusDot.Live)
         }
 
         positions.isNotSharedWithYou() -> {
@@ -347,7 +349,7 @@ private fun historyStatus(
         }
 
         positions !is LoadState.Content || today == null || day == null -> {
-            ScreenStatus(stringResource(Res.string.location_history_loading))
+            ScreenStatus(stringResource(Res.string.location_phone_history_getting))
         }
 
         positions.staleError != null -> {
@@ -401,6 +403,7 @@ private fun PathMap(
                     accuracyMeters = newest.accuracyMeters,
                     initials = initials(member.displayName),
                     colour = colour,
+                    label = markerLabel(listOf(member.displayName), place = null, selected = true),
                     selected = true,
                     locating = locating,
                 ),
@@ -422,7 +425,7 @@ private fun PathMap(
     )
 }
 
-/** The dock's row: options and the one wide button. */
+/** The dock's row: options and the one wide button. Checking in waits while [offline]. */
 @Composable
 private fun HistoryRow(
     memberId: String,
@@ -432,6 +435,7 @@ private fun HistoryRow(
     area: FamilyMapAreaState,
     actions: LocationHistoryActions,
     panels: HistoryPanels,
+    offline: Boolean,
 ) {
     val scope = rememberCoroutineScope()
     val onOptions = { panels.optionsOpen = true }
@@ -460,8 +464,9 @@ private fun HistoryRow(
 
         uiState.isYou && onCheckIn != null -> {
             DockButtonRow(
-                text = stringResource(Res.string.location_check_in_open),
+                text = stringResource(if (offline) Res.string.location_check_in_offline else Res.string.location_check_in_open),
                 icon = Res.drawable.ic_map_pin_check,
+                enabled = !offline,
                 onClick = {
                     onCheckIn()
                     panels.checkInOpen = true
@@ -475,7 +480,7 @@ private fun HistoryRow(
                 text =
                     stringResource(
                         when (step) {
-                            LocateStep.Locating -> Res.string.location_locate_locating
+                            LocateStep.Locating -> Res.string.location_phone_family_map_locating
                             LocateStep.NoAnswer -> Res.string.location_locate_again
                             else -> Res.string.location_locate_action
                         },
@@ -568,7 +573,7 @@ private fun DaySteps(
         }
 
         positions is LoadState.Error -> {
-            PanelText(stringResource(Res.string.location_history_load_failed), Modifier.padding(top = NhaSpacing.space2))
+            PanelText(stringResource(Res.string.location_phone_history_not_loaded), Modifier.padding(top = NhaSpacing.space2))
         }
 
         positions !is LoadState.Content -> {
@@ -728,9 +733,9 @@ private fun optionsPanel(
     val kept =
         uiState.historyDays?.let {
             if (it == 0) {
-                stringResource(Res.string.location_history_kept_newest_only)
+                stringResource(Res.string.location_phone_history_newest_only)
             } else {
-                pluralStringResource(Res.plurals.location_history_kept, it, it)
+                pluralStringResource(Res.plurals.location_your_location_history_kept, it, it)
             }
         }
 

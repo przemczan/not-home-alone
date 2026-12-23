@@ -20,8 +20,8 @@ import com.nothomealone.resources.location_phone_family_map_places_and_alerts
 import com.nothomealone.resources.location_phone_family_map_your_history
 import com.nothomealone.resources.location_phone_sharing_choose_others
 import com.nothomealone.resources.location_phone_sharing_parents_always_see
+import com.nothomealone.resources.location_phone_sharing_parents_see
 import com.nothomealone.resources.location_sharing_load_failed
-import com.nothomealone.resources.location_sharing_status_control_info
 import com.nothomealone.resources.location_sharing_status_view_only
 import com.nothomealone.resources.location_sharing_status_view_only_body
 import com.nothomealone.resources.location_states_paused_until
@@ -192,7 +192,7 @@ private fun YourSharingControls(
         }
     })
     // A Child a Parent lets decide is reminded what their Parents see, as the web's page says.
-    if (sharing.childWithControl) PanelHint(stringResource(Res.string.location_sharing_status_control_info))
+    if (sharing.childWithControl) PanelHint(stringResource(Res.string.location_phone_sharing_parents_see))
     val seeing = sharing.seeing
     OptionRow(
         text = stringResource(Res.string.location_your_location_who_sees),

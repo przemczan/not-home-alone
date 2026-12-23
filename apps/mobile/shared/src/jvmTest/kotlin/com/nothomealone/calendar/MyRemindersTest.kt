@@ -28,7 +28,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The member's own reminders on an event's panel (design 10.6), on its view model over the fake repository. */
+/** The member's own reminders on an event's panel, on its view model over the fake repository. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class MyRemindersTest {
     @BeforeTest

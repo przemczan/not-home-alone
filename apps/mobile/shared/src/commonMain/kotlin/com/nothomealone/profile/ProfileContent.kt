@@ -23,10 +23,10 @@ import com.nothomealone.resources.accounts_profile_mobile_could_not_load
 import com.nothomealone.resources.accounts_profile_mobile_getting
 import com.nothomealone.resources.accounts_profile_mobile_role_and_admin
 import com.nothomealone.resources.accounts_profile_mobile_uploading_photo
-import com.nothomealone.resources.calendar_screens_load_failed_text
 import com.nothomealone.resources.common_account_menu_profile
 import com.nothomealone.resources.ic_user
 import com.nothomealone.settings.SettingsSectionRows
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.time.deviceTimeZone
 import com.nothomealone.ui.components.CropRect
 import com.nothomealone.ui.components.LoadingRows
@@ -130,7 +130,7 @@ internal fun ProfileContent(
                         ScreenMessage(
                             icon = Res.drawable.ic_user,
                             title = stringResource(Res.string.accounts_profile_mobile_could_not_load),
-                            text = stringResource(Res.string.calendar_screens_load_failed_text),
+                            text = stringResource(loadErrorReason(uiState.profile.cause)),
                             padding = padding,
                         )
                     }

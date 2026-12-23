@@ -100,10 +100,10 @@ internal class EventFormFields(
 }
 
 /**
- * The event form (design 10.7) for [request] in the dock's panel: the name, when it is, who takes part and a new
+ * The event form for [request] in the dock's panel: the name, when it is, who takes part and a new
  * event's own reminders of the member, then the rest under "Add more" until it is set. A day, a repeat, a place, the
  * reminders and a time zone are picked in panels over it, which keep the draft; with changes it asks before it closes.
- * A save of a repeating event asks which ones it is for (10.8), on the days of [shownZone]. The event the server
+ * A save of a repeating event asks which ones it is for, on the days of [shownZone]. The event the server
  * returned goes to [onSaved], and a save that failed says so on [snackbar] and keeps the form.
  */
 @Composable

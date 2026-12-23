@@ -7,7 +7,7 @@ const val SUGGESTIONS_SHOWN: Int = 5
 fun normaliseName(name: String): String = name.trim().lowercase()
 
 /**
- * What the add field suggests for [text] (design 6.3): the favourites while it is empty, else the
+ * What the add field suggests for [text]: the favourites while it is empty, else the
  * suggestions whose name holds the text, favourites first. Each group keeps the server's ranking; at most
  * [SUGGESTIONS_SHOWN].
  */

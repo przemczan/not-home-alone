@@ -25,7 +25,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * The tasks as their screens' tests and screenshots draw them: the family of design 9.1 on Monday 21 December
+ * The tasks as their screens' tests and screenshots draw them: the family on Monday 21 December
  * 2026 in Warsaw, with Rewards on, Anna ([ME]) a Parent who may edit, Ola ([OTHER]) her daughter, Jan and Tomek.
  */
 object TasksStates {
@@ -52,12 +52,12 @@ object TasksStates {
     /** Anna as a Parent who may edit, with Rewards on, the design's viewer. */
     val parent: TaskViewer = taskViewer(role = MemberRole.Parent, permission = ModulePermission.Edit, rewardsOn = true)
 
-    /** Ola as a Child who may view tasks, with Rewards on, as design 9.7 shows her. */
+    /** Ola as a Child who may view tasks, with Rewards on. */
     val ola: TaskViewer = taskViewer(memberId = OTHER, rewardsOn = true)
 
     val binsRepeat: Repeat = Repeat.Weekly(1, setOf(DayOfWeek.TUESDAY, DayOfWeek.FRIDAY), RepeatEnd.Never)
 
-    /** "Take the bins out", Jan's weekly chore with its checklist, as design 9.2 shows it. */
+    /** "Take the bins out", Jan's weekly chore with its checklist. */
     val bins: Task =
         task(
             id = "bins",
@@ -104,7 +104,7 @@ object TasksStates {
             doneAt = Instant.parse("2026-12-15T06:55:00Z"),
         )
 
-    /** The family's open tasks of design 9.1, some under each group. */
+    /** The family's open tasks, some under each group. */
     val all: List<Task> =
         listOf(
             task(id = "stairs", title = "Hoover the stairs", assigneeId = JAN, dueDate = LocalDate(2026, 12, 13), points = 10),
@@ -150,7 +150,7 @@ object TasksStates {
             sentBack = SentBack(Instant.parse("2026-12-21T07:00:00Z"), "The pillows are on the floor"),
         )
 
-    /** Ola's own tasks of design 9.7, her room waiting for approval and her bed sent back. */
+    /** Ola's own tasks, her room waiting for approval and her bed sent back. */
     val olas: List<Task> =
         listOf(
             bed,

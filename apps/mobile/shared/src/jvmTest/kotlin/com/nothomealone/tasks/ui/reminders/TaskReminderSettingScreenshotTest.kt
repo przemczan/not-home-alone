@@ -31,7 +31,7 @@ import kotlin.test.fail
 import kotlin.time.Instant
 
 /**
- * Notifications (design 5.2) with the task reminder setting at the top of the Tasks group, and its panel of
+ * Notifications with the task reminder setting at the top of the Tasks group, and its panel of
  * how long before a timed task reminds, in light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/<design number>-<name>-<light|dark>.png`, for Anna.
  */

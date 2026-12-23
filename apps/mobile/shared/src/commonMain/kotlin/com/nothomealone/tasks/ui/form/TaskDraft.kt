@@ -18,7 +18,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 /*
- * The task form's rules (design 9.3), as the web's task-form.tsx: a new task's defaults, a task as the form holds
+ * The task form's rules, as the web's task-form.tsx: a new task's defaults, a task as the form holds
  * it, the checks made before sending (docs/tasks/spec.md), and what is sent to make or change it.
  */
 

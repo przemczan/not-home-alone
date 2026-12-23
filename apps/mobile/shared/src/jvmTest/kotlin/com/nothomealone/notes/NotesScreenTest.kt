@@ -325,7 +325,7 @@ class NotesScreenTest {
             showNotes(offline = true)
 
             onNode(hasTestTag("note-row-n1")).assertExists()
-            onNode(hasText("Add notes when you’re online"), useUnmergedTree = true).assertExists()
+            onNode(hasText("Add when you're online"), useUnmergedTree = true).assertExists()
         }
 
     @Test

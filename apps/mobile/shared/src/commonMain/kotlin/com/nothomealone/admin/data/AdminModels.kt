@@ -31,7 +31,7 @@ data class MemberProfileChange(
     val birthday: FieldChange<Birthday>? = null,
 )
 
-/** An open invitation (design 14.3): the link itself is never shown again, as only its hash is kept. */
+/** An open invitation: the link itself is never shown again, as only its hash is kept. */
 data class Invitation(
     val id: String,
     /** The role whoever joins with it gets. */
@@ -47,7 +47,7 @@ data class Invitation(
     val emailedAt: Instant?,
 )
 
-/** "Create invitation" (design 14.2). */
+/** "Create invitation". */
 data class NewInvitation(
     val role: MemberRole,
     /** 1, 7 or 30, as [INVITATION_LIFETIMES_IN_DAYS] offers. */
@@ -60,27 +60,27 @@ data class NewInvitation(
 /** How long an invitation's link works, in days, as the web offers them; the second is chosen first. */
 val INVITATION_LIFETIMES_IN_DAYS: List<Int> = listOf(1, 7, 30)
 
-/** "Create the account" (design 14.2). */
+/** "Create the account". */
 data class NewMember(
     val displayName: String,
     val username: String,
     val role: MemberRole,
 )
 
-/** A link shown only this once (design 14.9): an invitation's, or a member's set-up link. */
+/** A link shown only this once: an invitation's, or a member's set-up link. */
 data class IssuedLink(
     val url: String,
     val expiresAt: Instant,
 )
 
-/** A link to join made, or emailed again (design 14.9): the invitation, its new link and what became of the email. */
+/** A link to join made, or emailed again: the invitation, its new link and what became of the email. */
 data class IssuedInvitation(
     val invitation: Invitation,
     val link: IssuedLink,
     val email: InvitationEmail,
 )
 
-/** What became of an invitation's email, as 14.9's notice says it. */
+/** What became of an invitation's email, as the new link's notice says it. */
 sealed interface InvitationEmail {
     /** The invitation has no email. */
     data object None : InvitationEmail
@@ -99,7 +99,7 @@ sealed interface InvitationEmail {
 
 enum class EmailFailure { ConnectionFailed, AuthenticationFailed, Rejected }
 
-/** A member made with "Create the account", and the set-up link they choose a password with (design 14.9). */
+/** A member made with "Create the account", and the set-up link they choose a password with. */
 data class AddedMember(
     val member: AdminMember,
     val setupLink: IssuedLink,

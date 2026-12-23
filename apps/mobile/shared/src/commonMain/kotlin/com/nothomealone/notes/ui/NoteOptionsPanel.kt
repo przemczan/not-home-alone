@@ -65,12 +65,10 @@ import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.itemactions.ItemActionRouter
 import com.nothomealone.shell.itemactions.ItemActions
 import com.nothomealone.shell.itemactions.rememberItemActions
-import com.nothomealone.shell.memberColor
 import com.nothomealone.states.OfflineGuard
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.OldDesign
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.OptionTile
@@ -79,6 +77,7 @@ import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.questionPanel
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.getString
@@ -155,7 +154,7 @@ internal fun notePanel(
             snackbar = options.snackbar,
             router = options.itemActionRouter,
         )
-    OldDesign { itemActions.OpenSheet() }
+    itemActions.OpenSheet()
     val back = { panels.show(NotePanel.Options) }
     return when (panels.open) {
         null -> {

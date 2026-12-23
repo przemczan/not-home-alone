@@ -3,13 +3,7 @@
     "title": "Komponenty",
     "open": "Katalog komponentów",
     "button": {
-      "save": "Zapisz",
-      "signIn": "Zaloguj się w przeglądarce",
-      "cancel": "Anuluj",
-      "notNow": "Nie teraz",
-      "delete": "Usuń",
-      "send": "Wyślij",
-      "add": "Dodaj pozycję"
+      "notNow": "Nie teraz"
     },
     "iconButton": {
       "back": "Wstecz",
@@ -17,57 +11,11 @@
       "more": "Więcej opcji",
       "send": "Wyślij"
     },
-    "fab": {
-      "newList": "Nowa lista"
-    },
-    "badge": {
-      "shared": "Wspólne",
-      "inFourDays": "Za 4 dni",
-      "approved": "Zatwierdzone",
-      "waiting": "Oczekuje",
-      "overdue": "Po terminie",
-      "thisDevice": "To urządzenie"
-    },
     "avatar": {
       "anna": "Anna Nowak",
       "tomek": "Tomek Nowak",
       "jan": "Jan Nowak",
       "ola": "Ola Nowak"
-    },
-    "card": {
-      "title": "Ten tydzień",
-      "seeAll": "Zobacz wszystko",
-      "body": "Trzy wydarzenia i dwa zadania.",
-      "raised": "Uniesiona karta",
-      "tappable": "Karta, którą można dotknąć"
-    },
-    "listRow": {
-      "weeklyShop": "Cotygodniowe zakupy",
-      "toBuy": "7 do kupienia",
-      "theme": "Motyw",
-      "auto": "Automatyczny",
-      "lastSynced": "Ostatnia synchronizacja",
-      "time": "08:30",
-      "selected": "Kalendarz rodzinny",
-      "selectedSupporting": "Widoczny na ekranie głównym"
-    },
-    "input": {
-      "search": "Szukaj list",
-      "prefix": "https://",
-      "address": "home.nowak.family",
-      "addressLabel": "Adres serwera",
-      "invalidAddress": "home.nowak.fam",
-      "invalidAddressLabel": "Adres serwera z błędem",
-      "email": "anna@nowak.family",
-      "emailLabel": "E-mail",
-      "disabled": "Niedostępne offline"
-    },
-    "field": {
-      "serverAddress": "Adres serwera",
-      "address": "home.nowak.family",
-      "hint": "Zapytaj osobę, która skonfigurowała NotHomeAlone dla Twojej rodziny.",
-      "invalidAddress": "home.nowak.fam",
-      "error": "Nie można połączyć się z home.nowak.fam. Sprawdź adres i połączenie."
     },
     "switch": {
       "notifications": "Powiadomienia",
@@ -84,33 +32,10 @@
       "doneByJan": "Zrobione przez Jana",
       "unlabelled": "Jabłka"
     },
-    "radio": {
-      "repeat": "Powtarzaj",
-      "never": "Nigdy",
-      "daily": "Codziennie",
-      "weekly": "Co tydzień",
-      "remindMe": "Przypomnij mi",
-      "atTime": "O czasie",
-      "dayBefore": "Dzień wcześniej"
-    },
     "segmentedControl": {
       "my": "Moje",
       "all": "Wszystkie",
       "completed": "Ukończone"
-    },
-    "chip": {
-      "dairy": "Nabiał",
-      "bakery": "Pieczywo",
-      "ola": "Ola",
-      "fruit": "Owoce"
-    },
-    "topBar": {
-      "shopping": "Zakupy",
-      "weeklyShop": "Cotygodniowe zakupy",
-      "shared": "Udostępniona rodzinie",
-      "calendar": "Kalendarz",
-      "search": "Szukaj",
-      "more": "Więcej opcji"
     },
     "bottomBar": {
       "today": "Dziś",
@@ -119,38 +44,6 @@
       "chat": "Czat",
       "more": "Więcej",
       "newMessages": "Nowe wiadomości"
-    },
-    "alert": {
-      "info": "Listy, które udostępnisz, widzi cała rodzina.",
-      "success": "Zapisano. Rodzina już to widzi.",
-      "warningTitle": "Wyłączone w ustawieniach Androida",
-      "warningText": "Ten telefon nie pokazuje powiadomień NotHomeAlone.",
-      "danger": "Nie udało się zapisać listy. Sprawdź połączenie.",
-      "tryAgain": "Spróbuj ponownie"
-    },
-    "offlineBanner": {
-      "text": "Offline · od 08:30"
-    },
-    "emptyState": {
-      "title": "Nie masz jeszcze list",
-      "text": "Utwórz listę na cotygodniowe zakupy i udostępnij ją rodzinie.",
-      "newList": "Nowa lista"
-    },
-    "dialog": {
-      "deleteTitle": "Usunąć tę listę?",
-      "deleteText": "Lista „Cotygodniowe zakupy” i jej 7 pozycji zostaną usunięte dla wszystkich.",
-      "cancel": "Anuluj",
-      "delete": "Usuń",
-      "signOutTitle": "Wylogować się?",
-      "signOutText": "2 zmiany nie zostały jeszcze wysłane. Przepadną.",
-      "stay": "Nie wylogowuj",
-      "signOut": "Wyloguj"
-    },
-    "menu": {
-      "rename": "Zmień nazwę",
-      "share": "Udostępnij",
-      "archive": "Archiwizuj",
-      "delete": "Usuń"
     },
     "snackbar": {
       "done": "Zadanie „Wynieś śmieci” jest zrobione.",
@@ -169,7 +62,7 @@
       "from": "Od",
       "to": "Do"
     },
-    "newDesign": {
+    "design": {
       "list": "Cotygodniowe zakupy",
       "listStatus": "5 do kupienia · dla całej rodziny",
       "addItem": "Dodaj produkt",
@@ -243,30 +136,15 @@
       "hint": "Pokazuje się na liście pod nazwą."
     },
     "sections": {
-      "button": "Przycisk",
       "iconButton": "Przycisk z ikoną",
-      "fab": "Pływający przycisk akcji",
-      "input": "Pole tekstowe",
-      "field": "Pole formularza",
       "switch": "Przełącznik",
       "checkbox": "Pole wyboru",
-      "radio": "Przycisk opcji",
       "segmentedControl": "Przełącznik segmentowy",
-      "chip": "Żeton",
       "badge": "Plakietka",
       "count": "Licznik",
       "dot": "Kropka",
       "avatar": "Awatar",
       "avatarStack": "Stos awatarów",
-      "card": "Karta",
-      "listRow": "Wiersz listy",
-      "topBar": "Górny pasek",
-      "alert": "Alert",
-      "offlineBanner": "Baner offline",
-      "emptyState": "Pusty stan",
-      "bottomSheet": "Arkusz dolny",
-      "dialog": "Okno dialogowe",
-      "menu": "Menu",
       "snackbar": "Komunikat",
       "progressBar": "Pasek postępu",
       "spinner": "Wskaźnik ładowania",
@@ -295,6 +173,9 @@
       "auto": "Automatyczny",
       "light": "Jasny",
       "dark": "Ciemny"
+    },
+    "badge": {
+      "new": "Nowe"
     }
   },
   "components": {
@@ -315,10 +196,7 @@
       "back": "Wstecz"
     },
     "bottomSheet": {
-      "close": "Zamknij",
-      "handleLowest": "Panel, najniższe położenie. Dotknij dwukrotnie, aby rozwinąć.",
-      "handleMiddle": "Panel, środkowe położenie. Dotknij dwukrotnie, aby rozwinąć.",
-      "handleTop": "Panel, pełna wysokość. Dotknij dwukrotnie, aby wrócić do najniższego położenia."
+      "close": "Zamknij"
     },
     "menu": {
       "more": "Więcej opcji"
@@ -368,8 +246,11 @@
       "couldNotRefresh": "Nie udało się odświeżyć · stan z {{time}}"
     },
     "quantity": {
-      "less": "Mniej",
-      "more": "Więcej"
+      "less": "{{label}}, mniej",
+      "more": "{{label}}, więcej"
+    },
+    "row": {
+      "opensInBrowser": "Otwiera się w przeglądarce"
     },
     "date": {
       "earlierMonth": "Wcześniejszy miesiąc",
@@ -442,7 +323,7 @@
     "finishing": {
       "signingIn": "Logowanie",
       "linking": "Łączenie tego telefonu",
-      "getting": "Pobieranie danych rodziny",
+      "getting": "Wczytywanie danych rodziny",
       "signInStep": "Logowanie",
       "linkStep": "Połączenie tego telefonu",
       "getStep": "Pobranie danych rodziny",
@@ -489,11 +370,6 @@
       "waiting_few": "{{count}} nowe",
       "waiting_many": "{{count}} nowych",
       "waiting_other": "{{count}} nowego"
-    },
-    "comingSoon": {
-      "title": "Wkrótce w aplikacji",
-      "text": "{{name}}: tego jeszcze nie ma w aplikacji. Na razie skorzystaj z wersji w przeglądarce.",
-      "openOnWeb": "Otwórz w przeglądarce"
     }
   },
   "dates": {
@@ -521,6 +397,11 @@
       "morning": "Dzień dobry, {{name}}",
       "afternoon": "Dzień dobry, {{name}}",
       "evening": "Dobry wieczór, {{name}}"
+    },
+    "greetingShort": {
+      "morning": "Dzień dobry",
+      "afternoon": "Dzień dobry",
+      "evening": "Dobry wieczór"
     },
     "date": "{{weekday}}, {{day}} {{month}}",
     "weekdays": {
@@ -551,8 +432,7 @@
       "nothingNeedsAttention": "Nic nie wymaga Twojej uwagi. Gdy coś Ci przyjdzie do głowy, dodaj to na dole."
     },
     "loadFailed": {
-      "title": "Nie udało się wczytać dzisiejszego dnia",
-      "text": "Sprawdź połączenie i spróbuj ponownie."
+      "title": "Nie udało się wczytać dzisiejszego dnia"
     },
     "moreNotifications_one": "I jeszcze {{count}} powiadomienie",
     "moreNotifications_few": "I jeszcze {{count}} powiadomienia",
@@ -566,14 +446,12 @@
       "send": "Dodaj",
       "failed": "Nie udało się dodać „{{text}}”",
       "offline": "Jesteś offline. Resztę dodasz, gdy wrócisz do sieci.",
-      "offlineField": "Jesteś offline. Dodasz po powrocie do sieci"
+      "offlineField": "Dodasz po odzyskaniu połączenia"
     }
   },
   "states": {
     "tryAgain": "Spróbuj ponownie",
     "serverError": "Serwer nie odpowiedział. Spróbuj ponownie za chwilę.",
-    "stale": "Nie udało się odświeżyć. Widzisz dane wczytane o {{time}}.",
-    "offline": "Brak połączenia. Widzisz dane wczytane o {{time}}.",
     "notOpen": "Niedostępne dla Ciebie",
     "onlyAdmins": "Widzą to tylko administratorzy",
     "onlyParents": "Widzą to tylko Rodzice",
@@ -581,7 +459,8 @@
     "askAdmin": "Jeśli tego potrzebujesz, poproś administratora.",
     "askParent": "Jeśli tego potrzebujesz, poproś Rodzica.",
     "switchedOff": "Wyłączony",
-    "switchedOffText": "Administrator może go ponownie włączyć w Ustawieniach › Rodzina."
+    "switchedOffText": "Administrator może go ponownie włączyć w Ustawieniach › Rodzina.",
+    "checkConnection": "Sprawdź połączenie i spróbuj ponownie."
   },
   "newerApp": {
     "text": "Jest nowa wersja aplikacji",
@@ -594,10 +473,11 @@
     "new": "Nowe",
     "earlier": "Wcześniej",
     "settings": "Ustawienia powiadomień",
+    "getting": "Wczytywanie powiadomień",
     "emptyText": "Tu pojawi się to, co wymaga Twojej uwagi. Co to ma być, wybierzesz w ustawieniach poniżej.",
     "loadFailedTitle": "Nie udało się wczytać powiadomień",
     "olderFailed": "Nie udało się wczytać starszych powiadomień",
-    "offline": "Jesteś offline. Oznaczysz jako przeczytane po powrocie do sieci",
+    "offline": "Oznaczysz jako przeczytane po odzyskaniu połączenia",
     "markRead": "Oznacz jako przeczytane",
     "markAllReadFailed": "Nie udało się oznaczyć powiadomień jako przeczytanych. Spróbuj ponownie.",
     "fallbackTitle": "Nowe powiadomienie",
@@ -664,7 +544,7 @@
   },
   "appUpdates": {
     "title": "Aktualizacje aplikacji",
-    "getting": "Pobieranie listy wersji",
+    "getting": "Wczytywanie listy wersji",
     "runs": "Zainstalowana: {{version}}",
     "out": "już jest",
     "newest": "to najnowsza wersja",
@@ -678,7 +558,7 @@
     "released": "Wydana {{date}}",
     "releaseNotes": "Informacje o wydaniu",
     "install": "Zainstaluj {{version}}",
-    "installOffline": "Jesteś offline. Zainstalujesz po powrocie do sieci",
+    "installOffline": "Zainstalujesz po odzyskaniu połączenia",
     "olderVersions": "Android nie zainstaluje starszej wersji na nowszej. Aby wrócić do starszej, najpierw odinstaluj aplikację, a potem zainstaluj starszą wersję z GitHuba.",
     "loadFailed": "Nie udało się wczytać wersji aplikacji",
     "githubUnreachable": "Nie można połączyć się z GitHubem. Sprawdź połączenie i spróbuj ponownie.",

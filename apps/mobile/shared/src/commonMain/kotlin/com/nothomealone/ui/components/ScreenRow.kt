@@ -57,6 +57,7 @@ import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_chevron_right
 import com.nothomealone.resources.ic_external_link
 import com.nothomealone.resources.mobile_components_menu_more
+import com.nothomealone.resources.mobile_components_row_opens_in_browser
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaMemberColor
 import com.nothomealone.ui.theme.NhaRadius
@@ -225,7 +226,7 @@ fun DetailRow(
 internal fun RowArrow(opensWeb: Boolean = false) =
     Icon(
         icon = if (opensWeb) Res.drawable.ic_external_link else Res.drawable.ic_chevron_right,
-        contentDescription = null,
+        contentDescription = if (opensWeb) stringResource(Res.string.mobile_components_row_opens_in_browser) else null,
         size = NhaSpacing.space5,
         tint = NhaTheme.colors.subtleForeground,
     )

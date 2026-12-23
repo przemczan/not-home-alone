@@ -9,7 +9,6 @@ import com.nothomealone.live.LiveProtocol
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
-import com.nothomealone.modules.ShellBanner
 import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.modules.TodaySection
@@ -23,7 +22,6 @@ import com.nothomealone.shoppinglist.data.OutboxSender
 import com.nothomealone.shoppinglist.data.ShoppingQueries
 import com.nothomealone.shoppinglist.data.ShoppingRepository
 import com.nothomealone.shoppinglist.ui.CategoryOrderViewModel
-import com.nothomealone.shoppinglist.ui.OutboxSendingBanner
 import com.nothomealone.shoppinglist.ui.ShoppingHistoryViewModel
 import com.nothomealone.shoppinglist.ui.ShoppingListViewModel
 import com.nothomealone.shoppinglist.ui.ShoppingListsViewModel
@@ -53,8 +51,7 @@ object ShoppingListEvents {
 }
 
 /**
- * The shopping list in the shell (design 6): its tab, its screens, the live events it loads again on, and
- * its banner while the offline changes are sent.
+ * The shopping list in the shell: its tab, its screens and the live events it loads again on.
  */
 object ShoppingListModuleEntry : ModuleEntry {
     override val key: String = ModuleKeys.SHOPPING_LIST
@@ -64,8 +61,6 @@ object ShoppingListModuleEntry : ModuleEntry {
     override val rootRoute: Any = ShoppingListsRoute
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) = shoppingListGraph(navigator)
-
-    override val banner: ShellBanner = OutboxSendingBanner
 
     override val todaySection: TodaySection = ShoppingTodaySection
 

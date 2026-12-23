@@ -7,11 +7,11 @@ import com.nothomealone.resources.calendar_name
 import com.nothomealone.resources.chat_name
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_layout_dashboard
-import com.nothomealone.resources.ic_list_checks
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.resources.ic_notebook_pen
 import com.nothomealone.resources.ic_shopping_cart
+import com.nothomealone.resources.ic_square_check
 import com.nothomealone.resources.ic_trophy
 import com.nothomealone.resources.location_name
 import com.nothomealone.resources.notes_name
@@ -37,7 +37,7 @@ internal fun moduleLabel(key: String): ModuleLabel =
         ModuleKeys.SHOPPING_LIST -> ModuleLabel(Res.string.shopping_list_name, Res.drawable.ic_shopping_cart)
         ModuleKeys.CALENDAR -> ModuleLabel(Res.string.calendar_name, Res.drawable.ic_calendar)
         ModuleKeys.CHAT -> ModuleLabel(Res.string.chat_name, Res.drawable.ic_message_circle)
-        ModuleKeys.TASKS -> ModuleLabel(Res.string.tasks_name, Res.drawable.ic_list_checks)
+        ModuleKeys.TASKS -> ModuleLabel(Res.string.tasks_name, Res.drawable.ic_square_check)
         ModuleKeys.NOTES -> ModuleLabel(Res.string.notes_name, Res.drawable.ic_notebook_pen)
         ModuleKeys.REWARDS -> ModuleLabel(Res.string.rewards_name, Res.drawable.ic_trophy)
         ModuleKeys.LOCATION -> ModuleLabel(Res.string.location_name, Res.drawable.ic_map_pin)

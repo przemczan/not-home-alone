@@ -16,7 +16,7 @@ class AndroidTextSharer(
     override fun share(text: String): Boolean {
         val send = Intent(Intent.ACTION_SEND).setType(TEXT_TYPE).putExtra(Intent.EXTRA_TEXT, text)
         val chooser = Intent.createChooser(send, null)
-        // The app takes shared text into chat (design 7.8), where codes and keys mustn't go.
+        // The app takes shared text into chat, where codes and keys mustn't go.
         appContext.packageManager.getLaunchIntentForPackage(appContext.packageName)?.component?.let {
             chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(it))
         }

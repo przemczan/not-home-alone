@@ -64,6 +64,8 @@ data class MapMarker(
     val accuracyMeters: Double,
     val initials: String,
     val colour: Color,
+    /** What screen readers say for it: everyone there and where, as "Ola and Jan, School", and what its look says. */
+    val label: String,
     val name: String = "",
     /** The member whose card is open. */
     val selected: Boolean = false,

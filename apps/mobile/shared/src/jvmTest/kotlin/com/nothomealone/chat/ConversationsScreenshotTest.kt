@@ -32,15 +32,8 @@ import com.nothomealone.chat.ui.search.MessageSearchUiState
 import com.nothomealone.chat.ui.search.NextPage
 import com.nothomealone.chat.ui.search.PagedSearchState
 import com.nothomealone.data.cache.LoadState
-import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_calendar
-import com.nothomealone.resources.ic_house
-import com.nothomealone.resources.ic_layout_grid
-import com.nothomealone.resources.ic_message_circle
-import com.nothomealone.resources.ic_shopping_cart
 import com.nothomealone.shell.LocalMainTabs
-import com.nothomealone.shell.MainTabs
-import com.nothomealone.ui.components.DockTab
+import com.nothomealone.shell.mainTabs
 import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
@@ -66,19 +59,6 @@ class ConversationsScreenshotTest {
         val act: ComposeUiTest.() -> Unit = {},
     )
 
-    private fun tabs(unread: Int) =
-        MainTabs(
-            tabs =
-                listOf(
-                    DockTab("Today", Res.drawable.ic_house, selected = false) {},
-                    DockTab("Shopping", Res.drawable.ic_shopping_cart, selected = false) {},
-                    DockTab("Calendar", Res.drawable.ic_calendar, selected = false) {},
-                    DockTab("Chat", Res.drawable.ic_message_circle, selected = true, count = unread) {},
-                    DockTab("More", Res.drawable.ic_layout_grid, selected = false) {},
-                ),
-            more = null,
-        )
-
     private fun chats(
         uiState: ConversationsUiState = ChatStates.listState(),
         fontScale: Float = 1f,
@@ -87,7 +67,7 @@ class ConversationsScreenshotTest {
         fontScale = fontScale,
         content = {
             val unread = uiState.loaded.orEmpty().sumOf { it.unreadCount }
-            CompositionLocalProvider(LocalMainTabs provides tabs(unread)) {
+            CompositionLocalProvider(LocalMainTabs provides mainTabs(selected = "Chat", unreadChats = unread)) {
                 ConversationsContent(
                     uiState = uiState,
                     now = ChatStates.NOW,
@@ -215,7 +195,7 @@ class ConversationsScreenshotTest {
             "search-more-failed" to
                 search("garage", PagedSearchState.Found("garage", found, total = 54, nextPage = NextPage.Failed("4"))),
             "search-nothing" to search("garrage", PagedSearchState.Found("garrage", emptyList(), total = 0, nextPage = NextPage.None)),
-            "search-could-not-load" to search("garage", PagedSearchState.Failed("garage")),
+            "search-could-not-load" to search("garage", PagedSearchState.Failed("garage", IOException())),
         )
 
     @Test

@@ -35,7 +35,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Notifications (design 5.2) with the default calendar reminders at the top of the Calendar group, and the panel
+ * Notifications with the default calendar reminders at the top of the Calendar group, and the panel
  * of all-day events' default, in light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/<design number>-<name>-<light|dark>.png`, for Anna with the server's defaults.
  */

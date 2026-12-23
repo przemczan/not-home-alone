@@ -51,7 +51,7 @@ internal fun conversationName(
     return conversationTitle(ConversationRow(conversation, partner, preview = null))
 }
 
-/** The top bar's second line, as the web's header: the kind, or a private room's member count. */
+/** The header's second line, as the web's header: the kind, or a private room's member count. */
 @Composable
 internal fun conversationSubtitle(conversation: Conversation): String =
     when (conversation.kind) {

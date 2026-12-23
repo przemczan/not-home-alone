@@ -239,15 +239,16 @@
       "nameFirst": "Nazwij notatkę",
       "addTyped": "Dodaj notatkę „{{text}}”",
       "noMatch": "Nie znaleziono notatki",
-      "getting": "Wczytuję notatki…",
-      "offlineField": "Notatki dodasz po powrocie do sieci",
+      "getting": "Wczytywanie notatek",
+      "offlineField": "Dodasz po odzyskaniu połączenia",
       "firstTitle": "Napisz pierwszą notatkę",
       "firstText": "Wpisz jej tytuł poniżej. Tylko Ty ją widzisz, dopóki nie udostępnisz jej rodzinie.",
       "current": "Bieżące",
       "archived": "Archiwum",
       "thisWeek": "W tym tygodniu",
       "thisMonth": "W tym miesiącu",
-      "earlier": "Wcześniej"
+      "earlier": "Wcześniej",
+      "notLoaded": "Nie udało się wczytać notatek"
     },
     "archive": {
       "title": "Archiwum notatek",
@@ -276,7 +277,7 @@
       "title": "Notatka",
       "sharedStatus": "{{name}}, {{when}} · widzą ją wszyscy",
       "privateStatus": "Tylko Ty ją widzisz · {{when}}",
-      "getting": "Wczytuję notatkę…",
+      "getting": "Wczytywanie notatki",
       "edit": "Edytuj notatkę",
       "done": "Zakończ pisanie",
       "tools": "Formatowanie",
@@ -297,7 +298,9 @@
       "deleteShared": "Notatka i jej historia zostaną usunięte dla całej rodziny. Nie da się tego cofnąć.",
       "deletePrivate": "Notatka i jej historia zostaną usunięte. Nie da się tego cofnąć.",
       "savedNew": "Zapisano notatkę",
-      "optionsNotSet": "Notatka jest zapisana, ale nie ze wszystkim, co wybrano. Spróbuj ponownie."
+      "optionsNotSet": "Notatka jest zapisana, ale nie ze wszystkim, co wybrano. Spróbuj ponownie.",
+      "notLoaded": "Nie udało się wczytać notatki",
+      "checklistNotLoaded": "Nie udało się wczytać listy kontrolnej"
     },
     "checklist": {
       "heading": "Lista kontrolna · {{done}}",
@@ -334,7 +337,8 @@
       "open": "Otwórz tę wersję",
       "openNote": "Otwórz notatkę",
       "savedBy": "{{title}} · zapis: {{name}}",
-      "restoredNotice": "Przywrócono wersję: {{when}}"
+      "restoredNotice": "Przywrócono wersję: {{when}}",
+      "versionNotLoaded": "Nie udało się wczytać tej wersji"
     }
   }
 }

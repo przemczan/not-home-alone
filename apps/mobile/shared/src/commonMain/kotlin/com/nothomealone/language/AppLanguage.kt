@@ -31,7 +31,7 @@ interface SystemAppLocales {
 }
 
 /**
- * The phone's language choice, for Settings (design 5.5): [followProfile] or [use] one of [appLanguages].
+ * The phone's language choice, for Settings: [followProfile] or [use] one of [appLanguages].
  * The choice is kept in [DevicePreferences], so it survives signing out, and given to Android's per-app
  * language where there is one.
  *

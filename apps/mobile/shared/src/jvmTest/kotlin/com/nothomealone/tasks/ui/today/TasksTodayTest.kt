@@ -107,7 +107,7 @@ class TasksTodayTest {
             onNode(hasTestTag(taskRowTag("t6"))).assertDoesNotExist()
 
             onNode(hasTestTag("task-tick-t1")).performClick()
-            waitFor(hasText("“Task 1” is done."))
+            waitFor(hasText("“Task 1” is done"))
             onNode(hasTestTag(taskRowTag("t1"))).assertExists()
             onNode(hasText("Undo") and hasRole(Role.Button)).performClick()
 

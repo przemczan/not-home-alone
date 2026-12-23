@@ -61,7 +61,6 @@ import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_repeat
 import com.nothomealone.resources.ic_sun
 import com.nothomealone.resources.ic_tag
-import com.nothomealone.shell.memberColor
 import com.nothomealone.text.shortDayAndMonth
 import com.nothomealone.today.greetingName
 import com.nothomealone.ui.components.AddMoreChip
@@ -79,6 +78,7 @@ import com.nothomealone.ui.components.PanelNameField
 import com.nothomealone.ui.components.PanelTextField
 import com.nothomealone.ui.components.ValueRow
 import com.nothomealone.ui.components.clockText
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.DrawableResource

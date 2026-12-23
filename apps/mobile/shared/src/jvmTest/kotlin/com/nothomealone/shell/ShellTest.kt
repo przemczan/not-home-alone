@@ -1,11 +1,13 @@
 package com.nothomealone.shell
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -38,8 +40,8 @@ import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.ModulesOnBackStack
-import com.nothomealone.modules.ShoppingListComingSoon
 import com.nothomealone.modules.TabPlace
+import com.nothomealone.modules.TestModules
 import com.nothomealone.notifications.push.NotificationTap
 import com.nothomealone.notifications.push.NotificationTaps
 import com.nothomealone.platform.DeviceSettings
@@ -50,8 +52,8 @@ import com.nothomealone.resources.ic_list_checks
 import com.nothomealone.resources.tasks_name
 import com.nothomealone.shoppinglist.ShoppingListModuleEntry
 import com.nothomealone.tasks.TasksModuleEntry
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.TopBar
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.NhaScreenMotion
 import com.nothomealone.waitFor
@@ -82,8 +84,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 // The signed-in shell on the desktop JVM, with the app's real modules and the server answered by a
-// MockEngine, as in AppTest. Shopping and Tasks are test modules here, which replace their placeholders and,
-// for Shopping, the real entry.
+// MockEngine, as in AppTest. Shopping and Tasks are test modules here, in place of the real ones.
 @OptIn(ExperimentalTestApi::class)
 class ShellTest {
     private lateinit var koin: Koin
@@ -483,24 +484,14 @@ class ShellTest {
         }
 
     @Test
-    fun offlineIsInTodaysStatusLineAndABannerOnAScreenNotYetMoved() =
+    fun offlineIsInTodaysStatusLine() =
         runComposeUiTest {
             openTheShell()
             waitFor(tab("More"))
-            val banner = hasText("Offline. Showing what was loaded at", substring = true)
 
             runOnUiThread { (koin.get<NetworkMonitor>() as JvmNetworkMonitor).network.value = null }
 
             waitFor(hasText("Offline · as of", substring = true))
-            onNode(banner).assertDoesNotExist()
-            clickOnUiThread(tab("More"))
-            waitFor(button("Tasks"))
-            clickOnUiThread(button("Tasks"))
-            waitFor(heading("Test tasks"))
-            onAllNodes(banner).assertCountEquals(1)
-
-            runOnUiThread { (koin.get<NetworkMonitor>() as JvmNetworkMonitor).network.value = "jvm" }
-            waitUntil(timeoutMillis = 5_000) { onAllNodes(banner).fetchSemanticsNodes().isEmpty() }
         }
 
     @Test
@@ -537,25 +528,23 @@ internal data object TestListRoute
  */
 internal object TestShopping : ModuleEntry {
     override val key = ModuleKeys.SHOPPING_LIST
-    override val tab: ModuleTab = ShoppingListComingSoon.tab
+    override val tab: ModuleTab = TestModules.shopping.tab
     override val rootRoute: Any = TestListsRoute
 
     override fun routeForLink(link: AppLink): Any? = link.segmentsAfter(webPath).singleOrNull()?.let { TestListRoute }
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) {
         composable<TestListsRoute> {
-            UnmovedMainScreen {
-                Column {
-                    TabRootTopBar(title = "Test lists")
-                    Button(text = "Open Weekly shop", onClick = { navigator.push(TestListRoute) })
-                }
+            TestMainScreen(title = "Test lists") {
+                ScreenRow(title = "Open Weekly shop", onClick = { navigator.push(TestListRoute) })
             }
         }
         composable<TestListRoute> {
-            Column {
-                TopBar(title = "Weekly shop")
-                Button(text = "Open the chat", onClick = { navigator.openModule(ModuleKeys.CHAT) })
-                Button(text = "Open the shopping lists", onClick = { navigator.openModule(ModuleKeys.SHOPPING_LIST) })
+            ScreenLayout(title = "Weekly shop", dock = {}) { padding ->
+                Column(Modifier.padding(padding)) {
+                    ScreenRow(title = "Open the chat", onClick = { navigator.openModule(ModuleKeys.CHAT) })
+                    ScreenRow(title = "Open the shopping lists", onClick = { navigator.openModule(ModuleKeys.SHOPPING_LIST) })
+                }
             }
         }
     }
@@ -579,7 +568,7 @@ internal object TestTasks : ModuleEntry {
     override val opensAfresh: Boolean = true
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) {
-        composable<TestTasksRoute> { UnmovedMainScreen { TestTasksRoot() } }
+        composable<TestTasksRoute> { TestTasksRoot() }
     }
 }
 
@@ -587,8 +576,18 @@ internal object TestTasks : ModuleEntry {
 @Composable
 private fun TestTasksRoot() {
     var doneShown by rememberSaveable { mutableStateOf(false) }
-    Column {
-        TabRootTopBar(title = if (doneShown) "Test tasks, done shown" else "Test tasks")
-        Button(text = "Show done", onClick = { doneShown = true })
+    TestMainScreen(title = if (doneShown) "Test tasks, done shown" else "Test tasks") {
+        ScreenRow(title = "Show done", onClick = { doneShown = true })
+    }
+}
+
+/** A main screen with [content] as its list, over a dock with an empty row and the shell's tabs. */
+@Composable
+private fun TestMainScreen(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    ScreenLayout(title = title, dock = { MainScreenDock(state = it) {} }) { padding ->
+        Column(Modifier.padding(padding)) { content() }
     }
 }

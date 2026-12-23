@@ -31,13 +31,12 @@ import com.nothomealone.resources.ic_notebook_pen
 import com.nothomealone.resources.notes_history_not_found
 import com.nothomealone.resources.notes_history_restore
 import com.nothomealone.resources.notes_history_title
-import com.nothomealone.resources.notes_history_version_load_failed
-import com.nothomealone.resources.notes_list_load_failed_hint
 import com.nothomealone.resources.notes_list_offline
 import com.nothomealone.resources.notes_mobile_history_kept
 import com.nothomealone.resources.notes_mobile_history_now
 import com.nothomealone.resources.notes_mobile_history_open_note
 import com.nothomealone.resources.notes_mobile_history_saved_by
+import com.nothomealone.resources.notes_mobile_history_version_not_loaded
 import com.nothomealone.resources.notes_mobile_note_getting
 import com.nothomealone.resources.notes_mobile_note_gone_text
 import com.nothomealone.resources.notes_mobile_note_gone_title
@@ -45,6 +44,7 @@ import com.nothomealone.resources.notes_note_back_to_notes
 import com.nothomealone.resources.notes_untitled
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.OfflineGuard
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.states.rememberOfflineGuard
 import com.nothomealone.ui.components.DesignLook
 import com.nothomealone.ui.components.Dock
@@ -184,8 +184,8 @@ internal fun NoteVersionContent(
             shown is LoadState.Error -> {
                 ScreenMessage(
                     icon = Res.drawable.ic_history,
-                    title = stringResource(Res.string.notes_history_version_load_failed),
-                    text = stringResource(Res.string.notes_list_load_failed_hint),
+                    title = stringResource(Res.string.notes_mobile_history_version_not_loaded),
+                    text = stringResource(loadErrorReason(shown.cause)),
                     padding = padding,
                 )
             }

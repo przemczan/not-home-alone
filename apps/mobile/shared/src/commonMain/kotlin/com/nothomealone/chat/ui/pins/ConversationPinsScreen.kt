@@ -33,13 +33,13 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_pins_title
 import com.nothomealone.resources.chat_screens_find_pinned
-import com.nothomealone.resources.chat_screens_load_failed_text
 import com.nothomealone.resources.chat_screens_no_pins
 import com.nothomealone.resources.chat_screens_no_pins_text
 import com.nothomealone.resources.chat_screens_none_yet
 import com.nothomealone.resources.chat_screens_pins_load_failed_title
 import com.nothomealone.resources.ic_pin
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.text.foldForSearch
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockFieldRow
@@ -151,7 +151,7 @@ internal fun ConversationPinsContent(
                     ScreenMessage(
                         icon = Res.drawable.ic_pin,
                         title = stringResource(Res.string.chat_screens_pins_load_failed_title),
-                        text = stringResource(Res.string.chat_screens_load_failed_text),
+                        text = stringResource(loadErrorReason(uiState.pins.cause)),
                         padding = padding,
                     )
                 }

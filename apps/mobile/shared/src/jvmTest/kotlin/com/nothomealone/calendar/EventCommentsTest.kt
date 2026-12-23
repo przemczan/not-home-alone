@@ -35,7 +35,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 
-/** An event's comments (design 10.6 › Comments) as a panel over it: Swimming's 22 December occurrence. */
+/** An event's comments as a panel over it: Swimming's 22 December occurrence. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class EventCommentsTest {
     @BeforeTest

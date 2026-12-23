@@ -12,7 +12,7 @@ data class CategoryGroup(
     val left: Int get() = items.count { !it.item.bought }
 }
 
-/** A list's items as the list and shopping mode show them (design 6.2, 6.6): to buy by category, then bought. */
+/** A list's items as the list and shopping mode show them: to buy by category, then bought. */
 data class ListGroups(
     val toBuy: List<CategoryGroup>,
     val bought: List<ShownItem>,

@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * A message's files (design 7.2's bubbles, 7.7's viewer) in light and dark, on a 360 × 780 dp phone, as
+ * A message's files (bubbles and viewer) in light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/<design number>-<name>-<light|dark>.png`: [ConversationContent] with
  * [MessageFilesFixture]'s messages, their pictures drawn by [TestImages].
  */

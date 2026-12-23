@@ -37,7 +37,7 @@ class DevicePreferences(
     suspend fun hideNewerAppBanner(appVersion: String) = set(NEWER_APP_BANNER_HIDDEN_FOR, appVersion)
 
     /**
-     * Whether a shopping list's Bought group is open (design 6.2), as the web's Show bought items is
+     * Whether a shopping list's Bought group is open, as the web's Show bought items is
      * remembered on its device: one choice for every list; open, so an item just ticked stays in sight to be
      * unticked, until the member closes it. An "open" kept from when it started closed opens it too.
      */
@@ -46,7 +46,7 @@ class DevicePreferences(
     suspend fun setShoppingBoughtOpen(open: Boolean) = set(SHOPPING_BOUGHT_OPEN, CLOSED.takeUnless { open })
 
     /**
-     * Whether the in-context notification ask (design 1.7) was shown on this phone: once, after the first
+     * Whether the in-context notification ask was shown on this phone: once, after the first
      * sign-in, and never again by itself (docs/mobile-app/decisions/0020).
      */
     val notificationAskShown: Flow<Boolean> = read(NOTIFICATION_ASK_SHOWN).map { it == SHOWN }
@@ -59,7 +59,7 @@ class DevicePreferences(
     suspend fun setPushTurnedOff(turnedOff: Boolean) = set(PUSH, OFF.takeIf { turnedOff })
 
     /**
-     * The calendar's view, day and filters as the member left them (design 10.1 and 10.5), as the web keeps them
+     * The calendar's view, day and filters as the member left them, as the web keeps them
      * on its device: each as its own text, read by the calendar, which falls back to its defaults for one
      * missing or no longer valid.
      */

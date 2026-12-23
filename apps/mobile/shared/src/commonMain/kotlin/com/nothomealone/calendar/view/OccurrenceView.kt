@@ -180,7 +180,7 @@ data class ListDay(
     val events: List<ViewEvent>,
 )
 
-/** The days of [range] that have something on, each with its items, for the list view (design 10.4). */
+/** The days of [range] that have something on, each with its items, for the list view. */
 fun listDaysOf(
     events: List<ViewEvent>,
     range: ViewRange,

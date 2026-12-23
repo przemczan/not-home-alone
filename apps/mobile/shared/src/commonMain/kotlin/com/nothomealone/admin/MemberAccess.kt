@@ -13,7 +13,7 @@ import com.nothomealone.members.MemberState
 
 /**
  * Whether [viewer] may act as an admin: marked admin, with a second step and their recovery codes saved. An
- * admin still needing either acts as a Parent until they finish it on Sign-in methods (design 13.9).
+ * admin still needing either acts as a Parent until they finish it on Sign-in methods.
  */
 fun actsAsAdmin(viewer: SignedInMember): Boolean =
     viewer.isAdmin &&
@@ -69,7 +69,7 @@ fun memberSections(
     }
 }
 
-/** What "Add member" offers [viewer] (design 14.2); [none] for a Child. */
+/** What "Add member" offers [viewer]; [none] for a Child. */
 data class AddMemberChoices(
     /** "Invite with a link", an admin's only. */
     val invite: Boolean,

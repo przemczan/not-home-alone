@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.calendar.CalendarStates
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.shell.mainTabs
 import com.nothomealone.tasks.rewards.ui.PointsFields
 import com.nothomealone.tasks.rewards.ui.PointsHistoryActions
 import com.nothomealone.tasks.rewards.ui.PointsHistoryContent
@@ -105,7 +106,12 @@ class RewardsScreenshotTest {
                 val path = "screenshots/screens/9.5-$key-${mode.name.lowercase()}.png"
                 try {
                     runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-                        setContent { CalendarStates.Host(mode) { WithFontScale(scene.fontScale) { scene.content() } } }
+                        setContent {
+                            CalendarStates.Host(
+                                mode,
+                                mainTabs(selected = "More"),
+                            ) { WithFontScale(scene.fontScale) { scene.content() } }
+                        }
                         waitForIdle()
                         scene.act(this)
                         waitForIdle()

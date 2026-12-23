@@ -90,7 +90,7 @@ class LocationHistoryScreenTest {
             showHistory()
 
             onNode(hasTestTag("location-history-timeline")).assertExists()
-            onNode(hasText("O") and hasClickAction()).assertExists()
+            onNode(hasContentDescription("Ola, selected") and hasClickAction()).assertExists()
             onNode(hasContentDescription("Today, 19 Dec")).assertIsSelected()
             onNode(hasContentDescription("Yesterday, 18 Dec")).performClick()
 
@@ -104,7 +104,7 @@ class LocationHistoryScreenTest {
 
             onNode(hasTestTag("location-history-not-shared")).assertExists()
             onNode(hasTestTag("location-history-timeline")).assertDoesNotExist()
-            onNode(hasText("O") and hasClickAction()).assertDoesNotExist()
+            onNode(hasContentDescription("Ola, selected") and hasClickAction()).assertDoesNotExist()
         }
 
     @Test
@@ -113,7 +113,7 @@ class LocationHistoryScreenTest {
             showHistory(isYou = true)
 
             openOptions()
-            onNode(hasText("History is kept 7 days.")).assertExists()
+            onNode(hasText("Kept 7 days")).assertExists()
             onNode(hasTestTag("location-delete-history")).performClick()
             onNode(hasContentDescription("Close")).performClick()
             assertEquals(emptyList(), events)

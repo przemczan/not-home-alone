@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -95,7 +96,7 @@ data class ScreenStatus(
 )
 
 /**
- * Every screen of the new design (docs/mobile-app/ui-guidelines.md, section 1): a header with the [title]
+ * Every screen (docs/mobile-app/ui-guidelines.md, section 1): a header with the [title]
  * and one [status] line, the content, and the [dock]. A pushed screen gives [onBack], which makes its title
  * smaller and shows Back before it. The header's [trailing] end can show how far the screen's content is, as a
  * [ProgressRing], or who is in it, as an [AvatarStack], but never an action. Active [filters], as a [ChipRow] of
@@ -269,8 +270,9 @@ internal fun ScreenHeader(
                     text = title,
                     style = if (pushed) DesignLook.panelTitle else DesignLook.screenTitle,
                     color = NhaTheme.colors.foreground,
-                    // A main screen's title shows in full nowhere else, and Today's greeting ends with the name.
-                    maxLines = if (pushed) 1 else 2,
+                    // A main screen's title shows in full nowhere else, and Today's greeting ends with the name. Large text
+                    // would cut even a short title.
+                    maxLines = if (pushed && !largeText) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -327,19 +329,24 @@ private fun StatusLine(
     small: Boolean,
 ) {
     val colors = NhaTheme.colors
+    val style = if (small) NhaTheme.typography.bodySm else DesignLook.status
+    // The line heights are in em, so one is that many times the font size.
+    val firstLine = with(LocalDensity.current) { (style.fontSize * style.lineHeight.value).toDp() }
     Row(
         modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
         if (status.dot != null) {
-            Box(modifier = Modifier.size(NhaSpacing.space2).background(status.dot.color(colors), CircleShape))
+            // Beside the first line, also when the words take two.
+            Box(modifier = Modifier.height(firstLine), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.size(NhaSpacing.space2).background(status.dot.color(colors), CircleShape))
+            }
         }
         Text(
             text = status.text,
-            style = if (small) NhaTheme.typography.bodySm else DesignLook.status,
+            style = style,
             color = colors.mutedForeground,
-            maxLines = 1,
+            maxLines = if (largeText) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
     }

@@ -37,7 +37,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * A share that comes while signed out (design 7.8): it waits in the [ShareInbox] through the sign-in, and
+ * A share that comes while signed out: it waits in the [ShareInbox] through the sign-in, and
  * the signed-in shell then shows Send to for it. On the desktop JVM with the app's real modules and the
  * server answered by a MockEngine, as in AppTest.
  */

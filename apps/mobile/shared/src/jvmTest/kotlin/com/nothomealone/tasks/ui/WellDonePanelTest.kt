@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** What a Child sees once they ticked a task with points: the Done! panel (design 9.7) in the screen's dock. */
+/** What a Child sees once they ticked a task with points: the Done! panel in the screen's dock. */
 @OptIn(ExperimentalTestApi::class)
 class WellDonePanelTest {
     private val piano: Task = TasksStates.olas.first { it.id == "piano" }

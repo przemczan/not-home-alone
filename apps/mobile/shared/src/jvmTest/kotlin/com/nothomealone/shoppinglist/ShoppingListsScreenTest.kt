@@ -14,7 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.nothomealone.shell.LocalMainTabs
-import com.nothomealone.shell.MainTabs
+import com.nothomealone.shell.noMainTabs
 import com.nothomealone.shoppinglist.ui.ListActions
 import com.nothomealone.shoppinglist.ui.ListLinks
 import com.nothomealone.shoppinglist.ui.ShoppingListsActions
@@ -35,7 +35,7 @@ class ShoppingListsScreenTest {
     private fun ComposeUiTest.showLists(uiState: ShoppingListsUiState) {
         setContent {
             NhaTheme {
-                CompositionLocalProvider(LocalMainTabs provides MainTabs(emptyList(), more = null)) {
+                CompositionLocalProvider(LocalMainTabs provides noMainTabs) {
                     ShoppingListsContent(
                         uiState = uiState,
                         snackbar = rememberSnackbarHostState(),

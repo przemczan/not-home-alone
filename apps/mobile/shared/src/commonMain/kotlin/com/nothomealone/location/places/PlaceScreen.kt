@@ -1,5 +1,6 @@
 package com.nothomealone.location.places
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,7 +54,9 @@ import com.nothomealone.resources.location_phone_family_map_only_map
 import com.nothomealone.resources.location_phone_places_delete
 import com.nothomealone.resources.location_phone_places_delete_text
 import com.nothomealone.resources.location_phone_places_edit
+import com.nothomealone.resources.location_phone_places_getting
 import com.nothomealone.resources.location_phone_places_no_maps_app
+import com.nothomealone.resources.location_phone_places_not_loaded
 import com.nothomealone.resources.location_phone_places_only_you
 import com.nothomealone.resources.location_phone_places_open_in_maps
 import com.nothomealone.resources.location_places_added
@@ -69,8 +73,6 @@ import com.nothomealone.resources.location_places_card_tell_me_when
 import com.nothomealone.resources.location_places_delete_failed
 import com.nothomealone.resources.location_places_delete_forbidden
 import com.nothomealone.resources.location_places_delete_title
-import com.nothomealone.resources.location_places_load_failed
-import com.nothomealone.resources.location_places_loading
 import com.nothomealone.resources.location_places_no_alerts
 import com.nothomealone.resources.location_places_place_back
 import com.nothomealone.resources.location_places_place_gone_body
@@ -79,7 +81,7 @@ import com.nothomealone.resources.location_places_place_here_now
 import com.nothomealone.resources.location_places_sheet_nobody_here
 import com.nothomealone.resources.location_places_title
 import com.nothomealone.resources.mobile_states_try_again
-import com.nothomealone.shell.LocalShellChrome
+import com.nothomealone.shell.LocalSignedInMember
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.itemactions.ItemActionRouter
 import com.nothomealone.shell.itemactions.ItemActions
@@ -154,7 +156,7 @@ fun PlaceScreen(
     PlaceContent(
         uiState = uiState,
         map = map,
-        canSetUpMap = actsAsAdmin(LocalShellChrome.current.member),
+        canSetUpMap = actsAsAdmin(LocalSignedInMember.current),
         renderers = renderers,
         initialView = if (added) PanelView.Open else PanelView.Folded,
         snackbar = snackbar,
@@ -476,7 +478,8 @@ private fun PersonAlerts(
     ChoiceRow(
         title = name,
         supporting = if (row.sharesWithYou) null else stringResource(Res.string.location_places_card_paused),
-        lead = { MemberAvatar(member, AvatarSize.Sm) },
+        // The title already says the name.
+        lead = { Box(modifier = Modifier.clearAndSetSemantics {}) { MemberAvatar(member, AvatarSize.Sm) } },
         modifier = Modifier.testTag("location-alert-${member.id}"),
     ) {
         ChoiceChip(
@@ -507,7 +510,7 @@ internal fun PlaceUnavailable(
         title = stringResource(Res.string.location_places_title),
         status =
             when (state) {
-                LoadState.Loading -> ScreenStatus(stringResource(Res.string.location_places_loading))
+                LoadState.Loading -> ScreenStatus(stringResource(Res.string.location_phone_places_getting))
                 is LoadState.Error -> couldNotLoadStatus()
                 is LoadState.Content -> null
             },
@@ -534,7 +537,7 @@ internal fun PlaceUnavailable(
             is LoadState.Error -> {
                 ScreenMessage(
                     icon = Res.drawable.ic_map_pin,
-                    title = stringResource(Res.string.location_places_load_failed),
+                    title = stringResource(Res.string.location_phone_places_not_loaded),
                     text = stringResource(loadErrorReason(state.cause)),
                     padding = padding,
                 )

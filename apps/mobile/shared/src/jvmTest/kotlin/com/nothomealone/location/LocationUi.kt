@@ -36,17 +36,9 @@ import com.nothomealone.location.sharing.YourSharing
 import com.nothomealone.location.ui.map.LocationMapUiState
 import com.nothomealone.location.ui.map.mapMembersOf
 import com.nothomealone.location.ui.map.yourDotOf
-import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_calendar
-import com.nothomealone.resources.ic_house
-import com.nothomealone.resources.ic_layout_grid
-import com.nothomealone.resources.ic_message_circle
-import com.nothomealone.resources.ic_shopping_cart
 import com.nothomealone.shell.LocalMainTabs
-import com.nothomealone.shell.LocalShellChrome
-import com.nothomealone.shell.MainTabs
-import com.nothomealone.shell.ShellChrome
-import com.nothomealone.ui.components.DockTab
+import com.nothomealone.shell.LocalSignedInMember
+import com.nothomealone.shell.mainTabs
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
 
@@ -79,25 +71,11 @@ internal val failingRenderers =
             },
     )
 
-/** What the shell gives Location's top bar: Anna, a Parent. */
-private val locationChrome =
-    ShellChrome(
-        member = SignedInMember("m1", "Anna", isAdmin = false, role = MemberRole.Parent, colour = "teal"),
-    )
+/** What the shell gives Location's header: Anna, a Parent. */
+private val locationViewer = SignedInMember("m1", "Anna", isAdmin = false, role = MemberRole.Parent, colour = "teal")
 
 /** The shell's tabs under the family map's dock, More being the one that leads to it. */
-private val locationTabs =
-    MainTabs(
-        tabs =
-            listOf(
-                DockTab("Today", Res.drawable.ic_house, selected = false) {},
-                DockTab("Shopping", Res.drawable.ic_shopping_cart, selected = false) {},
-                DockTab("Calendar", Res.drawable.ic_calendar, selected = false) {},
-                DockTab("Chat", Res.drawable.ic_message_circle, selected = false) {},
-                DockTab("More", Res.drawable.ic_layout_grid, selected = true) {},
-            ),
-        more = null,
-    )
+private val locationTabs = mainTabs(selected = "More")
 
 /** Draws [content] in the theme of [mode] with the shell's chrome and tabs, as Location's screens are drawn in the shell. */
 @Composable
@@ -106,7 +84,7 @@ internal fun LocationHost(
     content: @Composable () -> Unit,
 ) {
     NhaTheme(mode) {
-        CompositionLocalProvider(LocalShellChrome provides locationChrome, LocalMainTabs provides locationTabs, content = content)
+        CompositionLocalProvider(LocalSignedInMember provides locationViewer, LocalMainTabs provides locationTabs, content = content)
     }
 }
 

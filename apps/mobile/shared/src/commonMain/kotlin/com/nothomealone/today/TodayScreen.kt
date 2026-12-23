@@ -45,6 +45,7 @@ import com.nothomealone.resources.mobile_newer_app_text
 import com.nothomealone.resources.mobile_newer_app_update
 import com.nothomealone.resources.mobile_shell_more_nothing_new
 import com.nothomealone.resources.mobile_shell_more_waiting
+import com.nothomealone.resources.mobile_states_check_connection
 import com.nothomealone.resources.mobile_states_try_again
 import com.nothomealone.resources.mobile_today_add_action
 import com.nothomealone.resources.mobile_today_add_field
@@ -53,7 +54,6 @@ import com.nothomealone.resources.mobile_today_add_send
 import com.nothomealone.resources.mobile_today_date
 import com.nothomealone.resources.mobile_today_empty_nothing_needs_attention
 import com.nothomealone.resources.mobile_today_empty_title
-import com.nothomealone.resources.mobile_today_load_failed_text
 import com.nothomealone.resources.mobile_today_load_failed_title
 import com.nothomealone.resources.mobile_today_more_notifications
 import com.nothomealone.resources.notifications_page_title
@@ -81,6 +81,7 @@ import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.largeText
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.version.NewerAppBanner
@@ -195,8 +196,9 @@ internal fun TodayContent(
             TodaySectionState.Loading !in states
     val retry = rememberRetry(uiState.modules, sections, onRetryModules)
     val openNotifications = navigator::openNotifications
+    val greeting = greetingAt(uiState.now.time)
     ScreenLayout(
-        title = stringResource(greetingAt(uiState.now.time).text, greetingName(uiState.memberName)),
+        title = if (largeText) stringResource(greeting.short) else stringResource(greeting.text, greetingName(uiState.memberName)),
         status = statusOf(uiState, sections, failed),
         dock = { dock ->
             TodayDock(
@@ -305,7 +307,7 @@ private fun TodayList(
                 EmptyMessage(
                     icon = Res.drawable.ic_sun,
                     title = stringResource(Res.string.mobile_today_load_failed_title),
-                    text = stringResource(Res.string.mobile_today_load_failed_text),
+                    text = stringResource(Res.string.mobile_states_check_connection),
                 )
             }
 

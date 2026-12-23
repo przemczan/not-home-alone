@@ -57,7 +57,7 @@ object CalendarEvents {
 }
 
 /**
- * The calendar in the shell (design 10): its tab, its screens, its part of Today, its default reminders in Settings ›
+ * The calendar in the shell: its tab, its screens, its part of Today, its default reminders in Settings ›
  * Notifications, and what each live event loads again, as the web's calendar surface maps them. An event's change
  * can move any occurrence and any birthday, and change whether it is timed, so each one loads again every range,
  * birthday list, event and reminders shown; one nobody shows loads when next shown. A comment added or deleted

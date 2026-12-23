@@ -8,7 +8,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** A task ticked here stays in its list, done, while its snackbar shows (design 11.11). */
+/** A task ticked here stays in its list, done, while its snackbar shows. */
 class WithJustDoneTest {
     private val monday = task(id = "monday", dueDate = LocalDate(2026, 12, 21))
     private val tuesdayHigh = task(id = "tuesday-high", dueDate = LocalDate(2026, 12, 22), priority = TaskPriority.High)

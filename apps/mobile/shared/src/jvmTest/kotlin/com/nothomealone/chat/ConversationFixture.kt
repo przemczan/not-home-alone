@@ -19,7 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** General as on design 7.2, seen by Anna: Jan's mention of her unread, under "New messages". */
+/** General, seen by Anna: Jan's mention of her unread, under "New messages". */
 object ConversationFixture {
     val general = ChatStates.general().copy(lastReadMessageId = "g5", firstUnreadMessageId = "g6")
 

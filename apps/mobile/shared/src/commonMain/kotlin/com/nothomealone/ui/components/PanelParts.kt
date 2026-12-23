@@ -98,6 +98,13 @@ fun PanelText(
     )
 }
 
+/** What the panel says when nothing matches what the member typed. It is read out as it appears. */
+@Composable
+fun NoMatchText(
+    text: String,
+    modifier: Modifier = Modifier,
+) = PanelText(text, modifier.semantics { liveRegion = LiveRegionMode.Polite })
+
 /** A smaller note under a field or a choice in a dock's panel, such as what it is for; what is wrong is a [PanelError]. */
 @Composable
 fun PanelHint(
@@ -215,7 +222,7 @@ private fun FactTile(
 
 /**
  * The first field of a form in a dock's panel: the name of what it makes, as large as the panel's title, of at
- * most [maxLength] characters. The keyboard's Done calls [onDone], as the form's wide button does. A form
+ * most [maxLength] characters. Large text shows it on up to three lines, but it stays one line of text. The keyboard's Done calls [onDone], as the form's wide button does. A form
  * that is only this name, or starts empty, takes the focus as it opens ([focusOnOpen]).
  */
 @Composable
@@ -229,6 +236,7 @@ fun PanelNameField(
 ) {
     val colors = NhaTheme.colors
     val style = DesignLook.panelTitle
+    val large = largeText
     val focus = remember { FocusRequester() }
     if (focusOnOpen) LaunchedEffect(focus) { focus.requestFocus() }
     UnstyledTextField(
@@ -238,12 +246,17 @@ fun PanelNameField(
         selectionColors = TextSelectionColors(handleColor = colors.indicator, backgroundColor = colors.ringHalo),
         textStyle = style,
         textColor = colors.foreground,
-        lineLimits = TextFieldLineLimits.SingleLine,
-        inputTransformation = maxLength?.let { InputTransformation.maxLength(it) },
+        lineLimits = if (large) TextFieldLineLimits.MultiLine(maxHeightInLines = NAME_LINES) else TextFieldLineLimits.SingleLine,
+        inputTransformation =
+            remember(maxLength, large) {
+                val limit = maxLength?.let { InputTransformation.maxLength(it) }
+                if (large) NoLineBreaks.then(limit ?: InputTransformation) else limit
+            },
         keyboardOptions =
             KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
-                imeAction = if (onDone == null) ImeAction.Unspecified else ImeAction.Done,
+                // On several lines the keyboard would offer Enter instead.
+                imeAction = if (onDone == null && !large) ImeAction.Unspecified else ImeAction.Done,
             ),
         onKeyboardAction = onDone?.let { done -> KeyboardActionHandler { done() } },
         modifier = modifier.focusRequester(focus).fillMaxWidth().heightIn(min = NhaSpacing.controlLg),
@@ -260,7 +273,7 @@ fun PanelNameField(
                         style = style,
                         fontWeight = NhaFontWeight.weightRegular,
                         color = colors.subtleForeground,
-                        maxLines = 1,
+                        maxLines = if (large) NAME_LINES else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
@@ -268,6 +281,21 @@ fun PanelNameField(
         }
     }
 }
+
+/** How many lines of a name show at large text before it scrolls. */
+private const val NAME_LINES = 3
+
+/** An Enter does nothing, and pasted lines become one. */
+private val NoLineBreaks =
+    InputTransformation {
+        val text = asCharSequence()
+        if (text.none { it == '\n' || it == '\r' }) return@InputTransformation
+        if (text.filterNot { it == '\n' || it == '\r' }.contentEquals(originalText)) {
+            revertAllChanges()
+        } else {
+            for (index in text.indices) if (text[index] == '\n' || text[index] == '\r') replace(index, index + 1, " ")
+        }
+    }
 
 /**
  * A longer text in a form in a dock's panel, such as a note, on a grey field that grows with it. Its [label] is

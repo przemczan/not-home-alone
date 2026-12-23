@@ -47,7 +47,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The family's places in the new design (docs/mobile-app/design/new-design.html, Location), in light and dark, on a
+ * The family's places in the design (docs/mobile-app/design/new-design.html, Location), in light and dark, on a
  * 360 × 780 dp phone, as `screenshots/screens/<name>-<light|dark>.png`: the list with a few places and with many, what
  * finding and adding show over it, one place in its views, and the form with its pin, each in the states it can be in,
  * the map drawn by the plain renderer.

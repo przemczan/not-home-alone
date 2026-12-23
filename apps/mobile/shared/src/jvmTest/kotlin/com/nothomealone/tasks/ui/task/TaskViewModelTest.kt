@@ -17,7 +17,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/** The task's panel closes on its own once the task is deleted here (design 9.2). */
+/** The task's panel closes on its own once the task is deleted here. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TaskViewModelTest {
     @BeforeTest

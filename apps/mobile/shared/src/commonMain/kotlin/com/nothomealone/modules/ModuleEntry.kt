@@ -18,14 +18,8 @@ import org.jetbrains.compose.resources.StringResource
  * One of the server's modules in the app (docs/mobile-app/decisions/0009 and 0013). Each module registers
  * its own in Koin, `single { … } bind ModuleEntry::class`, and plugs into the shell without changing it:
  * its tab, its screens, the live events it listens to and what they invalidate, its count, its part of
- * Today and what can be added there, its banner, the action it offers on other modules' items and the picker of places it offers their
+ * Today and what can be added there, the action it offers on other modules' items and the picker of places it offers their
  * forms. The shell shows a module only while it is on with a permission other than none.
- *
- * Until a module has screens in the app, a [ComingSoonModule] stands in for it, registered on its own line
- * in [placeholderModules]. The shell keeps one entry per [key], and an entry that isn't a
- * [com.nothomealone.shell.Placeholder] wins, so a module's Task registers its real entry and deletes its
- * placeholder's line; nothing else in the shell changes. Each placeholder has its own root route, so the
- * real entry brings its own.
  *
  * The shell tells which module a back stack entry belongs to by the destinations [graph] adds, for
  * [ModulesOnBackStack]. A module with a [tab] has its root route only ever as a tab root, never pushed; one
@@ -41,7 +35,7 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
      */
     val tab: ModuleTab?
 
-    /** The module's name, as the 11.13 screen titles it: its tab's label, or its own for a module with no tab. */
+    /** The module's name, as the module-off screen titles it: its tab's label, or its own for a module with no tab. */
     val name: StringResource? get() = tab?.label
 
     /** The module's icon: its tab's, or its own for a module with no tab. */
@@ -76,9 +70,6 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
     /** What can be added to the module from Today's dock; null for nothing. */
     val todayAdding: TodayAdding? get() = null
 
-    /** The module's banner under every tab root's top bar, after the shell's own; null for none. */
-    val banner: ShellBanner? get() = null
-
     /** The module's own settings at the top of its group in Settings › Notifications; null for none. */
     val notificationSettings: NotificationSettingsSection? get() = null
 
@@ -111,7 +102,7 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
 
     /**
      * The web path the module's pages are under, `/<key>` by default, as the web app has them. A link under
-     * it, such as a notification's, opens in the module ([LinkRouter]); a placeholder's opens on the web.
+     * it, such as a notification's, opens in the module ([LinkRouter]).
      */
     val webPath: String get() = "/$key"
 
@@ -142,15 +133,6 @@ data class ModuleTab(
     val place: TabPlace,
     val order: Int,
 )
-
-/**
- * A module's banner under the tab roots' top bars, such as the shopping list's "Sending 3 changes…"; it
- * draws nothing while the module has nothing to say.
- */
-interface ShellBanner {
-    @Composable
-    fun Content()
-}
 
 /**
  * A module's own settings in Settings › Notifications, such as when Tasks reminds: at the top of that module's group,

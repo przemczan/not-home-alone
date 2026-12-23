@@ -5,7 +5,7 @@ one needs updating and goes no further. While the app's API version is only
 deprecated, Today says a newer app exists. In the last 30 days before the
 sunset date, that can't be hidden.
 
-- **Status:** amended, 2026-12-23, in [Move Settings, Profile and sign-in to the new design](/tasks/20c6af63-465f-4681-b8b5-8af5204800a6): the 12.3 banner became a row on Today, and "Update by {{date}}" the next step above its dock. Agreed 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the [design](../design/mobile-app.html) approved at its Review Design gate.
+- **Status:** amended, 2026-12-23, in [Move Settings, Profile and sign-in to the new design](/tasks/20c6af63-465f-4681-b8b5-8af5204800a6): the banner became a row on Today, and "Update by {{date}}" the next step above its dock. Agreed 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the design approved at its Review Design gate. That design page was retired and is in git history; [new-design.html](../design/new-design.html) draws the screens now.
 
 ## Context
 
@@ -20,8 +20,8 @@ Play, F-Droid and as a direct APK
 
 ## Decision
 
-- **Update the app** (design 12.1): a full screen, with no bar and no way
-  past. Back leaves the app. It shows:
+- **Update the app:** a full screen, with no bar and no way past. Back
+  leaves the app. It shows:
   - why, and that nothing the family has is lost;
   - the app's and the server's versions, each a row with its release and API
     version;
@@ -32,15 +32,15 @@ Play, F-Droid and as a direct APK
   It shows when `/api/meta` has no version in common and the server's are
   newer, and on any `410 Gone` with type `api-version-retired`.
 
-- **Update the server** (12.2): the same full screen when the
+- **Update the server:** the same full screen when the
   server's versions are older. It says to ask whoever runs the family's
   server, with "Try again" and "Change the server". An admin also gets
   "Update it on the web", which opens the web's Settings › Updates in a
-  Custom Tab. 12.1 has "Change the server" too. Signed in, it signs out first,
-  after asking.
+  Custom Tab. "Update the app" has "Change the server" too. Signed in, it
+  signs out first, after asking.
 - **A newer app is available**: a row on Today, while the app's API version
   carries `Deprecation`.
-  - Updating opens the same store or download as 12.1.
+  - Updating opens the same store or download as "Update the app".
   - The member can hide it for this app version.
   - Within 30 days of the `Sunset` date, "Update by {{date}}" shows as the
     next step above Today's dock instead, and can't be hidden.

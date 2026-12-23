@@ -58,7 +58,6 @@ import com.nothomealone.resources.calendar_screens_more
 import com.nothomealone.resources.calendar_screens_more_on
 import com.nothomealone.resources.ic_cake
 import com.nothomealone.resources.ic_calendar
-import com.nothomealone.shell.memberColor
 import com.nothomealone.text.dayHeading
 import com.nothomealone.today.greetingName
 import com.nothomealone.ui.components.AddMoreChip
@@ -73,6 +72,7 @@ import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import com.nothomealone.ui.theme.tappable
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime

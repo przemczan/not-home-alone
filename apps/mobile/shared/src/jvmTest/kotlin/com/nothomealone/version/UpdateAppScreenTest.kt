@@ -196,13 +196,13 @@ class UpdateAppScreenTest {
                 waitFor(hasText("Install 0.2.0") and hasRole(Role.Button))
                 onNode(hasText("App updates")).assertIsDisplayed()
 
-                // System back returns to 12.1 rather than leaving the app.
+                // System back returns to the update prompt rather than leaving the app.
                 runOnUiThread { back.press() }
                 waitForIdle()
                 onNode(hasText("Update the app") and isHeading()).assertIsDisplayed()
                 assertEquals(0, leaves)
 
-                // So does the top bar's back.
+                // So does the header's back.
                 onNode(hasText("Download the update") and hasRole(Role.Button)).performClick()
                 waitFor(hasText("Install 0.2.0") and hasRole(Role.Button))
                 onNode(hasContentDescription("Back") and hasRole(Role.Button)).performClick()

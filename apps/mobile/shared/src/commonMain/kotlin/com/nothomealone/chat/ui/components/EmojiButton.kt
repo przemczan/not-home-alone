@@ -48,7 +48,7 @@ internal fun EmojiButton(
     val background =
         when {
             pressed -> colors.accentPressed
-            selected -> colors.brandSubtle
+            selected -> colors.primary
             else -> Color.Transparent
         }
     UnstyledButton(

@@ -5,7 +5,7 @@ import com.nothomealone.api.models.ListNotifications200ResponseNotificationsInne
 import kotlin.time.Instant
 
 /**
- * A notification the member received (design 3.2). Its title and body are translation keys of [namespace],
+ * A notification the member received. Its title and body are translation keys of [namespace],
  * filled with [params], each a String or a Double (the generated client reads a number as its JSON text);
  * [link] is the web path that opens what it is about.
  */

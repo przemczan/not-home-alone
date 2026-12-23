@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
@@ -33,7 +32,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The Tasks screen (designs 9.1 and 11.11): its list and filters, ticking with Undo, and its dock's field. */
+/** The Tasks screen: its list and filters, ticking with Undo, and its dock's field. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class TasksScreenTest {
     @BeforeTest
@@ -124,7 +123,7 @@ class TasksScreenTest {
 
             tap(hasTestTag("task-tick-t1"))
 
-            waitFor(hasText("“Take the bins out” is done."))
+            waitFor(hasText("“Take the bins out” is done"))
             waitForCalls(repository, Call.MarkDone("t1"))
             // The row stays, struck through, while the snackbar shows.
             onNode(row("t1")).assertExists()
@@ -153,7 +152,7 @@ class TasksScreenTest {
 
             tap(hasTestTag("task-tick-t1"))
 
-            waitFor(hasText("“Take the bins out” is done."))
+            waitFor(hasText("“Take the bins out” is done"))
             onNode(undo).assertDoesNotExist()
         }
 
@@ -226,6 +225,22 @@ class TasksScreenTest {
 
             waitFor(hasTestTag("task-mark-done"))
             waitFor(hasText("Overdue since", substring = true))
+        }
+
+    @Test
+    fun underDoneTheFieldFindsOnlyFinishedTasks() =
+        runDesktopComposeUiTest(width = 360, height = 1000) {
+            val finished = task(id = "tree", title = "Buy a tree", status = TaskStatus.Done)
+            val open = task(id = "stand", title = "Buy a tree stand")
+            show(TasksScreenHost(FakeTasksRepository(listOf(open, finished)), editor))
+            pick("Done")
+            waitFor(hasContentDescription("Find a finished task"))
+
+            onNode(field).performTextInput("tree")
+
+            waitFor(hasTestTag("task-found-tree"))
+            onNode(hasTestTag("task-found-stand")).assertDoesNotExist()
+            onNode(hasTestTag("tasks-add-typed")).assertDoesNotExist()
         }
 
     @Test

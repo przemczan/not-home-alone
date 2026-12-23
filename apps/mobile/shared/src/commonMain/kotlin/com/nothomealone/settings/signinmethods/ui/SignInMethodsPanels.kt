@@ -66,6 +66,7 @@ import com.nothomealone.resources.accounts_sign_in_methods_recovery_codes_none
 import com.nothomealone.resources.ic_external_link
 import com.nothomealone.resources.ic_fingerprint_pattern
 import com.nothomealone.resources.ic_link
+import com.nothomealone.resources.ic_link_2_off
 import com.nothomealone.resources.ic_pencil
 import com.nothomealone.resources.ic_rectangle_ellipsis
 import com.nothomealone.resources.ic_smartphone
@@ -82,11 +83,11 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.LineField
 import com.nothomealone.ui.components.LineFieldKind
-import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.Spinner
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.components.rememberHeldTextFieldState
@@ -147,7 +148,7 @@ private fun addMethodPanel(
                 text = stringResource(Res.string.accounts_sign_in_methods_password_set_title),
                 icon = Res.drawable.ic_rectangle_ellipsis,
                 supporting = stringResource(Res.string.accounts_sign_in_methods_mobile_with_username),
-                trailing = { ListRowChevron() },
+                trailing = { RowArrow() },
                 onClick = actions.onChangePassword,
             )
         }
@@ -156,7 +157,7 @@ private fun addMethodPanel(
             icon = Res.drawable.ic_smartphone,
             supporting = stringResource(Res.string.accounts_sign_in_methods_mobile_app_about),
             enabled = !uiState.startingAuthenticatorApp,
-            trailing = { if (uiState.startingAuthenticatorApp) Spinner() else ListRowChevron() },
+            trailing = { if (uiState.startingAuthenticatorApp) Spinner() else RowArrow() },
             onClick = { actions.onAddAuthenticatorApp(appName) },
         )
         uiState.providersToLink.forEach { provider ->
@@ -277,7 +278,7 @@ private fun MethodRow(
         DockButtonRow(
             text = stringResource(removeText(method)),
             onClick = onRemove,
-            icon = Res.drawable.ic_trash_2,
+            icon = if (method is SignInMethod.LinkedAccount) Res.drawable.ic_link_2_off else Res.drawable.ic_trash_2,
             destructive = true,
         )
     }

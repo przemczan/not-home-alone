@@ -63,7 +63,9 @@ data class ConversationSearchUiState(
     val files: PagedSearchState<ConversationFile> = PagedSearchState.NothingTyped,
 ) {
     val nothingTyped: Boolean get() = messages == PagedSearchState.NothingTyped
-    val failed: Boolean get() = messages is PagedSearchState.Failed || files is PagedSearchState.Failed
+
+    /** Why either search failed, or null. */
+    val failure: Exception? get() = ((messages as? PagedSearchState.Failed) ?: (files as? PagedSearchState.Failed))?.cause
 
     /** The messages and the files, once both are found. */
     internal val found: FoundInChat?

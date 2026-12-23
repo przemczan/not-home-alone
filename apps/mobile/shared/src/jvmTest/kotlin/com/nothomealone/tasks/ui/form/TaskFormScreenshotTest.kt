@@ -52,7 +52,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The task form with its pickers (design 9.3) and "When to remind you" in Tasks' dock, in light and dark, on a
+ * The task form with its pickers and "When to remind you" in Tasks' dock, in light and dark, on a
  * 360 × 780 dp phone and at 200% text size, as `screenshots/screens/<design number>-<name>-<light|dark>.png`, as
  * Anna, a Parent, with the family of [CalendarFixture].
  */

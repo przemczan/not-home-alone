@@ -45,7 +45,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** A task's panels in the dock (designs 9.2 and 9.4), on their view model over the fake repository. */
+/** A task's panels in the dock, on their view model over the fake repository. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class TaskPanelsTest {
     private val options = hasContentDescription("More options")

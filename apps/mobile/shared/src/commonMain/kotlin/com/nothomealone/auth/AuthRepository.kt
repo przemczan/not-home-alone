@@ -80,7 +80,7 @@ class AuthRepository(
 
     /**
      * Keeps [family] as the signed-in family, as an admin saved its name and time zone: the server's answer is
-     * the family as saved, so the top bar shows the new name without reading the session again, offline since too.
+     * the family as saved, so the header shows the new name without reading the session again, offline since too.
      */
     suspend fun familyChanged(family: Family) {
         val signedIn = state.value as? SessionState.SignedIn ?: return
@@ -100,13 +100,13 @@ class AuthRepository(
         state.value = signedIn.copy(member = profile.member, family = profile.family)
     }
 
-    /** Keeps the server the member confirmed on design 1.1, to sign in to next (1.3). */
+    /** Keeps the server the member confirmed on the address screen, to sign in to next. */
     suspend fun chooseServer(server: ServerAddress) {
         deviceSettings.setServerHost(server.host)
         state.value = SessionState.SignedOut(server)
     }
 
-    /** "Change" and "Change server": back to design 1.1, with the last address filled in. */
+    /** "Change" and "Change server": back to the address screen, with the last address filled in. */
     suspend fun changeServer() {
         val last = (state.value as? SessionState.SignedOut)?.server
         deviceSettings.setServerHost(null)
@@ -116,7 +116,7 @@ class AuthRepository(
     /**
      * Swaps [code] and its PKCE verifier at `POST /api/v1/app-sign-in/token`, keeps the token in the
      * SecureStore only, then loads `GET /api/v1/session`. Answers false when any step fails, which the
-     * member sees as design 1.6. [onLinked] is called once the token is kept, before the session loads.
+     * member sees as a failed sign-in. [onLinked] is called once the token is kept, before the session loads.
      */
     suspend fun completeSignIn(
         server: ServerAddress,
@@ -252,7 +252,7 @@ class AuthRepository(
                 GoogleAccountSignInResult.SignedIn
             }
         } catch (cancelled: CancellationException) {
-            // Back on design 1.5: a token already saved must still go, though this coroutine is cancelled.
+            // Back while signing in: a token already saved must still go, though this coroutine is cancelled.
             withContext(NonCancellable) { clearLocally() }
             throw cancelled
         } catch (problem: ApiProblemException) {

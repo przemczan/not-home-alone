@@ -51,7 +51,7 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.rememberResourceEnvironment
 
-/** A snackbar the task actions answer with (design 11.11). */
+/** A snackbar the task actions answer with. */
 sealed interface TaskNotice {
     /**
      * [task] was marked done, as the server answered it: Undo while [offersUndo]. A repeating task made its next
@@ -65,7 +65,7 @@ sealed interface TaskNotice {
     ) : TaskNotice
 
     /**
-     * A Child marked [task] done, one with points, while Rewards is on: the Done! panel (design 9.7) says what they
+     * A Child marked [task] done, one with points, while Rewards is on: the Done! panel says what they
      * earned, or that the points wait for a Parent, with Undo while [offersUndo]. It shows instead of [Done]'s
      * snackbar.
      */
@@ -104,11 +104,10 @@ sealed interface TaskNotice {
 }
 
 /**
- * Marking a task done and opening it again, as the list, a task's panel and Today all do (designs 9.1,
- * 9.2), and a Parent's Approve and Send back (9.4), like the web's use-task-actions.tsx: the tick shows at
+ * Marking a task done and opening it again, as the list, a task's panel and Today all do, and a Parent's Approve and Send back, like the web's use-task-actions.tsx: the tick shows at
  * once, the server is asked in [scope], and the outcome comes back as a [TaskNotice] for the screen's snackbar, or
  * a Child's Done! panel. A task marked done here stays in [justDone] while its snackbar or panel shows, so the open
- * lists keep its row in place, struck through, until it goes (design 11.11). A task being marked done or opened
+ * lists keep its row in place, struck through, until it goes. A task being marked done or opened
  * again is in [marking] until the server answers, so its tick waits rather than race it, as the web's does. A
  * task being approved or sent back is in [deciding] until the server answers.
  */
@@ -328,7 +327,7 @@ sealed interface SendBackOutcome {
 }
 
 /**
- * The words of [notice]'s snackbar: "“Feed the cat” is done.", or that it waits for a Parent, then for a
+ * The words of [notice]'s snackbar: "“Feed the cat” is done", or that it waits for a Parent, then for a
  * repeating task "The next one is on the list. Due 24 Dec 2026."; an undo that kept the next copy, and why an
  * action failed, in the web's words. An approval says "Approved: 10 points for Ola" while
  * it [TaskNotice.Approved.showsPoints] and [memberName] knows whose they are; a Done! panel's words are its own.
@@ -340,8 +339,9 @@ fun taskNoticeText(
     when (notice) {
         is TaskNotice.Done -> {
             val title = ResourceText.Plain(notice.task.title)
+            val waits = notice.task.status == TaskStatus.WaitingForApproval
             val done =
-                if (notice.task.status == TaskStatus.WaitingForApproval) {
+                if (waits) {
                     ResourceText.Single(Res.string.tasks_toast_done_waiting, listOf(title))
                 } else {
                     ResourceText.Single(Res.string.tasks_task_mobile_done, listOf(title))
@@ -354,7 +354,8 @@ fun taskNoticeText(
                     } else {
                         ResourceText.Single(Res.string.tasks_task_next_copy_made_due, listOf(due))
                     }
-                ResourceText.Joined(listOf(done, next), " ")
+                // Alone in a snackbar "“Feed the cat” is done" has no full stop, unlike the words of one that waits.
+                ResourceText.Joined(listOf(done, next), if (waits) " " else ". ")
             } else {
                 done
             }

@@ -17,11 +17,11 @@ import com.nothomealone.resources.accounts_member_mobile_turns
 import com.nothomealone.resources.accounts_members_mobile_admin
 import com.nothomealone.resources.accounts_profile_mobile_uploading_photo
 import com.nothomealone.settings.PhoneClock
-import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.loadedStatus
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import org.jetbrains.compose.resources.pluralStringResource

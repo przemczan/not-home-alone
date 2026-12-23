@@ -5,7 +5,7 @@ Calendar, Chat and More, and More opens Tasks, Notes and Settings. Tab roots
 carry the bell and the account avatar. Every other screen is pushed and goes
 back with the system's back.
 
-- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the [design](../design/mobile-app.html) approved at its Review Design gate. The top bar's actions, bell and avatar and the floating action button are superseded by [0027](0027-one-dock-on-every-screen.md).
+- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the design approved at its Review Design gate. That design page was retired and is in git history; [new-design.html](../design/new-design.html) draws the screens now. The top bar's actions, bell and avatar and the floating action button are superseded by [0027](0027-one-dock-on-every-screen.md).
 
 ## Context
 

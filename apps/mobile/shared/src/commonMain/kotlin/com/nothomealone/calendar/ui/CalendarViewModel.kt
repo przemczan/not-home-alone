@@ -56,7 +56,7 @@ import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 
 /**
- * The calendar's root (design 10.1 to 10.5): the view and the day, kept on this phone with the member filter and
+ * The calendar's root: the view and the day, kept on this phone with the member filter and
  * "Only events I take part in" ([DevicePreferences]); the zone times show in ([ShownTimeZone]); and the occurrences
  * of the days the view shows, loaded in that zone, filtered and drawn in the members' colours. While another
  * range loads, the last one's events stay in sight. Today follows [todayIn], so it moves on at midnight.

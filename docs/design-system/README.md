@@ -43,5 +43,5 @@ light variants.
 
 - [Docs index](../README.md)
 - [architecture](../architecture/README.md): where the design system package sits.
-- [mobile-app › design](../mobile-app/design/mobile-app.html): the Android app's design, which carries these tokens, type and icons over to native patterns ([mobile-app spec › Design](../mobile-app/spec.md#design)).
+- [mobile-app › design](../mobile-app/design/new-design.html): the Android app's design, which carries these tokens, type and icons over to native patterns ([mobile-app spec › Design](../mobile-app/spec.md#design)).
 - Reference: not-unreachable's `docs/design/design-system.md` and `packages/design-system`.

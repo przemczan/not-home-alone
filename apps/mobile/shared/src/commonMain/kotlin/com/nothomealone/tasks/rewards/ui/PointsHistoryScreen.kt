@@ -36,10 +36,10 @@ import com.nothomealone.resources.rewards_mobile_to_approve
 import com.nothomealone.resources.rewards_name
 import com.nothomealone.resources.rewards_points_adjust
 import com.nothomealone.resources.rewards_points_by_at
-import com.nothomealone.resources.rewards_states_load_failed_hint
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.NotAvailableScreen
 import com.nothomealone.states.SwitchedOffScreen
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.tasks.rewards.PointsHistoryRoute
 import com.nothomealone.tasks.rewards.data.PointsEntry
 import com.nothomealone.tasks.rewards.data.PointsEntryKind
@@ -264,7 +264,7 @@ private fun HistoryBody(
             ScreenMessage(
                 icon = Res.drawable.ic_coins,
                 title = stringResource(Res.string.rewards_mobile_points_load_failed),
-                text = stringResource(Res.string.rewards_states_load_failed_hint),
+                text = stringResource(loadErrorReason(history.cause)),
                 padding = padding,
             )
         }

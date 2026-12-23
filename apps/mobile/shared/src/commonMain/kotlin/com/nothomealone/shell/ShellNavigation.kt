@@ -214,7 +214,7 @@ internal class ShellNavigation(
     /** The tab root of the module of [moduleKey]; null for a module with no tab, whose screens go over Today. */
     private fun rootOf(moduleKey: String): Any? = modules.firstOrNull { it.key == moduleKey && it.tab != null }?.rootRoute
 
-    /** Design 11.13, titled with the module's name. */
+    /** Titled with the module's name. */
     @Composable
     private fun SwitchedOffModuleScreen(moduleKey: String) {
         val label = modules.firstOrNull { it.key == moduleKey }?.name
@@ -250,7 +250,7 @@ internal val shellLinkScreens: Map<String, PlatformScreen> =
         SignInMethodsWebPaths.SIGN_IN_METHODS to screenAt(SignInMethodsRoute),
     ) + AdminScreens.linkScreens
 
-/** Design 11.13 for the module of [moduleKey], which a link led into while it is switched off. */
+/** The module-off screen for the module of [moduleKey], which a link led into while it is switched off. */
 @Serializable
 internal data class SwitchedOffRoute(
     val moduleKey: String,

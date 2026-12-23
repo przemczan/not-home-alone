@@ -5,9 +5,8 @@ import com.nothomealone.live.InvalidatesOnLiveEvents
 import kotlinx.coroutines.flow.Flow
 
 /**
- * One of the member's own screens the account sheet opens (design 2.2), Profile or Settings; Settings
- * also has a row in More (2.1). Each registers in Koin, `single { … } bind AccountScreenEntry::class`; a
- * [Placeholder] of the same [key] gives way to a real entry, as for a [com.nothomealone.modules.ModuleEntry].
+ * One of the member's own screens the account sheet opens, Profile or Settings; Settings
+ * also has a row in More. Each registers in Koin, `single { … } bind AccountScreenEntry::class`.
  * Its [invalidations] hear the platform's live events only, which the socket always subscribes to.
  */
 interface AccountScreenEntry : InvalidatesOnLiveEvents {
@@ -27,11 +26,11 @@ interface AccountScreenEntry : InvalidatesOnLiveEvents {
     val unreadCount: Flow<Int>? get() = null
 }
 
-/** Profile and Settings as registered: one entry per key, a real one replacing its placeholder. */
+/** Profile and Settings as registered. */
 class AccountScreens(
     registered: () -> List<AccountScreenEntry>,
 ) {
-    val entries: List<AccountScreenEntry> by lazy { replacingPlaceholders(registered(), AccountScreenEntry::key) }
+    val entries: List<AccountScreenEntry> by lazy { registered() }
 
     val profile: AccountScreenEntry? get() = entries.firstOrNull { it.key == AccountScreenKeys.PROFILE }
 

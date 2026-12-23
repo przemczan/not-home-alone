@@ -173,7 +173,7 @@ class NoteScreenContentTest {
         runComposeUiTest {
             showNote(offline = true)
 
-            onNode(hasText("Edit when you’re online"), useUnmergedTree = true).assertExists()
+            onNode(hasText("Edit when you're online"), useUnmergedTree = true).assertExists()
             onNode(hasTestTag("note-edit")).assertDoesNotExist()
         }
 

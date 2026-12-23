@@ -1,7 +1,6 @@
 package com.nothomealone.ui.components
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -11,7 +10,7 @@ import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 
-/** What a part of the new design stands on (docs/mobile-app/ui-guidelines.md, section 8). */
+/** What a part stands on (docs/mobile-app/ui-guidelines.md, section 8). */
 enum class DesignSurface {
     /** A [ScreenLayout]'s page. */
     Page,
@@ -20,18 +19,10 @@ enum class DesignSurface {
     Dock,
 }
 
-/**
- * The surface a part stands on, which decides its grey fill and its side padding, so no caller passes
- * them. Null on a screen not yet moved to the new design: the controls both designs share keep their old
- * look there. Once the last screen has moved, null goes with the old look.
- */
-val LocalDesignSurface = staticCompositionLocalOf<DesignSurface?> { null }
+/** The surface a part stands on, which decides its grey fill and its side padding, so no caller passes them. */
+val LocalDesignSurface = staticCompositionLocalOf { DesignSurface.Page }
 
-/** A sheet of the old design, though what opens it stands in the new design's dock. It goes with the last old sheet. */
-@Composable
-internal fun OldDesign(content: @Composable () -> Unit) = CompositionLocalProvider(LocalDesignSurface provides null, content = content)
-
-/** The looks the parts of the new design share, for the [LocalDesignSurface] they stand on. */
+/** The looks the parts share, for the [LocalDesignSurface] they stand on. */
 internal object DesignLook {
     /** Fields, chips, tiles and grey buttons. */
     val fill: Color

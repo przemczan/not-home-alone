@@ -42,10 +42,10 @@ import com.nothomealone.resources.shopping_list_history_screen_remove_from_histo
 import com.nothomealone.resources.shopping_list_history_screen_which_list
 import com.nothomealone.resources.shopping_list_history_title
 import com.nothomealone.resources.shopping_list_item_panel_delete_offline
-import com.nothomealone.resources.shopping_list_screens_load_failed_text
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shoppinglist.data.ShoppingList
 import com.nothomealone.shoppinglist.data.Suggestion
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.ChipGroup
 import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.Dock
@@ -57,6 +57,7 @@ import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelText
@@ -191,7 +192,7 @@ private fun HistoryBody(
             ScreenMessage(
                 icon = Res.drawable.ic_history,
                 title = stringResource(Res.string.shopping_list_history_screen_load_failed),
-                text = stringResource(Res.string.shopping_list_screens_load_failed_text),
+                text = stringResource(loadErrorReason(uiState.suggestions.cause)),
                 padding = padding,
             )
         }
@@ -437,7 +438,7 @@ private fun foundPanel(
                 },
             )
         }
-        if (found.isEmpty()) PanelText(stringResource(Res.string.shopping_list_history_screen_no_match))
+        if (found.isEmpty()) NoMatchText(stringResource(Res.string.shopping_list_history_screen_no_match))
     }
 }
 

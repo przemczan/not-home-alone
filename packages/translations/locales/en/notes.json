@@ -233,15 +233,16 @@
       "nameFirst": "Name your note",
       "addTyped": "Add “{{text}}” as a note",
       "noMatch": "No note found",
-      "getting": "Getting your notes…",
-      "offlineField": "Add notes when you’re online",
+      "getting": "Getting the notes",
+      "offlineField": "Add when you're online",
       "firstTitle": "Write your first note",
       "firstText": "Type its title below. Only you see it, until you share it with the family.",
       "current": "Current",
       "archived": "Archived",
       "thisWeek": "This week",
       "thisMonth": "This month",
-      "earlier": "Earlier"
+      "earlier": "Earlier",
+      "notLoaded": "The notes didn't load"
     },
     "archive": {
       "title": "Archived notes",
@@ -268,12 +269,12 @@
       "title": "Note",
       "sharedStatus": "{{name}}, {{when}} · everyone sees it",
       "privateStatus": "Only you see it · {{when}}",
-      "getting": "Getting the note…",
+      "getting": "Getting the note",
       "edit": "Edit the note",
       "done": "Done writing",
       "tools": "Format",
       "write": "Write something",
-      "offlineField": "Edit when you’re online",
+      "offlineField": "Edit when you're online",
       "onlyYou": "Only you see it",
       "everyone": "Everyone sees it",
       "everyoneCanChange": "Everyone can change it",
@@ -289,7 +290,9 @@
       "deleteShared": "The note and its history are deleted for the whole family. You can’t undo this.",
       "deletePrivate": "The note and its history are deleted. You can’t undo this.",
       "savedNew": "Note saved",
-      "optionsNotSet": "The note is saved, but not with everything you chose. Try again."
+      "optionsNotSet": "The note is saved, but not with everything you chose. Try again.",
+      "notLoaded": "The note didn't load",
+      "checklistNotLoaded": "The checklist didn't load"
     },
     "checklist": {
       "heading": "Checklist · {{done}}",
@@ -326,7 +329,8 @@
       "open": "Open this version",
       "openNote": "Open the note",
       "savedBy": "{{title}} · saved by {{name}}",
-      "restoredNotice": "Version from {{when}} restored"
+      "restoredNotice": "Version from {{when}} restored",
+      "versionNotLoaded": "This version didn't load"
     }
   }
 }

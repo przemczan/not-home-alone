@@ -28,7 +28,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The notification ask over Today (design 1.7, mobile-app 0020): shown once on this phone, while Android
+ * The notification ask over Today (mobile-app 0020): shown once on this phone, while Android
  * would ask the member and push could work, and never again by itself once answered either way.
  */
 @OptIn(ExperimentalTestApi::class)

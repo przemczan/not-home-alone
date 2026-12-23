@@ -11,7 +11,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.composeunstyled.Text
 import com.nothomealone.resources.Res
@@ -83,7 +85,7 @@ fun CopyRow(
         text = if (copying.saysCopied) copied else text,
         icon = if (copying.saysCopied) Res.drawable.ic_check else Res.drawable.ic_copy,
         supporting = supporting,
-        modifier = modifier,
+        modifier = modifier.semantics { if (copying.saysCopied) liveRegion = LiveRegionMode.Polite },
         onClick = { copying.copy() },
     )
     if (copying.failed) PanelError(failed)

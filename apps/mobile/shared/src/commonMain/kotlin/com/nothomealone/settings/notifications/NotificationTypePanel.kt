@@ -11,8 +11,8 @@ import com.nothomealone.resources.accounts_settings_mobile_reaches_in_app
 import com.nothomealone.resources.accounts_settings_mobile_reaches_push
 import com.nothomealone.resources.accounts_settings_mobile_sign_in_with_and
 import com.nothomealone.resources.ic_bell
+import com.nothomealone.resources.ic_bell_ring
 import com.nothomealone.resources.ic_mail
-import com.nothomealone.resources.ic_smartphone
 import com.nothomealone.resources.ic_user
 import com.nothomealone.resources.notifications_settings_types_email
 import com.nothomealone.resources.notifications_settings_types_email_confirm_link
@@ -87,7 +87,7 @@ internal fun notificationTypePanel(
         )
         SettingSwitchRow(
             text = stringResource(Res.string.notifications_settings_types_push),
-            icon = Res.drawable.ic_smartphone,
+            icon = Res.drawable.ic_bell_ring,
             checked = type.push,
             onCheckedChange = { actions.onPushChange(type, it) },
             supporting = stringResource(Res.string.accounts_settings_mobile_push_supporting),

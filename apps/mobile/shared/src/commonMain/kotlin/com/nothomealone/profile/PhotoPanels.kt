@@ -15,7 +15,6 @@ import com.nothomealone.resources.common_colours_picker_apply
 import com.nothomealone.resources.ic_camera
 import com.nothomealone.resources.ic_image
 import com.nothomealone.resources.ic_palette
-import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.ColourTile
 import com.nothomealone.ui.components.ColourTiles
 import com.nothomealone.ui.components.DesignLook
@@ -29,6 +28,7 @@ import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.Rgb
+import com.nothomealone.ui.theme.memberColor
 import com.nothomealone.ui.theme.toRgb
 import org.jetbrains.compose.resources.stringResource
 

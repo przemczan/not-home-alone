@@ -26,7 +26,6 @@ import com.nothomealone.resources.calendar_scopes_panel_this
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_calendar_arrow_down
 import com.nothomealone.resources.ic_repeat
-import com.nothomealone.resources.ic_trash_2
 import com.nothomealone.text.shortDayAndMonth
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
@@ -43,7 +42,7 @@ enum class ScopeAction { Change, Delete }
 internal fun scopeRowTag(scope: EventScope): String = "event-scope-${scope.apiValue}"
 
 /**
- * Which occurrences of the repeating [event] a delete or a change takes (design 10.8): one of [scopes], the first
+ * Which occurrences of the repeating [event] a delete or a change takes: one of [scopes], the first
  * picked to start with, then the wide button, red for a delete, which calls [onConfirm]. [event] is as it was
  * before the change, at the occurrence open.
  */
@@ -67,7 +66,6 @@ internal fun scopePanel(
         row = {
             DockButtonRow(
                 text = stringResource(if (deleting) Res.string.calendar_event_delete_confirm else Res.string.calendar_scopes_panel_save),
-                icon = if (deleting) Res.drawable.ic_trash_2 else null,
                 onClick = { onConfirm(picked) },
                 destructive = deleting,
                 busy = busy,

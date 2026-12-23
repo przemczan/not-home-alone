@@ -2,9 +2,7 @@ package com.nothomealone.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.nothomealone.resources.Res
 import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
 import org.jetbrains.compose.resources.DrawableResource
 
 /**

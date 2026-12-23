@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.update
 import kotlin.time.Instant
 
 /**
- * The Notifications list's state (design 3.2): how many pages it shows, and what the member marked read
+ * The Notifications list's state: how many pages it shows, and what the member marked read
  * here, shown read at once while the server is told and the list loads again.
  */
 internal class NotificationsListModel(

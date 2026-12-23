@@ -115,7 +115,7 @@ object MembersStates {
     val setupLink = IssuedLink(url = "https://home.nowak.family/set-up#c5Kd91ZbTq7nYw3e", expiresAt = Instant.parse("2026-12-19T08:41:00Z"))
     val issuedToEwa = IssuedInvitation(invitation = toEwa, link = link, email = InvitationEmail.Sent)
 
-    /** Tomek's permissions as 14.5 shows them: Calendar set to View, apart from a Parent's Edit. */
+    /** Tomek's permissions as the permissions screen shows them: Calendar set to View, apart from a Parent's Edit. */
     val permissions =
         listOf("shopping-list", "calendar", "chat", "tasks", "rewards", "notes").map { key ->
             val permission = if (key == "calendar") ModulePermission.View else ModulePermission.Edit
@@ -135,7 +135,7 @@ object MembersStates {
         )
     val ssoLinks = listOf(googleLink)
 
-    /** Tomek with the birthday 14.4's header shows. */
+    /** Tomek with the birthday the member's header shows. */
     val tomekWithBirthday = tomek.copy(birthday = Birthday(day = 12, month = 3, year = 1984))
 
     fun <T> content(data: T): LoadState<T> = LoadState.Content(data, loadedAt)

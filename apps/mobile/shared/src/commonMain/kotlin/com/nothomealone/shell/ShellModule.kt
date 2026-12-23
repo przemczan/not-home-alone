@@ -4,7 +4,6 @@ import com.nothomealone.auth.AuthRepository
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
-import com.nothomealone.modules.placeholderModules
 import com.nothomealone.notifications.NotificationsRepository
 import com.nothomealone.notifications.UnreadNotificationCount
 import com.nothomealone.shell.confirm.RecentSignIn
@@ -18,12 +17,11 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 /**
- * What the signed-in shell reads: the enabled modules, Profile and Settings, the bell's count, the modules'
- * placeholders, the item actions', place pickers' and persons' screens' routing, and Confirm it's you.
+ * What the signed-in shell reads: the enabled modules, Profile and Settings, the bell's count, the item actions',
+ * place pickers' and persons' screens' routing, and Confirm it's you.
  */
 val shellModule: Module =
     module {
-        includes(placeholderModules)
         single {
             val scope = this
             EnabledModules(

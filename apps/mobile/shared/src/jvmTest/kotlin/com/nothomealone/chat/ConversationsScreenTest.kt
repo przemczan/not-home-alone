@@ -23,7 +23,7 @@ import com.nothomealone.chat.ui.ConversationsContent
 import com.nothomealone.chat.ui.ConversationsUiState
 import com.nothomealone.chat.ui.NewConversationActions
 import com.nothomealone.shell.LocalMainTabs
-import com.nothomealone.shell.MainTabs
+import com.nothomealone.shell.noMainTabs
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -41,7 +41,7 @@ class ConversationsScreenTest {
     private fun ComposeUiTest.showChats(uiState: ConversationsUiState = ChatStates.listState()) {
         setContent {
             NhaTheme {
-                CompositionLocalProvider(LocalMainTabs provides MainTabs(emptyList(), more = null)) {
+                CompositionLocalProvider(LocalMainTabs provides noMainTabs) {
                     ConversationsContent(
                         uiState = uiState,
                         now = ChatStates.NOW,

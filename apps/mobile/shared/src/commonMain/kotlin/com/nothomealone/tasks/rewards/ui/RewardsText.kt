@@ -35,7 +35,6 @@ import io.ktor.http.HttpStatusCode
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.absoluteValue
 
 /** The words of [notice]'s snackbar: "Cinema and popcorn given to Jan". */

@@ -26,7 +26,7 @@ import kotlin.time.Instant
 val LOADED_AT: Instant = Instant.parse("2026-12-16T08:00:00Z")
 
 /**
- * The family's chat the screens' tests show, as on design 7.1 and 7.2, seen by Anna ([ANNA]) on Wednesday
+ * The family's chat the screens' tests show, seen by Anna ([ANNA]) on Wednesday
  * 16 December 2026 at 10:00 UTC ([NOW]). Ids are UUIDs, as a mention's token needs one.
  */
 object ChatStates {
@@ -121,7 +121,7 @@ object ChatStates {
         closed: Boolean = false,
     ) = conversation(id, ConversationKind.Direct, last = last, memberIds = listOf(ANNA, with), unread = unread, closed = closed)
 
-    /** As on design 7.1, in an order of the server's that isn't the list's. */
+    /** In an order of the server's that isn't the list's. */
     val conversations =
         listOf(
             conversation(
@@ -222,7 +222,7 @@ object ChatStates {
         can = if (authorId == viewerId) ownCan else othersCan,
     )
 
-    /** General's messages, oldest first, as on design 7.2: a reply, reactions, a pin, files and a mention. */
+    /** General's messages, oldest first: a reply, reactions, a pin, files and a mention. */
     val generalMessages =
         listOf(
             message("g1", TOMEK, "Who's picking up Ola today?", "2026-12-15T16:00:00Z"),

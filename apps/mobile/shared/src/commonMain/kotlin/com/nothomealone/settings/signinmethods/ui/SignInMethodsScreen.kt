@@ -36,7 +36,6 @@ import com.nothomealone.resources.accounts_sign_in_methods_passkeys_removed
 import com.nothomealone.resources.accounts_sign_in_methods_passkeys_renamed
 import com.nothomealone.resources.accounts_sign_in_methods_password_changed
 import com.nothomealone.resources.accounts_sign_in_methods_password_removed
-import com.nothomealone.resources.calendar_screens_load_failed_text
 import com.nothomealone.resources.common_account_menu_sign_in_methods
 import com.nothomealone.resources.common_errors_generic
 import com.nothomealone.resources.common_server_unreachable
@@ -50,6 +49,7 @@ import com.nothomealone.settings.signinmethods.data.SignInMethods
 import com.nothomealone.settings.signinmethods.data.SignInMethodsRefusal
 import com.nothomealone.settings.signinmethods.data.SsoProvider
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockButtonRow
@@ -271,7 +271,7 @@ internal fun SignInMethodsContent(
                     ScreenMessage(
                         icon = Res.drawable.ic_key_round,
                         title = stringResource(Res.string.accounts_sign_in_methods_mobile_could_not_load),
-                        text = stringResource(Res.string.calendar_screens_load_failed_text),
+                        text = stringResource(loadErrorReason(state.cause)),
                         padding = padding,
                     )
                 }

@@ -36,6 +36,7 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.location_name
 import com.nothomealone.shell.itemactions.fakeItemActionRouter
+import com.nothomealone.shell.mainTabs
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -53,8 +54,8 @@ import kotlin.test.fail
 import kotlin.time.Instant
 
 /**
- * An event's panels over the calendar (design 10.6): the event, its options, the member's reminders and its comments,
- * the event form with its pickers (10.7), and the scope a delete and a change of a repeating event ask (10.8), in light and dark, on a 360 × 780 dp phone, as
+ * An event's panels over the calendar: the event, its options, the member's reminders and its comments,
+ * the event form with its pickers, and the scope a delete and a change of a repeating event ask, in light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/<design number>-<name>-<light|dark>.png`, with [CalendarFixture]'s family and events.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
@@ -210,7 +211,7 @@ class EventScreenshotTest {
                 try {
                     runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
                         setContent {
-                            CalendarStates.Host(mode) {
+                            CalendarStates.Host(mode, mainTabs(selected = "Calendar")) {
                                 Box(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) { scene() }
                             }
                         }

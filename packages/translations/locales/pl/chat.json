@@ -372,6 +372,9 @@
     "unreadInChats_few": "Nieprzeczytane: {{unread}} w {{count}} rozmowach",
     "unreadInChats_many": "Nieprzeczytane: {{unread}} w {{count}} rozmowach",
     "unreadInChats_other": "Nieprzeczytane: {{unread}} w {{count}} rozmowy",
+    "gettingChats": "Wczytywanie rozmów",
+    "gettingChat": "Wczytywanie rozmowy",
+    "gettingMessages": "Wczytywanie wiadomości",
     "nothingUnread": "Wszystko przeczytane",
     "nothingUnreadText": "Tu pojawią się nowe wiadomości. Zdejmij filtr, aby zobaczyć wszystkie rozmowy.",
     "viewAll": "Wszystkie",
@@ -389,7 +392,6 @@
     "emptyText": "Wpisz nazwę poniżej, aby założyć pokój, albo dotknij plusa, aby do kogoś napisać.",
     "loadFailedTitle": "Nie udało się wczytać rozmów",
     "messagesLoadFailedTitle": "Nie udało się wczytać wiadomości",
-    "loadFailedText": "Sprawdź połączenie i spróbuj ponownie.",
     "newChat": "Nowa rozmowa",
     "newChatText": "Wybierz osobę albo załóż pokój dla kilku osób",
     "makeRoom": "Załóż pokój",
@@ -478,6 +480,7 @@
     "photoCount_one": "{{count}} zdjęcie",
     "photoCount_few": "{{count}} zdjęcia",
     "photoCount_many": "{{count}} zdjęć",
-    "photoCount_other": "{{count}} zdjęcia"
+    "photoCount_other": "{{count}} zdjęcia",
+    "noMessagesYet": "Nie ma jeszcze wiadomości"
   }
 }

@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 enum class TaskAction { Delete, Share }
 
 /**
- * One task in its panel (design 9.2): the task, the members it names, the member's [TaskViewer], how many
+ * One task in its panel: the task, the members it names, the member's [TaskViewer], how many
  * comments it has, and Delete, Share and the checklist's ticks. A step ticks at once and the server is asked
  * after; a failure puts it back and says why.
  */

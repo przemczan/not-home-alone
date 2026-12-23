@@ -71,7 +71,7 @@
                 <data android:scheme="${appSignInScheme}" />
             </intent-filter>
             <!--
-                What other apps share, into chat's Send to (design 7.8): images, videos, any file, and plain
+                What other apps share, into chat's Send to: images, videos, any file, and plain
                 text. MainActivity reads the files under a grant of the sharing app's, so no storage permission.
             -->
             <intent-filter>

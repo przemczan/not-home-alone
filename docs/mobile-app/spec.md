@@ -116,7 +116,7 @@ server's side is in
   marks the notification read. An unknown link, or one into a switched-off
   module, opens the notifications list over Today.
 - **Asking.** On Android 13 and newer, one panel over Today after the first
-  sign-in (design 1.7, [0020](decisions/0020-notification-permission-in-context.md)),
+  sign-in ([0020](decisions/0020-notification-permission-in-context.md)),
   then Android's dialog; "Allow" registers at once. After that, only
   Settings › Notifications asks. The app checks the permission again whenever
   it comes to the front.
@@ -152,35 +152,33 @@ delivery by hand before a release:
 
 ## Design
 
-**New and changed screens follow the redesign:** the
-[UI guidelines](ui-guidelines.md), drawn in
-[design/new-design.html](design/new-design.html) and agreed in
-[0027](decisions/0027-one-dock-on-every-screen.md). The rest of this section
-describes each screen until it is rebuilt.
+The design page is [design/new-design.html](design/new-design.html): a working
+phone and every screen with little and a lot of data, in light and dark. It
+opens offline. The rules behind it are in the [UI guidelines](ui-guidelines.md),
+and [0027](decisions/0027-one-dock-on-every-screen.md) says why: every screen
+is a header, a list and one dock with all the actions. The brand and tokens
+are the web's, used the Android way
+([0012](decisions/0012-native-patterns-on-the-web-brand.md)).
 
-Every screen and state, in light and dark, with a note per screen on the
-native patterns it uses and the docs it implements:
-[design/mobile-app.html](design/mobile-app.html). It opens offline, with the
-fonts, icons and logo inline. Screens use the web's brand and tokens, laid out
-the Android way ([0012](decisions/0012-native-patterns-on-the-web-brand.md)).
-
-| Area                                                  | Screens                                                                                                                                                                                                  |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Sign-in](design/new-design.html)                     | rebuilt: server address and its errors, the ways to sign in, finishing step by step, failed ([0016](decisions/0016-sign-in-from-the-server-address.md))                                                  |
-| [App shell](design/new-design.html)                   | rebuilt: the dock with tabs, the More panel, system and predictive back, few modules ([0027](decisions/0027-one-dock-on-every-screen.md))                                                                |
-| [Today](design/new-design.html)                       | rebuilt: Today, adding from its dock, Notifications                                                                                                                                                      |
-| [Profile](design/new-design.html)                     | rebuilt: profile, photo and colour, crop, name, birthday, email, language, time zone, options, sign out                                                                                                  |
-| [Settings](design/new-design.html)                    | rebuilt: Settings and finding one, notifications, a type, quiet hours, theme, language, sign-in methods, Confirm it's you, signed-in devices, about, licences, map data ([0019](decisions/0019-theme-and-language-per-device.md)) |
-| [Shopping list](design/new-design.html)               | rebuilt: lists, archived lists, one list, an item, options, shopping mode, history and favourites, category order                                                                                        |
-| [Chat](design/new-design.html)                        | rebuilt: chats, one chat, message and chat options, attach, search, pins, files, members, a picture, Send to chat, share in                                                                              |
-| [Notes](design/new-design.html)                       | rebuilt: notes, folders, archived notes, a note, its editor and options, a new note, checklist, version history, save conflict                                                                           |
-| [Tasks](design/mobile-app.html#a-tasks)               | My / All / Completed, a task, new task, approval, points and rewards, comments, "Done!", repeat                                                                                                          |
-| [Calendar](design/new-design.html)                    | rebuilt: agenda, month, week, day, an event, new event, options, birthdays, reminders, the phone calendar link                                                                                           |
-| [States](design/mobile-app.html#a-states)             | skeleton, empty per module, error, offline, pull to refresh, snackbar, confirm, switched off, not available ([0017](decisions/0017-loading-empty-error-offline.md))                                      |
-| [Version prompt](design/new-design.html)              | rebuilt: update the app, update the server, the day to update by, App updates ([0018](decisions/0018-version-prompt.md))                                                                                 |
-| [Account security](design/new-design.html)            | rebuilt: sign-in methods, adding one, a passkey, password, authenticator app, recovery codes, signed-in devices, Confirm it's you                                                                        |
-| [Admin](design/new-design.html) | rebuilt: Members, add a member, invitations, a member (profile, permissions, sign-in, access), remove, Family with Modules, not open to you |
-| [Server admin](design/new-design.html) | rebuilt: Backups, a failing backup, Server updates, confirm, update in progress, result, commands where Settings can't install, interrupted |
+| Area                                                | Screens                                                                                                                                                                                                         |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Sign-in](design/new-design.html#signin)            | server address and its errors, the ways to sign in, finishing step by step, failed ([0016](decisions/0016-sign-in-from-the-server-address.md))                                                                  |
+| [App shell](design/new-design.html#layout)          | the dock with tabs, the More panel, system and predictive back, few modules ([0027](decisions/0027-one-dock-on-every-screen.md))                                                                                |
+| [Today](design/new-design.html#layout)              | Today, adding from its dock, Notifications                                                                                                                                                                      |
+| [Shopping list](design/new-design.html#shopping)    | lists, archived lists, one list, an item, options, shopping mode, history and favourites, category order                                                                                                        |
+| [Calendar](design/new-design.html#calendar)         | agenda, month, week, day, an event, new event, options, birthdays, reminders, the phone calendar link                                                                                                           |
+| [Chat](design/new-design.html#chat)                 | chats, one chat, message and chat options, attach, search, pins, files, members, a picture, Send to chat, share in                                                                                              |
+| [Location](design/new-design.html#location)         | the family map, a person, a day's history, check-in, your location, places, adding a place                                                                                                                      |
+| [Tasks](design/new-design.html#tasks)               | the list, a task, new task, date and repeat, approval, comments, reminders, "Well done"                                                                                                                         |
+| [Rewards](design/new-design.html#rewards)           | rewards, buying one, a purchase, adding and changing one, points and their history                                                                                                                              |
+| [Notes](design/new-design.html#notes)               | notes, folders, archived notes, a note, its editor and options, a new note, checklist, version history, save conflict                                                                                           |
+| [Members](design/new-design.html#members)           | Members, add a member, invitations, a member (profile, permissions, sign-in, access), remove, Family with Modules                                                                                               |
+| [Settings](design/new-design.html#settings)         | Settings and finding one, notifications, a type, quiet hours, theme, language, about, licences, map data ([0019](decisions/0019-theme-and-language-per-device.md))                                              |
+| [Profile](design/new-design.html#settings)          | profile, photo and colour, crop, name, birthday, email, language, time zone, options, sign out                                                                                                                  |
+| [Account security](design/new-design.html#settings) | sign-in methods, adding one, a passkey, password, authenticator app, recovery codes, signed-in devices, Confirm it's you                                                                                        |
+| [Server admin](design/new-design.html#settings)     | Backups, a failing backup, Server updates, confirm, update in progress, result, commands where Settings can't install, interrupted                                                                              |
+| [Version prompt](design/new-design.html#signin)     | update the app, update the server, the day to update by, App updates ([0018](decisions/0018-version-prompt.md))                                                                                                 |
+| [States](design/new-design.html#states)             | loading, empty, offline, couldn't load, a question before deleting ([0017](decisions/0017-loading-empty-error-offline.md)); switched off and not open to you are under [Sign-in](design/new-design.html#signin) |
 
 ### Navigation
 
@@ -216,7 +214,7 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     picture. A new chat, attaching and every option open from the dock
     ([chat](../chat/spec.md#on-the-phone)).
   - **More** (a panel over the tabs) → the member's row → Profile, with Sign
-    out. → Notifications, with how many are new. → Tasks → task sheet → edit;
+    out. → Notifications, with how many are new. → Tasks → a task → edit;
     New task. → Notes → folder → note → version history. → Location. →
     Rewards. → Members, for a Parent. → Settings.
   - **Location** (from More) → a person → a day's history; Places → a place
@@ -288,13 +286,11 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     ([0026](decisions/0026-in-app-updates-for-the-github-apk.md)).
   - **More on the web** opens the server's Settings in a Custom
     Tab for Files, Email, Sign-in providers and the Audit log.
-  - **Writes that still hand off to the web**, each marked by an arrow out
-    ([design › Hand-offs](design/mobile-app.html#handoffs)): adding a
-    passkey on a server that doesn't trust the app's passkeys, linking a
+  - **Writes that still hand off to the web**, each marked by an arrow out:
+    adding a passkey on a server that doesn't trust the app's passkeys, linking a
     sign-in provider, confirming it's you with a linked sign-in, setting up a
-    provider, More on the web,
-    changing the email from Profile, and the server's updates page from the
-    version prompt. Every other write on these screens is made in the app;
+    provider, More on the web, changing the email from Profile, and the
+    server's updates page from the version prompt. Every other write on these screens is made in the app;
     one that needs a recent sign-in asks with the shared Confirm it's you
     panel first.
 - **With three modules or fewer** each is a tab. The More tab always shows
@@ -303,7 +299,7 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   don't fit the tabs. Its dot says that something in it is new.
 - **Between screens:** a pushed screen slides in and back out. Changing tabs
   cuts, and so does everything with reduced motion.
-- **Back** closes the keyboard, then a panel, sheet or dialog, then a pushed screen;
+- **Back** closes the keyboard, then a panel, then a pushed screen;
   on a tab root it goes to Today, and on Today it leaves the app.
 - **A push notification** opens its item with the module's root under it.
 - **A share from another app** opens a screen over that app to pick the
@@ -312,9 +308,9 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
 
 ### What the admin screens rely on
 
-The account security, admin and server admin screens
-([13](design/mobile-app.html#a-security), [14](design/mobile-app.html#a-admin),
-[15](design/mobile-app.html#a-server)) need these from the API and the app:
+The account security, member, family and server admin screens
+([Members](design/new-design.html#members),
+[Settings](design/new-design.html#settings)) need these from the API and the app:
 
 - **The session's second-factor flags.** The app reads
   `secondFactorEnrolmentRequired` and `recoveryCodesRequired` from
@@ -329,7 +325,7 @@ The account security, admin and server admin screens
 - **Module switches and permissions.** `module-switched` reloads Family
   and every member's permissions the app holds (`admin/permissions/<id>`),
   as a switch adds a module to each list or drops it. After a switch the app
-  loads the enabled modules again at once, so the bar, More and Rewards
+  loads the enabled modules again at once, so the tabs, More and Rewards
   follow without waiting for the event. `permissions-changed` reaches only
   the member whose permissions changed, so a member's page doesn't
   follow a change made elsewhere until pull to refresh or coming back to
@@ -359,7 +355,7 @@ The account security, admin and server admin screens
   older). The member closing the prompt changes nothing; any other failure
   (no provider, asset links not verified, no passkey on hand) hands off to
   the same Custom Tab as before. "Sign in with a passkey" on the sign-in
-  screen (1.3) sends `app-sign-in/passkey/options` and `app-sign-in/passkey`
+  screen sends `app-sign-in/passkey/options` and `app-sign-in/passkey`
   signed out, and keeps the bearer token it answers as the browser sign-in
   does; when it can't work in the app, a question in the dock says so and
   opens the browser sign-in. "Make the passkey" sends
@@ -376,85 +372,63 @@ Every component is our own composable, themed from `Tokens.kt`, on a Compose
 Unstyled primitive or built from Compose Foundation. None uses Material
 ([0002](decisions/0002-compose-unstyled-components.md),
 [compose-unstyled.md](research/compose-unstyled.md#our-components-against-it)).
-The design file's [component board](design/mobile-app.html#a-components)
-draws them in both themes.
+They live in `ui/components`, and the debug build has a catalogue of them. The
+guidelines say when to use which: [the dock's rows](ui-guidelines.md#2-the-dock-has-three-places)
+and [the controls](ui-guidelines.md#4-options-details-and-forms-open-from-the-dock).
 
-| Component                 | Built on                                  | Note                                                                           |
-| ------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------ |
-| Button                    | Unstyled `Button`                         | primary, accent, secondary, ghost, danger; 48 dp                               |
-| IconButton                | Unstyled `Button`                         | 48 × 48 dp                                                                     |
-| Fab                       | Unstyled `Button`                         | one per screen, ink primary, 56 dp                                             |
-| Input                     | Unstyled `TextField`                      | with a fixed prefix where needed (`https://`)                                  |
-| Field                     | Foundation                                | label, hint and error around a control                                         |
-| Switch                    | Unstyled `ToggleSwitch`                   |                                                                                |
-| Checkbox                  | Unstyled `Checkbox`                       | square; round for items and tasks; dashed while queued                         |
-| Radio                     | Unstyled `RadioGroup`                     |                                                                                |
-| SegmentedControl          | Unstyled `RadioGroup`                     | our look; Tasks' My / All / Completed                                          |
-| Chip                      | Unstyled `Checkbox` or `RadioGroup`       | filters, categories, members                                                   |
-| Badge, Count, Dot         | Foundation                                |                                                                                |
-| Avatar                    | Unstyled `Avatar`                         | photo through Coil 3, or initials on the member colour                         |
-| AvatarStack               | Foundation                                | over our Avatar                                                                |
-| Card                      | Foundation                                |                                                                                |
-| ListRow                   | Foundation, tappable on Unstyled `Button` | 56 dp, 72 dp with two lines                                                    |
-| Alert                     | Foundation                                | info, success, warning, danger                                                 |
-| OfflineBanner             | Foundation                                | under the top bar                                                              |
-| Snackbar                  | Foundation                                | our own host and queue, above the dock                                         |
-| ProgressBar               | Unstyled `Progress`                       |                                                                                |
-| Spinner                   | Unstyled `Progress`                       | indeterminate                                                                  |
-| Skeleton                  | Foundation                                |                                                                                |
-| TopBar                    | Foundation                                | 56 dp plus the status bar inset                                                |
-| BottomSheet               | Unstyled `Drawer`                         | snap points; can be made not dismissable; persistent with stops, no scrim      |
-| Dialog                    | Unstyled `Dialog`                         | blocking questions only                                                        |
-| Menu                      | Unstyled `DropdownMenu`                   | a top bar's overflow                                                           |
-| PullToRefresh             | Foundation                                | nested scroll and our indicator                                                |
-| TimeWheel                 | Foundation                                | snapping lazy columns; a pause's or a share's end, a birthday                          |
-| DateGrid                  | Foundation                                | a week or a month of dates, with event dots                                    |
-| TimeGrid                  | Foundation                                | our own week and day grid                                                      |
-| ChatMessage               | Foundation                                | replies, reactions, attachments, "Seen by"                                     |
-| MentionInput              | Unstyled `TextField`                      | our own mention popup and ranges                                               |
-| ImageViewer               | Foundation                                | zoom, pan and swipe; a library is an open question                             |
-| NoteEditor                | Foundation                                | our own Markdown editor on `BasicTextField`; its tools are in the dock         |
-| Crop                      | Foundation                                | square crop for the profile photo                                              |
-| EmptyState                | Foundation                                | icon, line, action                                                             |
+| Component                                                                      | Built on                             | Note                                                                                           |
+| ------------------------------------------------------------------------------ | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| ScreenLayout, ScreenTitleField                                                 | Foundation                           | the header with one status line, the list and the dock; the title as a field                   |
+| PictureLayout                                                                  | Foundation                           | the same for a picture that fills the screen, on black                                         |
+| Dock, DockTab                                                                  | Foundation, Unstyled `Button`        | one row, the tabs on main screens, the panel, what floats above                                |
+| DockFieldRow, DockWritingRow, DockMessageRow                                   | Unstyled `TextField` and `Button`    | the dock's row with a field: to find and add, to write a message, to send something            |
+| DockButtonRow, DockTryAgainRow, DockWorkingRow                                 | Unstyled `Button`                    | the dock's row with nothing to type: the main action, try again, work in progress              |
+| DockToolRow                                                                    | Unstyled `Button`                    | format tools in the field's place while writing a longer text                                  |
+| DockNextStep                                                                   | Unstyled `Button`                    | floats above the dock; a snackbar takes its place                                              |
+| DockPanel, questionPanel, discardPanel                                         | Foundation                           | options, details, forms and questions; asks before losing changes                              |
+| PanelOverScreen                                                                | Unstyled `Dialog`                    | a panel in a dock of its own over any screen, such as "Send to chat"                           |
+| RestingPanel                                                                   | Foundation, Unstyled `Button`        | folded, open or only the map, above the dock on a map's screen                                 |
+| PanelTitle, PanelText, PanelHint, PanelError, PanelLabel                       | Foundation                           | a panel's words                                                                                |
+| ScreenText, ScreenHint, BigNumber                                              | Foundation                           | a screen's words between its rows; the one number it is about                                  |
+| PanelNameField, PanelTextField, LineField, AddLineRow                          | Unstyled `TextField`                 | a form's name, a longer text, one line such as a password, a line that adds to a list          |
+| ValueRow, dateTimePanel, WeekdayPicker, TimeWheel                              | Foundation                           | a form's field that opens a picker, and the pickers                                            |
+| QuantityRow, StepRow                                                           | Unstyled `Button` and `TextField`    | less and more of an amount                                                                     |
+| ScreenRow, LeadTile, LeadTime                                                  | Foundation                           | a list's row; swipe right for the main action                                                  |
+| OptionTiles, OptionRow, OptionSwitchRow                                        | Unstyled `Button` and `ToggleSwitch` | a panel's options                                                                              |
+| DetailRow, FactRow                                                             | Foundation                           | one thing known about what a panel shows; two or three short facts                             |
+| PickRow, ChoiceRow                                                             | Foundation                           | one or more to pick from a long set; one to pick from a few                                    |
+| SettingRow, SettingSwitchRow, SettingsDock                                     | Foundation                           | a setting with its value; the dock that finds one                                              |
+| CalloutRow, WarningRow                                                         | Foundation                           | what to know, or what is wrong, before anything else                                           |
+| SaidRow, TimelineRow, WorkStepRow                                              | Foundation                           | a comment; a step of a day; a step of the app's own work                                       |
+| ReorderableRows, DragHandle                                                    | Foundation                           | rows to put in order                                                                           |
+| SectionTitle, SectionMoreRow, SectionedList                                    | Unstyled `Button`                    | folds; shows 5 rows, then "9 more in Produce"; loads more while scrolling                      |
+| ChoiceChip, ActiveFilterChip, AddMoreChip, TryAgainChip, PlaceChip, PersonChip | Foundation                           | in a `ChipRow` that scrolls or a `ChipGroup` that wraps                                        |
+| ColourTiles                                                                    | Foundation                           | a colour to pick, or none                                                                      |
+| SegmentedControl                                                               | Unstyled `RadioGroup`                | two or three choices                                                                           |
+| Switch                                                                         | Unstyled `ToggleSwitch`              | on and off, saved at once                                                                      |
+| Checkbox                                                                       | Unstyled `Checkbox`                  | square, or round for items and tasks; dashed while queued                                      |
+| Icon, IconButton                                                               | Unstyled `Icon` and `Button`         | Lucide only; 48 × 48 dp                                                                        |
+| Badge, Count, Dot                                                              | Foundation                           | a word, a number or a mark on something                                                        |
+| Avatar, AvatarStack, FaceRow                                                   | Unstyled `Avatar`                    | a photo through Coil 3, or initials on the member colour; several people                       |
+| NextEventCard                                                                  | Unstyled `Button`                    | the next event on Today, the app's only card                                                   |
+| ItemLink, ItemLinkNotOpen                                                      | Foundation                           | a link to another module's item, and one the member can't open                                 |
+| Thumbnail, pictureGrid, PictureStrip                                           | Foundation, Unstyled `Button`        | a picture in its place; many, three to a row; the ones about to be sent                        |
+| DateGrid, DayStrip                                                             | Foundation                           | a week or a month of dates with event dots; a line of days                                     |
+| Crop                                                                           | Foundation                           | square crop for the profile photo                                                              |
+| QrCode, commandPanel, CodeBox, CopyRow                                         | Foundation                           | a code to scan; a command for the server; a text to copy                                       |
+| Meter, ProgressRing                                                            | Foundation                           | how far through a set of steps, or a list, you are                                             |
+| ProgressBar, Spinner                                                           | Unstyled `Progress`                  | how far work has got; work with no known end                                                   |
+| LoadingRows, Skeleton                                                          | Foundation                           | grey rows the size of the real ones                                                            |
+| EmptyMessage, ScreenMessage                                                    | Foundation                           | an icon, a title and a sentence; `offlineStatus` and `couldNotLoadStatus` make the status line |
+| PullToRefresh, RefreshableLists                                                | Foundation                           | nested scroll and our own handle                                                               |
+| Snackbar                                                                       | Foundation, Unstyled `Button`        | our own host and queue, above the dock                                                         |
 
-### Components of the new design
+Parts that only one module draws live with it: the calendar's `TimeGrid`,
+chat's `ChatMessage` and `ImageViewer`, and the notes' `NoteEditor`.
+`MentionInput`, with its own mention popup, is in `ui/mentions`.
 
-Every rebuilt screen is made of these, by the [UI guidelines](ui-guidelines.md)
-([0027](decisions/0027-one-dock-on-every-screen.md)). The components above that
-they replace stay until the last screen has moved. The debug build's catalogue
-shows both.
-
-| Component                                    | Built on                          | Note                                                              |
-| -------------------------------------------- | --------------------------------- | ----------------------------------------------------------------- |
-| ScreenLayout                                 | Foundation                        | header with one status line, the list, the dock                   |
-| ScreenTitleField                             | Foundation                        | the title as a field, while writing what the screen shows         |
-| Dock                                         | Foundation                        | one row, tabs on main screens, the panel, what floats above       |
-| DockFieldRow, DockButtonRow, DockTryAgainRow | Unstyled `TextField` and `Button` | the dock's row in each situation                                  |
-| DockToolRow                                  | Unstyled `Button`                 | format tools in the field's place while writing a longer text     |
-| DockPanel, questionPanel                     | Foundation                        | options, details, forms and questions; asks before losing changes |
-| DockNextStep                                 | Unstyled `Button`                 | floats above the dock; a snackbar takes its place                 |
-| ScreenRow, LeadTile, LeadTime                | Foundation                        | 56 dp, 64 dp with two lines; swipe right for the main action      |
-| OptionTiles, OptionRow, OptionSwitchRow      | Unstyled `Button`                 | a panel's options                                                 |
-| ColourTiles                                  | Foundation                        | a colour to pick, or none, in rows of four or three               |
-| SectionTitle, SectionMoreRow                 | Unstyled `Button`                 | folds; shows 5 rows, then "9 more in Produce"                     |
-| ChoiceChip, ActiveFilterChip, AddMoreChip    | Foundation                        | in a `ChipRow` that scrolls or a `ChipGroup` that wraps           |
-| PlaceChip                                    | Foundation                        | opens a place, such as a folder, with its icon in its colour      |
-| PersonChip                                   | Foundation                        | an avatar, a name and where they are; a tap opens the person      |
-| RestingPanel                                 | Foundation                        | folded, open or only the map, above the dock on a map's screen    |
-| FactRow                                      | Foundation                        | two or three short facts in a panel, stacked at large text        |
-| DayStrip                                     | Foundation                        | a week of days to pick from; older ones scroll in                 |
-| TimelineRow                                  | Foundation                        | a step of a day, on a line that joins it to the next              |
-| Meter                                        | Foundation                        | how far through a set of steps you are                            |
-| StepRow, ChoiceRow                           | Unstyled `Button`                 | less and more of an amount; one to pick from a list               |
-| LoadingRows, EmptyMessage                    | Foundation                        | with `offlineStatus` and `couldNotLoadStatus` for the status line |
-
-- **A main screen not yet moved** sits in a `DockTabsFrame`: the dock has only
-  the tabs, the screen ends above it, and More's panel opens over the screen.
-  The frame goes once the last main screen has moved.
 - **The look follows the surface.** `ScreenLayout` and `Dock` say what their
-  content stands on, which sets the grey fill and the side padding. Switch,
-  Checkbox, SegmentedControl and Avatar take their new look there, and keep
-  the old one on a screen that hasn't moved.
+  content stands on, which sets the grey fill and the side padding.
 - **Back closes one layer at a time:** the keyboard, the question about
   unsaved changes, the panel, then the screen. The cross, a swipe down and a
   tap outside close the panel too.
@@ -462,35 +436,39 @@ shows both.
   behind stays where it was.
 - **Reduced motion:** the panel and what floats above the dock appear and go
   at once.
-- **At large text** a row's value moves under its title, only the active tab
-  keeps its label, and a tab's count stops at "9+".
 
 ### Sizes
 
 Every control and tappable row is at least 48 × 48 dp. Body text is 16 sp,
 and no text is under 14 sp. Text follows the system font scale and is never
-capped; rows and bars grow with it. Only an avatar's initials, part of a
-picture of fixed size, keep theirs in the new design. Other sizes are the tokens' pixels read
-as dp ([0014](decisions/0014-sizes-in-dp-and-sp.md)).
+capped, and rows and the dock grow with it. Only an avatar's initials, part of
+a picture of fixed size, keep theirs
+([0014](decisions/0014-sizes-in-dp-and-sp.md)). The sizes of rows, the dock and
+titles are in the guidelines' [Look](ui-guidelines.md#8-look), and what
+changes at large text in [Reach and access](ui-guidelines.md#10-reach-and-access).
 
 ### Sheets and dialogs
 
-- A bottom sheet for actions, pickers, details and forms; a full-height sheet
-  for a long form.
-- A centred dialog only for a blocking question with few outcomes, such as a
-  destructive confirm.
-- A sheet that can't be swiped away for a blocking question whose choices each
-  need explaining, such as a note's save conflict.
-- A full screen for an app-wide stop: the version prompt.
-- A snackbar with Undo for a reversible action, never for an error.
+- **Options, pickers, details, forms and questions** open upwards from the
+  dock, in its panel
+  ([guidelines](ui-guidelines.md#4-options-details-and-forms-open-from-the-dock)).
+- **No centred dialogs,** except Android's own. Before something that can't be
+  undone, the dock asks, with the act named on its red button.
+- **A panel over another module's screen,** such as "Send to chat" or Confirm
+  it's you, has a dock of its own.
+- **What shows only once,** such as recovery codes, closes only with its
+  button.
+- **An app-wide stop** is a full screen: the version prompt.
+- **A snackbar** with Undo follows an action that can be undone.
 
-The full table is in [0015](decisions/0015-sheets-and-dialogs.md).
+[0015](decisions/0015-sheets-and-dialogs.md) chose sheets over dialogs, and
+[0027](decisions/0027-one-dock-on-every-screen.md) moved them into the dock.
 
 ### States
 
-Loading shows a skeleton of the screen, never a full-screen spinner. Empty
-says what goes here and offers the first action. An error with nothing cached
-fills the screen with "Try again"; over cached content the content stays,
-with a banner saying when it was loaded. Offline, one banner shows under the
-top bar: the shopping list stays editable, the other modules are read-only
-from the cache ([0017](decisions/0017-loading-empty-error-offline.md)).
+The header and the dock stay in every state, and the status line under the
+title says what is going on: offline, how old the content is, or that it
+couldn't load. There are no banners. The guidelines'
+[States](ui-guidelines.md#7-states) has the rule for each. Offline, the shopping
+list stays editable, and the other modules are read-only from the cache
+([0017](decisions/0017-loading-empty-error-offline.md)).

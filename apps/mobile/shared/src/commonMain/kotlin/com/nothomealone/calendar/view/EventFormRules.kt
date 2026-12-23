@@ -19,7 +19,7 @@ import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
 /*
- * The event form's rules (design 10.7), as the web's event-form.tsx: a new event's defaults, an event as the form
+ * The event form's rules, as the web's event-form.tsx: a new event's defaults, an event as the form
  * holds it, the end following the start, the checks made before sending, and what is sent to make or change it.
  */
 
@@ -86,7 +86,7 @@ private fun LocalDate.atClock(time: LocalTime): LocalDateTime = LocalDateTime(th
 
 /**
  * Where a new event starts when it was picked on the calendar, on the family's wall clock: an empty hour of the
- * Week or Day grid, or the picked day at the next whole hour (design 10.1 to 10.3).
+ * Week or Day grid, or the picked day at the next whole hour.
  */
 data class NewEventStart(
     val clock: LocalDateTime,

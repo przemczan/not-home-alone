@@ -46,15 +46,12 @@ import com.nothomealone.settings.PhoneClock
 import com.nothomealone.settings.dayTitle
 import com.nothomealone.states.clockTime
 import com.nothomealone.ui.components.EmptyMessage
-import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionMoreRow
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SettingRow
 import com.nothomealone.ui.components.WarningRow
 import com.nothomealone.ui.components.WorkStepRow
 import com.nothomealone.ui.components.WorkStepState
-import com.nothomealone.ui.components.largeText
 import com.nothomealone.ui.components.sectionRows
 import com.nothomealone.ui.theme.NhaSpacing
 import org.jetbrains.compose.resources.stringResource
@@ -146,13 +143,12 @@ private fun KeptSnapshots(
                 ?: stringResource(Res.string.common_settings_backups_on_server_not_scheduled),
     )
     shown.forEach { snapshot ->
-        ScreenRow(
-            title = dayTitle(snapshot.takenAt, clock),
+        SettingRow(
+            text = dayTitle(snapshot.takenAt, clock),
+            icon = Res.drawable.ic_database,
             supporting = timeAndKind(snapshot, clock),
             value = formatBytes(snapshot.bytes, language),
-            lead = { LeadTile(Res.drawable.ic_database) },
             onClick = { onOpen(snapshot) },
-            wrap = largeText,
         )
     }
     if (shown.size < status.snapshots.size) {

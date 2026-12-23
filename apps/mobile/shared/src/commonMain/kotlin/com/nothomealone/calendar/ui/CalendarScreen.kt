@@ -250,7 +250,9 @@ internal fun CalendarContent(
                 snackbar = snackbar,
                 onOptions = { panel = CalendarPanel.Options },
                 onNewEvent = { actions.onNewEvent(newEventStartOn(uiState.date, uiState.today, now, familyZone)) },
-                panel = eventPanel() ?: calendarPanel(panel, onClose = { panel = null }, input, find, found, options, actions),
+                panel =
+                    eventPanel()
+                        ?: calendarPanel(panel, onOpen = { panel = it }, onClose = { panel = null }, input, find, found, options, actions),
             )
         },
     ) { padding ->

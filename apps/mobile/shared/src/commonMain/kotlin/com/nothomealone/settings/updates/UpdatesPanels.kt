@@ -21,6 +21,7 @@ import com.nothomealone.settings.failureText
 import com.nothomealone.ui.components.DetailRow
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.PanelError
 import com.nothomealone.ui.components.PanelText
@@ -64,13 +65,18 @@ private fun optionsPanel(
     return DockPanel(key = OpenedUpdates.Options, title = title, onClose = onClose) {
         PanelTitle(title)
         details.forEach { detail ->
-            DetailRow(
-                text = detail.text,
-                icon = detail.icon,
-                supporting = detail.supporting,
-                opensWeb = detail.opensWeb,
-                onClick = detail.onOpen,
-            )
+            val open = detail.onOpen
+            if (open == null || detail.opensWeb) {
+                DetailRow(
+                    text = detail.text,
+                    icon = detail.icon,
+                    supporting = detail.supporting,
+                    opensWeb = detail.opensWeb,
+                    onClick = open,
+                )
+            } else {
+                OptionRow(text = detail.text, icon = detail.icon, supporting = detail.supporting, onClick = open)
+            }
         }
         uiState.includeBetas?.takeIf { overview.check.enabled }?.let { on ->
             OptionSwitchRow(

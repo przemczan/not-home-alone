@@ -233,7 +233,7 @@ internal fun snackbarMotion(reducedMotion: Boolean): ContentTransform {
  * [onAction]) at the end, 48 dp square at least. It is a polite live region, so TalkBack reads it
  * when it appears, and the action stays reachable on its own. Show it through a [SnackbarHost].
  *
- * It is never for an error that needs reading: those go in an [Alert] on the screen
+ * It is never for an error that needs reading: those go in a [PanelError] or the status line
  * (docs/mobile-app/decisions/0015 and 0017). An error that can be retried with one word may use it.
  */
 @Composable

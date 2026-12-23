@@ -24,7 +24,7 @@ import com.nothomealone.ui.theme.NhaTheme
 /**
  * The note's text, edited as formatted text; calls onChange with the new Markdown after each edit by the member (not after setMarkdown).
  *
- * Our own field over [BasicTextField] (design 8.3): the member edits plain text, one line per block, while
+ * Our own field over [BasicTextField]: the member edits plain text, one line per block, while
  * [NoteEditorState] keeps each line's block format and each character's marks in step, so `**` and `#`
  * never show. Bullets, numbers and quote bars are drawn beside the text, not typed in it. Enter in a list
  * item makes the next item, and on an empty one leaves the list; Backspace at the start of a list item, a

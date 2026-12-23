@@ -27,7 +27,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** An event's panel over the calendar (designs 10.6 and 10.8): what each member may do with it, deleting and closing it. */
+/** An event's panel over the calendar: what each member may do with it, deleting and closing it. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class EventPanelsTest {
     @BeforeTest

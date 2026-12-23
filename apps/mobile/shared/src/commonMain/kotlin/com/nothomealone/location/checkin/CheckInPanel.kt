@@ -96,12 +96,12 @@ internal fun checkInPanel(
 
 /** Send "I've arrived". */
 @Composable
-internal fun sendText(uiState: CheckInUiState): String =
+private fun sendText(uiState: CheckInUiState): String =
     stringResource(Res.string.location_check_in_send, stringResource(textLabel(uiState.text)))
 
-/** "Sent with where you are now", while the phone finds it "Finding your position…", or that it isn't known. */
+/** "Sent with where you are now", while the phone finds it "Finding your position", or that it isn't known. */
 @Composable
-internal fun positionText(position: CheckInPosition): String =
+private fun positionText(position: CheckInPosition): String =
     stringResource(
         when (position) {
             CheckInPosition.Finding -> Res.string.location_check_in_waiting_for_position
@@ -115,7 +115,7 @@ internal fun positionText(position: CheckInPosition): String =
  * post in General", only while the member may post there.
  */
 @Composable
-internal fun CheckInFields(
+private fun CheckInFields(
     uiState: CheckInUiState,
     actions: CheckInActions,
 ) {

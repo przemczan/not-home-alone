@@ -13,7 +13,7 @@ import com.nothomealone.modules.NotificationSettingsSection
 import com.nothomealone.platform.rememberDateTimePicker
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_calendar
-import com.nothomealone.resources.ic_timer
+import com.nothomealone.resources.ic_clock
 import com.nothomealone.resources.tasks_name
 import com.nothomealone.resources.tasks_reminder_setting_at_due_time
 import com.nothomealone.resources.tasks_reminder_setting_days
@@ -114,7 +114,7 @@ internal fun taskReminderSettings(
                         ),
                         FoundSetting(
                             text = stringResource(Res.string.tasks_reminder_setting_mobile_row_with_time),
-                            icon = Res.drawable.ic_timer,
+                            icon = Res.drawable.ic_clock,
                             value = minutesBeforeLabel(minutesBefore),
                             where = where,
                             onOpen = { choosing = true },

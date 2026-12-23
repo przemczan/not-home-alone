@@ -103,5 +103,5 @@ fun <T> foundPanel(
                 onPick(item)
             }
         }
-        if (found.isEmpty()) PanelText(noMatch)
+        if (found.isEmpty()) NoMatchText(noMatch)
     }

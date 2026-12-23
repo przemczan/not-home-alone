@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.mobile_catalogue_new_design_open_month
+import com.nothomealone.resources.mobile_catalogue_design_open_month
 import com.nothomealone.text.dayHeading
 import com.nothomealone.ui.components.DateGrid
 import com.nothomealone.ui.components.DateGridDay
@@ -40,6 +40,6 @@ internal fun DateGridSamples() {
     PageSample {
         DateGrid(days = days.take(7), today = SampleToday, picked = SampleToday, onPick = {})
         DateGrid(days = days, today = SampleToday, picked = picked, onPick = { picked = it })
-        DateGridHandle(label = stringResource(Res.string.mobile_catalogue_new_design_open_month), opens = true, onPull = {})
+        DateGridHandle(label = stringResource(Res.string.mobile_catalogue_design_open_month), opens = true, onPull = {})
     }
 }

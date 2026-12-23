@@ -4,9 +4,9 @@ import androidx.compose.runtime.Composable
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.tasks_task_unknown_member
-import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
+import com.nothomealone.ui.theme.memberColor
 import org.jetbrains.compose.resources.stringResource
 
 /** A member's name as the tasks show it; one no longer in the family says so. */

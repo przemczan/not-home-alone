@@ -22,11 +22,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import com.nothomealone.calendar.ui.components.AllDayEventRow
 import com.nothomealone.calendar.ui.components.TimeGrid
 import com.nothomealone.calendar.ui.components.TimeGridActions
 import com.nothomealone.calendar.ui.components.TimedEventRow
 import com.nothomealone.calendar.ui.components.eventColour
+import com.nothomealone.calendar.ui.components.shortWeek
 import com.nothomealone.calendar.ui.components.weekGutter
 import com.nothomealone.calendar.view.CalendarView
 import com.nothomealone.calendar.view.ListDay
@@ -46,15 +51,21 @@ import com.nothomealone.resources.calendar_screens_empty_text
 import com.nothomealone.resources.calendar_screens_empty_title
 import com.nothomealone.resources.calendar_screens_events
 import com.nothomealone.resources.calendar_screens_load_failed
-import com.nothomealone.resources.calendar_screens_load_failed_text
 import com.nothomealone.resources.calendar_screens_more_on
+import com.nothomealone.resources.calendar_screens_next_day
+import com.nothomealone.resources.calendar_screens_next_month
+import com.nothomealone.resources.calendar_screens_next_week
 import com.nothomealone.resources.calendar_screens_nothing_planned
+import com.nothomealone.resources.calendar_screens_previous_day
+import com.nothomealone.resources.calendar_screens_previous_month
+import com.nothomealone.resources.calendar_screens_previous_week
 import com.nothomealone.resources.calendar_screens_show_month
 import com.nothomealone.resources.calendar_screens_show_week
 import com.nothomealone.resources.calendar_screens_today
 import com.nothomealone.resources.ic_calendar_days
 import com.nothomealone.resources.ic_calendar_plus
 import com.nothomealone.resources.ic_chevron_right
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.text.dayHeading
 import com.nothomealone.text.shortDay
 import com.nothomealone.ui.components.DateGrid
@@ -101,7 +112,7 @@ private fun ViewRange.days(): List<LocalDate> = generateSequence(from, ::dayAfte
 /**
  * The dates over the calendar: the picked day's week, or its whole month, with a dot per member who has something on.
  * The handle under them pulls the month open and shut. The Week's stand over its hours, which say who is busy, so
- * they have neither, and a tap on one opens that day.
+ * they have neither, and a tap on one opens that day. Screen readers step with actions, as a swipe does.
  */
 @Composable
 internal fun CalendarDates(
@@ -111,6 +122,8 @@ internal fun CalendarDates(
     val state = input.uiState
     val month = state.view == CalendarView.Month
     val week = state.view == CalendarView.Week
+    val steps = stepActions(state.view, actions.onStep)
+    val weekName = shortWeek(state.range.from, state.range.to)
     val dots = dotsByDay(input.events)
     val range = if (month) state.range else visibleRange(CalendarView.Week, state.date)
     val days =
@@ -129,15 +142,46 @@ internal fun CalendarDates(
         picked = state.date,
         onPick = if (week) actions.onOpenDay else actions.onDatePick,
         // The grid brings the room at its sides itself.
-        modifier = if (week) Modifier.padding(start = weekGutter() - NhaSpacing.space3) else Modifier,
+        modifier =
+            if (week) {
+                Modifier
+                    .padding(start = weekGutter() - NhaSpacing.space3)
+                    // Named, as a screen reader stops only at what has words, and there is no handle to hold the actions.
+                    .semantics {
+                        contentDescription = weekName
+                        customActions = steps
+                    }
+            } else {
+                Modifier
+            },
     )
     if (!week) {
         DateGridHandle(
             label = stringResource(if (month) Res.string.calendar_screens_show_week else Res.string.calendar_screens_show_month),
             opens = !month,
             onPull = { open -> if (open != month) actions.onViewChange(if (open) CalendarView.Month else CalendarView.Agenda) },
-            modifier = Modifier.testTag("calendar-dates-handle"),
+            modifier = Modifier.testTag("calendar-dates-handle").semantics { customActions = steps },
         )
+    }
+}
+
+/** To the previous and the next day, week or month, by what a swipe steps in [view]. */
+@Composable
+private fun stepActions(
+    view: CalendarView,
+    onStep: (Int) -> Unit,
+): List<CustomAccessibilityAction> {
+    val (previous, next) =
+        when (view) {
+            CalendarView.Day -> Res.string.calendar_screens_previous_day to Res.string.calendar_screens_next_day
+            CalendarView.Agenda, CalendarView.Week -> Res.string.calendar_screens_previous_week to Res.string.calendar_screens_next_week
+            CalendarView.Month -> Res.string.calendar_screens_previous_month to Res.string.calendar_screens_next_month
+        }
+    return listOf(previous to -1, next to 1).map { (label, steps) ->
+        CustomAccessibilityAction(stringResource(label)) {
+            onStep(steps)
+            true
+        }
     }
 }
 
@@ -169,7 +213,7 @@ internal fun CalendarViewBody(
             CalendarMessage(
                 icon = Res.drawable.ic_calendar_days,
                 title = stringResource(Res.string.calendar_screens_load_failed),
-                text = stringResource(Res.string.calendar_screens_load_failed_text),
+                text = stringResource(loadErrorReason(state.events.cause)),
                 padding = padding,
             )
         }

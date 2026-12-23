@@ -47,7 +47,7 @@ import kotlin.test.fail
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * One conversation (design 7.2, 7.3, 7.9) in light and dark, on a 360 × 780 dp phone, as
+ * One conversation in light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/<design number>-<name>-<light|dark>.png`: [ConversationContent] with a fixed state.
  */
 @OptIn(ExperimentalTestApi::class)

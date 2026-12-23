@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Instant
 
-/** The notes the tests show, as on design 8.1, seen by Anna (`m1`), a Parent. */
+/** The notes the tests show, seen by Anna (`m1`), a Parent. */
 object NotesStates {
     /** When the screens are drawn: the notes were saved earlier the same day, or before. */
     val NOW: Instant = Instant.parse("2026-12-16T12:00:00Z")
@@ -216,7 +216,7 @@ object NotesStates {
         title = title,
     )
 
-    /** Note `n1`'s history as on design 8.5, newest first: version 14 is the current one, 11 a restore of 8. */
+    /** Note `n1`'s history, newest first: version 14 is the current one, 11 a restore of 8. */
     val versions =
         listOf(
             versionSummary("v14", 14, "2026-12-15T09:15:00Z"),

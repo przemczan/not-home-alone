@@ -17,10 +17,10 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.tasks_reminder_setting_load_failed
 import com.nothomealone.resources.tasks_reminder_setting_mobile_about
-import com.nothomealone.resources.tasks_reminder_setting_mobile_only_date
+import com.nothomealone.resources.tasks_reminder_setting_mobile_row_only_date
+import com.nothomealone.resources.tasks_reminder_setting_mobile_row_with_time
 import com.nothomealone.resources.tasks_reminder_setting_mobile_save
 import com.nothomealone.resources.tasks_reminder_setting_mobile_title
-import com.nothomealone.resources.tasks_reminder_setting_mobile_with_time
 import com.nothomealone.resources.tasks_reminder_setting_save_failed
 import com.nothomealone.resources.tasks_reminder_setting_saved
 import com.nothomealone.tasks.data.REMINDER_MINUTES_BEFORE_CHOICES
@@ -107,13 +107,13 @@ private fun ReminderFields(
     val picker = rememberDateTimePicker()
     val current by rememberUpdatedState(chosen)
     ValueRow(
-        label = stringResource(Res.string.tasks_reminder_setting_mobile_only_date),
+        label = stringResource(Res.string.tasks_reminder_setting_mobile_row_only_date),
         icon = Res.drawable.ic_calendar,
         values = listOf(clockText(chosen.dayTime)),
         onClick = { picker.pickTime(chosen.dayTime) { onChange(current.copy(dayTime = it)) } },
         modifier = Modifier.testTag("task-reminders-day-time"),
     )
-    PanelLabel(stringResource(Res.string.tasks_reminder_setting_mobile_with_time))
+    PanelLabel(stringResource(Res.string.tasks_reminder_setting_mobile_row_with_time))
     ChipGroup {
         REMINDER_MINUTES_BEFORE_CHOICES.forEach { minutes ->
             ChoiceChip(

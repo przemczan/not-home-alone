@@ -4,7 +4,6 @@ import com.nothomealone.api.models.ListModules200ResponseModulesInner
 import com.nothomealone.api.models.ListModules200ResponseModulesInner.Permission
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
-import com.nothomealone.shell.replacingPlaceholders
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -17,12 +16,11 @@ import kotlinx.coroutines.flow.map
  */
 class EnabledModules(
     private val queryCache: QueryCache,
-    /** Every registered entry, read when first shown, placeholders among them. */
+    /** Every registered entry, read when first shown. */
     registered: () -> List<ModuleEntry>,
     private val fetchModules: suspend () -> List<ListModules200ResponseModulesInner>,
 ) {
-    /** One entry per module key: a module's own entry replaces its placeholder. */
-    val registered: List<ModuleEntry> by lazy { replacingPlaceholders(registered(), ModuleEntry::key) }
+    val registered: List<ModuleEntry> by lazy { registered() }
 
     // The flows below are made once, so a screen collecting one again on recomposition doesn't start a
     // new collection, which would load again after an error each time.

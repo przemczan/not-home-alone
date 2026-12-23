@@ -40,6 +40,7 @@ import com.nothomealone.ui.theme.ThemeMode
 import com.nothomealone.waitFor
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.datetime.TimeZone
+import java.io.IOException
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -143,7 +144,7 @@ class InsideChatScreenshotTest {
                     ),
                 ),
             "files-loading" to files(ConversationFilesUiState(InsideChatFixture.general)),
-            "files-could-not-load" to files(allFiles.copy(photos = PagedSearchState.Failed(""))),
+            "files-could-not-load" to files(allFiles.copy(photos = PagedSearchState.Failed("", IOException()))),
             "files-offline" to files(allFiles.copy(chat = InsideChatFixture.about(ConversationFixture.general, offline = true))),
             "pins" to pins(),
             "pins-empty" to pins(emptyList()),

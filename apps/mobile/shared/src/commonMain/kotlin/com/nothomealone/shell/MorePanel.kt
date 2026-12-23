@@ -28,11 +28,12 @@ import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.Count
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.ListRowChevron
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
+import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.theme.memberColor
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -131,7 +132,7 @@ private fun NotificationsRow(
         lead = { LeadTile(Res.drawable.ic_bell, accent = unread > 0) },
         trailing = {
             when {
-                unread == 0 -> ListRowChevron()
+                unread == 0 -> RowArrow()
 
                 newestText != null -> Count(unread)
 
@@ -167,7 +168,7 @@ private fun MemberRow(
                 modifier = Modifier.clearAndSetSemantics {},
             )
         },
-        trailing = { ListRowChevron() },
+        trailing = { RowArrow() },
         onClick = onClick,
     )
 }
