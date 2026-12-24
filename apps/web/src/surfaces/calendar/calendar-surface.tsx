@@ -21,7 +21,7 @@ import { validateCalendarSearch } from "./calendar-search.ts";
 import { CalendarSettingsPage } from "./feed-settings-page.tsx";
 import { EventPage } from "./event-page.tsx";
 import { NewEventPage } from "./new-event-page.tsx";
-import { validateEventSearch, validateNewEventSearch } from "./paths.ts";
+import { newEventTarget, validateEventSearch, validateNewEventSearch } from "./paths.ts";
 import { ReminderSettingsSection } from "./reminder-settings-section.tsx";
 import { CalendarTodayCard } from "./today-card.tsx";
 
@@ -117,6 +117,12 @@ export const calendarSurface: WebSurface = {
   },
   todayCard: CalendarTodayCard,
   settingsScreen: CalendarSettingsPage,
+  newEvent: {
+    labelKey: `${CALENDAR_MODULE_KEY}:form.makeEvent`,
+    icon: "calendar",
+    needs: "edit",
+    target: newEventTarget,
+  },
   notificationSettings: ReminderSettingsSection,
   liveQueries: {
     ...Object.fromEntries(

@@ -26,6 +26,10 @@ import com.nothomealone.chat.data.directMessagePartner
 import com.nothomealone.chat.data.seenByOf
 import com.nothomealone.chat.ui.components.BeingSentActions
 import com.nothomealone.chat.ui.components.isShown
+import com.nothomealone.chat.ui.poll.PollEvent
+import com.nothomealone.chat.ui.poll.PollForm
+import com.nothomealone.chat.ui.poll.pollFormPanel
+import com.nothomealone.chat.ui.poll.rememberPollEvent
 import com.nothomealone.chat.upload.FilesBeingSent
 import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
 import com.nothomealone.chat.upload.PickedFile
@@ -48,6 +52,7 @@ import com.nothomealone.resources.chat_screens_sending_files
 import com.nothomealone.resources.ic_chevron_up
 import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.newevent.rememberNewEvent
 import com.nothomealone.states.clockTime
 import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.AvatarStack
@@ -70,6 +75,7 @@ import com.nothomealone.ui.mentions.MentionValue
 import com.nothomealone.ui.mentions.plainMessageText
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.memberColor
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
@@ -90,6 +96,8 @@ fun ConversationScreen(
     val viewModel: ConversationViewModel = koinViewModel(key = conversationId) { parametersOf(conversationId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val draft by viewModel.draft.collectAsStateWithLifecycle()
+    val pollForm by viewModel.pollForm.collectAsStateWithLifecycle()
+    val openedPollEvent by viewModel.pollEvent.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
     ChatNotices(notices = viewModel.notices, snackbar = snackbar)
     LaunchedEffect(viewModel) { viewModel.directMessages.opened.collect { navigator.push(ConversationRoute(it)) } }
@@ -103,6 +111,16 @@ fun ConversationScreen(
         draft = draft,
         now = viewModel.now(),
         snackbar = snackbar,
+        pollForm = pollForm,
+        pollEvent =
+            rememberPollEvent(
+                offered = rememberNewEvent(),
+                opened = openedPollEvent,
+                onOpened = viewModel::onPollEvent,
+                messages = uiState.loadedMessages,
+                navigator = navigator,
+                snackbar = snackbar,
+            ),
         actions =
             conversationActionsOf(
                 viewModel,
@@ -140,6 +158,11 @@ internal fun conversationActionsOf(
     onDelete = viewModel::onDelete,
     onToggleReaction = viewModel::onToggleReaction,
     onPicked = viewModel::onPicked,
+    onNewPoll = viewModel::onNewPoll,
+    onSendPoll = viewModel::onSendPoll,
+    onClosePollForm = viewModel::onClosePollForm,
+    onVote = viewModel::onVote,
+    onClosePoll = viewModel::onClosePoll,
     onNoCameraApp = viewModel::onNoCameraApp,
     onRetryUpload = viewModel::onRetryUpload,
     onRemoveUpload = viewModel::onRemoveUpload,
@@ -176,6 +199,14 @@ internal class ConversationScreenActions(
     /** Files taken or picked through the attach panel. */
     val onPicked: (List<PickedFile>) -> Unit = {},
     val onNoCameraApp: () -> Unit = {},
+    /** The attach panel's "New poll", and the form's own acts. */
+    val onNewPoll: () -> Unit = {},
+    val onSendPoll: () -> Unit = {},
+    val onClosePollForm: () -> Unit = {},
+    /** A tap on an option of a message's poll. */
+    val onVote: (Message, optionId: String) -> Unit = { _, _ -> },
+    /** "Close the poll", once the member said yes. */
+    val onClosePoll: (Message) -> Unit = {},
     val onRetryUpload: (uploadId: String) -> Unit = {},
     val onRemoveUpload: (uploadId: String) -> Unit = {},
     val onRetryFiles: () -> Unit = {},
@@ -212,7 +243,8 @@ private sealed interface OpenPanel {
 /**
  * The chat as drawn from [uiState] and [draft]: the header with who is typing or what is being sent, the message
  * pinned last, the messages, and the dock to write in, or why the member can't. Over it all, a message's
- * images in the viewer once one is tapped. Day labels are told against [now] in [timeZone].
+ * images in the viewer once one is tapped. A new poll's [pollForm] takes the dock's panel while it is written, and
+ * so does the event made from a poll ([pollEvent]). Day labels are told against [now] in [timeZone].
  */
 @Composable
 internal fun ConversationContent(
@@ -223,6 +255,8 @@ internal fun ConversationContent(
     snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    pollForm: PollForm? = null,
+    pollEvent: PollEvent = PollEvent(),
 ) {
     val conversation = (uiState.conversation as? LoadState.Content)?.data
     val gone = uiState.conversation.isNotFound()
@@ -250,6 +284,7 @@ internal fun ConversationContent(
         }
     }
     val onOpenPins = actions.links.onOpenPins
+    val today = remember(now, timeZone) { now.toLocalDateTime(timeZone).date }
     Box(modifier = modifier.fillMaxSize()) {
         ScreenLayout(
             title = conversation?.let { conversationName(it, uiState.members, uiState.viewerId) }.orEmpty(),
@@ -273,12 +308,21 @@ internal fun ConversationContent(
             dock = { dock ->
                 Dock(
                     state = dock,
+                    // Whatever becomes of the chat meanwhile, a half-filled event stays.
                     panel =
-                        conversation?.takeUnless { gone }?.let {
-                            openPanel(panel, it, uiState, people, timeZone, actions) { next ->
-                                panel =
-                                    next
-                            }
+                        pollEvent.panel ?: conversation?.takeUnless { gone }?.let {
+                            pollForm?.let { form -> pollFormPanel(form, today, actions.onSendPoll, actions.onClosePollForm) }
+                                ?: openPanel(
+                                    panel,
+                                    it,
+                                    uiState,
+                                    draft,
+                                    people,
+                                    today,
+                                    timeZone,
+                                    actions,
+                                    pollEvent,
+                                ) { next -> panel = next }
                         },
                     nextStep = newMessagesStep(uiState, newMessagesSeen, jump),
                     snackbar = snackbar,
@@ -297,6 +341,7 @@ internal fun ConversationContent(
                                 conversation = conversation,
                                 uiState = uiState,
                                 draft = draft,
+                                mayPoll = mayPoll(uiState, draft),
                                 people = people,
                                 actions = actions,
                                 onAttach = { panel = OpenPanel.Attach },
@@ -334,6 +379,23 @@ internal fun ConversationContent(
                                 conversation?.mayWrite == true && conversation.kind != ConversationKind.Direct
                             },
                         sending = BeingSentActions(actions.onRetryUpload, actions.onRemoveUpload, actions.onRetryFiles),
+                        onVote = actions.onVote,
+                        onWhoVoted = { panel = OpenPanel.OfMessage(it.id, MessagePanel.WhoVoted) },
+                        newEvent = pollEvent.offered,
+                        onMakeEvent = { message ->
+                            val winners = message.poll?.winners.orEmpty()
+                            when (winners.size) {
+                                0 -> {}
+
+                                1 -> {
+                                    pollEvent.onMake(message, winners.single())
+                                }
+
+                                else -> {
+                                    panel = OpenPanel.OfMessage(message.id, MessagePanel.PickDate)
+                                }
+                            }
+                        },
                     ),
             )
         }
@@ -356,6 +418,14 @@ internal fun ConversationContent(
 
 /** Whether the member may post in it now; nobody may once the other member of a direct message was removed. */
 internal val Conversation.mayWrite: Boolean get() = can.post && !closed
+
+private val ConversationUiState.loadedMessages: List<Message>? get() = (messages as? LoadState.Content)?.data?.messages
+
+/** Whether "New poll" is offered: a poll is neither a reply nor an edit, and is sent at once. */
+private fun mayPoll(
+    uiState: ConversationUiState,
+    draft: ComposerDraft,
+): Boolean = !uiState.offline && draft.replyTo == null && draft.editing == null
 
 /** The header's one line: what is wrong first, then what is being sent, who is typing, and else what chat it is. */
 @Composable
@@ -442,9 +512,12 @@ private fun openPanel(
     open: OpenPanel?,
     conversation: Conversation,
     uiState: ConversationUiState,
+    draft: ComposerDraft,
     people: MessagePeople,
+    today: LocalDate,
     timeZone: TimeZone,
     actions: ConversationScreenActions,
+    pollEvent: PollEvent,
     onOpen: (OpenPanel?) -> Unit,
 ): DockPanel? {
     val attach = rememberAttachActions(actions, filesLeft = MAX_FILES_PER_MESSAGE - uiState.beingSent.uploads.size)
@@ -454,7 +527,7 @@ private fun openPanel(
         }
 
         OpenPanel.Attach -> {
-            attachPanel(attach, onClose = { onOpen(null) })
+            attachPanel(attach, onNewPoll = actions.onNewPoll.takeIf { mayPoll(uiState, draft) }, onClose = { onOpen(null) })
         }
 
         is OpenPanel.OfChat -> {
@@ -472,11 +545,7 @@ private fun openPanel(
 
         is OpenPanel.OfMessage -> {
             // Deleted meanwhile, it has no options left.
-            val message =
-                (uiState.messages as? LoadState.Content)
-                    ?.data
-                    ?.messages
-                    ?.firstOrNull { it.id == open.messageId && !it.deleted }
+            val message = uiState.loadedMessages?.firstOrNull { it.id == open.messageId && !it.deleted }
             LaunchedEffect(message == null) { if (message == null) onOpen(null) }
             message?.let {
                 messagePanel(
@@ -489,6 +558,8 @@ private fun openPanel(
                             given = reactedBy(it, uiState.viewerId),
                             mayWrite = conversation.mayWrite,
                             needsConnection = uiState.offline,
+                            people = people,
+                            today = today,
                         ),
                     actions =
                         MessageActions(
@@ -498,6 +569,8 @@ private fun openPanel(
                             onEdit = { edited -> actions.onEdit(edited, people.nameOf) },
                             onDelete = actions.onDelete,
                             onToggleReaction = actions.onToggleReaction,
+                            onClosePoll = actions.onClosePoll,
+                            onPickDate = pollEvent.onMake,
                         ),
                     onPanel = { next -> onOpen(next?.let { OpenPanel.OfMessage(open.messageId, it) }) },
                 )
@@ -523,7 +596,7 @@ private fun ViewedImages(
     onPageChange: (Int) -> Unit,
     onClose: () -> Unit,
 ) {
-    val messages = (uiState.messages as? LoadState.Content)?.data?.messages
+    val messages = uiState.loadedMessages
     val message = messages?.firstOrNull { it.id == messageId }
     val images = remember(message) { message?.let(::picturesOf).orEmpty() }
     // While the messages load again, as after a refresh, the viewer stays; once they are loaded without it, it goes.
@@ -598,6 +671,7 @@ private fun Messages(
                         saving = uiState.saving,
                         beingSent = uiState.beingSent,
                         maxFileSize = uiState.maxFileSize,
+                        offline = uiState.offline,
                     ),
                 people = people,
                 today = remember(now, timeZone) { now.toLocalDateTime(timeZone).date },

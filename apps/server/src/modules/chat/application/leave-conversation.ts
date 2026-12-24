@@ -58,7 +58,7 @@ export class LeaveConversation {
       const rest = conversation.memberIds.filter((memberId) => memberId !== actor.memberId);
       // The last one out: its audience was them alone, who hear it hidden.
       if (rest.length === 0) return this.#conversationDeletion.delete(conversation);
-      const mentionedMessageIds = this.#chats.listMentionedMessageIds(
+      const notifiedMessageIds = this.#chats.listNotifiedMessageIds(
         actor.familyId,
         conversationId,
         { memberId: actor.memberId },
@@ -68,7 +68,7 @@ export class LeaveConversation {
       return () => {
         this.#changes.conversationHidden(conversation, [actor.memberId]);
         this.#changes.conversationChanged(left);
-        this.#notifications.memberLeft(conversationId, actor.memberId, mentionedMessageIds);
+        this.#notifications.memberLeft(conversationId, actor.memberId, notifiedMessageIds);
       };
     });
     afterCommit();

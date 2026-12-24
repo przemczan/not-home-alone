@@ -27,6 +27,28 @@ export interface MessageNotificationInputs {
 }
 
 /**
+ * The conversation's audience who aren't removed, but the member who caused the notification. The
+ * platform still drops whoever may not see chat.
+ */
+export function recipientsOf({
+  audience,
+  activeMemberIds,
+  exceptMemberId,
+}: {
+  readonly audience: ConversationAudience;
+  /** The family's members who aren't removed. */
+  readonly activeMemberIds: readonly string[];
+  readonly exceptMemberId: string;
+}): string[] {
+  const active = new Set(activeMemberIds);
+  const candidates =
+    audience.kind === "module"
+      ? activeMemberIds
+      : audience.memberIds.filter((memberId) => active.has(memberId));
+  return [...new Set(candidates)].filter((memberId) => memberId !== exceptMemberId);
+}
+
+/**
  * The recipients of a new message: the conversation's audience who aren't removed, but its author.
  * A mentioned member gets the mention only. The platform still drops whoever has chat off, its
  * permission none or the type off, and applies quiet hours.
@@ -34,12 +56,7 @@ export interface MessageNotificationInputs {
 export function planMessageNotifications(
   inputs: MessageNotificationInputs,
 ): MessageNotificationPlan {
-  const active = new Set(inputs.activeMemberIds);
-  const candidates =
-    inputs.audience.kind === "module"
-      ? inputs.activeMemberIds
-      : inputs.audience.memberIds.filter((memberId) => active.has(memberId));
-  const recipients = [...new Set(candidates)].filter((memberId) => memberId !== inputs.authorId);
+  const recipients = recipientsOf({ ...inputs, exceptMemberId: inputs.authorId });
   const mentioned = new Set(inputs.mentionedIds);
   const groups = new Map<number, string[]>();
   for (const memberId of recipients.filter((each) => !mentioned.has(each))) {

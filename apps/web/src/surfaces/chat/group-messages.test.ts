@@ -24,6 +24,7 @@ function message(id: string, authorId: string, offsetMs: number): ChatMessage {
     mentionIds: [],
     reactions: [],
     pinned: null,
+    poll: null,
     can: { edit: true, delete: true, reply: true, react: true, pin: true },
   };
 }

@@ -79,6 +79,16 @@ fun DateGrid(
     picked: LocalDate?,
     onPick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+) = DateGrid(days = days, today = today, picked = setOfNotNull(picked), onPick = onPick, modifier = modifier)
+
+/** A [DateGrid] where several days can be [picked], each ringed; a tap on one calls [onPick] to add it or drop it. */
+@Composable
+fun DateGrid(
+    days: List<DateGridDay>,
+    today: LocalDate,
+    picked: Set<LocalDate>,
+    onPick: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space3)) {
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -98,7 +108,7 @@ fun DateGrid(
         days.chunked(DayOfWeek.entries.size).forEach { week ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 week.forEach { day ->
-                    DateCell(day, today = day.date == today, picked = day.date == picked, onPick = onPick, modifier = Modifier.weight(1f))
+                    DateCell(day, today = day.date == today, picked = day.date in picked, onPick = onPick, modifier = Modifier.weight(1f))
                 }
             }
         }

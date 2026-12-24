@@ -378,7 +378,7 @@ internal fun ItemFormSamples() {
             placeholder = stringResource(Res.string.mobile_catalogue_design_add_item),
             addLabel = stringResource(Res.string.mobile_catalogue_design_add_item),
             onAdd = { line ->
-                if (line !in lines) lines = lines + line
+                (line !in lines).also { if (it) lines = lines + line }
             },
         )
         PickRow(text = list, picked = true, onPick = {})

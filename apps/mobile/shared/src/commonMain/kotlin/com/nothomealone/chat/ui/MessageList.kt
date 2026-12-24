@@ -37,9 +37,12 @@ import com.nothomealone.chat.ui.components.BeingSentActions
 import com.nothomealone.chat.ui.components.ChatMessage
 import com.nothomealone.chat.ui.components.MessageAttachments
 import com.nothomealone.chat.ui.components.isShown
+import com.nothomealone.chat.ui.poll.PollInMessage
+import com.nothomealone.chat.ui.poll.PollInMessageActions
 import com.nothomealone.chat.upload.FilesBeingSent
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
+import com.nothomealone.modules.NewEventSlot
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_messages_load_older
 import com.nothomealone.resources.chat_messages_new_messages
@@ -85,6 +88,13 @@ internal class MessageRowActions(
      */
     val onOpenDirectMessage: ((Member) -> Unit)? = null,
     val sending: BeingSentActions = BeingSentActions(),
+    /** A tap on an option of a message's poll. */
+    val onVote: (Message, optionId: String) -> Unit = { _, _ -> },
+    /** "4 voted" under a poll: who voted for what. */
+    val onWhoVoted: (Message) -> Unit = {},
+    /** The new event form offered for a closed date poll, null for none, and the tap that opens it. */
+    val newEvent: NewEventSlot? = null,
+    val onMakeEvent: (Message) -> Unit = {},
 )
 
 /** What the list shows: the loaded rows, whether older ones are left, and what is being loaded, saved or sent. */
@@ -97,6 +107,8 @@ internal class MessageListModel(
     val beingSent: FilesBeingSent = FilesBeingSent(),
     /** The largest file the server takes, in bytes, once it said. */
     val maxFileSize: Long? = null,
+    /** Without a connection nobody can vote. */
+    val offline: Boolean = false,
 )
 
 /**
@@ -162,7 +174,7 @@ internal fun MessageList(
             when (item) {
                 is ConversationItem.Day -> DayLabel(dayLabel(item.date, today))
                 ConversationItem.NewMessages -> NewMessagesLine()
-                is ConversationItem.Item -> MessageItem(item, model, people, timeZone, jump, actions)
+                is ConversationItem.Item -> MessageItem(item, model, people, today, timeZone, jump, actions)
             }
         }
         if (model.loadingOlder) item(key = "older") { LoadingOlder() }
@@ -174,6 +186,7 @@ private fun MessageItem(
     item: ConversationItem.Item,
     model: MessageListModel,
     people: MessagePeople,
+    today: LocalDate,
     timeZone: TimeZone,
     jump: MessageJumpState,
     actions: MessageRowActions,
@@ -211,6 +224,26 @@ private fun MessageItem(
                         onOpenImage = { actions.onOpenImage(message, it) },
                         onDownload = actions.onDownload,
                         onLongPress = onOptions,
+                    )
+                }
+            },
+        poll =
+            message.poll?.let { poll ->
+                {
+                    PollInMessage(
+                        question = message.text,
+                        poll = poll,
+                        people = people,
+                        today = today,
+                        offline = model.offline,
+                        newEvent = actions.newEvent,
+                        actions =
+                            PollInMessageActions(
+                                onVote = { actions.onVote(message, it) },
+                                onWhoVoted = { actions.onWhoVoted(message) },
+                                onMakeEvent = { actions.onMakeEvent(message) },
+                                onHold = onOptions,
+                            ),
                     )
                 }
             },

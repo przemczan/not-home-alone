@@ -77,7 +77,7 @@ describe("ChatMessage", () => {
     expect(edited.parentElement?.textContent).toBe("See you soonedited");
   });
 
-  it("shows a deleted message, muted, in place of its content, with no edited mark or quote", () => {
+  it("shows a deleted message, muted, in place of its content, with no edited mark, quote or poll", () => {
     render(
       <ChatMessage
         sender={ben}
@@ -86,6 +86,7 @@ describe("ChatMessage", () => {
         edited="edited"
         deleted="Message deleted"
         quote={<MessageQuote author="Anna">Who takes Ola?</MessageQuote>}
+        poll={<div role="group" aria-label="Poll" />}
       >
         Secret
       </ChatMessage>,
@@ -95,6 +96,27 @@ describe("ChatMessage", () => {
     expect(screen.queryByText("Secret")).toBeNull();
     expect(screen.queryByText("edited")).toBeNull();
     expect(screen.queryByText("Who takes Ola?")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Poll" })).toBeNull();
+  });
+
+  it("puts the poll between its question, in semibold, and the reactions", () => {
+    render(
+      <ChatMessage
+        sender={ben}
+        time="14:05"
+        dateTime="t"
+        poll={<div role="group" aria-label="Poll" />}
+        reactions={<div role="group" aria-label="Reactions" />}
+      >
+        Pizza or sushi?
+      </ChatMessage>,
+    );
+    const question = screen.getByText("Pizza or sushi?");
+    expect(question.classList).toContain("font-semibold");
+    const poll = screen.getByRole("group", { name: "Poll" });
+    const reactions = screen.getByRole("group", { name: "Reactions" });
+    expect(question.compareDocumentPosition(poll) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(poll.compareDocumentPosition(reactions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("puts the quote above the text and the reactions under it", () => {

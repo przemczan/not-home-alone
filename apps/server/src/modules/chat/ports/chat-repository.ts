@@ -1,6 +1,7 @@
 import type { Conversation } from "../domain/conversation.ts";
 import type { FileGroup } from "../domain/file-kind.ts";
 import type { Message, MessageFile } from "../domain/message.ts";
+import type { Poll } from "../domain/poll.ts";
 import type { GivenReaction } from "../domain/reactions.ts";
 import type {
   MessagePlace,
@@ -61,6 +62,19 @@ export interface MessageDetailRows {
   readonly repliedTo: readonly Message[];
   /** The files of the messages and of those they reply to, in each message's order. */
   readonly files: readonly MessageFile[];
+  /** The messages' polls, each with its options and votes. */
+  readonly polls: readonly Poll[];
+}
+
+/** A member's whole vote in a message's poll. */
+export interface GivenVote {
+  readonly familyId: string;
+  readonly conversationId: string;
+  readonly messageId: string;
+  readonly memberId: string;
+  /** The poll's options they choose, each once; none takes their vote back. */
+  readonly optionIds: readonly string[];
+  readonly at: Date;
 }
 
 /** Which messages: the messages given, a conversation's, the whole family's, or its old ones. */
@@ -89,8 +103,8 @@ export interface ChangedMessage extends MessagePlace {
 export interface DeletedMessages {
   /** The messages deleted, each once; one deleted already isn't among them. */
   readonly deleted: readonly ChangedMessage[];
-  /** The ids of those of them that mentioned someone. */
-  readonly mentionedIds: readonly string[];
+  /** The ids of those of them a notification may be of: that mentioned someone, or had a closed poll. */
+  readonly notifiedIds: readonly string[];
   /** The ids of those of them that were pinned. */
   readonly unpinnedIds: readonly string[];
 }
@@ -148,7 +162,8 @@ export interface ChatRepository {
   removeMember(familyId: string, conversationId: string, memberId: string, at: Date): void;
   /**
    * Deletes the conversation for good, with its messages, memberships and read positions, and the
-   * messages' mentions, reactions, pins and file rows; the files themselves are the caller's.
+   * messages' mentions, reactions, pins, polls and file rows; the files themselves are the
+   * caller's.
    */
   deleteConversation(familyId: string, conversationId: string): void;
   /**
@@ -208,7 +223,7 @@ export interface ChatRepository {
   editMessage(familyId: string, messageId: string, text: string, at: Date): void;
   /**
    * Clears the text of each of the messages not deleted yet and marks it deleted, by whom and when;
-   * its link goes, and its mentions, reactions, pin and file rows with it. By set, so tens of
+   * its link goes, and its mentions, reactions, pin, poll and file rows with it. By set, so tens of
    * thousands of messages take a few statements.
    */
   deleteMessages(
@@ -245,13 +260,25 @@ export interface ChatRepository {
   unpin(familyId: string, messageId: string): boolean;
   /** The conversation's pinned messages, the latest pinned first. */
   listPinned(familyId: string, conversationId: string): Message[];
-  /** The mentions, reactions, pins, files and messages replied to of the messages given. */
+  /** Adds the poll to its message, just posted, with its options and no votes. */
+  addPoll(message: Message, poll: Poll): void;
+  /** The message's poll; undefined when it has none, as once it is deleted. */
+  findPoll(familyId: string, messageId: string): Poll | undefined;
+  /**
+   * Makes the member's vote exactly the options given, one kept staying as first given; answers
+   * false when it was so already.
+   */
+  replaceVote(vote: GivenVote): boolean;
+  /** Closes the message's poll, by whom and when; answers false when it was closed already. */
+  closePoll(familyId: string, messageId: string, closedBy: string, at: Date): boolean;
+  /** The mentions, reactions, pins, files, polls and messages replied to of the messages given. */
   detailsOf(familyId: string, messages: readonly Message[]): MessageDetailRows;
   /**
-   * The ids of the conversation's messages that mention someone, or only `memberId` when given,
-   * and only those at or before `upTo` when given.
+   * The ids of the conversation's messages a notification may be of: those that mention someone, or
+   * only `memberId` when given, and those whose poll is closed; only those at or before `upTo` when
+   * given.
    */
-  listMentionedMessageIds(
+  listNotifiedMessageIds(
     familyId: string,
     conversationId: string,
     filter?: { readonly memberId?: string; readonly upTo?: MessagePlace },

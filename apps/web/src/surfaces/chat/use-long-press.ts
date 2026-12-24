@@ -1,4 +1,10 @@
-import { useEffect, useRef, type HTMLAttributes, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  type HTMLAttributes,
+  type PointerEvent,
+  type SyntheticEvent,
+} from "react";
 
 /** How long a finger rests on an element before it counts as a long press. */
 export const LONG_PRESS_MS = 500;
@@ -18,6 +24,14 @@ type LongPressHandlers = Pick<
 function swallow(event: MouseEvent) {
   event.preventDefault();
   event.stopPropagation();
+}
+
+/**
+ * Whether the event comes from the element itself: React also hands it the events of what it
+ * renders elsewhere on the page, such as the items of a menu opened in it.
+ */
+function isInside(event: SyntheticEvent<HTMLElement>): boolean {
+  return event.target instanceof Node && event.currentTarget.contains(event.target);
 }
 
 function stopSwallowingClicks() {
@@ -60,7 +74,7 @@ export function useLongPress(onLongPress: () => void): LongPressHandlers {
 
   return {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      if (event.pointerType === "mouse") return;
+      if (event.pointerType === "mouse" || !isInside(event)) return;
       cancel();
       fired.current = false;
       start.current = { x: event.clientX, y: event.clientY };
@@ -79,6 +93,7 @@ export function useLongPress(onLongPress: () => void): LongPressHandlers {
     onPointerUp: release,
     onPointerCancel: release,
     onContextMenu: (event) => {
+      if (!isInside(event)) return;
       event.preventDefault();
       cancel();
       if (!fired.current) onLongPress();

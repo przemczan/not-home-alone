@@ -198,47 +198,58 @@
 }
 
 @utility type-page-title {
+  --tw-sort: vertical-align;
   font: var(--nha-type-page-title);
   letter-spacing: var(--nha-tracking-tight);
 }
 @utility type-section-title {
+  --tw-sort: vertical-align;
   font: var(--nha-type-section-title);
   letter-spacing: var(--nha-tracking-normal);
 }
 @utility type-card-title {
+  --tw-sort: vertical-align;
   font: var(--nha-type-card-title);
   letter-spacing: var(--nha-tracking-normal);
 }
 @utility type-body {
+  --tw-sort: vertical-align;
   font: var(--nha-type-body);
   letter-spacing: var(--nha-tracking-normal);
 }
 @utility type-body-sm {
+  --tw-sort: vertical-align;
   font: var(--nha-type-body-sm);
   letter-spacing: var(--nha-tracking-normal);
 }
 @utility type-label {
+  --tw-sort: vertical-align;
   font: var(--nha-type-label);
   letter-spacing: var(--nha-tracking-normal);
 }
 @utility type-caption {
+  --tw-sort: vertical-align;
   font: var(--nha-type-caption);
   letter-spacing: var(--nha-tracking-normal);
 }
 @utility type-metric {
+  --tw-sort: vertical-align;
   font: var(--nha-type-metric);
   letter-spacing: var(--nha-tracking-tight);
 }
 @utility type-metric-sm {
+  --tw-sort: vertical-align;
   font: var(--nha-type-metric-sm);
   letter-spacing: var(--nha-tracking-tight);
 }
 @utility type-overline {
+  --tw-sort: vertical-align;
   font: var(--nha-type-overline);
   letter-spacing: var(--nha-tracking-caps);
   text-transform: uppercase;
 }
 @utility type-mono {
+  --tw-sort: vertical-align;
   font: var(--nha-type-mono);
   letter-spacing: var(--nha-tracking-normal);
 }

@@ -13,8 +13,12 @@ import com.nothomealone.chat.data.MarkedRead
 import com.nothomealone.chat.data.MemberReloads
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.MessageFileKind
+import com.nothomealone.chat.data.NewPoll
 import com.nothomealone.chat.data.Pin
 import com.nothomealone.chat.data.PinMark
+import com.nothomealone.chat.data.Poll
+import com.nothomealone.chat.data.PollCan
+import com.nothomealone.chat.data.PollOption
 import com.nothomealone.chat.data.Reaction
 import com.nothomealone.chat.data.ReadPosition
 import com.nothomealone.chat.data.ReplyQuote
@@ -283,6 +287,45 @@ class FakeChatRepository(
             it.copy(lastMessageAt = now, lastMessage = LastMessage(message.id, author, text, 0, null, now))
         }
         return message
+    }
+
+    override suspend fun postPoll(
+        conversationId: String,
+        poll: NewPoll,
+    ): Message {
+        val options = poll.options.mapIndexed { index, choice -> PollOption("o-${index + 1}", choice, emptyList()) }
+        change("postPoll $conversationId $poll")
+        val author = viewerIdState.value.orEmpty()
+        val message =
+            ChatStates
+                .message("m-posted-${++made}", author, poll.question, now.toString(), conversationId = conversationId, viewerId = author)
+                .copy(poll = Poll(poll.kind, poll.several, options, closed = false, can = PollCan(vote = true, close = true)))
+        updateMessages(conversationId) { it + message }
+        return message
+    }
+
+    /** Runs before a vote is answered, such as to hold it back. */
+    var onVote: suspend () -> Unit = {}
+
+    override suspend fun voteInPoll(
+        conversationId: String,
+        messageId: String,
+        optionIds: Set<String>,
+    ) {
+        calls += "voteInPoll $messageId ${optionIds.joinToString(",")}".trim()
+        onVote()
+        failure?.let { throw it }
+        updateMessage(conversationId, messageId) { it.copy(poll = it.poll?.withVote(viewerIdState.value.orEmpty(), optionIds)) }
+    }
+
+    override suspend fun closePoll(
+        conversationId: String,
+        messageId: String,
+    ) {
+        change("closePoll $messageId")
+        updateMessage(conversationId, messageId) {
+            it.copy(poll = it.poll?.copy(closed = true, can = PollCan(vote = false, close = false)))
+        }
     }
 
     override suspend fun editMessage(

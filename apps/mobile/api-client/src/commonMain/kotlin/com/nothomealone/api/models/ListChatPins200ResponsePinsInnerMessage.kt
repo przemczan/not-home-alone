@@ -28,6 +28,7 @@ import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerCan
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerPinned
 import com.nothomealone.api.models.ListChatMessages200ResponseMessagesInnerReplyTo
 import com.nothomealone.api.models.PostChatMessage201ResponseFilesInner
+import com.nothomealone.api.models.PostChatMessage201ResponsePoll
 import com.nothomealone.api.models.PostChatMessage201ResponseReactionsInner
 
 import kotlinx.serialization.*
@@ -50,6 +51,7 @@ import kotlinx.serialization.encoding.*
  * @param mentionIds The members it mentions who are notified of it: active, in its audience, and not its author.
  * @param reactions Its reactions, one per emoji, in the order each emoji was first given.
  * @param pinned
+ * @param poll
  * @param can
  */
 @Serializable
@@ -91,6 +93,8 @@ data class ListChatPins200ResponsePinsInnerMessage (
     @SerialName(value = "reactions") @Required val reactions: kotlin.collections.List<PostChatMessage201ResponseReactionsInner>,
 
     @SerialName(value = "pinned") @Required val pinned: ListChatMessages200ResponseMessagesInnerPinned?,
+
+    @SerialName(value = "poll") @Required val poll: PostChatMessage201ResponsePoll?,
 
     @SerialName(value = "can") @Required val can: ListChatMessages200ResponseMessagesInnerCan
 

@@ -291,6 +291,7 @@ import com.nothomealone.api.models.UploadLocationPositions200Response
 import com.nothomealone.api.models.UploadLocationPositionsRequest
 import com.nothomealone.api.models.UseLinkedEmailRequest
 import com.nothomealone.api.models.VerifySecondFactorRequest
+import com.nothomealone.api.models.VoteInChatPollRequest
 
 import com.nothomealone.api.infrastructure.*
 import io.ktor.client.HttpClient
@@ -1790,6 +1791,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Closes the message&#39;s poll for good, so it takes no more votes: its author, or in General and family rooms also a Parent or an admin. Closing it again changes nothing. A message deleted or with no poll is &#x60;not-found&#x60;.
+     * @param messageId The message&#39;s id.
+     * @return void
+     */
+    open suspend fun closeChatPoll(messageId: kotlin.String): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/chat/messages/{messageId}/poll/close".replace("{" + "messageId" + "}", "$messageId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Uses a set-up link: the first admin gives a username, display name, password and the family&#39;s time zone, a reset admin a password, and a member added beforehand a password or a passkey. Signs the member in.
      * @param completeSetupRequest The set-up link and the member&#39;s new password or passkey; the first admin gives a username, display name and the family&#39;s time zone too, and may name the family. A first-admin or admin-reset link also enrols an authenticator app or a passkey, except in demo mode, where it may enrol none.
      * @return CompleteSetup200Response
@@ -3116,7 +3149,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Changes a message&#39;s text, which marks it edited; only its author may. Its files and its link never change. The text may be cleared only on a message with files or a link, otherwise &#x60;validation-failed&#x60; with the reason &#x60;message-empty&#x60;. A deleted message is &#x60;not-found&#x60;.
+     * Changes a message&#39;s text, which marks it edited; only its author may, and nobody a poll, which is &#x60;forbidden&#x60;. Its files and its link never change. The text may be cleared only on a message with files or a link, otherwise &#x60;validation-failed&#x60; with the reason &#x60;message-empty&#x60;. A deleted message is &#x60;not-found&#x60;.
      * @param messageId The message&#39;s id.
      * @param editChatMessageRequest The message&#39;s new text.
      * @return EditChatMessage200Response
@@ -6793,7 +6826,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Moves the caller&#39;s read position to the message, a deleted one included; a message at or before it changes nothing, as a position only moves forward. A closed direct message may still be read. A message of another conversation is &#x60;not-found&#x60;. Marks the caller&#39;s chat notifications of what they read as read.
+     * Moves the caller&#39;s read position to the message, a deleted one included; a message at or before it changes nothing, as a position only moves forward. A closed direct message may still be read. A message of another conversation is &#x60;not-found&#x60;. Marks the caller&#39;s chat notifications of what they read as read, even when the position stays.
      * @param conversationId The conversation&#39;s id.
      * @param markChatConversationReadRequest The message the caller read up to.
      * @return MarkChatConversationRead200Response
@@ -7174,7 +7207,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Posts a message as the caller, with text, files, a link or any of them together, perhaps as a reply; a message needs at least one. Each file is the caller&#39;s own finished upload, attached once. The link must resolve as &#x60;available&#x60; for the caller: an unknown module, one with no link target, a switched-off module, no permission on it, or an item gone or private to someone else is refused. A direct message whose other member was removed is &#x60;conversation-closed&#x60;; a reply to a message deleted or not in this conversation is &#x60;not-found&#x60;. &#x60;validation-failed&#x60; carries the reason &#x60;message-empty&#x60;, &#x60;too-many-files&#x60;, &#x60;duplicate-file&#x60;, &#x60;file-not-usable&#x60; or &#x60;link-not-available&#x60;, and nothing is posted.
+     * Posts a message as the caller, with text, files, a link or any of them together, perhaps as a reply; a message needs at least one. Each file is the caller&#39;s own finished upload, attached once. The link must resolve as &#x60;available&#x60; for the caller: an unknown module, one with no link target, a switched-off module, no permission on it, or an item gone or private to someone else is refused. A direct message whose other member was removed is &#x60;conversation-closed&#x60;; a reply to a message deleted or not in this conversation is &#x60;not-found&#x60;. &#x60;validation-failed&#x60; carries the reason &#x60;message-empty&#x60;, &#x60;too-many-files&#x60;, &#x60;duplicate-file&#x60;, &#x60;file-not-usable&#x60;, &#x60;link-not-available&#x60; or one of a poll&#39;s, and nothing is posted. A poll is refused for its question (&#x60;poll-question&#x60;), how many options it has (&#x60;poll-options&#x60;), an option that doesn&#39;t fit its kind (&#x60;poll-option&#x60;), one given twice (&#x60;poll-option-twice&#x60;), or files, a link or a reply beside it (&#x60;poll-alone&#x60;).
      * @param conversationId The conversation&#39;s id.
      * @param postChatMessageRequest The new message.
      * @return PostChatMessage201Response
@@ -10304,6 +10337,39 @@ open class DefaultApi : ApiClient {
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Sets the caller&#39;s whole vote in the message&#39;s poll, in place of any they gave: the options they choose, or none to take it back. More than one in a poll of one choice, or an option of another poll, is &#x60;validation-failed&#x60;, with the reason &#x60;poll-one-choice&#x60; or &#x60;poll-option-unknown&#x60;. A closed poll is &#x60;poll-closed&#x60;, a closed direct message &#x60;conversation-closed&#x60;; a message deleted or with no poll is &#x60;not-found&#x60;.
+     * @param messageId The message&#39;s id.
+     * @param voteInChatPollRequest The caller&#39;s whole vote.
+     * @return void
+     */
+    open suspend fun voteInChatPoll(messageId: kotlin.String, voteInChatPollRequest: VoteInChatPollRequest): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = voteInChatPollRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/chat/messages/{messageId}/poll/vote".replace("{" + "messageId" + "}", "$messageId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
         )
 
         return jsonRequest(

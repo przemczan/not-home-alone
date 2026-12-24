@@ -20,6 +20,7 @@ import com.nothomealone.calendar.data.EventScope
 import com.nothomealone.calendar.data.ReminderChoice
 import com.nothomealone.calendar.ui.event.EventFormRequest
 import com.nothomealone.calendar.ui.event.scopeRowTag
+import com.nothomealone.calendar.view.NewEventStart
 import com.nothomealone.data.api.FieldChange
 import com.nothomealone.links.ResolvedLink
 import com.nothomealone.links.StoredLink
@@ -33,6 +34,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -274,4 +276,19 @@ class EventFormPanelTest {
             waitFor(hasText("The event couldn't be saved. Try again."))
             onNode(title and hasText("Ice skating")).assertExists()
         }
+
+    @Test
+    fun aTitleTheMemberDidNotTypeAsksOnlyOnceSomethingChanged() {
+        val request = EventFormRequest.New(NewEventStart.AllDay(LocalDate(2026, 12, 27)), title = "Film night?", titleTyped = false)
+        test(request) { host ->
+            tap(hasContentDescription("Close"))
+            waitUntil(timeoutMillis = 5_000) { host.closed == 1 }
+        }
+        test(request) { host ->
+            onNode(title).performTextInput("At ours: ")
+            tap(hasContentDescription("Close"))
+            waitFor(hasText("Discard your changes?"))
+            assertEquals(0, host.closed)
+        }
+    }
 }

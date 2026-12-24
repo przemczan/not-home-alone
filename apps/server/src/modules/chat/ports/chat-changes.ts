@@ -19,6 +19,8 @@ export interface ChatChanges {
   reactionsChanged(conversation: Conversation, messageId: string): void;
   /** The message was pinned or unpinned, or deleted while pinned. */
   pinsChanged(conversation: Conversation, messageId: string): void;
+  /** The message's poll changed: a vote was given, changed or taken back, or it was closed. */
+  pollChanged(conversation: Conversation, messageId: string): void;
   /**
    * The member's read position moved, or went with their removal. Never for a post moving its
    * author's own, as screens read the positions again on the message posted.

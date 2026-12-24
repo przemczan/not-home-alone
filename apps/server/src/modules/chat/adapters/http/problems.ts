@@ -10,9 +10,12 @@ import {
   FileNotUsable,
   InvalidChatInput,
   InvalidMessageContent,
+  InvalidPoll,
+  InvalidVote,
   LinkNotAvailable,
   MemberNotFound,
   MessageNotFound,
+  PollClosed,
   UnknownReaction,
 } from "../../domain/errors.ts";
 
@@ -50,6 +53,9 @@ export function problemOf(error: unknown): unknown {
   if (error instanceof ConversationClosed) {
     return new HttpProblem(409, problemTypes.conversationClosed, { detail: error.message });
   }
+  if (error instanceof PollClosed) {
+    return new HttpProblem(409, problemTypes.pollClosed, { detail: error.message });
+  }
   if (error instanceof MemberNotFound) {
     return new HttpProblem(422, problemTypes.validationFailed, {
       detail: error.message,
@@ -62,7 +68,11 @@ export function problemOf(error: unknown): unknown {
       reasons: [UNKNOWN_REACTION_REASON],
     });
   }
-  if (error instanceof InvalidMessageContent) {
+  if (
+    error instanceof InvalidMessageContent ||
+    error instanceof InvalidPoll ||
+    error instanceof InvalidVote
+  ) {
     return new HttpProblem(422, problemTypes.validationFailed, {
       detail: error.message,
       reasons: [error.reason],

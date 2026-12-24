@@ -10,8 +10,9 @@ import {
 import { lastMessageOf } from "../domain/last-message.ts";
 import { mentionIdsOf } from "../domain/mentions.ts";
 import { isDeleted, type Message, type MessageFile, type MessageLink } from "../domain/message.ts";
-import { messageContent, type MessageContent } from "../domain/message-content.ts";
+import { messageContent, pollContent, type MessageContent } from "../domain/message-content.ts";
 import { planMessageNotifications } from "../domain/notification-plan.ts";
+import type { NewPoll, Poll } from "../domain/poll.ts";
 import { movesForward } from "../domain/read-position.ts";
 import type { ChatChanges } from "../ports/chat-changes.ts";
 import type { FilePreparer, PreparedFile, PreparedFiles } from "../ports/chat-files.ts";
@@ -37,8 +38,8 @@ const noFiles: Pick<PreparedFiles, "files" | "claim"> = { files: [], claim: () =
 
 /**
  * Posts a message as the member, with text, files, a link or any of them together, perhaps as a
- * reply, which reads it for them, and notifies the conversation's audience, the members it
- * mentions by a mention instead.
+ * reply, or a poll alone, its question the text; which reads it for them, and notifies the
+ * conversation's audience, the members it mentions by a mention instead.
  */
 export class PostMessage {
   readonly #chats: ChatRepository;
@@ -77,6 +78,7 @@ export class PostMessage {
    * Throws `ConversationNotFound` for one the member doesn't see, `ConversationClosed` for a direct
    * message whose other member was removed, `InvalidChatInput` for text the rules refuse,
    * `InvalidMessageContent` for no text, no files and no link, too many files or one given twice,
+   * `InvalidPoll` for a poll the rules refuse,
    * `FileNotUsable` for a file that isn't the member's own unclaimed upload, `LinkNotAvailable` for
    * a link the member doesn't see as available, `MessageNotFound` for a reply to a message deleted
    * or of another conversation, and `MediaProcessingBusy` when the server is busy with other
@@ -93,11 +95,17 @@ export class PostMessage {
       readonly text: string;
       readonly fileIds: readonly string[];
       readonly link?: MessageLink | undefined;
+      /** Makes the message a poll, its question the text. */
+      readonly poll?: NewPoll | undefined;
     },
     mentionedIds: readonly string[],
     replyToId?: string,
   ): Promise<ShownSeenMessage> {
-    const content = messageContent(given.text, given.fileIds, given.link ?? null);
+    const { text, fileIds, link = null, poll } = given;
+    const content =
+      poll === undefined
+        ? messageContent(text, fileIds, link)
+        : pollContent({ question: text, mentionedIds, poll, fileIds, link, replyToId });
     // Checked first too, so no image or video is prepared for a post the rules refuse.
     if (content.fileIds.length > 0) this.#postable(actor, conversationId, replyToId, content.link);
     const files = await this.#files.prepare(actor.familyId, actor.memberId, content.fileIds);
@@ -133,7 +141,7 @@ export class PostMessage {
     return { posted: done.posted, afterCommit: async () => this.#sendOut(done) };
   }
 
-  /** The post itself, in its transaction: the message, its files, mentions and read position. */
+  /** The post itself, in its transaction: the message, its files, poll, mentions and read position. */
   #add(
     actor: Actor,
     conversationId: string,
@@ -160,6 +168,7 @@ export class PostMessage {
     this.#chats.addMessage(message);
     files.claim();
     this.#chats.addFiles(files.files.map((file, position) => attached(message, file, position)));
+    if (content.poll !== null) this.#chats.addPoll(message, openPoll(message.id, content.poll));
     const mentionIds = mentionIdsOf(mentionedIds, {
       authorId: actor.memberId,
       conversation: seen.conversation,
@@ -249,6 +258,17 @@ export class PostMessage {
       updatedAt: message.createdAt,
     });
   }
+}
+
+/** The poll as posted: open, each option with an id of its own and no votes. */
+function openPoll(messageId: string, { kind, several, options }: NewPoll): Poll {
+  return {
+    messageId,
+    kind,
+    several,
+    options: options.map((value) => ({ id: randomUUID(), value, memberIds: [] })),
+    closed: null,
+  };
 }
 
 function attached(message: Message, file: PreparedFile, position: number): MessageFile {

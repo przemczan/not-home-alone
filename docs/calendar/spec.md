@@ -74,6 +74,15 @@ The layout follows the [redesign mockup](redesign-mockup.html).
   birth, place, description) and **Who** (private, for a new event, and who
   takes part). Its buttons are Cancel, then "Make the event" or "Save
   changes".
+- **Opened by another module:** through the web surface's `newEvent`, such as
+  chat's "Make an event" on a date poll. `?date=` or `?start=` gives the day or
+  time, and the history state (`newEventTitle`) the title, cut to the title's
+  limit; anything but text, or no state, leaves it empty. The title is never in
+  the address
+  ([modules 0020](../modules/decisions/0020-new-event-through-the-shell.md)).
+  The Android app offers the form through `ModuleEntry.newEvent`, in the dock
+  of the screen that asks
+  ([mobile-app 0031](../mobile-app/decisions/0031-new-event-form-through-the-shell.md)).
 - **Send to chat:** the event page's ⋯ menu ("More actions"), after Edit,
   Share and Delete, holds "Send to chat". The menu shows only while it holds
   an item. The action posts a link to the event in a conversation the member

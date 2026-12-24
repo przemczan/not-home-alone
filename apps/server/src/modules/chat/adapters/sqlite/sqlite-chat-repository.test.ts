@@ -24,7 +24,7 @@ import type { Conversation } from "../../domain/conversation.ts";
 import type { Message, MessageFile } from "../../domain/message.ts";
 import type { ReadPosition } from "../../domain/read-position.ts";
 import { chatModule } from "../../index.ts";
-import { SqliteChatRepository } from "./sqlite-chat-repository.ts";
+import { deleteChatData, SqliteChatRepository } from "./sqlite-chat-repository.ts";
 import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const databases: Database[] = [];
@@ -788,6 +788,77 @@ describe("replies, mentions, reactions and pins", () => {
   });
 });
 
+/** A message with a poll of two options, both voted for by Ben, in a room of its own. */
+function votedPoll(chats: SqliteChatRepository, rows: FamilyRows, closed: boolean): Message {
+  const family = room(rows, "family-room");
+  chats.addRoom(family);
+  const asked = message(family, rows.ann, 1000, "Which?");
+  chats.addMessage(asked);
+  const optionIds = [randomUUID(), randomUUID()];
+  chats.addPoll(asked, {
+    messageId: asked.id,
+    kind: "text",
+    several: true,
+    options: optionIds.map((id) => ({ id, value: id, memberIds: [] })),
+    closed: null,
+  });
+  chats.replaceVote({
+    familyId: rows.familyId,
+    conversationId: family.id,
+    messageId: asked.id,
+    memberId: rows.ben,
+    optionIds,
+    at: new Date(2000),
+  });
+  if (closed) chats.closePoll(rows.familyId, asked.id, rows.ann, new Date(3000));
+  return asked;
+}
+
+describe("a poll", () => {
+  const POLL_TABLES = ["chat_polls", "chat_poll_options", "chat_poll_votes"];
+
+  it.each<[string, (chats: SqliteChatRepository, opened: Database, asked: Message) => void]>([
+    [
+      "the message",
+      (chats, _opened, { id, familyId, authorId }) =>
+        chats.deleteMessages(familyId, { messageIds: [id] }, authorId, new Date(4000)),
+    ],
+    [
+      "the conversation",
+      (chats, _opened, { familyId, conversationId }) =>
+        chats.deleteConversation(familyId, conversationId),
+    ],
+    ["the family's chat", (_chats, opened, { familyId }) => deleteChatData(opened.db, familyId)],
+  ])("goes with its options and votes when %s is deleted, and no other's", (_what, remove) => {
+    const opened = openDatabase();
+    const ours = familyWithMembers(opened, "ours");
+    const theirs = familyWithMembers(opened, "theirs");
+    const chats = new SqliteChatRepository(opened.db);
+    const asked = votedPoll(chats, ours, true);
+    votedPoll(chats, theirs, true);
+
+    remove(chats, opened, asked);
+
+    expect(POLL_TABLES.map((table) => countOf(opened, table, ours.familyId))).toEqual([0, 0, 0]);
+    expect(POLL_TABLES.map((table) => countOf(opened, table, theirs.familyId))).toEqual([1, 2, 2]);
+  });
+
+  it("is among the messages notified of only once closed", () => {
+    const opened = openDatabase();
+    const rows = familyWithMembers(opened, "ours");
+    const chats = new SqliteChatRepository(opened.db);
+    const closed = votedPoll(chats, rows, true);
+    const open = votedPoll(chats, rows, false);
+    const messageIds = [closed.id, open.id];
+
+    expect(chats.listNotifiedMessageIds(rows.familyId, closed.conversationId)).toEqual([closed.id]);
+    expect(chats.listNotifiedMessageIds(rows.familyId, open.conversationId)).toEqual([]);
+    expect(
+      chats.deleteMessages(rows.familyId, { messageIds }, rows.ann, new Date(4000)).notifiedIds,
+    ).toEqual([closed.id]);
+  });
+});
+
 describe("deleting a conversation", () => {
   it("deletes its messages and memberships with it, and nothing else", () => {
     const opened = openDatabase();
@@ -1186,19 +1257,19 @@ describe("read positions", () => {
     chats.replaceMentions(rows.familyId, family.id, toBenLater.id, [rows.ben]);
     chats.replaceMentions(rows.familyId, other.id, elsewhere.id, [rows.ben]);
 
-    expect(chats.listMentionedMessageIds(rows.familyId, family.id).toSorted()).toEqual(
+    expect(chats.listNotifiedMessageIds(rows.familyId, family.id).toSorted()).toEqual(
       [toBoth.id, toCat.id, toBenLater.id].toSorted(),
     );
     expect(
-      chats.listMentionedMessageIds(rows.familyId, family.id, { memberId: rows.ben }).toSorted(),
+      chats.listNotifiedMessageIds(rows.familyId, family.id, { memberId: rows.ben }).toSorted(),
     ).toEqual([toBoth.id, toBenLater.id].toSorted());
     expect(
-      chats.listMentionedMessageIds(rows.familyId, family.id, { memberId: rows.ben, upTo: plain }),
+      chats.listNotifiedMessageIds(rows.familyId, family.id, { memberId: rows.ben, upTo: plain }),
     ).toEqual([toBoth.id]);
     expect(
-      chats.listMentionedMessageIds(rows.familyId, family.id, { upTo: toCat }).toSorted(),
+      chats.listNotifiedMessageIds(rows.familyId, family.id, { upTo: toCat }).toSorted(),
     ).toEqual([toBoth.id, toCat.id].toSorted());
-    expect(chats.listMentionedMessageIds(rows.familyId, family.id, { memberId: rows.ann })).toEqual(
+    expect(chats.listNotifiedMessageIds(rows.familyId, family.id, { memberId: rows.ann })).toEqual(
       [],
     );
   });
@@ -1396,6 +1467,7 @@ describe("another family's chat", () => {
       mentions: [],
       reactions: [],
       pins: [],
+      polls: [],
       repliedTo: [],
       files: [],
     });
@@ -1445,7 +1517,7 @@ describe("another family's chat", () => {
       firstUnreadMessageId: null,
     });
     expect(chats.addedAtOf(ours.familyId, theirRoom.id, theirs.ben)).toBeUndefined();
-    expect(chats.listMentionedMessageIds(ours.familyId, theirRoom.id)).toEqual([]);
+    expect(chats.listNotifiedMessageIds(ours.familyId, theirRoom.id)).toEqual([]);
     expect(chats.deleteReadPositionsOf(ours.familyId, theirs.ben)).toEqual([]);
     chats.removeMember(ours.familyId, theirRoom.id, theirs.ben, new Date(2000));
     chats.deleteConversation(ours.familyId, theirRoom.id);
@@ -1457,7 +1529,7 @@ describe("another family's chat", () => {
       unreadCount: 2,
       firstUnreadMessageId: read.id,
     });
-    expect(chats.listMentionedMessageIds(theirs.familyId, theirRoom.id)).toEqual([unread.id]);
+    expect(chats.listNotifiedMessageIds(theirs.familyId, theirRoom.id)).toEqual([unread.id]);
     // A member's own family is found by their id, never another's.
     expect(chats.findForMember(theirs.ben, theirRoom.id)?.id).toBe(theirRoom.id);
     expect(chats.findForMember(ours.ben, theirRoom.id)).toBeUndefined();

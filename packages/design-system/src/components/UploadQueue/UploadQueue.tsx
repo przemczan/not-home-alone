@@ -262,7 +262,7 @@ export function UploadQueue({
       className={cn(
         placement === "docked"
           ? "fixed right-6 bottom-6 z-drawer w-96 max-w-full shadow-lg"
-          : "w-full min-w-0",
+          : "min-w-0",
         className,
       )}
       actions={

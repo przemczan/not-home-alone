@@ -127,6 +127,7 @@
     "closed": "{{name}} was removed, so this conversation takes no new messages.",
     "closedNow": "This conversation takes no new messages now.",
     "attach": "Attach files",
+    "attachOrPoll": "Send a file or a poll",
     "fileInput": "Files to attach",
     "drop": "Drop files to attach them",
     "dropDescription": "Up to {{max}} files in one message",
@@ -267,6 +268,70 @@
       "house": "House"
     }
   },
+  "poll": {
+    "new": "New poll",
+    "form": {
+      "hint": "Everyone in this conversation sees who votes for what. Once sent, a poll can't be changed.",
+      "question": "Question",
+      "questionHint": "Write a question",
+      "options": "Options",
+      "kind": "Kind of options",
+      "kinds": {
+        "text": "Text",
+        "days": "Days",
+        "days-with-times": "Days and times"
+      },
+      "option": "Option {{number}}",
+      "day": "Day {{number}}",
+      "time": "Time {{number}}",
+      "add": {
+        "text": "Add an option",
+        "days": "Add a day",
+        "days-with-times": "Add a day and time"
+      },
+      "pickDays": "Pick the days",
+      "setDays_one": "Set {{count}} day",
+      "setDays_other": "Set {{count}} days",
+      "saveOption": "Save the option",
+      "remove": "Remove option {{number}}",
+      "full": "A poll takes up to {{max}} options.",
+      "order": "The poll lists them in time order.",
+      "several": "Allow several choices",
+      "severalHint": "Each member can pick more than one.",
+      "send": "Send the poll",
+      "needsQuestion": "Write a question.",
+      "needsOptions": "Write at least two options.",
+      "needsDays": "Choose at least two days.",
+      "needsTimes": "Choose at least two days with their times.",
+      "needsDayAndTime": "Choose both a day and a time.",
+      "twice": "This option is already in the poll."
+    },
+    "oneChoice": "Poll · one choice",
+    "severalChoices": "Poll · several choices",
+    "closed": "Poll closed",
+    "closedTie": "Poll closed · a tie",
+    "closedNoVotes": "Poll closed · no votes",
+    "voted_one": "{{count}} voted",
+    "voted_other": "{{count}} voted",
+    "noVotes": "No votes yet",
+    "nobodyVoted": "Nobody voted",
+    "whoVoted": "Who voted",
+    "whoVotedCount": "Who voted: {{voted}}",
+    "noVotesForOption": "No votes",
+    "votes_one": "{{count}} vote",
+    "votes_other": "{{count}} votes",
+    "option": "{{option}}, {{votes}}",
+    "optionVoters": "{{option}}, {{votes}}: {{names}}",
+    "winner": "{{option}}. Most votes",
+    "mostVotes": "Most votes",
+    "close": "Close the poll",
+    "closeTitle": "Close this poll?",
+    "closeBody": "Nobody can vote once it's closed, and it can't be opened again.",
+    "closedMeanwhile": "This poll was closed, so your vote wasn't saved.",
+    "voteFailed": "The vote couldn't be saved. Try again.",
+    "votingOffline": "Voting needs a connection",
+    "pickDate": "Pick the date"
+  },
   "pins": {
     "title": "Pinned messages",
     "empty": "No pinned messages.",
@@ -308,7 +373,16 @@
       "settingsLabel": "Someone mentioned you in chat"
     },
     "newFiles_one": "{{author}} sent a file",
-    "newFiles_other": "{{author}} sent {{count}} files"
+    "newFiles_other": "{{author}} sent {{count}} files",
+    "pollClosed": {
+      "title_general": "General",
+      "title_room": "{{conversation}}",
+      "title_direct": "{{author}}",
+      "body_general": "{{author}} closed a poll",
+      "body_room": "{{author}} closed a poll",
+      "body_direct": "A poll was closed",
+      "settingsLabel": "A poll was closed in chat"
+    }
   },
   "pick": {
     "title": "Pick a conversation",

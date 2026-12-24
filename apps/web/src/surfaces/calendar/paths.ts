@@ -1,4 +1,10 @@
-import { CALENDAR_MODULE_KEY, eventCategories, type EventCategory } from "@nothomealone/contracts";
+import {
+  CALENDAR_MODULE_KEY,
+  EVENT_TITLE_MAX_LENGTH,
+  eventCategories,
+  type EventCategory,
+} from "@nothomealone/contracts";
+import type { NewEventPrefill, NewEventTarget } from "../../shell/surfaces.ts";
 
 // Plain strings: the router's types know the platform's routes alone (src/router.tsx), so a
 // surface's own paths can't be checked at build time anyway.
@@ -40,6 +46,21 @@ export function newEventHref({ start, date }: NewEventSearch): string {
   if (start !== undefined) return `${newEventPath}?${new URLSearchParams({ start }).toString()}`;
   if (date !== undefined) return `${newEventPath}?${new URLSearchParams({ date }).toString()}`;
   return newEventPath;
+}
+
+/** The screen that makes an event, filled in for another module through the shell's `newEvent`. */
+export function newEventTarget({ title, start }: NewEventPrefill): NewEventTarget {
+  return {
+    href: newEventHref(start.includes("T") ? { start } : { date: start }),
+    state: { newEventTitle: title },
+  };
+}
+
+/** The title a history entry gives a new event, cut to its limit; empty for anything but text. */
+export function newEventTitleOf(state: unknown): string {
+  if (typeof state !== "object" || state === null || !("newEventTitle" in state)) return "";
+  const title = state.newEventTitle;
+  return typeof title === "string" ? title.slice(0, EVENT_TITLE_MAX_LENGTH) : "";
 }
 
 /**

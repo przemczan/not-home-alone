@@ -40,6 +40,8 @@ app.
 - [0027-one-dock-on-every-screen.md](decisions/0027-one-dock-on-every-screen.md): a header, a list and one dock with all the actions on every screen, the bell and avatar in More, a map's panel folded by default; supersedes parts of 0013, 0015 and 0017.
 - [0028-the-dock-in-editors-steps-and-settings.md](decisions/0028-the-dock-in-editors-steps-and-settings.md): proposed: the format tools in the dock, a second choice above the main button, settings found by typing, and what is shown only once.
 - [0029-panels-and-the-map-hold-still.md](decisions/0029-panels-and-the-map-hold-still.md): an open panel hides the search field, an option acts once its panel is gone, a screen opens once, the map moves only when asked and says when it can't be drawn, and the dots stay while writing in a chat.
+- [0030-votes-and-controls-inside-a-row.md](decisions/0030-votes-and-controls-inside-a-row.md): a control inside a row has its own tap, and a vote is a set of tiles whose picked one is outlined in `primary`.
+- [0031-new-event-form-through-the-shell.md](decisions/0031-new-event-form-through-the-shell.md): Calendar offers its new event form to other modules' screens through a slot, opened in their dock.
 
 ## Research
 

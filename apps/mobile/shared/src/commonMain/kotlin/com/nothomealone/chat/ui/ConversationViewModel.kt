@@ -18,6 +18,8 @@ import com.nothomealone.chat.data.TypingStore
 import com.nothomealone.chat.data.readsFurther
 import com.nothomealone.chat.data.unknownMemberIds
 import com.nothomealone.chat.files.FileTransfers
+import com.nothomealone.chat.ui.poll.OpenedPollEvent
+import com.nothomealone.chat.ui.poll.PollForm
 import com.nothomealone.chat.upload.FileMessages
 import com.nothomealone.chat.upload.FilesBeingSent
 import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
@@ -91,8 +93,8 @@ class ConversationViewModel(
     private val newMessages = MutableStateFlow<NewMessages?>(null)
     private var anchorFixed = false
 
-    // The newest message marked read on this visit, which is sent once whatever the answer.
-    private var markedId: String? = null
+    // What was marked read on this visit, the newest message and the closed polls, sent once whatever the answer.
+    private var marked: List<String> = emptyList()
 
     /** What the screen tells the member once, as a snackbar. */
     val notices: Flow<ChatNotice> = noticeChannel.receiveAsFlow()
@@ -102,6 +104,18 @@ class ConversationViewModel(
 
     /** Another member's avatar by their message opens their direct message. */
     val directMessages = DirectMessageOpener(repository, viewModelScope, noticeChannel::send)
+
+    private val pollFormState = MutableStateFlow<PollForm?>(null)
+
+    /** The new poll being written, kept as the phone turns; null while none is. */
+    val pollForm: StateFlow<PollForm?> = pollFormState.asStateFlow()
+
+    private val pollEventState = MutableStateFlow<OpenedPollEvent?>(null)
+
+    /** The new event form opened from a poll, as it was opened; null while none is. */
+    val pollEvent: StateFlow<OpenedPollEvent?> = pollEventState.asStateFlow()
+
+    private val votes = PollVotes(conversationId, repository, appScope, noticeChannel::send)
 
     /** The composer's text and its reply or edit. */
     val draft: StateFlow<ComposerDraft> = draftState.asStateFlow()
@@ -123,10 +137,13 @@ class ConversationViewModel(
         }
 
     private val messages =
-        repository
-            .messages(conversationId) {
-                pages
-            }.onEach { state -> if (state is LoadState.Content) stopTypingOnPost.onMessages(state.data.messages) }
+        combine(
+            repository
+                .messages(conversationId) {
+                    pages
+                }.onEach { state -> if (state is LoadState.Content) stopTypingOnPost.onMessages(state.data.messages) },
+            votes.onTheWay,
+        ) { state, onTheWay -> if (state is LoadState.Content) state.copy(data = state.data.withVotes(onTheWay)) else state }
 
     private val people =
         combine(
@@ -349,20 +366,67 @@ class ConversationViewModel(
         change { repository.deleteMessage(conversationId, message.id) }
     }
 
+    /** "New poll" in the attach panel. */
+    fun onNewPoll() {
+        pollFormState.value = PollForm()
+    }
+
+    /** The poll's form was closed, and what was written goes with it. */
+    fun onClosePollForm() {
+        pollFormState.value = null
+    }
+
+    /** "Send the poll": posts it and closes the form, which stays as it was when something is wrong or it fails. */
+    fun onSendPoll() {
+        val form = pollFormState.value?.takeUnless { it.sending } ?: return
+        val poll = form.checked() ?: return
+        form.sending = true
+        change {
+            try {
+                repository.postPoll(conversationId, poll)
+                pollFormState.compareAndSet(form, null)
+            } finally {
+                form.sending = false
+            }
+        }
+    }
+
+    /** A tap on an option of a message's poll: votes for it, or takes that back. */
+    fun onVote(
+        message: Message,
+        optionId: String,
+    ) {
+        uiState.value.viewerId?.let { votes.onVote(message, it, optionId) }
+    }
+
+    /** "Close the poll", once the member said yes. */
+    fun onClosePoll(message: Message) = change { repository.closePoll(conversationId, message.id) }
+
+    /** "Make an event" opened its form, or it closed: null. */
+    fun onPollEvent(opened: OpenedPollEvent?) {
+        pollEventState.value = opened
+    }
+
     // Kept in the store before the state, so whatever the new state sets off finds the store up to date.
     private fun keep(draft: ComposerDraft) {
         drafts.keep(conversationId, draft)
         draftState.value = draft
     }
 
+    /**
+     * Marks the newest message read, and again when a poll shown is closed: a poll may close long after its message
+     * was read, and reading marks its notification read.
+     */
     private suspend fun markReadIfFurther(state: ConversationUiState) {
         // Read before the anchor is fixed, the conversation would load again with nothing unread.
         if (!state.anchorFixed) return
         val conversation = (state.conversation as? LoadState.Content)?.data ?: return
         val shown = (state.messages as? LoadState.Content)?.data?.messages ?: return
         val newest = shown.lastOrNull()?.id ?: return
-        if (newest == markedId || !readsFurther(shown, conversation.lastReadMessageId)) return
-        markedId = newest
+        val closedPolls = shown.filter { it.poll?.closed == true }.map { it.id }
+        val reading = listOf(newest) + closedPolls
+        if (reading == marked || (closedPolls.isEmpty() && !readsFurther(shown, conversation.lastReadMessageId))) return
+        marked = reading
         try {
             repository.markRead(conversationId, newest)
         } catch (cancelled: CancellationException) {

@@ -122,6 +122,7 @@ describe("migrate", () => {
         "0061_location_hosted_map",
         "0062_calendar_place_links",
         "0063_place_icon",
+        "20261223191818_chat_polls",
       ],
       snapshot: undefined,
     });
@@ -182,6 +183,9 @@ describe("migrate", () => {
         "chat_message_mentions",
         "chat_message_reactions",
         "chat_message_pins",
+        "chat_polls",
+        "chat_poll_options",
+        "chat_poll_votes",
         "chat_read_positions",
         "chat_message_files",
         "location_positions",
@@ -262,6 +266,7 @@ describe("migrate", () => {
       "0061_location_hosted_map",
       "0062_calendar_place_links",
       "0063_place_icon",
+      "20261223191818_chat_polls",
     ]);
     database.sqlite.close();
   });

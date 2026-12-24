@@ -75,7 +75,7 @@ The ADR holds the full list and the reasons.
 
 - Now: a "General" conversation and rooms; photos and other files
   *(adapted)*; mentions, replies, reactions, editing and deleting, pins, who
-  is typing; send to chat from other modules.
+  is typing; polls; send to chat from other modules.
 - Later: chat about one event (TimeTree). Out: PIN encryption. Never:
   bridges to other chat apps.
 

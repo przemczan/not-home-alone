@@ -140,6 +140,7 @@ const posted = (conversationId: string): ChatMessage => ({
   mentionIds: [],
   reactions: [],
   pinned: null,
+  poll: null,
   can: { edit: false, delete: true, reply: false, react: false, pin: false },
 });
 

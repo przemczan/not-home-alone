@@ -11,6 +11,7 @@ import com.nothomealone.shell.confirm.RecentSignInRunner
 import com.nothomealone.shell.itemactions.ItemActionRouter
 import com.nothomealone.shell.membermap.MemberMapRouter
 import com.nothomealone.shell.membermessage.MemberMessageRouter
+import com.nothomealone.shell.newevent.NewEventRouter
 import com.nothomealone.shell.placepicker.PlacePickerRouter
 import org.koin.core.module.Module
 import org.koin.dsl.bind
@@ -39,6 +40,7 @@ val shellModule: Module =
         }
         single { ItemActionRouter(get(), get()) }
         single { PlacePickerRouter(get()) }
+        single { NewEventRouter(get()) }
         single { MemberMessageRouter(get()) }
         single { MemberMapRouter(get()) }
         single {

@@ -49,7 +49,7 @@ export interface ChatMessageProps extends Omit<
   edited?: string;
   /**
    * Shown, muted, in place of the content of a deleted message, such as "Message deleted"; the
-   * children are then left out, and so are the edited mark, the quote and the files.
+   * children are then left out, and so are the edited mark, the quote, the files and the poll.
    */
   deleted?: string;
   /**
@@ -65,6 +65,11 @@ export interface ChatMessageProps extends Omit<
    * Left out of a deleted message. A message of files alone leaves out `children`.
    */
   attachments?: React.ReactNode;
+  /**
+   * The message's poll, under the text and above the reactions, usually a `Poll`. The text is then
+   * its question, in semibold. Left out of a deleted message.
+   */
+  poll?: React.ReactNode;
   /** Under the content, usually `ReactionChips`. */
   reactions?: React.ReactNode;
   /** A pin mark and its label by the time, such as "Pinned"; left out for a message not pinned. */
@@ -91,8 +96,8 @@ export interface ChatMessageProps extends Omit<
  * with their name in Ember; the avatar carries the member's colour, the name and the text never do
  * (decision 0007). One sender's messages in a row form a group (`grouped`) under one header. A
  * deleted message shows "Message deleted" in its place. A reply's quote (`quote`, a MessageQuote)
- * and its files (`attachments`, MessageAttachment) go above the text, the reactions under it
- * (`reactions`, ReactionChips).
+ * and its files (`attachments`, MessageAttachment) go above the text; a poll (`poll`, a Poll), whose
+ * question is the text, and the reactions (`reactions`, ReactionChips) go under it.
  *
  * @example
  * <ChatMessage grouped="first" sender={{ name: "Ben", avatar: <Avatar name="Ben" /> }}
@@ -114,6 +119,7 @@ export function ChatMessage({
   actions,
   quote,
   attachments,
+  poll,
   reactions,
   pinned,
   mentionsViewer = false,
@@ -203,7 +209,12 @@ export function ChatMessage({
               </div>
             )}
             {hasText(children) || edited !== undefined ? (
-              <div className="min-w-0 type-body break-words whitespace-pre-wrap wrap-anywhere text-foreground">
+              <div
+                className={cn(
+                  "min-w-0 type-body break-words whitespace-pre-wrap wrap-anywhere text-foreground",
+                  poll !== undefined && "font-semibold",
+                )}
+              >
                 {children}
                 {edited === undefined ? null : (
                   <span className="ml-1.5 type-caption whitespace-nowrap text-subtle-foreground">
@@ -212,6 +223,7 @@ export function ChatMessage({
                 )}
               </div>
             ) : null}
+            {poll === undefined ? null : <div className="mt-1.5 min-w-0">{poll}</div>}
           </>
         )}
         {reactions === undefined ? null : <div className="mt-1.5 max-w-full">{reactions}</div>}

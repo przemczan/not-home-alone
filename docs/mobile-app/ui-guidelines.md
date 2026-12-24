@@ -3,9 +3,10 @@
 The rules every new or changed screen of the mobile app follows, so that a
 person who knows one screen knows them all. [design/new-design.html](design/new-design.html)
 draws them on a working phone, and
-[0027](decisions/0027-one-dock-on-every-screen.md) and
-[0028](decisions/0028-the-dock-in-editors-steps-and-settings.md) and
-[0029](decisions/0029-panels-and-the-map-hold-still.md) say why.
+[0027](decisions/0027-one-dock-on-every-screen.md),
+[0028](decisions/0028-the-dock-in-editors-steps-and-settings.md),
+[0029](decisions/0029-panels-and-the-map-hold-still.md) and
+[0030](decisions/0030-votes-and-controls-inside-a-row.md) say why.
 
 - **Must** and **never** are rules. To break one, change it here and in a new
   ADR first, then on every screen it touches.
@@ -83,6 +84,8 @@ draws them on a working phone, and
 | Close                      | Back, swipe down, tap outside, or the cross                                              |
 
 - Every swipe and hold must have a tap that does the same.
+- A control inside a row, such as a poll's option, has its own tap. Holding it
+  still opens the row's options.
 - An item that holds its own list opens as a pushed screen: a list, a chat, a
   person. Any other opens from the dock: an item, an event, a message.
 
@@ -100,6 +103,10 @@ draws them on a working phone, and
   three choices, a switch for on and off. A long set, such as members, chats or
   time zones, is a list of rows with a check at the end of the picked ones. The
   circle at a row's start only ever means done.
+- **A vote** is a set of tiles in `fill`, each with its text, a bar and who
+  chose it. Yours has a `primary` outline, bar and a check at the end. Once the
+  poll is closed, the `primary` bar is the winner's. Without `fill`, a tile can
+  only be read.
 - **Pickers**, such as a date, a repeat or a place, open in the same panel over
   the form. Their wide button names what it sets, and Back returns to the form.
 - **Settings** show their value at the row's end. A switch or a pick saves at

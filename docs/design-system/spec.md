@@ -485,12 +485,36 @@ One pattern for every form
     phone a long press opens them in a sheet.
   - "edited" after the text; "Pinned" with a pin mark by the time; a deleted
     message shows "Message deleted", muted, with no text and no "edited".
-  - Optional `quote` (a `MessageQuote`), `attachments`, `reactions`
-    (`ReactionChips`) and `highlighted` (a ring, briefly, on a message jumped
+  - Optional `quote` (a `MessageQuote`), `attachments`, `poll` (a `Poll`),
+    `reactions` (`ReactionChips`) and `highlighted` (a ring, briefly, on a message jumped
     to).
 - **`MessageQuote`:** the message a reply answers: its author and the start of
   its text, or "Message deleted", behind a 3px `--nha-border-strong` bar.
   Mentions in it show as `@Name`.
+- **`Poll`:** the card of a poll, in a message's `poll` slot between the text
+  and the reactions. The message's text is the question, in semibold, and names
+  the card's group. At most 480px wide, `rounded-lg`, a 1px `--nha-border` and
+  `shadow-xs`. It holds no data: the caller gives it every text, and an
+  `action` for its foot.
+  - **Head:** `chart-bar-decreasing` and the kind of poll, or `lock` and
+    "Poll closed".
+  - **Option:** a full-width row at least 52px tall: its text, which wraps,
+    who voted as an `AvatarStack` (up to three, or two and "+N"), the count,
+    and a `md` `ProgressBar` of its share of the members who voted. Options
+    never change places.
+  - **Voting:** with `onToggle` each row is a button with `aria-pressed` and a
+    circle, or a box when several can be chosen. It isn't a radio, since a
+    second tap takes the vote back. The member's own has its control and bar in
+    `--nha-indicator`; the other bars are neutral. The focus ring is inside
+    the row.
+  - **Read only:** without `onToggle`, and once closed, the rows aren't
+    buttons, and have no control and no hover. Screen readers read each row's
+    full name ("Pizza, 2 votes: Oskar, Zosia"), never the bar.
+  - **Closed:** each winner takes `--nha-success-subtle`, a `circle-check`,
+    semibold text and a success bar. The member's own votes are no longer in
+    Ember. With no winner there are no ticks.
+  - **Foot:** how many voted, a button when `onShowVoters` is given, then the
+    `action`.
 - **`ReactionChips`:** one chip per emoji with its count; the caller's own are
   marked, and a tap toggles it.
 - **`ReactionPicker`:** the six quick emoji first, then the rest in groups
@@ -499,7 +523,8 @@ One pattern for every form
   `Drawer` below.
 - **`AvatarStack`:** small overlapping `Avatar`s, at most four, then "+N";
   read as one image named by its label, such as "Seen by Ola, Jan". Under a
-  message, the members who read up to it.
+  message, the members who read up to it; in a `Poll`, who voted. On a
+  winner's row `surface="success"` matches its rings to the row.
 - **Days:** the day's name in a pill on a rule. The pill sticks to the top while
   its day scrolls; the rule stays where the day starts, so it never crosses a
   message.
@@ -561,7 +586,7 @@ One pattern for every form
   removed.
 - **Icons:** `send`, Lucide's `Send`, added to the curated set for the
   composer, `paperclip` for attaching files; `reply` and `smile-plus` for replying and adding a reaction. `pin`
-  and `pin-off` were already there.
+  and `pin-off` were already there. `chart-bar-decreasing` marks a poll.
 
 ## Logo
 

@@ -41,6 +41,9 @@ export const reactionsChangedEvent = defineLiveEvent("chat.reactions-changed", m
 /** A message was pinned or unpinned, or a pinned message was deleted. */
 export const pinsChangedEvent = defineLiveEvent("chat.pins-changed", messageFields);
 
+/** A message's poll changed: a member voted, changed or took back their vote, or it was closed. */
+export const pollChangedEvent = defineLiveEvent("chat.poll-changed", messageFields);
+
 /**
  * A member is typing in the conversation. Published ephemeral: it has no sequence and is never kept
  * for replay (docs/live-updates/decisions/0001-websocket-with-replay.md).
@@ -72,6 +75,7 @@ export const chatEvents = [
   messageDeletedEvent,
   reactionsChangedEvent,
   pinsChangedEvent,
+  pollChangedEvent,
   typingEvent,
   readPositionChangedEvent,
 ] as const;

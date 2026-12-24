@@ -70,6 +70,7 @@ object ChatEvents {
     const val MESSAGE_DELETED = "chat.message-deleted"
     const val REACTIONS_CHANGED = "chat.reactions-changed"
     const val PINS_CHANGED = "chat.pins-changed"
+    const val POLL_CHANGED = "chat.poll-changed"
     const val TYPING = CHAT_TYPING_EVENT
     const val READ_POSITION_CHANGED = "chat.read-position-changed"
 }
@@ -115,6 +116,7 @@ class ChatModuleEntry(
                 ChatEvents.MESSAGE_EDITED to messageChanges + ChatQueries.PINS,
                 ChatEvents.REACTIONS_CHANGED to setOf(ChatQueries.MESSAGES),
                 ChatEvents.PINS_CHANGED to setOf(ChatQueries.MESSAGES, ChatQueries.PINS, ChatQueries.CONVERSATION),
+                ChatEvents.POLL_CHANGED to setOf(ChatQueries.MESSAGES, ChatQueries.PINS),
                 ChatEvents.READ_POSITION_CHANGED to
                     setOf(ChatQueries.READ_POSITIONS, ChatQueries.CONVERSATION, ChatQueries.CONVERSATIONS, ChatQueries.UNREAD_COUNT),
                 // Typing changes no query: it goes to the TypingStore through the LiveEventStream.

@@ -1,12 +1,17 @@
 import { CHAT_MODULE_KEY } from "@nothomealone/contracts";
 import type { ModulePlatform } from "../../../../platform/modules/index.ts";
 import { isFamilyWide, type Conversation } from "../../domain/conversation.ts";
-import type { ChatNotifications, PostedMessageNotice } from "../../ports/chat-notifications.ts";
+import type {
+  ChatNotifications,
+  ClosedPollNotice,
+  PostedMessageNotice,
+} from "../../ports/chat-notifications.ts";
 
 // The notification types' names, `chat.<name>` in full, as chat.module.ts declares them.
 export const ROOM_MESSAGE = "room-message";
 export const PRIVATE_MESSAGE = "private-message";
 export const MENTION = "mention";
+export const POLL_CLOSED = "poll-closed";
 /** The body of a message notification that tells of one message of files alone. */
 export const NEW_FILES_BODY_KEY = "notifications.newFiles";
 
@@ -29,7 +34,8 @@ function contextOf(conversation: Conversation): NoticeContext {
  * text, so a deleted message leaves no copy and a shared lock screen shows none
  * (docs/chat/decisions/0012-seen-by-unread-and-notifications-as-built.md). A message notification's
  * item is its conversation, so each member has one a conversation, and its push tag
- * `chat:<conversationId>` replaces the older push; a mention's item is its message.
+ * `chat:<conversationId>` replaces the older push; a mention's item, and a closed poll's, is its
+ * message.
  */
 export class PlatformChatNotifications implements ChatNotifications {
   readonly #notifications: ModulePlatform["notifications"];
@@ -79,25 +85,45 @@ export class PlatformChatNotifications implements ChatNotifications {
     }
   }
 
+  async pollClosed({
+    conversation,
+    messageId,
+    closerName,
+    recipientIds,
+  }: ClosedPollNotice): Promise<void> {
+    if (recipientIds.length === 0) return;
+    await this.#notifications.notify({
+      type: `${CHAT_MODULE_KEY}.${POLL_CLOSED}`,
+      recipients: { kind: "members", memberIds: recipientIds },
+      itemId: messageId,
+      params: {
+        context: contextOf(conversation),
+        conversation: conversation.name ?? "",
+        author: closerName,
+      },
+      link: conversationPath(conversation.id),
+    });
+  }
+
   messagesDeleted(
     conversationId: string,
-    mentionedMessageIds: readonly string[],
+    notifiedMessageIds: readonly string[],
     readUpMemberIds: readonly string[],
   ): void {
-    for (const messageId of mentionedMessageIds) this.#withdraw(messageId);
+    for (const messageId of notifiedMessageIds) this.#withdraw(messageId);
     if (readUpMemberIds.length > 0) this.#withdraw(conversationId, readUpMemberIds);
   }
 
-  conversationDeleted(conversationId: string, mentionedMessageIds: readonly string[]): void {
-    for (const itemId of [conversationId, ...mentionedMessageIds]) this.#withdraw(itemId);
+  conversationDeleted(conversationId: string, notifiedMessageIds: readonly string[]): void {
+    for (const itemId of [conversationId, ...notifiedMessageIds]) this.#withdraw(itemId);
   }
 
   memberLeft(
     conversationId: string,
     memberId: string,
-    mentionedMessageIds: readonly string[],
+    notifiedMessageIds: readonly string[],
   ): void {
-    for (const itemId of [conversationId, ...mentionedMessageIds]) {
+    for (const itemId of [conversationId, ...notifiedMessageIds]) {
       this.#withdraw(itemId, [memberId]);
     }
   }
@@ -105,10 +131,10 @@ export class PlatformChatNotifications implements ChatNotifications {
   conversationRead(
     conversationId: string,
     memberId: string,
-    mentionedMessageIds: readonly string[],
+    notifiedMessageIds: readonly string[],
     allRead: boolean,
   ): void {
-    const itemIds = allRead ? [conversationId, ...mentionedMessageIds] : mentionedMessageIds;
+    const itemIds = allRead ? [conversationId, ...notifiedMessageIds] : notifiedMessageIds;
     if (itemIds.length === 0) return;
     this.#notifications.markRead({ moduleKey: CHAT_MODULE_KEY, itemIds, memberId });
   }

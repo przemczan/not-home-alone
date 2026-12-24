@@ -7,11 +7,27 @@ export {
   messageEditedEvent,
   messagePostedEvent,
   pinsChangedEvent,
+  pollChangedEvent,
   reactionsChangedEvent,
   readPositionChangedEvent,
   typingEvent,
   type ChatLiveEvent,
 } from "./events.ts";
+export {
+  chatPollSchema,
+  newPollSchema,
+  POLL_OPTION_MAX_LENGTH,
+  POLL_OPTIONS_MAX,
+  POLL_OPTIONS_MIN,
+  POLL_QUESTION_MAX_LENGTH,
+  pollKinds,
+  pollOptionIdSchema,
+  pollVoteSchema,
+  type ChatPoll,
+  type ChatPollOption,
+  type NewChatPoll,
+  type PollKind,
+} from "./polls.ts";
 export {
   isReactionEmoji,
   QUICK_REACTIONS,

@@ -111,8 +111,8 @@ import kotlin.math.roundToInt
  * In order: the quote of the message it replies to (a tap calls [onOpenQuote] with its id, to jump to
  * it), the item it links to as a card (a tap on one the member may open calls [onOpenLink] with its path),
  * the [attachments] the files Task draws, the text with each mention by name ([nameOf]; the viewer's own
- * filled) and "edited". A deleted message shows "Message deleted" alone. Under it, its
- * reactions as chips with their counts, the viewer's own selected; a tap calls [onToggleReaction], while
+ * filled) and "edited", or in the text's place the [poll] it asks. A deleted message shows "Message deleted" alone.
+ * Under it, its reactions as chips with their counts, the viewer's own selected; a tap calls [onToggleReaction], while
  * the message may be reacted to. Then, at the end of the line, the avatars of [seenBy], the members
  * whose newest read message this is.
  *
@@ -140,6 +140,7 @@ fun ChatMessage(
     seenBy: List<Member> = emptyList(),
     highlighted: Boolean = false,
     attachments: (@Composable () -> Unit)? = null,
+    poll: (@Composable () -> Unit)? = null,
 ) {
     val own = viewerId != null && message.authorId == viewerId
     // From the text, as the web reads it, so a mention shows the moment the message does.
@@ -167,6 +168,7 @@ fun ChatMessage(
                 onOpenQuote = onOpenQuote,
                 onOpenLink = onOpenLink,
                 attachments = attachments,
+                poll = poll,
             )
         }
         if (seenBy.isNotEmpty()) SeenBy(members = seenBy, modifier = Modifier.align(Alignment.End))
@@ -202,6 +204,7 @@ private fun MessageRow(
     onOpenQuote: (messageId: String) -> Unit,
     onOpenLink: (path: String) -> Unit,
     attachments: (@Composable () -> Unit)?,
+    poll: (@Composable () -> Unit)?,
 ) {
     val colors = NhaTheme.colors
     val heads = position == GroupPosition.Single || position == GroupPosition.First
@@ -298,7 +301,9 @@ private fun MessageRow(
                     Box(modifier = Modifier.widthIn(max = AttachmentsMaxWidth)) { attachments() }
                 }
                 val edited = message.editedAt != null
-                if (message.text.isNotEmpty() || edited) {
+                if (poll != null) {
+                    poll()
+                } else if (message.text.isNotEmpty() || edited) {
                     Text(
                         text = messageText(message.text, edited, viewerId, nameOf),
                         style = NhaTheme.typography.body,

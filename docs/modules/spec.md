@@ -92,6 +92,11 @@ platform's ports, and its web surface; it never imports a module's internals.
   permission it `needs` and the dialog it opens. The shell routes it and never
   names the module
   ([0018](decisions/0018-item-actions-through-the-shell.md)).
+- [ ] **New event form,** filled by Calendar for other modules' screens: the
+  web surface's `newEvent`, and `ModuleEntry.newEvent` in the Android app. The
+  shell routes it, and the screen never names Calendar
+  ([0020](decisions/0020-new-event-through-the-shell.md),
+  [mobile-app 0031](../mobile-app/decisions/0031-new-event-form-through-the-shell.md)).
 
 **Shared packages and data**
 

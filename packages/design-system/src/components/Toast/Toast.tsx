@@ -195,7 +195,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
         expand
         gap={8}
         customAriaLabel="Notifications"
-        toastOptions={{ unstyled: true, className: "w-full" }}
+        toastOptions={{ unstyled: true }}
       />
     </ToastContext>
   );

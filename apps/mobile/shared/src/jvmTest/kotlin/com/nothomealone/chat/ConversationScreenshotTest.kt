@@ -1,5 +1,6 @@
 package com.nothomealone.chat
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,12 +20,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.nothomealone.calendar.ui.event.CalendarNewEvent
 import com.nothomealone.chat.ChatStates.GENERAL
 import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.data.ConversationMessages
 import com.nothomealone.chat.ui.ConversationContent
 import com.nothomealone.chat.ui.ConversationScreenActions
 import com.nothomealone.chat.ui.ConversationUiState
+import com.nothomealone.chat.ui.poll.PollEvent
+import com.nothomealone.chat.ui.poll.PollForm
 import com.nothomealone.chat.upload.FilesBeingSent
 import com.nothomealone.chat.upload.UploadFailure
 import com.nothomealone.chat.upload.UploadState
@@ -56,6 +60,8 @@ class ConversationScreenshotTest {
         val uiState: ConversationUiState,
         val fontScale: Float = 1f,
         val draft: ComposerDraft = ComposerDraft(),
+        /** A new poll being written, made anew for each picture. */
+        val pollForm: () -> PollForm? = { null },
         val act: ComposeUiTest.() -> Unit = {},
     )
 
@@ -65,6 +71,12 @@ class ConversationScreenshotTest {
         onNode(hasText("Sure, after 16:00")).performTouchInput { click(percentOffset(0.5f, 0.9f)) }
         waitFor(hasText("Copy") and hasRole(Role.Button))
     }
+
+    private fun writtenPoll() =
+        PollForm().apply {
+            question.setTextAndPlaceCursorAtEnd("What shall we do on Sunday?")
+            listOf("Ice skating", "Swimming", "Board games").forEach(::addText)
+        }
 
     private fun tapping(
         label: String,
@@ -140,7 +152,11 @@ class ConversationScreenshotTest {
                 Scene(quiet, draft = ComposerDraft(MentionValue("Yes, of course"), replyTo = ChatStates.generalMessages.last())),
             "7.3-message-actions" to Scene(quiet, act = messageOptions),
             "7.3-message-actions-text-200" to Scene(quiet, fontScale = 2f, act = messageOptions),
-            "7.4-attach" to Scene(quiet, act = tapping("Attach files", "Camera")),
+            "7.4-attach" to Scene(quiet, act = tapping("Send a file or a poll", "Camera")),
+            "7.4-poll-form" to Scene(quiet, pollForm = ::writtenPoll),
+            "7.4-poll-form-text-200" to Scene(quiet, fontScale = 2f, pollForm = ::writtenPoll),
+            "7.4-poll-open" to Scene(PollStates.uiState(PollStates.open)),
+            "7.4-poll-closed" to Scene(PollStates.uiState(PollStates.closed)),
             "7.5-being-sent" to Scene(sending),
             "7.9-mentions" to
                 Scene(quiet) {
@@ -172,6 +188,8 @@ class ConversationScreenshotTest {
                                         now = ChatStates.NOW,
                                         timeZone = TimeZone.UTC,
                                         snackbar = rememberSnackbarHostState(),
+                                        pollForm = remember { scene.pollForm() },
+                                        pollEvent = PollEvent(offered = CalendarNewEvent),
                                         actions =
                                             ConversationScreenActions(
                                                 onValueChange = { draft = draft.copy(value = it) },

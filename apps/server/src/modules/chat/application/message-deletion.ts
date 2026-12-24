@@ -11,10 +11,11 @@ import type { ConversationReadings } from "./conversation-reading.ts";
 
 /**
  * The one place a message is deleted: its text goes and it shows as Message deleted
- * (docs/chat/decisions/0007-edit-and-delete.md), with its mentions, reactions, pin and files, whose
- * bytes leave the disk once it commits, unless a snapshot holds them. A reply to it
- * keeps pointing at it, and quotes it as deleted. Its mentions' notifications go with it, and so
- * does the conversation's message notification of each member left with nothing unread there.
+ * (docs/chat/decisions/0007-edit-and-delete.md), with its mentions, reactions, pin, poll and files,
+ * whose bytes leave the disk once it commits, unless a snapshot holds them. A reply to it keeps
+ * pointing at it, and quotes it as deleted. The notifications of its mentions and of its poll's
+ * closing go with it, and so does the conversation's message notification of each member left with
+ * nothing unread there.
  */
 export class MessageDeletion {
   readonly #chats: ChatRepository;
@@ -73,14 +74,14 @@ export class MessageDeletion {
     const fileIds = this.#chats.fileIdsOfMessages(familyId, messages);
     const { deleted, ...taken } = this.#chats.deleteMessages(familyId, messages, deletedBy, at);
     this.#files.remove(familyId, fileIds);
-    const mentioned = new Set(taken.mentionedIds);
+    const notified = new Set(taken.notifiedIds);
     const unpinned = new Set(taken.unpinnedIds);
     const told = byConversation(conversations, deleted).map(
       ({ conversation, changed, newest }) => ({
         conversation,
         newestId: newest.id,
         unpinnedId: changed.find((message) => unpinned.has(message.id))?.id,
-        mentionedIds: changed.filter((message) => mentioned.has(message.id)).map(({ id }) => id),
+        notifiedIds: changed.filter((message) => notified.has(message.id)).map(({ id }) => id),
         // Read after the delete, which leaves them fewer unread.
         readUpMemberIds: this.#audienceIds(conversation).filter(
           (memberId) => this.#readings.unreadCountOf(memberId, conversation) === 0,
@@ -89,10 +90,10 @@ export class MessageDeletion {
     );
     return () => {
       if (fileIds.length > 0) this.#files.unlinkRemoved();
-      for (const { conversation, newestId, unpinnedId, mentionedIds, readUpMemberIds } of told) {
+      for (const { conversation, newestId, unpinnedId, notifiedIds, readUpMemberIds } of told) {
         this.#changes.messageDeleted(conversation, newestId);
         if (unpinnedId !== undefined) this.#changes.pinsChanged(conversation, unpinnedId);
-        this.#notifications.messagesDeleted(conversation.id, mentionedIds, readUpMemberIds);
+        this.#notifications.messagesDeleted(conversation.id, notifiedIds, readUpMemberIds);
       }
     };
   }

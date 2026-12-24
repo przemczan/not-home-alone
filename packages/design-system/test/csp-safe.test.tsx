@@ -66,6 +66,7 @@ import {
   PageNoticeProvider,
   Pagination,
   PasswordInput,
+  Poll,
   ProgressBar,
   QrCodePanel,
   Radio,
@@ -971,6 +972,29 @@ const cases: Readonly<Record<string, Case>> = {
       <AuthLayout title="Sign in" description="Welcome back" footer="Footer">
         Form
       </AuthLayout>
+    ),
+  },
+  Poll: {
+    element: (
+      <Poll
+        question="Pizza or sushi?"
+        status="Poll · one choice"
+        options={[
+          {
+            id: "1",
+            label: "Pizza",
+            accessibleLabel: "Pizza, 1 vote: Ada",
+            voters: [{ id: "1", name: "Ada", color: "teal" }],
+            chosen: true,
+          },
+          { id: "2", label: "Sushi", accessibleLabel: "Sushi, 0 votes", voters: [], chosen: false },
+        ]}
+        voterCount={1}
+        onToggle={() => undefined}
+        voted="1 voted"
+        onShowVoters={() => undefined}
+        showVotersLabel="Who voted: 1 voted"
+      />
     ),
   },
   ProgressBar: { element: <ProgressBar label="Upload of report.pdf" value={40} /> },

@@ -153,6 +153,7 @@ fun PanelLabel(
     text: String,
     modifier: Modifier = Modifier,
     value: String? = null,
+    strong: Boolean = false,
 ) {
     FlowRow(
         modifier =
@@ -164,7 +165,8 @@ fun PanelLabel(
         Text(
             text = text,
             style = NhaTheme.typography.label,
-            color = NhaTheme.colors.mutedForeground,
+            fontWeight = if (strong) NhaFontWeight.weightSemibold else null,
+            color = if (strong) NhaTheme.colors.foreground else NhaTheme.colors.mutedForeground,
             modifier = Modifier.padding(end = NhaSpacing.space2).semantics { heading() },
         )
         if (value != null) Text(text = value, style = NhaTheme.typography.label, color = NhaTheme.colors.mutedForeground)
@@ -222,7 +224,8 @@ private fun FactTile(
 
 /**
  * The first field of a form in a dock's panel: the name of what it makes, as large as the panel's title, of at
- * most [maxLength] characters. Large text shows it on up to three lines, but it stays one line of text. The keyboard's Done calls [onDone], as the form's wide button does. A form
+ * most [maxLength] characters. Large text, and a longer one that [wraps] such as a question, shows it on up to three
+ * lines, but it stays one line of text. The keyboard's Done calls [onDone], as the form's wide button does. A form
  * that is only this name, or starts empty, takes the focus as it opens ([focusOnOpen]).
  */
 @Composable
@@ -232,11 +235,12 @@ fun PanelNameField(
     modifier: Modifier = Modifier,
     maxLength: Int? = null,
     focusOnOpen: Boolean = false,
+    wraps: Boolean = false,
     onDone: (() -> Unit)? = null,
 ) {
     val colors = NhaTheme.colors
     val style = DesignLook.panelTitle
-    val large = largeText
+    val severalLines = wraps || largeText
     val focus = remember { FocusRequester() }
     if (focusOnOpen) LaunchedEffect(focus) { focus.requestFocus() }
     UnstyledTextField(
@@ -246,17 +250,17 @@ fun PanelNameField(
         selectionColors = TextSelectionColors(handleColor = colors.indicator, backgroundColor = colors.ringHalo),
         textStyle = style,
         textColor = colors.foreground,
-        lineLimits = if (large) TextFieldLineLimits.MultiLine(maxHeightInLines = NAME_LINES) else TextFieldLineLimits.SingleLine,
+        lineLimits = if (severalLines) TextFieldLineLimits.MultiLine(maxHeightInLines = NAME_LINES) else TextFieldLineLimits.SingleLine,
         inputTransformation =
-            remember(maxLength, large) {
+            remember(maxLength, severalLines) {
                 val limit = maxLength?.let { InputTransformation.maxLength(it) }
-                if (large) NoLineBreaks.then(limit ?: InputTransformation) else limit
+                if (severalLines) NoLineBreaks.then(limit ?: InputTransformation) else limit
             },
         keyboardOptions =
             KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
                 // On several lines the keyboard would offer Enter instead.
-                imeAction = if (onDone == null && !large) ImeAction.Unspecified else ImeAction.Done,
+                imeAction = if (onDone == null && !severalLines) ImeAction.Unspecified else ImeAction.Done,
             ),
         onKeyboardAction = onDone?.let { done -> KeyboardActionHandler { done() } },
         modifier = modifier.focusRequester(focus).fillMaxWidth().heightIn(min = NhaSpacing.controlLg),
@@ -273,7 +277,7 @@ fun PanelNameField(
                         style = style,
                         fontWeight = NhaFontWeight.weightRegular,
                         color = colors.subtleForeground,
-                        maxLines = if (large) NAME_LINES else 1,
+                        maxLines = if (severalLines) NAME_LINES else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
@@ -282,7 +286,7 @@ fun PanelNameField(
     }
 }
 
-/** How many lines of a name show at large text before it scrolls. */
+/** How many lines of a name show, where it takes several, before it scrolls. */
 private const val NAME_LINES = 3
 
 /** An Enter does nothing, and pasted lines become one. */

@@ -167,7 +167,7 @@ are the web's, used the Android way
 | [Today](design/new-design.html#layout)              | Today, adding from its dock, Notifications                                                                                                                                                                      |
 | [Shopping list](design/new-design.html#shopping)    | lists, archived lists, one list, an item, options, history and favourites, category order                                                                                                                       |
 | [Calendar](design/new-design.html#calendar)         | agenda, month, week, day, an event, new event, options, birthdays, reminders, the phone calendar link                                                                                                           |
-| [Chat](design/new-design.html#chat)                 | chats, one chat, message and chat options, attach, search, pins, files, members, a picture, Send to chat, share in                                                                                              |
+| [Chat](design/new-design.html#chat)                 | chats, one chat, message and chat options, attach, search, pins, files, members, a picture, Send to chat, share in; [family polls](../chat/research/polls-android.html)                                         |
 | [Location](design/new-design.html#location)         | the family map, a person, a day's history, check-in, your location, places, adding a place                                                                                                                      |
 | [Tasks](design/new-design.html#tasks)               | the list, a task, new task, date and repeat, approval, comments, reminders, "Well done"                                                                                                                         |
 | [Rewards](design/new-design.html#rewards)           | rewards, buying one, a purchase, adding and changing one, points and their history                                                                                                                              |
@@ -211,8 +211,11 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     its comments and a new event open from the dock; birthdays, reminders and
     the phone calendar are pushed ([calendar](../calendar/spec.md#on-the-phone)).
   - **Chat** → the chats → one chat → its search, pins, files and members; a
-    picture. A new chat, attaching and every option open from the dock
-    ([chat](../chat/spec.md#on-the-phone)).
+    picture. A new chat, attaching, a new poll and every option open from the
+    dock ([chat](../chat/spec.md#on-the-phone)). "Make an event" on a closed
+    date poll opens Calendar's new event form in the chat's dock, through
+    `ModuleEntry.newEvent`
+    ([0031](decisions/0031-new-event-form-through-the-shell.md)).
   - **More** (a panel over the tabs) → the member's row → Profile, with Sign
     out. → Notifications, with how many are new. → Tasks → a task → edit;
     New task. → Notes → folder → note → version history. → Location. →

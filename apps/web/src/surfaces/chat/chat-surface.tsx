@@ -7,6 +7,7 @@ import {
   moduleSwitchedEvent,
   permissionsChangedEvent,
   pinsChangedEvent,
+  pollChangedEvent,
   reactionsChangedEvent,
   readPositionChangedEvent,
   typingEvent,
@@ -59,12 +60,12 @@ function isConversationEvent(
  * conversations, whose list it changes, and that conversation, whose refetch finds a hidden one
  * gone (conversation-page.tsx). A message's refetches the conversations, which it moves up by
  * their last activity, and its messages. A reaction changes the message alone; a pin its
- * messages' pin marks, the pins and the conversation's pinned count. A conversation's or a
- * message's event also refetches the unread count and the read positions, which a new or deleted
- * message, or a member added or removed, can change; a read position's moving refetches them, and
- * the conversation and the list, whose unread counts it changes. The conversation's id is read
- * through the event's own schema, so a malformed event refetches the conversations alone rather
- * than a made-up key.
+ * messages' pin marks, the pins and the conversation's pinned count; a poll its messages and the
+ * pins, which may show it. A conversation's or a message's event also refetches the unread count
+ * and the read positions, which a new or deleted message, or a member added or removed, can change;
+ * a read position's moving refetches them, and the conversation and the list, whose unread counts
+ * it changes. The conversation's id is read through the event's own schema, so a malformed event
+ * refetches the conversations alone rather than a made-up key.
  */
 function queriesOf(definition: ChatEventDefinition) {
   return (event: LiveEvent): readonly QueryKey[] => {
@@ -80,6 +81,9 @@ function queriesOf(definition: ChatEventDefinition) {
       ];
     }
     if (definition === reactionsChangedEvent) return [messagesQueryKey(conversationId)];
+    if (definition === pollChangedEvent) {
+      return [messagesQueryKey(conversationId), pinsQueryKey(conversationId)];
+    }
     if (definition === pinsChangedEvent) {
       return [
         messagesQueryKey(conversationId),

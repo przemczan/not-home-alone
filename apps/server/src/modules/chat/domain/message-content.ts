@@ -1,6 +1,7 @@
-import { InvalidChatInput, InvalidMessageContent } from "./errors.ts";
+import { InvalidChatInput, InvalidMessageContent, InvalidPoll } from "./errors.ts";
 import type { MessageLink } from "./message.ts";
 import { MESSAGE_TEXT_MAX_LENGTH } from "./message-text.ts";
+import { newPoll, pollQuestion, type NewPoll } from "./poll.ts";
 
 /** How many files one message carries; the tests hold it to the contracts'. */
 export const MESSAGE_FILES_MAX = 10;
@@ -10,6 +11,8 @@ export interface MessageContent {
   readonly text: string;
   readonly fileIds: readonly string[];
   readonly link: MessageLink | null;
+  /** The poll it is, its question the text; null for any other message. */
+  readonly poll: NewPoll | null;
 }
 
 /**
@@ -30,7 +33,36 @@ export function messageContent(
   if (new Set(fileIds).size !== fileIds.length) {
     throw new InvalidMessageContent("duplicate-file", "A file is attached once.");
   }
-  return { text: textOf(text, fileIds.length > 0 || link !== null), fileIds: [...fileIds], link };
+  return {
+    text: textOf(text, fileIds.length > 0 || link !== null),
+    fileIds: [...fileIds],
+    link,
+    poll: null,
+  };
+}
+
+/**
+ * The content of a message that is a poll (docs/chat/spec.md, Polls): its question and its options,
+ * with no files and no link, and never a reply. `mentionedIds` are the ids the question's tokens
+ * name, of which it may have none.
+ */
+export function pollContent(given: {
+  readonly question: string;
+  readonly mentionedIds: readonly string[];
+  readonly poll: NewPoll;
+  readonly fileIds: readonly string[];
+  readonly link: MessageLink | null;
+  readonly replyToId: string | undefined;
+}): MessageContent {
+  if (given.fileIds.length > 0 || given.link !== null || given.replyToId !== undefined) {
+    throw new InvalidPoll("poll-alone", "A poll has no files and no link, and isn't a reply.");
+  }
+  return {
+    text: pollQuestion(given.question, given.mentionedIds),
+    fileIds: [],
+    link: null,
+    poll: newPoll(given.poll),
+  };
 }
 
 /**

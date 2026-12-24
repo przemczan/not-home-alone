@@ -6,10 +6,12 @@ import {
   eq,
   gt,
   inArray,
+  isNotNull,
   isNull,
   lt,
   lte,
   ne,
+  notInArray,
   or,
   sql,
   sum,
@@ -23,6 +25,7 @@ import { directKeyOf, type Conversation } from "../../domain/conversation.ts";
 import { lastMessageOf, type LastMessage } from "../../domain/last-message.ts";
 import type { Message, MessageFile, MessageLink } from "../../domain/message.ts";
 import type { FileGroup } from "../../domain/file-kind.ts";
+import type { Poll } from "../../domain/poll.ts";
 import type { GivenReaction } from "../../domain/reactions.ts";
 import type {
   MessagePlace,
@@ -38,6 +41,7 @@ import type {
   FileCursor,
   FilesSearched,
   FilesSize,
+  GivenVote,
   MessageCursor,
   MessageDetailRows,
   MessagesOf,
@@ -52,6 +56,9 @@ import {
   chatMessagePins,
   chatMessageReactions,
   chatMessages,
+  chatPollOptions,
+  chatPolls,
+  chatPollVotes,
   chatReadPositions,
 } from "./schema.ts";
 
@@ -195,7 +202,8 @@ export class SqliteChatRepository implements ChatRepository {
   }
 
   deleteConversation(familyId: string, conversationId: string): void {
-    // A message's files, mentions, reactions, pin and read positions first, for their foreign keys.
+    // A message's files, mentions, reactions, pin, poll and read positions first, for their foreign
+    // keys.
     this.#db
       .delete(chatMessageFiles)
       .where(
@@ -209,6 +217,9 @@ export class SqliteChatRepository implements ChatRepository {
       chatMessageMentions,
       chatMessageReactions,
       chatMessagePins,
+      chatPollVotes,
+      chatPollOptions,
+      chatPolls,
       chatReadPositions,
     ]) {
       this.#db
@@ -431,6 +442,46 @@ export class SqliteChatRepository implements ChatRepository {
     return counted?.messages ?? 0;
   }
 
+  /** The messages' polls, options in their order and votes in the order given. */
+  #pollsOf(familyId: string, messageIds: readonly string[]): Poll[] {
+    const polls = this.#db
+      .select()
+      .from(chatPolls)
+      .where(and(eq(chatPolls.familyId, familyId), inArray(chatPolls.messageId, [...messageIds])))
+      .all();
+    // Most pages have none.
+    if (polls.length === 0) return [];
+    const pollIds = polls.map((poll) => poll.messageId);
+    const options = this.#db
+      .select()
+      .from(chatPollOptions)
+      .where(
+        and(eq(chatPollOptions.familyId, familyId), inArray(chatPollOptions.messageId, pollIds)),
+      )
+      .orderBy(asc(chatPollOptions.messageId), asc(chatPollOptions.position))
+      .all();
+    const votes = this.#db
+      .select({ optionId: chatPollVotes.optionId, memberId: chatPollVotes.memberId })
+      .from(chatPollVotes)
+      .where(and(eq(chatPollVotes.familyId, familyId), inArray(chatPollVotes.messageId, pollIds)))
+      // Given at the same time, the earlier row was given first.
+      .orderBy(asc(chatPollVotes.createdAt), asc(sql`rowid`))
+      .all();
+    const optionsOf = Map.groupBy(options, (option) => option.messageId);
+    const votesFor = Map.groupBy(votes, (vote) => vote.optionId);
+    return polls.map(({ messageId, kind, several, closedBy, closedAt }) => ({
+      messageId,
+      kind,
+      several,
+      options: (optionsOf.get(messageId) ?? []).map(({ id, value }) => ({
+        id,
+        value,
+        memberIds: (votesFor.get(id) ?? []).map((vote) => vote.memberId),
+      })),
+      closed: closedBy === null || closedAt === null ? null : { by: closedBy, at: closedAt },
+    }));
+  }
+
   /** The files of the messages and their bytes, by the author of their message. */
   #storageUseOf(familyId: string, messages: MessagesOf): AuthorStorageUse[] {
     // The copies' sizes are the storage port's, as a row copies only its original's. They add to
@@ -494,7 +545,10 @@ export class SqliteChatRepository implements ChatRepository {
         | typeof chatMessageMentions
         | typeof chatMessageReactions
         | typeof chatMessagePins
-        | typeof chatMessageFiles,
+        | typeof chatMessageFiles
+        | typeof chatPollVotes
+        | typeof chatPollOptions
+        | typeof chatPolls,
     ) =>
       and(
         eq(table.familyId, familyId),
@@ -515,6 +569,14 @@ export class SqliteChatRepository implements ChatRepository {
       .all();
     this.#db.delete(chatMessageReactions).where(ofThem(chatMessageReactions)).run();
     this.#db.delete(chatMessageFiles).where(ofThem(chatMessageFiles)).run();
+    this.#db.delete(chatPollVotes).where(ofThem(chatPollVotes)).run();
+    this.#db.delete(chatPollOptions).where(ofThem(chatPollOptions)).run();
+    const polls = this.#db
+      .delete(chatPolls)
+      .where(ofThem(chatPolls))
+      .returning({ messageId: chatPolls.messageId, closedAt: chatPolls.closedAt })
+      .all();
+    const closedPolls = polls.filter((poll) => poll.closedAt !== null);
     const deleted = this.#db
       .update(chatMessages)
       .set({ text: "", deletedAt: at, deletedBy, linkModule: null, linkItemId: null })
@@ -527,7 +589,7 @@ export class SqliteChatRepository implements ChatRepository {
       .all();
     return {
       deleted,
-      mentionedIds: [...new Set(mentioned.map((row) => row.messageId))],
+      notifiedIds: [...new Set([...mentioned, ...closedPolls].map((row) => row.messageId))],
       unpinnedIds: unpinned.map((row) => row.messageId),
     };
   }
@@ -648,6 +710,69 @@ export class SqliteChatRepository implements ChatRepository {
     );
   }
 
+  addPoll(message: Message, { messageId, kind, several, options, closed }: Poll): void {
+    const place = {
+      familyId: message.familyId,
+      conversationId: message.conversationId,
+      messageId,
+    };
+    this.#db
+      .insert(chatPolls)
+      .values({
+        ...place,
+        kind,
+        several,
+        closedBy: closed?.by ?? null,
+        closedAt: closed?.at ?? null,
+      })
+      .run();
+    this.#db
+      .insert(chatPollOptions)
+      .values(options.map(({ id, value }, position) => ({ ...place, id, position, value })))
+      .run();
+  }
+
+  findPoll(familyId: string, messageId: string): Poll | undefined {
+    return this.#pollsOf(familyId, [messageId])[0];
+  }
+
+  replaceVote({ optionIds, at, ...voter }: GivenVote): boolean {
+    const taken = this.#db
+      .delete(chatPollVotes)
+      .where(
+        and(
+          eq(chatPollVotes.familyId, voter.familyId),
+          eq(chatPollVotes.messageId, voter.messageId),
+          eq(chatPollVotes.memberId, voter.memberId),
+          notInArray(chatPollVotes.optionId, [...optionIds]),
+        ),
+      )
+      .run().changes;
+    if (optionIds.length === 0) return taken > 0;
+    const given = this.#db
+      .insert(chatPollVotes)
+      .values(optionIds.map((optionId) => ({ ...voter, optionId, createdAt: at })))
+      // An option they keep stays where it was in the order voted.
+      .onConflictDoNothing()
+      .run().changes;
+    return taken + given > 0;
+  }
+
+  closePoll(familyId: string, messageId: string, closedBy: string, at: Date): boolean {
+    const { changes } = this.#db
+      .update(chatPolls)
+      .set({ closedBy, closedAt: at })
+      .where(
+        and(
+          eq(chatPolls.familyId, familyId),
+          eq(chatPolls.messageId, messageId),
+          isNull(chatPolls.closedAt),
+        ),
+      )
+      .run();
+    return changes > 0;
+  }
+
   detailsOf(familyId: string, messages: readonly Message[]): MessageDetailRows {
     const messageIds = messages.map((message) => message.id);
     const repliedToIds = [...new Set(messages.flatMap((message) => message.replyToId ?? []))];
@@ -717,16 +842,17 @@ export class SqliteChatRepository implements ChatRepository {
         .orderBy(asc(chatMessageFiles.messageId), asc(chatMessageFiles.position))
         .all()
         .map(messageFileOf),
+      polls: this.#pollsOf(familyId, messageIds),
     };
   }
 
-  listMentionedMessageIds(
+  listNotifiedMessageIds(
     familyId: string,
     conversationId: string,
     filter: { readonly memberId?: string; readonly upTo?: MessagePlace } = {},
   ): string[] {
     const { memberId, upTo } = filter;
-    return this.#db
+    const mentioning = this.#db
       .selectDistinct({ messageId: chatMessageMentions.messageId })
       .from(chatMessageMentions)
       .innerJoin(
@@ -744,8 +870,28 @@ export class SqliteChatRepository implements ChatRepository {
           upTo === undefined ? undefined : atOrBefore(upTo),
         ),
       )
-      .all()
-      .map((row) => row.messageId);
+      .all();
+    const withClosedPoll = this.#db
+      .select({ messageId: chatPolls.messageId })
+      .from(chatPolls)
+      .innerJoin(
+        chatMessages,
+        and(
+          eq(chatMessages.familyId, chatPolls.familyId),
+          eq(chatMessages.id, chatPolls.messageId),
+        ),
+      )
+      .where(
+        and(
+          eq(chatPolls.familyId, familyId),
+          eq(chatPolls.conversationId, conversationId),
+          isNotNull(chatPolls.closedAt),
+          upTo === undefined ? undefined : atOrBefore(upTo),
+        ),
+      )
+      .all();
+    // A poll mentions nobody, so no message is in both.
+    return [...mentioning, ...withClosedPoll].map((row) => row.messageId);
   }
 
   findForMember(memberId: string, conversationId: string): Conversation | undefined {
@@ -1153,8 +1299,8 @@ function conversationOf(
 
 /**
  * Deletes every chat row of the family through `db`, the platform's open transaction: read
- * positions, files, mentions, reactions and pins, then messages and memberships, for their foreign
- * keys. Answers the ids of the files, which the platform deletes in the same transaction.
+ * positions, files, mentions, reactions, pins and polls, then messages and memberships, for their
+ * foreign keys. Answers the ids of the files, which the platform deletes in the same transaction.
  */
 export function deleteChatData(db: Db, familyId: string): string[] {
   const fileIds = new SqliteChatRepository(db).fileIdsOfMessages(familyId, { wholeFamily: true });
@@ -1163,6 +1309,9 @@ export function deleteChatData(db: Db, familyId: string): string[] {
   db.delete(chatMessageMentions).where(eq(chatMessageMentions.familyId, familyId)).run();
   db.delete(chatMessageReactions).where(eq(chatMessageReactions.familyId, familyId)).run();
   db.delete(chatMessagePins).where(eq(chatMessagePins.familyId, familyId)).run();
+  db.delete(chatPollVotes).where(eq(chatPollVotes.familyId, familyId)).run();
+  db.delete(chatPollOptions).where(eq(chatPollOptions.familyId, familyId)).run();
+  db.delete(chatPolls).where(eq(chatPolls.familyId, familyId)).run();
   db.delete(chatMessages).where(eq(chatMessages.familyId, familyId)).run();
   db.delete(chatConversationMembers).where(eq(chatConversationMembers.familyId, familyId)).run();
   db.delete(chatConversations).where(eq(chatConversations.familyId, familyId)).run();

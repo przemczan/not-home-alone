@@ -6,6 +6,7 @@ import {
 } from "../files.ts";
 import { resolvedLinkSchema, storedLinkSchema } from "../links.ts";
 import { defineRoute, noContent } from "../route.ts";
+import { chatPollSchema, newPollSchema, pollVoteSchema } from "./polls.ts";
 import { searchCursorSchema, searchPageFields, searchQuerySchema } from "../search.ts";
 import { reactions } from "./reactions.ts";
 
@@ -290,9 +291,14 @@ export const chatMessageSchema = z
       })
       .nullable()
       .describe("Its pin; null while it isn't pinned."),
+    poll: chatPollSchema
+      .nullable()
+      .describe(
+        "Its poll, whose question is the message's text; null when it has none, or once it is deleted.",
+      ),
     can: z
       .strictObject({
-        edit: z.boolean().describe("Whether the caller may edit it."),
+        edit: z.boolean().describe("Whether the caller may edit it; never a poll."),
         delete: z.boolean().describe("Whether the caller may delete it."),
         reply: z.boolean().describe("Whether the caller may reply to it."),
         react: z.boolean().describe("Whether the caller may react to it."),
@@ -621,7 +627,7 @@ export const chatRoutes = {
     path: "/api/v1/chat/conversations/:conversationId/messages",
     operationId: "postChatMessage",
     description:
-      "Posts a message as the caller, with text, files, a link or any of them together, perhaps as a reply; a message needs at least one. Each file is the caller's own finished upload, attached once. The link must resolve as `available` for the caller: an unknown module, one with no link target, a switched-off module, no permission on it, or an item gone or private to someone else is refused. A direct message whose other member was removed is `conversation-closed`; a reply to a message deleted or not in this conversation is `not-found`. `validation-failed` carries the reason `message-empty`, `too-many-files`, `duplicate-file`, `file-not-usable` or `link-not-available`, and nothing is posted.",
+      "Posts a message as the caller, with text, files, a link or any of them together, perhaps as a reply; a message needs at least one. Each file is the caller's own finished upload, attached once. The link must resolve as `available` for the caller: an unknown module, one with no link target, a switched-off module, no permission on it, or an item gone or private to someone else is refused. A direct message whose other member was removed is `conversation-closed`; a reply to a message deleted or not in this conversation is `not-found`. `validation-failed` carries the reason `message-empty`, `too-many-files`, `duplicate-file`, `file-not-usable`, `link-not-available` or one of a poll's, and nothing is posted. A poll is refused for its question (`poll-question`), how many options it has (`poll-options`), an option that doesn't fit its kind (`poll-option`), one given twice (`poll-option-twice`), or files, a link or a reply beside it (`poll-alone`).",
     module: CHAT_MODULE_KEY,
     access: "edit",
     request: {
@@ -643,6 +649,11 @@ export const chatRoutes = {
             .describe(
               "One link to another module's item, by the module's key and the item's id; it never changes once posted.",
             ),
+          poll: newPollSchema
+            .optional()
+            .describe(
+              "Makes the message a poll, its question the text: 1 to 120 characters with no mention. A poll has no files and no link, and isn't a reply.",
+            ),
         })
         .describe("The new message."),
     },
@@ -653,7 +664,7 @@ export const chatRoutes = {
     path: "/api/v1/chat/messages/:messageId",
     operationId: "editChatMessage",
     description:
-      "Changes a message's text, which marks it edited; only its author may. Its files and its link never change. The text may be cleared only on a message with files or a link, otherwise `validation-failed` with the reason `message-empty`. A deleted message is `not-found`.",
+      "Changes a message's text, which marks it edited; only its author may, and nobody a poll, which is `forbidden`. Its files and its link never change. The text may be cleared only on a message with files or a link, otherwise `validation-failed` with the reason `message-empty`. A deleted message is `not-found`.",
     module: CHAT_MODULE_KEY,
     access: "edit",
     request: {
@@ -694,6 +705,28 @@ export const chatRoutes = {
     access: "edit",
     request: { params: reactionParams },
     responses: { 204: noContent("The caller's reaction is off the message.") },
+  }),
+  voteInPoll: defineRoute({
+    method: "put",
+    path: "/api/v1/chat/messages/:messageId/poll/vote",
+    operationId: "voteInChatPoll",
+    description:
+      "Sets the caller's whole vote in the message's poll, in place of any they gave: the options they choose, or none to take it back. More than one in a poll of one choice, or an option of another poll, is `validation-failed`, with the reason `poll-one-choice` or `poll-option-unknown`. A closed poll is `poll-closed`, a closed direct message `conversation-closed`; a message deleted or with no poll is `not-found`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: { params: messageParams, body: pollVoteSchema },
+    responses: { 204: noContent("The caller's vote is as given.") },
+  }),
+  closePoll: defineRoute({
+    method: "post",
+    path: "/api/v1/chat/messages/:messageId/poll/close",
+    operationId: "closeChatPoll",
+    description:
+      "Closes the message's poll for good, so it takes no more votes: its author, or in General and family rooms also a Parent or an admin. Closing it again changes nothing. A message deleted or with no poll is `not-found`.",
+    module: CHAT_MODULE_KEY,
+    access: "edit",
+    request: { params: messageParams },
+    responses: { 204: noContent("The poll is closed.") },
   }),
   pinMessage: defineRoute({
     method: "put",
@@ -749,7 +782,7 @@ export const chatRoutes = {
     path: "/api/v1/chat/conversations/:conversationId/read",
     operationId: "markChatConversationRead",
     description:
-      "Moves the caller's read position to the message, a deleted one included; a message at or before it changes nothing, as a position only moves forward. A closed direct message may still be read. A message of another conversation is `not-found`. Marks the caller's chat notifications of what they read as read.",
+      "Moves the caller's read position to the message, a deleted one included; a message at or before it changes nothing, as a position only moves forward. A closed direct message may still be read. A message of another conversation is `not-found`. Marks the caller's chat notifications of what they read as read, even when the position stays.",
     module: CHAT_MODULE_KEY,
     access: "view",
     request: {

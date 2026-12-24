@@ -1,7 +1,7 @@
 import type { LiveEvent, ModuleEntry, Permission, StoredLink } from "@nothomealone/contracts";
 import type { IconName } from "@nothomealone/design-system";
 import type { QueryKey } from "@tanstack/react-query";
-import type { AnyRoute } from "@tanstack/react-router";
+import type { AnyRoute, HistoryState } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 
 /**
@@ -82,6 +82,13 @@ export interface WebSurface {
    * `needs`, so the form's module never imports this one.
    */
   readonly placePicker?: PlacePickerSlot;
+  /**
+   * The new event form the module offers other modules, such as Calendar's for a date the family
+   * chose in a chat poll (docs/modules/decisions/0020-new-event-through-the-shell.md). The shell
+   * gives it while this module is open to the member with `needs`, and the module using it
+   * navigates to its target, so it never imports this one.
+   */
+  readonly newEvent?: NewEventSlot;
 }
 
 /** What the Today page gives a module's card: the module as its navigation entry shows it. */
@@ -135,6 +142,33 @@ export interface PlacePickerProps {
   readonly disabled?: boolean;
 }
 
+/** A new event form a module offers other modules, which the shell routes to them. */
+export interface NewEventSlot {
+  /** The i18n key of the action that opens it, in the offering module's namespace. */
+  readonly labelKey: string;
+  readonly icon: IconName;
+  /** The member's permission on the offering module the form needs. */
+  readonly needs: "edit";
+  /** Where the form opens filled in; nothing is made until the member saves it there. */
+  readonly target: (event: NewEventPrefill) => NewEventTarget;
+}
+
+/** What the new event form starts with. */
+export interface NewEventPrefill {
+  readonly title: string;
+  /** On the family's clock: `YYYY-MM-DD` for all day, or `YYYY-MM-DDTHH:mm`. */
+  readonly start: string;
+}
+
+/**
+ * Where to navigate, passed to the router unchanged. The title goes in `state`, never in `href`:
+ * an address reaches the server's request log on a reload, and the title may be private.
+ */
+export interface NewEventTarget {
+  readonly href: string;
+  readonly state: HistoryState;
+}
+
 /** The query of a module's unread count, which its live queries keep up to date. */
 export interface UnreadCountQuery {
   readonly queryKey: QueryKey;
@@ -182,6 +216,10 @@ export function visibleSurfaces(
 }
 
 declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /** The title a new event form opened through `WebSurface.newEvent` starts with. */
+    readonly newEventTitle?: string;
+  }
   interface StaticDataRouteOption {
     /**
      * Under 768px the page takes the whole screen, without the app bar and the bottom bar, and

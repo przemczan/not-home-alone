@@ -291,7 +291,14 @@ fun DockButtonRow(
     onCancel: (() -> Unit)? = null,
     announced: Boolean = false,
 ) {
-    choices.forEach { DockChoiceButton(it, enabled = !busy) }
+    choices.forEach { choice ->
+        WideButton(
+            text = choice.label,
+            onClick = choice.onClick,
+            enabled = !busy,
+            modifier = Modifier.padding(start = NhaSpacing.space2, top = NhaSpacing.space2, end = NhaSpacing.space2),
+        )
+    }
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -340,40 +347,6 @@ fun DockButtonRow(
         if (secondary != null) {
             DockRoundButton(icon = secondary.icon, label = secondary.label, onClick = secondary.onClick, count = secondary.count)
         }
-    }
-}
-
-/** The grey wide button of a [choice], as wide as the dock. */
-@Composable
-private fun DockChoiceButton(
-    choice: DockChoice,
-    enabled: Boolean,
-) {
-    val colors = NhaTheme.colors
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    UnstyledButton(
-        onClick = choice.onClick,
-        enabled = enabled,
-        role = Role.Button,
-        interactionSource = interactionSource,
-        contentPadding = PaddingValues(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space1),
-        modifier =
-            Modifier
-                .padding(start = NhaSpacing.space2, top = NhaSpacing.space2, end = NhaSpacing.space2)
-                .fillMaxWidth()
-                .heightIn(min = NhaSpacing.controlLg)
-                .nhaFocusRing(interactionSource, ControlShape)
-                .clip(ControlShape)
-                .background(if (pressed) colors.accentPressed else DesignLook.fill),
-    ) {
-        Text(
-            text = choice.label,
-            style = DesignLook.rowTitle,
-            fontWeight = NhaFontWeight.weightSemibold,
-            color = if (enabled) colors.foreground else colors.mutedForeground,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 

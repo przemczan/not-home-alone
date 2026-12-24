@@ -31,6 +31,7 @@ describe("a new message's content", () => {
       text: "one\n\n  two",
       fileIds: [],
       link: null,
+      poll: null,
     });
   });
 
@@ -45,6 +46,7 @@ describe("a new message's content", () => {
       text: "",
       fileIds: ["b", "a"],
       link: null,
+      poll: null,
     });
   });
 
@@ -53,15 +55,21 @@ describe("a new message's content", () => {
       text: "Look",
       fileIds: ["a"],
       link: null,
+      poll: null,
     });
   });
 
   it("may be a link alone", () => {
-    expect(messageContent("  ", [], link)).toEqual({ text: "", fileIds: [], link });
+    expect(messageContent("  ", [], link)).toEqual({ text: "", fileIds: [], link, poll: null });
   });
 
   it("may be text with a link", () => {
-    expect(messageContent("See this", [], link)).toEqual({ text: "See this", fileIds: [], link });
+    expect(messageContent("See this", [], link)).toEqual({
+      text: "See this",
+      fileIds: [],
+      link,
+      poll: null,
+    });
   });
 
   it.each(["", "   ", "\n\t"])("is refused with no text, no files and no link: %j", (text) => {

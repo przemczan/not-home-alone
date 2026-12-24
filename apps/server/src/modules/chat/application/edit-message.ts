@@ -14,9 +14,9 @@ import { seenMessage } from "./seen-message.ts";
 import { showMessage, type ShownSeenMessage } from "./shown-message.ts";
 
 /**
- * Changes a message's text, which marks it edited: by its author, in a closed conversation too. Its
- * mentions are worked out again from the new text; what it replies to and its files stay, so only a
- * message with files may have its text cleared.
+ * Changes a message's text, which marks it edited: by its author, in a closed conversation too;
+ * never a poll. Its mentions are worked out again from the new text; what it replies to and its
+ * files stay, so only a message with files may have its text cleared.
  */
 export class EditMessage {
   readonly #chats: ChatRepository;
@@ -41,9 +41,9 @@ export class EditMessage {
 
   /**
    * Throws `MessageNotFound` for one the member doesn't see or that is deleted, `ChatActionRefused`
-   * for another member's, `InvalidChatInput` for text the rules refuse, `InvalidMessageContent` for
-   * text cleared on a message without files or a link. Its files and link never change.
-   * `mentionedIds` are the ids the new text's tokens name, as for a post.
+   * for another member's or a poll, `InvalidChatInput` for text the rules refuse,
+   * `InvalidMessageContent` for text cleared on a message without files or a link. Its files and
+   * link never change. `mentionedIds` are the ids the new text's tokens name, as for a post.
    */
   execute(
     actor: Actor,
@@ -55,8 +55,9 @@ export class EditMessage {
     const edited = this.#transactions.run((): ShownSeenMessage => {
       const { seen, message } = seenMessage(this.#chats, this.#members, actor, messageId);
       if (isDeleted(message)) throw new MessageNotFound();
-      if (!mayEditMessage(actor, ruled(seen), message)) {
-        throw new ChatActionRefused("Only its author may edit a message.");
+      const poll = this.#chats.findPoll(actor.familyId, messageId) ?? null;
+      if (!mayEditMessage(actor, ruled(seen), { ...message, poll })) {
+        throw new ChatActionRefused("Only its author may edit a message, and nobody a poll.");
       }
       const fileIds = this.#chats.fileIdsOfMessages(actor.familyId, {
         messageIds: [messageId],

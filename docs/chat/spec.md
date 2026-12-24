@@ -1,8 +1,8 @@
 # Chat spec
 
 Chat is a module for messages between members: "General", family rooms,
-private rooms and direct messages, with files and images. Open questions are
-in the [README](README.md#open-questions).
+private rooms and direct messages, with files, images and polls. Open
+questions are in the [README](README.md#open-questions).
 
 ## The module
 
@@ -10,8 +10,8 @@ in the [README](README.md#open-questions).
   instance ([modules](../modules/spec.md)).
 - familyhub.pl's chat is the model, with files as well as photos and without
   its PIN encryption ([product 0008](../product/decisions/0008-chat-scope.md)).
-- Messages, their edits, deletes, reactions and pins, read positions and
-  typing arrive live; a private conversation's events reach only its members
+- Messages, their edits, deletes, reactions, pins and poll votes, read
+  positions and typing arrive live; a private conversation's events reach only its members
   ([live-updates](../live-updates/spec.md#who-gets-an-event)).
 
 ## Conversations
@@ -29,7 +29,7 @@ in the [README](README.md#open-questions).
 - **One direct message per pair:** opening one with a member gives the pair's
   existing one, whoever started it.
 - **Deleting a room** deletes all its messages, with their mentions,
-  reactions and pins.
+  reactions, pins and [polls](#polls).
 - **A member added later** to a private room sees its whole history.
 - **Leaving** a private room needs edit; view only reads
   ([0007](decisions/0007-edit-and-delete.md)).
@@ -43,8 +43,8 @@ in the [README](README.md#open-questions).
 - **Removed member** ([accounts 0014](../accounts-and-access/decisions/0014-leaving-and-removing.md),
   [modules 0012](../modules/decisions/0012-removed-member-handler.md)):
   chat's member-removed handler takes them out of every private room; their
-  messages and files, and their reactions, pins and mentions, stay under their
-  name marked removed. A direct message
+  messages and files, and their reactions, pins, poll votes and mentions, stay
+  under their name marked removed. A direct message
   with them stays readable for the other member but takes no new messages.
   It is **closed**: posting answers 409 `conversation-closed`, and authors may
   still edit and delete their own messages in it.
@@ -128,18 +128,19 @@ The [mockup](research/chat-redesign.html) shows every screen and state.
 - **Editing:** only by its author, at any time; marked "edited"
   ([0007](decisions/0007-edit-and-delete.md)). It changes the text only, never
   the files, the link or the message replied to. The text may be cleared only
-  on a message that has files or a link.
+  on a message that has files or a link. A [poll](#polls) can't be edited.
 - **Deleting:** shows "Message deleted" and removes its files from the disk at
   once, or once a running snapshot ends
   ([architecture 0017](../architecture/decisions/0017-write-once-storage-port.md)).
   They stay in backups until those backups rotate out
   ([installation 0007](../installation/decisions/0007-backups.md)).
-  It also drops the message's mentions, reactions and pin. Replies to it keep
-  their quote, which reads "Message deleted".
+  It also drops the message's mentions, reactions, pin and poll. Replies to it
+  keep their quote, which reads "Message deleted".
 - **Read position:** each member has one position per conversation, the last
   message they read. Only that member sets it, with view, even in a closed
   direct message. It only moves forward: setting it to a message at or before
-  the current one changes nothing. The message must be in the conversation,
+  the current one doesn't move it and sends no event, though it still marks
+  read the chat notifications up to the position. The message must be in the conversation,
   else 404; a deleted message may be read. Posting a message moves the
   author's own position to it, in the same transaction. A conversation the
   caller can't see answers 404 for every read route, Parents and admins too.
@@ -165,26 +166,27 @@ The [mockup](research/chat-redesign.html) shows every screen and state.
 - **Notifications:** in the app and by web push only, never by email
   ([0006](decisions/0006-no-email.md),
   [notifications](../notifications/spec.md),
-  [product 0011](../product/decisions/0011-across-modules.md)). Three types,
+  [product 0011](../product/decisions/0011-across-modules.md)). Four types,
   all on by default and each switchable on Account › Notifications:
   - `chat.room-message`: a message in General or a family room;
   - `chat.private-message`: a message in a private room or direct message;
   - `chat.mention`: a message that mentions the member, sent instead of the
-    message type to that member.
+    message type to that member;
+  - `chat.poll-closed`: a [poll](#polls) was closed.
 
-  The recipients are the conversation's audience minus the author; the platform
+  For a message, the recipients are the conversation's audience minus the author; the platform
   then drops members with chat off, permission none or the type off, and
   applies quiet hours. A notification never carries message text: it says how
   many new messages there are and who sent the latest, or, for a mention, who
   mentioned the member and where. There is one message notification per
   conversation: a new message replaces the earlier one, and its count is the
   member's unread count. It opens the conversation.
-- **Withdrawing:** deleting a message withdraws its mention notifications, and
-  a member's message notification once their unread count there is 0. Deleting
-  a conversation withdraws all its notifications for everyone. Leaving a
-  private room withdraws the leaver's. Reading marks them read: moving the
-  position marks read the mentions at or before it, and the conversation's
-  notification once the unread count reaches 0.
+- **Withdrawing:** deleting a message withdraws its mention and closed-poll
+  notifications, and a member's message notification once their unread count
+  there is 0. Deleting a conversation withdraws all its notifications for
+  everyone. Leaving a private room withdraws the leaver's. Reading marks them read: moving the
+  position marks read the mentions and closed polls at or before it, and the
+  conversation's notification once the unread count reaches 0.
 - **Known gap:** a member reading on one device can still get a push on
   another, as the server doesn't track what is on screen.
 - **Deleting data:** read positions are deleted with their conversation, on
@@ -276,7 +278,7 @@ direct messages included, and can't be undone. One of three:
   deleted.
 - **Messages and files older than 30 days:** those messages are deleted as a
   member deletes one: each shows "Message deleted", with its files, reactions,
-  pin and mentions' notifications gone.
+  pin, poll and notifications gone.
 - **Everything:** every conversation is deleted with all its messages and
   files, as deleting a room does. General is made again, empty, on first use.
 
@@ -376,6 +378,70 @@ note, a task or a calendar event
   ([0015](decisions/0015-links-in-messages-as-built.md)).
 - **Posted** by [Send to chat](#send-to-chat) in the other modules.
 
+## Polls
+
+A member asks a question and the others vote. A poll is a message whose text is
+the question, so replies, pins and `lastMessage` show it. The web's
+[mockup](research/polls.html) and the Android app's
+[mockup](research/polls-android.html) show every screen and state
+([0016](decisions/0016-polls-as-built.md)).
+
+- **The question:** plain text, 1 to 120 characters, trimmed. A mention token
+  in it is refused. A poll has no files and no link and isn't a reply.
+- **Options:** 2 to 10 different ones (case is ignored), all of one kind: text
+  (1 to 80 characters, in the author's order), days, or days with times on the
+  family's clock (both in time order).
+- **One choice or several**, set when the poll is made. A posted poll never
+  changes: it can't be edited, only deleted.
+- **Voting** needs edit on chat, and a closed direct message takes no votes. A
+  member sends their whole vote, so they may change it or take it back while
+  the poll is open. Everyone in the conversation sees who voted for what. A
+  removed member's votes stay.
+- **Closing:** by the author, and in General and family rooms also by a Parent
+  or an admin, as for [deleting a message](#who-may-do-what). The author may
+  close one in a closed direct message. A closed poll takes no votes and can't
+  be reopened.
+- **The notification:** closing sends `chat.poll-closed`, in the app and by
+  push, to the conversation's active members except the one who closed it,
+  after the commit. It never holds the question. Its item is the message, and
+  it opens the conversation. It is withdrawn when the message or conversation
+  is deleted, when chat history is cleared of it, and for a member who leaves
+  the private room.
+- **Routes:** a poll is posted as `poll` on a new message, and a message answers
+  its `poll`, with the options, voters, closing and the caller's `can.vote` and
+  `can.close`. `PUT /api/v1/chat/messages/:messageId/poll/vote` takes the option
+  ids chosen, none to take the vote back, and `POST …/poll/close` closes it.
+  Changes send [`chat.poll-changed`](../live-updates/spec.md#chat-events).
+- **Refusals:** a new poll answers 422 `validation-failed` with the reason
+  `poll-question`, `poll-options`, `poll-option`, `poll-option-twice` or
+  `poll-alone`. A vote answers, in this order: 404 for a message the member
+  can't see, that is deleted or has no poll; 409 `conversation-closed`; 403;
+  409 `poll-closed`; 422 `poll-option-unknown` or `poll-one-choice`. A
+  view-only member is refused before that, with `module-permission-too-low`.
+- **On the web:** a button beside the composer's paperclip opens the form. A
+  date and time row with only one of the two is an error; empty rows are left
+  out. A vote saves on tap and shows at once, and is put back if it fails;
+  votes are sent one after another. "Close the poll" is on the card for the
+  author only, and in the message's menu or sheet for everyone who may close.
+
+**Make an event.** A closed poll of days, or of days with times, that has votes
+offers "Make an event" while Calendar is on and the member has edit on it,
+whatever their chat permission, in a closed direct message too.
+
+- The option with the most votes is used; on a tie the member picks among the
+  tied ones.
+- It opens Calendar's new event form with the date (all day) or the date and
+  time, and the question as the title. Nothing is saved until the form is
+  saved. The event is shared with the family unless marked private, even when
+  the poll was in a private conversation.
+- Chat takes the form from the web surface's `newEvent` slot, in the app from
+  `ModuleEntry.newEvent`, and never names Calendar
+  ([modules 0020](../modules/decisions/0020-new-event-through-the-shell.md),
+  [mobile-app 0031](../mobile-app/decisions/0031-new-event-form-through-the-shell.md)).
+
+**Not in this version:** anonymous polls, a closing time, options added by
+others, reopening.
+
 ## Send to chat
 
 A shopping list, a shared note, a task, a calendar event and a family place
@@ -456,7 +522,8 @@ Chat's departures from the default edit and delete
 | Action | Who |
 |---|---|
 | Read, mark as read (own read position only) | View |
-| Post, reply, react, pin | Edit, in a conversation they see |
+| Post, reply, react, pin, vote in a poll | Edit, in a conversation they see |
+| Close a poll | As deleting its message |
 | Edit a message | Its author only |
 | Delete a message in General or a family room | Its author, a Parent or an admin |
 | Delete a message in a private room or direct message | Its author only |
@@ -466,12 +533,12 @@ Chat's departures from the default edit and delete
 
 - **`can` flags:** each conversation answers what the caller may do with it
   (`post`, `rename`, `delete`, `addMembers`, `leave`), and each message
-  (`edit`, `delete`, `reply`, `react`, `pin`). The server works them out from the same rules it
-  enforces, so the web shows only what will succeed
+  (`edit`, `delete`, `reply`, `react`, `pin`), and a poll (`vote`, `close`).
+  The server works them out from the same rules it enforces, so the web shows only what will succeed
   ([0010](decisions/0010-conversations-and-messages-as-built.md),
   [0011](decisions/0011-replies-reactions-pins-and-typing-as-built.md)).
 - A member who can't see a conversation gets 404 for its messages' replies,
-  reactions and pins too, a Parent or an admin included.
+  reactions, pins and polls too, a Parent or an admin included.
 
 Chat needs no other module: "Send to chat" shows in the other modules only
 while chat is on and the member has edit on chat, and chat imports no other
@@ -483,15 +550,16 @@ module, resolving a link through the platform
 
 The mobile app's chat behaves as the web's, with the same rules and
 permissions, laid out by the [UI guidelines](../mobile-app/ui-guidelines.md) as
-[designed](../mobile-app/design/new-design.html).
+[designed](../mobile-app/design/new-design.html). [Polls](#polls) are laid out
+as in their own [mockup](research/polls-android.html).
 
 - **The chats** are one list, General first, then by the latest message. The
   options filter it to unread chats, rooms or people, and the filter shows as
   a chip under the title. Typing in the dock finds a chat, searches every
   chat's messages on the server, or makes a room with that name. The plus
   picks someone to write to, or makes a room.
-- **In a chat** the dock's field writes the message, and its plus attaches
-  files and turns into Send while writing. "128 new" jumps to the first unread
+- **In a chat** the dock's field writes the message, and its plus sends a file
+  or a [poll](#polls-on-the-phone) and turns into Send while writing. "128 new" jumps to the first unread
   message. The status line says who is typing or what is being sent.
 - **A chat's options** hold Search, Pinned, Files and Members, each a screen
   of its own, then what the member may change. A found message, a pin or a
@@ -508,6 +576,31 @@ permissions, laid out by the [UI guidelines](../mobile-app/ui-guidelines.md) as
   confirm it.
 - The Chat tab's badge shows the member's unread messages over every
   conversation.
+
+### Polls on the phone
+
+- **New poll** is a row in the panel the message field's plus opens, under the
+  files. It isn't offered while replying, editing or offline.
+- **The form** rises in the dock: the question, then text options, days, or
+  days with times, and one choice or several. Several is preset for days.
+  Turning the phone keeps the form, and closing a changed one asks first.
+- **Voting:** a tap on an option votes, changes the vote or takes it back. The
+  vote shows at once, and is put back with a snackbar if it fails. After a
+  refusal, as for a poll closed meanwhile, the poll is loaded again. What the
+  member may vote in or close comes only from the server's `can.vote` and
+  `can.close`.
+- **Who voted:** "N voted" opens who voted for what, kept live.
+- **Close the poll** is only in the message's options, for the author too, and
+  asks first. A poll has no Edit.
+- **Read only:** offline, and for a view-only member, the options are flat and
+  can't be tapped
+  ([mobile-app 0030](../mobile-app/decisions/0030-votes-and-controls-inside-a-row.md)).
+- **Make an event** shows on a closed date poll with votes. It is hidden
+  offline, and when no open module offers `newEvent` with the member's edit. It
+  opens the new event form over the chat, with the question as the title and
+  the winning date; on a tie the member first picks among the tied dates.
+  Closing the form, or the saved event, returns to the chat. Saved state keeps
+  only the message's and the option's ids, never the question.
 
 ### Files on the phone
 

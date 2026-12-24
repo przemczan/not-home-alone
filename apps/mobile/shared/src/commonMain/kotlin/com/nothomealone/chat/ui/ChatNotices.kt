@@ -9,6 +9,8 @@ import com.nothomealone.resources.chat_dialog_failed
 import com.nothomealone.resources.chat_direct_open_failed
 import com.nothomealone.resources.chat_files_not_usable
 import com.nothomealone.resources.chat_files_too_many
+import com.nothomealone.resources.chat_poll_closed_meanwhile
+import com.nothomealone.resources.chat_poll_vote_failed
 import com.nothomealone.resources.chat_screens_members_added
 import com.nothomealone.resources.chat_screens_unpinned
 import com.nothomealone.resources.chat_share_not_usable
@@ -61,6 +63,12 @@ sealed interface ChatNotice {
 
     /** A file's original couldn't be downloaded or written. */
     data object SaveFailed : ChatNotice
+
+    /** A vote in a poll wasn't saved. */
+    data object VoteFailed : ChatNotice
+
+    /** A vote wasn't saved because the poll was closed meanwhile. */
+    data object PollClosedMeanwhile : ChatNotice
 }
 
 /** Shows each of [notices] on [snackbar]. */
@@ -89,6 +97,8 @@ internal suspend fun SnackbarHostState.showNotice(notice: ChatNotice) {
         is ChatNotice.NoCameraApp -> show(getString(Res.string.chat_attach_no_camera_app))
         is ChatNotice.Saved -> show(getString(savedText(notice.inDownloads)))
         is ChatNotice.SaveFailed -> show(getString(Res.string.chat_viewer_save_failed))
+        is ChatNotice.VoteFailed -> show(getString(Res.string.chat_poll_vote_failed))
+        is ChatNotice.PollClosedMeanwhile -> show(getString(Res.string.chat_poll_closed_meanwhile))
     }
 }
 

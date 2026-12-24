@@ -60,8 +60,13 @@ sealed interface EventFormRequest {
     data class New(
         val start: NewEventStart? = null,
         val category: EventCategory? = null,
-        /** Its name, as typed in the dock before the form opened. */
+        /** Its name, given before the form opened. */
         val title: String = "",
+        /**
+         * Whether the member typed [title], as in the dock, so closing the form asks before it is lost. One taken from
+         * something that stays, such as a poll's question, loses nothing.
+         */
+        val titleTyped: Boolean = true,
     ) : EventFormRequest
 
     /** [event], at the occurrence it was opened at, to edit. */
@@ -108,12 +113,12 @@ class EventFormViewModel(
 ) : ViewModel() {
     private val initial: EventDraft =
         when (request) {
-            is EventFormRequest.New -> newEventDraft(clock.now(), familyZone, request.start, request.category).copy(title = request.title)
+            is EventFormRequest.New -> newEventDraft(clock.now(), familyZone, request.start, request.category, request.title)
             is EventFormRequest.Edit -> eventDraftOf(request.event, familyZone)
         }
 
     /** The draft with nothing of the member's in it, so a name they typed in the dock before counts as a change. */
-    private val untouched: EventDraft = if (request is EventFormRequest.New) initial.copy(title = "") else initial
+    private val untouched: EventDraft = if (request is EventFormRequest.New && request.titleTyped) initial.copy(title = "") else initial
     private val today: LocalDate = wallClockIn(clock.now(), familyTimeZoneOf(familyZone)).date
     private val form = MutableStateFlow(FormState(draft = initial))
     private val memberId = MutableStateFlow<String?>(null)

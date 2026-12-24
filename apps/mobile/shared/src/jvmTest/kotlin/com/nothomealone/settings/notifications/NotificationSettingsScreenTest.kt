@@ -304,6 +304,7 @@ internal object NotificationSettingsStates {
                     type("chat", "mention", "notifications.mention.settingsLabel"),
                     type("chat", "private-message", "notifications.privateMessage.settingsLabel"),
                     type("chat", "room-message", "notifications.roomMessage.settingsLabel", push = false),
+                    type("chat", "poll-closed", "notifications.pollClosed.settingsLabel"),
                     type("tasks", "task-given", "notifications.taskGiven.settingsLabel"),
                     type("tasks", "task-waiting-for-approval", "notifications.taskWaitingForApproval.settingsLabel"),
                     type("tasks", "task-approved", "notifications.taskApproved.settingsLabel"),
