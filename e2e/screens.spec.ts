@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test.ts";
 import { makeRoom } from "./support/chat.ts";
+import { makeDocument } from "./support/documents.ts";
 import { memberIdByUsername, signedInFamily, signedInMember } from "./support/family.ts";
 import { apiHeaders, ORIGIN } from "./support/instance.ts";
 import { expectConsistentScreen } from "./support/layout.ts";
@@ -27,6 +28,7 @@ interface Made {
   readonly taskId: string;
   readonly noteId: string;
   readonly versionId: string;
+  readonly documentId: string;
 }
 
 interface Screen {
@@ -82,6 +84,9 @@ const signedInScreens: readonly Screen[] = [
     name: "note-version",
     path: (made) => `/notes/${made.noteId}/history/${made.versionId}`,
   },
+  { name: "documents", path: () => "/documents" },
+  { name: "documents-new", path: () => "/documents/new" },
+  { name: "document", path: (made) => `/documents/${made.documentId}` },
   { name: "not-found", path: () => "/no-such-page" },
 ];
 
@@ -155,6 +160,7 @@ async function makeEverything(page: Page): Promise<Made> {
     taskId: (await idOf(task, "task")).id,
     noteId,
     versionId: first.id,
+    documentId: await makeDocument(page, { title: unique("Screens document"), expiresOn: today }),
   };
 }
 

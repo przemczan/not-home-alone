@@ -47,6 +47,7 @@ export class AddDocument {
         version: 1,
         createdAt: now,
         updatedAt: now,
+        updatedBy: memberId,
         current: { id: randomUUID(), expiresOn: input.expiresOn, files: prepared.files },
       };
       documents.add(added);

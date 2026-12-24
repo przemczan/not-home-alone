@@ -1,0 +1,1 @@
+ALTER TABLE `documents` ADD `updated_by` text REFERENCES members(id);

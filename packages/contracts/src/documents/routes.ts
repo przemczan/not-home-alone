@@ -154,6 +154,11 @@ const summaryFields = {
   updatedAt: z.iso
     .datetime()
     .describe("When it was last edited or renewed; changing who sees it isn't an edit."),
+  updatedBy: memberIdSchema
+    .nullable()
+    .describe(
+      "The member who last edited or renewed it, who may be removed since; null when it isn't known.",
+    ),
   actions: documentActionsSchema,
 };
 
@@ -197,6 +202,14 @@ export const documentSchema = z
   })
   .describe("A document with its files, who sees it, who is reminded and its history.");
 export type FamilyDocument = z.infer<typeof documentSchema>;
+
+export const documentMemberSchema = z
+  .strictObject({
+    memberId: memberIdSchema.describe("The member's id."),
+    displayName: z.string().describe("The member's display name."),
+  })
+  .describe("A member with view or edit on Documents.");
+export type DocumentMember = z.infer<typeof documentMemberSchema>;
 
 const uploadedFileIdsSchema = z
   .array(documentFileIdSchema)
@@ -330,6 +343,22 @@ export const documentsRoutes = {
           total: z.int().min(0).describe("How many there are in all."),
         })
         .describe("The caller's documents that expire soon or expired lately."),
+    },
+  }),
+  listDocumentMembers: defineRoute({
+    method: "get",
+    path: "/api/v1/documents/members",
+    operationId: "listDocumentMembers",
+    description:
+      "Lists the members with view or edit on Documents: whom an owner can choose to see a document, and which of the members chosen or reminded can see it now.",
+    module: DOCUMENTS_MODULE_KEY,
+    access: "view",
+    responses: {
+      200: z
+        .strictObject({
+          members: z.array(documentMemberSchema).describe("The members, by display name."),
+        })
+        .describe("The members who can use Documents."),
     },
   }),
   getDocument: defineRoute({

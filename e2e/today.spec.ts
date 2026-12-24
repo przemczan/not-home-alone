@@ -75,13 +75,14 @@ test("Today's cards follow what another member does, live, and a row opens its i
 
   await openLive(anna, "/");
   const cards = anna.getByRole("list", { name: "Today in your modules" });
-  // In the navigation's order: Shopping list, Calendar, Chat, Tasks, Location.
+  // In the navigation's order: Shopping list, Calendar, Chat, Tasks, Location, Documents.
   await expect(cards.getByRole("heading", { level: 2 })).toHaveText([
     "To buy",
     "Today's events",
     "Unread messages",
     "Your tasks today",
     "Who is where",
+    "Expiring soon",
   ]);
   // The modules without a card keep their link cards.
   const linkCards = anna.getByRole("list", { name: "Your modules", exact: true });
@@ -147,6 +148,7 @@ test("Today's cards follow what another member does, live, and a row opens its i
       "Today's events",
       "Unread messages",
       "Who is where",
+      "Expiring soon",
     ]);
   });
 });

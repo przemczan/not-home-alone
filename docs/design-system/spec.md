@@ -343,7 +343,8 @@ One pattern for every form
 ## Navigation
 
 - **Phone:** a bottom bar with **Today, Shopping, Calendar, Chat, More**.
-  More opens a bottom sheet with **Tasks, Notes, Members, Settings**
+  More opens a bottom sheet with **Tasks, Rewards, Notes, Location, Documents,
+  Members, Settings**
   ([0008](decisions/0008-phone-navigation.md)).
 - Switched-off modules leave the bar and the sheet. The bar holds Today and
   the first three modules on; More is always there, as Members (and Settings,
@@ -575,7 +576,11 @@ One pattern for every form
   a secondary "Download original" `ButtonLink` that saves the original by its
   name, and the Dialog's close button. Escape and the backdrop close it, and
   focus returns to the thumbnail. Props: `open`, `name`, `src`,
-  `originalUrl`, `onClose` and `labels`.
+  `originalUrl`, `onClose`, `labels` and the optional `navigation`, which moves
+  among several pictures: previous and next `IconButton`s and the position
+  ("2 of 2", announced politely) at the footer's left, and the Left and Right
+  arrow keys. The button with nowhere to go is `aria-disabled`, so it keeps
+  focus.
 - **Attaching:** a `paperclip` `IconButton`, "Attach files", opens a file
   picker for several files; on desktop the page is also a `DropZone`. Chosen
   files upload at once, two at a time, in an `UploadQueue` above the textarea

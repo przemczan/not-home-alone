@@ -10,7 +10,7 @@ Each has `family_id` ([architecture 0010](../architecture/decisions/0010-family-
 
 | Table | Holds |
 |---|---|
-| `documents` | the owner, title, category, note, who sees it (`private`, `family` or `chosen`), its version number, raised by an edit or a Renew, and when it was added and last changed |
+| `documents` | the owner, title, category, note, who sees it (`private`, `family` or `chosen`), its version number, raised by an edit or a Renew, and when it was added and last changed, and by whom |
 | `document_periods` | one row per date the document has had, numbered in their order: the date or none, and, once replaced, who renewed it and when. The row not replaced is the current one |
 | `document_files` | each period's files in order: the file, its name, type and size, who added it, and for a photo its thumbnail and display copy with its width and height |
 | `document_viewers` | the chosen members |
@@ -33,6 +33,7 @@ one they see but may not change that way answers 403.
 |---|---|---|
 | `GET /` | The documents the caller sees, in the [list's order](spec.md#finding-a-document); `query` and `category` narrow it | view |
 | `GET /expiring-soon` | What the [Today card](spec.md#today-card) lists, with how many there are in all | view |
+| `GET /members` | The members with view or edit on Documents, by display name: whom an owner can choose, and who of the chosen or picked can see it now | view |
 | `GET /:documentId` | One document, with who sees it, who is reminded and its history | view |
 | `POST /` | Adds a private document from finished uploads | edit |
 | `PUT /:documentId` | Saves the title, category, note, date and files; takes the version it started from | edit |
@@ -47,6 +48,10 @@ one they see but may not change that way answers 403.
   An edit sends the whole content, with one ordered list of file ids: each a
   file the document has now, or a finished upload of the caller's. One left
   out is deleted for good.
+- **`updatedBy`** is who last added, edited or renewed it, so the apps can name
+  them when an edit is refused as `document-changed-since`. Changing who sees it
+  or its reminders leaves it. It is null for a document last changed before the
+  server kept it.
 - **Who sees it** is `sharing`, one of `private`, `family` and `chosen`, with
   `chosenMemberIds`. A member who stands in for a removed owner may leave
   themselves out: that answer is the last they see of it.

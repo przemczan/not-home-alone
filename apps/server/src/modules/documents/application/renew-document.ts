@@ -45,6 +45,7 @@ export class RenewDocument {
         ...document,
         version: document.version + 1,
         updatedAt: now,
+        updatedBy: actor.memberId,
         current: { id: randomUUID(), expiresOn, files: prepared.files },
       };
       documents.renew(changed, { renewedBy: actor.memberId, renewedAt: now });

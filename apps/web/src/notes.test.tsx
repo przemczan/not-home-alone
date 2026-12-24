@@ -188,6 +188,7 @@ it("is the app's registered surface, after the shopping list, the calendar, chat
     "rewards",
     "notes",
     "location",
+    "documents",
   ]);
   expect(surfaces).toContain(notesSurface);
 });

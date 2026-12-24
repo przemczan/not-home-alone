@@ -188,6 +188,7 @@ import com.nothomealone.api.models.ListChatMessages200Response
 import com.nothomealone.api.models.ListChatPins200Response
 import com.nothomealone.api.models.ListChatReadPositions200Response
 import com.nothomealone.api.models.ListChecklistItems200Response
+import com.nothomealone.api.models.ListDocumentMembers200Response
 import com.nothomealone.api.models.ListDocuments200Response
 import com.nothomealone.api.models.ListDocumentsExpiringSoon200Response
 import com.nothomealone.api.models.ListEnabledSsoProviders200Response
@@ -6125,6 +6126,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/notes/notes/{noteId}/checklist-items".replace("{" + "noteId" + "}", "$noteId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Lists the members with view or edit on Documents: whom an owner can choose to see a document, and which of the members chosen or reminded can see it now.
+     * @return ListDocumentMembers200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listDocumentMembers(): HttpResponse<ListDocumentMembers200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/documents/members",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,

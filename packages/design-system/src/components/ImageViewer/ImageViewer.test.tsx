@@ -23,6 +23,26 @@ function Harness() {
   );
 }
 
+function Album() {
+  const [index, setIndex] = useState(0);
+  return (
+    <ImageViewer
+      open
+      name={`page-${index + 1}.jpg`}
+      src={`/files/${index + 1}/display`}
+      originalUrl={`/files/${index + 1}`}
+      onClose={() => undefined}
+      navigation={{
+        onPrevious: index > 0 ? () => setIndex(index - 1) : undefined,
+        onNext: index < 2 ? () => setIndex(index + 1) : undefined,
+        previousLabel: "Previous",
+        nextLabel: "Next",
+        position: `${index + 1} of 3`,
+      }}
+    />
+  );
+}
+
 describe("ImageViewer", () => {
   it("opens as a modal named by the file, showing the display copy", async () => {
     render(<Harness />);
@@ -53,5 +73,16 @@ describe("ImageViewer", () => {
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("moves among pictures by button and arrow key, previous disabled on the first", async () => {
+    render(<Album />);
+    const previous = screen.getByRole("button", { name: "Previous" });
+    expect(previous.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("2 of 3")).toBeTruthy();
+    expect(previous.getAttribute("aria-disabled")).toBeNull();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("img", { name: "page-3.jpg" })).toBeTruthy();
   });
 });

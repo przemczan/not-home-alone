@@ -43,7 +43,10 @@ export const documents = sqliteTable(
     /** 1 when added, one higher with each edit or Renew; sharing and reminders leave it. */
     version: integer("version").notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** When it was last edited or renewed, by `updated_by`; sharing and reminders aren't an edit. */
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+    /** Null for a document last changed before this was kept. */
+    updatedBy: text("updated_by").references(() => membersTable.id),
   },
   (table) => [
     index("documents_family_idx").on(table.familyId),

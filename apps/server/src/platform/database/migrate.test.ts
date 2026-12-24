@@ -125,6 +125,7 @@ describe("migrate", () => {
         "20261223191818_chat_polls",
         "20261224030914_documents",
         "20261224040718_document_reminders",
+        "20261224044307_add_document_updated_by",
       ],
       snapshot: undefined,
     });
@@ -277,6 +278,7 @@ describe("migrate", () => {
       "20261223191818_chat_polls",
       "20261224030914_documents",
       "20261224040718_document_reminders",
+      "20261224044307_add_document_updated_by",
     ]);
     database.sqlite.close();
   });

@@ -47,6 +47,7 @@ export class SaveDocument {
         note,
         version: document.version + 1,
         updatedAt: clock.now(),
+        updatedBy: actor.memberId,
         current: {
           ...document.current,
           expiresOn,

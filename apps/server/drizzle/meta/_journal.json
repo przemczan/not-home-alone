@@ -470,6 +470,13 @@
       "when": 1798085238567,
       "tag": "20261224040718_document_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "6",
+      "when": 1798087387832,
+      "tag": "20261224044307_add_document_updated_by",
+      "breakpoints": true
     }
   ]
 }

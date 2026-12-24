@@ -16,6 +16,7 @@ import { ChangeDocumentReminders } from "./application/change-reminders.ts";
 import { DeleteDocument } from "./application/delete-document.ts";
 import { GetDocument } from "./application/get-document.ts";
 import { ListDocuments } from "./application/list-documents.ts";
+import { ListDocumentMembers } from "./application/list-document-members.ts";
 import { ListDocumentsExpiringSoon } from "./application/list-expiring-soon.ts";
 import { ReadDocumentFile } from "./application/read-document-file.ts";
 import { RemindersInStep } from "./application/reminders-in-step.ts";
@@ -39,6 +40,8 @@ export function createDocumentsModule(platform: ModulePlatform): ModuleDefinitio
   const members: Members = {
     has: (memberId) => platform.members.find(memberId) !== undefined,
     ids: () => platform.members.list().map((member) => member.memberId),
+    list: () =>
+      platform.members.list().map(({ memberId, displayName }) => ({ memberId, displayName })),
     permissionOf: (member) => platform.members.permissionFor(member, DOCUMENTS_MODULE_KEY),
     permissionOfMember: (memberId) => {
       const member = platform.members.find(memberId);
@@ -84,6 +87,7 @@ export function createDocumentsModule(platform: ModulePlatform): ModuleDefinitio
       {
         listDocuments,
         listDocumentsExpiringSoon: new ListDocumentsExpiringSoon({ seen, locale, time }),
+        listDocumentMembers: new ListDocumentMembers(members),
         getDocument: new GetDocument(seen),
         addDocument: new AddDocument(writing),
         saveDocument: new SaveDocument(writing),

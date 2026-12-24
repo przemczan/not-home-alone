@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dueGroupOf, groupByDue, todayIn } from "./task-groups.ts";
+import { todayIn } from "../../shell/today.ts";
+import { dueGroupOf, groupByDue } from "./task-groups.ts";
 
 describe("the due groups", () => {
   const today = "2026-12-15";

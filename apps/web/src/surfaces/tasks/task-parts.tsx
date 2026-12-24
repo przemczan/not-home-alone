@@ -7,7 +7,6 @@ import {
 import { Avatar, Badge, Icon } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMembers } from "../../api/members.ts";
 import { useSession } from "../../api/session.ts";
@@ -15,8 +14,9 @@ import { BackLink as ShellBackLink } from "../../shell/back-link.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { memberName } from "../../shell/member-name.ts";
 import { formatDay, localDate, repeatSummary } from "../../shell/repeat/repeat-summary.ts";
+import { useTodayIn } from "../../shell/today.ts";
 import { taskPath, tasksPath } from "./paths.ts";
-import { dueGroupOf, todayIn } from "./task-groups.ts";
+import { dueGroupOf } from "./task-groups.ts";
 
 /**
  * When the task is due, as the language writes it: "Due 14 Dec 2026", or with its time; undefined
@@ -208,26 +208,15 @@ export function BackLink() {
   return <ShellBackLink to={tasksPath} label={t("task.backToTasks")} />;
 }
 
-const MINUTE_MS = 60_000;
-
 /**
- * Today in the family's time zone, which the list groups the tasks by, the rows read their due
- * dates against and Today's card picks its tasks by; the device's until the session loads. It is
- * read again every minute, so a screen left open moves on to the next day at the family's
- * midnight, and the pages and the card never disagree about which day it is.
+ * Today in the family's time zone, as a task's due date is the family's wall clock
+ * (docs/tasks/spec.md), which the list groups the tasks by, the rows read their due dates against
+ * and Today's card picks its tasks by, so they never disagree about which day it is; the device's
+ * until the session loads.
  */
 export function useFamilyToday(): string {
   const session = useSession();
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNow(new Date());
-    }, MINUTE_MS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, []);
-  return todayIn(session.data?.signedIn === true ? session.data.family.timeZone : undefined, now);
+  return useTodayIn(session.data?.signedIn === true ? session.data.family.timeZone : undefined);
 }
 
 /** A day short, "Thu, Dec 17", with its year only when it isn't this year's. */

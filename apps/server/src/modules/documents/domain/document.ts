@@ -78,5 +78,7 @@ export interface Document {
   readonly createdAt: Date;
   /** When it was last edited or renewed. */
   readonly updatedAt: Date;
+  /** Who last edited or renewed it; null when it isn't known, as for one kept from before. */
+  readonly updatedBy: string | null;
   readonly current: DocumentPeriod;
 }

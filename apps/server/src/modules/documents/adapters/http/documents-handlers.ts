@@ -20,6 +20,7 @@ import type { ChangeDocumentReminders } from "../../application/change-reminders
 import type { DeleteDocument } from "../../application/delete-document.ts";
 import type { GetDocument } from "../../application/get-document.ts";
 import type { ListDocuments } from "../../application/list-documents.ts";
+import type { ListDocumentMembers } from "../../application/list-document-members.ts";
 import type { ListDocumentsExpiringSoon } from "../../application/list-expiring-soon.ts";
 import type { FileCopy, ReadDocumentFile } from "../../application/read-document-file.ts";
 import type { RenewDocument } from "../../application/renew-document.ts";
@@ -32,6 +33,7 @@ import { answeringProblems } from "./problems.ts";
 export interface DocumentsServices {
   readonly listDocuments: ListDocuments;
   readonly listDocumentsExpiringSoon: ListDocumentsExpiringSoon;
+  readonly listDocumentMembers: ListDocumentMembers;
   readonly getDocument: GetDocument;
   readonly addDocument: AddDocument;
   readonly saveDocument: SaveDocument;
@@ -67,6 +69,12 @@ function documentRoutes(services: DocumentsServices): ModuleRoute[] {
         const { documents, total } = services.listDocumentsExpiringSoon.execute(actorOf(context));
         return { status: 200, body: { documents: documents.map(summaryBody), total } };
       }),
+    ),
+    moduleRoute(documentsRoutes.listDocumentMembers, async () =>
+      answeringProblems(() => ({
+        status: 200,
+        body: { members: services.listDocumentMembers.execute() },
+      })),
     ),
     moduleRoute(documentsRoutes.getDocument, async ({ params }, context) =>
       answeringProblems(() => ({
@@ -227,7 +235,8 @@ function sharedFields(
   document: Omit<SeenDocument["document"], "current" | "reminders">,
   expiresOn: string | null,
 ): Omit<DocumentSummaryBody, "fileCount" | "actions"> {
-  const { id, ownerId, title, category, sharing, version, createdAt, updatedAt } = document;
+  const { id, ownerId, title, category, sharing, version } = document;
+  const { createdAt, updatedAt, updatedBy } = document;
   return {
     id,
     ownerId,
@@ -239,6 +248,7 @@ function sharedFields(
     version,
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
+    updatedBy,
   };
 }
 

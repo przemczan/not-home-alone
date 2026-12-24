@@ -79,6 +79,7 @@ test("from desktop width the side bar holds every destination, and its avatar me
     "Zadania",
     "Nagrody",
     "Notatki",
+    "Dokumenty",
     "Osoby",
   ]) {
     await expect(nav.getByRole("link", { name })).toBeVisible();

@@ -140,8 +140,18 @@ export class SqliteDocumentRepository implements DocumentRepository {
   }
 
   add(document: Document): void {
-    const { id, familyId, ownerId, title, category, note, version, createdAt, updatedAt } =
-      document;
+    const {
+      id,
+      familyId,
+      ownerId,
+      title,
+      category,
+      note,
+      version,
+      createdAt,
+      updatedAt,
+      updatedBy,
+    } = document;
     this.#db
       .insert(documents)
       .values({
@@ -155,6 +165,7 @@ export class SqliteDocumentRepository implements DocumentRepository {
         version,
         createdAt,
         updatedAt,
+        updatedBy,
       })
       .run();
     this.#addViewers(familyId, id, document.sharing);
@@ -318,10 +329,11 @@ export class SqliteDocumentRepository implements DocumentRepository {
     return this.#db.delete(documentFiles).where(condition).returning().all();
   }
 
-  #updateContent({ id, familyId, title, category, note, version, updatedAt }: Document): void {
+  #updateContent(document: Document): void {
+    const { id, familyId, title, category, note, version, updatedAt, updatedBy } = document;
     this.#db
       .update(documents)
-      .set({ title, category, note, version, updatedAt })
+      .set({ title, category, note, version, updatedAt, updatedBy })
       .where(and(eq(documents.familyId, familyId), eq(documents.id, id)))
       .run();
   }

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import {
   DOCUMENTS_MODULE_KEY,
   problemTypes,
+  type DocumentMember,
   type DocumentSummary,
   type FamilyDocument,
   type ProblemType,
@@ -416,6 +417,9 @@ describe("who may do what", () => {
       call(family, ben, "PUT", url, editOf(document, { title: "House" })),
     );
     expect(edited).toMatchObject({ title: "House", ownerId: ann.member.id, version: 3 });
+    expect(edited.updatedBy).toBe(ben.member.id);
+    const reshared = await shared(family, ann, document.id, "chosen", [ben, cat]);
+    expect(reshared.updatedBy).toBe(ben.member.id);
     await expectProblem(share(family, ben, document.id, "private"), 403, problemTypes.forbidden);
     await expectStatus(call(family, ben, "DELETE", url), 204);
 
@@ -444,6 +448,20 @@ describe("who may do what", () => {
     await shared(family, ann, document.id, "chosen", [ben]);
     await setPermission(family, admin, ben, "none");
     await shared(family, ann, document.id, "chosen", [ben, admin]);
+  });
+});
+
+describe("the members who can use Documents", () => {
+  it("lists those with view or edit by name, for a member with view too, and nothing for one with none", async () => {
+    const { family, admin, ann, ben, cat } = await annsDocument();
+    await setPermission(family, admin, ben, "none");
+    const { members } = await answered<{ members: DocumentMember[] }>(
+      call(family, cat, "GET", `${BASE}/members`),
+    );
+    expect(members.map((each) => each.memberId).toSorted()).toEqual(idsOf(admin, ann, cat));
+    const names = members.map((each) => each.displayName);
+    expect(names).toEqual(names.toSorted((a, b) => a.localeCompare(b)));
+    await expectStatus(call(family, ben, "GET", `${BASE}/members`), 403);
   });
 });
 
