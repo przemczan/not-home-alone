@@ -119,6 +119,13 @@ export function formatDates(start: string, end: string, language: string): strin
     : format.formatRange(utcDay(start), utcDay(end));
 }
 
+/** From one wall-clock `YYYY-MM-DDTHH:mm` to another, as times: "10:00 AM – 11:30 AM", or one alone. */
+export function formatWallTimes(start: string, end: string, language: string): string {
+  const format = new Intl.DateTimeFormat(language, { timeStyle: "short", timeZone: "UTC" });
+  const [from, to] = [start, end].map((time) => format.format(new Date(`${time}:00Z`)));
+  return from === to && start === end ? `${from}` : `${from} – ${to}`;
+}
+
 /** From one moment to another on the wall clock of `timeZone`: "Dec 17, 2026, 10:00 – 11:00 AM". */
 export function formatMoments(
   startsAt: string,

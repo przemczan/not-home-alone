@@ -35,10 +35,11 @@ import { commonErrorKey } from "../../shell/errors.ts";
 import { useFormatMoment } from "../../shell/format-moment.ts";
 import { BackLink } from "./event-parts.tsx";
 import { MadeLinkDialog } from "./made-link-dialog.tsx";
+import { OutsideCalendarsSection } from "./outside-calendars-section.tsx";
 
 /**
- * The calendar's settings at `/calendar/settings`: the member's phone calendar feed, and for an
- * admin every member's feed link.
+ * The calendar's settings at `/calendar/settings`: the outside calendars, the member's phone
+ * calendar feed, and for an admin every member's feed link.
  */
 export function CalendarSettingsPage() {
   const { t } = useTranslation("calendar");
@@ -47,6 +48,7 @@ export function CalendarSettingsPage() {
   return (
     <PageLayout>
       <PageHeader back={<BackLink />} title={t("feed.pageTitle")} />
+      <OutsideCalendarsSection />
       <PhoneCalendarSection />
       {admin ? <MemberFeedLinksSection /> : null}
     </PageLayout>

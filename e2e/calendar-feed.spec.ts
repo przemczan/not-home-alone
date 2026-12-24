@@ -77,7 +77,7 @@ test("a member makes a phone calendar link that serves their events, replaces it
 
   await test.step("the child makes a link on the settings page, which shows in a dialog", async () => {
     await child.goto("/calendar");
-    await child.getByRole("link", { name: "Phone calendar" }).click();
+    await child.getByRole("link", { name: "Calendar settings" }).click();
     await expect(child).toHaveURL(/\/calendar\/settings$/);
     firstUrl = await makeLink(child);
     await expect(

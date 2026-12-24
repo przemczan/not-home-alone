@@ -2,12 +2,17 @@ import {
   CALENDAR_MODULE_KEY,
   calendarFeedRoutes,
   calendarRoutes,
+  outsideCalendarRoutes,
+  type AddOutsideCalendar,
   type CalendarEvent,
   type CalendarReminderSettings,
   type ChangeCalendarEvent,
+  type ChangeOutsideCalendar,
   type CreateCalendarEvent,
   type EventReminderChoice,
   type EventScope,
+  type OutsideCalendar,
+  type OutsideCalendarList,
   type OwnReminders,
 } from "@nothomealone/contracts";
 import {
@@ -97,8 +102,9 @@ export interface BirthdayRange {
 export const calendarParticipantsQueryKey = [...calendarQueryKey, "participants"] as const;
 
 /**
- * The occurrences of the events the member sees in a range, by start; nothing is fetched until the
- * range is known. Another range or filter keeps the occurrences shown until its own load.
+ * The occurrences of the events the member sees in a range, those of the outside calendars they
+ * don't hide included, by start; nothing is fetched until the range is known. Another range or
+ * filter keeps the occurrences shown until its own load.
  */
 export function useOccurrences(range: OccurrenceRange | undefined) {
   return useQuery({
@@ -113,6 +119,7 @@ export function useOccurrences(range: OccurrenceRange | undefined) {
                 from: range.from,
                 to: range.to,
                 timeZone: range.timeZone,
+                outside: "true",
                 ...(range.takingPart ? { takingPart: "true" as const } : {}),
               },
             }),
@@ -452,4 +459,156 @@ export function useEndMemberCalendarFeedLink() {
         queryClient.invalidateQueries({ queryKey: calendarFeedLinkQueryKey }),
       ]),
   });
+}
+
+/** The shared ones first, then the member's private ones, each by name as the server lists them. */
+function sharedFirst({ calendars }: OutsideCalendarList): OutsideCalendarList {
+  return { calendars: calendars.toSorted((a, b) => Number(a.private) - Number(b.private)) };
+}
+
+/** The outside calendars the member sees, hidden ones too; never with their links. */
+export const outsideCalendarsQueryKey = [...calendarQueryKey, "outside-calendars"] as const;
+
+export function useOutsideCalendars() {
+  return useQuery({
+    queryKey: outsideCalendarsQueryKey,
+    queryFn: () => callRoute(outsideCalendarRoutes.listOutsideCalendars),
+    select: sharedFirst,
+  });
+}
+
+/**
+ * Adds an outside calendar; its events come with its first refresh, which a live event tells of.
+ * The link is in the mutation's variables, so the mutation is dropped as soon as its form closes.
+ */
+export function useAddOutsideCalendar() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    gcTime: 0,
+    mutationFn: (calendar: AddOutsideCalendar) =>
+      callRoute(outsideCalendarRoutes.addOutsideCalendar, { body: calendar }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: outsideCalendarsQueryKey }),
+  });
+}
+
+/** Changes an outside calendar's name and colour, or replaces its link, dropped as an added one is. */
+export function useChangeOutsideCalendar(calendarId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    gcTime: 0,
+    mutationFn: (change: ChangeOutsideCalendar) =>
+      callRoute(outsideCalendarRoutes.changeOutsideCalendar, {
+        params: { calendarId },
+        body: change,
+      }),
+    onSuccess: (calendar) => {
+      rememberOutsideCalendar(queryClient, calendar);
+      // A new name moves it in the list, and a new link's refresh may already have ended.
+      void queryClient.invalidateQueries({ queryKey: outsideCalendarsQueryKey });
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey: outsideCalendarsQueryKey }),
+  });
+}
+
+/** Shares the member's private outside calendar with the family, for good. */
+export function useShareOutsideCalendar(calendarId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      callRoute(outsideCalendarRoutes.shareOutsideCalendar, { params: { calendarId } }),
+    onSuccess: (calendar) => {
+      rememberOutsideCalendar(queryClient, calendar);
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey: outsideCalendarsQueryKey }),
+  });
+}
+
+/** Asks for an outside calendar's refresh; a live event tells when it ended. */
+export function useRefreshOutsideCalendar(calendarId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      callRoute(outsideCalendarRoutes.refreshOutsideCalendar, { params: { calendarId } }),
+    onSuccess: (calendar) => {
+      rememberOutsideCalendar(queryClient, calendar);
+      // A quick refresh may end, its live event included, before this answer arrives.
+      void queryClient.invalidateQueries({ queryKey: outsideCalendarsQueryKey });
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey: outsideCalendarsQueryKey }),
+  });
+}
+
+/** Removes an outside calendar and its events for everyone. */
+export function useRemoveOutsideCalendar(calendarId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      callRoute(outsideCalendarRoutes.removeOutsideCalendar, { params: { calendarId } }),
+    // Gone either way: removed now, or already by someone else (not-found).
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: outsideCalendarsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: occurrencesQueryKey }),
+      ]),
+  });
+}
+
+const hideOutsideCalendarMutationKey = [...outsideCalendarsQueryKey, "hide"] as const;
+
+/**
+ * Hides an outside calendar from the member alone, or shows it again. The list says so at once,
+ * and goes back if the server refuses. The server leaves a hidden calendar's events out, so the
+ * events of one shown again come with the refetch.
+ */
+export function useHideOutsideCalendar() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: hideOutsideCalendarMutationKey,
+    mutationFn: ({ calendarId, hidden }: { calendarId: string; hidden: boolean }) =>
+      callRoute(outsideCalendarRoutes.hideOutsideCalendar, {
+        params: { calendarId },
+        body: { hidden },
+      }),
+    onMutate: async ({ calendarId, hidden }) => {
+      // A list on its way would bring the old choice back.
+      await queryClient.cancelQueries({ queryKey: outsideCalendarsQueryKey });
+      changeListedCalendar(queryClient, calendarId, (calendar) => ({ ...calendar, hidden }));
+    },
+    onError: (_error, { calendarId, hidden }) => {
+      changeListedCalendar(queryClient, calendarId, (calendar) => ({
+        ...calendar,
+        hidden: !hidden,
+      }));
+    },
+    onSettled: async () => {
+      // While another choice is still being saved, a refetch would bring its old one back: the last
+      // one to settle refetches for all.
+      if (queryClient.isMutating({ mutationKey: hideOutsideCalendarMutationKey }) > 1) return;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: outsideCalendarsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: occurrencesQueryKey }),
+      ]);
+    },
+  });
+}
+
+/** Keeps an outside calendar in the list as the server answered it. */
+function rememberOutsideCalendar(queryClient: QueryClient, answered: OutsideCalendar) {
+  changeListedCalendar(queryClient, answered.id, () => answered);
+}
+
+function changeListedCalendar(
+  queryClient: QueryClient,
+  calendarId: string,
+  change: (calendar: OutsideCalendar) => OutsideCalendar,
+) {
+  queryClient.setQueryData<OutsideCalendarList>(
+    outsideCalendarsQueryKey,
+    (list) =>
+      list && {
+        calendars: list.calendars.map((calendar) =>
+          calendar.id === calendarId ? change(calendar) : calendar,
+        ),
+      },
+  );
 }

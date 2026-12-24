@@ -123,9 +123,15 @@ function DrawerBody({
           />
         )}
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
+      {children != null && <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>}
       {footer != null && (
-        <footer className="flex flex-none justify-end gap-2 border-t border-solid border-border px-5 py-3">
+        <footer
+          className={cn(
+            "flex flex-none justify-end gap-2 px-5 py-3",
+            // Without a body the header's own line is right above.
+            children != null && "border-t border-solid border-border",
+          )}
+        >
           {footer}
         </footer>
       )}

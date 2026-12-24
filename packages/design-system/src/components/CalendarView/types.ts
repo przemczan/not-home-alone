@@ -16,12 +16,17 @@ export interface CalendarViewEvent {
   readonly start: string;
   readonly end: string;
   readonly allDay: boolean;
-  /** The member colour of its tint, text tone and bar; null for the neutral tone. */
+  /** The colour of its tint, text tone and bar, or of an outside event's outline; null for the neutral tone. */
   readonly colour: MemberColour | null;
   /** A dot per member taking part, for the compact month. */
   readonly dots: readonly MemberColour[];
   /** Whether it shows the lock of a private event. */
   readonly private: boolean;
+  /**
+   * The name of the outside calendar it is from, which is drawn with it and read out; the event is
+   * then outlined instead of filled. Left out for the family's own.
+   */
+  readonly outsideCalendar?: string;
 }
 
 /** The words the calendar shows, in the screen's language. */
@@ -34,6 +39,8 @@ export interface CalendarViewLabels {
   readonly noEvents: string;
   /** The lock's name on a private event. */
   readonly private: string;
+  /** What an outside calendar's event is called in its screen reader name, before its calendar's name. */
+  readonly outside: string;
   /** The close button's name on the popover of a day's hidden events. */
   readonly close: string;
   /** The screen reader name of the time grids' timed area, below the all-day row. */

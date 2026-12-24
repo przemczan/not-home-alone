@@ -674,6 +674,11 @@
       "gone": "This event isn't in its calendar any more"
     },
     "onlyWithEveryone": "Outside calendars show only with Everyone.",
-    "notSearched": "Outside calendars aren't searched."
+    "notSearched": "Outside calendars aren't searched.",
+    "intro": "Other calendars' events, next to the family's and read-only. Hide or show each one on the calendar page.",
+    "updating": "Updating",
+    "hiddenCount_one": "{{count}} hidden",
+    "hiddenCount_other": "{{count}} hidden",
+    "actionsFor": "Actions for {{name}}"
   }
 }

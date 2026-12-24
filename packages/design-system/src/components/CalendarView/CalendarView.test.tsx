@@ -9,6 +9,7 @@ const labels: CalendarViewLabels = {
   more: (count) => `+${count} more`,
   noEvents: "Nothing planned",
   private: "Private",
+  outside: "Outside calendar",
   close: "Close",
   timed: "Timed",
   week: "Week",
@@ -104,7 +105,29 @@ function laneOf(container: HTMLElement, date: string): HTMLElement {
   return lane;
 }
 
+const outsideEvent: CalendarViewEvent = {
+  id: "outside:1",
+  title: "Class photo",
+  start: "2026-12-14T09:00",
+  end: "2026-12-14T10:00",
+  allDay: false,
+  colour: null,
+  dots: [],
+  private: false,
+  outsideCalendar: "School",
+};
+
 describe("CalendarView", () => {
+  it.each(["month", "week", "day", "list"] as const)(
+    "names an outside event's calendar in the %s",
+    (view) => {
+      renderCalendar({ view, events: [outsideEvent] });
+      const text = eventNamed("Class photo").textContent;
+      expect(text).toContain("Outside calendar School");
+      expect(text).toMatch(/^Class photo.*9:00/);
+    },
+  );
+
   // The day view shows Monday only; the trip starts on Tuesday.
   it.each([
     ["month", ["Dentist", "Trip"]],
@@ -236,6 +259,16 @@ describe("CalendarView", () => {
   });
 
   describe("compact month", () => {
+    it("draws a hollow square for an outside calendar's event", () => {
+      const { container } = renderCalendar({
+        compact: true,
+        events: [{ ...outsideEvent, colour: "teal" }, ...events],
+      });
+      const cell = cellOf(container, "2026-12-14");
+      expect(cell.querySelectorAll('[data-square="teal"]')).toHaveLength(1);
+      expect(cell.querySelectorAll('[data-dot="teal"]')).toHaveLength(1);
+    });
+
     it("draws a dot per member colour on each day an event covers, instead of event bars", () => {
       const { container } = renderCalendar({
         compact: true,

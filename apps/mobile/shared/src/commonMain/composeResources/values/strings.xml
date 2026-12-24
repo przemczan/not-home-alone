@@ -1399,6 +1399,7 @@
   <string name="calendar_notifications_mentioned_body">In the event "%1$s"</string>
   <string name="calendar_notifications_mentioned_settings_label">Someone mentioned you in a comment on an event</string>
   <string name="calendar_notifications_mentioned_title">%1$s mentioned you</string>
+  <string name="calendar_outside_actions_for">Actions for %1$s</string>
   <string name="calendar_outside_add">Add a calendar</string>
   <string name="calendar_outside_ask_owner">Ask %1$s, who added it, to replace the link.</string>
   <string name="calendar_outside_ask_parent">Ask a Parent or an admin to replace the link.</string>
@@ -1474,7 +1475,12 @@
   <string name="calendar_outside_getting_events_hint">You can close this meanwhile</string>
   <string name="calendar_outside_go_to_calendar">Go to the calendar</string>
   <string name="calendar_outside_hidden">Hidden for you</string>
+  <plurals name="calendar_outside_hidden_count">
+    <item quantity="one">%1$d hidden</item>
+    <item quantity="other">%1$d hidden</item>
+  </plurals>
   <string name="calendar_outside_hidden_updated">Hidden · updated %1$s</string>
+  <string name="calendar_outside_intro">Other calendars' events, next to the family's and read-only. Hide or show each one on the calendar page.</string>
   <string name="calendar_outside_last_updated">Last updated %1$s</string>
   <string name="calendar_outside_load_failed">Your calendars didn't load</string>
   <string name="calendar_outside_most">%1$s, the most you can have</string>
@@ -1533,6 +1539,7 @@
   <string name="calendar_outside_shown">Shown in your calendar</string>
   <string name="calendar_outside_title">Outside calendars</string>
   <string name="calendar_outside_updated">Updated %1$s</string>
+  <string name="calendar_outside_updating">Updating</string>
   <string name="calendar_outside_when_day">%1$s at %2$s</string>
   <string name="calendar_outside_when_today">today at %1$s</string>
   <string name="calendar_outside_when_yesterday">yesterday at %1$s</string>

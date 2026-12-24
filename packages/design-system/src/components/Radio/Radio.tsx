@@ -260,7 +260,10 @@ export function RadioGroup({
         className={cn(
           "flex",
           // Each row is already 44px tall, so a column needs no gap between them; cards do.
-          direction === "row" ? "flex-row flex-wrap gap-x-5" : "flex-col",
+          direction === "column" && "flex-col",
+          direction === "row" && variant === "plain" && "flex-row flex-wrap gap-x-5",
+          // Cards in a row share its width, all as tall as the tallest.
+          direction === "row" && variant === "card" && "flex-row *:min-w-0 *:flex-1",
           variant === "card" && "gap-2",
         )}
       >

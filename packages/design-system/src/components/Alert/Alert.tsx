@@ -34,6 +34,12 @@ export interface AlertProps {
    * @defaultValue "info"
    */
   tone?: AlertTone;
+  /**
+   * Whether it is announced when it appears or changes. False for a lasting fact among a page's
+   * content, such as a row's state, which would otherwise be read out at every update.
+   * @defaultValue true
+   */
+  live?: boolean;
   /** A short first line in semibold. */
   title?: React.ReactNode;
   /** The message: what happened and what to do. */
@@ -59,6 +65,7 @@ export interface AlertProps {
  */
 export function Alert({
   tone = "info",
+  live = true,
   title,
   children,
   action,
@@ -69,7 +76,7 @@ export function Alert({
   const icon = toneIcon[tone];
   return (
     <div
-      role={tone === "danger" ? "alert" : "status"}
+      role={live ? (tone === "danger" ? "alert" : "status") : undefined}
       className={cn(alertVariants({ tone }), className)}
     >
       <span className={cn("mt-0.5 grid", icon.className)}>

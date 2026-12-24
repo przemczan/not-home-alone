@@ -28,6 +28,17 @@ describe("Alert", () => {
     expect(screen.getByRole("status").classList).toContain(expected);
   });
 
+  it("is announced by nobody when it isn't live", () => {
+    render(
+      <Alert tone="danger" live={false}>
+        It didn't update.
+      </Alert>,
+    );
+    expect(screen.queryByText("It didn't update.")).not.toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("renders an action and a dismiss button", async () => {
     const onClose = vi.fn<() => void>();
     render(

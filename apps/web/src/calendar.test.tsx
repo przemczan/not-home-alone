@@ -1,6 +1,7 @@
 import {
   calendarEventChangedEvent,
   calendarEvents,
+  outsideCalendarChangedEvent,
   type CalendarEvent,
   type CalendarOccurrence,
   type LiveEvent,
@@ -9,7 +10,12 @@ import {
 } from "@nothomealone/contracts";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { birthdaysQueryKey, calendarEventQueryKey, occurrencesQueryKey } from "./api/calendar.ts";
+import {
+  birthdaysQueryKey,
+  calendarEventQueryKey,
+  occurrencesQueryKey,
+  outsideCalendarsQueryKey,
+} from "./api/calendar.ts";
 import type { LiveUpdatesCallbacks, LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
 import { surfaces } from "./surfaces.ts";
 import { calendarSurface } from "./surfaces/calendar/calendar-surface.tsx";
@@ -894,6 +900,15 @@ describe("the surface's live queries", () => {
       occurrencesQueryKey,
       birthdaysQueryKey,
       calendarEventQueryKey(EVENT_ID),
+    ]);
+  });
+
+  it("makes the outside calendars and the lists out of date when an outside calendar changes", () => {
+    const { type } = outsideCalendarChangedEvent;
+    const queriesOf = calendarSurface.liveQueries?.[type];
+    expect(queriesOf?.({ occurredAt: AT, sequence: 4, type })).toEqual([
+      outsideCalendarsQueryKey,
+      occurrencesQueryKey,
     ]);
   });
 

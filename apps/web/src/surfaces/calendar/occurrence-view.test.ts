@@ -1,7 +1,11 @@
-import type { CalendarBirthdayItem, CalendarOccurrence } from "@nothomealone/contracts";
+import type {
+  CalendarBirthdayItem,
+  CalendarOccurrence,
+  OutsideOccurrence,
+} from "@nothomealone/contracts";
 import { describe, expect, it } from "vitest";
 import { memberColoursOf } from "./member-colours.ts";
-import { viewEventsOf, wallClockTimeIn } from "./occurrence-view.ts";
+import { viewEventsOf, wallClockTimeIn, type ScreenEventLook } from "./occurrence-view.ts";
 
 const WARSAW = "Europe/Warsaw";
 const NEW_YORK = "America/New_York";
@@ -12,7 +16,17 @@ const colours = memberColoursOf([
   { id: "bob", colour: "orange", customColour: null },
 ]);
 
-const turnsLabel = (count: number) => `Turns ${String(count)}`;
+const CLUB_ID = "7f0c2a5e-1d3b-4c6a-8e9f-0a1b2c3d4e5f";
+
+/** What the views draw with, in a zone. */
+const look = (shownZone: string): ScreenEventLook => ({
+  shownZone,
+  colours,
+  turnsLabel: (count) => `Turns ${String(count)}`,
+  outsideCalendars: [{ id: CLUB_ID, name: "Club", colour: "teal", hidden: false }],
+  unnamedCalendar: "Outside calendar",
+  noTitle: "No title",
+});
 
 const occurrence = (overrides: Partial<CalendarOccurrence> = {}): CalendarOccurrence => ({
   kind: "event",
@@ -64,10 +78,7 @@ describe("a Warsaw family's weekly event on a New York device", () => {
   ];
 
   it("shows each occurrence on the device's clock across the changes of time", () => {
-    const times = viewEventsOf(occurrences, NEW_YORK, colours, turnsLabel).map(({ start, end }) => [
-      start,
-      end,
-    ]);
+    const times = viewEventsOf(occurrences, look(NEW_YORK)).map(({ start, end }) => [start, end]);
     expect(times).toEqual([
       ["2026-10-19T12:00", "2026-10-19T13:00"],
       ["2026-10-26T13:00", "2026-10-26T14:00"],
@@ -76,12 +87,12 @@ describe("a Warsaw family's weekly event on a New York device", () => {
   });
 
   it("shows them at 18:00 in family time", () => {
-    const starts = viewEventsOf(occurrences, WARSAW, colours, turnsLabel).map(({ start }) => start);
+    const starts = viewEventsOf(occurrences, look(WARSAW)).map(({ start }) => start);
     expect(starts).toEqual(["2026-10-19T18:00", "2026-10-26T18:00", "2026-11-02T18:00"]);
   });
 
   it("opens each at its own occurrence", () => {
-    const ids = viewEventsOf(occurrences, NEW_YORK, colours, turnsLabel).map(({ id }) => id);
+    const ids = viewEventsOf(occurrences, look(NEW_YORK)).map(({ id }) => id);
     expect(ids).toEqual([
       `/calendar/events/${EVENT_ID}?at=2026-10-19T18%3A00`,
       `/calendar/events/${EVENT_ID}?at=2026-10-26T18%3A00`,
@@ -102,7 +113,7 @@ describe("an all-day event", () => {
 
   it("keeps its dates in any zone, ending the day after its last", () => {
     for (const zone of [WARSAW, NEW_YORK, "Pacific/Kiritimati"]) {
-      const [event] = viewEventsOf([holiday], zone, colours, turnsLabel);
+      const [event] = viewEventsOf([holiday], look(zone));
       expect(event).toMatchObject({ allDay: true, start: "2026-12-24", end: "2026-12-27" });
     }
   });
@@ -110,7 +121,7 @@ describe("an all-day event", () => {
 
 describe("what is drawn", () => {
   it("carries the title, the privacy and the colours", () => {
-    const [event] = viewEventsOf([occurrence({ private: true })], WARSAW, colours, turnsLabel);
+    const [event] = viewEventsOf([occurrence({ private: true })], look(WARSAW));
     expect(event).toMatchObject({
       title: "Swimming",
       private: true,
@@ -125,9 +136,7 @@ describe("what is drawn", () => {
         occurrence({ category: "birthday", title: "Grandma", turns: 80 }),
         occurrence({ category: "birthday", title: "Uncle", turns: null }),
       ],
-      WARSAW,
-      colours,
-      turnsLabel,
+      look(WARSAW),
     );
     expect(events.map(({ title }) => title)).toEqual(["🎂 Grandma · Turns 80", "🎂 Uncle"]);
   });
@@ -148,8 +157,9 @@ describe("a profile birthday", () => {
 
   it("is the member's day in their colour, opening their page", () => {
     for (const zone of [WARSAW, NEW_YORK]) {
-      expect(viewEventsOf([birthday], zone, colours, turnsLabel)).toEqual([
+      expect(viewEventsOf([birthday], look(zone))).toEqual([
         {
+          item: birthday,
           id: "/members/bob",
           title: "🎂 Bob · Turns 9",
           allDay: true,
@@ -161,5 +171,65 @@ describe("a profile birthday", () => {
         },
       ]);
     }
+  });
+});
+
+describe("an outside calendar's event", () => {
+  const match: OutsideOccurrence = {
+    kind: "outside",
+    id: "/calendar",
+    calendarId: CLUB_ID,
+    title: "Match",
+    place: "",
+    description: "",
+    allDay: false,
+    start: "2026-12-14T18:00",
+    end: "2026-12-14T19:00",
+    timeZone: WARSAW,
+    startsAt: "2026-12-14T17:00:00.000Z",
+    endsAt: "2026-12-14T18:00:00.000Z",
+  };
+
+  it("carries its calendar's name and colour, at the time in the zone shown, and no address", () => {
+    expect(viewEventsOf([match], look(NEW_YORK))).toEqual([
+      {
+        item: match,
+        id: "outside:/calendar",
+        title: "Match",
+        allDay: false,
+        start: "2026-12-14T12:00",
+        end: "2026-12-14T13:00",
+        colour: "teal",
+        dots: [],
+        private: false,
+        outsideCalendar: "Club",
+      },
+    ]);
+  });
+
+  it("keeps an all-day event's dates in any zone", () => {
+    const day = { start: "2026-12-24", end: "2026-12-25", startsAt: null, endsAt: null };
+    const [event] = viewEventsOf(
+      [{ ...match, ...day, allDay: true, timeZone: null }],
+      look(NEW_YORK),
+    );
+    expect(event).toMatchObject({ allDay: true, start: "2026-12-24", end: "2026-12-26" });
+  });
+
+  it("still shows without a title or while its calendar isn't known", () => {
+    const [event] = viewEventsOf([{ ...match, title: "" }], {
+      ...look(WARSAW),
+      outsideCalendars: [],
+    });
+    expect(event).toMatchObject({
+      title: "No title",
+      outsideCalendar: "Outside calendar",
+      colour: null,
+    });
+  });
+
+  it("is dropped once its calendar is hidden", () => {
+    const hidden = { id: CLUB_ID, name: "Club", colour: "teal", hidden: true } as const;
+    expect(viewEventsOf([match], { ...look(WARSAW), outsideCalendars: [hidden] })).toEqual([]);
   });
 });

@@ -2,6 +2,8 @@ import type {
   CalendarBirthdayItem,
   CalendarOccurrence,
   CalendarOccurrenceItem,
+  OutsideCalendar,
+  OutsideOccurrence,
 } from "@nothomealone/contracts";
 import type { CalendarViewEvent } from "@nothomealone/design-system";
 import { coloursOf, type MemberColours } from "./member-colours.ts";
@@ -36,8 +38,39 @@ export function occurrenceAddress(occurrence: CalendarOccurrence): string {
   return eventPath(occurrence.eventId, occurrence.occurrence);
 }
 
+/** An event as the views draw it, with the item it is drawn from, whose kind says how it opens. */
+export type CalendarScreenEvent = FamilyScreenEvent | OutsideScreenEvent;
+
+/** The family's own event or a profile birthday: its id is the address it opens at. */
+interface FamilyScreenEvent extends CalendarViewEvent {
+  readonly item: CalendarOccurrence | CalendarBirthdayItem;
+}
+
+/** An outside calendar's event: it has no address, and opens in place from its item. */
+export interface OutsideScreenEvent extends CalendarViewEvent {
+  readonly item: OutsideOccurrence;
+  readonly outsideCalendar: string;
+}
+
+export function isOutsideEvent(event: CalendarScreenEvent): event is OutsideScreenEvent {
+  return event.item.kind === "outside";
+}
+
+/** What the views need besides the items to draw them. */
+export interface ScreenEventLook {
+  readonly shownZone: string;
+  readonly colours: MemberColours;
+  readonly turnsLabel: TurnsLabel;
+  /** The outside calendars the member sees; none while they load or when they failed to. */
+  readonly outsideCalendars: readonly Pick<OutsideCalendar, "id" | "name" | "colour" | "hidden">[];
+  /** Stands in for an outside calendar's name while its calendar isn't known. */
+  readonly unnamedCalendar: string;
+  /** Stands in for the title of an outside event that has none. */
+  readonly noTitle: string;
+}
+
 function timesOf(
-  occurrence: CalendarOccurrence,
+  occurrence: CalendarOccurrence | OutsideOccurrence,
   shownZone: string,
 ): Pick<CalendarViewEvent, "start" | "end"> {
   if (occurrence.allDay || occurrence.startsAt === null || occurrence.endsAt === null) {
@@ -52,11 +85,10 @@ function timesOf(
 
 function eventViewOf(
   occurrence: CalendarOccurrence,
-  shownZone: string,
-  colours: MemberColours,
-  turnsLabel: TurnsLabel,
-): CalendarViewEvent {
+  { shownZone, colours, turnsLabel }: ScreenEventLook,
+): FamilyScreenEvent {
   return {
+    item: occurrence,
     id: occurrenceAddress(occurrence),
     title:
       occurrence.category === "birthday"
@@ -75,10 +107,10 @@ function eventViewOf(
  */
 function birthdayViewOf(
   birthday: CalendarBirthdayItem,
-  colours: MemberColours,
-  turnsLabel: TurnsLabel,
-): CalendarViewEvent {
+  { colours, turnsLabel }: ScreenEventLook,
+): FamilyScreenEvent {
   return {
+    item: birthday,
     id: memberPath(birthday.memberId),
     title: birthdayTitle(birthday.displayName, birthday.turns, turnsLabel),
     allDay: true,
@@ -89,22 +121,48 @@ function birthdayViewOf(
   };
 }
 
-/** What the family's own calendar holds: every kind of item but an outside calendar's event. */
-type FamilyOccurrenceItem = Exclude<CalendarOccurrenceItem, { readonly kind: "outside" }>;
+/** An outside calendar's event, in its calendar's colour and with its name. */
+function outsideViewOf(
+  occurrence: OutsideOccurrence,
+  { shownZone, outsideCalendars, unnamedCalendar, noTitle }: ScreenEventLook,
+): OutsideScreenEvent {
+  const calendar = outsideCalendars.find(({ id }) => id === occurrence.calendarId);
+  return {
+    item: occurrence,
+    // Never an address, whatever the server's id is.
+    id: `outside:${occurrence.id}`,
+    title: occurrence.title.trim() === "" ? noTitle : occurrence.title,
+    allDay: occurrence.allDay,
+    ...timesOf(occurrence, shownZone),
+    colour: calendar?.colour ?? null,
+    dots: [],
+    private: false,
+    outsideCalendar: calendar?.name ?? unnamedCalendar,
+  };
+}
+
+function screenEventOf(item: CalendarOccurrenceItem, look: ScreenEventLook): CalendarScreenEvent {
+  switch (item.kind) {
+    case "birthday":
+      return birthdayViewOf(item, look);
+    case "outside":
+      return outsideViewOf(item, look);
+    default:
+      return eventViewOf(item, look);
+  }
+}
 
 /**
- * The occurrences and profile birthdays as the views draw them, on the wall clock of `shownZone`,
- * each in the colour of the members it belongs to; its id is the address it opens at.
+ * The occurrences, profile birthdays and outside calendars' events as the views draw them, on the
+ * wall clock of the zone shown. The server leaves a hidden calendar's events out; those still here
+ * from before it was hidden are dropped at once.
  */
 export function viewEventsOf(
-  items: readonly FamilyOccurrenceItem[],
-  shownZone: string,
-  colours: MemberColours,
-  turnsLabel: TurnsLabel,
-): readonly CalendarViewEvent[] {
-  return items.map((item) =>
-    item.kind === "birthday"
-      ? birthdayViewOf(item, colours, turnsLabel)
-      : eventViewOf(item, shownZone, colours, turnsLabel),
-  );
+  items: readonly CalendarOccurrenceItem[],
+  look: ScreenEventLook,
+): readonly CalendarScreenEvent[] {
+  const hidden = new Set(look.outsideCalendars.filter((each) => each.hidden).map(({ id }) => id));
+  return items
+    .filter((item) => item.kind !== "outside" || !hidden.has(item.calendarId))
+    .map((item) => screenEventOf(item, look));
 }

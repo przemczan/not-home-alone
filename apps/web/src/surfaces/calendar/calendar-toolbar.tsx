@@ -1,4 +1,4 @@
-import { shownMemberColour, type Member } from "@nothomealone/contracts";
+import { shownMemberColour, type Member, type OutsideCalendar } from "@nothomealone/contracts";
 import {
   Button,
   calendarViewKinds,
@@ -10,12 +10,16 @@ import {
   SegmentedControl,
   Switch,
   Tag,
+  useToast,
   type CalendarViewKind,
 } from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useHideOutsideCalendar } from "../../api/calendar.ts";
+import { commonErrorKey } from "../../shell/errors.ts";
 import type { CalendarSearchChange } from "./calendar-search.ts";
+import { OutsideCalendarSquare } from "./outside-calendar-parts.tsx";
 import { TimeZoneNote } from "./shown-time-zone.tsx";
 import { stepDate, viewTitle } from "./view-dates.ts";
 
@@ -29,6 +33,7 @@ interface ToolbarProps {
   readonly date: string;
   readonly today: string;
   readonly members: readonly Member[];
+  readonly outsideCalendars: readonly OutsideCalendar[];
   readonly picked: readonly string[];
   readonly takingPart: boolean;
   /** True on a phone, where the filters fold behind "Filters" so the calendar starts higher. */
@@ -46,6 +51,7 @@ export function CalendarToolbar({
   date,
   today,
   members,
+  outsideCalendars,
   picked,
   takingPart,
   folded,
@@ -54,7 +60,13 @@ export function CalendarToolbar({
   const { t, i18n } = useTranslation("calendar");
   const pickable = members.filter((member) => member.state !== "removed");
   const filters = (
-    <CalendarFilters pickable={pickable} picked={picked} takingPart={takingPart} onShow={onShow} />
+    <CalendarFilters
+      pickable={pickable}
+      outsideCalendars={outsideCalendars}
+      picked={picked}
+      takingPart={takingPart}
+      onShow={onShow}
+    />
   );
   return (
     <Card padding="none" bodyClassName="rounded-inherit">
@@ -102,7 +114,9 @@ export function CalendarToolbar({
         />
       </div>
       {folded ? (
-        <FoldedFilters summary={filterSummary(pickable, picked, takingPart, t)}>
+        <FoldedFilters
+          summary={filterSummary({ pickable, outsideCalendars, picked, takingPart }, t)}
+        >
           {filters}
         </FoldedFilters>
       ) : (
@@ -112,18 +126,35 @@ export function CalendarToolbar({
   );
 }
 
-/** "Everyone", or the members picked, and "Only events I take part in" when it is on. */
-function filterSummary(
-  pickable: readonly Member[],
-  picked: readonly string[],
-  takingPart: boolean,
-  t: TFunction<"calendar">,
-): string {
+/** What the filters choose from, and what is chosen. */
+interface FilterChoices {
+  /** The members whose events may be picked: those not removed. */
+  readonly pickable: readonly Member[];
+  readonly outsideCalendars: readonly OutsideCalendar[];
+  readonly picked: readonly string[];
+  readonly takingPart: boolean;
+}
+
+/** Outside calendars belong to no member, so they show only while nobody's events are picked. */
+function outsideCalendarsShow({ picked, takingPart }: FilterChoices): boolean {
+  return picked.length === 0 && !takingPart;
+}
+
+/**
+ * "Everyone", or the members picked, and "Only events I take part in" when it is on; and how many
+ * outside calendars the member hides, while the others show.
+ */
+function filterSummary(choices: FilterChoices, t: TFunction<"calendar">): string {
+  const { pickable, outsideCalendars, picked, takingPart } = choices;
   const names = pickable
     .filter((member) => picked.includes(member.id))
     .map((member) => member.displayName);
   const parts = [names.length === 0 ? t("filter.everyone") : names.join(", ")];
   if (takingPart) parts.push(t("filter.mine"));
+  const hidden = outsideCalendars.filter((calendar) => calendar.hidden).length;
+  if (hidden > 0 && outsideCalendarsShow(choices)) {
+    parts.push(t("outside.hiddenCount", { count: hidden }));
+  }
   return parts.join(" · ");
 }
 
@@ -175,22 +206,18 @@ function FoldedFilters({
 }
 
 /**
- * "Whose events", a chip per member, several at once; "Only events I take part in"; and "Show
- * family time" while the device's zone differs from the family's.
+ * "Whose events", a chip per member, several at once; "Outside calendars", a chip per calendar to
+ * hide or show it, on a line of its own from 768px; "Only events I take part in"; and "Show family
+ * time" while the device's zone differs from the family's.
  */
 function CalendarFilters({
-  pickable,
-  picked,
-  takingPart,
   onShow,
-}: {
-  /** The members whose events may be picked: those not removed. */
-  readonly pickable: readonly Member[];
-  readonly picked: readonly string[];
-  readonly takingPart: boolean;
+  ...choices
+}: FilterChoices & {
   readonly onShow: (changes: CalendarSearchChange) => void;
 }) {
   const { t } = useTranslation("calendar");
+  const { pickable, outsideCalendars, picked, takingPart } = choices;
   const whoseId = useId();
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -231,6 +258,12 @@ function CalendarFilters({
           </div>
         </div>
       ) : null}
+      {outsideCalendars.length > 0 ? (
+        <OutsideCalendarChips
+          calendars={outsideCalendars}
+          disabled={!outsideCalendarsShow(choices)}
+        />
+      ) : null}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 md:ml-auto">
         <Switch
           label={t("filter.mine")}
@@ -241,6 +274,73 @@ function CalendarFilters({
         />
         <TimeZoneNote />
       </div>
+    </div>
+  );
+}
+
+/**
+ * A chip per outside calendar, pressed while it shows, which hides or shows it for the member
+ * alone. Disabled, with the reason under them, while the filters leave outside events out.
+ */
+function OutsideCalendarChips({
+  calendars,
+  disabled,
+}: {
+  readonly calendars: readonly OutsideCalendar[];
+  readonly disabled: boolean;
+}) {
+  const { t } = useTranslation("calendar");
+  const toast = useToast();
+  const hide = useHideOutsideCalendar();
+  const id = useId();
+  const titleId = `${id}-title`;
+  const reasonId = `${id}-reason`;
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-2 md:order-last md:basis-full">
+      <span id={titleId} className="mr-1 type-label text-muted-foreground">
+        {t("outside.title")}
+      </span>
+      <div
+        role="group"
+        aria-labelledby={titleId}
+        aria-describedby={disabled ? reasonId : undefined}
+        className="flex min-w-0 flex-wrap gap-2"
+      >
+        {calendars.map(({ id: calendarId, name, colour, hidden }) => (
+          <Tag
+            key={calendarId}
+            kind="visibility"
+            selected={!hidden}
+            disabled={disabled}
+            icon={<OutsideCalendarSquare colour={colour} />}
+            className="max-w-full"
+            onClick={() => {
+              hide.mutate(
+                { calendarId, hidden: !hidden },
+                {
+                  onError: (error) => {
+                    toast.show({
+                      tone: "danger",
+                      title: t(commonErrorKey(error), { ns: "common" }),
+                    });
+                  },
+                },
+              );
+            }}
+          >
+            <span className="min-w-0 truncate">{name}</span>
+          </Tag>
+        ))}
+      </div>
+      {disabled ? (
+        <p
+          id={reasonId}
+          className="m-0 flex basis-full items-start gap-1.5 type-body-sm text-muted-foreground"
+        >
+          <Icon name="info" size={14} className="mt-0.5 flex-none" />
+          {t("outside.onlyWithEveryone")}
+        </p>
+      ) : null}
     </div>
   );
 }

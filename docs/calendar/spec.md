@@ -59,12 +59,17 @@ Open questions are in the [README](README.md#open-questions).
 
 ## The screens
 
-The layout follows the [redesign mockup](redesign-mockup.html).
+The layout follows the [redesign mockup](redesign-mockup.html), and outside
+calendars their [approved mockup](outside-calendars-mockup.html).
 
 - **The calendar page** has a toolbar card (the range with Back, Today and
   Forward, the view, then the filters), the calendar's own card, and
   Upcoming birthdays. On a phone, under 768px, the filters fold behind a
-  "Filters" row that says whose events are shown. Upcoming birthdays is a side
+  "Filters" row that says whose events are shown and how many outside
+  calendars are hidden. "Calendar settings", a gear alone on a phone, opens
+  `/calendar/settings`, which holds the
+  [outside calendars](#outside-calendars-on-the-web) and the phone calendar's
+  feed link. Upcoming birthdays is a side
   card from 1280px, and a folded card above the calendar under that.
 - **The event form** opens over the page it is started from, never as a page
   of its own: a dialog from 768px, a bottom sheet on a phone. "New event", at
@@ -185,10 +190,13 @@ The card `today` on the Today screen ([modules](../modules/spec.md#today-cards))
   device's. Birthday-category events are left out here, as they show under
   birthdays. When the device's zone differs from the family's, a "Times in …
   time" note shows, as on the calendar.
+- **Outside events** of today show among them, marked and opened as on the
+  [calendar](#outside-calendars-on-the-web).
 - **Birthdays:** those of the next 7 days, today included, at most 3, then
   "Show all birthdays", which opens the birthdays page.
-- **Reads:** only `listCalendarOccurrences` and `listUpcomingBirthdays`, so a
-  private event shows only to its owner, as on the calendar.
+- **Reads:** only `listCalendarOccurrences`, `listUpcomingBirthdays` and, for
+  the names and colours of outside events, `listOutsideCalendars`, so a private
+  event shows only to its owner, as on the calendar.
 - Kept current by the calendar's `liveQueries`; it moves to the next day at
   midnight. It has loading, empty and error states, in English and Polish.
 - **In the mobile app** a section takes the card's place: the next event as
@@ -343,9 +351,9 @@ From [0002](decisions/0002-ical-feed.md),
 
 ## Outside calendars
 
-From [0014](decisions/0014-outside-calendars.md). The server, its API and the
-Android app's screens ([On the phone](#on-the-phone)) are built; the web app
-doesn't show them yet.
+From [0014](decisions/0014-outside-calendars.md). Its screens are
+[on the web](#outside-calendars-on-the-web) and
+[in the Android app](#outside-calendars-on-the-phone).
 
 - A member with edit adds another service's calendar, such as a school's or
   public holidays, by its iCal link (`https://` or `webcal://`), with a name
@@ -383,6 +391,41 @@ doesn't show them yet.
 
 Every change but hiding also needs edit. A removed member's private outside
 calendars go with them and their shared ones stay.
+
+### Outside calendars on the web
+
+They follow the [approved mockup](outside-calendars-mockup.html). What a member
+may not do isn't shown.
+
+- **The list** is the first section of the calendar's settings, shared ones
+  first. A row has the calendar's colour, name, whose it is or "Only you see
+  it", "Hidden for you", when it was last updated, and how many events couldn't
+  be read. Its ⋯ menu holds what the member may do. At 20 calendars a note
+  takes the place of "Add a calendar".
+- **A failed update** says in the row what went wrong and what mends it: "Replace
+  the link" for a member who may, else whom to ask, or that it is tried again.
+  It is a warning while the last good events still show, an error when there are
+  none, and it stays while the next update runs.
+- **Forms:** adding, editing and replacing the link are dialogs from 768px and
+  sheets on a phone; removing and sharing ask first. The link is only in the open
+  form: never in the address, a message or the query cache. Replacing it starts
+  from an empty field. A refused link stays in the form to be corrected.
+- **Its events** show in every view, the phone's month and its day list, and
+  Today: outlined where a family event is filled, with the rss icon and the
+  calendar's name, which screen readers read too. The phone's month marks them
+  with a hollow square instead of a dot, and a phone's week shows only the
+  outline and icon. An event whose calendar isn't known, as when the list didn't
+  load, is outlined in grey as "Outside calendar".
+- **One opens** in place, in a dialog or sheet that can only be read: its
+  calendar, time, place and description. It has no address of its own.
+- **Hiding:** a chip for each calendar, in the filters, hides or shows it for the
+  member alone, on all their devices. It changes at once and goes back if the
+  server refuses.
+- **Only with "Everyone":** while members are picked, or "Only events I take part
+  in" is on, outside events are left out, and the chips are disabled and say why.
+- **Live:** a calendar changed or updated elsewhere changes on open screens. Screen
+  readers are told only how an update the member asked for ended, not the hourly
+  ones.
 
 ## Who may do what
 

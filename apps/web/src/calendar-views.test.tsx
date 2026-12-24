@@ -3,6 +3,8 @@ import {
   type CalendarOccurrence,
   type LiveEvent,
   type Member,
+  type OutsideCalendar,
+  type OutsideOccurrence,
   type Permission,
 } from "@nothomealone/contracts";
 import { act, screen, waitFor, within } from "@testing-library/react";
@@ -99,6 +101,37 @@ const swimming: CalendarOccurrence = {
   endsAt: "2026-12-17T17:00:00.000Z",
 };
 
+const SCHOOL_ID = "7f0c2a5e-1d3b-4c6a-8e9f-0a1b2c3d4e5f";
+const CLUB_ID = "8a1d3b6f-2e4c-4d7b-9fa0-1b2c3d4e5f60";
+
+const school: OutsideCalendar = {
+  id: SCHOOL_ID,
+  name: "School",
+  colour: "teal",
+  private: false,
+  hidden: false,
+  owner: { memberId: BEN, displayName: "Ben", removed: false },
+  lastUpdatedAt: "2026-12-14T08:00:00.000Z",
+  error: null,
+  skippedEvents: 0,
+  refreshing: false,
+};
+
+const concert: OutsideOccurrence = {
+  kind: "outside",
+  id: "concert-1",
+  calendarId: SCHOOL_ID,
+  title: "Christmas concert",
+  place: "School hall",
+  description: "White shirts.",
+  allDay: false,
+  start: "2026-12-14T17:00",
+  end: "2026-12-14T18:00",
+  timeZone: WARSAW,
+  startsAt: "2026-12-14T16:00:00.000Z",
+  endsAt: "2026-12-14T17:00:00.000Z",
+};
+
 function platform(
   occurrences: () => readonly CalendarOccurrence[] = () => [dentist, swimming],
   permission: Permission = "edit",
@@ -114,6 +147,8 @@ function platform(
     "GET /api/v1/calendar/birthdays": () => ({ birthdays: [] }),
   };
 }
+
+const hiddenUrl = (id: string) => `/api/v1/calendar/outside-calendars/${id}/hidden`;
 
 type Calls = ReturnType<typeof stubApi>;
 
@@ -136,7 +171,7 @@ describe("the calendar's views", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "December 2026" })).toBeVisible();
     await waitFor(() => {
       expect(occurrenceQueries(calls)).toEqual([
-        "from=2026-11-30&to=2027-01-03&timeZone=Europe%2FWarsaw",
+        "from=2026-11-30&to=2027-01-03&timeZone=Europe%2FWarsaw&outside=true",
       ]);
     });
 
@@ -161,7 +196,7 @@ describe("the calendar's views", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "January 2027" })).toBeVisible();
     await waitFor(() => {
       expect(occurrenceQueries(calls)).toContain(
-        "from=2026-12-28&to=2027-01-31&timeZone=Europe%2FWarsaw",
+        "from=2026-12-28&to=2027-01-31&timeZone=Europe%2FWarsaw&outside=true",
       );
     });
 
@@ -202,7 +237,7 @@ describe("the calendar's views", () => {
     expect(addressOf(router)).toBe(`/calendar?view=list&members=${BEN},${ANNA}&mine=1`);
     await waitFor(() => {
       expect(occurrenceQueries(calls).at(-1)).toBe(
-        "from=2026-12-01&to=2026-12-31&timeZone=Europe%2FWarsaw&takingPart=true",
+        "from=2026-12-01&to=2026-12-31&timeZone=Europe%2FWarsaw&outside=true&takingPart=true",
       );
     });
   });
@@ -258,7 +293,7 @@ describe("the calendar's views", () => {
     });
     // The list shows the month, cut in the zone shown.
     expect(occurrenceQueries(calls)).toContain(
-      "from=2026-12-01&to=2026-12-31&timeZone=Europe%2FWarsaw",
+      "from=2026-12-01&to=2026-12-31&timeZone=Europe%2FWarsaw&outside=true",
     );
     await user.click(screen.getByRole("switch", { name: "Show family time" }));
   });
@@ -428,3 +463,110 @@ function liveServer() {
   }
   return { createClient, send };
 }
+
+describe("an outside calendar's event", () => {
+  it("opens read-only over the calendar, without leaving it", async () => {
+    stubApi({
+      ...platform(),
+      "GET /api/v1/calendar/occurrences": () => ({ occurrences: [concert] }),
+      "GET /api/v1/calendar/outside-calendars": () => ({ calendars: [school] }),
+    });
+    const { user, router } = renderApp("/calendar", surfaces);
+
+    await user.click(await screen.findByRole("button", { name: /^Christmas concert.*School$/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Christmas concert" });
+    for (const fact of ["School", "Monday, December 14, 2026", "School hall", "White shirts."]) {
+      expect(within(dialog).getByText(fact)).toBeVisible();
+    }
+    expect(within(dialog).getByText(/^5:00.PM – 6:00.PM$/)).toBeVisible();
+    // Nothing but closing it: no edit, delete, comments, reminders or send to chat.
+    expect(
+      within(dialog)
+        .getAllByRole("button")
+        .every((button) => button.textContent === "Close" || button.ariaLabel === "Close"),
+    ).toBe(true);
+    expect(within(dialog).queryByRole("link")).toBeNull();
+    expect(addressOf(router)).toBe("/calendar");
+  });
+
+  it("still shows when the outside calendars' list fails", async () => {
+    stubApi({
+      ...platform(),
+      "GET /api/v1/calendar/occurrences": () => ({ occurrences: [concert] }),
+      "GET /api/v1/calendar/outside-calendars": () => problem("/problems/internal", 500),
+    });
+    renderApp("/calendar", surfaces);
+
+    expect(
+      await screen.findByRole("button", { name: /^Christmas concert.*Outside calendar$/ }),
+    ).toBeVisible();
+  });
+
+  it("is hidden and shown by its calendar's chip, which goes back if the server refuses", async () => {
+    wide = true;
+    let refuse = false;
+    let hidden = false;
+    const calls = stubApi({
+      ...platform(),
+      "GET /api/v1/calendar/occurrences": () => ({ occurrences: hidden ? [] : [concert] }),
+      "GET /api/v1/calendar/outside-calendars": () => ({ calendars: [{ ...school, hidden }] }),
+      [`PUT ${hiddenUrl(SCHOOL_ID)}`]: () => {
+        if (refuse) return problem("/problems/internal", 500);
+        hidden = !hidden;
+        return { ...school, hidden };
+      },
+    });
+    const { user } = renderApp("/calendar?view=list", surfaces);
+    const chips = await screen.findByRole("group", { name: "Outside calendars" });
+    const chip = within(chips).getByRole("button", { name: "School", pressed: true });
+    expect(await screen.findByRole("button", { name: /^Christmas concert/ })).toBeVisible();
+
+    await user.click(chip);
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /^Christmas concert/ })).toBeNull();
+    });
+    expect(chip).toHaveAttribute("aria-pressed", "false");
+    expect(calls.find((call) => call.path === hiddenUrl(SCHOOL_ID))?.body).toEqual({
+      hidden: true,
+    });
+
+    refuse = true;
+    await user.click(chip);
+    expect(await screen.findByText("Something went wrong. Try again.")).toBeVisible();
+    expect(chip).toHaveAttribute("aria-pressed", "false");
+
+    // They belong to no member, so with one picked they can't be shown.
+    await user.click(screen.getByRole("button", { name: "Ben" }));
+    expect(chip).toBeDisabled();
+    expect(chips).toHaveAccessibleDescription("Outside calendars show only with Everyone.");
+  });
+
+  it("keeps a second calendar hidden while the first one's answer comes in", async () => {
+    wide = true;
+    const club: OutsideCalendar = { ...school, id: CLUB_ID, name: "Club" };
+    const schoolAnswer = Promise.withResolvers<OutsideCalendar>();
+    const calls = stubApi({
+      ...platform(),
+      // The server has saved neither choice yet.
+      "GET /api/v1/calendar/outside-calendars": () => ({ calendars: [school, club] }),
+      [`PUT ${hiddenUrl(SCHOOL_ID)}`]: () => schoolAnswer.promise,
+      [`PUT ${hiddenUrl(CLUB_ID)}`]: () => new Promise<never>(() => undefined),
+    });
+    const { user, queryClient } = renderApp("/calendar", surfaces);
+    const chips = await screen.findByRole("group", { name: "Outside calendars" });
+    await user.click(within(chips).getByRole("button", { name: "School" }));
+    await user.click(within(chips).getByRole("button", { name: "Club" }));
+    const listed = () => calls.filter((call) => call.path.endsWith("/outside-calendars")).length;
+    const listedBefore = listed();
+
+    schoolAnswer.resolve({ ...school, hidden: true });
+    await waitFor(() => {
+      expect(queryClient.isMutating()).toBe(1);
+    });
+    expect(listed()).toBe(listedBefore);
+    expect(within(chips).getByRole("button", { name: "Club" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+});

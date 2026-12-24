@@ -3,6 +3,7 @@ import {
   type CalendarBirthdayItem,
   type CalendarOccurrence,
   type Member,
+  type OutsideOccurrence,
   type ShownMemberColour,
 } from "@nothomealone/contracts";
 
@@ -16,14 +17,17 @@ export function memberColoursOf(
 }
 
 type Whose =
-  Pick<CalendarOccurrence, "participantIds" | "ownerId"> | Pick<CalendarBirthdayItem, "memberId">;
+  | Pick<CalendarOccurrence, "participantIds" | "ownerId">
+  | Pick<CalendarBirthdayItem, "memberId">
+  | Pick<OutsideOccurrence, "calendarId">;
 
 /**
  * The members an occurrence belongs to: those taking part, or its owner when nobody does; a
- * profile birthday belongs to its member.
+ * profile birthday belongs to its member, and an outside calendar's event to nobody.
  */
 function membersOf(occurrence: Whose): readonly string[] {
   if ("memberId" in occurrence) return [occurrence.memberId];
+  if ("calendarId" in occurrence) return [];
   return occurrence.participantIds.length > 0 ? occurrence.participantIds : [occurrence.ownerId];
 }
 

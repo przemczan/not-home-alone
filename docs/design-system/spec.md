@@ -404,6 +404,12 @@ One pattern for every form
   `CalendarView`; screens never import it directly, which the adherence lint
   enforces ([0011](decisions/0011-fullcalendar-views.md), as built in
   [calendar 0009](../calendar/decisions/0009-calendar-views-as-built.md)).
+  An event with an `outsideCalendar` is outlined instead of filled, with the
+  `rss` icon and that calendar's name; the compact month marks it with a hollow
+  square instead of a dot.
+- **Shown or hidden:** `Tag` with `kind="visibility"` is a chip that shows or
+  hides something: a hollow square in its colour while shown, a dashed edge and
+  a crossed-out eye while hidden. The ink-filled look stays for picked chips.
 - **Licence check (2026-12-14):** `@fullcalendar/react` 7.1.5, its
   `@fullcalendar/core` and `@full-ui/headless-calendar`, and the peer
   `temporal-polyfill` 1.0.9 are all MIT. Only the `/daygrid`, `/timegrid`,

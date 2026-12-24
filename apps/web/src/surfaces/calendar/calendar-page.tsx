@@ -13,9 +13,9 @@ import {
   useMediaQuery,
 } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useOccurrences } from "../../api/calendar.ts";
+import { useOccurrences, useOutsideCalendars } from "../../api/calendar.ts";
 import { useMembers } from "../../api/members.ts";
 import { RouterButtonLink, RouterIconButtonLink } from "../../shell/router-button-link.tsx";
 import { CalendarToolbar } from "./calendar-toolbar.tsx";
@@ -28,14 +28,16 @@ import {
 } from "./calendar-search.ts";
 import { DayList } from "./day-list.tsx";
 import { mayEdit } from "./event-rules.ts";
-import { memberColoursOf, ofMembers } from "./member-colours.ts";
-import { viewEventsOf } from "./occurrence-view.ts";
+import { ofMembers } from "./member-colours.ts";
+import { isOutsideEvent, type OutsideScreenEvent } from "./occurrence-view.ts";
+import { OutsideEventDetails } from "./outside-event-details.tsx";
 import { calendarSettingsPath, newEventHref, newEventPath } from "./paths.ts";
 import { useShownTimeZone } from "./shown-time-zone.tsx";
 import { instantAt, wallClockIn } from "./time.ts";
 import { UpcomingBirthdays } from "./upcoming-birthdays.tsx";
 import { useNow } from "./use-now.ts";
 import { useEventViewer } from "./use-event-viewer.ts";
+import { useScreenEvents } from "./use-screen-events.ts";
 
 function useViewLabels(): CalendarViewLabels {
   const { t } = useTranslation("calendar");
@@ -45,6 +47,7 @@ function useViewLabels(): CalendarViewLabels {
       more: (count: number) => t("more", { count }),
       noEvents: t("noEvents"),
       private: t("event.private"),
+      outside: t("outside.event.unnamed"),
       close: t("event.close"),
       timed: t("grid.timed"),
       week: t("grid.week"),
@@ -55,22 +58,17 @@ function useViewLabels(): CalendarViewLabels {
   );
 }
 
-/** "Turns 8", which the views add to a birthday whose age is known. */
-function useTurnsLabel(): (count: number) => string {
-  const { t } = useTranslation("calendar");
-  return useCallback((count: number) => t("birthdays.turns", { count }), [t]);
-}
-
 /** How many skeleton rows stand in for the calendar while its events load. */
 const LOADING_ROWS = 6;
 
 /**
- * The calendar's day, week, month and list views of the events the member sees and the family's
- * profile birthdays, in the zone the screen shows times in, each in its members' colour: a toolbar
- * card, then the calendar's own card, beside the upcoming birthdays, a side card from 1280px and a
- * folded card above the calendar under it. The view, the day, the members picked and "Only events
- * I take part in" are kept in the address; moving between them replaces the history entry, so Back
- * from an event returns to the view it was opened from.
+ * The calendar's day, week, month and list views of the events the member sees, the family's
+ * profile birthdays and the outside calendars' events, which open in place, in the zone the screen
+ * shows times in, each in its members' or calendar's colour: a toolbar card, then the calendar's own
+ * card, beside the upcoming birthdays, a side card from 1280px and a folded card above the calendar
+ * under it. The view, the day, the members picked and "Only events I take part in" are kept in the
+ * address; moving between them replaces the history entry, so Back from an event returns to the view
+ * it was opened from.
  */
 export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
   const { t, i18n } = useTranslation("calendar");
@@ -78,8 +76,8 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
   const viewer = useEventViewer();
   const zone = useShownTimeZone();
   const members = useMembers();
+  const outsideCalendars = useOutsideCalendars();
   const labels = useViewLabels();
-  const turnsLabel = useTurnsLabel();
   const wide = useMediaQuery(breakpointQueries.md);
   // From `xl` Upcoming birthdays is a side card; under it, another card folded above the calendar.
   const sidePanel = useMediaQuery(breakpointQueries.xl);
@@ -97,23 +95,22 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
   const occurrences = useOccurrences(
     range === undefined ? undefined : { ...range, timeZone: zone.shown, takingPart },
   );
-  const colours = useMemo(() => memberColoursOf(members.data?.members ?? []), [members.data]);
   const shown = useMemo(
-    () =>
-      ofMembers(
-        // Never answered while the page doesn't ask for outside calendars' events.
-        (occurrences.data?.occurrences ?? []).filter((item) => item.kind !== "outside"),
-        picked,
-      ),
+    () => ofMembers(occurrences.data?.occurrences ?? [], picked),
     [occurrences.data, picked],
   );
-  const events = useMemo(
-    () => viewEventsOf(shown, zone.shown, colours, turnsLabel),
-    [shown, zone.shown, colours, turnsLabel],
-  );
+  const events = useScreenEvents(shown, zone.shown);
+  const [opened, setOpened] = useState<OutsideScreenEvent | undefined>(undefined);
 
   function show(changes: CalendarSearchChange) {
     void navigate({ href: calendarViewHref({ ...search, ...changes }), replace: true });
+  }
+
+  function openEvent(id: string) {
+    const event = events.find((candidate) => candidate.id === id);
+    if (event === undefined) return;
+    if (isOutsideEvent(event)) setOpened(event);
+    else void navigate({ href: event.id });
   }
 
   /** A day or time picked on the views, moved to the family's clock, which the form starts on. */
@@ -175,16 +172,16 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
               <RouterButtonLink
                 to={calendarSettingsPath}
                 variant="secondary"
-                iconLeft={<Icon name="link" size={14} />}
+                iconLeft={<Icon name="settings" size={14} />}
               >
-                {t("feed.open")}
+                {t("feed.pageTitle")}
               </RouterButtonLink>
             ) : (
               <RouterIconButtonLink
                 to={calendarSettingsPath}
                 variant="secondary"
-                icon={<Icon name="link" />}
-                label={t("feed.open")}
+                icon={<Icon name="settings" />}
+                label={t("feed.pageTitle")}
               />
             )}
             {mayMake ? (
@@ -203,6 +200,7 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
             date={date}
             today={today}
             members={members.data?.members ?? []}
+            outsideCalendars={outsideCalendars.data?.calendars ?? []}
             picked={picked}
             takingPart={takingPart}
             folded={!wide}
@@ -224,9 +222,7 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
                 {...(compact ? { pickedDate: date } : {})}
                 events={events}
                 onRangeChange={setRange}
-                onEventOpen={(address) => {
-                  void navigate({ href: address });
-                }}
+                onEventOpen={openEvent}
                 onDayPick={(day) => {
                   show({ date: day });
                 }}
@@ -236,6 +232,7 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
                 <DayList
                   day={date}
                   events={events}
+                  onOutsideOpen={setOpened}
                   newEventHref={mayMake ? newEventHref({ date }) : undefined}
                 />
               ) : null}
@@ -244,6 +241,14 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
         </div>
         {sidePanel ? <div className="w-72 flex-none">{birthdays}</div> : null}
       </div>
+      {opened === undefined ? null : (
+        <OutsideEventDetails
+          event={opened}
+          onClose={() => {
+            setOpened(undefined);
+          }}
+        />
+      )}
     </PageLayout>
   );
 }

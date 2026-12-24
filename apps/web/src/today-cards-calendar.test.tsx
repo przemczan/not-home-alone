@@ -257,7 +257,7 @@ describe("the calendar's Today card", () => {
     const query = (path: string) =>
       calls.find((call) => call.path === path)?.query.toString() ?? "";
     expect(query("/api/v1/calendar/occurrences")).toBe(
-      "from=2026-12-14&to=2026-12-14&timeZone=Europe%2FWarsaw",
+      "from=2026-12-14&to=2026-12-14&timeZone=Europe%2FWarsaw&outside=true",
     );
     expect(query("/api/v1/calendar/birthdays")).toBe("from=2026-12-14&to=2026-12-20");
   });
@@ -297,6 +297,51 @@ describe("the calendar's Today card", () => {
       `/calendar/events/${SWIMMING_ID}?at=2026-12-14T17%3A00`,
     );
     expect(rows[0]).toHaveAttribute("href", `/calendar/events/${DIARY_ID}`);
+  });
+
+  it("shows an outside calendar's event, which opens in place", async () => {
+    const calendarId = "7f0c2a5e-1d3b-4c6a-8e9f-0a1b2c3d4e5f";
+    stubApi({
+      ...server({}),
+      "GET /api/v1/calendar/occurrences": () => ({
+        occurrences: [
+          {
+            kind: "outside",
+            id: "concert-1",
+            calendarId,
+            title: "Christmas concert",
+            place: "",
+            description: "",
+            allDay: false,
+            start: "2026-12-14T17:00",
+            end: "2026-12-14T18:00",
+            timeZone: WARSAW,
+            startsAt: "2026-12-14T16:00:00.000Z",
+            endsAt: "2026-12-14T17:00:00.000Z",
+          },
+        ],
+      }),
+      "GET /api/v1/calendar/outside-calendars": () => ({
+        calendars: [
+          {
+            id: calendarId,
+            name: "School",
+            colour: "teal",
+            private: false,
+            hidden: false,
+            owner: { memberId: BEN, displayName: "Ben", removed: false },
+            lastUpdatedAt: null,
+            error: null,
+            skippedEvents: 0,
+            refreshing: false,
+          },
+        ],
+      }),
+    });
+    const { user } = render();
+
+    await user.click(await screen.findByRole("button", { name: /^Christmas concert.*School$/ }));
+    expect(await screen.findByRole("dialog", { name: "Christmas concert" })).toBeVisible();
   });
 
   it("shows the next 3 birthdays of the week, each opening its member or event, and Show all", async () => {

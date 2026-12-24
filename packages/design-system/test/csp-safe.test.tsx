@@ -148,6 +148,7 @@ const calendarLabels: CalendarViewLabels = {
   more: (count) => `+${count} more`,
   noEvents: "Nothing planned",
   private: "Private",
+  outside: "Outside calendar",
   close: "Close",
   timed: "Timed",
   week: "Week",

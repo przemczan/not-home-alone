@@ -22,6 +22,26 @@ describe("Tag", () => {
     expect(pressed.classList).toContain("text-inverse-foreground");
   });
 
+  it("shows or hides what it names, without the ink fill, and keeps that look disabled", async () => {
+    const onClick = vi.fn<() => void>();
+    const { rerender } = render(
+      <Tag kind="visibility" selected onClick={onClick}>
+        School
+      </Tag>,
+    );
+    const shown = screen.getByRole("button", { name: "School", pressed: true });
+    expect(shown.classList).toContain("bg-card");
+    rerender(
+      <Tag kind="visibility" onClick={onClick} disabled>
+        School
+      </Tag>,
+    );
+    const hidden = screen.getByRole("button", { name: "School", pressed: false });
+    expect(hidden.classList).toContain("border-dashed");
+    await userEvent.click(hidden);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it("is a static label without handlers", () => {
     render(<Tag>Admin</Tag>);
     expect(screen.queryByRole("button")).toBeNull();

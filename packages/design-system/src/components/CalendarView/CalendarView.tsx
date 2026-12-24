@@ -55,6 +55,12 @@ const memberEventClasses =
 /** An event without a member colour. */
 const neutralEventClasses = "bg-neutral-subtle text-neutral-foreground border-border-strong";
 
+/**
+ * An outside calendar's event: outlined in its calendar's colour where a family event is filled, so
+ * the two are told apart without colour.
+ */
+const outsideEventClasses = "border-2 bg-card text-foreground transition-colors hover:bg-accent";
+
 /** Sets an event element's member colour as its custom properties, or clears them for none. */
 function paintEvent(element: HTMLElement, colour: MemberColour | null) {
   const tones = colour === null ? undefined : memberColourTones(colour);
@@ -69,8 +75,20 @@ function paintEvent(element: HTMLElement, colour: MemberColour | null) {
   }
 }
 
-/** A compact month day shows at most this many dots, one per member colour. */
-const MAX_DOTS = 4;
+/** What a compact month day shows of an event: a dot in a member's colour, or an outside event's hollow square. */
+interface DayMark {
+  readonly shape: "dot" | "square";
+  readonly colour: MemberColour | null;
+}
+
+function marksOf(event: CalendarViewEvent): readonly DayMark[] {
+  return event.outsideCalendar === undefined
+    ? event.dots.map((colour) => ({ shape: "dot", colour }))
+    : [{ shape: "square", colour: event.colour }];
+}
+
+/** A compact month day shows at most this many marks, one per shape and colour. */
+const MAX_MARKS = 4;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -127,20 +145,124 @@ function daysOf(event: CalendarViewEvent): string[] {
   return days;
 }
 
-/** Each day's dots, in the order the events are given: their members' colours, once each, at most MAX_DOTS. */
-function dotsByDay(events: readonly CalendarViewEvent[]): Map<string, MemberColour[]> {
-  const byDay = new Map<string, MemberColour[]>();
+/** Each day's marks, in the order the events are given: each shape and colour once, at most MAX_MARKS. */
+function marksByDay(events: readonly CalendarViewEvent[]): Map<string, readonly DayMark[]> {
+  const byDay = new Map<string, DayMark[]>();
   for (const event of events) {
     for (const day of daysOf(event)) {
-      const dots = byDay.get(day) ?? [];
-      for (const colour of event.dots) {
-        if (dots.length < MAX_DOTS && !dots.includes(colour)) dots.push(colour);
+      const marks = byDay.get(day) ?? [];
+      for (const mark of marksOf(event)) {
+        const known = marks.some(
+          ({ shape, colour }) => shape === mark.shape && colour === mark.colour,
+        );
+        if (marks.length < MAX_MARKS && !known) marks.push(mark);
       }
-      byDay.set(day, dots);
+      byDay.set(day, marks);
     }
   }
   return byDay;
 }
+
+/** A day at most this wide, in px, as a phone's week has, has no room for an outside event's words. */
+const NARROW_DAY_WIDTH = 64;
+
+/** The longest event of a time grid whose time and calendar stay on one line: its height fits two. */
+const TWO_LINES_MS = 60 * 60 * 1000;
+
+/**
+ * An outside calendar's event, with the feed icon and its calendar's name: the title, then the time
+ * and the calendar under it, or in the list the time in its own column before both. Too narrow for
+ * words, as in a phone's week, only the icon shows. The screen reader name always has the title,
+ * the time and the calendar, and hovering shows the title and calendar in full.
+ */
+function OutsideEventContent({
+  title,
+  timeText,
+  startText,
+  calendar,
+  outsideLabel,
+  layout,
+  oneLine,
+  narrow,
+}: {
+  readonly title: string;
+  readonly timeText: string;
+  /** What is drawn for the time where its end doesn't fit; `timeText` is still read out. */
+  readonly startText: string | undefined;
+  readonly calendar: string;
+  readonly outsideLabel: string;
+  readonly layout: "row" | "column" | "list";
+  /** Whether the time and the calendar must share a line, as the event is too short for two. */
+  readonly oneLine: boolean;
+  /** Whether the words are only read out, as the day is too narrow to draw them. */
+  readonly narrow: boolean;
+}) {
+  const icon = (
+    <Icon name="rss" size={14} className="flex-none text-(--nha-member-strong,currentColor)" />
+  );
+  const time = timeText !== "" && (
+    <span className="flex-none whitespace-nowrap tabular-nums">
+      {startText === undefined ? (
+        timeText
+      ) : (
+        <>
+          <span className="sr-only">{timeText}</span>
+          <span aria-hidden="true">{startText}</span>
+        </>
+      )}
+    </span>
+  );
+  const source = (
+    <span className="min-w-0 truncate">
+      {/* Named once where the calendar's own name isn't known. */}
+      {calendar !== outsideLabel && <span className="sr-only">{outsideLabel} </span>}
+      {calendar}
+    </span>
+  );
+  const hint = `${title} · ${calendar}`;
+  if (layout === "list") {
+    return (
+      <span title={hint} className="flex min-w-0 flex-1 items-center gap-x-1.5 px-2 py-1">
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate font-medium">{title}</span>{" "}
+          <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+            {icon}
+            {source}
+          </span>
+        </span>{" "}
+        <span className={listTimeClasses}>{timeText}</span>
+      </span>
+    );
+  }
+  return (
+    <span
+      title={hint}
+      className={cn(
+        "flex min-w-0 flex-1 flex-col px-1 leading-tight",
+        layout === "row" && "justify-center",
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-1">
+        <span className={cn("min-w-0 flex-1 truncate font-medium", narrow && "sr-only")}>
+          {title}
+        </span>{" "}
+        {icon}
+      </span>{" "}
+      <span
+        className={cn(
+          "flex min-w-0 gap-x-1 text-muted-foreground",
+          !oneLine && "flex-wrap",
+          narrow && "sr-only",
+        )}
+      >
+        {time} {source}
+      </span>
+    </span>
+  );
+}
+
+/** The list's time column, as wide as the longest range, "10:00PM – 12:00AM", so titles line up. */
+const listTimeClasses = "order-first min-w-34 flex-none truncate tabular-nums";
 
 function sameSlot(a: HoveredSlot | null, b: HoveredSlot | null): boolean {
   if (a === null || b === null) return a === b;
@@ -166,8 +288,9 @@ export interface CalendarViewProps {
   /** The words the calendar shows. */
   readonly labels: CalendarViewLabels;
   /**
-   * The phone month: each day shows a dot per member colour of its events instead of event bars,
-   * and tapping a day calls `onDayPick`, for the screen to list that day's events below.
+   * The phone month: each day shows a dot per member colour of its events, and a hollow square per
+   * outside calendar's colour, instead of event bars, and tapping a day calls `onDayPick`, for the
+   * screen to list that day's events below.
    */
   readonly compact?: boolean;
   /** In the compact month, the day whose events the screen lists, `YYYY-MM-DD`; it is marked. */
@@ -190,8 +313,9 @@ export interface CalendarViewProps {
 /**
  * The calendar's day, week, month and list views: FullCalendar 7, styled with the design system's
  * tokens. Events carry their member's colour (tint, text tone and a bar), the time and a lock when
- * private; today is marked in the accent. Weeks start on Monday, and times are wall-clock times of
- * the zone the screen shows. The screen draws the toolbar and keeps `view` and `date`.
+ * private; an outside calendar's event is outlined instead of filled and names its calendar. Today
+ * is marked in the accent. Weeks start on Monday, and times are wall-clock times of the zone the
+ * screen shows. The screen draws the toolbar and keeps `view` and `date`.
  *
  * @example
  * <CalendarView
@@ -237,6 +361,7 @@ export function CalendarView({
   });
   const { allDay: allDayLabel, noEvents, close, timed, week, events: eventsLabel } = labels;
   const privateLabel = labels.private;
+  const outsideLabel = labels.outside;
   const slotsPickable = onSlotPick !== undefined;
   // The time grids scroll inside a fixed height, from scrollTime; the month and the list grow.
   const timeGrid = view === "week" || view === "day";
@@ -261,15 +386,39 @@ export function CalendarView({
         : events.map(({ id, title, start, end, allDay }) => ({ id, title, start, end, allDay })),
     [events, compact],
   );
-  const dots = useMemo(() => (compact ? dotsByDay(events) : new Map()), [events, compact]);
+  const marks = useMemo(
+    () => (compact ? marksByDay(events) : new Map<string, readonly DayMark[]>()),
+    [events, compact],
+  );
 
   const options = useMemo((): CalendarOptions => {
     const colourOf = (info: EventDisplayInfo): MemberColour | null =>
       eventsById.get(info.event.id)?.colour ?? null;
 
     const renderEvent = (info: EventDisplayInfo) => {
-      const isPrivate = eventsById.get(info.event.id)?.private ?? false;
+      const event = eventsById.get(info.event.id);
+      const isPrivate = event?.private ?? false;
       const inColumn = !info.event.allDay && info.view.type.startsWith("timeGrid");
+      const inList = info.view.type.startsWith("list");
+      if (event?.outsideCalendar !== undefined) {
+        return (
+          <OutsideEventContent
+            title={event.title}
+            timeText={info.timeText}
+            // A week's day has no room for the end beside the calendar, and the box shows it.
+            startText={
+              info.view.type === "timeGridWeek" && !event.allDay && info.isStart
+                ? info.view.calendar.formatDate(`${event.start}Z`, slotTimeFormat)
+                : undefined
+            }
+            calendar={event.outsideCalendar}
+            outsideLabel={outsideLabel}
+            narrow={info.isNarrow && info.view.type.startsWith("timeGrid")}
+            layout={inList ? "list" : inColumn ? "column" : "row"}
+            oneLine={!inColumn || wallClockMs(event.end) - wallClockMs(event.start) <= TWO_LINES_MS}
+          />
+        );
+      }
       // The title comes first, so the event's accessible name starts with it; the time is drawn
       // before it. The spaces between the parts separate them in that name, and draw nothing.
       return (
@@ -283,7 +432,11 @@ export function CalendarView({
           {info.timeText !== "" && (
             <>
               {" "}
-              <span className="order-first flex-none truncate tabular-nums">{info.timeText}</span>
+              <span
+                className={inList ? listTimeClasses : "order-first flex-none truncate tabular-nums"}
+              >
+                {info.timeText}
+              </span>
             </>
           )}
           {isPrivate && (
@@ -302,14 +455,14 @@ export function CalendarView({
       );
     };
 
-    // The day number, in a brand circle today, and in the compact month the day's dots. When a
+    // The day number, in a brand circle today, and in the compact month the day's marks. When a
     // day can be picked FullCalendar makes this a link named by the full date (navLinks below);
     // otherwise it is hidden from screen readers, which read FullCalendar's own full date. A month
     // day that starts an event leads with the "+", shown while the day is hovered or its link
     // focused; the link's name already says what it does.
     const renderDayTop = (info: DayCellInfo) => {
       const day = dayOf(info.date);
-      const dayDots: readonly MemberColour[] = compact ? (dots.get(day) ?? []) : [];
+      const dayMarks = marks.get(day) ?? [];
       return (
         <>
           {daysPickable && !info.inPopover && (
@@ -338,12 +491,20 @@ export function CalendarView({
           </span>
           {compact && (
             <span className="flex h-1.5 gap-0.5">
-              {dayDots.map((colour) => (
+              {dayMarks.map(({ shape, colour }) => (
                 <span
-                  key={colour}
-                  data-dot={colour}
-                  className="size-1.5 rounded-full bg-(--nha-member-strong)"
-                  style={{ "--nha-member-strong": memberColourTones(colour).strong }}
+                  key={`${shape} ${colour ?? ""}`}
+                  {...{ [`data-${shape}`]: colour ?? "" }}
+                  className={cn(
+                    "size-1.5",
+                    shape === "dot"
+                      ? "rounded-full bg-(--nha-member-strong)"
+                      : "border border-solid border-(--nha-member-strong,var(--nha-muted-foreground))",
+                  )}
+                  style={{
+                    "--nha-member-strong":
+                      colour === null ? undefined : memberColourTones(colour).strong,
+                  }}
                 />
               ))}
             </span>
@@ -406,6 +567,7 @@ export function CalendarView({
       fixedWeekCount: false,
       scrollTime: "07:00:00",
       slotDuration: SLOT_DURATION,
+      dayNarrowWidth: NARROW_DAY_WIDTH,
       eventInteractive: true,
       eventDisplay: "block",
       eventTimeFormat: { hour: "numeric", minute: "2-digit" },
@@ -500,9 +662,16 @@ export function CalendarView({
 
       eventClass: (info) =>
         cn(
-          "cursor-pointer overflow-hidden rounded-xs border-s-4 type-body-sm",
-          "transition-shadow duration-fast ease-out hover:shadow-sm focus-ring-inset",
-          colourOf(info) === null ? neutralEventClasses : memberEventClasses,
+          "cursor-pointer overflow-hidden rounded-xs type-body-sm duration-fast ease-out focus-ring-inset",
+          eventsById.get(info.event.id)?.outsideCalendar === undefined
+            ? cn(
+                "border-s-4 transition-shadow hover:shadow-sm",
+                colourOf(info) === null ? neutralEventClasses : memberEventClasses,
+              )
+            : cn(
+                outsideEventClasses,
+                colourOf(info) === null ? "border-border-strong" : "border-(--nha-member-strong)",
+              ),
         ),
       // FullCalendar takes classes for the event's own element, not a style, so its colour's
       // custom properties are set on it here, and again by the effect below when colours change.
@@ -516,7 +685,15 @@ export function CalendarView({
       },
       eventContent: renderEvent,
       // A month's event and its "+N more" are 44px rows, as every tappable row is (decision 0006).
-      rowEventClass: cn("mx-0.5 mb-px min-h-row items-center"),
+      rowEventClass: (info) =>
+        cn(
+          "mx-0.5 mb-px min-h-row items-center",
+          // An outline stays open where the event goes on in the week before or after.
+          eventsById.get(info.event.id)?.outsideCalendar !== undefined && [
+            !info.isStart && "ms-0 rounded-s-none border-s-0",
+            !info.isEnd && "me-0 rounded-e-none border-e-0",
+          ],
+        ),
       columnEventClass: cn("ring-1 ring-card"),
 
       moreLinkClass: cn(
@@ -597,9 +774,10 @@ export function CalendarView({
     week,
     eventsLabel,
     privateLabel,
+    outsideLabel,
     compact,
     pickedDate,
-    dots,
+    marks,
     eventsById,
     slotsPickable,
     daysPickable,

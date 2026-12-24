@@ -14,6 +14,7 @@ import {
   calendarEventQueryKey,
   eventCommentsQueryKey,
   occurrencesQueryKey,
+  outsideCalendarsQueryKey,
 } from "../../api/calendar.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { BirthdaysPage } from "./birthdays-page.tsx";
@@ -57,15 +58,22 @@ function commentQueries(
   };
 }
 
-/** An outside calendar changed: every list of occurrences, as its events may be in any. */
-const outsideCalendarQueries = (): readonly QueryKey[] => [occurrencesQueryKey];
+/**
+ * An outside calendar changed or its refresh ended: the outside calendars, and every list of
+ * occurrences, as its events may be in any.
+ */
+const outsideCalendarQueries = (): readonly QueryKey[] => [
+  outsideCalendarsQueryKey,
+  occurrencesQueryKey,
+];
 
 const commentEvents = [calendarCommentAddedEvent, calendarCommentDeletedEvent] as const;
 
 /**
  * The calendar: its views at `/calendar?view=…&date=…`, a new event at `/calendar/new`, each event at
- * `/calendar/events/<id>?at=<occurrence>`, and the birthdays of the next 12 months at
- * `/calendar/birthdays`, and its settings, the phone calendar feed, at `/calendar/settings`.
+ * `/calendar/events/<id>?at=<occurrence>`, the birthdays of the next 12 months at
+ * `/calendar/birthdays`, and the settings, with the outside calendars and the phone calendar feed,
+ * at `/calendar/settings`.
  */
 export const calendarSurface: WebSurface = {
   key: CALENDAR_MODULE_KEY,

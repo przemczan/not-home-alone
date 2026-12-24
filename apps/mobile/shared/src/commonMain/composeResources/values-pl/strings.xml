@@ -1443,6 +1443,7 @@
   <string name="calendar_notifications_mentioned_body">W wydarzeniu „%1$s”</string>
   <string name="calendar_notifications_mentioned_settings_label">Ktoś wspomina o tobie w komentarzu do wydarzenia</string>
   <string name="calendar_notifications_mentioned_title">%1$s wspomina o tobie</string>
+  <string name="calendar_outside_actions_for">Działania: %1$s</string>
   <string name="calendar_outside_add">Dodaj kalendarz</string>
   <string name="calendar_outside_ask_owner">Link może zamienić osoba, która dodała kalendarz: %1$s.</string>
   <string name="calendar_outside_ask_parent">Poproś rodzica lub administratora, żeby zamienił link.</string>
@@ -1520,7 +1521,14 @@
   <string name="calendar_outside_getting_events_hint">Możesz to w tym czasie zamknąć</string>
   <string name="calendar_outside_go_to_calendar">Przejdź do kalendarza</string>
   <string name="calendar_outside_hidden">Ukryty dla ciebie</string>
+  <plurals name="calendar_outside_hidden_count">
+    <item quantity="one">%1$d ukryty</item>
+    <item quantity="few">%1$d ukryte</item>
+    <item quantity="many">%1$d ukrytych</item>
+    <item quantity="other">%1$d ukrytego</item>
+  </plurals>
   <string name="calendar_outside_hidden_updated">Ukryty · aktualizacja: %1$s</string>
+  <string name="calendar_outside_intro">Wydarzenia z innych kalendarzy obok rodzinnych, tylko do odczytu. Każdy kalendarz możesz ukryć lub pokazać na stronie kalendarza.</string>
   <string name="calendar_outside_last_updated">Ostatnia aktualizacja: %1$s</string>
   <string name="calendar_outside_load_failed">Nie udało się wczytać kalendarzy</string>
   <string name="calendar_outside_most">%1$s, więcej się nie da</string>
@@ -1583,6 +1591,7 @@
   <string name="calendar_outside_shown">Widoczny w twoim kalendarzu</string>
   <string name="calendar_outside_title">Kalendarze zewnętrzne</string>
   <string name="calendar_outside_updated">Aktualizacja: %1$s</string>
+  <string name="calendar_outside_updating">Aktualizowanie</string>
   <string name="calendar_outside_when_day">%1$s o %2$s</string>
   <string name="calendar_outside_when_today">dziś o %1$s</string>
   <string name="calendar_outside_when_yesterday">wczoraj o %1$s</string>

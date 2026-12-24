@@ -714,6 +714,13 @@
       "gone": "Tego wydarzenia nie ma już w kalendarzu"
     },
     "onlyWithEveryone": "Kalendarze zewnętrzne są widoczne tylko po wybraniu „Wszyscy”.",
-    "notSearched": "Kalendarze zewnętrzne nie są przeszukiwane."
+    "notSearched": "Kalendarze zewnętrzne nie są przeszukiwane.",
+    "intro": "Wydarzenia z innych kalendarzy obok rodzinnych, tylko do odczytu. Każdy kalendarz możesz ukryć lub pokazać na stronie kalendarza.",
+    "updating": "Aktualizowanie",
+    "hiddenCount_one": "{{count}} ukryty",
+    "hiddenCount_few": "{{count}} ukryte",
+    "hiddenCount_many": "{{count}} ukrytych",
+    "hiddenCount_other": "{{count}} ukrytego",
+    "actionsFor": "Działania: {{name}}"
   }
 }
