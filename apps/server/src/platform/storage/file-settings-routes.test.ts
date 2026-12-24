@@ -288,8 +288,9 @@ describe("GET /api/v1/settings/files/storage-use", () => {
             { memberId: child.member.id, bytes: 10, fileCount: 1 },
           ],
         },
-        // Chat stores files too, and has none yet.
+        // Chat and Documents store files too, and have none yet.
         { key: "chat", totalBytes: 0, members: [] },
+        { key: "documents", totalBytes: 0, members: [] },
       ],
     });
   });

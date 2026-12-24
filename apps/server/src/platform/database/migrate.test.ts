@@ -123,6 +123,7 @@ describe("migrate", () => {
         "0062_calendar_place_links",
         "0063_place_icon",
         "20261223191818_chat_polls",
+        "20261224030914_documents",
       ],
       snapshot: undefined,
     });
@@ -198,6 +199,10 @@ describe("migrate", () => {
         "location_place_alerts",
         "location_place_presence",
         "location_settings",
+        "documents",
+        "document_periods",
+        "document_files",
+        "document_viewers",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -267,6 +272,7 @@ describe("migrate", () => {
       "0062_calendar_place_links",
       "0063_place_icon",
       "20261223191818_chat_polls",
+      "20261224030914_documents",
     ]);
     database.sqlite.close();
   });

@@ -9,6 +9,7 @@ import { ssoRoutes } from "./sso.ts";
 import { calendarFeedRoutes } from "./calendar/feed.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
 import { chatRoutes } from "./chat/routes.ts";
+import { documentsRoutes } from "./documents/routes.ts";
 import { emailSettingsRoutes } from "./email-settings.ts";
 import { familySettingsRoutes } from "./family-settings.ts";
 import { fileSettingsRoutes } from "./file-settings.ts";
@@ -79,4 +80,5 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(locationPlaceRoutes),
   ...Object.values(locationSearchRoutes),
   ...Object.values(locationCheckInRoutes),
+  ...Object.values(documentsRoutes),
 ];

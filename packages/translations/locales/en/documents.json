@@ -1,0 +1,16 @@
+{
+  "name": "Documents",
+  "summary": "The household's papers, and when they expire.",
+  "categories": {
+    "warranties": "Warranties and receipts",
+    "insurance": "Insurance",
+    "car": "Car",
+    "home": "Home",
+    "identity": "Passports and IDs",
+    "health": "Health",
+    "money": "Money and taxes",
+    "contracts": "Contracts",
+    "school-and-work": "School and work",
+    "other": "Other"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Dokumenty",
+  "summary": "Domowe dokumenty i terminy ich ważności.",
+  "categories": {
+    "warranties": "Gwarancje i paragony",
+    "insurance": "Ubezpieczenia",
+    "car": "Samochód",
+    "home": "Dom",
+    "identity": "Paszporty i dowody",
+    "health": "Zdrowie",
+    "money": "Finanse i podatki",
+    "contracts": "Umowy",
+    "school-and-work": "Szkoła i praca",
+    "other": "Inne"
+  }
+}

@@ -65878,6 +65878,3139 @@
           }
         }
       }
+    },
+    "/api/v1/documents": {
+      "get": {
+        "operationId": "listDocuments",
+        "description": "Lists the documents the caller sees by what expires next: those still valid or expired within the last month, the earliest date first; those with no date, by title; then those that expired longer ago, the latest date first. Today is the day in the caller's time zone.",
+        "x-module": "documents",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "description": "What to find, 1 to 100 characters once trimmed: each word is the start of a word of the title, the category's name in the caller's language or the note, without case or accents. One with no letter or digit finds nothing.",
+            "required": false,
+            "schema": {
+              "description": "What to find, 1 to 100 characters once trimmed: each word is the start of a word of the title, the category's name in the caller's language or the note, without case or accents. One with no letter or digit finds nothing.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Only the documents of this category.",
+            "required": false,
+            "schema": {
+              "description": "Only the documents of this category.",
+              "type": "string",
+              "enum": [
+                "warranties",
+                "insurance",
+                "car",
+                "home",
+                "identity",
+                "health",
+                "money",
+                "contracts",
+                "school-and-work",
+                "other"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The documents the caller sees.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The document's id."
+                          },
+                          "ownerId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who added it, who may be removed since."
+                          },
+                          "title": { "type": "string", "description": "The document's title." },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "warranties",
+                              "insurance",
+                              "car",
+                              "home",
+                              "identity",
+                              "health",
+                              "money",
+                              "contracts",
+                              "school-and-work",
+                              "other"
+                            ],
+                            "description": "The document's one category."
+                          },
+                          "expiresOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                          },
+                          "sharing": {
+                            "type": "string",
+                            "enum": ["private", "family", "chosen"],
+                            "description": "Who sees it besides its owner: nobody, every member with view on Documents, or the members chosen."
+                          },
+                          "chosenMemberIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "description": "The members its owner chose, in no particular order; empty unless `sharing` is `chosen`. One whose permission on Documents is none stays chosen but sees nothing."
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991,
+                            "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the document was added."
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When it was last edited or renewed; changing who sees it isn't an edit."
+                          },
+                          "actions": {
+                            "type": "object",
+                            "properties": {
+                              "edit": {
+                                "type": "boolean",
+                                "description": "Change its title, category, note, date and files, and renew it: edit is enough."
+                              },
+                              "share": {
+                                "type": "boolean",
+                                "description": "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed."
+                              },
+                              "makePrivate": {
+                                "type": "boolean",
+                                "description": "Make it private: as `share`, but never for a document whose owner is removed."
+                              },
+                              "delete": {
+                                "type": "boolean",
+                                "description": "Delete it: whoever may share it, a Parent or an admin, with edit."
+                              }
+                            },
+                            "required": ["edit", "share", "makePrivate", "delete"],
+                            "additionalProperties": false,
+                            "description": "What the caller may do with the document now."
+                          },
+                          "fileCount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991,
+                            "description": "How many files it has now, earlier versions' left out."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "ownerId",
+                          "title",
+                          "category",
+                          "expiresOn",
+                          "sharing",
+                          "chosenMemberIds",
+                          "version",
+                          "createdAt",
+                          "updatedAt",
+                          "actions",
+                          "fileCount"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A document as the list shows it."
+                      },
+                      "description": "The documents, in the list's order."
+                    }
+                  },
+                  "required": ["documents"],
+                  "additionalProperties": false,
+                  "description": "The documents the caller sees."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addDocument",
+        "description": "Adds a document of the caller's from their finished uploads; only they see it until they share it. A refused file is `validation-failed` with 422: `file-count-not-allowed`, `duplicate-file`, `file-not-usable`, or `file-type-not-supported` followed by the file's id. When the server stays busy with other photos it answers `busy` with `Retry-After`; nothing is saved then, and the uploads can be used again.",
+        "x-module": "documents",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "A document to add, private until its owner shares it.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "The document's title, 1 to 200 characters once trimmed."
+                  },
+                  "note": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 5000,
+                    "description": "Plain text, up to 5,000 characters once trimmed; empty for none."
+                  },
+                  "expiresOn": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      { "type": "null" }
+                    ],
+                    "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                  },
+                  "category": {
+                    "default": "other",
+                    "description": "Its one category; `other` when left out.",
+                    "type": "string",
+                    "enum": [
+                      "warranties",
+                      "insurance",
+                      "car",
+                      "home",
+                      "identity",
+                      "health",
+                      "money",
+                      "contracts",
+                      "school-and-work",
+                      "other"
+                    ]
+                  },
+                  "fileIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The file's id."
+                    },
+                    "description": "1 to 10 distinct files, by the `Upload-File-Id` of the caller's finished uploads, in the order they show; each a photo or a PDF."
+                  }
+                },
+                "required": ["title", "fileIds"],
+                "additionalProperties": false,
+                "description": "A document to add, private until its owner shares it."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "A document with its files, who sees it and its history.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The document's id."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who added it, who may be removed since."
+                    },
+                    "title": { "type": "string", "description": "The document's title." },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "warranties",
+                        "insurance",
+                        "car",
+                        "home",
+                        "identity",
+                        "health",
+                        "money",
+                        "contracts",
+                        "school-and-work",
+                        "other"
+                      ],
+                      "description": "The document's one category."
+                    },
+                    "expiresOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                    },
+                    "sharing": {
+                      "type": "string",
+                      "enum": ["private", "family", "chosen"],
+                      "description": "Who sees it besides its owner: nobody, every member with view on Documents, or the members chosen."
+                    },
+                    "chosenMemberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "The members its owner chose, in no particular order; empty unless `sharing` is `chosen`. One whose permission on Documents is none stays chosen but sees nothing."
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991,
+                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the document was added."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was last edited or renewed; changing who sees it isn't an edit."
+                    },
+                    "actions": {
+                      "type": "object",
+                      "properties": {
+                        "edit": {
+                          "type": "boolean",
+                          "description": "Change its title, category, note, date and files, and renew it: edit is enough."
+                        },
+                        "share": {
+                          "type": "boolean",
+                          "description": "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed."
+                        },
+                        "makePrivate": {
+                          "type": "boolean",
+                          "description": "Make it private: as `share`, but never for a document whose owner is removed."
+                        },
+                        "delete": {
+                          "type": "boolean",
+                          "description": "Delete it: whoever may share it, a Parent or an admin, with edit."
+                        }
+                      },
+                      "required": ["edit", "share", "makePrivate", "delete"],
+                      "additionalProperties": false,
+                      "description": "What the caller may do with the document now."
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "Plain text; empty when it has none."
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The file's id."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The file's name; a HEIC photo's ends in `.jpg`, as it is stored."
+                          },
+                          "mediaType": {
+                            "type": "string",
+                            "description": "What the server found the file to be: an image type, or `application/pdf`."
+                          },
+                          "size": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "The stored file's size in bytes."
+                          },
+                          "addedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who added the file."
+                          },
+                          "downloadUrl": {
+                            "type": "string",
+                            "description": "Where the file opens or downloads from."
+                          },
+                          "thumbnailUrl": {
+                            "description": "A photo's WebP thumbnail, at most 400 px on its long side; null for a PDF.",
+                            "type": ["string", "null"]
+                          },
+                          "displayUrl": {
+                            "description": "A photo's WebP display copy, at most 1600 px on its long side; null for a PDF.",
+                            "type": ["string", "null"]
+                          },
+                          "width": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "A photo's width in pixels; null for a PDF."
+                          },
+                          "height": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "A photo's height in pixels; null for a PDF."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "mediaType",
+                          "size",
+                          "addedBy",
+                          "downloadUrl",
+                          "thumbnailUrl",
+                          "displayUrl",
+                          "width",
+                          "height"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A photo or a PDF of a document."
+                      },
+                      "description": "The files it has now, in their order."
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The earlier version's id."
+                          },
+                          "expiresOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                          },
+                          "files": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "The file's id."
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "The file's name; a HEIC photo's ends in `.jpg`, as it is stored."
+                                },
+                                "mediaType": {
+                                  "type": "string",
+                                  "description": "What the server found the file to be: an image type, or `application/pdf`."
+                                },
+                                "size": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "description": "The stored file's size in bytes."
+                                },
+                                "addedBy": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "The member who added the file."
+                                },
+                                "downloadUrl": {
+                                  "type": "string",
+                                  "description": "Where the file opens or downloads from."
+                                },
+                                "thumbnailUrl": {
+                                  "description": "A photo's WebP thumbnail, at most 400 px on its long side; null for a PDF.",
+                                  "type": ["string", "null"]
+                                },
+                                "displayUrl": {
+                                  "description": "A photo's WebP display copy, at most 1600 px on its long side; null for a PDF.",
+                                  "type": ["string", "null"]
+                                },
+                                "width": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "A photo's width in pixels; null for a PDF."
+                                },
+                                "height": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "A photo's height in pixels; null for a PDF."
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "mediaType",
+                                "size",
+                                "addedBy",
+                                "downloadUrl",
+                                "thumbnailUrl",
+                                "displayUrl",
+                                "width",
+                                "height"
+                              ],
+                              "additionalProperties": false,
+                              "description": "A photo or a PDF of a document."
+                            },
+                            "description": "Its files, in their order."
+                          },
+                          "renewedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who renewed the document, replacing this."
+                          },
+                          "renewedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the document was renewed, replacing this."
+                          }
+                        },
+                        "required": ["id", "expiresOn", "files", "renewedBy", "renewedAt"],
+                        "additionalProperties": false,
+                        "description": "The date and files a Renew replaced; read-only."
+                      },
+                      "description": "Its earlier versions, the newest first; empty when it was never renewed."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "ownerId",
+                    "title",
+                    "category",
+                    "expiresOn",
+                    "sharing",
+                    "chosenMemberIds",
+                    "version",
+                    "createdAt",
+                    "updatedAt",
+                    "actions",
+                    "note",
+                    "files",
+                    "history"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A document with its files, who sees it and its history."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{documentId}": {
+      "get": {
+        "operationId": "getDocument",
+        "description": "Reads one document with its files, who sees it and its history. A document the caller may not see (Parents and admins included) is `not-found`, as an unknown one is.",
+        "x-module": "documents",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "description": "The document's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The document's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A document with its files, who sees it and its history.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The document's id."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who added it, who may be removed since."
+                    },
+                    "title": { "type": "string", "description": "The document's title." },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "warranties",
+                        "insurance",
+                        "car",
+                        "home",
+                        "identity",
+                        "health",
+                        "money",
+                        "contracts",
+                        "school-and-work",
+                        "other"
+                      ],
+                      "description": "The document's one category."
+                    },
+                    "expiresOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                    },
+                    "sharing": {
+                      "type": "string",
+                      "enum": ["private", "family", "chosen"],
+                      "description": "Who sees it besides its owner: nobody, every member with view on Documents, or the members chosen."
+                    },
+                    "chosenMemberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "The members its owner chose, in no particular order; empty unless `sharing` is `chosen`. One whose permission on Documents is none stays chosen but sees nothing."
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991,
+                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the document was added."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was last edited or renewed; changing who sees it isn't an edit."
+                    },
+                    "actions": {
+                      "type": "object",
+                      "properties": {
+                        "edit": {
+                          "type": "boolean",
+                          "description": "Change its title, category, note, date and files, and renew it: edit is enough."
+                        },
+                        "share": {
+                          "type": "boolean",
+                          "description": "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed."
+                        },
+                        "makePrivate": {
+                          "type": "boolean",
+                          "description": "Make it private: as `share`, but never for a document whose owner is removed."
+                        },
+                        "delete": {
+                          "type": "boolean",
+                          "description": "Delete it: whoever may share it, a Parent or an admin, with edit."
+                        }
+                      },
+                      "required": ["edit", "share", "makePrivate", "delete"],
+                      "additionalProperties": false,
+                      "description": "What the caller may do with the document now."
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "Plain text; empty when it has none."
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The file's id."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The file's name; a HEIC photo's ends in `.jpg`, as it is stored."
+                          },
+                          "mediaType": {
+                            "type": "string",
+                            "description": "What the server found the file to be: an image type, or `application/pdf`."
+                          },
+                          "size": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "The stored file's size in bytes."
+                          },
+                          "addedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who added the file."
+                          },
+                          "downloadUrl": {
+                            "type": "string",
+                            "description": "Where the file opens or downloads from."
+                          },
+                          "thumbnailUrl": {
+                            "description": "A photo's WebP thumbnail, at most 400 px on its long side; null for a PDF.",
+                            "type": ["string", "null"]
+                          },
+                          "displayUrl": {
+                            "description": "A photo's WebP display copy, at most 1600 px on its long side; null for a PDF.",
+                            "type": ["string", "null"]
+                          },
+                          "width": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "A photo's width in pixels; null for a PDF."
+                          },
+                          "height": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "A photo's height in pixels; null for a PDF."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "mediaType",
+                          "size",
+                          "addedBy",
+                          "downloadUrl",
+                          "thumbnailUrl",
+                          "displayUrl",
+                          "width",
+                          "height"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A photo or a PDF of a document."
+                      },
+                      "description": "The files it has now, in their order."
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The earlier version's id."
+                          },
+                          "expiresOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                          },
+                          "files": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "The file's id."
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "The file's name; a HEIC photo's ends in `.jpg`, as it is stored."
+                                },
+                                "mediaType": {
+                                  "type": "string",
+                                  "description": "What the server found the file to be: an image type, or `application/pdf`."
+                                },
+                                "size": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "description": "The stored file's size in bytes."
+                                },
+                                "addedBy": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "The member who added the file."
+                                },
+                                "downloadUrl": {
+                                  "type": "string",
+                                  "description": "Where the file opens or downloads from."
+                                },
+                                "thumbnailUrl": {
+                                  "description": "A photo's WebP thumbnail, at most 400 px on its long side; null for a PDF.",
+                                  "type": ["string", "null"]
+                                },
+                                "displayUrl": {
+                                  "description": "A photo's WebP display copy, at most 1600 px on its long side; null for a PDF.",
+                                  "type": ["string", "null"]
+                                },
+                                "width": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "A photo's width in pixels; null for a PDF."
+                                },
+                                "height": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "A photo's height in pixels; null for a PDF."
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "mediaType",
+                                "size",
+                                "addedBy",
+                                "downloadUrl",
+                                "thumbnailUrl",
+                                "displayUrl",
+                                "width",
+                                "height"
+                              ],
+                              "additionalProperties": false,
+                              "description": "A photo or a PDF of a document."
+                            },
+                            "description": "Its files, in their order."
+                          },
+                          "renewedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who renewed the document, replacing this."
+                          },
+                          "renewedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the document was renewed, replacing this."
+                          }
+                        },
+                        "required": ["id", "expiresOn", "files", "renewedBy", "renewedAt"],
+                        "additionalProperties": false,
+                        "description": "The date and files a Renew replaced; read-only."
+                      },
+                      "description": "Its earlier versions, the newest first; empty when it was never renewed."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "ownerId",
+                    "title",
+                    "category",
+                    "expiresOn",
+                    "sharing",
+                    "chosenMemberIds",
+                    "version",
+                    "createdAt",
+                    "updatedAt",
+                    "actions",
+                    "note",
+                    "files",
+                    "history"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A document with its files, who sees it and its history."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveDocument",
+        "description": "Saves the document's title, category, note, date and files; it makes no earlier version. One edited or renewed since `baseVersion` is `document-changed-since`, whose `reasons` hold the version it is now. A refused file is `validation-failed` with 422: `file-count-not-allowed`, `duplicate-file`, `file-not-usable`, or `file-type-not-supported` followed by the file's id. When the server stays busy with other photos it answers `busy` with `Retry-After`; nothing is saved then, and the uploads can be used again. A document the caller may not see (Parents and admins included) is `not-found`, as an unknown one is.",
+        "x-module": "documents",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "description": "The document's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The document's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The document's whole content, and the version the edit started from.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "The document's title, 1 to 200 characters once trimmed."
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "warranties",
+                      "insurance",
+                      "car",
+                      "home",
+                      "identity",
+                      "health",
+                      "money",
+                      "contracts",
+                      "school-and-work",
+                      "other"
+                    ],
+                    "description": "Its one category."
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 5000,
+                    "description": "Plain text, up to 5,000 characters once trimmed; empty for none."
+                  },
+                  "expiresOn": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      { "type": "null" }
+                    ],
+                    "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                  },
+                  "fileIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The file's id."
+                    },
+                    "description": "1 to 10 distinct files in the order they show: each a file the document has now, or one of the caller's finished uploads by its `Upload-File-Id`. A file left out is deleted for good."
+                  },
+                  "baseVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "The version the caller started from; an older one than the document has now is `document-changed-since`."
+                  }
+                },
+                "required": ["title", "category", "note", "expiresOn", "fileIds", "baseVersion"],
+                "additionalProperties": false,
+                "description": "The document's whole content, and the version the edit started from."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A document with its files, who sees it and its history.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The document's id."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who added it, who may be removed since."
+                    },
+                    "title": { "type": "string", "description": "The document's title." },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "warranties",
+                        "insurance",
+                        "car",
+                        "home",
+                        "identity",
+                        "health",
+                        "money",
+                        "contracts",
+                        "school-and-work",
+                        "other"
+                      ],
+                      "description": "The document's one category."
+                    },
+                    "expiresOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                    },
+                    "sharing": {
+                      "type": "string",
+                      "enum": ["private", "family", "chosen"],
+                      "description": "Who sees it besides its owner: nobody, every member with view on Documents, or the members chosen."
+                    },
+                    "chosenMemberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "The members its owner chose, in no particular order; empty unless `sharing` is `chosen`. One whose permission on Documents is none stays chosen but sees nothing."
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991,
+                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the document was added."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was last edited or renewed; changing who sees it isn't an edit."
+                    },
+                    "actions": {
+                      "type": "object",
+                      "properties": {
+                        "edit": {
+                          "type": "boolean",
+                          "description": "Change its title, category, note, date and files, and renew it: edit is enough."
+                        },
+                        "share": {
+                          "type": "boolean",
+                          "description": "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed."
+                        },
+                        "makePrivate": {
+                          "type": "boolean",
+                          "description": "Make it private: as `share`, but never for a document whose owner is removed."
+                        },
+                        "delete": {
+                          "type": "boolean",
+                          "description": "Delete it: whoever may share it, a Parent or an admin, with edit."
+                        }
+                      },
+                      "required": ["edit", "share", "makePrivate", "delete"],
+                      "additionalProperties": false,
+                      "description": "What the caller may do with the document now."
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "Plain text; empty when it has none."
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The file's id."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The file's name; a HEIC photo's ends in `.jpg`, as it is stored."
+                          },
+                          "mediaType": {
+                            "type": "string",
+                            "description": "What the server found the file to be: an image type, or `application/pdf`."
+                          },
+                          "size": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "The stored file's size in bytes."
+                          },
+                          "addedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who added the file."
+                          },
+                          "downloadUrl": {
+                            "type": "string",
+                            "description": "Where the file opens or downloads from."
+                          },
+                          "thumbnailUrl": {
+                            "description": "A photo's WebP thumbnail, at most 400 px on its long side; null for a PDF.",
+                            "type": ["string", "null"]
+                          },
+                          "displayUrl": {
+                            "description": "A photo's WebP display copy, at most 1600 px on its long side; null for a PDF.",
+                            "type": ["string", "null"]
+                          },
+                          "width": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "A photo's width in pixels; null for a PDF."
+                          },
+                          "height": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "A photo's height in pixels; null for a PDF."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "mediaType",
+                          "size",
+                          "addedBy",
+                          "downloadUrl",
+                          "thumbnailUrl",
+                          "displayUrl",
+                          "width",
+                          "height"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A photo or a PDF of a document."
+                      },
+                      "description": "The files it has now, in their order."
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The earlier version's id."
+                          },
+                          "expiresOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                          },
+                          "files": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "The file's id."
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "The file's name; a HEIC photo's ends in `.jpg`, as it is stored."
+                                },
+                                "mediaType": {
+                                  "type": "string",
+                                  "description": "What the server found the file to be: an image type, or `application/pdf`."
+                                },
+                                "size": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "description": "The stored file's size in bytes."
+                                },
+                                "addedBy": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "The member who added the file."
+                                },
+                                "downloadUrl": {
+                                  "type": "string",
+                                  "description": "Where the file opens or downloads from."
+                                },
+                                "thumbnailUrl": {
+                                  "description": "A photo's WebP thumbnail, at most 400 px on its long side; null for a PDF.",
+                                  "type": ["string", "null"]
+                                },
+                                "displayUrl": {
+                                  "description": "A photo's WebP display copy, at most 1600 px on its long side; null for a PDF.",
+                                  "type": ["string", "null"]
+                                },
+                                "width": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "A photo's width in pixels; null for a PDF."
+                                },
+                                "height": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "A photo's height in pixels; null for a PDF."
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "mediaType",
+                                "size",
+                                "addedBy",
+                                "downloadUrl",
+                                "thumbnailUrl",
+                                "displayUrl",
+                                "width",
+                                "height"
+                              ],
+                              "additionalProperties": false,
+                              "description": "A photo or a PDF of a document."
+                            },
+                            "description": "Its files, in their order."
+                          },
+                          "renewedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who renewed the document, replacing this."
+                          },
+                          "renewedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the document was renewed, replacing this."
+                          }
+                        },
+                        "required": ["id", "expiresOn", "files", "renewedBy", "renewedAt"],
+                        "additionalProperties": false,
+                        "description": "The date and files a Renew replaced; read-only."
+                      },
+                      "description": "Its earlier versions, the newest first; empty when it was never renewed."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "ownerId",
+                    "title",
+                    "category",
+                    "expiresOn",
+                    "sharing",
+                    "chosenMemberIds",
+                    "version",
+                    "createdAt",
+                    "updatedAt",
+                    "actions",
+                    "note",
+                    "files",
+                    "history"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A document with its files, who sees it and its history."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteDocument",
+        "description": "Deletes the document with its history and files, for good. Its owner, a Parent or an admin who sees it, or any member with edit who sees it once the owner is removed; anyone else who sees it is `forbidden`. A document the caller may not see (Parents and admins included) is `not-found`, as an unknown one is.",
+        "x-module": "documents",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "description": "The document's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The document's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The document is deleted." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{documentId}/renewals": {
+      "post": {
+        "operationId": "renewDocument",
+        "description": "Replaces the document's date and files, and keeps the old ones in its history. A date not later than the current one is `validation-failed` with 422 and `renewal-date-not-later`. One edited or renewed since `baseVersion` is `document-changed-since`, whose `reasons` hold the version it is now. A refused file is `validation-failed` with 422: `file-count-not-allowed`, `duplicate-file`, `file-not-usable`, or `file-type-not-supported` followed by the file's id. When the server stays busy with other photos it answers `busy` with `Retry-After`; nothing is saved then, and the uploads can be used again. A document the caller may not see (Parents and admins included) is `not-found`, as an unknown one is.",
+        "x-module": "documents",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "description": "The document's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The document's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The date and files that replace the current ones, which its history keeps.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expiresOn": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "description": "The new date, later than the current one; any when the document has none."
+                  },
+                  "fileIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The file's id."
+                    },
+                    "description": "1 to 10 distinct files, by the `Upload-File-Id` of the caller's finished uploads, in the order they show; each a photo or a PDF."
+                  },
+                  "baseVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "The version the caller started from; an older one than the document has now is `document-changed-since`."
+                  }
+                },
+                "required": ["expiresOn", "fileIds", "baseVersion"],
+                "additionalProperties": false,
+                "description": "The date and files that replace the current ones, which its history keeps."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "A document with its files, who sees it and its history.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The document's id."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who added it, who may be removed since."
+                    },
+                    "title": { "type": "string", "description": "The document's title." },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "warranties",
+                        "insurance",
+                        "car",
+                        "home",
+                        "identity",
+                        "health",
+                        "money",
+                        "contracts",
+                        "school-and-work",
+                        "other"
+                      ],
+                      "description": "The document's one category."
+                    },
+                    "expiresOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                    },
+                    "sharing": {
+                      "type": "string",
+                      "enum": ["private", "family", "chosen"],
+                      "description": "Who sees it besides its owner: nobody, every member with view on Documents, or the members chosen."
+                    },
+                    "chosenMemberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "The members its owner chose, in no particular order; empty unless `sharing` is `chosen`. One whose permission on Documents is none stays chosen but sees nothing."
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991,
+                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the document was added."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was last edited or renewed; changing who sees it isn't an edit."
+                    },
+                    "actions": {
+                      "type": "object",
+                      "properties": {
+                        "edit": {
+                          "type": "boolean",
+                          "description": "Change its title, category, note, date and files, and renew it: edit is enough."
+                        },
+                        "share": {
+                          "type": "boolean",
+                          "description": "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed."
+                        },
+                        "makePrivate": {
+                          "type": "boolean",
+                          "description": "Make it private: as `share`, but never for a document whose owner is removed."
+                        },
+                        "delete": {
+                          "type": "boolean",
+                          "description": "Delete it: whoever may share it, a Parent or an admin, with edit."
+                        }
+                      },
+                      "required": ["edit", "share", "makePrivate", "delete"],
+                      "additionalProperties": false,
+                      "description": "What the caller may do with the document now."
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "Plain text; empty when it has none."
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The file's id."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The file's name; a HEIC photo's ends in `.jpg`, as it is stored."
+                          },
+                          "mediaType": {
+                            "type": "string",
+                            "description": "What the server found the file to be: an image type, or `application/pdf`."
+                          },
+                          "size": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "The stored file's size in bytes."
+                          },
+                          "addedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who added the file."
+                          },
+                          "downloadUrl": {
+                            "type": "string",
+                            "description": "Where the file opens or downloads from."
+                          },
+                          "thumbnailUrl": {
+                            "description": "A photo's WebP thumbnail, at most 400 px on its long side; null for a PDF.",
+                            "type": ["string", "null"]
+                          },
+                          "displayUrl": {
+                            "description": "A photo's WebP display copy, at most 1600 px on its long side; null for a PDF.",
+                            "type": ["string", "null"]
+                          },
+                          "width": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "A photo's width in pixels; null for a PDF."
+                          },
+                          "height": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "A photo's height in pixels; null for a PDF."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "mediaType",
+                          "size",
+                          "addedBy",
+                          "downloadUrl",
+                          "thumbnailUrl",
+                          "displayUrl",
+                          "width",
+                          "height"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A photo or a PDF of a document."
+                      },
+                      "description": "The files it has now, in their order."
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The earlier version's id."
+                          },
+                          "expiresOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                          },
+                          "files": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "The file's id."
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "The file's name; a HEIC photo's ends in `.jpg`, as it is stored."
+                                },
+                                "mediaType": {
+                                  "type": "string",
+                                  "description": "What the server found the file to be: an image type, or `application/pdf`."
+                                },
+                                "size": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "description": "The stored file's size in bytes."
+                                },
+                                "addedBy": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "The member who added the file."
+                                },
+                                "downloadUrl": {
+                                  "type": "string",
+                                  "description": "Where the file opens or downloads from."
+                                },
+                                "thumbnailUrl": {
+                                  "description": "A photo's WebP thumbnail, at most 400 px on its long side; null for a PDF.",
+                                  "type": ["string", "null"]
+                                },
+                                "displayUrl": {
+                                  "description": "A photo's WebP display copy, at most 1600 px on its long side; null for a PDF.",
+                                  "type": ["string", "null"]
+                                },
+                                "width": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "A photo's width in pixels; null for a PDF."
+                                },
+                                "height": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "A photo's height in pixels; null for a PDF."
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "mediaType",
+                                "size",
+                                "addedBy",
+                                "downloadUrl",
+                                "thumbnailUrl",
+                                "displayUrl",
+                                "width",
+                                "height"
+                              ],
+                              "additionalProperties": false,
+                              "description": "A photo or a PDF of a document."
+                            },
+                            "description": "Its files, in their order."
+                          },
+                          "renewedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who renewed the document, replacing this."
+                          },
+                          "renewedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the document was renewed, replacing this."
+                          }
+                        },
+                        "required": ["id", "expiresOn", "files", "renewedBy", "renewedAt"],
+                        "additionalProperties": false,
+                        "description": "The date and files a Renew replaced; read-only."
+                      },
+                      "description": "Its earlier versions, the newest first; empty when it was never renewed."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "ownerId",
+                    "title",
+                    "category",
+                    "expiresOn",
+                    "sharing",
+                    "chosenMemberIds",
+                    "version",
+                    "createdAt",
+                    "updatedAt",
+                    "actions",
+                    "note",
+                    "files",
+                    "history"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A document with its files, who sees it and its history."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{documentId}/sharing": {
+      "put": {
+        "operationId": "shareDocument",
+        "description": "Changes who sees the document: its owner alone, the whole family, or the members chosen. Members who lose sight of it lose its files and history at once. Its owner only, or any member with edit who sees it once the owner is removed; anyone else who sees it is `forbidden`. Refused with 422 as `validation-failed`: `members-not-chosen` for `chosen` with nobody, or members with another choice; `member-not-allowed` for one who can't be chosen; `no-owner` for making a removed member's document private. A document the caller may not see (Parents and admins included) is `not-found`, as an unknown one is.",
+        "x-module": "documents",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "description": "The document's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The document's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Who sees the document from now.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sharing": {
+                    "type": "string",
+                    "enum": ["private", "family", "chosen"],
+                    "description": "Who sees the document besides its owner from now."
+                  },
+                  "chosenMemberIds": {
+                    "default": [],
+                    "description": "The members chosen, one at least, with `chosen` and never otherwise: each with view or edit on Documents or chosen already, and never the owner.",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  }
+                },
+                "required": ["sharing"],
+                "additionalProperties": false,
+                "description": "Who sees the document from now."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A document with its files, who sees it and its history.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The document's id."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who added it, who may be removed since."
+                    },
+                    "title": { "type": "string", "description": "The document's title." },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "warranties",
+                        "insurance",
+                        "car",
+                        "home",
+                        "identity",
+                        "health",
+                        "money",
+                        "contracts",
+                        "school-and-work",
+                        "other"
+                      ],
+                      "description": "The document's one category."
+                    },
+                    "expiresOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                    },
+                    "sharing": {
+                      "type": "string",
+                      "enum": ["private", "family", "chosen"],
+                      "description": "Who sees it besides its owner: nobody, every member with view on Documents, or the members chosen."
+                    },
+                    "chosenMemberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "The members its owner chose, in no particular order; empty unless `sharing` is `chosen`. One whose permission on Documents is none stays chosen but sees nothing."
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991,
+                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the document was added."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was last edited or renewed; changing who sees it isn't an edit."
+                    },
+                    "actions": {
+                      "type": "object",
+                      "properties": {
+                        "edit": {
+                          "type": "boolean",
+                          "description": "Change its title, category, note, date and files, and renew it: edit is enough."
+                        },
+                        "share": {
+                          "type": "boolean",
+                          "description": "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed."
+                        },
+                        "makePrivate": {
+                          "type": "boolean",
+                          "description": "Make it private: as `share`, but never for a document whose owner is removed."
+                        },
+                        "delete": {
+                          "type": "boolean",
+                          "description": "Delete it: whoever may share it, a Parent or an admin, with edit."
+                        }
+                      },
+                      "required": ["edit", "share", "makePrivate", "delete"],
+                      "additionalProperties": false,
+                      "description": "What the caller may do with the document now."
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "Plain text; empty when it has none."
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The file's id."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The file's name; a HEIC photo's ends in `.jpg`, as it is stored."
+                          },
+                          "mediaType": {
+                            "type": "string",
+                            "description": "What the server found the file to be: an image type, or `application/pdf`."
+                          },
+                          "size": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "The stored file's size in bytes."
+                          },
+                          "addedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who added the file."
+                          },
+                          "downloadUrl": {
+                            "type": "string",
+                            "description": "Where the file opens or downloads from."
+                          },
+                          "thumbnailUrl": {
+                            "description": "A photo's WebP thumbnail, at most 400 px on its long side; null for a PDF.",
+                            "type": ["string", "null"]
+                          },
+                          "displayUrl": {
+                            "description": "A photo's WebP display copy, at most 1600 px on its long side; null for a PDF.",
+                            "type": ["string", "null"]
+                          },
+                          "width": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "A photo's width in pixels; null for a PDF."
+                          },
+                          "height": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "A photo's height in pixels; null for a PDF."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "mediaType",
+                          "size",
+                          "addedBy",
+                          "downloadUrl",
+                          "thumbnailUrl",
+                          "displayUrl",
+                          "width",
+                          "height"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A photo or a PDF of a document."
+                      },
+                      "description": "The files it has now, in their order."
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The earlier version's id."
+                          },
+                          "expiresOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                          },
+                          "files": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "The file's id."
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "The file's name; a HEIC photo's ends in `.jpg`, as it is stored."
+                                },
+                                "mediaType": {
+                                  "type": "string",
+                                  "description": "What the server found the file to be: an image type, or `application/pdf`."
+                                },
+                                "size": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "description": "The stored file's size in bytes."
+                                },
+                                "addedBy": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "The member who added the file."
+                                },
+                                "downloadUrl": {
+                                  "type": "string",
+                                  "description": "Where the file opens or downloads from."
+                                },
+                                "thumbnailUrl": {
+                                  "description": "A photo's WebP thumbnail, at most 400 px on its long side; null for a PDF.",
+                                  "type": ["string", "null"]
+                                },
+                                "displayUrl": {
+                                  "description": "A photo's WebP display copy, at most 1600 px on its long side; null for a PDF.",
+                                  "type": ["string", "null"]
+                                },
+                                "width": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "A photo's width in pixels; null for a PDF."
+                                },
+                                "height": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "A photo's height in pixels; null for a PDF."
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "mediaType",
+                                "size",
+                                "addedBy",
+                                "downloadUrl",
+                                "thumbnailUrl",
+                                "displayUrl",
+                                "width",
+                                "height"
+                              ],
+                              "additionalProperties": false,
+                              "description": "A photo or a PDF of a document."
+                            },
+                            "description": "Its files, in their order."
+                          },
+                          "renewedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who renewed the document, replacing this."
+                          },
+                          "renewedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the document was renewed, replacing this."
+                          }
+                        },
+                        "required": ["id", "expiresOn", "files", "renewedBy", "renewedAt"],
+                        "additionalProperties": false,
+                        "description": "The date and files a Renew replaced; read-only."
+                      },
+                      "description": "Its earlier versions, the newest first; empty when it was never renewed."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "ownerId",
+                    "title",
+                    "category",
+                    "expiresOn",
+                    "sharing",
+                    "chosenMemberIds",
+                    "version",
+                    "createdAt",
+                    "updatedAt",
+                    "actions",
+                    "note",
+                    "files",
+                    "history"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A document with its files, who sees it and its history."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/files/{fileId}": {
+      "get": {
+        "operationId": "downloadDocumentFile",
+        "description": "Streams a document's file, a current or an earlier version's, inline, as the server found out itself that it is a photo or a PDF. HEAD answers the same headers without the bytes. A single `Range` of bytes answers 206 with that slice, one past the file's end `range-not-satisfiable`, and several ranges or a malformed header the whole file. The ETag is the file's id, as files never change: `If-None-Match` answers 304, and `If-Range` with another or a weak ETag, or a date, answers the whole file. A file of a document the caller may not see (Parents and admins included), or unknown is `not-found`.",
+        "x-module": "documents",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "description": "The file's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The file's id."
+            }
+          },
+          {
+            "name": "range",
+            "in": "header",
+            "description": "One byte range, as `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<n>`.",
+            "required": false,
+            "schema": {
+              "description": "One byte range, as `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<n>`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
+            "required": false,
+            "schema": {
+              "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "if-range",
+            "in": "header",
+            "description": "The ETag the caller's partial copy has; `Range` applies only if it matches.",
+            "required": false,
+            "schema": {
+              "description": "The ETag the caller's partial copy has; `Range` applies only if it matches.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The whole file.",
+            "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } },
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              },
+              "content-length": {
+                "description": "How many bytes the answer holds.",
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes the answer holds."
+                }
+              },
+              "content-disposition": {
+                "description": "`inline`, with the file's name as `filename` and RFC 5987 `filename*`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "`inline`, with the file's name as `filename` and RFC 5987 `filename*`."
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "The requested range of the file.",
+            "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } },
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              },
+              "content-length": {
+                "description": "How many bytes the answer holds.",
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes the answer holds."
+                }
+              },
+              "content-disposition": {
+                "description": "`inline`, with the file's name as `filename` and RFC 5987 `filename*`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "`inline`, with the file's name as `filename` and RFC 5987 `filename*`."
+                }
+              },
+              "content-range": {
+                "description": "The slice and the file's size, as `bytes <start>-<end>/<size>`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The slice and the file's size, as `bytes <start>-<end>/<size>`."
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The caller's copy is the file.",
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/files/{fileId}/thumbnail": {
+      "get": {
+        "operationId": "downloadDocumentFileThumbnail",
+        "description": "Streams the WebP thumbnail the server made of a photo, at most 400 px on its long side, inline. HEAD answers the same headers without the bytes. A single `Range` of bytes answers 206 with that slice, one past the file's end `range-not-satisfiable`, and several ranges or a malformed header the whole file. The ETag is the file's id, as files never change: `If-None-Match` answers 304, and `If-Range` with another or a weak ETag, or a date, answers the whole file. A file of a document the caller may not see (Parents and admins included), unknown, or a PDF is `not-found`.",
+        "x-module": "documents",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "description": "The file's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The file's id."
+            }
+          },
+          {
+            "name": "range",
+            "in": "header",
+            "description": "One byte range, as `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<n>`.",
+            "required": false,
+            "schema": {
+              "description": "One byte range, as `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<n>`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
+            "required": false,
+            "schema": {
+              "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "if-range",
+            "in": "header",
+            "description": "The ETag the caller's partial copy has; `Range` applies only if it matches.",
+            "required": false,
+            "schema": {
+              "description": "The ETag the caller's partial copy has; `Range` applies only if it matches.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The whole file.",
+            "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } },
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              },
+              "content-length": {
+                "description": "How many bytes the answer holds.",
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes the answer holds."
+                }
+              },
+              "content-disposition": {
+                "description": "Always `inline`, as the copy is a WebP the server made.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "Always `inline`, as the copy is a WebP the server made."
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "The requested range of the file.",
+            "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } },
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              },
+              "content-length": {
+                "description": "How many bytes the answer holds.",
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes the answer holds."
+                }
+              },
+              "content-disposition": {
+                "description": "Always `inline`, as the copy is a WebP the server made.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "Always `inline`, as the copy is a WebP the server made."
+                }
+              },
+              "content-range": {
+                "description": "The slice and the file's size, as `bytes <start>-<end>/<size>`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The slice and the file's size, as `bytes <start>-<end>/<size>`."
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The caller's copy is the file.",
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/files/{fileId}/display": {
+      "get": {
+        "operationId": "downloadDocumentFileDisplay",
+        "description": "Streams the WebP display copy the server made of a photo, at most 1600 px on its long side, inline. HEAD answers the same headers without the bytes. A single `Range` of bytes answers 206 with that slice, one past the file's end `range-not-satisfiable`, and several ranges or a malformed header the whole file. The ETag is the file's id, as files never change: `If-None-Match` answers 304, and `If-Range` with another or a weak ETag, or a date, answers the whole file. A file of a document the caller may not see (Parents and admins included), unknown, or a PDF is `not-found`.",
+        "x-module": "documents",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "description": "The file's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The file's id."
+            }
+          },
+          {
+            "name": "range",
+            "in": "header",
+            "description": "One byte range, as `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<n>`.",
+            "required": false,
+            "schema": {
+              "description": "One byte range, as `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<n>`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
+            "required": false,
+            "schema": {
+              "description": "ETags of copies the caller holds, or `*`; one matching answers 304.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "if-range",
+            "in": "header",
+            "description": "The ETag the caller's partial copy has; `Range` applies only if it matches.",
+            "required": false,
+            "schema": {
+              "description": "The ETag the caller's partial copy has; `Range` applies only if it matches.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The whole file.",
+            "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } },
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              },
+              "content-length": {
+                "description": "How many bytes the answer holds.",
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes the answer holds."
+                }
+              },
+              "content-disposition": {
+                "description": "Always `inline`, as the copy is a WebP the server made.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "Always `inline`, as the copy is a WebP the server made."
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "The requested range of the file.",
+            "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } },
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              },
+              "content-length": {
+                "description": "How many bytes the answer holds.",
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes the answer holds."
+                }
+              },
+              "content-disposition": {
+                "description": "Always `inline`, as the copy is a WebP the server made.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "Always `inline`, as the copy is a WebP the server made."
+                }
+              },
+              "content-range": {
+                "description": "The slice and the file's size, as `bytes <start>-<end>/<size>`.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The slice and the file's size, as `bytes <start>-<end>/<size>`."
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The caller's copy is the file.",
+            "headers": {
+              "etag": {
+                "description": "The file's strong ETag: its id, quoted.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "The file's strong ETag: its id, quoted."
+                }
+              },
+              "accept-ranges": {
+                "description": "The file answers single byte ranges of a `Range` header.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "bytes",
+                  "description": "The file answers single byte ranges of a `Range` header."
+                }
+              },
+              "cache-control": {
+                "description": "Kept by the browser alone, and checked again before each use.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-cache",
+                  "description": "Kept by the browser alone, and checked again before each use."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

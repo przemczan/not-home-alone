@@ -79,6 +79,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.branchMigrationsMissing]: "The branch lacks migrations the database ran",
   [problemTypes.branchSwitchFailed]: "The branch couldn't be switched to",
   [problemTypes.noteSavedSince]: "The note was saved since you opened it",
+  [problemTypes.documentChangedSince]: "The document changed since you opened it",
   [problemTypes.conversationClosed]: "The conversation takes no new messages",
   [problemTypes.pollClosed]: "The poll takes no more votes",
   [problemTypes.appSignInRedirectInvalid]: "The app link is not allowed",

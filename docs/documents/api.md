@@ -2,17 +2,21 @@
 
 What the server keeps for [Documents](spec.md), the routes the web and Android
 apps call, and the events that keep open screens current. The published
-OpenAPI file has the exact shapes once built.
+[OpenAPI file](../../packages/contracts/openapi.json) has the exact shapes.
+
+**Not built yet:** the reminders and what expires soon, which are
+[build plan 15.3](../build-plan.md#153-reminders-and-what-expires-soon): the
+`document_reminders` table, `GET /expiring-soon`, `PUT /:documentId/reminders`
+and who is reminded in a document's answer.
 
 ## Tables
 
 Each has `family_id` ([architecture 0010](../architecture/decisions/0010-family-key.md)).
-The names are a starting point for the build; what each holds is not.
 
 | Table | Holds |
 |---|---|
 | `documents` | the owner, title, category, note, who sees it (`private`, `family` or `chosen`), its version number, raised by an edit or a Renew, and when it was added and last changed |
-| `document_periods` | one row per date the document has had: the date or none, and, once replaced, who renewed it and when. The row not replaced is the current one |
+| `document_periods` | one row per date the document has had, numbered in their order: the date or none, and, once replaced, who renewed it and when. The row not replaced is the current one |
 | `document_files` | each period's files in order: the file, its name, type and size, who added it, and for a photo its thumbnail and display copy with its width and height |
 | `document_viewers` | the chosen members |
 | `document_reminders` | the document's reminder choices and its picked members |
@@ -43,18 +47,30 @@ one they see but may not change that way answers 403.
 | `GET`, `HEAD /files/:fileId` | A current or earlier file, with Range | view |
 | `GET`, `HEAD /files/:fileId/thumbnail`, `/display` | A photo's copies | view |
 
+- **An edit and a Renew** send `baseVersion`, the version they started from.
+  An edit sends the whole content, with one ordered list of file ids: each a
+  file the document has now, or a finished upload of the caller's. One left
+  out is deleted for good.
+- **Who sees it** is `sharing`, one of `private`, `family` and `chosen`, with
+  `chosenMemberIds`. A member who stands in for a removed owner may leave
+  themselves out: that answer is the last they see of it.
+
 "Owner" includes a member who [stands in](spec.md#when-a-member-is-removed)
 for a removed one. Each document in an answer says what the caller may do with
 it, so the apps don't work the rules out again.
 
 | Case | Answer |
 |---|---|
-| A field, number of files, reminder choice or category that isn't allowed; a Renew date not later than the current one | 422 `validation-failed`, with the reason |
+| A field of the wrong shape: a title or note too long, an unknown category or sharing, a date that isn't one | 400 `validation-failed`, as on every route |
+| No file or more than 10; the same file twice | 422 `validation-failed`, `file-count-not-allowed` or `duplicate-file` |
+| A Renew date not later than the current one | 422 `validation-failed`, `renewal-date-not-later` |
+| A reminder choice that isn't allowed | 422 `validation-failed`, with the reason |
+| `chosen` with nobody, or members with another choice | 422 `validation-failed`, `members-not-chosen` |
 | An upload that isn't the caller's own finished, unclaimed one | 422 `validation-failed`, `file-not-usable` |
-| A file that is no photo or PDF the server can read | 422 `validation-failed`, `file-type-not-supported`, naming the file |
-| A chosen member without view, or a picked one who can't see the document | 422 `validation-failed`, `member-not-allowed` |
+| A file that is no photo or PDF the server can read | 422 `validation-failed`, `file-type-not-supported`, then the upload's id |
+| A chosen member who is the owner, or has no view and wasn't chosen before; or a picked one who can't see the document | 422 `validation-failed`, `member-not-allowed` |
 | Making private a document whose owner is removed | 422 `validation-failed`, `no-owner` |
-| The document was edited or renewed since the version given | 409, with the version it is now |
+| The document was edited or renewed since the version given | 409 `document-changed-since`, with the version it is now in `reasons` |
 | The media slot stayed taken | 503 `busy`, with `Retry-After` |
 
 ### Files
@@ -86,8 +102,7 @@ Each carries `documentId` only
 | `documents.document-deleted` | It is deleted | everyone who could see it |
 
 - The documents a removal touches, the member's own and those shared with
-  them as a chosen member, send the same events after it commits:
-  `document-changed` for one that stays, and `document-deleted` for one
-  deleted while someone else could still see it.
+  them as a chosen member, send `document-changed` after it commits for each
+  one that stays. One it deletes sends nothing, as nobody left could see it.
 - `document-hidden` goes only to those who lost sight of it, so the others'
   open screens stay as they are and refetch on `document-changed`.

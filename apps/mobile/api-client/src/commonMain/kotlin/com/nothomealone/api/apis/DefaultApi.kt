@@ -29,6 +29,8 @@ import com.nothomealone.api.models.AddCalendarEventCommentRequest
 import com.nothomealone.api.models.AddChatMembersRequest
 import com.nothomealone.api.models.AddChecklistItem201Response
 import com.nothomealone.api.models.AddChecklistItemRequest
+import com.nothomealone.api.models.AddDocument201Response
+import com.nothomealone.api.models.AddDocumentRequest
 import com.nothomealone.api.models.AddLocationPlace201Response
 import com.nothomealone.api.models.AddLocationPlaceRequest
 import com.nothomealone.api.models.AddMember201Response
@@ -123,6 +125,7 @@ import com.nothomealone.api.models.GetCalendarEvent200Response
 import com.nothomealone.api.models.GetCalendarReminderSettings200Response
 import com.nothomealone.api.models.GetChatConversation200Response
 import com.nothomealone.api.models.GetChatUnreadCount200Response
+import com.nothomealone.api.models.GetDocument200Response
 import com.nothomealone.api.models.GetEmailSettings200Response
 import com.nothomealone.api.models.GetFamilySettings200Response
 import com.nothomealone.api.models.GetFileSettings200Response
@@ -184,6 +187,7 @@ import com.nothomealone.api.models.ListChatMessages200Response
 import com.nothomealone.api.models.ListChatPins200Response
 import com.nothomealone.api.models.ListChatReadPositions200Response
 import com.nothomealone.api.models.ListChecklistItems200Response
+import com.nothomealone.api.models.ListDocuments200Response
 import com.nothomealone.api.models.ListEnabledSsoProviders200Response
 import com.nothomealone.api.models.ListFolderSuggestions200Response
 import com.nothomealone.api.models.ListInvitations200Response
@@ -232,7 +236,9 @@ import com.nothomealone.api.models.RenameChatConversationRequest
 import com.nothomealone.api.models.RenameOwnPasskeyRequest
 import com.nothomealone.api.models.RenameShoppingList200Response
 import com.nothomealone.api.models.RenameShoppingListRequest
+import com.nothomealone.api.models.RenewDocumentRequest
 import com.nothomealone.api.models.ReplaceOneTimePasswordRequest
+import com.nothomealone.api.models.SaveDocumentRequest
 import com.nothomealone.api.models.SaveNote200Response
 import com.nothomealone.api.models.SaveNoteRequest
 import com.nothomealone.api.models.SearchCalendarEvents200Response
@@ -259,6 +265,7 @@ import com.nothomealone.api.models.SetOneTimePasswordRequest
 import com.nothomealone.api.models.SetOwnAvatarRequest
 import com.nothomealone.api.models.SetTaskReminderSetting200Response
 import com.nothomealone.api.models.ShareCalendarEvent200Response
+import com.nothomealone.api.models.ShareDocumentRequest
 import com.nothomealone.api.models.SignIn200Response
 import com.nothomealone.api.models.SignIn200ResponseOneOf
 import com.nothomealone.api.models.SignInAppWithPasskeyRequest
@@ -478,6 +485,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.POST,
             "/api/v1/notes/notes/{noteId}/checklist-items".replace("{" + "noteId" + "}", "$noteId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Adds a document of the caller&#39;s from their finished uploads; only they see it until they share it. A refused file is &#x60;validation-failed&#x60; with 422: &#x60;file-count-not-allowed&#x60;, &#x60;duplicate-file&#x60;, &#x60;file-not-usable&#x60;, or &#x60;file-type-not-supported&#x60; followed by the file&#39;s id. When the server stays busy with other photos it answers &#x60;busy&#x60; with &#x60;Retry-After&#x60;; nothing is saved then, and the uploads can be used again.
+     * @param addDocumentRequest A document to add, private until its owner shares it.
+     * @return AddDocument201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun addDocument(addDocumentRequest: AddDocumentRequest): HttpResponse<AddDocument201Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = addDocumentRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/documents",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -2560,6 +2600,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Deletes the document with its history and files, for good. Its owner, a Parent or an admin who sees it, or any member with edit who sees it once the owner is removed; anyone else who sees it is &#x60;forbidden&#x60;. A document the caller may not see (Parents and admins included) is &#x60;not-found&#x60;, as an unknown one is.
+     * @param documentId The document&#39;s id.
+     * @return void
+     */
+    open suspend fun deleteDocument(documentId: kotlin.String): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/documents/{documentId}".replace("{" + "documentId" + "}", "$documentId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Deletes all of a member&#39;s positions, the newest included. Only the member themselves, or a Parent for a Child without control, which the audit log records; anyone else is &#x60;forbidden&#x60;. An unknown or removed member is &#x60;not-found&#x60;.
      * @param memberId A member&#39;s id.
      * @return void
@@ -3063,6 +3135,123 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/chat/files/{fileId}/thumbnail".replace("{" + "fileId" + "}", "$fileId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Streams a document&#39;s file, a current or an earlier version&#39;s, inline, as the server found out itself that it is a photo or a PDF. HEAD answers the same headers without the bytes. A single &#x60;Range&#x60; of bytes answers 206 with that slice, one past the file&#39;s end &#x60;range-not-satisfiable&#x60;, and several ranges or a malformed header the whole file. The ETag is the file&#39;s id, as files never change: &#x60;If-None-Match&#x60; answers 304, and &#x60;If-Range&#x60; with another or a weak ETag, or a date, answers the whole file. A file of a document the caller may not see (Parents and admins included), or unknown is &#x60;not-found&#x60;.
+     * @param fileId The file&#39;s id.
+     * @param range One byte range, as &#x60;bytes&#x3D;&lt;start&gt;-&lt;end&gt;&#x60;, &#x60;bytes&#x3D;&lt;start&gt;-&#x60; or &#x60;bytes&#x3D;-&lt;n&gt;&#x60;. (optional)
+     * @param ifNoneMatch ETags of copies the caller holds, or &#x60;*&#x60;; one matching answers 304. (optional)
+     * @param ifRange The ETag the caller&#39;s partial copy has; &#x60;Range&#x60; applies only if it matches. (optional)
+     * @return com.nothomealone.api.infrastructure.OctetByteArray
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun downloadDocumentFile(fileId: kotlin.String, range: kotlin.String? = null, ifNoneMatch: kotlin.String? = null, ifRange: kotlin.String? = null): HttpResponse<com.nothomealone.api.infrastructure.OctetByteArray> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+        range?.apply { localVariableHeaders["range"] = this.toString() }
+        ifNoneMatch?.apply { localVariableHeaders["if-none-match"] = this.toString() }
+        ifRange?.apply { localVariableHeaders["if-range"] = this.toString() }
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/documents/files/{fileId}".replace("{" + "fileId" + "}", "$fileId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Streams the WebP display copy the server made of a photo, at most 1600 px on its long side, inline. HEAD answers the same headers without the bytes. A single &#x60;Range&#x60; of bytes answers 206 with that slice, one past the file&#39;s end &#x60;range-not-satisfiable&#x60;, and several ranges or a malformed header the whole file. The ETag is the file&#39;s id, as files never change: &#x60;If-None-Match&#x60; answers 304, and &#x60;If-Range&#x60; with another or a weak ETag, or a date, answers the whole file. A file of a document the caller may not see (Parents and admins included), unknown, or a PDF is &#x60;not-found&#x60;.
+     * @param fileId The file&#39;s id.
+     * @param range One byte range, as &#x60;bytes&#x3D;&lt;start&gt;-&lt;end&gt;&#x60;, &#x60;bytes&#x3D;&lt;start&gt;-&#x60; or &#x60;bytes&#x3D;-&lt;n&gt;&#x60;. (optional)
+     * @param ifNoneMatch ETags of copies the caller holds, or &#x60;*&#x60;; one matching answers 304. (optional)
+     * @param ifRange The ETag the caller&#39;s partial copy has; &#x60;Range&#x60; applies only if it matches. (optional)
+     * @return com.nothomealone.api.infrastructure.OctetByteArray
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun downloadDocumentFileDisplay(fileId: kotlin.String, range: kotlin.String? = null, ifNoneMatch: kotlin.String? = null, ifRange: kotlin.String? = null): HttpResponse<com.nothomealone.api.infrastructure.OctetByteArray> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+        range?.apply { localVariableHeaders["range"] = this.toString() }
+        ifNoneMatch?.apply { localVariableHeaders["if-none-match"] = this.toString() }
+        ifRange?.apply { localVariableHeaders["if-range"] = this.toString() }
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/documents/files/{fileId}/display".replace("{" + "fileId" + "}", "$fileId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Streams the WebP thumbnail the server made of a photo, at most 400 px on its long side, inline. HEAD answers the same headers without the bytes. A single &#x60;Range&#x60; of bytes answers 206 with that slice, one past the file&#39;s end &#x60;range-not-satisfiable&#x60;, and several ranges or a malformed header the whole file. The ETag is the file&#39;s id, as files never change: &#x60;If-None-Match&#x60; answers 304, and &#x60;If-Range&#x60; with another or a weak ETag, or a date, answers the whole file. A file of a document the caller may not see (Parents and admins included), unknown, or a PDF is &#x60;not-found&#x60;.
+     * @param fileId The file&#39;s id.
+     * @param range One byte range, as &#x60;bytes&#x3D;&lt;start&gt;-&lt;end&gt;&#x60;, &#x60;bytes&#x3D;&lt;start&gt;-&#x60; or &#x60;bytes&#x3D;-&lt;n&gt;&#x60;. (optional)
+     * @param ifNoneMatch ETags of copies the caller holds, or &#x60;*&#x60;; one matching answers 304. (optional)
+     * @param ifRange The ETag the caller&#39;s partial copy has; &#x60;Range&#x60; applies only if it matches. (optional)
+     * @return com.nothomealone.api.infrastructure.OctetByteArray
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun downloadDocumentFileThumbnail(fileId: kotlin.String, range: kotlin.String? = null, ifNoneMatch: kotlin.String? = null, ifRange: kotlin.String? = null): HttpResponse<com.nothomealone.api.infrastructure.OctetByteArray> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+        range?.apply { localVariableHeaders["range"] = this.toString() }
+        ifNoneMatch?.apply { localVariableHeaders["if-none-match"] = this.toString() }
+        ifRange?.apply { localVariableHeaders["if-range"] = this.toString() }
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/documents/files/{fileId}/thumbnail".replace("{" + "fileId" + "}", "$fileId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -3630,6 +3819,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/chat/unread-count",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Reads one document with its files, who sees it and its history. A document the caller may not see (Parents and admins included) is &#x60;not-found&#x60;, as an unknown one is.
+     * @param documentId The document&#39;s id.
+     * @return GetDocument200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getDocument(documentId: kotlin.String): HttpResponse<GetDocument200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/documents/{documentId}".replace("{" + "documentId" + "}", "$documentId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -5880,6 +6102,82 @@ open class DefaultApi : ApiClient {
     }
 
 
+
+    /**
+     * enum for parameter category
+     */
+    @Serializable
+    enum class CategoryListDocuments(val value: kotlin.String) {
+        
+        @SerialName(value = "warranties")
+        warranties("warranties"),
+        
+        @SerialName(value = "insurance")
+        insurance("insurance"),
+        
+        @SerialName(value = "car")
+        car("car"),
+        
+        @SerialName(value = "home")
+        home("home"),
+        
+        @SerialName(value = "identity")
+        identity("identity"),
+        
+        @SerialName(value = "health")
+        health("health"),
+        
+        @SerialName(value = "money")
+        money("money"),
+        
+        @SerialName(value = "contracts")
+        contracts("contracts"),
+        
+        @SerialName(value = "school-and-work")
+        schoolMinusAndMinusWork("school-and-work"),
+        
+        @SerialName(value = "other")
+        other("other");
+        
+        override fun toString(): kotlin.String = value
+    }
+
+    /**
+     * 
+     * Lists the documents the caller sees by what expires next: those still valid or expired within the last month, the earliest date first; those with no date, by title; then those that expired longer ago, the latest date first. Today is the day in the caller&#39;s time zone.
+     * @param query What to find, 1 to 100 characters once trimmed: each word is the start of a word of the title, the category&#39;s name in the caller&#39;s language or the note, without case or accents. One with no letter or digit finds nothing. (optional)
+     * @param category Only the documents of this category. (optional)
+     * @return ListDocuments200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listDocuments(query: kotlin.String? = null, category: CategoryListDocuments? = null): HttpResponse<ListDocuments200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        query?.apply { localVariableQuery["query"] = listOf("$query") }
+        category?.apply { localVariableQuery["category"] = listOf("${ category.value }") }
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/documents",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
     /**
      * 
      * Answers the enabled SSO providers, which the sign-in and join pages offer.
@@ -7731,6 +8029,40 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Replaces the document&#39;s date and files, and keeps the old ones in its history. A date not later than the current one is &#x60;validation-failed&#x60; with 422 and &#x60;renewal-date-not-later&#x60;. One edited or renewed since &#x60;baseVersion&#x60; is &#x60;document-changed-since&#x60;, whose &#x60;reasons&#x60; hold the version it is now. A refused file is &#x60;validation-failed&#x60; with 422: &#x60;file-count-not-allowed&#x60;, &#x60;duplicate-file&#x60;, &#x60;file-not-usable&#x60;, or &#x60;file-type-not-supported&#x60; followed by the file&#39;s id. When the server stays busy with other photos it answers &#x60;busy&#x60; with &#x60;Retry-After&#x60;; nothing is saved then, and the uploads can be used again. A document the caller may not see (Parents and admins included) is &#x60;not-found&#x60;, as an unknown one is.
+     * @param documentId The document&#39;s id.
+     * @param renewDocumentRequest The date and files that replace the current ones, which its history keeps.
+     * @return GetDocument200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun renewDocument(documentId: kotlin.String, renewDocumentRequest: RenewDocumentRequest): HttpResponse<GetDocument200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = renewDocumentRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/documents/{documentId}/renewals".replace("{" + "documentId" + "}", "$documentId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Replaces the one-time password the caller signed in with by a new one of their own, under the password rules and different from it. Answers only while the caller must do so.
      * @param replaceOneTimePasswordRequest The member&#39;s new password.
      * @return SignIn200ResponseOneOf
@@ -7894,6 +8226,40 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Saves the document&#39;s title, category, note, date and files; it makes no earlier version. One edited or renewed since &#x60;baseVersion&#x60; is &#x60;document-changed-since&#x60;, whose &#x60;reasons&#x60; hold the version it is now. A refused file is &#x60;validation-failed&#x60; with 422: &#x60;file-count-not-allowed&#x60;, &#x60;duplicate-file&#x60;, &#x60;file-not-usable&#x60;, or &#x60;file-type-not-supported&#x60; followed by the file&#39;s id. When the server stays busy with other photos it answers &#x60;busy&#x60; with &#x60;Retry-After&#x60;; nothing is saved then, and the uploads can be used again. A document the caller may not see (Parents and admins included) is &#x60;not-found&#x60;, as an unknown one is.
+     * @param documentId The document&#39;s id.
+     * @param saveDocumentRequest The document&#39;s whole content, and the version the edit started from.
+     * @return GetDocument200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun saveDocument(documentId: kotlin.String, saveDocumentRequest: SaveDocumentRequest): HttpResponse<GetDocument200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = saveDocumentRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/documents/{documentId}".replace("{" + "documentId" + "}", "$documentId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
     /**
@@ -8800,6 +9166,40 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Changes who sees the document: its owner alone, the whole family, or the members chosen. Members who lose sight of it lose its files and history at once. Its owner only, or any member with edit who sees it once the owner is removed; anyone else who sees it is &#x60;forbidden&#x60;. Refused with 422 as &#x60;validation-failed&#x60;: &#x60;members-not-chosen&#x60; for &#x60;chosen&#x60; with nobody, or members with another choice; &#x60;member-not-allowed&#x60; for one who can&#39;t be chosen; &#x60;no-owner&#x60; for making a removed member&#39;s document private. A document the caller may not see (Parents and admins included) is &#x60;not-found&#x60;, as an unknown one is.
+     * @param documentId The document&#39;s id.
+     * @param shareDocumentRequest Who sees the document from now.
+     * @return GetDocument200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun shareDocument(documentId: kotlin.String, shareDocumentRequest: ShareDocumentRequest): HttpResponse<GetDocument200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = shareDocumentRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/documents/{documentId}/sharing".replace("{" + "documentId" + "}", "$documentId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
     /**

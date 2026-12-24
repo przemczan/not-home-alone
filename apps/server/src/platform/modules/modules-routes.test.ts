@@ -3,6 +3,7 @@ import {
   CHAT_MODULE_KEY,
   defineLiveEvent,
   defineRoute,
+  DOCUMENTS_MODULE_KEY,
   LOCATION_MODULE_KEY,
   NOTES_MODULE_KEY,
   problemMediaType,
@@ -193,6 +194,10 @@ describe("starting with modules", () => {
   });
 });
 
+function documents(permission: string): object {
+  return { key: DOCUMENTS_MODULE_KEY, on: true, requires: [], permission };
+}
+
 /** The calendar module as GET /api/v1/modules lists it for a caller with this permission. */
 function calendar(permission: string): object {
   return { key: CALENDAR_MODULE_KEY, on: true, requires: [], permission };
@@ -240,6 +245,7 @@ describe("GET /api/v1/modules", () => {
         rewards("edit"),
         notes,
         location,
+        documents("edit"),
         { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "edit" },
       ],
     });
@@ -252,6 +258,7 @@ describe("GET /api/v1/modules", () => {
         rewards("edit"),
         notes,
         location,
+        documents("edit"),
         { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "edit" },
       ],
     });
@@ -264,6 +271,7 @@ describe("GET /api/v1/modules", () => {
         rewards("view"),
         notes,
         location,
+        documents("view"),
         { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "none" },
       ],
     });
@@ -536,6 +544,7 @@ describe("PUT /api/v1/modules/{key}/switch", () => {
           rewards("edit"),
           { key: NOTES_MODULE_KEY, on: true, requires: [], permission: "edit" },
           { key: LOCATION_MODULE_KEY, on: true, requires: [], permission: "edit" },
+          { key: DOCUMENTS_MODULE_KEY, on: true, requires: [], permission: "edit" },
           { key: FIXTURE_MODULE_KEY, on: false, requires: [], permission: "edit" },
         ],
       });

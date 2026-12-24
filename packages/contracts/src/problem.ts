@@ -220,6 +220,11 @@ export const problemTypes = {
    */
   noteSavedSince: "/problems/note-saved-since",
   /**
+   * The document was edited or renewed since the version the caller started from; nothing was
+   * saved. `reasons` holds the version it is now. Answered with 409.
+   */
+  documentChangedSince: "/problems/document-changed-since",
+  /**
    * The conversation takes no new messages: a direct message whose other member was removed. It
    * stays readable, and its authors may still edit and delete their messages. Answered with 409.
    */

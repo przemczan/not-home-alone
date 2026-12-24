@@ -761,13 +761,11 @@ describe("storage use", () => {
       call(family, admin, "GET", "/api/v1/settings/files/storage-use"),
     );
 
-    expect(use.modules).toEqual([
-      {
-        key: CHAT_MODULE_KEY,
-        totalBytes: 150,
-        members: [{ memberId: ann.member.id, bytes: 150, fileCount: 2 }],
-      },
-    ]);
+    expect(use.modules).toContainEqual({
+      key: CHAT_MODULE_KEY,
+      totalBytes: 150,
+      members: [{ memberId: ann.member.id, bytes: 150, fileCount: 2 }],
+    });
   });
 });
 
@@ -1160,14 +1158,12 @@ describe("images and video", () => {
       call(family, admin, "GET", "/api/v1/settings/files/storage-use"),
     );
 
-    expect(use.modules).toEqual([
-      {
-        key: CHAT_MODULE_KEY,
-        totalBytes: bytes,
-        // The copies add to the bytes, not to the files the member sent.
-        members: [{ memberId: ann.member.id, bytes, fileCount: 1 }],
-      },
-    ]);
+    expect(use.modules).toContainEqual({
+      key: CHAT_MODULE_KEY,
+      totalBytes: bytes,
+      // The copies add to the bytes, not to the files the member sent.
+      members: [{ memberId: ann.member.id, bytes, fileCount: 1 }],
+    });
   });
 });
 
