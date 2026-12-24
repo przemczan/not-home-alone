@@ -63,6 +63,7 @@ import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenMessage
@@ -182,17 +183,19 @@ internal fun ConversationsContent(
     val find = rememberFindText()
     val rows = rememberRows(uiState)
     val row: @Composable (ConversationRow, onPicked: () -> Unit) -> Unit = { shown, onPicked ->
+        // Found while typing it is in a panel, which goes first; in the list it opens at once.
+        val dock = LocalDockState.current
         ConversationListRow(
             row = shown,
             now = now,
             timeZone = timeZone,
             onOpen = {
                 onPicked()
-                actions.onOpen(shown.conversation.id)
+                dock.closeThen { actions.onOpen(shown.conversation.id) }
             },
             onOptions = {
                 onPicked()
-                state.openOptions(shown)
+                dock.closeThen { state.openOptions(shown) }
             },
         )
     }
@@ -339,7 +342,7 @@ private fun ChatsDock(
     val placeholder = stringResource(if (mayStart) Res.string.chat_screens_find_or_start else Res.string.chat_screens_find)
     val onMakeRoom: (String) -> Unit = { name ->
         find.clear()
-        state.panel = ChatsPanel.NewRoom(name)
+        dock.closeThen { state.panel = ChatsPanel.NewRoom(name) }
     }
     val found =
         if (find.open && uiState.loaded != null) {
@@ -352,7 +355,7 @@ private fun ChatsDock(
                 onSearchMessages =
                     { query: String ->
                         find.clear()
-                        actions.onSearchMessages(query)
+                        dock.closeThen { actions.onSearchMessages(query) }
                     }.takeUnless { uiState.offline },
                 onMakeRoom = onMakeRoom.takeIf { mayStart },
                 onClose = find::close,
@@ -360,13 +363,14 @@ private fun ChatsDock(
         } else {
             null
         }
-    MainScreenDock(state = dock, snackbar = snackbar, panel = openPanel(state, uiState, rows, actions) ?: found) {
+    MainScreenDock(state = dock, snackbar = snackbar, panel = openPanel(dock, state, uiState, rows, actions) ?: found) {
         val onOptions = { state.panel = ChatsPanel.Options }
         if (uiState.conversations is LoadState.Error) {
             TryAgainRow(actions.onRefresh, onOptions)
         } else {
             DockFieldRow(
                 state = find.input,
+                onFocus = find::reopen,
                 placeholder = placeholder,
                 sendLabel = stringResource(Res.string.chat_screens_make_room),
                 onSend = onMakeRoom.takeIf { mayStart },
@@ -385,6 +389,7 @@ private fun ChatsDock(
 
 @Composable
 private fun openPanel(
+    dock: DockState,
     state: ChatsScreenState,
     uiState: ConversationsUiState,
     rows: List<ConversationRow>,
@@ -408,11 +413,8 @@ private fun openPanel(
         ChatsPanel.NewChat -> {
             newChatPanel(
                 others = others,
-                onPick = { member ->
-                    state.close()
-                    actions.new.onOpenDirectMessage(member.id)
-                },
-                onMakeRoom = { state.panel = ChatsPanel.NewRoom() },
+                onPick = { member -> dock.closeThen { actions.new.onOpenDirectMessage(member.id) } },
+                onMakeRoom = { dock.closeThen { state.panel = ChatsPanel.NewRoom() } },
                 onClose = state::close,
             )
         }

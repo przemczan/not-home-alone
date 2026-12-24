@@ -23,7 +23,7 @@ internal const val FOUND_SHOWN = 5
 class FindText(
     val input: TextFieldState,
 ) {
-    /** The text whose panel the member closed: it stays closed until they type on. */
+    /** The text whose panel the member closed: it stays closed until they type on or come back to the field. */
     private var closedFor: String? by mutableStateOf(null)
 
     val text: String get() = input.text.toString().trim()
@@ -32,6 +32,11 @@ class FindText(
 
     fun close() {
         closedFor = text
+    }
+
+    /** The field has the focus again: what it found shows again. */
+    fun reopen() {
+        closedFor = null
     }
 
     /** Something found was picked: the field starts over. */

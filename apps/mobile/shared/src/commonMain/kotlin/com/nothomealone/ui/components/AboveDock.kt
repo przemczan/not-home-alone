@@ -30,7 +30,7 @@ import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.nhaFocusRing
 import org.jetbrains.compose.resources.DrawableResource
 
-/** The one step a screen offers next, floating just above its [Dock], such as "Start shopping" or "128 new". */
+/** The one step a screen offers next, floating just above its [Dock], such as "Jump to a category" or "128 new". */
 class DockNextStep(
     val text: String,
     val icon: DrawableResource,

@@ -162,8 +162,8 @@ private val viewOrder: Comparator<ViewEvent> =
         .thenBy { it.title }
 
 /**
- * The items on [day], in the views' order: all-day first, then by start. With [birthdaysFirst], as the month's
- * picked-day list shows them, the birthdays come before the rest.
+ * The items on [day], in the views' order: all-day first, then by start. With [birthdaysFirst], as the agenda
+ * and the month list the picked day, the birthdays come before the rest.
  */
 fun eventsOn(
     events: List<ViewEvent>,
@@ -173,23 +173,6 @@ fun eventsOn(
     val order = if (birthdaysFirst) compareBy<ViewEvent> { !it.birthday }.then(viewOrder) else viewOrder
     return events.filter { it.fallsOn(day) }.sortedWith(order)
 }
-
-/** One day of the list view, with its items in the views' order. */
-data class ListDay(
-    val date: LocalDate,
-    val events: List<ViewEvent>,
-)
-
-/** The days of [range] that have something on, each with its items, for the list view. */
-fun listDaysOf(
-    events: List<ViewEvent>,
-    range: ViewRange,
-): List<ListDay> =
-    generateSequence(range.from, ::dayAfter)
-        .takeWhile { it <= range.to }
-        .map { ListDay(it, eventsOn(events, it)) }
-        .filter { it.events.isNotEmpty() }
-        .toList()
 
 private const val MINUTES_IN_DAY = 24 * 60
 

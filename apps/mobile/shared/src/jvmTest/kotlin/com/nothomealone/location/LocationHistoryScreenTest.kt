@@ -115,7 +115,9 @@ class LocationHistoryScreenTest {
             openOptions()
             onNode(hasText("Kept 7 days")).assertExists()
             onNode(hasTestTag("location-delete-history")).performClick()
+            waitForIdle()
             onNode(hasContentDescription("Close")).performClick()
+            waitForIdle()
             assertEquals(emptyList(), events)
 
             onNode(hasTestTag("location-delete-history")).performClick()
@@ -136,6 +138,7 @@ class LocationHistoryScreenTest {
             openOptions()
             onNode(hasTestTag("location-delete-history")).assertDoesNotExist()
             onNode(hasText("Message Ola")).performClick()
+            waitForIdle()
 
             assertEquals(listOf("locate", "message"), events)
         }

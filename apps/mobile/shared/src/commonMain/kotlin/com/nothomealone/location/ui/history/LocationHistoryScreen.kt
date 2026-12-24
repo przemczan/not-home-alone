@@ -127,6 +127,7 @@ import com.nothomealone.ui.components.StatusDot
 import com.nothomealone.ui.components.StripDay
 import com.nothomealone.ui.components.TimelineDot
 import com.nothomealone.ui.components.TimelineRow
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.couldNotLoadStatus
 import com.nothomealone.ui.components.initials
 import com.nothomealone.ui.components.questionPanel
@@ -713,7 +714,18 @@ private fun openPanel(
         }
 
         panels.optionsOpen -> {
-            optionsPanel(title, uiState, actions, onClose = { panels.optionsOpen = false }, onOnlyMap)
+            optionsPanel(
+                title = title,
+                uiState = uiState,
+                actions = actions,
+                onDelete = {
+                    // The options wait behind the question, which returns to them.
+                    panels.optionsOpen = true
+                    actions.onDeleteHistory()
+                },
+                onClose = { panels.optionsOpen = false },
+                onOnlyMap = onOnlyMap,
+            )
         }
 
         else -> {
@@ -726,6 +738,7 @@ private fun optionsPanel(
     title: String,
     uiState: LocationHistoryUiState,
     actions: LocationHistoryActions,
+    onDelete: () -> Unit,
     onClose: () -> Unit,
     onOnlyMap: () -> Unit,
 ): DockPanel {
@@ -737,12 +750,6 @@ private fun optionsPanel(
             } else {
                 pluralStringResource(Res.plurals.location_your_location_history_kept, it, it)
             }
-        }
-
-    fun closeThen(act: () -> Unit): () -> Unit =
-        {
-            onClose()
-            act()
         }
     return DockPanel(key = "history-options", title = title, onClose = onClose) {
         PanelTitle(title, supporting = kept)
@@ -770,8 +777,7 @@ private fun optionsPanel(
                 text = stringResource(Res.string.location_sharing_history_delete),
                 icon = Res.drawable.ic_trash_2,
                 destructive = true,
-                // The options stay behind the question, which returns to them.
-                onClick = actions.onDeleteHistory,
+                onClick = closeThen(onDelete),
                 modifier = Modifier.testTag("location-delete-history"),
             )
         }

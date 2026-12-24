@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -48,6 +49,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -64,6 +66,8 @@ class DockTest {
     private var resting by mutableStateOf<PanelView?>(null)
     private var locked by mutableStateOf(false)
     private var nextStep by mutableStateOf<DockNextStep?>(null)
+    private var ownRow by mutableStateOf(true)
+    private var acted by mutableStateOf(false)
 
     private fun ComposeUiTest.showScreen(
         fontScale: Float = 1f,
@@ -119,12 +123,13 @@ class DockTest {
             key = name,
             title = name,
             onClose = { panel = null },
-            row = { DockButtonRow(text = "Save the event", onClick = { panel = null }) },
+            row = if (ownRow) ({ DockButtonRow(text = "Save the event", onClick = { panel = null }) }) else null,
             hasUnsavedChanges = changed,
             locked = locked,
         ) {
             PanelTitle(name)
             PanelNameField(state = eventName, placeholder = "Name")
+            OptionRow(text = "History", icon = Res.drawable.ic_check, onClick = closeThen { acted = true })
         }
 
     private fun ComposeUiTest.pressBack() {
@@ -263,6 +268,150 @@ class DockTest {
             onNodeWithText("Undo").performClick()
             waitForIdle()
             onNodeWithText("Start shopping").assertIsDisplayed()
+        }
+
+    @Test
+    fun anOptionActsOnlyOnceItsPanelIsGone() =
+        runComposeUiTest {
+            panel = "Event"
+            showScreen()
+            mainClock.autoAdvance = false
+
+            onNodeWithText("History").performClick()
+            mainClock.advanceTimeBy(64)
+            assertNull(panel)
+            onNodeWithText("History").assertExists()
+            assertFalse(acted)
+
+            mainClock.autoAdvance = true
+            waitForIdle()
+            assertTrue(acted)
+            onNodeWithText("History").assertDoesNotExist()
+        }
+
+    /** A screen that works its panel out through other composables can move the dock to another place in the composition. */
+    @Test
+    fun anOptionStillActsWhenTheDockIsComposedAnewAsItsPanelCloses() =
+        runComposeUiTest {
+            panel = "Event"
+            setContent {
+                NhaTheme {
+                    ScreenLayout(
+                        title = "Weekly shop",
+                        modifier = Modifier.size(360.dp, 640.dp),
+                        dock = { state -> key(panel) { Dock(state = state, panel = panel?.let(::formPanel)) {} } },
+                    ) {}
+                }
+            }
+
+            onNodeWithText("History").performClick()
+            waitForIdle()
+            assertTrue(acted)
+            onNodeWithText("History").assertDoesNotExist()
+        }
+
+    @Test
+    fun underAPanelOnlyTheCrossOfTheScreensRowStays() =
+        runComposeUiTest {
+            ownRow = false
+            panel = "Event"
+            showScreen()
+
+            onNodeWithText("Add an item").assertDoesNotExist()
+            onNodeWithContentDescription("Close").performClick()
+            waitForIdle()
+
+            assertNull(panel)
+            onNodeWithText("Add an item").assertIsDisplayed()
+        }
+
+    @Test
+    fun aFieldThatTookTheFocusAsItOpenedDoesNotTakeItAgainAfterAPanel() =
+        runComposeUiTest {
+            ownRow = false
+            setContent {
+                NhaTheme {
+                    ScreenLayout(
+                        title = "Weekly shop",
+                        modifier = Modifier.size(360.dp, 640.dp),
+                        dock = { state ->
+                            Dock(state = state, panel = panel?.let(::formPanel)) {
+                                DockFieldRow(state = TextFieldState(), placeholder = "Add an item", focusOnOpen = true)
+                            }
+                        },
+                    ) {}
+                }
+            }
+            field().assertIsFocused()
+
+            panel = "Event"
+            waitForIdle()
+            panel = null
+            waitForIdle()
+
+            field().assertIsNotFocused()
+        }
+
+    @Test
+    fun whatTheFieldFoundShowsAgainWhenItHasTheFocusAgain() =
+        runComposeUiTest {
+            setContent {
+                back.Provide {
+                    NhaTheme {
+                        val find = rememberFindText()
+                        ScreenLayout(
+                            title = "Settings",
+                            modifier = Modifier.size(360.dp, 640.dp),
+                            dock = { state ->
+                                val found = if (find.open) foundSettingsPanel(find, emptyList()) else null
+                                Dock(state = state, panel = found) { FindSettingRow(find) }
+                            },
+                        ) {}
+                    }
+                }
+            }
+            val noMatch = "No setting matches"
+            field().performTextInput("zzz")
+            waitForIdle()
+            onNodeWithText(noMatch).assertIsDisplayed()
+            onRoot().performTouchInput { click(Offset(centerX, 40.dp.toPx())) }
+            waitForIdle()
+            onNodeWithText(noMatch).assertDoesNotExist()
+
+            field().performClick()
+            waitForIdle()
+
+            onNodeWithText(noMatch).assertIsDisplayed()
+        }
+
+    @Test
+    fun everyTabKeepsItsLabelAtUsualAndModeratelyLargeText() =
+        runComposeUiTest {
+            val labels =
+                listOf(
+                    listOf("Dziś", "Zakupy", "Kalendarz", "Czat", "Więcej"),
+                    listOf("Today", "Shopping", "Calendar", "Chat", "More"),
+                )
+            var shown by mutableStateOf(labels.first())
+            var fontScale by mutableStateOf(1f)
+            setContent {
+                NhaTheme {
+                    WithFontScale(fontScale) {
+                        // As wide as in the dock of a 360 dp phone.
+                        Box(Modifier.width(344.dp)) {
+                            DockTabs(shown.map { DockTab(it, Res.drawable.ic_house, selected = it == shown.first()) {} })
+                        }
+                    }
+                }
+            }
+            labels.forEach { language ->
+                listOf(1f, 1.3f).forEach { scale ->
+                    shown = language
+                    fontScale = scale
+                    waitForIdle()
+                    language.forEach { onNodeWithText(it).assertIsDisplayed() }
+                }
+            }
         }
 
     @Test

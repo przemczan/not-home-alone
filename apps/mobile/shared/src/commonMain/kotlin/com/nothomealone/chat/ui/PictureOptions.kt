@@ -14,6 +14,7 @@ import com.nothomealone.resources.ic_share_2
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import org.jetbrains.compose.resources.stringResource
 
 /** The viewer's options for the picture [file]; without [onShowInChat] the dock's wide button already does that. */
@@ -24,33 +25,27 @@ internal fun pictureOptionsPanel(
     onShare: (MessageFile) -> Unit,
     onDownload: (MessageFile) -> Unit,
     onClose: () -> Unit,
-): DockPanel {
-    fun closeThen(act: (MessageFile) -> Unit): () -> Unit =
-        {
-            onClose()
-            act(file)
-        }
-    return DockPanel(key = "picture-options", title = file.name, onClose = onClose) {
+): DockPanel =
+    DockPanel(key = "picture-options", title = file.name, onClose = onClose) {
         PanelTitle(file.name, supporting = pictureDetails(file))
         if (onShowInChat != null) {
             OptionRow(
                 text = stringResource(Res.string.chat_screens_show_in_chat),
                 icon = Res.drawable.ic_message_circle,
-                onClick = onShowInChat,
+                onClick = closeThen(onShowInChat),
             )
         }
         OptionRow(
             text = stringResource(Res.string.chat_screens_share_outside),
             icon = Res.drawable.ic_share_2,
-            onClick = closeThen(onShare),
+            onClick = closeThen { onShare(file) },
         )
         OptionRow(
             text = stringResource(Res.string.chat_screens_save_original),
             icon = Res.drawable.ic_download,
-            onClick = closeThen(onDownload),
+            onClick = closeThen { onDownload(file) },
         )
     }
-}
 
 /** "3.1 MB · 4032 × 3024", or its size on the disk alone while the picture's isn't known. */
 @Composable

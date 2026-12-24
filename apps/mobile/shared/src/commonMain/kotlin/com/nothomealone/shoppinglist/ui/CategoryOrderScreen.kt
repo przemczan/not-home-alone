@@ -45,6 +45,7 @@ import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
@@ -116,21 +117,22 @@ internal fun CategoryOrderContent(
             ),
         onBack = actions.onBack,
         dock = { dock ->
-            Dock(
-                state = dock,
-                snackbar = snackbar,
-                panel =
-                    opened?.let { movePanel(it, uiState, actions.onMove, onClose = { opened = null }) }
-                        ?: if (find.open && uiState.order is LoadState.Content) {
-                            foundPanel(find, uiState.categories, onOpen = { opened = it })
-                        } else {
-                            null
-                        },
-            ) {
+            val moving = opened
+            val panel =
+                when {
+                    moving != null -> movePanel(moving, uiState, actions.onMove, onClose = { opened = null })
+                    find.open && uiState.order is LoadState.Content -> foundPanel(find, uiState.categories, onOpen = { opened = it })
+                    else -> null
+                }
+            Dock(state = dock, snackbar = snackbar, panel = panel) {
                 if (uiState.order is LoadState.Error) {
                     TryAgainRow(actions.onRefresh)
                 } else {
-                    DockFieldRow(state = find.input, placeholder = stringResource(Res.string.shopping_list_order_screen_find))
+                    DockFieldRow(
+                        state = find.input,
+                        onFocus = find::reopen,
+                        placeholder = stringResource(Res.string.shopping_list_order_screen_find),
+                    )
                 }
             }
         },
@@ -267,12 +269,13 @@ private fun foundPanel(
         onClose = find::close,
         keepsTyping = true,
     ) {
+        val dock = LocalDockState.current
         found.forEach { category ->
             CategoryRow(
                 category = category,
                 onOpen = {
                     find.clear()
-                    onOpen(it)
+                    dock.closeThen { onOpen(it) }
                 },
             )
         }

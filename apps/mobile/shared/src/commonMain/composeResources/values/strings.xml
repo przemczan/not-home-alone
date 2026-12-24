@@ -1503,8 +1503,6 @@
     <item quantity="one">%1$d all-day event on %2$s</item>
     <item quantity="other">%1$d all-day events on %2$s</item>
   </plurals>
-  <string name="calendar_screens_empty_text">Type the first event below, such as a dentist visit or training.</string>
-  <string name="calendar_screens_empty_title">Nothing planned yet</string>
   <plurals name="calendar_screens_events">
     <item quantity="one">%1$d event</item>
     <item quantity="other">%1$d events</item>
@@ -1942,7 +1940,6 @@
   <string name="chat_screens_show_in_chat">Show it in the chat</string>
   <string name="chat_screens_show_title_and_dock">Show the title and the dock</string>
   <string name="chat_screens_stop_sending">Stop sending %1$s</string>
-  <string name="chat_screens_stop_writing">Stop writing</string>
   <string name="chat_screens_try_again">Try again</string>
   <string name="chat_screens_unpinned">Message unpinned</string>
   <plurals name="chat_screens_unread_in_chats">
@@ -3669,11 +3666,11 @@
   <string name="location_today_empty_body">Share yours, and ask your family to share theirs in the app.</string>
   <string name="location_today_empty_title">Nobody shares their location with you yet</string>
   <string name="location_today_family">Family</string>
-  <string name="location_today_map">Map</string>
   <plurals name="location_today_more">
     <item quantity="one">%1$d more on the map</item>
     <item quantity="other">%1$d more on the map</item>
   </plurals>
+  <string name="location_today_open_map">Open map</string>
   <string name="location_today_share">Share my location</string>
   <string name="location_today_title">Who is where</string>
   <string name="location_today_unknown_member">Someone</string>
@@ -3809,7 +3806,6 @@
   <string name="mobile_catalogue_design_send_item">Add it to the list</string>
   <string name="mobile_catalogue_design_send_to_chat">Send to chat</string>
   <string name="mobile_catalogue_design_shop">Shop</string>
-  <string name="mobile_catalogue_design_start_shopping">Start shopping</string>
   <string name="mobile_catalogue_design_starts">Starts</string>
   <string name="mobile_catalogue_design_swimming">Swimming</string>
   <string name="mobile_catalogue_design_swimming_place">Sports centre</string>
@@ -3900,6 +3896,7 @@
   <string name="mobile_components_date_earlier_month">Earlier month</string>
   <string name="mobile_components_date_later_month">Later month</string>
   <string name="mobile_components_date_no_time">No time</string>
+  <string name="mobile_components_date_pick_year">Pick a year</string>
   <string name="mobile_components_date_set_day">Set %1$s</string>
   <string name="mobile_components_date_set_day_at">Set %1$s at %2$s</string>
   <string name="mobile_components_date_time">Time</string>
@@ -5022,7 +5019,6 @@
   <string name="shopping_list_list_options_share_list">Share the list</string>
   <string name="shopping_list_list_options_shared">%1$s shared with the family</string>
   <string name="shopping_list_list_options_shared_with_family">Shared with the family</string>
-  <string name="shopping_list_list_options_shop">Shop</string>
   <string name="shopping_list_list_options_unpinned">%1$s unpinned</string>
   <string name="shopping_list_list_rename">Rename the list</string>
   <string name="shopping_list_list_saving">Saving %1$s…</string>
@@ -5030,7 +5026,6 @@
   <string name="shopping_list_list_screen_add_with_details">Add with details</string>
   <string name="shopping_list_list_screen_added">%1$s added to %2$s</string>
   <string name="shopping_list_list_screen_already_on_list">Already on the list</string>
-  <string name="shopping_list_list_screen_clear">Clear</string>
   <string name="shopping_list_list_screen_deleted">%1$s deleted from %2$s</string>
   <string name="shopping_list_list_screen_empty_text">Type the first item below.</string>
   <string name="shopping_list_list_screen_empty_title">Nothing on this list yet</string>
@@ -5040,10 +5035,7 @@
   <string name="shopping_list_list_screen_mark_bought">Mark as bought</string>
   <string name="shopping_list_list_screen_mark_to_buy">Put back to buy</string>
   <string name="shopping_list_list_screen_no_match">Nothing on the list has that name</string>
-  <string name="shopping_list_list_screen_nothing_to_shop_text">What the family adds while you shop shows here.</string>
   <string name="shopping_list_list_screen_saved">%1$s saved</string>
-  <string name="shopping_list_list_screen_screen_stays_on">The screen stays on</string>
-  <string name="shopping_list_list_screen_start_shopping">Start shopping</string>
   <string name="shopping_list_list_title">Shopping list</string>
   <string name="shopping_list_list_unknown_member">someone no longer in the family</string>
   <string name="shopping_list_list_view_only">View only</string>
@@ -5165,7 +5157,6 @@
   <string name="shopping_list_share_list_confirm">Share</string>
   <string name="shopping_list_share_list_title">Share %1$s with the family?</string>
   <string name="shopping_list_shopping_mode_description">Items others add from now on stand out until you open or tick them.</string>
-  <string name="shopping_list_shopping_mode_done">Done shopping</string>
   <string name="shopping_list_shopping_mode_label">Shopping mode</string>
   <string name="shopping_list_states_slow">This is taking longer than usual.</string>
   <string name="shopping_list_states_try_again">Try again</string>

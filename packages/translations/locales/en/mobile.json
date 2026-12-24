@@ -110,7 +110,6 @@
       "repeat": "Repeat",
       "description": "Description",
       "saveEvent": "Save the event",
-      "startShopping": "Start shopping",
       "newMessages": "128 new",
       "milkDeleted": "Milk deleted from Weekly shop",
       "loadingStatus": "Getting your lists",
@@ -249,6 +248,7 @@
     "date": {
       "earlierMonth": "Earlier month",
       "laterMonth": "Later month",
+      "pickYear": "Pick a year",
       "time": "Time",
       "anotherTime": "Another time",
       "setDay": "Set {{day}}",

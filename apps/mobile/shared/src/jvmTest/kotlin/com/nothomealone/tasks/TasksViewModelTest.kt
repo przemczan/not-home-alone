@@ -4,8 +4,12 @@ import com.nothomealone.calendar.FakeMembersRepository
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.live.FakeNetworkMonitor
 import com.nothomealone.states.OfflineState
+import com.nothomealone.tasks.FakeTasksRepository.Companion.LOADED_AT
 import com.nothomealone.tasks.data.DueGroup
+import com.nothomealone.tasks.data.Task
+import com.nothomealone.tasks.data.TaskList
 import com.nothomealone.tasks.data.TaskStatus
+import com.nothomealone.tasks.data.TaskView
 import com.nothomealone.tasks.data.groupByDue
 import com.nothomealone.tasks.ui.TaskNotice
 import com.nothomealone.tasks.ui.TasksFilter
@@ -13,10 +17,13 @@ import com.nothomealone.tasks.ui.TasksUiState
 import com.nothomealone.tasks.ui.TasksViewModel
 import com.nothomealone.tasks.ui.today.TasksTodayUiState
 import com.nothomealone.tasks.ui.today.TasksTodayViewModel
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -120,6 +127,34 @@ class TasksViewModelTest {
         viewModel.actions.settle(notice as TaskNotice.Done)
 
         viewModel.awaitState { state -> state.openTasks.none { it.id == "tuesday" } }
+    }
+
+    @Test
+    fun theOnlyTaskOpenedAgainNeverLeavesTheListWhileItLoads() {
+        val only = tasks[1]
+        val repository = FakeTasksRepository(listOf(only))
+        val viewModel = viewModel(repository, "Europe/London")
+        viewModel.awaitState { it.open is LoadState.Content }
+        viewModel.actions.markDone(only)
+        val done = viewModel.awaitState { state -> state.openTasks.any { it.status == TaskStatus.Done } }.openTasks.single()
+        val shown = mutableListOf<List<TaskStatus>>()
+        val watching =
+            CoroutineScope(
+                Dispatchers.Unconfined,
+            ).launch { viewModel.uiState.collect { shown += it.openTasks.map(Task::status) } }
+
+        // The server answers the undo, but the list it loads with the task in it takes a while.
+        val loaded = CompletableDeferred<Unit>()
+        repository.refreshAnswer = loaded
+        repository.viewStates.value = mapOf(TaskView.All to LoadState.Content(TaskList(emptyList(), hasMore = false), LOADED_AT))
+        viewModel.actions.undoDone(done)
+        viewModel.awaitState { state -> state.marking.isEmpty() && state.openTasks.any { it.status == TaskStatus.Open } }
+        repository.viewStates.value = emptyMap()
+        loaded.complete(Unit)
+        runBlocking { withTimeout(5_000) { viewModel.actions.justTicked.first { it.isEmpty() } } }
+        watching.cancel()
+
+        assertEquals(listOf(listOf(TaskStatus.Done), listOf(TaskStatus.Open)), shown.distinct())
     }
 
     @Test

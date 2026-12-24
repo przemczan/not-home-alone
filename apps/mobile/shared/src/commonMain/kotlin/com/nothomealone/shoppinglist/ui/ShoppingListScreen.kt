@@ -20,13 +20,11 @@ import com.nothomealone.resources.shopping_list_item_add
 import com.nothomealone.resources.shopping_list_list_add_item
 import com.nothomealone.resources.shopping_list_list_bought
 import com.nothomealone.resources.shopping_list_list_screen_add_with_details
-import com.nothomealone.resources.shopping_list_list_screen_clear
 import com.nothomealone.resources.shopping_list_list_screen_empty_text
 import com.nothomealone.resources.shopping_list_list_screen_empty_title
 import com.nothomealone.resources.shopping_list_list_screen_empty_view_only_text
 import com.nothomealone.resources.shopping_list_list_screen_find_item
 import com.nothomealone.resources.shopping_list_list_screen_jump_to_category
-import com.nothomealone.resources.shopping_list_list_screen_start_shopping
 import com.nothomealone.resources.shopping_list_list_title
 import com.nothomealone.resources.shopping_list_list_view_only
 import com.nothomealone.resources.shopping_list_screens_bought
@@ -41,7 +39,6 @@ import com.nothomealone.shell.itemactions.ItemActions
 import com.nothomealone.shell.itemactions.rememberItemActions
 import com.nothomealone.shoppinglist.CategoryOrderRoute
 import com.nothomealone.shoppinglist.ShoppingHistoryRoute
-import com.nothomealone.shoppinglist.ShoppingModeRoute
 import com.nothomealone.shoppinglist.data.ItemChanges
 import com.nothomealone.shoppinglist.data.ListScreenData
 import com.nothomealone.shoppinglist.data.NewItem
@@ -57,11 +54,11 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.ROWS_WITHOUT_COUNTS
 import com.nothomealone.ui.components.RefreshableLists
-import com.nothomealone.ui.components.RowsAction
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenMessage
@@ -69,8 +66,8 @@ import com.nothomealone.ui.components.SectionFolding
 import com.nothomealone.ui.components.SectionJump
 import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.SnackbarHostState
-import com.nothomealone.ui.components.StatusDot
 import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import org.jetbrains.compose.resources.pluralStringResource
@@ -96,13 +93,13 @@ internal fun ShoppingListScreen(
         uiState = uiState,
         snackbar = snackbar,
         itemActions = itemActionsOf(uiState, navigator, snackbar),
-        actions = shoppingListActions(viewModel, navigator, onShop = { navigator.push(ShoppingModeRoute(listId, overList = true)) }),
+        actions = shoppingListActions(viewModel, navigator),
     )
 }
 
-/** What one list and its shopping mode do beside drawing: their snackbars, leaving, and [onDeleted] once the list is deleted. */
+/** What one list does beside drawing: its snackbars, leaving, and [onDeleted] once the list is deleted. */
 @Composable
-internal fun OneListEffects(
+private fun OneListEffects(
     viewModel: ShoppingListViewModel,
     snackbar: SnackbarHostState,
     onDeleted: () -> Unit,
@@ -114,7 +111,7 @@ internal fun OneListEffects(
 }
 
 @Composable
-internal fun itemActionsOf(
+private fun itemActionsOf(
     uiState: ShoppingListUiState,
     navigator: ShellNavigator,
     snackbar: SnackbarHostState,
@@ -140,7 +137,7 @@ internal fun rememberListItemActions(
         router = router,
     )
 
-/** What the controls of one list and of its shopping mode do; tests pass only those they follow. */
+/** What the controls of one list do; tests pass only those they follow. */
 internal class ShoppingListActions(
     /** Pull to refresh and "Try again". */
     val onRefresh: suspend () -> Unit = {},
@@ -153,17 +150,16 @@ internal class ShoppingListActions(
     val onItemGone: () -> Unit = {},
     val onToggleFavourite: (name: String) -> Unit = {},
     val onSetBoughtOpen: (Boolean) -> Unit = {},
-    val onClearBought: () -> Unit = {},
+    /** Clears these bought items, once asked. */
+    val onClearBought: (Set<String>) -> Unit = {},
     val onDismissDropped: () -> Unit = {},
     val list: ListActions = ListActions(),
     val links: ListLinks = ListLinks(),
 )
 
-/** The [viewModel]'s changes; [onShop] opens shopping mode, null in it. */
-internal fun shoppingListActions(
+private fun shoppingListActions(
     viewModel: ShoppingListViewModel,
     navigator: ShellNavigator,
-    onShop: ((ShoppingList) -> Unit)?,
 ) = ShoppingListActions(
     onRefresh = viewModel::refresh,
     onBack = navigator::back,
@@ -179,7 +175,6 @@ internal fun shoppingListActions(
     list = viewModel.listActions,
     links =
         ListLinks(
-            onShop = onShop,
             onOpenHistory = { navigator.push(ShoppingHistoryRoute) },
             onOpenCategoryOrder = { navigator.push(CategoryOrderRoute) },
         ),
@@ -240,7 +235,7 @@ private fun itemsStatus(uiState: ShoppingListUiState): String {
 
             else -> {
                 val toBuy = pluralStringResource(Res.plurals.shopping_list_screens_to_buy, groups.left, groups.left)
-                "$toBuy · ${pluralStringResource(Res.plurals.shopping_list_screens_bought, groups.done, groups.done)}"
+                "$toBuy · ${pluralStringResource(Res.plurals.shopping_list_screens_bought, groups.bought.size, groups.bought.size)}"
             }
         }
     return if (uiState.permissions.canEdit) counts else "$counts · ${stringResource(Res.string.shopping_list_list_view_only)}"
@@ -248,7 +243,7 @@ private fun itemsStatus(uiState: ShoppingListUiState): String {
 
 /** The loading rows, what went wrong, that there is nothing yet, or [items]. */
 @Composable
-internal fun OneListBody(
+private fun OneListBody(
     uiState: ShoppingListUiState,
     padding: PaddingValues,
     items: @Composable (ListGroups) -> Unit,
@@ -291,15 +286,15 @@ internal fun OneListBody(
     }
 }
 
-/** The items to buy, those ticked in this visit among them, each title saying how many are left. */
+/** The items to buy, each title saying how many there are. */
 @Composable
-internal fun categorySections(groups: ListGroups): List<RowsSection<ShownItem>> =
+private fun categorySections(groups: ListGroups): List<RowsSection<ShownItem>> =
     groups.toBuy.map { group ->
         RowsSection(
             key = group.category.key,
             title = stringResource(categoryName(group.category)),
             rows = group.items,
-            count = group.left,
+            count = group.items.size,
         )
     }
 
@@ -308,20 +303,17 @@ private fun boughtSection(
     bought: List<ShownItem>,
     uiState: ShoppingListUiState,
     actions: ShoppingListActions,
-): RowsSection<ShownItem> {
-    val clear = stringResource(Res.string.shopping_list_list_screen_clear)
-    return RowsSection(
+): RowsSection<ShownItem> =
+    RowsSection(
         key = "bought",
         title = stringResource(Res.string.shopping_list_list_bought),
         rows = bought,
         count = bought.size,
-        action = RowsAction(clear, actions.onClearBought).takeIf { uiState.mayChangeItems && !uiState.needsConnection },
         folding = SectionFolding(uiState.boughtOpen, actions.onSetBoughtOpen),
     )
-}
 
 /** The row over the items that names the dropped changes, or null without any. */
-internal fun droppedRow(
+private fun droppedRow(
     uiState: ShoppingListUiState,
     panels: OneListPanels,
 ): (@Composable () -> Unit)? {
@@ -330,7 +322,7 @@ internal fun droppedRow(
 }
 
 /** Holding an item opens its options only where the member may change the items: there are none otherwise. */
-internal fun itemRowActions(
+private fun itemRowActions(
     shown: ShownItem,
     uiState: ShoppingListUiState,
     panels: OneListPanels,
@@ -361,18 +353,15 @@ private fun ListDock(
         stringResource(if (adding) Res.string.shopping_list_list_add_item else Res.string.shopping_list_list_screen_find_item)
     val groups = data?.let(uiState::groups)
     val onOptions = { panels.list = ListPanel.Options }.takeIf { list != null }
-    Dock(
-        state = dock,
-        snackbar = snackbar,
-        nextStep = nextStep(groups, uiState, onShop = { list?.let { actions.links.onShop?.invoke(it) } }, onJump = { jumping = true }),
-        panel =
-            openPanel(panels, uiState, actions, itemActions)
-                ?: when {
-                    jumping && groups != null -> jumpPanel(groups, onJump = { jump.to = it }, onClose = { jumping = false })
-                    find.open && data != null -> foundPanel(placeholder, find, data, uiState, panels, actions)
-                    else -> null
-                },
-    ) {
+    val nextStep = nextStep(groups, onJump = { jumping = true })
+    val panel =
+        when {
+            list != null && panels.isOpen(uiState) -> openPanel(panels, list, uiState, actions, itemActions)
+            jumping && groups != null -> jumpPanel(groups, onJump = { jump.to = it }, onClose = { jumping = false })
+            find.open && data != null -> foundPanel(placeholder, find, data, uiState, panels, actions)
+            else -> null
+        }
+    Dock(state = dock, snackbar = snackbar, nextStep = nextStep, panel = panel) {
         when {
             uiState.list is LoadState.Error -> {
                 TryAgainRow(actions.onRefresh)
@@ -385,6 +374,7 @@ private fun ListDock(
             else -> {
                 DockFieldRow(
                     state = find.input,
+                    onFocus = find::reopen,
                     placeholder = placeholder,
                     sendLabel = stringResource(Res.string.shopping_list_item_add),
                     onSend = { text: String -> actions.onAdd(NewItem(text)) }.takeIf { uiState.mayChangeItems },
@@ -404,30 +394,16 @@ private fun ListDock(
     }
 }
 
-/** On a long list getting to a category, else shopping mode while there is something to buy. */
+/** On a long list, getting to a category. */
 @Composable
 private fun nextStep(
     groups: ListGroups?,
-    uiState: ShoppingListUiState,
-    onShop: () -> Unit,
     onJump: () -> Unit,
 ): DockNextStep? =
-    when {
-        groups == null -> {
-            null
-        }
-
-        groups.toBuy.size > 1 && groups.toBuy.sumOf { it.items.size } > ROWS_WITHOUT_COUNTS -> {
-            DockNextStep(stringResource(Res.string.shopping_list_list_screen_jump_to_category), Res.drawable.ic_list, onJump)
-        }
-
-        groups.left > 0 && uiState.mayChangeItems -> {
-            DockNextStep(stringResource(Res.string.shopping_list_list_screen_start_shopping), Res.drawable.ic_shopping_basket, onShop)
-        }
-
-        else -> {
-            null
-        }
+    if (groups != null && groups.toBuy.size > 1 && groups.left > ROWS_WITHOUT_COUNTS) {
+        DockNextStep(stringResource(Res.string.shopping_list_list_screen_jump_to_category), Res.drawable.ic_list, onJump)
+    } else {
+        null
     }
 
 @Composable
@@ -443,11 +419,8 @@ private fun jumpPanel(
             OptionRow(
                 text = stringResource(categoryName(group.category)),
                 icon = categoryIcon(group.category),
-                value = group.left.toString(),
-                onClick = {
-                    onClose()
-                    onJump(group.category.key)
-                },
+                value = group.items.size.toString(),
+                onClick = closeThen { onJump(group.category.key) },
             )
         }
     }
@@ -473,9 +446,10 @@ private fun foundPanel(
         find = find,
         found = findItems(items, uiState.suggestions, find.text),
         itemRow = { shown, says ->
+            val dock = LocalDockState.current
             val open = {
                 find.clear()
-                panels.item = ItemPanel.Opened(shown.item)
+                dock.closeThen { panels.item = ItemPanel.Opened(shown.item) }
             }
             ItemRow(
                 shown = shown,
@@ -488,11 +462,9 @@ private fun foundPanel(
     )
 }
 
-/** The status line of one list and of its shopping mode. */
 @Composable
-internal fun listStatus(
+private fun listStatus(
     uiState: ShoppingListUiState,
-    readyDot: StatusDot? = null,
     ready: @Composable () -> String,
 ) = shoppingStatus(
     state = uiState.list,
@@ -500,6 +472,5 @@ internal fun listStatus(
     fromOfflineCopy = uiState.data?.fromOfflineCopy == true,
     outbox = uiState.outbox,
     loading = stringResource(Res.string.shopping_list_screens_getting_list),
-    readyDot = readyDot,
     ready = ready,
 )

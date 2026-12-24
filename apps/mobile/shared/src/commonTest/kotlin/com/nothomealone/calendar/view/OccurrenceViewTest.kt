@@ -206,21 +206,6 @@ class OccurrenceViewTest {
     }
 
     @Test
-    fun theListShowsOnlyTheDaysWithSomethingOn() {
-        val events =
-            viewEventsOf(
-                listOf(allDay("2026-12-24", "2026-12-25"), profileBirthday("bob", "2026-12-03")),
-                WARSAW,
-                colours,
-            )
-
-        val days = listDaysOf(events, visibleRange(CalendarView.Agenda, day("2026-12-01")))
-
-        assertEquals(listOf(day("2026-12-03"), day("2026-12-24"), day("2026-12-25")), days.map { it.date })
-        assertEquals(listOf("member/bob"), days.first().events.map { it.key })
-    }
-
-    @Test
     fun overlappingBlocksShareTheirColumnsWidth() {
         fun timed(
             id: String,

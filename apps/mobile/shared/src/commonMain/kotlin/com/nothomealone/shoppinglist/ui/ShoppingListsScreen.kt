@@ -53,7 +53,6 @@ import com.nothomealone.shell.itemactions.ItemActions
 import com.nothomealone.shoppinglist.CategoryOrderRoute
 import com.nothomealone.shoppinglist.ShoppingHistoryRoute
 import com.nothomealone.shoppinglist.ShoppingListRoute
-import com.nothomealone.shoppinglist.ShoppingModeRoute
 import com.nothomealone.shoppinglist.data.ShoppingList
 import com.nothomealone.states.loadErrorReason
 import com.nothomealone.text.isFoundBy
@@ -66,6 +65,7 @@ import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
@@ -78,6 +78,7 @@ import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import kotlinx.datetime.TimeZone
@@ -112,7 +113,6 @@ internal fun ShoppingListsScreen(
                 list = viewModel.list,
                 links =
                     ListLinks(
-                        onShop = { navigator.push(ShoppingModeRoute(it.id)) },
                         onOpenHistory = { navigator.push(ShoppingHistoryRoute) },
                         onOpenCategoryOrder = { navigator.push(CategoryOrderRoute) },
                     ),
@@ -351,6 +351,7 @@ private fun ListsDock(
         } else {
             DockFieldRow(
                 state = find.input,
+                onFocus = find::reopen,
                 placeholder =
                     stringResource(
                         when {
@@ -444,18 +445,13 @@ private fun optionsPanel(
             ListsView.Archived to stringResource(Res.string.shopping_list_screens_archived),
         )
     val view = state.view
-
-    fun closeThen(act: () -> Unit): () -> Unit =
-        {
-            onClose()
-            act()
-        }
     return DockPanel(key = "lists-options", title = title, onClose = onClose) {
+        val dock = LocalDockState.current
         PanelTitle(title)
         SegmentedControl(
             options = ListsView.entries,
             selected = view,
-            onSelectedChange = { closeThen { state.view = it }() },
+            onSelectedChange = { dock.closeThen { state.view = it } },
             optionLabel = { labels.getValue(it) },
         )
         OptionRow(
@@ -492,29 +488,25 @@ private fun foundPanel(
                 else -> Res.string.shopping_list_screens_find_or_add
             },
         )
-
-    fun open(list: ShoppingList) {
-        find.clear()
-        onOpen(list.id)
-    }
-
-    fun options(list: ShoppingList) {
-        find.clear()
-        state.openOptions(list)
-    }
     return DockPanel(key = "lists-found", title = title, onClose = find::close, keepsTyping = true) {
+        val dock = LocalDockState.current
+
+        fun pick(act: () -> Unit) {
+            find.clear()
+            dock.closeThen(act)
+        }
         found.forEach { list ->
             if (archived) {
-                ArchivedListRow(list, onOpen = { open(list) }, onOptions = { options(list) })
+                ArchivedListRow(list, onOpen = { pick { onOpen(list.id) } }, onOptions = { pick { state.openOptions(list) } })
             } else {
-                ListRow(list, onOpen = { open(list) }, onOptions = { options(list) })
+                ListRow(list, onOpen = { pick { onOpen(list.id) } }, onOptions = { pick { state.openOptions(list) } })
             }
         }
         if (onAdd != null) {
             OptionRow(
                 text = stringResource(Res.string.shopping_list_screens_add_typed, text),
                 icon = Res.drawable.ic_plus,
-                onClick = { onAdd(text) },
+                onClick = { pick { onAdd(text) } },
             )
         } else if (found.isEmpty()) {
             NoMatchText(stringResource(Res.string.shopping_list_screens_no_match))

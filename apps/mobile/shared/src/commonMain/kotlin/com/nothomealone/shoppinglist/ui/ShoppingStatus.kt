@@ -37,7 +37,6 @@ internal fun shoppingStatus(
     fromOfflineCopy: Boolean,
     outbox: OutboxStatus,
     loading: String,
-    readyDot: StatusDot? = null,
     ready: @Composable () -> String,
 ): ScreenStatus {
     val sending = outbox.sending
@@ -65,7 +64,7 @@ internal fun shoppingStatus(
         }
 
         else -> {
-            ScreenStatus(ready(), readyDot)
+            ScreenStatus(ready())
         }
     }
 }

@@ -122,7 +122,7 @@ internal fun UpdatesContent(
                             uiState = uiState,
                             actions = actions,
                             clock = clock,
-                            onOpen = { opened = opened + it },
+                            onOpenFromOptions = { opened = listOf(OpenedUpdates.Options, it) },
                             onClose = { opened = opened.dropLast(1) },
                         )
                     } else {

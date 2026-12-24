@@ -38,6 +38,7 @@ import com.nothomealone.ui.components.SettingsDock
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.loadedStatus
+import com.nothomealone.ui.components.screenPanel
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
@@ -114,7 +115,7 @@ internal fun ProfileContent(
                     state = dock,
                     snackbar = snackbar,
                     settings = sections.flatMap { it.found() },
-                    panel = profilePanel(uiState, loaded, actions, open, clock),
+                    panel = screenPanel { profilePanel(uiState, loaded, actions, open, clock) },
                     onOptions = onOptions,
                     row = if (uiState.profile is LoadState.Error) ({ TryAgainRow(actions.onRefresh, onOptions) }) else null,
                 )

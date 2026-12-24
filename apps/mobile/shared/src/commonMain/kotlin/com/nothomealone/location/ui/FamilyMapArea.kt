@@ -71,11 +71,15 @@ class FamilyMapAreaState {
     var drawFailed by mutableStateOf(false)
         internal set
 
+    /** The tiles the failed map left are cleared before the next one is drawn. */
+    internal var clearing by mutableStateOf(false)
+
     /** Nothing of [map] can be shown until it loads again: "Try again" is the dock's wide button. */
     fun failed(map: LoadState<FamilyMapSpec>): Boolean = map is LoadState.Error || drawFailed
 
-    /** The map is loaded again, so it may draw again. */
+    /** The map is loaded again, so it is drawn from scratch. */
     fun retry() {
+        clearing = drawFailed
         drawFailed = false
     }
 }
@@ -124,9 +128,24 @@ fun FamilyMapArea(
                 // A newer style, such as after the admin's change, is drawn again whatever the last one did.
                 LaunchedEffect(spec.style) { state.drawFailed = false }
                 when {
-                    !renderers.hasMap(spec) -> MapNotSetUp(canSetUpMap, messagePadding)
-                    state.drawFailed -> MapLoadFailed(spec, canSetUpMap, messagePadding)
-                    else -> content(spec) { state.drawFailed = true }
+                    !renderers.hasMap(spec) -> {
+                        MapNotSetUp(canSetUpMap, messagePadding)
+                    }
+
+                    state.drawFailed -> {
+                        MapLoadFailed(renderers.failedSourceText(spec), canSetUpMap, messagePadding)
+                    }
+
+                    state.clearing -> {
+                        LaunchedEffect(Unit) {
+                            renderers.forSpec(spec).clearCache()
+                            state.clearing = false
+                        }
+                    }
+
+                    else -> {
+                        content(spec) { state.drawFailed = true }
+                    }
                 }
             }
         }
@@ -161,10 +180,10 @@ fun FamilyMapDockRow(
     )
 }
 
-/** The map's style didn't load: an admin is told which source failed, as the web says it, anyone else to ask an admin. */
+/** The map didn't load: an admin is told which source failed, as the web says it, anyone else to ask an admin. */
 @Composable
 private fun MapLoadFailed(
-    spec: FamilyMapSpec,
+    failedSource: String,
     canSetUpMap: Boolean,
     padding: PaddingValues,
 ) {
@@ -172,14 +191,23 @@ private fun MapLoadFailed(
         EmptyMessage(
             icon = Res.drawable.ic_map,
             title = stringResource(Res.string.location_map_failed_title),
-            text = if (canSetUpMap) failedSourceText(spec.source) else stringResource(Res.string.location_map_failed_ask_admin),
+            text = if (canSetUpMap) failedSource else stringResource(Res.string.location_map_failed_ask_admin),
             roomAbove = NhaSpacing.space8,
             modifier = Modifier.testTag("location-map-failed"),
         )
     }
 }
 
-/** Which source didn't answer, for an admin: the map file, or the hosted provider, by its name. */
+/** Which map didn't answer, for an admin: Google's own, or the source the family's map comes from. */
+@Composable
+private fun FamilyMapRenderers.failedSourceText(spec: FamilyMapSpec): String =
+    if (forSpec(spec).drawsFromStyle) {
+        failedSourceText(spec.source)
+    } else {
+        stringResource(Res.string.location_map_failed_hosted_no_key, GOOGLE_MAPS)
+    }
+
+/** The source that didn't answer: the map file, or the hosted provider, by its name. */
 @Composable
 private fun failedSourceText(source: MapSource): String =
     when (source) {
@@ -246,6 +274,9 @@ private fun MapNotSetUp(
 }
 
 private const val HALF = 0.5f
+
+/** A product's name, which isn't translated. */
+private const val GOOGLE_MAPS = "Google Maps"
 
 /** The family's Location settings on the web, where an admin changes the map (the web's `locationSettingsPath`). */
 private const val LOCATION_SETTINGS_PATH = "/location/settings"

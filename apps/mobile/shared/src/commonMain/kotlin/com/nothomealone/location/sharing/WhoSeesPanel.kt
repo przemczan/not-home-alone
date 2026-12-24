@@ -21,6 +21,7 @@ import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
@@ -52,7 +53,7 @@ internal fun whoSeesPanel(
         if (sharing.others.isEmpty()) PanelText(stringResource(Res.string.location_sharing_who_sees_nobody))
         WhoSeesRows(sharing, busy, timeZone, actions)
         if (sharing.shareForAWhileCandidates.isNotEmpty()) {
-            ShareForAWhileRow(onShareForAWhile, supporting = stringResource(Res.string.location_phone_sharing_with_someone_off))
+            ShareForAWhileRow(closeThen(onShareForAWhile), supporting = stringResource(Res.string.location_phone_sharing_with_someone_off))
         }
     }
 }

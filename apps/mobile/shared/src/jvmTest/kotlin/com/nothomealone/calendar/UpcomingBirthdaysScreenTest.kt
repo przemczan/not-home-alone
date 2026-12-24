@@ -113,6 +113,7 @@ class UpcomingBirthdaysScreenTest {
             onNode(hasTestTag(birthdayTag(CalendarStates.birthdays[1]))).assertExists()
             onNode(hasTestTag(birthdayTag(CalendarStates.birthdays[0]))).assertDoesNotExist()
             onNode(hasTestTag("birthdays-add-typed")).performClick()
+            waitForIdle()
 
             assertEquals(listOf("", "Ola"), added)
         }

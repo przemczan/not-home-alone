@@ -43,7 +43,7 @@ fun SettingsDock(
     Dock(
         state = state,
         snackbar = snackbar,
-        panel = panel ?: if (row == null && find.open) foundSettingsPanel(find, settings) else null,
+        panel = screenPanel { panel ?: if (row == null && find.open) foundSettingsPanel(find, settings) else null },
     ) {
         if (row != null) {
             row()
@@ -61,6 +61,7 @@ fun FindSettingRow(
 ) {
     DockFieldRow(
         state = find.input,
+        onFocus = find::reopen,
         placeholder = stringResource(Res.string.mobile_components_settings_dock_find),
         onOptions = onOptions,
     )
@@ -101,10 +102,11 @@ fun <T> foundPanel(
     row: @Composable (item: T, onClick: () -> Unit) -> Unit,
 ): DockPanel =
     DockPanel(key = key, title = title, onClose = find::close, keepsTyping = true) {
+        val dock = LocalDockState.current
         found.forEach { item ->
             row(item) {
                 find.clear()
-                onPick(item)
+                dock.closeThen { onPick(item) }
             }
         }
         if (found.isEmpty()) NoMatchText(noMatch)

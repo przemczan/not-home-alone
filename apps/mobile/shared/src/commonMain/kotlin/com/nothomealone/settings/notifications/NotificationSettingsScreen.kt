@@ -56,6 +56,7 @@ import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.clockText
 import com.nothomealone.ui.components.loadedStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.components.screenPanel
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.getString
@@ -188,12 +189,14 @@ internal fun NotificationSettingsContent(
                 snackbar = snackbar,
                 settings = if (loaded == null) emptyList() else foundSettings(push.part, sections, onOpenQuietHours, onOpenType),
                 panel =
-                    if (loaded == null) {
-                        null
-                    } else {
-                        ownPanel(uiState, loaded, actions, quietHoursOpen, sections, openType, onCloseType = { openType = null })
-                            ?: push.part.panel
-                            ?: sections.firstNotNullOfOrNull { it.part?.panel }
+                    screenPanel {
+                        if (loaded == null) {
+                            null
+                        } else {
+                            ownPanel(uiState, loaded, actions, quietHoursOpen, sections, openType, onCloseType = { openType = null })
+                                ?: push.part.panel
+                                ?: sections.firstNotNullOfOrNull { it.part?.panel }
+                        }
                     },
                 row = if (uiState.settings is LoadState.Error) ({ TryAgainRow(actions.onRefresh) }) else null,
             )

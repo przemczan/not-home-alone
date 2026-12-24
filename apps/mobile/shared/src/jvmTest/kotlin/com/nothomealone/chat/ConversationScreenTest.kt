@@ -10,6 +10,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
@@ -216,7 +217,23 @@ class ConversationScreenTest {
         }
 
     @Test
-    fun editPutsTheTextInTheFieldWithTheCheckThatSavesIt() =
+    fun theOptionsStayWhileTypingAndOpeningThemKeepsTheText() =
+        runComposeUiTest {
+            showConversation()
+            onNode(field).performTextInput("On my way")
+            waitForIdle()
+            onNode(field).assertIsFocused()
+
+            onNode(hasContentDescription("More options") and hasRole(Role.Button)).performClick()
+            waitFor(hasContentDescription("Close") and hasRole(Role.Button))
+            onNode(hasContentDescription("Close") and hasRole(Role.Button)).performClick()
+            waitForIdle()
+
+            onNode(field and hasText("On my way")).assertExists()
+        }
+
+    @Test
+    fun editPutsTheTextInTheFieldWithTheCheckThatSavesItAndTheCrossEndsIt() =
         runComposeUiTest {
             showConversation()
             openOptions("Sure, after 16:00")
@@ -226,6 +243,10 @@ class ConversationScreenTest {
             onNode(hasText("Editing your message")).assertExists()
             onNode(hasContentDescription("Save the message") and hasRole(Role.Button)).assertExists()
             onNode(field and hasText("Sure, after 16:00")).assertExists()
+
+            onNode(hasContentDescription("Cancel editing")).performClick()
+            waitForIdle()
+            onNode(hasText("Editing your message")).assertDoesNotExist()
         }
 
     @Test

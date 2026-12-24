@@ -80,6 +80,7 @@ class AppUpdatesScreenTest {
             waitForIdle()
             onNode(button("Release notes")).performClick()
             onNode(button("Install 0.4.0")).performClick()
+            waitForIdle()
 
             assertEquals(listOf("notes 0.4.0", "install 0.4.0"), events)
         }

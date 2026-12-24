@@ -134,6 +134,7 @@ class NotificationSettingsScreenTest {
             waitFor(switch("Email"))
             onNode(switch("Confirm your email address to get notifications by email.")).assertIsNotEnabled()
             onNode(row("Go to your profile")).performClick()
+            waitForIdle()
 
             assertEquals(listOf("open profile"), events)
         }

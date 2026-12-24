@@ -67,7 +67,7 @@ class PlacesScreenshotTest {
         fontScale: Float = 1f,
         act: ComposeUiTest.() -> Unit = {},
     ) = Scene(fontScale, act) {
-        PlacesContent(uiState, search, remember { TextFieldState() }, meId = "m1", actions = PlacesActions(), timeZone = TimeZone.UTC)
+        PlacesContent(uiState, search, remember { TextFieldState() }, actions = PlacesActions(), timeZone = TimeZone.UTC)
     }
 
     /** The search open over the list, with the words of [search] typed. */

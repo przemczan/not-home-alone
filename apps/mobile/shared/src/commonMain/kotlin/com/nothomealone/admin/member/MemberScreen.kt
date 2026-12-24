@@ -54,6 +54,7 @@ import com.nothomealone.ui.components.SnackbarResult
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.largeText
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.components.screenPanel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -209,7 +210,7 @@ internal fun MemberContent(
             // The crop covers the page: screen readers shouldn't reach under it.
             modifier = if (uiState.crop != null) Modifier.clearAndSetSemantics {} else Modifier,
             dock = { dock ->
-                Dock(state = dock, snackbar = snackbar, panel = memberPanel(uiState, actions, open, clock)) {
+                Dock(state = dock, snackbar = snackbar, panel = screenPanel { memberPanel(uiState, actions, open, clock) }) {
                     MemberDockRow(uiState, actions, onOptions = { open.value = MemberPanel.Options })
                 }
             },

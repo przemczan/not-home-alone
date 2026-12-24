@@ -471,8 +471,6 @@
     "nextWeek": "Next week",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
-    "emptyTitle": "Nothing planned yet",
-    "emptyText": "Type the first event below, such as a dentist visit or training.",
     "today": "Today · {{day}}",
     "addTo": "Add to {{day}}",
     "find": "Find an event",

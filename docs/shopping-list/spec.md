@@ -152,30 +152,26 @@ the [new design](../mobile-app/design/new-design.html).
   options. The archived lists are a filter on this screen, set in the dock's
   options.
 - **One list:** the items to buy under their categories in the family's order,
-  then Bought, which folds away; the phone remembers it closed. A category folds
+  then Bought, folded at first; the phone remembers it open. A ticked item goes
+  to Bought at once, and back to its category when unticked. A category folds
   after five rows. The dock's field finds an item or adds the one typed, and the
   plus opens the full form. An item found on the list shows before "Add …".
-- **Next step:** "Start shopping" floats above the dock. With more than 20 items
-  to buy in several categories it is "Jump to a category", and shopping mode is
-  in the options.
+- **Next step:** with more than 20 items to buy in several categories, "Jump to
+  a category" floats above the dock.
 - **An item** opens from the dock, ready to change, with Save on the wide button.
   Its favourite and Delete are at the end, and also in the options that holding
   its row opens.
-- **A list's options** hold Shop, Rename, Pin and History as tiles, then Share
-  with the family, Send to chat, Category order, Archive and Delete the list. An
+- **A list's options** hold Rename, Pin and History as tiles, then Share with
+  the family, Send to chat, Category order, Clear bought items while something is
+  bought, Archive and Delete the list. An
   archived list has Restore on the wide button.
-- **Shopping mode** shows one list for a phone held in one hand: larger rows,
-  no field, no folded categories, the screen kept on. Items ticked in this visit
-  stay in their place. Items others add while it is open show "New" until opened
-  or ticked, as on the web.
+- **Shopping mode** is on the web only.
 - **History and favourites:** a tap on an entry opens which list to add it to,
   favourite, and Remove from the history.
 - **Category order:** drag a category by its handle, or tap it for Move up, Move
   down, First and Last.
-- **Clearing** hides the bought items at once and offers Undo on a snackbar;
-  the clear is sent only once it goes, and names only the items it hid, so an
-  item ticked off while the snackbar shows stays. The web asks in a dialog
-  first ([mobile-app 0015](../mobile-app/decisions/0015-sheets-and-dialogs.md)).
+- **Clearing** asks first, as on the web. It clears only the items that were
+  bought when the question opened, so one ticked off meanwhile stays.
 - **Offline**, the pinned lists and those opened before show from the phone's
   copy. Adding, ticking, unticking and editing items wait in an outbox. The
   status line says how many changes are to be sent, and their items say "Waiting

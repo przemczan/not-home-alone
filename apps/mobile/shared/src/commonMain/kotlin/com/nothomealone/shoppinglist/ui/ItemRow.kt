@@ -6,13 +6,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_check
-import com.nothomealone.resources.shopping_list_list_new_badge
 import com.nothomealone.resources.shopping_list_list_saving
 import com.nothomealone.resources.shopping_list_list_screen_mark_bought
 import com.nothomealone.resources.shopping_list_list_screen_mark_to_buy
 import com.nothomealone.resources.shopping_list_offline_waiting
 import com.nothomealone.shoppinglist.data.ShownItem
-import com.nothomealone.ui.components.Badge
 import com.nothomealone.ui.components.Checkbox
 import com.nothomealone.ui.components.CheckboxShape
 import com.nothomealone.ui.components.RowEmphasis
@@ -30,35 +28,25 @@ internal class ItemRowActions(
 )
 
 /**
- * An item's row, in the list, in shopping mode ([large], with the amount before the note) and over the field while
- * finding, where [says] replaces its second line. The circle is dashed while a change waits to be sent, a spinner
- * while its tick is being saved, and off unless the member [mayTick]. One another member added since shopping mode
- * opened [isNew].
+ * An item's row, in the list and over the field while finding, where [says] replaces its second line. The circle is
+ * dashed while a change waits to be sent, a spinner while its tick is being saved, and off unless the member [mayTick].
  */
 @Composable
 internal fun ItemRow(
     shown: ShownItem,
     mayTick: Boolean,
     actions: ItemRowActions,
-    large: Boolean = false,
-    isNew: Boolean = false,
     says: String? = null,
 ) {
     val item = shown.item
     val amount = amountText(item.quantity, item.unit).ifEmpty { null }
     val waiting = if (shown.waiting) stringResource(Res.string.shopping_list_offline_waiting) else null
-    val details = listOfNotNull(amount.takeIf { large }, item.note, waiting).joinToString(" · ").ifEmpty { null }
+    val details = listOfNotNull(item.note, waiting).joinToString(" · ").ifEmpty { null }
     ScreenRow(
         title = item.name,
         supporting = says ?: details,
-        value = amount.takeUnless { large },
-        lead = { ItemCircle(shown, mayTick, large, actions.onSetBought) },
-        trailing =
-            if (isNew) {
-                { Badge(text = stringResource(Res.string.shopping_list_list_new_badge)) }
-            } else {
-                null
-            },
+        value = amount,
+        lead = { ItemCircle(shown, mayTick, actions.onSetBought) },
         emphasis = if (item.bought) RowEmphasis.Done else RowEmphasis.Plain,
         swipe =
             if (mayTick && !shown.saving) {
@@ -77,7 +65,6 @@ internal fun ItemRow(
             } else {
                 null
             },
-        large = large,
         onOptions = actions.onOptions,
         onClick = actions.onOpen,
     )
@@ -87,7 +74,6 @@ internal fun ItemRow(
 private fun ItemCircle(
     shown: ShownItem,
     mayTick: Boolean,
-    large: Boolean,
     onSetBought: (Boolean) -> Unit,
 ) {
     val item = shown.item
@@ -104,7 +90,6 @@ private fun ItemCircle(
             queued = shown.waiting,
             enabled = mayTick,
             showLabel = false,
-            large = large,
         )
     }
 }

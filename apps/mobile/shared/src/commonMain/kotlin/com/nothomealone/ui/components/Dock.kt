@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -74,8 +75,22 @@ class DockState internal constructor() {
     /** The header's height, which full-screen content keeps clear of. */
     internal var headerHeight by mutableIntStateOf(0)
 
+    /**
+     * The dock's panel. Kept here, as a [Dock] composed anew while its panel closes must still finish the move and do what
+     * waits for it ([closeThen]).
+     */
+    internal var panelLayer: DockPanelLayer? = null
+
     /** Asks the open panel to close, as Back does. */
     internal var close: () -> Unit by mutableStateOf({})
+
+    /**
+     * Closes the open panel, then does [act] once the panel is gone, so what it opens never shows over a panel still
+     * closing. Tapped again meanwhile, only the last [act] is done. With no panel open it acts at once.
+     */
+    fun closeThen(act: () -> Unit) = closeAndAct(act)
+
+    internal var closeAndAct: (act: () -> Unit) -> Unit by mutableStateOf({ it() })
 
     /** Does what Back does in the dock: ends the typing, else closes the panel's topmost layer, else folds the resting panel. */
     internal var back: () -> Unit by mutableStateOf({})
@@ -83,6 +98,19 @@ class DockState internal constructor() {
     /** What the end of a list must scroll clear of, in pixels. It stays the same while a panel is open. */
     internal val restingHeight: Int get() = dockHeight + nextStepHeight
 }
+
+/** The state of the [Dock] around a panel and its row; one with no panel outside any dock. */
+val LocalDockState = staticCompositionLocalOf { DockState() }
+
+/** What a panel's option does when tapped: the panel closes, then it does [act] ([DockState.closeThen]). */
+@Composable
+fun closeThen(act: () -> Unit): () -> Unit {
+    val dock = LocalDockState.current
+    return { dock.closeThen(act) }
+}
+
+/** Whether an open panel has the dock to itself, so the screen's own field and right place are away behind its cross. */
+internal val LocalDockFieldHidden = compositionLocalOf { false }
 
 /** Closes the panel open above the dock's row, whose left place is then a cross; null while none is open. */
 internal val LocalDockClose = compositionLocalOf<(() -> Unit)?> { null }
@@ -96,7 +124,8 @@ internal val LocalDockClose = compositionLocalOf<(() -> Unit)?> { null }
  * - [tabs], on main screens only, show under the row. They hide while typing and while the panel has a
  *   row of its own.
  * - [panel] opens upwards from the row: options, details, a form or a question. The row's left place is a
- *   cross while it is open. Setting it to null closes it.
+ *   cross while it is open, and a [DockFieldRow] shows nothing else, unless the panel [DockPanel.keepsTyping]. Setting it
+ *   to null closes it.
  * - [resting], on a screen whose content is a map, rests above the row while no [panel] is open, and never takes
  *   more than half the screen with the dock. The tabs step aside with it in [PanelView.OnlyMap].
  * - [nextStep] and the [snackbar] share the place just above the dock: a snackbar first, and no next step
@@ -141,6 +170,8 @@ fun Dock(
     }
     SideEffect {
         state.close = layer::close
+        state.closeAndAct = layer::closeThen
+        layer.stopTyping = ::stopTyping
         state.back = ::goBack
     }
 
@@ -159,7 +190,7 @@ fun Dock(
     val room = remember { DockRoom() }
     val rests = resting != null && shown == null
     InterceptPlatformTextInput(textInput) {
-        CompositionLocalProvider(LocalDesignSurface provides DesignSurface.Dock) {
+        CompositionLocalProvider(LocalDesignSurface provides DesignSurface.Dock, LocalDockState provides state) {
             Column(
                 modifier =
                     with(room) { modifier.noted() }
@@ -217,7 +248,10 @@ fun Dock(
                                 }
 
                                 panel?.standsOnTabs != true -> {
-                                    row()
+                                    CompositionLocalProvider(
+                                        LocalDockFieldHidden provides (panel != null && !panel.keepsTyping),
+                                        content = row,
+                                    )
                                 }
                             }
                         }

@@ -3,9 +3,11 @@ package com.nothomealone.location.ui.map
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -56,9 +58,16 @@ internal class FamilyCamera {
         taps++
     }
 
-    /** The camera's focus in [uiState]: what was asked, or everyone while the member's own dot isn't on the map. */
-    fun focus(uiState: LocationMapUiState): MapFocus =
-        uiState.yourDot?.takeIf { showsYou }?.let { MapFocus.On(it.position, key = "you-$taps") } ?: MapFocus.Everything(taps)
+    /** The camera's focus: what was asked, with the member's own dot at [you]. */
+    fun focus(you: LatLng?): MapFocus = you?.takeIf { showsYou }?.let { MapFocus.On(it, key = "you-$taps") } ?: MapFocus.Everything(taps)
+}
+
+/** [position], or where it was last while there is none: a marker that vanishes for a while doesn't move the camera. */
+@Composable
+internal fun rememberLastKnown(position: LatLng?): LatLng? {
+    var last by remember { mutableStateOf(position) }
+    SideEffect { if (position != null) last = position }
+    return position ?: last
 }
 
 /**

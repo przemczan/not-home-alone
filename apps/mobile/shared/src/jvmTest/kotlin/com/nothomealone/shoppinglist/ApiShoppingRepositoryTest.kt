@@ -144,7 +144,7 @@ class ApiShoppingRepositoryTest {
         }
 
     @Test
-    fun onlineATickShowsAsSavingThenMovesOnceTheServerHasIt() =
+    fun onlineATickAndAnUntickShowAsSavingThenMoveOnceTheServerHasThem() =
         runTest {
             val fixture = fixture()
             var boughtBy: String? = null
@@ -157,6 +157,11 @@ class ApiShoppingRepositoryTest {
                     "PUT /api/v1/shopping-list/items/i1/bought" -> {
                         boughtBy = "m1"
                         respondJson(itemJson(boughtBy = boughtBy))
+                    }
+
+                    "DELETE /api/v1/shopping-list/items/i1/bought" -> {
+                        boughtBy = null
+                        respondJson(itemJson())
                     }
 
                     else -> {
@@ -185,6 +190,16 @@ class ApiShoppingRepositoryTest {
                 }
                 assertEquals("m1", shown.item.boughtBy)
                 assertEquals(false, shown.waiting)
+
+                repository.setBought("l1", shown.item, bought = false)
+                while (!shown.saving) shown = awaitItem().milk()
+                assertEquals("m1", shown.item.boughtBy)
+                assertEquals(SendOutcome.Sent, withContext(Dispatchers.Default) { fixture.sender.pass() })
+                while (shown.saving) {
+                    shown = awaitItem().milk()
+                    assertTrue(shown.saving || !shown.item.bought, "Milk showed as bought after its untick was sent")
+                }
+                assertEquals(null, shown.item.boughtBy)
                 cancelAndIgnoreRemainingEvents()
             }
         }

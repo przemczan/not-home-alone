@@ -44,10 +44,6 @@ internal object DesignLook {
     val rowTitle: TextStyle
         @Composable get() = NhaTheme.typography.cardTitle.copy(fontWeight = NhaFontWeight.weightMedium)
 
-    /** The title of a row read at arm's length, as in shopping mode. */
-    val largeRowTitle: TextStyle
-        @Composable get() = NhaTheme.typography.cardTitle.copy(fontSize = NhaFontSize.textXl, fontWeight = NhaFontWeight.weightMedium)
-
     /** A main screen's status line, a chip and a segment. */
     val status: TextStyle
         @Composable get() = NhaTheme.typography.bodySm.copy(fontSize = NhaFontSize.textStatus)

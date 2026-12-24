@@ -180,8 +180,7 @@
   },
   "shoppingMode": {
     "label": "Tryb zakupów",
-    "description": "Pozycje dodane od teraz przez innych wyróżniają się, dopóki ich nie otworzysz albo nie odhaczysz.",
-    "done": "Koniec zakupów"
+    "description": "Pozycje dodane od teraz przez innych wyróżniają się, dopóki ich nie otworzysz albo nie odhaczysz."
   },
   "categoryOrder": {
     "title": "Kolejność kategorii",
@@ -337,7 +336,6 @@
     "onlyMe": "Tylko ja"
   },
   "listOptions": {
-    "shop": "Kupuj",
     "rename": "Zmień nazwę",
     "history": "Historia",
     "sharedWithFamily": "Udostępniona rodzinie",
@@ -364,17 +362,13 @@
     "findItem": "Znajdź pozycję",
     "addTyped": "Dodaj „{{name}}”",
     "alreadyOnList": "Już na liście",
-    "startShopping": "Zacznij zakupy",
     "jumpToCategory": "Przejdź do kategorii",
-    "clear": "Wyczyść",
     "added": "Dodano {{name}} do listy {{list}}",
     "saved": "Zapisano: {{name}}",
     "deleted": "Usunięto {{name}} z listy {{list}}",
     "markBought": "Oznacz jako kupione",
     "markToBuy": "Przywróć do kupienia",
-    "screenStaysOn": "Ekran nie zgaśnie",
-    "noMatch": "Na liście nie ma nic o tej nazwie",
-    "nothingToShopText": "Tu pojawi się to, co rodzina dopisze w czasie zakupów."
+    "noMatch": "Na liście nie ma nic o tej nazwie"
   },
   "itemPanel": {
     "addNote": "Dodaj notatkę",

@@ -17,7 +17,6 @@ import com.nothomealone.shoppinglist.ui.OutboxStatus
 import com.nothomealone.shoppinglist.ui.ShoppingHistoryUiState
 import com.nothomealone.shoppinglist.ui.ShoppingListUiState
 import com.nothomealone.shoppinglist.ui.ShoppingListsUiState
-import com.nothomealone.shoppinglist.ui.Visit
 import kotlin.time.Instant
 
 /** The shopping lists the screens' tests show, seen by Anna (`m1`). */
@@ -136,8 +135,6 @@ object ShoppingStates {
         fromOfflineCopy: Boolean = false,
         boughtOpen: Boolean = true,
         removedItemIds: Set<String> = emptySet(),
-        tickedItemIds: Set<String> = emptySet(),
-        seenItemIds: Set<String>? = null,
         outbox: OutboxStatus = OutboxStatus(),
         archived: Boolean = false,
         isPrivate: Boolean = false,
@@ -149,7 +146,6 @@ object ShoppingStates {
         offline = offline,
         boughtOpen = boughtOpen,
         removedItemIds = removedItemIds,
-        visit = Visit(tickedItemIds, seenItemIds),
         members = CalendarFixture.members,
         outbox = outbox,
     )

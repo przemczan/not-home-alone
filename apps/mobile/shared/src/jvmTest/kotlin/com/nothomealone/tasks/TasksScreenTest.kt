@@ -130,7 +130,7 @@ class TasksScreenTest {
 
             tap(undo)
 
-            waitForCalls(repository, Call.MarkDone("t1"), Call.UndoDone("t1"))
+            waitForCalls(repository, Call.MarkDone("t1"), Call.UndoDone("t1"), Call.Refresh("tasks all"))
         }
 
     @Test

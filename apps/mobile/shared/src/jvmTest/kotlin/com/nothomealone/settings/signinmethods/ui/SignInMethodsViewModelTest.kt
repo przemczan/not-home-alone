@@ -369,7 +369,7 @@ class SignInMethodsViewModelTest {
     fun closingGoesBackOneLayerAtATime() =
         runTest {
             val model = model()
-            model.onAddMethod()
+            // The ways to add closed before it opened, and still are what it goes back to.
             model.addApp()
             model.onEnterAuthenticatorAppCode()
 

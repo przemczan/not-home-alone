@@ -34,10 +34,12 @@ import com.nothomealone.resources.mobile_states_try_again
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.components.closeThen
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,7 +61,8 @@ internal fun addPlacePanel(
         onClose = onClose,
         keepsTyping = true,
     ) {
-        uiState.family.forEach { FamilyPlaceRow(it, onOpen) }
+        val dock = LocalDockState.current
+        uiState.family.forEach { found -> FamilyPlaceRow(found, onOpen = { dock.closeThen { onOpen(it) } }) }
         Results(uiState, actions)
         // Without a position the member shared, such as with sharing off, there is no "where I am" to use.
         if (uiState.canUseWhereIAm) {
@@ -67,13 +70,13 @@ internal fun addPlacePanel(
                 text = stringResource(Res.string.location_places_search_where_iam),
                 supporting = placeNameText(uiState.yourPlaceName),
                 icon = Res.drawable.ic_locate_fixed,
-                onClick = actions.onUseWhereIAm,
+                onClick = closeThen(actions.onUseWhereIAm),
             )
         }
         OptionRow(
             text = stringResource(Res.string.location_places_search_pick_on_map),
             icon = Res.drawable.ic_map_pin,
-            onClick = actions.onPickOnMap,
+            onClick = closeThen(actions.onPickOnMap),
         )
         uiState.source?.takeIf { uiState.results is AddressResults.Shown }?.let { SourceHint(it) }
     }
@@ -83,6 +86,7 @@ private fun ColumnScope.Results(
     uiState: AddPlaceUiState,
     actions: AddPlaceActions,
 ) {
+    val dock = LocalDockState.current
     when (val results = uiState.results) {
         AddressResults.NotYet, AddressResults.NowhereToSearch -> {
             Unit
@@ -110,7 +114,7 @@ private fun ColumnScope.Results(
                     supporting = stringResource(Res.string.location_places_search_nothing_body),
                 )
             }
-            results.results.forEach { FoundAddressRow(it, actions.onResult) }
+            results.results.forEach { FoundAddressRow(it, onPick = { picked -> dock.closeThen { actions.onResult(picked) } }) }
         }
     }
 }

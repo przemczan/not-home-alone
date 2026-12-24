@@ -52,6 +52,8 @@ import com.nothomealone.resources.location_places_alerts_leaves
 import com.nothomealone.resources.location_places_metres
 import com.nothomealone.resources.location_states_battery
 import com.nothomealone.resources.location_states_battery_percent
+import com.nothomealone.resources.location_today_family
+import com.nothomealone.resources.location_today_open_map
 import com.nothomealone.resources.mobile_catalogue_avatar_anna
 import com.nothomealone.resources.mobile_catalogue_avatar_jan
 import com.nothomealone.resources.mobile_catalogue_avatar_tomek
@@ -279,22 +281,6 @@ internal fun ScreenRowSamples() {
             onClick = {},
         )
         ScreenRow(
-            title = milk,
-            supporting = stringResource(Res.string.mobile_catalogue_design_milk_amount),
-            large = true,
-            lead = {
-                Checkbox(
-                    checked = false,
-                    onCheckedChange = {},
-                    label = milk,
-                    shape = CheckboxShape.Round,
-                    showLabel = false,
-                    large = true,
-                )
-            },
-            onClick = {},
-        )
-        ScreenRow(
             title = stringResource(Res.string.mobile_catalogue_design_dairy),
             lead = { LeadTile(Res.drawable.ic_shopping_basket) },
             trailing = { DragHandle(onStart = {}, onDrag = {}, onEnd = {}) },
@@ -419,6 +405,11 @@ internal fun SectionTitleSamples() {
         SectionTitle(
             title = stringResource(Res.string.mobile_catalogue_design_bought),
             action = stringResource(Res.string.mobile_catalogue_design_clear),
+        )
+        SectionTitle(
+            title = stringResource(Res.string.location_today_family),
+            action = stringResource(Res.string.location_today_open_map),
+            opensScreen = true,
         )
         SectionTitle(title = history, count = 12, expanded = expanded, onExpandedChange = { expanded = it })
         SectionTitle(title = history, count = 12, expanded = true, onExpandedChange = {})

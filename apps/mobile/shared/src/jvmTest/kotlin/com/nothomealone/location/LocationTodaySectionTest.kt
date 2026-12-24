@@ -45,7 +45,7 @@ class LocationTodaySectionTest {
         }
 
     @Test
-    fun aFaceSaysWhereEachMemberIsAndOpensThemAndMapOpensTheMap() =
+    fun aFaceSaysWhereEachMemberIsAndOpensThemAndOpenMapOpensTheMap() =
         runComposeUiTest {
             val olaAtSchool = LocationStates.sharing.first()
             val (janPaused, ewaNotSharing) = LocationStates.everyState.takeLast(2)
@@ -59,7 +59,7 @@ class LocationTodaySectionTest {
             listOf("Ewa", "Anna").forEach { onNode(hasText(it)).assertDoesNotExist() }
 
             onNode(hasText("Ola") and hasText("School")).performClick()
-            onNode(hasText("Map") and hasRole(Role.Button)).performClick()
+            onNode(hasText("Open map") and hasRole(Role.Button)).performClick()
             assertEquals(listOf<Any>(LocationMemberRoute(olaAtSchool.member.id), ModuleKeys.LOCATION), opened)
         }
 }

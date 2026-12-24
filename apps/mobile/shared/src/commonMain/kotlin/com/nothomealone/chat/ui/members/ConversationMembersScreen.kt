@@ -55,6 +55,7 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenMessage
@@ -144,13 +145,15 @@ internal fun ConversationMembersContent(
     val mayOpen = uiState.mayOpenPages || conversation?.mayWrite == true
     val content = if (chat.conversation is LoadState.Content) chat.people else chat.conversation
     val row: @Composable (Member) -> Unit = { member ->
+        // Found while typing they are in a panel, which goes first; in the list they open at once.
+        val dock = LocalDockState.current
         MemberRow(
             member = member,
             chat = chat,
             onOpen =
                 {
                     find.clear()
-                    actions.onOpenMember(member)
+                    dock.closeThen { actions.onOpenMember(member) }
                 }.takeIf { mayOpen },
         )
     }
@@ -167,7 +170,7 @@ internal fun ConversationMembersContent(
                         openPanel(panel, it, chat, actions) { next -> panel = next }
                             ?: foundPanel(find, it, chat, inRoom, row, onAdd = { member ->
                                 find.clear()
-                                panel = OpenMembersPanel(ConversationPanel.AddMembers, listOf(member.id))
+                                dock.closeThen { panel = OpenMembersPanel(ConversationPanel.AddMembers, listOf(member.id)) }
                             })
                     },
             ) {
@@ -242,6 +245,7 @@ private fun MembersDockRow(
     val adds = mayAdd && !chat.offline
     DockFieldRow(
         state = find.input,
+        onFocus = find::reopen,
         placeholder = stringResource(if (adds) Res.string.chat_screens_find_or_add_member else Res.string.chat_screens_find_member),
         onOptions = { onPanel(ConversationPanel.Options) }.takeIf { mayAdd },
         fullForm =

@@ -40,6 +40,7 @@ import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.loadedStatus
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.components.screenPanel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.rememberResourceEnvironment
@@ -155,12 +156,14 @@ internal fun MembersContent(
                 state = dock,
                 snackbar = snackbar,
                 panel =
-                    membersPanel(uiState, opened, actions, clock, onOpen = { opened = it })
-                        ?: if (find.open && uiState.members is LoadState.Content) {
-                            foundMembersPanel(find, uiState, clock, onPick = onOpen, onAdd = actions.onAddNamed)
-                        } else {
-                            null
-                        },
+                    screenPanel {
+                        membersPanel(uiState, opened, actions, clock, onOpen = { opened = it })
+                            ?: if (find.open && uiState.members is LoadState.Content) {
+                                foundMembersPanel(find, uiState, clock, onPick = onOpen, onAdd = actions.onAddNamed)
+                            } else {
+                                null
+                            }
+                    },
             ) { MembersDockRow(uiState, find, actions, onOptions = { opened = MembersPanel.Options }) }
         },
     ) { padding ->
@@ -211,6 +214,7 @@ private fun MembersDockRow(
     val add = stringResource(Res.string.accounts_members_add_title)
     DockFieldRow(
         state = find.input,
+        onFocus = find::reopen,
         placeholder =
             when {
                 uiState.offline -> stringResource(Res.string.accounts_members_mobile_offline_field)

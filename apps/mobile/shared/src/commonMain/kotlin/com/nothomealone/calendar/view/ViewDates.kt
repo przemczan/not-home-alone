@@ -9,7 +9,10 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
-/** The calendar's views, as its options offer them: the agenda under the week's dates, a day's or a week's hours, or the month. */
+/**
+ * The calendar's views, as its options offer them: the agenda, which lists the picked day under its week's dates, a
+ * day's or a week's hours, or the month.
+ */
 enum class CalendarView {
     Agenda,
     Day,

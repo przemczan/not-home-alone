@@ -163,7 +163,7 @@ internal fun SignedInShell(
                                 onOpenNotifications = navigation::openNotifications,
                                 onOpenModule = navigation::openModule,
                                 onOpenMembers = { navigation.push(MembersRoute) },
-                                onOpenSettings = settings?.let { { navigation.selectTab(it.route) } },
+                                onOpenSettings = settings?.let { navigation::openSettings },
                                 onOpenComponentCatalogue = if (debugTools) ({ navigation.push(ComponentCatalogue) }) else null,
                             ),
                         onClose = { moreOpen = false },

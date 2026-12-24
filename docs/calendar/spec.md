@@ -360,8 +360,8 @@ The mobile app's calendar behaves as the web's, with the same rules and
 permissions, in the app's [new design](../mobile-app/design/new-design.html).
 
 - **The Calendar tab** opens on the picked day's week, with a dot per member who
-  has something on, over the agenda. The picked date follows as the agenda
-  scrolls. The handle under the dates opens the month; Month, Week and Day are
+  has something on, over the agenda, which lists the picked day only and says when
+  nothing is planned. The handle under the dates opens the month; Month, Week and Day are
   in the options too. A sideways swipe moves on, and pulling down loads the range
   again. The view, the day and the member filter are kept on the phone.
 - **The dock's field** finds events, asking the server for those the phone

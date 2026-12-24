@@ -204,6 +204,7 @@ private fun RewardsDockRow(
         val none = uiState.loaded is LoadState.Content && uiState.rewards.isEmpty()
         DockFieldRow(
             state = find.input,
+            onFocus = find::reopen,
             placeholder =
                 stringResource(
                     when {
@@ -222,6 +223,7 @@ private fun RewardsDockRow(
     } else {
         DockFieldRow(
             state = find.input,
+            onFocus = find::reopen,
             placeholder = stringResource(Res.string.rewards_mobile_find),
             secondary =
                 DockAction(stringResource(Res.string.rewards_mobile_history), Res.drawable.ic_history) { actions.onOpenHistory(null) },

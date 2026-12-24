@@ -98,6 +98,7 @@ import com.nothomealone.ui.components.ScreenTitleField
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.loadedStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.components.screenPanel
 import com.nothomealone.ui.theme.NhaSpacing
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -317,19 +318,21 @@ private fun OpenNote(
             val optionsOpen = notePanel(mode.panels, note, options, timeZone, clock)
             val conflict = editingState.draft?.takeIf { editingState.conflict }
             val panel =
-                if (conflict != null) {
-                    saveConflictPanel(
-                        theirs = note,
-                        mine = conflict,
-                        savedByName = updatedByName,
-                        savedAt = updatedAt,
-                        busy = editingState.keeping || editingState.saving,
-                        onKeepBoth = actions.onKeepBoth,
-                        onSaveMine = { actions.onSaveMine(note) },
-                        onDiscardMine = actions.onDiscardMine,
-                    )
-                } else {
-                    partPanel(mode, writing, fields, checklist, items, options) ?: optionsOpen
+                screenPanel {
+                    if (conflict != null) {
+                        saveConflictPanel(
+                            theirs = note,
+                            mine = conflict,
+                            savedByName = updatedByName,
+                            savedAt = updatedAt,
+                            busy = editingState.keeping || editingState.saving,
+                            onKeepBoth = actions.onKeepBoth,
+                            onSaveMine = { actions.onSaveMine(note) },
+                            onDiscardMine = actions.onDiscardMine,
+                        )
+                    } else {
+                        partPanel(mode, writing, fields, checklist, items, options) ?: optionsOpen
+                    }
                 }
             Dock(state = dock, snackbar = options.snackbar, panel = panel) {
                 NoteDockRow(note, mode, writing, offline, fields, checklist, items, options, listState, onStopWriting = stopWriting)

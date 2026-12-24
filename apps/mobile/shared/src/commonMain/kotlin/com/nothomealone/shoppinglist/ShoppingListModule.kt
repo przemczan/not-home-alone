@@ -139,7 +139,7 @@ val shoppingListModule: Module =
         viewModel { ShoppingListsViewModel(get(), get()) }
         // Today's status line and adding an item from its dock.
         viewModel { ShoppingTodayViewModel(get(), get()) }
-        // One list and its shopping mode, by the route's list id.
+        // One list, by the route's list id.
         viewModel { params -> ShoppingListViewModel(params.get(), get(), get(), get(), get(), get()) }
         viewModel { ShoppingHistoryViewModel(get(), get(), get()) }
         viewModel { CategoryOrderViewModel(get(), get()) }

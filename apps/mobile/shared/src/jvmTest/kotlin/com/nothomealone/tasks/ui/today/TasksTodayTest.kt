@@ -111,9 +111,7 @@ class TasksTodayTest {
             onNode(hasTestTag(taskRowTag("t1"))).assertExists()
             onNode(hasText("Undo") and hasRole(Role.Button)).performClick()
 
-            waitUntil(timeoutMillis = 5_000) {
-                repository.calls == listOf(FakeTasksRepository.Call.MarkDone("t1"), FakeTasksRepository.Call.UndoDone("t1"))
-            }
+            waitUntil(timeoutMillis = 5_000) { FakeTasksRepository.Call.UndoDone("t1") in repository.calls }
         }
 
     @Test

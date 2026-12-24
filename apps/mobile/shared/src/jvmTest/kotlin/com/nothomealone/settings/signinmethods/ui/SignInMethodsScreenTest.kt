@@ -25,6 +25,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class SignInMethodsScreenTest {
     private val events = mutableListOf<String>()
+    private var uiState by mutableStateOf(SignInMethodsUiState())
 
     private val actions =
         SignInMethodsActions(
@@ -38,9 +39,11 @@ class SignInMethodsScreenTest {
             onAddPasskey = { events += "add passkey $it" },
             onLinkProvider = { events += "link ${it.name}" },
             onSetUpProvider = { events += "set up provider" },
+            onDismiss = { uiState = uiState.copy(overlay = null) },
         )
 
-    private fun ComposeUiTest.show(uiState: SignInMethodsUiState) {
+    private fun ComposeUiTest.show(shown: SignInMethodsUiState) {
+        uiState = shown
         setContent {
             NhaTheme { SignInMethodsContent(uiState, actions, rememberSnackbarHostState(), SignInMethodsStates.clock) }
         }
@@ -116,21 +119,24 @@ class SignInMethodsScreenTest {
                     .copy(overlay = SignInMethodsOverlay.AddMethod),
             )
 
-            click(button("Add a passkey"))
-            click(button("Set a password"))
-            click(button("Authenticator app"))
-            click(button("GitHub account"))
+            // Each closes the panel first, so it is opened again for the next.
+            listOf("Add a passkey", "Set a password", "Authenticator app", "GitHub account").forEach { way ->
+                uiState = uiState.copy(overlay = SignInMethodsOverlay.AddMethod)
+                waitForIdle()
+                click(button(way))
+            }
 
-            assertEquals(listOf("add passkey Passkey", "password", "add app Authenticator app", "link GitHub"), events)
+            // What opens in the app does so over the ways to add, so Back returns to them.
+            assertEquals(
+                listOf("add", "add passkey Passkey", "add", "password", "add app Authenticator app", "link GitHub"),
+                events,
+            )
         }
 
     @Test
     fun withNoProviderAnAdminSetsOneUpAndAnyoneElseAsksThem() =
         runComposeUiTest {
-            var uiState by mutableStateOf(SignInMethodsStates.noProvider().copy(overlay = SignInMethodsOverlay.AddMethod))
-            setContent {
-                NhaTheme { SignInMethodsContent(uiState, actions, rememberSnackbarHostState(), SignInMethodsStates.clock) }
-            }
+            show(SignInMethodsStates.noProvider().copy(overlay = SignInMethodsOverlay.AddMethod))
             click(button("Set up a provider"))
             assertEquals(listOf("set up provider"), events)
 

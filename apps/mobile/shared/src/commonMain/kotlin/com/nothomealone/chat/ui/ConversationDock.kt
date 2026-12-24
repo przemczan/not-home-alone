@@ -13,8 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
@@ -42,7 +40,6 @@ import com.nothomealone.resources.chat_reply_cancel
 import com.nothomealone.resources.chat_reply_replying_to
 import com.nothomealone.resources.chat_screens_editing_message
 import com.nothomealone.resources.chat_screens_save_message
-import com.nothomealone.resources.chat_screens_stop_writing
 import com.nothomealone.resources.ic_arrow_up
 import com.nothomealone.resources.ic_camera
 import com.nothomealone.resources.ic_check
@@ -50,7 +47,6 @@ import com.nothomealone.resources.ic_image
 import com.nothomealone.resources.ic_paperclip
 import com.nothomealone.resources.ic_plus
 import com.nothomealone.resources.ic_x
-import com.nothomealone.resources.mobile_components_dock_clear
 import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
@@ -58,8 +54,8 @@ import com.nothomealone.ui.components.DockWritingRow
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.mentions.MentionInput
-import com.nothomealone.ui.mentions.MentionValue
 import com.nothomealone.ui.mentions.plainMessageText
 import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaFontWeight
@@ -109,14 +105,13 @@ internal fun ConversationDockRow(
         remember(conversation, uiState.members, uiState.viewerId) {
             conversation?.let { mentionCandidates(it, uiState.members, uiState.viewerId) }.orEmpty()
         }
-    var focused by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     FocusOnReplyOrEdit(draft, focus)
     DockWritingRow(
         main = mainAction(draft, onAttach = onAttach, onSend = actions.onSend),
         // An edit can't be saved empty, and carries no files.
         mainEnabled = conversation != null && (draft.editing == null || !draft.value.isBlank),
-        onStop = stopAction(draft, focused, actions),
+        onStop = stopAction(draft, actions),
         onOptions = onOptions.takeIf { conversation != null },
         note = writingNote(draft, people.nameOf),
     ) { modifier ->
@@ -130,7 +125,7 @@ internal fun ConversationDockRow(
                     stringResource(Res.string.chat_composer_placeholder, conversationName(it, uiState.members, uiState.viewerId))
                 } ?: label,
             contentDescription = label,
-            modifier = modifier.focusRequester(focus).onFocusChanged { focused = it.hasFocus },
+            modifier = modifier.focusRequester(focus),
         )
     }
 }
@@ -162,18 +157,13 @@ private fun mainAction(
         else -> DockAction(stringResource(Res.string.chat_composer_send), Res.drawable.ic_arrow_up, onClick = onSend)
     }
 
-/**
- * The left place's cross while the member writes: it ends the edit or the reply first, then clears the text
- * and closes the keyboard. A draft left unsent keeps the options there, so opening them never costs the text.
- */
+/** The left place's cross while an edit or a reply is under way, which it ends; else the options stay there, also while typing. */
 @Composable
 private fun stopAction(
     draft: ComposerDraft,
-    focused: Boolean,
     actions: ConversationScreenActions,
-): DockAction? {
-    val focusManager = LocalFocusManager.current
-    return when {
+): DockAction? =
+    when {
         draft.editing != null -> {
             DockAction(stringResource(Res.string.chat_composer_cancel_edit), Res.drawable.ic_x, onClick = actions.onCancelEdit)
         }
@@ -182,22 +172,10 @@ private fun stopAction(
             DockAction(stringResource(Res.string.chat_reply_cancel), Res.drawable.ic_x, onClick = actions.onCancelReply)
         }
 
-        focused -> {
-            val empty = draft.value.text.isEmpty()
-            DockAction(
-                stringResource(if (empty) Res.string.chat_screens_stop_writing else Res.string.mobile_components_dock_clear),
-                Res.drawable.ic_x,
-            ) {
-                if (!empty) actions.onValueChange(MentionValue())
-                focusManager.clearFocus()
-            }
-        }
-
         else -> {
             null
         }
     }
-}
 
 /** Over the row, the message being answered or changed. */
 @Composable
@@ -305,20 +283,14 @@ internal fun attachPanel(
     onClose: () -> Unit,
 ): DockPanel {
     val title = stringResource(Res.string.chat_composer_attach)
-
-    fun closeThen(open: () -> Unit): () -> Unit =
-        {
-            onClose()
-            open()
-        }
-    val tiles =
-        listOf(
-            OptionTile(stringResource(Res.string.chat_attach_camera), Res.drawable.ic_camera, onClick = closeThen(actions.onCamera)),
-            OptionTile(stringResource(Res.string.chat_attach_media), Res.drawable.ic_image, onClick = closeThen(actions.onPhotos)),
-            OptionTile(stringResource(Res.string.chat_attach_files), Res.drawable.ic_paperclip, onClick = closeThen(actions.onFiles)),
-        )
     return DockPanel(key = "attach", title = title, onClose = onClose) {
         PanelTitle(title)
-        OptionTiles(tiles)
+        OptionTiles(
+            listOf(
+                OptionTile(stringResource(Res.string.chat_attach_camera), Res.drawable.ic_camera, onClick = closeThen(actions.onCamera)),
+                OptionTile(stringResource(Res.string.chat_attach_media), Res.drawable.ic_image, onClick = closeThen(actions.onPhotos)),
+                OptionTile(stringResource(Res.string.chat_attach_files), Res.drawable.ic_paperclip, onClick = closeThen(actions.onFiles)),
+            ),
+        )
     }
 }

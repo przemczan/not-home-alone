@@ -16,7 +16,7 @@ import com.nothomealone.tasks.data.dueTodayOrOverdue
 import com.nothomealone.tasks.ui.TaskActions
 import com.nothomealone.tasks.ui.familyToday
 import com.nothomealone.tasks.ui.form.addTitled
-import com.nothomealone.tasks.ui.withJustDone
+import com.nothomealone.tasks.ui.withJustTicked
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -63,20 +63,20 @@ class TasksTodayViewModel(
                 combine(
                     dueTodayOf(
                         // Picked as open, so a task ticked here keeps its place; drawn done below.
-                        combine(repository.tasks(TaskView.All), actions.justDone) { loaded, justDone ->
-                            val asOpen = justDone.mapValues { it.value.copy(status = TaskStatus.Open) }
-                            loaded.mapContent { list -> withJustDone(list.tasks, asOpen) }
+                        combine(repository.tasks(TaskView.All), actions.justTicked) { loaded, justTicked ->
+                            val asOpen = justTicked.mapValues { it.value.copy(status = TaskStatus.Open) }
+                            loaded.mapContent { list -> withJustTicked(list.tasks, asOpen) }
                         },
                         viewerState,
                         today,
                     ),
-                    actions.justDone,
+                    actions.justTicked,
                     today,
                     membersRepository.members.map { (it as? LoadState.Content)?.data.orEmpty().associateBy(Member::id) },
                     combine(viewerState, actions.marking, ::Pair),
-                ) { due, justDone, day, members, (current, marking) ->
+                ) { due, justTicked, day, members, (current, marking) ->
                     TasksTodayUiState(
-                        tasks = due.mapContent { it.map { task -> justDone[task.id] ?: task } },
+                        tasks = due.mapContent { it.map { task -> justTicked[task.id] ?: task } },
                         today = day,
                         members = members,
                         viewer = current,

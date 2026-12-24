@@ -110,7 +110,6 @@
       "repeat": "Powtarzanie",
       "description": "Opis",
       "saveEvent": "Zapisz wydarzenie",
-      "startShopping": "Zacznij zakupy",
       "newMessages": "128 nowych",
       "milkDeleted": "Mleko usunięte z listy Cotygodniowe zakupy",
       "loadingStatus": "Wczytywanie list",
@@ -255,6 +254,7 @@
     "date": {
       "earlierMonth": "Wcześniejszy miesiąc",
       "laterMonth": "Późniejszy miesiąc",
+      "pickYear": "Wybierz rok",
       "time": "Godzina",
       "anotherTime": "Inna godzina",
       "setDay": "Ustaw {{day}}",

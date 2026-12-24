@@ -147,6 +147,7 @@ class EventScreenshotTest {
             "10.7-event-form-edit" to formScene(EventFormRequest.Edit(CalendarFixture.swimming)),
             "10.7-event-form-birthday" to formScene(EventFormRequest.New(category = EventCategory.Birthday)),
             "10.7-event-date" to formScene(iceSkating),
+            "10.7-event-date-years" to formScene(iceSkating),
             "10.7-event-repeat" to formScene(EventFormRequest.Edit(CalendarFixture.swimming)),
             "10.7-event-repeat-months" to formScene(iceSkating),
             "10.7-event-place" to formScene(iceSkating),
@@ -163,6 +164,10 @@ class EventScreenshotTest {
             "10.7-event-form" to { nameIt() },
             "10.7-event-form-more" to { addEverything() },
             "10.7-event-date" to { tap(hasTestTag("event-form-starts")) },
+            "10.7-event-date-years" to {
+                tap(hasTestTag("event-form-starts"))
+                tap(hasText("December 2026"))
+            },
             "10.7-event-repeat" to { tap(hasTestTag("event-form-repeat")) },
             "10.7-event-repeat-months" to {
                 tap(hasText("Repeat"))

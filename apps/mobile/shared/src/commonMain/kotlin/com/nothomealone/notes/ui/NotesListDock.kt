@@ -23,6 +23,7 @@ import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.TryAgainRow
@@ -84,6 +85,7 @@ private fun foundPanel(
     val text = find.text
     val found = searchNotes(notes, text).take(FOUND_SHOWN)
     return DockPanel(key = "notes-found", title = title, onClose = find::close, keepsTyping = true) {
+        val dock = LocalDockState.current
         found.forEach { note ->
             NoteRow(
                 note = note,
@@ -91,11 +93,11 @@ private fun foundPanel(
                 query = text,
                 onOpen = {
                     find.clear()
-                    actions.onOpenNote(note.id)
+                    dock.closeThen { actions.onOpenNote(note.id) }
                 },
                 onOptions = {
                     find.clear()
-                    panels.note.openOptions(note)
+                    dock.closeThen { panels.note.openOptions(note) }
                 },
             )
         }
@@ -105,7 +107,7 @@ private fun foundPanel(
                 icon = Res.drawable.ic_plus,
                 onClick = {
                     find.clear()
-                    actions.onNewNote(text)
+                    dock.closeThen { actions.onNewNote(text) }
                 },
                 modifier = Modifier.testTag("notes-add-typed"),
             )
@@ -133,10 +135,17 @@ internal fun NotesListDockRow(
     if (notes is LoadState.Error) {
         TryAgainRow(actions.onRefresh, onOptions)
     } else if (!mayAdd) {
-        DockFieldRow(state = find.input, placeholder = placeholder, onOptions = onOptions, maxLength = NOTE_TITLE_MAX_LENGTH)
+        DockFieldRow(
+            state = find.input,
+            onFocus = find::reopen,
+            placeholder = placeholder,
+            onOptions = onOptions,
+            maxLength = NOTE_TITLE_MAX_LENGTH,
+        )
     } else {
         DockFieldRow(
             state = find.input,
+            onFocus = find::reopen,
             placeholder = if (offline) stringResource(Res.string.notes_mobile_list_offline_field) else placeholder,
             sendLabel = stringResource(Res.string.notes_today_start),
             onSend = actions.onNewNote,

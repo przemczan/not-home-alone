@@ -78,7 +78,7 @@ sealed interface TitleAdded {
 /**
  * The Tasks screen: the filter picked, the open tasks, whichever the filter, as finding and what waits for a Parent read
  * them all, and the done ones once picked. A task ticked here keeps its place, struck through, while its snackbar shows
- * ([TaskActions.justDone]).
+ * ([TaskActions.justTicked]).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TasksViewModel(
@@ -101,8 +101,8 @@ class TasksViewModel(
     val titlesAdded: Flow<TitleAdded> = titlesAddedChannel.receiveAsFlow()
 
     private val open: Flow<LoadState<TaskList>> =
-        combine(repository.tasks(TaskView.All), actions.justDone) { loaded, justDone ->
-            loaded.mapContent { it.copy(tasks = withJustDone(it.tasks, justDone)) }
+        combine(repository.tasks(TaskView.All), actions.justTicked) { loaded, justTicked ->
+            loaded.mapContent { it.copy(tasks = withJustTicked(it.tasks, justTicked)) }
         }
 
     private val done: Flow<LoadState<TaskList>> =

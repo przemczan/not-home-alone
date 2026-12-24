@@ -18,9 +18,11 @@ import com.nothomealone.text.foldForSearch
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import org.jetbrains.compose.resources.stringResource
 
 /** What the screen itself has open in its dock; the form, the question and the new link are the ViewModel's. */
@@ -75,11 +77,6 @@ private fun optionsPanel(
     actions: MembersActions,
     onClose: () -> Unit,
 ): DockPanel {
-    fun closeThen(act: () -> Unit): () -> Unit =
-        {
-            onClose()
-            act()
-        }
     val title = stringResource(Res.string.accounts_members_title)
     return DockPanel(key = MembersPanel.Options, title = title, onClose = onClose) {
         PanelTitle(title)
@@ -118,10 +115,11 @@ internal fun foundMembersPanel(
         onClose = find::close,
         keepsTyping = true,
     ) {
+        val dock = LocalDockState.current
         found.forEach { item ->
             MembersItemRow(item, uiState.viewerId, clock, onClick = {
                 find.clear()
-                onPick(item)
+                dock.closeThen { onPick(item) }
             })
         }
         if (found.isEmpty()) NoMatchText(stringResource(Res.string.accounts_members_mobile_no_match, text))
@@ -131,7 +129,7 @@ internal fun foundMembersPanel(
                 icon = Res.drawable.ic_plus,
                 onClick = {
                     find.clear()
-                    onAdd(text)
+                    dock.closeThen { onAdd(text) }
                 },
             )
         }

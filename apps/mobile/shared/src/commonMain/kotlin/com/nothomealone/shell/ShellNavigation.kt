@@ -44,6 +44,9 @@ internal class ShellNavigation(
     /** The module key of each module destination, by destination id, filled as the graph is built. */
     private val moduleOfDestination = mutableMapOf<Int, String>()
 
+    /** The route each pushed screen was opened with, by its back stack entry's id, which [push] compares. */
+    private val pushedRoutes = mutableMapOf<String, Any>()
+
     /** The first screen of Settings, a main screen in More, known as the graph is built. */
     private var settingsRoute: Any? = null
 
@@ -110,13 +113,26 @@ internal class ShellNavigation(
         lastTabChangeTo = navController.currentBackStackEntry?.id
     }
 
-    override fun push(route: Any) = navController.navigate(route)
+    /**
+     * Opens [route] over the screen shown, unless that screen is it already, as after a second quick tap. The same screen
+     * with other arguments, such as another chat, does open, which `launchSingleTop` would replace instead.
+     */
+    override fun push(route: Any) {
+        if (pushedRoutes[navController.currentBackStackEntry?.id] == route) return
+        navController.navigate(route)
+        notePushed(route)
+    }
+
+    private fun notePushed(route: Any) {
+        navController.currentBackStackEntry?.let { pushedRoutes[it.id] = route }
+    }
 
     override fun backTo(route: Any): Boolean = navController.popBackStack(route, inclusive = false)
 
     override fun replace(route: Any) {
         val current = navController.currentBackStackEntry?.destination?.id ?: return push(route)
         navController.navigate(route) { popUpTo(current) { inclusive = true } }
+        notePushed(route)
     }
 
     override fun back() {
@@ -155,6 +171,11 @@ internal class ShellNavigation(
                 }
             }
         }
+    }
+
+    /** Opens Settings from More, afresh, so nothing typed, opened or pushed there before is left. */
+    fun openSettings() {
+        settingsRoute?.let(::openTabAfresh)
     }
 
     override fun openNotifications() = push(NotificationsRoute)

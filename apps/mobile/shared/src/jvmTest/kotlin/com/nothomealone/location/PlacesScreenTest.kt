@@ -1,9 +1,6 @@
 package com.nothomealone.location
 
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -43,17 +40,16 @@ class PlacesScreenTest {
     private val words = TextFieldState()
 
     private fun ComposeUiTest.showList(
-        uiState: () -> PlacesUiState = { placesState() },
+        uiState: PlacesUiState = placesState(),
         search: AddPlaceUiState = AddPlaceUiState(),
     ) {
         setContent {
             back.Provide {
                 LocationHost {
                     PlacesContent(
-                        uiState = uiState(),
+                        uiState = uiState,
                         search = search,
                         searchText = words,
-                        meId = "m1",
                         actions =
                             PlacesActions(
                                 onOpen = { events += "open $it" },
@@ -137,30 +133,26 @@ class PlacesScreenTest {
 
             assertEquals("sch", "${words.text}")
             onNode(hasText("Pick it on the map")).performClick()
+            waitForIdle()
             assertEquals(listOf("pick"), events)
+            onNode(hasText("Pick it on the map")).assertDoesNotExist()
         }
 
     @Test
-    fun theSearchClosesOnceTheMembersOwnPlaceIsThere() =
+    fun aSearchThatFailedIsTriedAgain() =
         runComposeUiTest {
-            var state by mutableStateOf(placesState())
-            showList({ state }, AddPlaceUiState(words = "orlik", results = AddressResults.Failed))
+            showList(search = AddPlaceUiState(words = "orlik", results = AddressResults.Failed))
             onNode(hasContentDescription("Add a place")).performClick()
             waitFor(hasText("Try again"))
             onNode(hasText("Try again")).performClick()
+
             assertEquals(listOf("retry"), events)
-
-            state = placesState(LocationStates.places + LocationStates.home.copy(id = "p-new", name = "Orlik"))
-            waitForIdle()
-
-            onNode(hasText("Pick it on the map")).assertDoesNotExist()
-            onNode(hasText("Orlik")).assertExists()
         }
 
     @Test
     fun someoneWhoMayOnlyLookFindsButDoesntAdd() =
         runComposeUiTest {
-            showList({ placesState().copy(canEdit = false) })
+            showList(placesState().copy(canEdit = false))
             onNode(hasContentDescription("Add a place")).assertDoesNotExist()
 
             onNode(hasSetTextAction()).performTextInput("zoo")

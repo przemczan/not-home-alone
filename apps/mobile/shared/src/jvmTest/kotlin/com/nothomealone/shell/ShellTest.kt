@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -19,13 +20,19 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.createGraph
+import androidx.navigation.toRoute
 import com.nothomealone.App
 import com.nothomealone.SystemBack
 import com.nothomealone.auth.BearerTokenStore
@@ -429,6 +436,58 @@ class ShellTest {
 
             waitFor(heading("Test tasks"))
             onNode(heading("Test tasks, done shown")).assertDoesNotExist()
+        }
+
+    @Test
+    fun settingsOpensCleanFromMoreHoweverItWasLeft() =
+        runComposeUiTest {
+            openTheShell()
+            openSettingsFromMore()
+            onNode(hasSetTextAction()).performTextInput("zzz")
+            waitForIdle()
+            // The tabs are away while typing.
+            pressBack()
+            clickOnUiThread(tab("Today"))
+            waitFor(todaysGreeting)
+
+            openSettingsFromMore()
+
+            waitForIdle()
+            onNode(hasSetTextAction() and hasText("zzz")).assertDoesNotExist()
+        }
+
+    private fun ComposeUiTest.openSettingsFromMore() {
+        clickOnUiThread(tab("More"))
+        waitFor(button("Settings"))
+        clickOnUiThread(button("Settings"))
+        waitFor(heading("Settings"))
+    }
+
+    @Test
+    fun aScreenOpensOnceHoweverOftenItIsTappedAndAgainWithOtherArguments() =
+        runComposeUiTest {
+            lateinit var navigation: ShellNavigation
+            setContent {
+                val navController = rememberNavController()
+                navigation = remember { ShellNavigation(navController, emptyList(), openOnWeb = {}) }
+                NavHost(
+                    navController,
+                    remember {
+                        navController.createGraph(startDestination = TestListRoute) {
+                            composable<TestListRoute> {}
+                            composable<SwitchedOffRoute> {}
+                        }
+                    },
+                )
+            }
+            waitForIdle()
+            runOnUiThread {
+                listOf("chat", "chat", "chat", "notes").forEach { navigation.push(SwitchedOffRoute(it)) }
+            }
+            waitForIdle()
+
+            val stack = screensOf(navigation.navController.currentBackStack.value)
+            assertEquals(listOf("chat", "notes"), stack.drop(1).map { it.toRoute<SwitchedOffRoute>().moduleKey })
         }
 
     @Test

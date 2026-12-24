@@ -39,6 +39,7 @@ app.
 - [0026-in-app-updates-for-the-github-apk.md](decisions/0026-in-app-updates-for-the-github-apk.md): the direct APK from GitHub updates itself from an App updates screen: releases listed from GitHub with no token, `SHA256SUMS` checked against keys pinned in the app, installed through `PackageInstaller`; `REQUEST_INSTALL_PACKAGES` only in the `fdroid` manifest, checked for Play.
 - [0027-one-dock-on-every-screen.md](decisions/0027-one-dock-on-every-screen.md): a header, a list and one dock with all the actions on every screen, the bell and avatar in More, a map's panel folded by default; supersedes parts of 0013, 0015 and 0017.
 - [0028-the-dock-in-editors-steps-and-settings.md](decisions/0028-the-dock-in-editors-steps-and-settings.md): proposed: the format tools in the dock, a second choice above the main button, settings found by typing, and what is shown only once.
+- [0029-panels-and-the-map-hold-still.md](decisions/0029-panels-and-the-map-hold-still.md): an open panel hides the search field, an option acts once its panel is gone, a screen opens once, the map moves only when asked and says when it can't be drawn, and the dots stay while writing in a chat.
 
 ## Research
 

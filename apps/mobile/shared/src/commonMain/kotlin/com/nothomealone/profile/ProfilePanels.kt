@@ -52,6 +52,7 @@ import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.PickRow
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.questionPanel
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -93,22 +94,18 @@ private fun optionsPanel(
     open: MutableState<ProfilePanel?>,
 ): DockPanel {
     val title = stringResource(ProfilePanel.Options.title)
-    val thenClose = { act: () -> Unit ->
-        open.value = null
-        act()
-    }
     return DockPanel(key = ProfilePanel.Options, title = title, onClose = { open.value = null }) {
         PanelTitle(title)
         OptionRow(
             text = stringResource(Res.string.accounts_profile_mobile_open_on_web),
             icon = Res.drawable.ic_external_link,
-            onClick = { thenClose(actions.onOpenOnWeb) },
+            onClick = closeThen(actions.onOpenOnWeb),
         )
         if (profile == null) {
             OptionRow(
                 text = stringResource(Res.string.common_sign_out),
                 icon = Res.drawable.ic_log_out,
-                onClick = { thenClose(actions.onSignOut) },
+                onClick = closeThen(actions.onSignOut),
             )
         }
         if (profile?.role == MemberRole.Parent) {
@@ -116,7 +113,7 @@ private fun optionsPanel(
                 text = stringResource(ProfilePanel.DeleteAccount.title),
                 icon = ProfilePanel.DeleteAccount.icon,
                 destructive = true,
-                onClick = { open.value = ProfilePanel.DeleteAccount },
+                onClick = closeThen { open.value = ProfilePanel.DeleteAccount },
             )
         }
     }
@@ -144,7 +141,7 @@ private fun ownPhotoPanel(
             label = stringResource(Res.string.accounts_profile_mobile_your_colour),
             colour = uiState.colour,
             onPick = actions.onColourChosen,
-            onCustom = { open.value = ProfilePanel.Colour },
+            onCustom = closeThen { open.value = ProfilePanel.Colour },
         )
     }
 
@@ -257,16 +254,16 @@ private fun emailPanel(
         } else {
             Res.string.accounts_profile_email_send_again
         }
-    val change =
-        DockChoice(stringResource(Res.string.accounts_profile_mobile_email_change_on_web)) {
-            onClose()
-            actions.onOpenOnWeb()
-        }
     return DockPanel(
         key = ProfilePanel.Email,
         title = title,
         onClose = onClose,
         row = {
+            val change =
+                DockChoice(
+                    stringResource(Res.string.accounts_profile_mobile_email_change_on_web),
+                    onClick = closeThen(actions.onOpenOnWeb),
+                )
             DockButtonRow(
                 text = stringResource(send),
                 onClick = actions.onConfirmEmail,

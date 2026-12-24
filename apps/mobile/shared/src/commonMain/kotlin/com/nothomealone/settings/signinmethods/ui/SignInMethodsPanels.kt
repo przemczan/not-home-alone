@@ -89,6 +89,7 @@ import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.Spinner
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.components.rememberHeldTextFieldState
 import com.nothomealone.ui.theme.NhaSpacing
@@ -120,7 +121,10 @@ internal fun signInMethodsPanel(
     }
 }
 
-/** Every way the member can add, a passkey first; those with an arrow out are added on the web. */
+/**
+ * Every way the member can add, a passkey first; those with an arrow out are added on the web. What a way opens shows once
+ * this panel closed, over it again, so Back returns here.
+ */
 @Composable
 private fun addMethodPanel(
     uiState: SignInMethodsUiState,
@@ -137,7 +141,12 @@ private fun addMethodPanel(
         row = {
             DockButtonRow(
                 text = stringResource(Res.string.accounts_sign_in_methods_passkeys_add_title),
-                onClick = { actions.onAddPasskey(passkeyName) },
+                onClick =
+                    closeThen {
+                        // Without passkeys in the app this leaves for the web, with no panel to go back from.
+                        if (uiState.passkeysInApp) actions.onAddMethod()
+                        actions.onAddPasskey(passkeyName)
+                    },
                 icon = passkeyIcon(uiState.passkeysInApp),
             )
         },
@@ -149,7 +158,11 @@ private fun addMethodPanel(
                 icon = Res.drawable.ic_rectangle_ellipsis,
                 supporting = stringResource(Res.string.accounts_sign_in_methods_mobile_with_username),
                 trailing = { RowArrow() },
-                onClick = actions.onChangePassword,
+                onClick =
+                    closeThen {
+                        actions.onAddMethod()
+                        actions.onChangePassword()
+                    },
             )
         }
         OptionRow(
@@ -158,7 +171,7 @@ private fun addMethodPanel(
             supporting = stringResource(Res.string.accounts_sign_in_methods_mobile_app_about),
             enabled = !uiState.startingAuthenticatorApp,
             trailing = { if (uiState.startingAuthenticatorApp) Spinner() else RowArrow() },
-            onClick = { actions.onAddAuthenticatorApp(appName) },
+            onClick = closeThen { actions.onAddAuthenticatorApp(appName) },
         )
         uiState.providersToLink.forEach { provider ->
             OptionRow(
@@ -166,7 +179,7 @@ private fun addMethodPanel(
                 icon = Res.drawable.ic_link,
                 supporting = stringResource(Res.string.accounts_sign_in_methods_mobile_link_on_web),
                 trailing = { ArrowOut() },
-                onClick = { actions.onLinkProvider(provider) },
+                onClick = closeThen { actions.onLinkProvider(provider) },
             )
         }
         if (uiState.noProvider) NoProvider(uiState.isAdmin, actions.onSetUpProvider)
@@ -188,7 +201,7 @@ private fun NoProvider(
             icon = Res.drawable.ic_link,
             supporting = stringResource(Res.string.accounts_sign_in_methods_linked_no_provider_admin),
             trailing = { ArrowOut() },
-            onClick = onSetUp,
+            onClick = closeThen(onSetUp),
         )
     } else {
         PanelHint(stringResource(Res.string.accounts_sign_in_methods_linked_no_provider_member))
@@ -204,7 +217,10 @@ private fun ArrowOut() =
         tint = NhaTheme.colors.subtleForeground,
     )
 
-/** One of the [methods]: what it is, what can be changed, and removing it, or why it must stay. */
+/**
+ * One of the [methods]: what it is, what can be changed, and removing it, or why it must stay. What it opens shows once
+ * this panel closed, over it again, so Back returns here.
+ */
 @Composable
 private fun methodPanel(
     method: SignInMethod,
@@ -215,12 +231,11 @@ private fun methodPanel(
     val title = methodName(method)
     val removable = methods.canRemove(method)
     val changes = method is SignInMethod.Passkey || method == SignInMethod.Password
-    val remove = { actions.onRemove(method) }
     return DockPanel(
         key = method,
         title = title,
         onClose = actions.onDismiss,
-        row = if (changes || removable) ({ MethodRow(method, actions, remove) }) else null,
+        row = if (changes || removable) ({ MethodRow(method, actions) }) else null,
     ) {
         PanelTitle(title, supporting = methodAbout(method, clock))
         if (method is SignInMethod.LinkedAccount) {
@@ -244,24 +259,35 @@ private fun methodPanel(
                     text = stringResource(removeText(method)),
                     icon = Res.drawable.ic_trash_2,
                     destructive = true,
-                    onClick = remove,
+                    onClick = closeThenOver(method, actions) { actions.onRemove(method) },
                 )
             }
         }
     }
 }
 
+/** Closes [method]'s panel, then does [act] over it, so what that opens goes back to it. */
+@Composable
+private fun closeThenOver(
+    method: SignInMethod,
+    actions: SignInMethodsActions,
+    act: () -> Unit,
+): () -> Unit =
+    closeThen {
+        actions.onOpen(method)
+        act()
+    }
+
 /** Changing it as the wide button, or removing it where nothing can be changed. */
 @Composable
 private fun MethodRow(
     method: SignInMethod,
     actions: SignInMethodsActions,
-    onRemove: () -> Unit,
 ) = when (method) {
     is SignInMethod.Passkey -> {
         DockButtonRow(
             text = stringResource(Res.string.accounts_sign_in_methods_passkeys_rename),
-            onClick = { actions.onRenamePasskey(method.passkey) },
+            onClick = closeThenOver(method, actions) { actions.onRenamePasskey(method.passkey) },
             icon = Res.drawable.ic_pencil,
         )
     }
@@ -269,7 +295,7 @@ private fun MethodRow(
     SignInMethod.Password -> {
         DockButtonRow(
             text = stringResource(Res.string.accounts_sign_in_methods_mobile_change_password),
-            onClick = actions.onChangePassword,
+            onClick = closeThenOver(method, actions, actions.onChangePassword),
             icon = Res.drawable.ic_pencil,
         )
     }
@@ -277,7 +303,7 @@ private fun MethodRow(
     is SignInMethod.AuthenticatorApp, is SignInMethod.LinkedAccount -> {
         DockButtonRow(
             text = stringResource(removeText(method)),
-            onClick = onRemove,
+            onClick = closeThenOver(method, actions) { actions.onRemove(method) },
             icon = if (method is SignInMethod.LinkedAccount) Res.drawable.ic_link_2_off else Res.drawable.ic_trash_2,
             destructive = true,
         )

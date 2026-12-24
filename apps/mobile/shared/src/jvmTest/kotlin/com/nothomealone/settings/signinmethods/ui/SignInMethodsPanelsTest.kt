@@ -47,7 +47,14 @@ class SignInMethodsPanelsTest {
         SignInMethodsActions(
             onRemove = { events += "remove" },
             onConfirmed = { events += "confirmed" },
-            onDismiss = { events += "dismiss" },
+            onDismiss = {
+                events += "dismiss"
+                uiState = uiState.copy(overlay = null)
+            },
+            onOpen = { method ->
+                events += "open"
+                uiState = uiState.copy(overlay = SignInMethodsOverlay.Method(method))
+            },
             onRenamePasskey = { events += "rename" },
             onAddPasskeyNameChanged = { name -> change<SignInMethodsOverlay.AddPasskey> { it.copy(name = name) } },
             onCreatePasskey = { events += "create" },
@@ -89,9 +96,12 @@ class SignInMethodsPanelsTest {
             show(SignInMethodsOverlay.Method(SignInMethod.Passkey(SignInMethodsStates.pixel)))
 
             onNode(hasText("Passkey · added 12 December")).assertExists()
+            // Each opens once the passkey's panel closed, over it again, so Back returns there.
             clickOnUiThread(button("Rename"))
+            waitUntil { "rename" in events }
             clickOnUiThread(button("Remove the passkey"))
-            assertEquals(listOf("rename", "remove"), events)
+            waitUntil { "remove" in events }
+            assertEquals(listOf("dismiss", "open", "rename", "dismiss", "open", "remove"), events)
 
             uiState = uiState.copy(overlay = SignInMethodsOverlay.Confirm(SignInMethod.Passkey(SignInMethodsStates.pixel)))
             waitFor(hasText("Remove Pixel 8?"))

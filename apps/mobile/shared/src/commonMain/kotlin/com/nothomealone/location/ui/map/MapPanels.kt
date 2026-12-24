@@ -50,14 +50,17 @@ internal class MapPanels(
 
     val open: MapPanel? get() = stack.lastOrNull()
 
+    /** The open panel after those it was opened from. */
+    val path: List<MapPanel> get() = stack
+
     /** Opens [panel] from the map, in place of any that is open. */
     fun show(panel: MapPanel) {
         stack = listOf(panel)
     }
 
-    /** Opens [panel] from the one that is open. */
-    fun push(panel: MapPanel) {
-        stack = stack + panel
+    /** Opens the last of [path], over those before it. */
+    fun show(path: List<MapPanel>) {
+        stack = path
     }
 
     fun back() {
@@ -98,11 +101,11 @@ internal fun openPanel(
     val busy = uiState.sharing.busy
     val change = actions.sharing
 
-    fun closeThen(act: () -> Unit): () -> Unit =
-        {
-            panels.close()
-            act()
-        }
+    // Once the panel it opens from has closed, over that panel, so Back still returns there.
+    fun over(panel: MapPanel): () -> Unit {
+        val path = panels.path + panel
+        return { panels.show(path) }
+    }
     return when (panels.open) {
         null -> {
             null
@@ -116,14 +119,14 @@ internal fun openPanel(
                 actions = change,
                 links =
                     YourLocationLinks(
-                        onWhoSeesYou = { panels.push(MapPanel.WhoSeesYou) },
-                        onShareForAWhile = { panels.push(MapPanel.ShareForAWhile) },
-                        onPause = { panels.push(MapPanel.Pause) },
-                        onCheckInsGoTo = { panels.push(MapPanel.CheckInsGoTo) },
-                        onHistory = { memberId -> closeThen { actions.onOpenHistory(memberId) }() },
-                        onPlaces = closeThen(actions.onOpenPlaces),
-                        onShowEveryone = closeThen(onShowEveryone),
-                        onOnlyMap = closeThen(onOnlyMap),
+                        onWhoSeesYou = over(MapPanel.WhoSeesYou),
+                        onShareForAWhile = over(MapPanel.ShareForAWhile),
+                        onPause = over(MapPanel.Pause),
+                        onCheckInsGoTo = over(MapPanel.CheckInsGoTo),
+                        onHistory = actions.onOpenHistory,
+                        onPlaces = actions.onOpenPlaces,
+                        onShowEveryone = onShowEveryone,
+                        onOnlyMap = onOnlyMap,
                     ),
                 onClose = panels::back,
             )
@@ -136,7 +139,7 @@ internal fun openPanel(
                     busy = busy,
                     timeZone = timeZone,
                     actions = change,
-                    onShareForAWhile = { panels.push(MapPanel.ShareForAWhile) },
+                    onShareForAWhile = over(MapPanel.ShareForAWhile),
                     onClose = panels::back,
                 )
             }
@@ -176,6 +179,8 @@ internal data class MapPanelsUiState(
     /** How Android names "Allow all the time"; null where it doesn't say. */
     val backgroundOption: String? = null,
     val checkIn: CheckInUiState = CheckInUiState(),
+    /** The phone's Location is switched off. */
+    val locationOff: Boolean = false,
 )
 
 /**

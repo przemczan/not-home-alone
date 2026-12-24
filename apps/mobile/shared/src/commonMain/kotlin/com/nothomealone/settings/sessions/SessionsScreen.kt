@@ -62,11 +62,13 @@ import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.SettingRow
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.foundPanel
 import com.nothomealone.ui.components.loadedStatus
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.components.screenPanel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.rememberResourceEnvironment
@@ -167,15 +169,18 @@ internal fun SessionsContent(
                 state = dock,
                 snackbar = snackbar,
                 panel =
-                    questionOf(uiState, sessions.size, actions)
-                        ?: openedPanel(opened, actions, clock, onClose = { opened = null })
-                        ?: if (find.open && sessions.isNotEmpty()) foundDevicesPanel(find, sessions, clock, onOpen) else null,
+                    screenPanel {
+                        questionOf(uiState, sessions.size, actions)
+                            ?: openedPanel(opened, actions, clock, onClose = { opened = null })
+                            ?: if (find.open && sessions.isNotEmpty()) foundDevicesPanel(find, sessions, clock, onOpen) else null
+                    },
             ) {
                 if (uiState.sessions is LoadState.Error) {
                     TryAgainRow(actions.onRefresh)
                 } else {
                     DockFieldRow(
                         state = find.input,
+                        onFocus = find::reopen,
                         placeholder = stringResource(Res.string.accounts_settings_mobile_find_device),
                         onOptions = { opened = OpenedDevices.Options },
                     )
@@ -313,10 +318,7 @@ private fun optionsPanel(
             text = stringResource(Res.string.accounts_sessions_sign_out_everywhere_action),
             icon = Res.drawable.ic_log_out,
             destructive = true,
-            onClick = {
-                onClose()
-                actions.onEndAllSessions()
-            },
+            onClick = closeThen(actions.onEndAllSessions),
         )
     }
 }

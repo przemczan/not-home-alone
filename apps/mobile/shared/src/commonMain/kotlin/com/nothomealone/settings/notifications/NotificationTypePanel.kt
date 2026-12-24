@@ -24,6 +24,7 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.SettingSwitchRow
+import com.nothomealone.ui.components.closeThen
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -105,7 +106,7 @@ internal fun notificationTypePanel(
                 OptionRow(
                     text = stringResource(Res.string.notifications_settings_types_email_confirm_link),
                     icon = Res.drawable.ic_user,
-                    onClick = actions.onOpenProfile,
+                    onClick = closeThen(actions.onOpenProfile),
                 )
             }
         }

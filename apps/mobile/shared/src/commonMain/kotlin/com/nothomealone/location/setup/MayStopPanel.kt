@@ -11,6 +11,7 @@ import com.nothomealone.resources.location_phone_setup_background_allow_all_the_
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -36,7 +37,7 @@ internal fun mayStopPanel(
                 icon = texts.icon,
                 supporting = stringResource(texts.hint, option),
                 value = stringResource(Res.string.location_phone_may_stop_fix),
-                onClick = { onFix(setting) },
+                onClick = closeThen { onFix(setting) },
                 modifier = Modifier.testTag("location-may-stop-${setting.name}"),
             )
         }

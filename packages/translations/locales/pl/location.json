@@ -430,7 +430,7 @@
   },
   "today": {
     "family": "Rodzina",
-    "map": "Mapa",
+    "openMap": "Otwórz mapę",
     "checkIn": "Meldunek",
     "title": "Kto gdzie jest",
     "emptyTitle": "Nikt jeszcze nie udostępnia ci swojej lokalizacji",

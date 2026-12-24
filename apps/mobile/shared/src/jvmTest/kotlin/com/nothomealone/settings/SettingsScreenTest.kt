@@ -59,6 +59,7 @@ class SettingsScreenTest {
             onOpenUpdates = { events += "updates" },
             onOpenOnWeb = { events += "web $it" },
             onOpenAbout = { events += "about" },
+            onOpenAppUpdates = { events += "app updates" },
         )
 
     private fun row(text: String) = hasText(text) and hasRole(Role.Button)
@@ -170,8 +171,29 @@ class SettingsScreenTest {
             onNode(hasSetTextAction()).performTextInput("modul")
             waitFor(row("Modules") and hasText("Family"))
             onNode(row("Modules") and hasText("Family")).performClick()
+            // The option acts once the panel is gone.
+            waitForIdle()
 
             assertEquals(listOf("notifications", "quiet hours", "profile Birthday", "type chat.private-message", "family"), events)
+        }
+
+    @Test
+    fun onlyABuildThatUpdatesInTheAppHasAppUpdatesWhichFindingFinds() =
+        runComposeUiTest {
+            var uiState by mutableStateOf(SettingsStates.anna)
+            setContent { SettingsHost { SettingsContent(uiState = uiState, actions = actions, clock = SettingsStates.clock) } }
+            waitForIdle()
+            onNode(row("App updates")).assertDoesNotExist()
+
+            uiState = SettingsStates.anna.copy(updatesInApp = true)
+            waitForIdle()
+            onNode(row("App updates")).assertExists()
+            onNode(hasSetTextAction()).performTextInput("app upd")
+            waitFor(row("App updates") and hasText("About"))
+            onNode(row("App updates") and hasText("About")).performClick()
+            waitForIdle()
+
+            assertEquals(listOf("app updates"), events)
         }
 
     @Test

@@ -241,6 +241,7 @@ val locationModule: Module =
             SharingMayStopViewModel(
                 phone = get(),
                 shares = phoneShouldShareFrom(this),
+                phoneLocation = get(),
             )
         }
         single {

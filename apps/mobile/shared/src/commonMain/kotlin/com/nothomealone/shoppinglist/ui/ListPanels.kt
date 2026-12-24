@@ -11,14 +11,15 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_archive
 import com.nothomealone.resources.ic_archive_restore
 import com.nothomealone.resources.ic_history
+import com.nothomealone.resources.ic_list_checks
 import com.nothomealone.resources.ic_list_ordered
 import com.nothomealone.resources.ic_lock
 import com.nothomealone.resources.ic_pencil
 import com.nothomealone.resources.ic_pin
 import com.nothomealone.resources.ic_pin_off
-import com.nothomealone.resources.ic_shopping_basket
 import com.nothomealone.resources.ic_trash_2
 import com.nothomealone.resources.ic_users
+import com.nothomealone.resources.shopping_list_clear_bought_button
 import com.nothomealone.resources.shopping_list_delete_list_title
 import com.nothomealone.resources.shopping_list_list_menu_archive
 import com.nothomealone.resources.shopping_list_list_menu_delete
@@ -35,7 +36,6 @@ import com.nothomealone.resources.shopping_list_list_options_rename
 import com.nothomealone.resources.shopping_list_list_options_restore_list
 import com.nothomealone.resources.shopping_list_list_options_share_list
 import com.nothomealone.resources.shopping_list_list_options_shared_with_family
-import com.nothomealone.resources.shopping_list_list_options_shop
 import com.nothomealone.resources.shopping_list_lists_category_order
 import com.nothomealone.resources.shopping_list_new_list_create
 import com.nothomealone.resources.shopping_list_new_list_panel_everyone
@@ -53,6 +53,8 @@ import com.nothomealone.ui.components.ChipGroup
 import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.DockState
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
@@ -60,6 +62,7 @@ import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelNameField
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.questionPanel
 import org.jetbrains.compose.resources.stringResource
 
@@ -71,8 +74,6 @@ internal enum class ListPanel { Options, Rename, Share, Delete }
 
 /** Where a list's options lead, apart from its other [ListPanel]s. */
 internal class ListLinks(
-    /** Null in shopping mode itself. */
-    val onShop: ((ShoppingList) -> Unit)? = null,
     val onOpenHistory: () -> Unit = {},
     val onOpenCategoryOrder: () -> Unit = {},
 )
@@ -80,7 +81,8 @@ internal class ListLinks(
 /**
  * The open one of [list]'s panels, on the lists screen and on the list itself: its options, a new name, and the
  * questions before sharing and deleting it. The options hold only what the member may do, and with
- * [needsConnection] only what works without one, saying so. [itemActions] are those other modules offer on it.
+ * [needsConnection] only what works without one, saying so. [itemActions] are those other modules offer on it, and
+ * [onClearBought] asks before clearing its bought items, null where there are none to clear.
  */
 @Composable
 internal fun listPanel(
@@ -92,11 +94,12 @@ internal fun listPanel(
     links: ListLinks,
     itemActions: ItemActions?,
     onPanel: (ListPanel?) -> Unit,
+    onClearBought: (() -> Unit)? = null,
 ): DockPanel {
     val close = { onPanel(null) }
     return when (panel) {
         ListPanel.Options -> {
-            val options = ListOptions(list, permissions, needsConnection, actions, links, itemActions, onPanel)
+            val options = ListOptions(list, permissions, needsConnection, actions, links, itemActions, onPanel, onClearBought)
             if (list.archived) archivedListOptionsPanel(options) else listOptionsPanel(options)
         }
 
@@ -139,57 +142,14 @@ private class ListOptions(
     val links: ListLinks,
     val itemActions: ItemActions?,
     val onPanel: (ListPanel?) -> Unit,
-) {
-    fun closeThen(act: () -> Unit): () -> Unit =
-        {
-            onPanel(null)
-            act()
-        }
-}
+    val onClearBought: (() -> Unit)?,
+)
 
 @Composable
 private fun listOptionsPanel(options: ListOptions): DockPanel {
     val list = options.list
     val permissions = options.permissions
     val online = !options.needsConnection
-    val tiles =
-        buildList {
-            options.links.onShop?.let { onShop ->
-                add(
-                    OptionTile(
-                        label = stringResource(Res.string.shopping_list_list_options_shop),
-                        icon = Res.drawable.ic_shopping_basket,
-                        onClick = options.closeThen { onShop(list) },
-                    ),
-                )
-            }
-            if (online && permissions.mayRename(list)) {
-                add(
-                    OptionTile(stringResource(Res.string.shopping_list_list_options_rename), Res.drawable.ic_pencil) {
-                        options.onPanel(ListPanel.Rename)
-                    },
-                )
-            }
-            if (online && permissions.mayPin) {
-                add(
-                    OptionTile(
-                        label =
-                            stringResource(
-                                if (list.pinned) Res.string.shopping_list_list_menu_unpin else Res.string.shopping_list_list_menu_pin,
-                            ),
-                        icon = if (list.pinned) Res.drawable.ic_pin_off else Res.drawable.ic_pin,
-                        onClick = options.closeThen { options.actions.onSetPinned(list, !list.pinned) },
-                    ),
-                )
-            }
-            add(
-                OptionTile(
-                    label = stringResource(Res.string.shopping_list_list_options_history),
-                    icon = Res.drawable.ic_history,
-                    onClick = options.closeThen(options.links.onOpenHistory),
-                ),
-            )
-        }
     return DockPanel(key = "list-options", title = list.name, onClose = { options.onPanel(null) }) {
         PanelTitle(
             title = list.name,
@@ -202,25 +162,63 @@ private fun listOptionsPanel(options: ListOptions): DockPanel {
                     },
                 ),
         )
-        OptionTiles(tiles)
+        OptionTiles(
+            buildList {
+                if (online && permissions.mayRename(list)) {
+                    add(
+                        OptionTile(
+                            label = stringResource(Res.string.shopping_list_list_options_rename),
+                            icon = Res.drawable.ic_pencil,
+                            onClick = closeThen { options.onPanel(ListPanel.Rename) },
+                        ),
+                    )
+                }
+                if (online && permissions.mayPin) {
+                    add(
+                        OptionTile(
+                            label =
+                                stringResource(
+                                    if (list.pinned) Res.string.shopping_list_list_menu_unpin else Res.string.shopping_list_list_menu_pin,
+                                ),
+                            icon = if (list.pinned) Res.drawable.ic_pin_off else Res.drawable.ic_pin,
+                            onClick = closeThen { options.actions.onSetPinned(list, !list.pinned) },
+                        ),
+                    )
+                }
+                add(
+                    OptionTile(
+                        label = stringResource(Res.string.shopping_list_list_options_history),
+                        icon = Res.drawable.ic_history,
+                        onClick = closeThen(options.links.onOpenHistory),
+                    ),
+                )
+            },
+        )
         if (online && permissions.mayShare(list)) {
             OptionRow(
                 text = stringResource(Res.string.shopping_list_list_menu_share),
                 icon = Res.drawable.ic_users,
-                onClick = { options.onPanel(ListPanel.Share) },
+                onClick = closeThen { options.onPanel(ListPanel.Share) },
             )
         }
         ItemActionOptions(options)
         OptionRow(
             text = stringResource(Res.string.shopping_list_lists_category_order),
             icon = Res.drawable.ic_list_ordered,
-            onClick = options.closeThen(options.links.onOpenCategoryOrder),
+            onClick = closeThen(options.links.onOpenCategoryOrder),
         )
+        options.onClearBought?.let { onClear ->
+            OptionRow(
+                text = stringResource(Res.string.shopping_list_clear_bought_button),
+                icon = Res.drawable.ic_list_checks,
+                onClick = closeThen(onClear),
+            )
+        }
         if (online && permissions.mayArchiveOrRestore(list)) {
             OptionRow(
                 text = stringResource(Res.string.shopping_list_list_menu_archive),
                 icon = Res.drawable.ic_archive,
-                onClick = options.closeThen { options.actions.onArchive(list) },
+                onClick = closeThen { options.actions.onArchive(list) },
             )
         }
         DeleteOption(options)
@@ -239,7 +237,7 @@ private fun archivedListOptionsPanel(options: ListOptions): DockPanel {
         onClose = { options.onPanel(null) },
         row =
             if (mayRestore) {
-                { RestoreListRow(onRestore = options.closeThen { options.actions.onRestore(list) }) }
+                { RestoreListRow(onRestore = closeThen { options.actions.onRestore(list) }) }
             } else {
                 null
             },
@@ -268,7 +266,7 @@ internal fun RestoreListRow(
 @Composable
 private fun ItemActionOptions(options: ListOptions) {
     options.itemActions?.menuItems.orEmpty().filter { it.enabled }.forEach { item ->
-        OptionRow(text = stringResource(item.label), icon = item.icon, onClick = options.closeThen(item.onSelect))
+        OptionRow(text = stringResource(item.label), icon = item.icon, onClick = closeThen(item.onSelect))
     }
 }
 
@@ -278,7 +276,7 @@ private fun DeleteOption(options: ListOptions) {
     OptionRow(
         text = stringResource(Res.string.shopping_list_list_menu_delete),
         icon = Res.drawable.ic_trash_2,
-        onClick = { options.onPanel(ListPanel.Delete) },
+        onClick = closeThen { options.onPanel(ListPanel.Delete) },
         destructive = true,
     )
 }
@@ -337,10 +335,7 @@ private fun sharePanel(
             DockButtonRow(
                 text = stringResource(Res.string.shopping_list_list_options_share_list),
                 icon = Res.drawable.ic_users,
-                onClick = {
-                    onClose()
-                    onShare()
-                },
+                onClick = closeThen(onShare),
             )
         },
     ) {
@@ -349,7 +344,7 @@ private fun sharePanel(
     }
 }
 
-/** A new list: its name and who sees it. */
+/** A new list: its name and who sees it. It opens once made, so it is made only once the panel closed. */
 @Composable
 internal fun newListPanel(
     onCreate: (name: String, isPrivate: Boolean) -> Unit,
@@ -358,10 +353,9 @@ internal fun newListPanel(
     val name: TextFieldState = rememberTextFieldState()
     var isPrivate by rememberSaveable { mutableStateOf(false) }
 
-    fun create() {
+    fun create(dock: DockState) {
         if (name.text.isBlank()) return
-        onClose()
-        onCreate(name.text.trim().toString(), isPrivate)
+        dock.closeThen { onCreate(name.text.trim().toString(), isPrivate) }
     }
     return DockPanel(
         key = "list-new",
@@ -369,19 +363,21 @@ internal fun newListPanel(
         onClose = onClose,
         hasUnsavedChanges = name.text.isNotBlank(),
         row = {
+            val dock = LocalDockState.current
             DockButtonRow(
                 text = stringResource(Res.string.shopping_list_new_list_create),
-                onClick = ::create,
+                onClick = { create(dock) },
                 enabled = name.text.isNotBlank(),
             )
         },
     ) {
+        val dock = LocalDockState.current
         PanelNameField(
             state = name,
             placeholder = stringResource(Res.string.shopping_list_new_list_panel_name),
             maxLength = LIST_NAME_MAX_LENGTH,
             focusOnOpen = true,
-            onDone = ::create,
+            onDone = { create(dock) },
         )
         PanelLabel(stringResource(Res.string.shopping_list_new_list_panel_who_sees))
         ChipGroup {

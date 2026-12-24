@@ -1559,8 +1559,6 @@
     <item quantity="many">%1$d całodniowych wydarzeń, %2$s</item>
     <item quantity="other">%1$d całodniowego wydarzenia, %2$s</item>
   </plurals>
-  <string name="calendar_screens_empty_text">Wpisz poniżej pierwsze wydarzenie, na przykład wizytę u dentysty albo trening.</string>
-  <string name="calendar_screens_empty_title">Nic jeszcze nie zaplanowano</string>
   <plurals name="calendar_screens_events">
     <item quantity="one">%1$d wydarzenie</item>
     <item quantity="few">%1$d wydarzenia</item>
@@ -2036,7 +2034,6 @@
   <string name="chat_screens_show_in_chat">Pokaż w rozmowie</string>
   <string name="chat_screens_show_title_and_dock">Pokaż tytuł i przyciski</string>
   <string name="chat_screens_stop_sending">Przerwij wysyłanie %1$s</string>
-  <string name="chat_screens_stop_writing">Przestań pisać</string>
   <string name="chat_screens_try_again">Spróbuj ponownie</string>
   <string name="chat_screens_unpinned">Wiadomość odpięta</string>
   <plurals name="chat_screens_unread_in_chats">
@@ -3861,13 +3858,13 @@
   <string name="location_today_empty_body">Udostępnij swoją i poproś rodzinę, żeby w aplikacji udostępniła swoje.</string>
   <string name="location_today_empty_title">Nikt jeszcze nie udostępnia ci swojej lokalizacji</string>
   <string name="location_today_family">Rodzina</string>
-  <string name="location_today_map">Mapa</string>
   <plurals name="location_today_more">
     <item quantity="one">Jeszcze %1$d osoba na mapie</item>
     <item quantity="few">Jeszcze %1$d osoby na mapie</item>
     <item quantity="many">Jeszcze %1$d osób na mapie</item>
     <item quantity="other">Jeszcze %1$d osoby na mapie</item>
   </plurals>
+  <string name="location_today_open_map">Otwórz mapę</string>
   <string name="location_today_share">Udostępnij moją lokalizację</string>
   <string name="location_today_title">Kto gdzie jest</string>
   <string name="location_today_unknown_member">Ktoś</string>
@@ -4005,7 +4002,6 @@
   <string name="mobile_catalogue_design_send_item">Dodaj do listy</string>
   <string name="mobile_catalogue_design_send_to_chat">Wyślij na czat</string>
   <string name="mobile_catalogue_design_shop">Kupuj</string>
-  <string name="mobile_catalogue_design_start_shopping">Zacznij zakupy</string>
   <string name="mobile_catalogue_design_starts">Początek</string>
   <string name="mobile_catalogue_design_swimming">Basen</string>
   <string name="mobile_catalogue_design_swimming_place">Centrum sportu</string>
@@ -4098,6 +4094,7 @@
   <string name="mobile_components_date_earlier_month">Wcześniejszy miesiąc</string>
   <string name="mobile_components_date_later_month">Późniejszy miesiąc</string>
   <string name="mobile_components_date_no_time">Bez godziny</string>
+  <string name="mobile_components_date_pick_year">Wybierz rok</string>
   <string name="mobile_components_date_set_day">Ustaw %1$s</string>
   <string name="mobile_components_date_set_day_at">Ustaw %1$s o %2$s</string>
   <string name="mobile_components_date_time">Godzina</string>
@@ -5333,7 +5330,6 @@
   <string name="shopping_list_list_options_share_list">Udostępnij listę</string>
   <string name="shopping_list_list_options_shared">Udostępniono rodzinie listę %1$s</string>
   <string name="shopping_list_list_options_shared_with_family">Udostępniona rodzinie</string>
-  <string name="shopping_list_list_options_shop">Kupuj</string>
   <string name="shopping_list_list_options_unpinned">Odpięto listę %1$s</string>
   <string name="shopping_list_list_rename">Zmień nazwę listy</string>
   <string name="shopping_list_list_saving">Zapisywanie: %1$s…</string>
@@ -5341,7 +5337,6 @@
   <string name="shopping_list_list_screen_add_with_details">Dodaj ze szczegółami</string>
   <string name="shopping_list_list_screen_added">Dodano %1$s do listy %2$s</string>
   <string name="shopping_list_list_screen_already_on_list">Już na liście</string>
-  <string name="shopping_list_list_screen_clear">Wyczyść</string>
   <string name="shopping_list_list_screen_deleted">Usunięto %1$s z listy %2$s</string>
   <string name="shopping_list_list_screen_empty_text">Wpisz pierwszą pozycję poniżej.</string>
   <string name="shopping_list_list_screen_empty_title">Na tej liście nic jeszcze nie ma</string>
@@ -5351,10 +5346,7 @@
   <string name="shopping_list_list_screen_mark_bought">Oznacz jako kupione</string>
   <string name="shopping_list_list_screen_mark_to_buy">Przywróć do kupienia</string>
   <string name="shopping_list_list_screen_no_match">Na liście nie ma nic o tej nazwie</string>
-  <string name="shopping_list_list_screen_nothing_to_shop_text">Tu pojawi się to, co rodzina dopisze w czasie zakupów.</string>
   <string name="shopping_list_list_screen_saved">Zapisano: %1$s</string>
-  <string name="shopping_list_list_screen_screen_stays_on">Ekran nie zgaśnie</string>
-  <string name="shopping_list_list_screen_start_shopping">Zacznij zakupy</string>
   <string name="shopping_list_list_title">Lista zakupów</string>
   <string name="shopping_list_list_unknown_member">osobę, której nie ma już w rodzinie</string>
   <string name="shopping_list_list_view_only">Tylko podgląd</string>
@@ -5496,7 +5488,6 @@
   <string name="shopping_list_share_list_confirm">Udostępnij</string>
   <string name="shopping_list_share_list_title">Udostępnić rodzinie: %1$s?</string>
   <string name="shopping_list_shopping_mode_description">Pozycje dodane od teraz przez innych wyróżniają się, dopóki ich nie otworzysz albo nie odhaczysz.</string>
-  <string name="shopping_list_shopping_mode_done">Koniec zakupów</string>
   <string name="shopping_list_shopping_mode_label">Tryb zakupów</string>
   <string name="shopping_list_states_slow">To trwa dłużej niż zwykle.</string>
   <string name="shopping_list_states_try_again">Spróbuj ponownie</string>

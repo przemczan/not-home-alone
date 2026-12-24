@@ -34,6 +34,7 @@ import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SettingRow
 import com.nothomealone.ui.components.foundPanel
 import com.nothomealone.ui.components.rememberFindText
+import com.nothomealone.ui.components.screenPanel
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -91,10 +92,16 @@ internal fun DataLicencesContent(
             Dock(
                 state = dock,
                 panel =
-                    opened?.let { sourcePanel(it, onOpen, onClose = { opened = null }) }
-                        ?: if (find.open) foundSourcesPanel(find, onPick = { opened = it }) else null,
+                    screenPanel {
+                        opened?.let { sourcePanel(it, onOpen, onClose = { opened = null }) }
+                            ?: if (find.open) foundSourcesPanel(find, onPick = { opened = it }) else null
+                    },
             ) {
-                DockFieldRow(state = find.input, placeholder = stringResource(Res.string.accounts_settings_mobile_find_map_data))
+                DockFieldRow(
+                    state = find.input,
+                    onFocus = find::reopen,
+                    placeholder = stringResource(Res.string.accounts_settings_mobile_find_map_data),
+                )
             }
         },
     ) { padding ->

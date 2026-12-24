@@ -17,6 +17,7 @@ import com.nothomealone.settings.signinmethods.ui.secondStepBanner
 import com.nothomealone.shell.AccountScreens
 import com.nothomealone.states.OfflineState
 import com.nothomealone.ui.theme.ThemeMode
+import com.nothomealone.version.updatesInApp
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -85,12 +86,13 @@ class SettingsViewModel(
                 secondStepBanner = session?.member?.secondStepBanner(),
                 glance = glance,
                 appVersion = appInfo.versionName,
+                updatesInApp = appInfo.updatesInApp(),
                 offline = offline != null,
             )
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            SettingsUiState(appVersion = appInfo.versionName),
+            SettingsUiState(appVersion = appInfo.versionName, updatesInApp = appInfo.updatesInApp()),
         )
 
     /** Pull to refresh: who the member is and what the settings are set to. */
@@ -141,5 +143,7 @@ data class SettingsUiState(
     val secondStepBanner: SecondStepBanner? = null,
     val glance: SettingsGlance = SettingsGlance(),
     val appVersion: String = "",
+    /** Whether this build updates from within the app, so Settings has App updates. */
+    val updatesInApp: Boolean = false,
     val offline: Boolean = false,
 )

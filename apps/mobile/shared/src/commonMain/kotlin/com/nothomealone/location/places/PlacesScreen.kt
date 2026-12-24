@@ -51,7 +51,6 @@ import com.nothomealone.resources.location_places_no_alerts
 import com.nothomealone.resources.location_places_search_field
 import com.nothomealone.resources.location_places_search_title
 import com.nothomealone.resources.location_places_title
-import com.nothomealone.shell.LocalSignedInMember
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.clockTime
 import com.nothomealone.states.loadErrorReason
@@ -68,6 +67,7 @@ import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.LocalDesignSurface
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.RefreshableLists
@@ -78,6 +78,7 @@ import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionedList
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.couldNotLoadStatus
 import com.nothomealone.ui.components.largeText
 import com.nothomealone.ui.components.rememberFindText
@@ -109,7 +110,6 @@ fun PlacesScreen(
         uiState = uiState,
         search = search,
         searchText = searchViewModel.query,
-        meId = LocalSignedInMember.current.id,
         offlineStatus = rememberOfflineStatus(uiState.places),
         actions =
             PlacesActions(
@@ -149,15 +149,13 @@ internal class AddPlaceActions(
 /**
  * The places as drawn from [uiState]: those someone is at first, then the others, each with the member's alerts for it.
  * The dock's field finds a place by its name, and for a member with edit offers to add what is typed; that and the plus
- * open the [search] in the same panel, with its own text in [searchText]. [meId] is the member's own id: a place of
- * theirs that is new since the search opened is the one it was for.
+ * open the [search] in a panel of its own, with its own text in [searchText].
  */
 @Composable
 internal fun PlacesContent(
     uiState: PlacesUiState,
     search: AddPlaceUiState,
     searchText: TextFieldState,
-    meId: String,
     actions: PlacesActions,
     timeZone: TimeZone = deviceTimeZone(),
     /** Takes the status line while the phone is offline ([rememberOfflineStatus]). */
@@ -165,28 +163,22 @@ internal fun PlacesContent(
 ) {
     val find = rememberFindText()
     val places = (uiState.places as? LoadState.Content)?.data
-    // The places there were as the search opened, while it is open.
-    var before by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    var searching by rememberSaveable { mutableStateOf(false) }
 
     fun closeSearch() {
-        before = null
+        searching = false
         searchText.clearText()
     }
 
     fun openSearch(words: String) {
         find.clear()
         searchText.setTextAndPlaceCursorAtEnd(words)
-        before = places.orEmpty().map { it.place.id }
-    }
-    LaunchedEffect(places) {
-        val known = before ?: return@LaunchedEffect
-        if (places.orEmpty().any { it.place.createdBy == meId && it.place.id !in known }) closeSearch()
+        searching = true
     }
     val mayAdd = uiState.canEdit && places != null
 
     fun open(placeId: String) {
         find.clear()
-        closeSearch()
         actions.onOpen(placeId)
     }
     ScreenLayout(
@@ -198,14 +190,27 @@ internal fun PlacesContent(
                 state = dock,
                 panel =
                     when {
-                        before != null && places != null -> addPlacePanel(search, actions.search, onOpen = ::open, onClose = ::closeSearch)
-                        find.open && places != null -> foundPanel(find, places, onOpen = ::open, onAdd = ::openSearch.takeIf { mayAdd })
-                        else -> null
+                        searching && places != null -> {
+                            addPlacePanel(
+                                search,
+                                actions.search,
+                                onOpen = actions.onOpen,
+                                onClose = ::closeSearch,
+                            )
+                        }
+
+                        find.open && places != null -> {
+                            foundPanel(find, places, onOpen = ::open, onAdd = ::openSearch.takeIf { mayAdd })
+                        }
+
+                        else -> {
+                            null
+                        }
                     },
             ) {
                 PlacesRow(
                     failed = uiState.places is LoadState.Error,
-                    searchText = searchText.takeIf { before != null },
+                    searchText = searchText.takeIf { searching },
                     find = find,
                     onAdd = ::openSearch.takeIf { mayAdd },
                     onRefresh = actions.onRefresh,
@@ -372,6 +377,7 @@ private fun PlacesRow(
     // One field for both, so the keyboard stays up as finding turns into adding.
     DockFieldRow(
         state = searchText ?: find.input,
+        onFocus = find::reopen,
         placeholder =
             stringResource(
                 when {
@@ -400,12 +406,15 @@ private fun foundPanel(
     val found = places.filter { matchesSearch(it.place.name, text) }.take(FOUND_SHOWN)
     val title = stringResource(if (onAdd == null) Res.string.location_phone_places_find else Res.string.location_phone_places_find_or_add)
     return DockPanel(key = "places-found", title = title, onClose = find::close, keepsTyping = true) {
-        found.forEach { row -> PlaceListRow(row, supporting = aroundText(row.place.radiusMeters), onOpen = onOpen) }
+        val dock = LocalDockState.current
+        found.forEach { row ->
+            PlaceListRow(row, supporting = aroundText(row.place.radiusMeters), onOpen = { dock.closeThen { onOpen(it) } })
+        }
         if (onAdd != null) {
             OptionRow(
                 text = stringResource(Res.string.location_phone_places_add_typed, text),
                 icon = Res.drawable.ic_plus,
-                onClick = { onAdd(text) },
+                onClick = closeThen { onAdd(text) },
             )
         } else if (found.isEmpty()) {
             NoMatchText(stringResource(Res.string.location_phone_places_no_match))

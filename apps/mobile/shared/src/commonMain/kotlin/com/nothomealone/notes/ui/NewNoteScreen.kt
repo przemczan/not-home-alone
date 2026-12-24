@@ -74,6 +74,7 @@ import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.SnackbarResult
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.components.screenPanel
 import com.nothomealone.ui.theme.NhaSpacing
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -172,11 +173,13 @@ internal fun NewNoteContent(
         dock = { dock ->
             val openItem = mode.openItemId
             val panel =
-                when {
-                    locked -> null
-                    mode.linking && enabled -> linkPanel(fields.editor, onClose = { mode.linking = false })
-                    openItem != null -> draftItemPanel(checklist, openItem, sayDeleted) { mode.openItemId = null }
-                    else -> newNotePanel(mode.panels, draft, state, folders, offline)
+                screenPanel {
+                    when {
+                        locked -> null
+                        mode.linking && enabled -> linkPanel(fields.editor, onClose = { mode.linking = false })
+                        openItem != null -> draftItemPanel(checklist, openItem, sayDeleted) { mode.openItemId = null }
+                        else -> newNotePanel(mode.panels, draft, state, folders, offline)
+                    }
                 }
             Dock(state = dock, snackbar = snackbar, panel = panel) {
                 NewNoteDockRow(draft, state, offline, fields, mode, listState)

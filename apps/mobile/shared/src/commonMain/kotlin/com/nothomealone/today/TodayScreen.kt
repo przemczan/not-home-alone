@@ -80,6 +80,7 @@ import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.couldNotLoadStatus
 import com.nothomealone.ui.components.largeText
 import com.nothomealone.ui.components.offlineStatus
@@ -388,10 +389,7 @@ private fun TodayDock(
                 addPanel(
                     choices = choices,
                     offline = offline && choices.size < allowed.size,
-                    onOpen = {
-                        openPanel = null
-                        openForm = it
-                    },
+                    onOpen = { openForm = it },
                     onClose = { openPanel = null },
                 )
             }
@@ -433,6 +431,7 @@ private fun TodayDock(
             else -> {
                 DockFieldRow(
                     state = typed.input,
+                    onFocus = { typed.closedFor = null },
                     placeholder =
                         stringResource(
                             if (choices.isEmpty()) Res.string.mobile_today_add_offline_field else Res.string.mobile_today_add_field,
@@ -460,12 +459,6 @@ private fun optionsPanel(
     val title = stringResource(Res.string.common_nav_today)
     val unread = uiState.unreadNotifications
     val dismiss = uiState.newerApp?.takeIf { it.banner == NewerAppBanner.Available }?.onDismiss
-
-    fun closeThen(act: () -> Unit): () -> Unit =
-        {
-            onClose()
-            act()
-        }
     return DockPanel(key = "today-options", title = title, onClose = onClose) {
         PanelTitle(title)
         OptionRow(

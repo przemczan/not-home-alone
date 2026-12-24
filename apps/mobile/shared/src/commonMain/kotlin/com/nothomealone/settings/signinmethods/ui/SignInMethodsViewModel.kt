@@ -163,6 +163,8 @@ class SignInMethodsViewModel(
                 }
             // The member went on to something else meanwhile, which the setup mustn't take the place of.
             if (enrolment != null && canStartSetup()) {
+                // The ways to add closed as it was tapped; Back returns to them.
+                onAddMethod()
                 showOver(SignInMethodsOverlay.AddAuthenticatorApp(enrolment, name = defaultName.take(SECOND_FACTOR_NAME_MAX_LENGTH)))
                 watchExpiry(enrolment)
             }

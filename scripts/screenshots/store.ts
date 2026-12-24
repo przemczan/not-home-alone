@@ -26,7 +26,6 @@ export const STORE_FOLDER = path.join(
 export const STORE_SCREENS = [
   "3.1-today-five-tabs-light",
   "6.2-one-list-light",
-  "6.2-shopping-mode-light",
   "10.1-month-light",
   "7.1-chats-light",
   "7.2-attachments-light",

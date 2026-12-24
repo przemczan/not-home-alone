@@ -67,6 +67,7 @@ import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LeadTime
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionSwitchRow
@@ -79,6 +80,7 @@ import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.clockText
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.dateTimePanel
 import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.LocalDate
@@ -129,6 +131,7 @@ internal fun CalendarDock(
         } else {
             DockFieldRow(
                 state = find.input,
+                onFocus = find::reopen,
                 placeholder =
                     when {
                         waitsForConnection -> stringResource(Res.string.calendar_screens_offline_field)
@@ -204,12 +207,6 @@ private fun optionsPanel(
     onClose: () -> Unit,
 ): DockPanel {
     val title = stringResource(Res.string.calendar_name)
-
-    fun closeThen(act: () -> Unit): () -> Unit =
-        {
-            onClose()
-            act()
-        }
     return DockPanel(key = "calendar-options", title = title, onClose = onClose) {
         PanelTitle(title)
         OptionTiles(
@@ -232,7 +229,7 @@ private fun optionsPanel(
         OptionRow(
             text = stringResource(Res.string.calendar_screens_go_to_date),
             icon = Res.drawable.ic_calendar,
-            onClick = onGoToDate,
+            onClick = closeThen(onGoToDate),
         )
         OptionRow(
             text = stringResource(Res.string.calendar_birthdays_screen_title),
@@ -329,16 +326,14 @@ private fun morePanel(
 ): DockPanel {
     val title = shortDayAndMonth(more.day, input.uiState.today)
     return DockPanel(key = "calendar-more", title = title, onClose = onClose) {
+        val dock = LocalDockState.current
         PanelTitle(title, supporting = countText(more.events.size))
         more.events.forEach { event ->
             DayEventRow(
                 event = event,
                 day = more.day,
                 members = input.members,
-                onOpen = {
-                    onClose()
-                    actions.onOpenItem(it)
-                },
+                onOpen = { dock.closeThen { actions.onOpenItem(it) } },
             )
         }
     }
@@ -359,10 +354,11 @@ private fun foundPanel(
     // The view model hears of the text just after the field does.
     val current = found.text == text
     return DockPanel(key = "calendar-found", title = title, onClose = find::close, keepsTyping = true) {
+        val dock = LocalDockState.current
         found.events.take(FOUND_SHOWN).forEach { event ->
             FoundEventRow(event, input.members, today = state.today, onOpen = {
                 find.clear()
-                actions.onOpenItem(event)
+                dock.closeThen { actions.onOpenItem(event) }
             })
         }
         when {

@@ -25,6 +25,7 @@ import com.nothomealone.ui.components.LineFieldKind
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.Rgb
@@ -47,34 +48,29 @@ internal fun photoPanel(
     onClose: () -> Unit,
     avatar: @Composable () -> Unit,
     more: @Composable () -> Unit = {},
-): DockPanel {
-    val closeThen = { act: () -> Unit ->
-        onClose()
-        act()
-    }
-    return DockPanel(key = ProfilePanel.Photo, title = title, onClose = onClose) {
+): DockPanel =
+    DockPanel(key = ProfilePanel.Photo, title = title, onClose = onClose) {
         PanelTitle(title = title, supporting = about, trailing = avatar)
         OptionRow(
             text = stringResource(Res.string.accounts_profile_mobile_take_photo),
             icon = Res.drawable.ic_camera,
-            onClick = { closeThen(onTake) },
+            onClick = closeThen(onTake),
         )
         OptionRow(
             text = stringResource(Res.string.accounts_profile_mobile_choose_photo),
             icon = Res.drawable.ic_image,
-            onClick = { closeThen(onChoose) },
+            onClick = closeThen(onChoose),
         )
         if (hasPhoto) {
             OptionRow(
                 text = stringResource(ProfilePanel.RemovePhoto.title),
                 icon = ProfilePanel.RemovePhoto.icon,
                 destructive = true,
-                onClick = onRemove,
+                onClick = closeThen(onRemove),
             )
         }
         more()
     }
-}
 
 /** Asks before the photo goes, as it can't be brought back. */
 @Composable

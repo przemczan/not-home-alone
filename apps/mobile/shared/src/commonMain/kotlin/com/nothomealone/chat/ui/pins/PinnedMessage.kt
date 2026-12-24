@@ -25,6 +25,7 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.mentions.plainMessageText
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -87,12 +88,6 @@ internal fun pinPanel(
     val text = plainMessageText(message.text, nameOf)
     val author = nameOf(message.authorId).replaceFirstChar { it.titlecase() }
     val pinnedOn = dayAndMonth(pin.pinnedAt.toLocalDateTime(timeZone).date, now.toLocalDateTime(timeZone).date)
-
-    fun closeThen(act: () -> Unit): () -> Unit =
-        {
-            onClose()
-            act()
-        }
     return DockPanel(
         key = "pin-options",
         title = author,

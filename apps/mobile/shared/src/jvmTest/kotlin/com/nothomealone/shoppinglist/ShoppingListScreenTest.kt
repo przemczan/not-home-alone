@@ -42,7 +42,6 @@ import com.nothomealone.shoppinglist.data.FieldChange
 import com.nothomealone.shoppinglist.data.ItemChanges
 import com.nothomealone.shoppinglist.data.OutboxSending
 import com.nothomealone.shoppinglist.ui.ListActions
-import com.nothomealone.shoppinglist.ui.ListLinks
 import com.nothomealone.shoppinglist.ui.NoticeText
 import com.nothomealone.shoppinglist.ui.OutboxStatus
 import com.nothomealone.shoppinglist.ui.ShoppingListActions
@@ -93,10 +92,9 @@ class ShoppingListScreenTest {
                             onDeleteItem = { events += "delete ${it.name}" },
                             onItemGone = { events += "gone" },
                             onToggleFavourite = { events += "star $it" },
-                            onClearBought = { events += "clear" },
+                            onClearBought = { events += "clear ${it.sorted()}" },
                             onDismissDropped = { events += "dismiss dropped" },
                             list = ListActions(onRestore = { events += "restore ${it.id}" }),
-                            links = ListLinks(onShop = { events += "shop ${it.id}" }),
                         ),
                 )
             }
@@ -177,16 +175,45 @@ class ShoppingListScreenTest {
         }
 
     @Test
-    fun theCircleTicksAndClearGoesToTheModel() =
+    fun theCircleTicksAnItem() =
         runComposeUiTest {
             showList()
             onNode(hasText("7 to buy · 3 bought")).assertExists()
 
             onNode(checkbox("Tomatoes")).performClick()
-            scrollToRow("Apples")
+
+            assertEquals(listOf("bought Tomatoes true"), events)
+        }
+
+    @Test
+    fun clearingTheBoughtItemsAsksFirstAndClearsOnlyThoseAskedAbout() =
+        runComposeUiTest {
+            showList()
+            openListOptions()
+            tapInPanel("Clear bought items")
+            waitFor(hasText("Clear 3 bought items?"))
+
+            // Milk is bought while the question is open.
+            uiState =
+                ShoppingStates.listState(
+                    items =
+                        ShoppingStates.items.map {
+                            if (it.item.id == "i3") ShoppingStates.item("i3", "Milk", Category.Dairy, bought = true) else it
+                        },
+                )
+            waitForIdle()
+            onNode(hasText("Clear 3 bought items?")).assertExists()
             tap("Clear")
 
-            assertEquals(listOf("bought Tomatoes true", "clear"), events)
+            assertEquals(listOf("clear [i10, i8, i9]"), events)
+        }
+
+    @Test
+    fun withNothingBoughtThereIsNothingToClear() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(items = ShoppingStates.items.filterNot { it.item.bought }))
+            openListOptions()
+            assertGone("Clear bought items")
         }
 
     @Test
@@ -252,19 +279,16 @@ class ShoppingListScreenTest {
         }
 
     @Test
-    fun aLongListJumpsToACategoryAndAShortOneStartsShopping() =
+    fun aLongListJumpsToACategory() =
         runComposeUiTest {
-            showList()
-            tap("Start shopping")
-            assertEquals(listOf("shop l2"), events)
-
-            uiState =
+            showList(
                 ShoppingStates.listState(
                     items =
                         Category.entries.flatMap { category ->
                             List(4) { ShoppingStates.item("${category.key}$it", "${category.key} $it", category) }
                         },
-                )
+                ),
+            )
             waitFor(button("Jump to a category"))
             assertGone("household 0")
             tap("Jump to a category")
@@ -379,8 +403,8 @@ class ShoppingListScreenTest {
                 listOf("bought Milk true", "add Cheese", "edit Milk ${ItemChanges(quantity = FieldChange.Set(3.0))}"),
                 events,
             )
-            scrollToRow("Bought")
-            assertGone("Clear")
+            openListOptions()
+            assertGone("Clear bought items")
         }
 
     @Test
@@ -404,7 +428,6 @@ class ShoppingListScreenTest {
             onNode(hasText("7 to buy · 3 bought · View only")).assertExists()
             onNode(checkbox("Milk")).assertIsNotEnabled()
             onNode(iconButton("Add with details")).assertDoesNotExist()
-            assertGone("Start shopping")
 
             onNode(hasSetTextAction() and hasContentDescription("Find an item")).performTextInput("zzz")
             waitFor(hasText("Nothing on the list has that name"))

@@ -26,6 +26,7 @@ import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.PanelError
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.commandPanel
 import org.jetbrains.compose.resources.stringResource
 
@@ -36,12 +37,12 @@ internal fun openedPanel(
     uiState: UpdatesUiState,
     actions: UpdatesActions,
     clock: PhoneClock,
-    onOpen: (OpenedUpdates) -> Unit,
+    onOpenFromOptions: (OpenedUpdates) -> Unit,
     onClose: () -> Unit,
 ): DockPanel? =
     when (opened) {
         null -> null
-        OpenedUpdates.Options -> optionsPanel(overview, uiState, actions, clock, onOpen, onClose)
+        OpenedUpdates.Options -> optionsPanel(overview, uiState, actions, clock, onOpenFromOptions, onClose)
         OpenedUpdates.Notes -> overview.latest?.let { notesPanel(it, actions.onOpenLink, onClose) }
         OpenedUpdates.LastUpdate -> overview.run?.let { lastUpdatePanel(it, clock, onClose) }
         OpenedUpdates.Branches -> overview.gitSource?.let { branchesPanel(it, actions.onSwitchBranch, onClose) }
@@ -75,7 +76,7 @@ private fun optionsPanel(
                     onClick = open,
                 )
             } else {
-                OptionRow(text = detail.text, icon = detail.icon, supporting = detail.supporting, onClick = open)
+                OptionRow(text = detail.text, icon = detail.icon, supporting = detail.supporting, onClick = closeThen(open))
             }
         }
         uiState.includeBetas?.takeIf { overview.check.enabled }?.let { on ->

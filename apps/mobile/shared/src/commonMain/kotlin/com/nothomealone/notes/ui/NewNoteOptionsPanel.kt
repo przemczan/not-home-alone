@@ -21,6 +21,7 @@ import com.nothomealone.resources.notes_new_note_title
 import com.nothomealone.resources.notes_share_label
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
@@ -114,14 +115,21 @@ private fun newNoteOptionsPanel(
             )
         },
     ) {
+        val dock = LocalDockState.current
         PanelTitle(title)
         OptionTiles(
             listOf(
                 OptionTile(stringResource(Res.string.notes_filing_pin), Res.drawable.ic_pin, selected = options.pinned) {
                     draft.choose { it.copy(pinned = !it.pinned) }
                 },
-                OptionTile(stringResource(Res.string.notes_filing_folder), Res.drawable.ic_folder) { panels.show(NotePanel.Folder) },
-                OptionTile(stringResource(Res.string.notes_colour_label), Res.drawable.ic_palette) { panels.show(NotePanel.Colour) },
+                OptionTile(
+                    stringResource(Res.string.notes_filing_folder),
+                    Res.drawable.ic_folder,
+                ) { dock.closeThen { panels.show(NotePanel.Folder) } },
+                OptionTile(
+                    stringResource(Res.string.notes_colour_label),
+                    Res.drawable.ic_palette,
+                ) { dock.closeThen { panels.show(NotePanel.Colour) } },
             ),
         )
         OptionSwitchRow(

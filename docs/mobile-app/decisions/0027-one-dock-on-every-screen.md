@@ -5,6 +5,7 @@ holds all its actions. Options, details, forms and questions open from it. On
 a map, the panel starts folded so the map keeps most of the screen.
 
 - **Status:** agreed, 2026-12-22, in [UI redesign](/tasks/5c171411-eed5-4dae-9059-6fa940c3550c), with the [design](../design/new-design.html) approved at its Review Design gate.
+- **Amended** by [0029](0029-panels-and-the-map-hold-still.md), 2026-12-23: the map stays still under its panel, and the dots stay while writing in a chat.
 - **Supersedes**, on every screen, as all are now rebuilt:
   - in [0013](0013-navigation.md), the top bar's actions, bell, avatar and
     overflow, and the floating action button. The tabs, More, back and the

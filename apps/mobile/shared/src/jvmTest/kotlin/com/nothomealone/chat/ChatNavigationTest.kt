@@ -80,6 +80,18 @@ class ChatNavigationTest {
         }
 
     @Test
+    fun aChatOpensFromAnotherOneButOnlyOnceWhenTappedTwice() =
+        runComposeUiTest {
+            openTheChats()
+            runOnUiThread {
+                listOf(ConversationRoute(GENERAL), ConversationRoute(PARENTS), ConversationRoute(PARENTS)).forEach(navigator::push)
+            }
+
+            assertEquals(PARENTS, shownChat())
+            assertEquals(listOf("ConversationsRoute", "ConversationRoute", "ConversationRoute"), stack())
+        }
+
+    @Test
     fun aChatLeftFromItsMembersIsNotShownAgain() =
         runComposeUiTest {
             openTheChats()

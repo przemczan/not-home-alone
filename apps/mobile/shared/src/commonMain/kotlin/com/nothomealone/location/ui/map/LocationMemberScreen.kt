@@ -100,6 +100,7 @@ import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.couldNotLoadStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import kotlinx.datetime.TimeZone
@@ -203,6 +204,7 @@ internal fun LocationMemberContent(
     var optionsOpen by rememberSaveable { mutableStateOf(false) }
     val area = rememberFamilyMapAreaState()
     val name = onMap?.member?.displayName
+    val shownAt = rememberLastKnown(onMap?.takeIf { it.onMap }?.latest?.position)
     LocateNotices(step, name, snackbar)
     // They stopped sharing with the member altogether, so there is nothing to show.
     val gone = uiState.members is LoadState.Content && onMap == null
@@ -261,7 +263,7 @@ internal fun LocationMemberContent(
                 now = now,
                 renderers = renderers,
                 // Keyed by the person, so the camera follows who is shown, never their moves.
-                focus = onMap?.takeIf { it.onMap }?.latest?.let { MapFocus.On(it.position, key = memberId) } ?: MapFocus.Everything(),
+                focus = shownAt?.let { MapFocus.On(it, key = memberId) } ?: MapFocus.Everything(),
                 covered = padding,
                 onLoadFailed = onLoadFailed,
                 onMarkerClick = { id ->
@@ -557,10 +559,7 @@ private fun memberOptionsPanel(
     return DockPanel(key = "member-options", title = title, onClose = onClose) {
         PanelTitle(title)
         options.forEach { (text, icon, onChoose) ->
-            OptionRow(text = text, icon = icon, onClick = {
-                onClose()
-                onChoose()
-            })
+            OptionRow(text = text, icon = icon, onClick = closeThen(onChoose))
         }
     }
 }

@@ -45,6 +45,7 @@ import com.nothomealone.settings.PhoneClock
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.questionPanel
 import org.jetbrains.compose.resources.stringResource
 
@@ -124,25 +125,21 @@ private fun memberOptionsPanel(
     member: AdminMember,
     actions: MemberActions,
     open: MutableState<MemberPanel?>,
-): DockPanel {
-    val thenClose = { act: () -> Unit ->
-        open.value = null
-        act()
-    }
-    return DockPanel(key = MemberPanel.Options, title = member.displayName, onClose = { open.value = null }) {
+): DockPanel =
+    DockPanel(key = MemberPanel.Options, title = member.displayName, onClose = { open.value = null }) {
         PanelTitle(member.displayName)
         actions.onShowOnMap?.takeIf { !uiState.isSelf }?.let { onShow ->
             OptionRow(
                 text = stringResource(Res.string.accounts_member_mobile_show_on_map),
                 icon = Res.drawable.ic_map_pin,
-                onClick = { thenClose(onShow) },
+                onClick = closeThen(onShow),
             )
         }
         if (MemberSection.Profile in uiState.sections) {
             OptionRow(
                 text = stringResource(Res.string.accounts_profile_mobile_change_photo),
                 icon = Res.drawable.ic_image,
-                onClick = { open.value = MemberPanel.Photo },
+                onClick = closeThen { open.value = MemberPanel.Photo },
             )
         }
         if (uiState.changesToUsual.isNotEmpty()) {
@@ -155,7 +152,7 @@ private fun memberOptionsPanel(
                         },
                     ),
                 icon = Res.drawable.ic_rotate_ccw,
-                onClick = { thenClose(actions.onUsualPermissions) },
+                onClick = closeThen(actions.onUsualPermissions),
             )
         }
         if (uiState.marksAdmin) {
@@ -170,7 +167,7 @@ private fun memberOptionsPanel(
                     ),
                 icon = Res.drawable.ic_shield,
                 supporting = stringResource(Res.string.accounts_member_mobile_admin_about),
-                onClick = { thenClose(actions.onToggleAdmin) },
+                onClick = closeThen(actions.onToggleAdmin),
             )
         }
         if (uiState.manages) {
@@ -185,17 +182,16 @@ private fun memberOptionsPanel(
                     stringResource(
                         if (disabled) Res.string.accounts_member_mobile_enable_about else Res.string.accounts_member_mobile_disable_about,
                     ),
-                onClick = { thenClose(actions.onToggleDisabled) },
+                onClick = closeThen(actions.onToggleDisabled),
             )
             OptionRow(
                 text = stringResource(Res.string.accounts_member_mobile_remove_option),
                 icon = Res.drawable.ic_user_minus,
                 destructive = true,
-                onClick = { thenClose(actions.onRemove) },
+                onClick = closeThen(actions.onRemove),
             )
         }
     }
-}
 
 /** What can't be undone asks first; its button waits until the change is made. */
 @Composable

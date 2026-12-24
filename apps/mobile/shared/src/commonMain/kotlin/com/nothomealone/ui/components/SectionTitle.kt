@@ -23,6 +23,7 @@ import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_chevron_down
+import com.nothomealone.resources.ic_chevron_right
 import com.nothomealone.resources.ic_chevron_up
 import com.nothomealone.resources.mobile_components_section_more
 import com.nothomealone.ui.theme.NhaFontWeight
@@ -41,7 +42,8 @@ fun <T> List<T>.sectionRows(expanded: Boolean): List<T> = if (expanded) this els
 
 /**
  * The small title over the rows it groups, a heading for screen readers, with how many there are ([count]), a word on
- * them all ([value]), such as when the next one comes, and a quiet action, such as "Clear", at its end.
+ * them all ([value]), such as when the next one comes, and a quiet action, such as "Clear", at its end. An action
+ * that [opensScreen] has an arrow after it; one done in place has none.
  *
  * Given [onExpandedChange] the whole title folds the section away and back, a chevron shows which, and screen
  * readers offer to expand or collapse it. The caller leaves the rows out while not [expanded].
@@ -54,6 +56,7 @@ fun SectionTitle(
     value: String? = null,
     action: String? = null,
     onAction: () -> Unit = {},
+    opensScreen: Boolean = false,
     expanded: Boolean = true,
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
@@ -115,7 +118,7 @@ fun SectionTitle(
                 }
             }
         }
-        if (action != null) SectionAction(action, onAction)
+        if (action != null) SectionAction(action, opensScreen, onAction)
     }
 }
 
@@ -148,6 +151,7 @@ private fun SectionValue(text: String) = Text(text = text, style = NhaTheme.typo
 @Composable
 private fun SectionAction(
     text: String,
+    opensScreen: Boolean,
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -157,11 +161,7 @@ private fun SectionAction(
         interactionSource = interactionSource,
         modifier = Modifier.minimumTouchTarget().nhaFocusRing(interactionSource, RoundedCornerShape(NhaRadius.sm)),
     ) {
-        Text(
-            text = text,
-            style = NhaTheme.typography.label,
-            fontWeight = NhaFontWeight.weightSemibold,
-            color = NhaTheme.colors.mutedForeground,
+        Row(
             modifier =
                 Modifier.padding(
                     start = NhaSpacing.space3,
@@ -169,7 +169,24 @@ private fun SectionAction(
                     top = NhaSpacing.space3Point5,
                     bottom = NhaSpacing.space1Point5,
                 ),
-        )
+            horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space0Point5),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = text,
+                style = NhaTheme.typography.label,
+                fontWeight = NhaFontWeight.weightSemibold,
+                color = NhaTheme.colors.mutedForeground,
+            )
+            if (opensScreen) {
+                Icon(
+                    icon = Res.drawable.ic_chevron_right,
+                    contentDescription = null,
+                    size = NhaSpacing.space4,
+                    tint = NhaTheme.colors.mutedForeground,
+                )
+            }
+        }
     }
 }
 

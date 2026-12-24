@@ -28,6 +28,7 @@ import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -73,24 +74,18 @@ internal fun chatsOptionsPanel(
     onClose: () -> Unit,
 ): DockPanel {
     val title = stringResource(Res.string.chat_list_title)
-
-    fun closeThen(act: () -> Unit): () -> Unit =
-        {
-            onClose()
-            act()
-        }
-    val tiles =
-        FilterTiles.map { tile ->
-            OptionTile(
-                label = stringResource(tile.label),
-                icon = tile.icon,
-                selected = tile.filter == filter,
-                onClick = closeThen { onFilter(tile.filter) },
-            )
-        }
     return DockPanel(key = "chats-options", title = title, onClose = onClose) {
         PanelTitle(title)
-        OptionTiles(tiles)
+        OptionTiles(
+            FilterTiles.map { tile ->
+                OptionTile(
+                    label = stringResource(tile.label),
+                    icon = tile.icon,
+                    selected = tile.filter == filter,
+                    onClick = closeThen { onFilter(tile.filter) },
+                )
+            },
+        )
         OptionRow(
             text = stringResource(Res.string.chat_screens_notification_settings),
             icon = Res.drawable.ic_settings,

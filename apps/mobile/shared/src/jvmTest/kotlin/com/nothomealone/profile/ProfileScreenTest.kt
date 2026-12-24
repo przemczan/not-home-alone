@@ -249,6 +249,7 @@ class ProfileScreenTest {
             open(row("Email"), row("Send again"))
             onNode(hasText("We sent a link to it. It works until 16 December, 21:10.")).assertExists()
             onNode(row("Change it on the web")).performClick()
+            waitForIdle()
             assertEquals(listOf("send link", "web"), events)
         }
 
@@ -308,6 +309,7 @@ class ProfileScreenTest {
             openOptions()
 
             onNode(row("Sign out")).performClick()
+            waitForIdle()
 
             assertEquals(listOf("sign out"), events)
         }

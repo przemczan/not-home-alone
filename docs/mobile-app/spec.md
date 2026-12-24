@@ -165,7 +165,7 @@ are the web's, used the Android way
 | [Sign-in](design/new-design.html#signin)            | server address and its errors, the ways to sign in, finishing step by step, failed ([0016](decisions/0016-sign-in-from-the-server-address.md))                                                                  |
 | [App shell](design/new-design.html#layout)          | the dock with tabs, the More panel, system and predictive back, few modules ([0027](decisions/0027-one-dock-on-every-screen.md))                                                                                |
 | [Today](design/new-design.html#layout)              | Today, adding from its dock, Notifications                                                                                                                                                                      |
-| [Shopping list](design/new-design.html#shopping)    | lists, archived lists, one list, an item, options, shopping mode, history and favourites, category order                                                                                                        |
+| [Shopping list](design/new-design.html#shopping)    | lists, archived lists, one list, an item, options, history and favourites, category order                                                                                                                       |
 | [Calendar](design/new-design.html#calendar)         | agenda, month, week, day, an event, new event, options, birthdays, reminders, the phone calendar link                                                                                                           |
 | [Chat](design/new-design.html#chat)                 | chats, one chat, message and chat options, attach, search, pins, files, members, a picture, Send to chat, share in                                                                                              |
 | [Location](design/new-design.html#location)         | the family map, a person, a day's history, check-in, your location, places, adding a place                                                                                                                      |
@@ -204,8 +204,8 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     the dock, or its plus, adds an item, event, task, note, message or
     check-in, whichever the member may add. The options hold Notifications
     and Upcoming birthdays.
-  - **Shopping** → lists → one list → shopping mode; history and favourites;
-    category order. An item, a new list and the options open from the dock
+  - **Shopping** → lists → one list; history and favourites; category
+    order. An item, a new list and the options open from the dock
     ([shopping list](../shopping-list/spec.md#on-the-phone)).
   - **Calendar** → the agenda, or month, week or day from the options. An event,
     its comments and a new event open from the dock; birthdays, reminders and
@@ -231,7 +231,8 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
       and finding in the list of places matches names only.
 - **Settings**, a main screen in More → the member's row → Profile;
   Notifications → quiet hours; Sign-in methods; Signed-in devices; About →
-  App updates, Licences and Map data. Theme and Language open from the dock,
+  App updates, Licences and Map data. The Download build shows App updates in
+  Settings too. Theme and Language open from the dock,
   and its field finds a setting, also what is inside Profile, and push, quiet
   hours, email and the notification types inside Notifications. The modules'
   own reminders are found on the Notifications screen only. Rows show what the

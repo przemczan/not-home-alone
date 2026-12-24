@@ -13,6 +13,7 @@ import com.nothomealone.resources.accounts_members_title
 import com.nothomealone.resources.accounts_profile_language_label
 import com.nothomealone.resources.accounts_settings_mobile_about
 import com.nothomealone.resources.accounts_settings_mobile_about_app
+import com.nothomealone.resources.accounts_settings_mobile_builds_apk
 import com.nothomealone.resources.accounts_settings_mobile_family_supporting
 import com.nothomealone.resources.accounts_settings_mobile_follow_profile
 import com.nothomealone.resources.accounts_settings_mobile_last_backup
@@ -58,6 +59,7 @@ import com.nothomealone.resources.ic_smartphone
 import com.nothomealone.resources.ic_sun_moon
 import com.nothomealone.resources.ic_user
 import com.nothomealone.resources.ic_users
+import com.nothomealone.resources.mobile_app_updates_title
 import com.nothomealone.resources.notifications_settings_quiet_hours_title
 import com.nothomealone.settings.backups.BackupOutcome
 import com.nothomealone.settings.backups.BackupStatus
@@ -154,7 +156,8 @@ internal fun settingsSections(
         ),
         SettingsSection(
             stringResource(Res.string.accounts_settings_mobile_about),
-            listOf(
+            listOfNotNull(
+                appUpdatesSetting(actions).takeIf { uiState.updatesInApp },
                 Setting(
                     text = stringResource(Res.string.accounts_settings_mobile_about_app),
                     icon = Res.drawable.ic_info,
@@ -164,6 +167,16 @@ internal fun settingsSections(
             ),
         ),
     ).filter { it.settings.isNotEmpty() }
+
+/** App updates, where a version is picked and installed; only the direct APK has it. */
+@Composable
+private fun appUpdatesSetting(actions: SettingsActions): Setting =
+    Setting(
+        text = stringResource(Res.string.mobile_app_updates_title),
+        icon = Res.drawable.ic_smartphone,
+        supporting = stringResource(Res.string.accounts_settings_mobile_builds_apk),
+        onOpen = actions.onOpenAppUpdates,
+    )
 
 @Composable
 internal fun SettingsSectionRows(section: SettingsSection) {

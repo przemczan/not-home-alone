@@ -27,6 +27,7 @@ import com.nothomealone.ui.components.OptionTiles
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.closeThen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
@@ -61,7 +62,7 @@ internal class TypedText(
     private val scope: CoroutineScope,
     private val snackbar: SnackbarHostState,
 ) {
-    /** The line whose panel the member closed: it stays closed until they type on. */
+    /** The line whose panel the member closed: it stays closed until they type on or come back to the field. */
     var closedFor: String? by mutableStateOf(null)
 
     val text: String get() = input.text.toString().trim()
@@ -106,17 +107,17 @@ internal fun addPanel(
     onClose: () -> Unit,
 ): DockPanel {
     val title = stringResource(Res.string.mobile_today_add_title)
-    val tiles =
-        choices.map { choice ->
-            OptionTile(
-                label = stringResource(choice.adding.label),
-                icon = choice.adding.icon,
-                onClick = { onOpen(choice.moduleKey) },
-            )
-        }
     return DockPanel(key = "today-add", title = title, onClose = onClose) {
         PanelTitle(title)
-        OptionTiles(tiles)
+        OptionTiles(
+            choices.map { choice ->
+                OptionTile(
+                    label = stringResource(choice.adding.label),
+                    icon = choice.adding.icon,
+                    onClick = closeThen { onOpen(choice.moduleKey) },
+                )
+            },
+        )
         if (offline) PanelText(stringResource(Res.string.mobile_today_add_offline))
     }
 }

@@ -27,6 +27,7 @@ import com.nothomealone.ui.components.LineFieldKind
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.rememberHeldTextFieldState
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -40,16 +41,16 @@ internal fun newPasswordPanel(
     onClose: () -> Unit,
 ): DockPanel {
     val title = stringResource(Res.string.accounts_member_mobile_new_password)
-    val choose =
-        DockChoice(stringResource(Res.string.accounts_member_mobile_choose_password)) {
-            onClose()
-            actions.onOneTimePassword()
-        }
     return DockPanel(
         key = MemberPanel.NewPassword,
         title = title,
         onClose = onClose,
         row = {
+            val choose =
+                DockChoice(
+                    stringResource(Res.string.accounts_member_mobile_choose_password),
+                    onClick = closeThen(actions.onOneTimePassword),
+                )
             DockButtonRow(
                 text = stringResource(Res.string.accounts_member_mobile_make_setup_link),
                 onClick = actions.onCreateSetupLink,

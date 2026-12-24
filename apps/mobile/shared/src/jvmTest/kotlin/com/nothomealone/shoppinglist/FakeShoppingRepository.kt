@@ -130,7 +130,7 @@ class FakeShoppingRepository(
         itemIds: Set<String>,
     ): Int {
         record("clearBought $listId ${itemIds.sorted().joinToString(",")}")
-        return 0
+        return itemIds.size
     }
 
     override suspend fun starFavourite(name: String): String {

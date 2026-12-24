@@ -101,6 +101,7 @@ private fun DueTasks(
         title = stringResource(Res.string.tasks_today_mobile_title),
         action = stringResource(Res.string.tasks_today_mobile_all, tasks.size.toString()),
         onAction = onOpenTasks,
+        opensScreen = true,
     )
     tasks.sectionRows(expanded = false).forEach { task ->
         key(task.id) {

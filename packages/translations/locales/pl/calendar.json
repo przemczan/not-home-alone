@@ -499,8 +499,6 @@
     "nextWeek": "Następny tydzień",
     "previousMonth": "Poprzedni miesiąc",
     "nextMonth": "Następny miesiąc",
-    "emptyTitle": "Nic jeszcze nie zaplanowano",
-    "emptyText": "Wpisz poniżej pierwsze wydarzenie, na przykład wizytę u dentysty albo trening.",
     "today": "Dziś · {{day}}",
     "addTo": "Dodaj na {{day}}",
     "find": "Znajdź wydarzenie",

@@ -83,6 +83,7 @@ import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.closeThen
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.pluralStringResource
@@ -459,7 +460,7 @@ internal fun taskOptionsPanel(
             OptionRow(
                 text = stringResource(Res.string.tasks_form_edit_title),
                 icon = Res.drawable.ic_pencil,
-                onClick = { actions.onEdit(task) },
+                onClick = closeThen { actions.onEdit(task) },
                 modifier = Modifier.testTag("task-edit"),
             )
         }
@@ -479,10 +480,7 @@ internal fun taskOptionsPanel(
             OptionRow(
                 text = stringResource(item.label),
                 icon = item.icon,
-                onClick = {
-                    onClose()
-                    item.onSelect()
-                },
+                onClick = closeThen(item.onSelect),
                 supporting = item.supportingText?.let { stringResource(it) },
                 enabled = item.enabled,
             )
@@ -491,7 +489,7 @@ internal fun taskOptionsPanel(
             OptionRow(
                 text = stringResource(Res.string.tasks_task_delete_confirm),
                 icon = Res.drawable.ic_trash_2,
-                onClick = { actions.onOpen(TaskSubPanel.Delete) },
+                onClick = closeThen { actions.onOpen(TaskSubPanel.Delete) },
                 destructive = true,
                 modifier = Modifier.testTag("task-delete"),
             )

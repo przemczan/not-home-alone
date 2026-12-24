@@ -75,6 +75,7 @@ class LocationScreenshotTest {
         canSetUpMap: Boolean = false,
         settings: SharingSettings = LocationStates.annasSharing,
         mayStop: Boolean = false,
+        locationOff: Boolean = false,
         renderers: FamilyMapRenderers = plainRenderers,
         fontScale: Float = 1f,
         offlineStatus: @Composable () -> ScreenStatus? = { null },
@@ -86,6 +87,7 @@ class LocationScreenshotTest {
                 MapPanelsUiState(
                     sharingState(settings),
                     missing = if (mayStop) listOf(MissingSetting.Background) else emptyList(),
+                    locationOff = locationOff,
                 ),
             canSetUpMap = canSetUpMap,
             now = LocationStates.NOW,
@@ -252,6 +254,7 @@ class LocationScreenshotTest {
             "location-map-offline" to mapScene(mapState(family), offlineStatus = { offlineStatus(asOf = "14:02") }),
             "location-map-text-200" to mapScene(mapState(busy), fontScale = 2f),
             "location-map-open-text-200" to mapScene(mapState(busy), PanelView.Open, fontScale = 2f),
+            "location-map-phone-location-off" to mapScene(mapState(family), locationOff = true),
             "location-map-may-stop" to mapScene(mapState(family), mayStop = true),
             "location-map-every-state" to mapScene(mapState(LocationStates.everyState), PanelView.Open),
             "location-map-nobody" to mapScene(mapState(emptyList()), PanelView.Open),

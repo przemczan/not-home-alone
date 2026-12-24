@@ -44,6 +44,7 @@ import com.nothomealone.ui.components.OptionTiles
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.theme.NhaSpacing
 import org.jetbrains.compose.resources.stringResource
@@ -139,67 +140,64 @@ private fun messageOptionsPanel(
 ): DockPanel {
     val message = about.message
     val online = !about.needsConnection
-
-    fun closeThen(act: (Message) -> Unit): () -> Unit =
-        {
-            onPanel(null)
-            act(message)
-        }
-    val tiles =
-        buildList {
-            if (about.mayWrite && message.can.reply) {
-                add(
-                    OptionTile(
-                        label = stringResource(Res.string.chat_messages_reply),
-                        icon = Res.drawable.ic_reply,
-                        onClick = closeThen(actions.onReply),
-                    ),
-                )
-            }
-            if (message.text.isNotBlank()) {
-                add(
-                    OptionTile(
-                        label = stringResource(Res.string.chat_messages_copy),
-                        icon = Res.drawable.ic_copy,
-                        onClick = closeThen(actions.onCopy),
-                    ),
-                )
-            }
-            if (online && message.can.pin) {
-                val pinned = message.pinned != null
-                add(
-                    OptionTile(
-                        label = stringResource(if (pinned) Res.string.chat_messages_unpin else Res.string.chat_messages_pin),
-                        icon = if (pinned) Res.drawable.ic_pin_off else Res.drawable.ic_pin,
-                        onClick = closeThen(actions.onTogglePin),
-                    ),
-                )
-            }
-            if (online && about.mayWrite && message.can.edit) {
-                add(
-                    OptionTile(
-                        label = stringResource(Res.string.chat_messages_edit),
-                        icon = Res.drawable.ic_pencil,
-                        onClick = closeThen(actions.onEdit),
-                    ),
-                )
-            }
-        }
     return DockPanel(key = "message-options", title = about.author, onClose = { onPanel(null) }) {
         PanelTitle(about.author, supporting = about.sentAt)
         if (online && message.can.react) {
             QuickReactionsRow(
                 given = about.given,
-                onPick = { emoji -> closeThen { actions.onToggleReaction(it, emoji) }() },
-                onMore = { onPanel(MessagePanel.Reactions) },
+                onPick = { emoji ->
+                    onPanel(null)
+                    actions.onToggleReaction(message, emoji)
+                },
+                onMore = closeThen { onPanel(MessagePanel.Reactions) },
             )
         }
+        val tiles =
+            buildList {
+                if (about.mayWrite && message.can.reply) {
+                    add(
+                        OptionTile(
+                            label = stringResource(Res.string.chat_messages_reply),
+                            icon = Res.drawable.ic_reply,
+                            onClick = closeThen { actions.onReply(message) },
+                        ),
+                    )
+                }
+                if (message.text.isNotBlank()) {
+                    add(
+                        OptionTile(
+                            label = stringResource(Res.string.chat_messages_copy),
+                            icon = Res.drawable.ic_copy,
+                            onClick = closeThen { actions.onCopy(message) },
+                        ),
+                    )
+                }
+                if (online && message.can.pin) {
+                    val pinned = message.pinned != null
+                    add(
+                        OptionTile(
+                            label = stringResource(if (pinned) Res.string.chat_messages_unpin else Res.string.chat_messages_pin),
+                            icon = if (pinned) Res.drawable.ic_pin_off else Res.drawable.ic_pin,
+                            onClick = closeThen { actions.onTogglePin(message) },
+                        ),
+                    )
+                }
+                if (online && about.mayWrite && message.can.edit) {
+                    add(
+                        OptionTile(
+                            label = stringResource(Res.string.chat_messages_edit),
+                            icon = Res.drawable.ic_pencil,
+                            onClick = closeThen { actions.onEdit(message) },
+                        ),
+                    )
+                }
+            }
         if (tiles.isNotEmpty()) OptionTiles(tiles)
         if (online && message.can.delete) {
             OptionRow(
                 text = stringResource(Res.string.chat_screens_delete_message),
                 icon = Res.drawable.ic_trash_2,
-                onClick = { onPanel(MessagePanel.Delete) },
+                onClick = closeThen { onPanel(MessagePanel.Delete) },
                 destructive = true,
             )
         }

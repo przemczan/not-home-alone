@@ -107,7 +107,7 @@ class RowSwipe(
  * A tap opens it ([onClick]), holding it opens its options ([onOptions]), which the dots must offer too, and a
  * [swipe] to the right does its main action. A [bar] in a member's colour before the text says whose it is.
  * A search marks the letters it found, [titleMarks] and [supportingMarks].
- * At large text the value goes under the title. A [strongValue] is what the row is about, as an amount. A [large] row is for reading at arm's length, as in shopping mode.
+ * At large text the value goes under the title. A [strongValue] is what the row is about, as an amount.
  * With [wrap] both texts show in full on as many lines as they need, as in an explanation, whose [lead] stands at its top.
  */
 @Composable
@@ -122,7 +122,6 @@ fun ScreenRow(
     emphasis: RowEmphasis = RowEmphasis.Plain,
     bar: Color? = null,
     swipe: RowSwipe? = null,
-    large: Boolean = false,
     titleMarks: List<IntRange> = emptyList(),
     supportingMarks: List<IntRange> = emptyList(),
     wrap: Boolean = false,
@@ -131,12 +130,7 @@ fun ScreenRow(
 ) {
     SwipeRight(swipe, modifier) {
         RowBox(
-            minHeight =
-                when {
-                    large -> NhaSpacing.space18
-                    supporting != null -> NhaSpacing.space16
-                    else -> NhaSpacing.space14
-                },
+            minHeight = if (supporting != null) NhaSpacing.space16 else NhaSpacing.space14,
             shape = RectangleShape,
             onClick = onClick,
             onOptions = onOptions,
@@ -151,7 +145,6 @@ fun ScreenRow(
                 emphasis = emphasis,
                 wrap = wrap,
                 bar = bar,
-                large = large,
                 titleMarks = titleMarks,
                 supportingMarks = supportingMarks,
             )
@@ -384,7 +377,6 @@ internal fun RowScope.RowWords(
     color: Color = NhaTheme.colors.foreground,
     wrap: Boolean = false,
     bar: Color? = null,
-    large: Boolean = false,
     titleMarks: List<IntRange> = emptyList(),
     supportingMarks: List<IntRange> = emptyList(),
 ) {
@@ -402,9 +394,7 @@ internal fun RowScope.RowWords(
         Text(
             text = marked(title, titleMarks),
             style =
-                (if (large) DesignLook.largeRowTitle else DesignLook.rowTitle).copy(
-                    textDecoration = if (done) TextDecoration.LineThrough else null,
-                ),
+                DesignLook.rowTitle.copy(textDecoration = if (done) TextDecoration.LineThrough else null),
             fontWeight = weight,
             color =
                 when (emphasis) {
@@ -418,7 +408,7 @@ internal fun RowScope.RowWords(
         listOfNotNull(supporting?.let { marked(it, supportingMarks) }, value.takeIf { largeText }?.let(::AnnotatedString)).forEach { line ->
             Text(
                 text = line,
-                style = if (large) NhaTheme.typography.body else NhaTheme.typography.bodySm,
+                style = NhaTheme.typography.bodySm,
                 color = lineColor,
                 maxLines = lines,
                 overflow = TextOverflow.Ellipsis,

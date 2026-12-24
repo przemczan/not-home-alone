@@ -32,8 +32,10 @@ import com.nothomealone.settings.usedDayText
 import com.nothomealone.ui.components.DetailRow
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.questionPanel
 import org.jetbrains.compose.resources.stringResource
 
@@ -61,15 +63,12 @@ internal fun invitationPanel(
                     uiState = uiState,
                     actions = actions,
                     onOpen = onOpen,
-                    onOptions = { onOpen(MembersPanel.InvitationOptions(invitation.id)) },
+                    onOptions = closeThen { onOpen(MembersPanel.InvitationOptions(invitation.id)) },
                 )
             } else {
                 DockButtonRow(
                     text = stringResource(Res.string.accounts_members_mobile_take_back),
-                    onClick = {
-                        onOpen(null)
-                        actions.onRevoke(invitation)
-                    },
+                    onClick = closeThen { actions.onRevoke(invitation) },
                     icon = Res.drawable.ic_link_2_off,
                     destructive = true,
                 )
@@ -133,13 +132,15 @@ internal fun invitationOptionsPanel(
         row = { SendAgainRow(invitation, uiState, actions, onOpen) },
     ) {
         PanelTitle(title)
+        val dock = LocalDockState.current
         OptionRow(
             text = stringResource(Res.string.accounts_members_mobile_take_back),
             icon = Res.drawable.ic_link_2_off,
             destructive = true,
             onClick = {
+                dock.closeThen { actions.onRevoke(invitation) }
+                // This panel's cross goes back to the invitation; the question takes the place of both.
                 onOpen(null)
-                actions.onRevoke(invitation)
             },
         )
     }

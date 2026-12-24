@@ -403,7 +403,6 @@
     "fileProgress": "{{sent}} of {{size}}",
     "fileWaiting": "Waiting",
     "stopSending": "Stop sending {{name}}",
-    "stopWriting": "Stop writing",
     "saveMessage": "Save the message",
     "editingMessage": "Editing your message",
     "searchIn": "Search {{name}}",

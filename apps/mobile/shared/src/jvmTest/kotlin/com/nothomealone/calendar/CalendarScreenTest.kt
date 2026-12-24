@@ -11,7 +11,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -23,7 +22,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -264,17 +262,28 @@ class CalendarScreenTest {
             waitUntil(timeoutMillis = 5_000) { viewModel.uiState.value.date == LocalDate(2027, 1, 13) }
         }
 
-    @Test
-    fun thePickedDateFollowsTheAgendaAsItScrolls() =
-        withViewModel { viewModel ->
-            waitFor(hasTestTag("calendar-agenda"))
-            onNode(hasTestTag("calendar-agenda")).performTouchInput { swipeUp(startY = height * 0.6f, endY = height * 0.2f) }
-            waitUntil(timeoutMillis = 5_000) { viewModel.uiState.value.date > LocalDate(2026, 12, 21) }
-            waitForIdle()
+    private fun event(id: String) = hasTestTag("calendar-event-event/$id/-")
 
-            onNode(hasTestTag("date-${viewModel.uiState.value.date}")).assertIsSelected()
-            // The list stayed where the member left it: the day scrolled away didn't come back.
-            onNodeWithText("Today ·", substring = true).assertDoesNotExist()
+    @Test
+    fun theAgendaListsOnlyThePickedDay() =
+        withViewModel {
+            waitFor(event("gym"))
+            onNode(event("piano")).assertExists()
+            onNode(event("swimming")).assertDoesNotExist()
+
+            onNode(hasTestTag("date-2026-12-22")).performClick()
+
+            waitFor(event("swimming"))
+            onNode(event("gym")).assertDoesNotExist()
+        }
+
+    @Test
+    fun aDayOfTheAgendaWithNothingOnSaysSo() =
+        withViewModel { viewModel ->
+            viewModel.onDatePick(LocalDate(2026, 12, 30))
+
+            waitFor(hasTestTag("calendar-nothing-planned"))
+            onNode(event("new-year")).assertDoesNotExist()
         }
 
     @Test

@@ -42,6 +42,7 @@ import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionTile
@@ -50,6 +51,7 @@ import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.clockText
+import com.nothomealone.ui.components.closeThen
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -96,12 +98,6 @@ private fun optionsPanel(
     reminderTime: @Composable () -> String?,
 ): DockPanel {
     val title = stringResource(Res.string.tasks_list_title)
-
-    fun closeThen(act: () -> Unit): () -> Unit =
-        {
-            panels.close()
-            act()
-        }
     return DockPanel(key = "tasks-options", title = title, onClose = panels::close) {
         PanelTitle(title)
         val filters =
@@ -133,7 +129,7 @@ private fun optionsPanel(
         OptionRow(
             text = stringResource(Res.string.tasks_reminder_setting_mobile_title),
             icon = Res.drawable.ic_bell,
-            onClick = { panels.open = TasksPanel.Reminders },
+            onClick = closeThen { panels.open = TasksPanel.Reminders },
             value = reminderTime(),
             modifier = Modifier.testTag("tasks-reminders"),
         )
@@ -169,10 +165,11 @@ private fun foundPanel(
         onClose = find::close,
         keepsTyping = true,
     ) {
+        val dock = LocalDockState.current
         found.forEach { task ->
             FoundTaskRow(task, uiState, today, actions, onOpen = {
                 find.clear()
-                actions.onOpen(task)
+                dock.closeThen { actions.onOpen(task) }
             })
         }
         if (mayAdd) {
@@ -208,6 +205,7 @@ internal fun TasksDockRow(
     if (uiState.filter == TasksFilter.Done) {
         DockFieldRow(
             state = find.input,
+            onFocus = find::reopen,
             placeholder = stringResource(Res.string.tasks_list_mobile_find_done),
             onOptions = onOptions,
             fullForm = newTask.takeIf { uiState.viewer.mayEdit && !uiState.offline },
@@ -218,6 +216,7 @@ internal fun TasksDockRow(
     if (!uiState.viewer.mayEdit) {
         DockFieldRow(
             state = find.input,
+            onFocus = find::reopen,
             placeholder = stringResource(Res.string.tasks_list_mobile_find),
             onOptions = onOptions,
             maxLength = TASK_TITLE_MAX_LENGTH,
@@ -227,6 +226,7 @@ internal fun TasksDockRow(
     val none = uiState.open is LoadState.Content && uiState.openTasks.isEmpty()
     DockFieldRow(
         state = find.input,
+        onFocus = find::reopen,
         placeholder =
             stringResource(
                 when {

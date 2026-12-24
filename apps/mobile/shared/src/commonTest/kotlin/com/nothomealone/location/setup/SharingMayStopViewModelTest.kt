@@ -7,6 +7,8 @@ import com.nothomealone.auth.testServer
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.LocationStates
 import com.nothomealone.location.data.SharingSettings
+import com.nothomealone.location.phone.FakePhoneLocationMonitor
+import com.nothomealone.location.phone.PhoneLocationState
 import com.nothomealone.modules.ModulePermission
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,6 +29,8 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SharingMayStopViewModelTest {
+    private val location = FakePhoneLocationMonitor()
+
     @BeforeTest
     fun setMain() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -42,7 +46,7 @@ class SharingMayStopViewModelTest {
         runTest {
             val shares = MutableStateFlow(false)
             val phone = FakePhoneSetup(PhoneReadiness(background = false))
-            val model = SharingMayStopViewModel(phone, shares)
+            val model = SharingMayStopViewModel(phone, shares, location)
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.missing.collect {} }
 
             assertEquals(emptyList(), model.missing.value)
@@ -54,7 +58,7 @@ class SharingMayStopViewModelTest {
     fun readsThePhoneAgainWhenTheAppComesBack() =
         runTest {
             val phone = FakePhoneSetup(PhoneReadiness(locationOn = false))
-            val model = SharingMayStopViewModel(phone, flowOf(true))
+            val model = SharingMayStopViewModel(phone, flowOf(true), location)
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.missing.collect {} }
 
             phone.readiness = PhoneReadiness()
@@ -64,9 +68,25 @@ class SharingMayStopViewModelTest {
         }
 
     @Test
+    fun saysWhenLocationIsSwitchedOffAndReadsThePhoneAgain() =
+        runTest {
+            val phone = FakePhoneSetup()
+            val model = SharingMayStopViewModel(phone, flowOf(true), location)
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.missing.collect {} }
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.locationOff.collect {} }
+            assertFalse(model.locationOff.value)
+
+            phone.readiness = PhoneReadiness(locationOn = false)
+            location.state.value = PhoneLocationState.LocationOff
+
+            assertTrue(model.locationOff.value)
+            assertEquals(listOf(MissingSetting.LocationOff), model.missing.value)
+        }
+
+    @Test
     fun aFixOpensTheStepsOrAndroidsSettingsForWhatHasNone() {
         val phone = FakePhoneSetup()
-        val model = SharingMayStopViewModel(phone, flowOf(true))
+        val model = SharingMayStopViewModel(phone, flowOf(true), location)
         val steps = mutableListOf<MissingSetting>()
 
         MissingSetting.entries.forEach { setting -> model.onFix(setting, openSteps = { steps += setting }) }

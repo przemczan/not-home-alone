@@ -27,6 +27,8 @@ import com.nothomealone.ui.components.DockWorkingRow
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.closeThen
+import com.nothomealone.ui.components.screenPanel
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 
@@ -49,10 +51,12 @@ internal fun AppUpdatesDock(
     Dock(
         state = state,
         panel =
-            when {
-                step == InstallStep.AskingPermission -> permissionPanel(actions)
-                opened != null -> versionPanel(opened, offline, busy, timeZone, actions, onClose)
-                else -> null
+            screenPanel {
+                when {
+                    step == InstallStep.AskingPermission -> permissionPanel(actions)
+                    opened != null -> versionPanel(opened, offline, busy, timeZone, actions, onClose)
+                    else -> null
+                }
             },
     ) {
         when {
@@ -128,10 +132,7 @@ private fun versionPanel(
                 InstallRow(
                     version = version.version,
                     offline = offline,
-                    onInstall = {
-                        onClose()
-                        actions.onInstallVersion(version.version)
-                    },
+                    onInstall = closeThen { actions.onInstallVersion(version.version) },
                     choices = listOf(DockChoice(notes, openNotes)),
                 )
             } else {

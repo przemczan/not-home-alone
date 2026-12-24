@@ -16,6 +16,7 @@ import com.nothomealone.admin.BackupsRoute
 import com.nothomealone.admin.FamilySettingsRoute
 import com.nothomealone.admin.MembersRoute
 import com.nothomealone.admin.UpdatesRoute
+import com.nothomealone.appupdate.AppUpdatesRoute
 import com.nothomealone.profile.ProfilePanel
 import com.nothomealone.profile.ProfileRoute
 import com.nothomealone.resources.Res
@@ -39,6 +40,7 @@ import com.nothomealone.ui.components.WarningRow
 import com.nothomealone.ui.components.foundSettingsPanel
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberFindText
+import com.nothomealone.ui.components.screenPanel
 import com.nothomealone.ui.theme.ThemeMode
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -71,6 +73,7 @@ internal fun SettingsScreen(
                 onOpenUpdates = { navigator.push(UpdatesRoute) },
                 onOpenOnWeb = viewModel::onOpenOnWeb,
                 onOpenAbout = { navigator.push(AboutRoute) },
+                onOpenAppUpdates = { navigator.push(AppUpdatesRoute) },
             ),
     )
 }
@@ -95,6 +98,7 @@ internal class SettingsActions(
     /** Opens a web page, by its path on the member's server, in a Custom Tab. */
     val onOpenOnWeb: (path: String) -> Unit = {},
     val onOpenAbout: () -> Unit = {},
+    val onOpenAppUpdates: () -> Unit = {},
 )
 
 /**
@@ -117,8 +121,10 @@ internal fun SettingsContent(
             MainScreenDock(
                 state = dock,
                 panel =
-                    open?.let { settingsPanel(it, uiState, actions, onClose = { open = null }) }
-                        ?: if (find.open) foundSettingsPanel(find, sections.flatMap { it.found() }) else null,
+                    screenPanel {
+                        open?.let { settingsPanel(it, uiState, actions, onClose = { open = null }) }
+                            ?: if (find.open) foundSettingsPanel(find, sections.flatMap { it.found() }) else null
+                    },
             ) { FindSettingRow(find) }
         },
     ) { padding ->

@@ -46,10 +46,18 @@ import com.nothomealone.ui.theme.ThemeMode
 internal val plainRenderers = FamilyMapRenderers(mapLibre = PlainFamilyMap)
 
 /** A renderer whose map never loads, as a provider that doesn't answer (location-fixes design 4.2). */
-internal val failingRenderers =
+internal val failingRenderers = renderersThat { spec, _, onLoadFailed -> LaunchedEffect(spec) { onLoadFailed() } }
+
+/** A renderer that only does [draw] where its map would be, and [onClear] when its tiles are to go. */
+internal fun renderersThat(
+    onClear: () -> Unit = {},
+    draw: @Composable (spec: FamilyMapSpec, focus: MapFocus, onLoadFailed: () -> Unit) -> Unit,
+): FamilyMapRenderers =
     FamilyMapRenderers(
         mapLibre =
             object : FamilyMapRenderer {
+                override suspend fun clearCache() = onClear()
+
                 @Composable
                 override fun Draw(
                     spec: FamilyMapSpec,
@@ -66,7 +74,7 @@ internal val failingRenderers =
                     onLoadFailed: () -> Unit,
                     modifier: Modifier,
                 ) {
-                    LaunchedEffect(spec) { onLoadFailed() }
+                    draw(spec, focus, onLoadFailed)
                 }
             },
     )

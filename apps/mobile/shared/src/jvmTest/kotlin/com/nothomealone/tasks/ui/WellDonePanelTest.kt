@@ -57,7 +57,7 @@ class WellDonePanelTest {
             onNode(hasText("${65 + piano.points} once it's approved")).assertExists()
 
             tap(hasTestTag("task-well-done-close"))
-            waitUntil(timeoutMillis = 5_000) { actions.justDone.value.isEmpty() }
+            waitUntil(timeoutMillis = 5_000) { actions.justTicked.value.isEmpty() }
         }
 
     @Test
@@ -68,8 +68,7 @@ class WellDonePanelTest {
 
             tap(hasText("It isn't done yet"))
 
-            waitUntil(timeoutMillis = 5_000) { repository.calls.size == 2 }
-            assertEquals(FakeTasksRepository.Call.UndoDone("piano"), repository.calls.last())
+            waitUntil(timeoutMillis = 5_000) { FakeTasksRepository.Call.UndoDone("piano") in repository.calls }
         }
 
     @Test

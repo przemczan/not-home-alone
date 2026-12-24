@@ -16,7 +16,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import com.nothomealone.shell.LocalMainTabs
 import com.nothomealone.shell.noMainTabs
 import com.nothomealone.shoppinglist.ui.ListActions
-import com.nothomealone.shoppinglist.ui.ListLinks
 import com.nothomealone.shoppinglist.ui.ShoppingListsActions
 import com.nothomealone.shoppinglist.ui.ShoppingListsContent
 import com.nothomealone.shoppinglist.ui.ShoppingListsUiState
@@ -44,7 +43,6 @@ class ShoppingListsScreenTest {
                                 onOpenList = { events += "open $it" },
                                 onCreate = { name, isPrivate -> events += "create $name private=$isPrivate" },
                                 list = ListActions(onArchive = { events += "archive ${it.id}" }),
-                                links = ListLinks(onShop = {}),
                             ),
                     )
                 }
@@ -126,7 +124,7 @@ class ShoppingListsScreenTest {
 
             hold("Weekly shop")
             onNode(hasText("You're offline. Changes to lists need a connection.")).assertExists()
-            onNode(button("Shop")).assertExists()
+            onNode(button("History")).assertExists()
             assertGone("Rename", "Unpin", "Archive", "Delete the list")
         }
 

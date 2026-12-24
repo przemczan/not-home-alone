@@ -69,9 +69,11 @@ import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.couldNotLoadStatus
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.components.screenPanel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
@@ -393,7 +395,7 @@ private fun NotificationsDock(
     val couldNotRefresh = content?.staleError != null && !offline
     Dock(
         state = dock,
-        panel = panel?.let { dockPanelOf(it, onOpenSettings, onClose = { onPanel(null) }) },
+        panel = screenPanel { panel?.let { dockPanelOf(it, onOpenSettings, onClose = { onPanel(null) }) } },
         nextStep =
             if (couldNotRefresh && !retry.running) {
                 DockNextStep(stringResource(Res.string.mobile_states_try_again), Res.drawable.ic_refresh_cw, retry::run)
@@ -448,10 +450,7 @@ private fun dockPanelOf(
                 OptionRow(
                     text = stringResource(Res.string.mobile_notifications_settings),
                     icon = SettingsIcon,
-                    onClick = {
-                        onClose()
-                        onOpenSettings()
-                    },
+                    onClick = closeThen(onOpenSettings),
                 )
             }
         }

@@ -40,6 +40,7 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_locate_fixed
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_map_pin_check
+import com.nothomealone.resources.ic_map_pin_off
 import com.nothomealone.resources.ic_maximize
 import com.nothomealone.resources.ic_play
 import com.nothomealone.resources.ic_triangle_alert
@@ -55,6 +56,8 @@ import com.nothomealone.resources.location_phone_family_map_see_what_to_fix
 import com.nothomealone.resources.location_phone_family_map_share_again
 import com.nothomealone.resources.location_phone_family_map_sharing_with
 import com.nothomealone.resources.location_phone_family_map_show_where_iam
+import com.nothomealone.resources.location_phone_may_stop_location_off_hint
+import com.nothomealone.resources.location_phone_may_stop_location_off_title
 import com.nothomealone.resources.location_phone_may_stop_title
 import com.nothomealone.resources.location_states_paused_until
 import com.nothomealone.resources.location_your_location_nobody_sees
@@ -103,6 +106,7 @@ fun LocationMapScreen(
     val sharing by sharingViewModel.uiState.collectAsStateWithLifecycle()
     val checkIn by checkInViewModel.uiState.collectAsStateWithLifecycle()
     val missing by mayStopViewModel.missing.collectAsStateWithLifecycle()
+    val locationOff by mayStopViewModel.locationOff.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
     val scope = rememberCoroutineScope()
     val panels = rememberMapPanels(initial = if (yourLocationOpen) MapPanel.YourLocation else null)
@@ -118,7 +122,7 @@ fun LocationMapScreen(
     LocationMapContent(
         uiState = uiState,
         map = map,
-        panelsUiState = MapPanelsUiState(sharing, missing, mayStopViewModel.backgroundOption, checkIn),
+        panelsUiState = MapPanelsUiState(sharing, missing, mayStopViewModel.backgroundOption, checkIn, locationOff),
         canSetUpMap = actsAsAdmin(LocalSignedInMember.current),
         now = now,
         renderers = renderers,
@@ -186,7 +190,8 @@ internal class LocationMapActions(
  * line of people, open a list. A tap on the map leaves only the map, and another brings the panel back. A tap on a
  * person opens them, on a marker several share the panel, and on the member's own dot Your location.
  *
- * The header says whether the member shares, and that it may stop. The wide button is Check in, or the way back to
+ * The header says whether the member shares, that it may stop, and that the phone's location is off, with the way to turn
+ * it on as the next step. The wide button is Check in, or the way back to
  * sharing while it is paused or off; for someone who may only look it is Show everyone. While the map or the list
  * couldn't load it is Try again. The options, the member's own sharing and the check-in open from the dock as [panels].
  */
@@ -210,6 +215,7 @@ internal fun LocationMapContent(
     val mayStop = panelsUiState.missing.isNotEmpty()
     var view by rememberSaveable { mutableStateOf(initialView) }
     val camera = remember { FamilyCamera() }
+    val yourSpot = rememberLastKnown(uiState.yourDot?.position)
     val area = rememberFamilyMapAreaState()
     val panel = familyPanel(uiState.members, view, onViewChange = { view = it }, now, timeZone, onOpen = actions.onOpenMember)
     val youId = uiState.you?.member?.id
@@ -217,7 +223,7 @@ internal fun LocationMapContent(
     LaunchedEffect(mayStop) { if (!mayStop && panels.open == MapPanel.MayStop) panels.close() }
     ScreenLayout(
         title = stringResource(Res.string.location_name),
-        status = offlineStatus ?: mapStatus(uiState, yourSharing, mayStop, now, timeZone),
+        status = offlineStatus ?: mapStatus(uiState, yourSharing, panelsUiState.locationOff, mayStop, now, timeZone),
         fullScreen = true,
         dock = { dock ->
             MainScreenDock(
@@ -235,6 +241,14 @@ internal fun LocationMapContent(
                 resting = panel,
                 nextStep =
                     when {
+                        panelsUiState.locationOff -> {
+                            DockNextStep(
+                                stringResource(Res.string.location_phone_may_stop_location_off_hint),
+                                Res.drawable.ic_map_pin_off,
+                                onClick = { actions.onFix(MissingSetting.LocationOff) },
+                            )
+                        }
+
                         mayStop -> {
                             DockNextStep(
                                 stringResource(Res.string.location_phone_family_map_see_what_to_fix),
@@ -271,7 +285,7 @@ internal fun LocationMapContent(
                 uiState = uiState,
                 now = now,
                 renderers = renderers,
-                focus = camera.focus(uiState),
+                focus = camera.focus(yourSpot),
                 covered = padding,
                 onLoadFailed = onLoadFailed,
                 onMarkerClick = { id ->
@@ -355,13 +369,14 @@ private fun MapRow(
 }
 
 /**
- * The header's line: that sharing may stop or the family couldn't load, else whether the member shares and with how many;
+ * The header's line: that the phone's location is off, that sharing may stop or the family couldn't load, else whether the member shares and with how many;
  * for someone who only looks, how many are on the map.
  */
 @Composable
 private fun mapStatus(
     uiState: LocationMapUiState,
     yourSharing: YourSharing?,
+    locationOff: Boolean,
     mayStop: Boolean,
     now: Instant,
     timeZone: TimeZone,
@@ -369,6 +384,10 @@ private fun mapStatus(
     val members = uiState.members
     val pausedUntil = yourSharing?.pausedUntil
     return when {
+        locationOff -> {
+            ScreenStatus(stringResource(Res.string.location_phone_may_stop_location_off_title), StatusDot.Warning)
+        }
+
         mayStop -> {
             ScreenStatus(stringResource(Res.string.location_phone_may_stop_title), StatusDot.Warning)
         }

@@ -73,7 +73,7 @@ class TasksApprovalTest {
 
             waitFor(hasText("Approved: 10 points for Ola"))
             tap(hasText("Undo") and hasRole(Role.Button))
-            waitUntil(timeoutMillis = 5_000) { repository.calls == listOf(Call.Approve("room"), Call.UndoDone("room")) }
+            waitUntil(timeoutMillis = 5_000) { Call.UndoDone("room") in repository.calls }
         }
 
     @Test

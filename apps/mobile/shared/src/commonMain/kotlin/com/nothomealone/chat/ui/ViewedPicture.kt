@@ -25,6 +25,7 @@ import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.closeThen
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
@@ -104,7 +105,7 @@ internal fun ViewedPicture(
                 DockButtonRow(
                     text = stringResource(if (reply != null) Res.string.chat_messages_reply else Res.string.chat_screens_show_in_chat),
                     icon = if (reply != null) Res.drawable.ic_reply else Res.drawable.ic_message_circle,
-                    onClick = reply ?: showInChat,
+                    onClick = closeThen(reply ?: showInChat),
                     onOptions = { optionsOpen = true },
                     secondary =
                         DockAction(

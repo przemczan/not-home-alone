@@ -106,6 +106,7 @@ import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.couldNotLoadStatus
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.components.rememberSnackbarHostState
@@ -276,6 +277,11 @@ internal fun PlaceContent(
                                 details = details,
                                 actions = actions,
                                 itemActions = itemActions,
+                                onDelete = {
+                                    // The options wait behind the question, whose cross returns to them.
+                                    optionsOpen = true
+                                    actions.onDelete()
+                                },
                                 onOnlyMap = { view = PanelView.OnlyMap },
                                 onClose = { optionsOpen = false },
                             )
@@ -363,16 +369,11 @@ private fun optionsPanel(
     details: PlaceDetails,
     actions: PlaceActions,
     itemActions: ItemActions?,
+    onDelete: () -> Unit,
     onOnlyMap: () -> Unit,
     onClose: () -> Unit,
 ): DockPanel {
     val place = details.place
-
-    fun closeThen(act: () -> Unit): () -> Unit =
-        {
-            onClose()
-            act()
-        }
     return DockPanel(key = "place-options", title = place.name, onClose = onClose) {
         PanelTitle(place.name, supporting = aroundText(place.radiusMeters))
         if (details.mayEdit) {
@@ -394,7 +395,7 @@ private fun optionsPanel(
             OptionRow(
                 text = stringResource(Res.string.location_phone_places_delete),
                 icon = Res.drawable.ic_trash_2,
-                onClick = actions.onDelete,
+                onClick = closeThen(onDelete),
                 destructive = true,
             )
         }

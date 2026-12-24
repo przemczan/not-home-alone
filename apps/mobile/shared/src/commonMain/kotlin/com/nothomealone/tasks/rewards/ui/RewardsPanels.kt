@@ -44,11 +44,13 @@ import com.nothomealone.ui.components.DockChoice
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.questionPanel
 import org.jetbrains.compose.resources.stringResource
 
@@ -146,10 +148,24 @@ internal fun rewardsPanel(
     find: FindText,
     actions: RewardsScreenActions,
 ): DockPanel? {
-    val open = panels.open?.takeIf { it is RewardsPanel.Options || uiState.loaded is LoadState.Content }
-    return open?.let { openPanel(it, panels, uiState, actions) }
-        ?: if (find.open && uiState.loaded is LoadState.Content) foundPanel(find, uiState, panels) else null
+    val open = panels.open?.takeIf { it is RewardsPanel.Options || (uiState.loaded is LoadState.Content && uiState.holds(it)) }
+    return when {
+        open != null -> openPanel(open, panels, uiState, actions)
+        find.open && uiState.loaded is LoadState.Content -> foundPanel(find, uiState, panels)
+        else -> null
+    }
 }
+
+/** Whether the reward, purchase or member [panel] is about is still there. */
+private fun RewardsUiState.holds(panel: RewardsPanel): Boolean =
+    when (panel) {
+        is RewardsPanel.Handover -> toHandOver.any { it.id == panel.purchaseId }
+        is RewardsPanel.TurnDown -> toHandOver.any { it.id == panel.purchaseId }
+        is RewardsPanel.Buy -> rewards.any { it.id == panel.rewardId }
+        is RewardsPanel.Short -> rewards.any { it.id == panel.rewardId }
+        is RewardsPanel.Points -> totals.any { it.memberId == panel.fields.memberId }
+        RewardsPanel.Options, is RewardsPanel.Form, is RewardsPanel.FormOptions, is RewardsPanel.Delete -> true
+    }
 
 /** [panel] as the dock shows it; null once the reward or purchase it is about went. */
 @Composable
@@ -217,19 +233,13 @@ private fun optionsPanel(
 ): DockPanel {
     val title = stringResource(Res.string.rewards_name)
     val first = uiState.totals.firstOrNull()?.memberId
-
-    fun closeThen(act: () -> Unit): () -> Unit =
-        {
-            panels.close()
-            act()
-        }
     return DockPanel(key = "rewards-options", title = title, onClose = panels::close) {
         PanelTitle(title)
         if (first != null) {
             OptionRow(
                 text = stringResource(Res.string.rewards_points_adjust),
                 icon = Res.drawable.ic_plus,
-                onClick = { panels.open = RewardsPanel.Points(PointsFields(first)) },
+                onClick = closeThen { panels.open = RewardsPanel.Points(PointsFields(first)) },
                 modifier = Modifier.testTag("rewards-change-points"),
             )
         }
@@ -337,10 +347,11 @@ private fun foundPanel(
         onClose = find::close,
         keepsTyping = true,
     ) {
+        val dock = LocalDockState.current
         found.forEach { reward ->
             RewardRow(reward, uiState, onOpen = {
                 find.clear()
-                panels.open = rewardPanelOf(reward, uiState)
+                dock.closeThen { panels.open = rewardPanelOf(reward, uiState) }
             }, tag = "reward-found")
         }
         if (managing) {
@@ -349,7 +360,7 @@ private fun foundPanel(
                 icon = Res.drawable.ic_plus,
                 onClick = {
                     find.clear()
-                    panels.startNew(text)
+                    dock.closeThen { panels.startNew(text) }
                 },
                 modifier = Modifier.testTag("rewards-add-typed"),
             )

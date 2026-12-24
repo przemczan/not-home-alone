@@ -9,12 +9,10 @@ import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.shopping_list_clear_bought_cleared
 import com.nothomealone.resources.shopping_list_list_screen_deleted
-import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.shoppinglist.data.DroppedChange
 import com.nothomealone.shoppinglist.data.NeedsConnectionException
 import com.nothomealone.shoppinglist.data.NewItem
 import com.nothomealone.shoppinglist.data.OutboxSending
-import com.nothomealone.shoppinglist.data.ShoppingItem
 import com.nothomealone.shoppinglist.data.ShownItem
 import com.nothomealone.shoppinglist.ui.NoticeText
 import com.nothomealone.shoppinglist.ui.ShoppingListViewModel
@@ -83,83 +81,79 @@ class ShoppingListViewModelTest {
             .toSet()
 
     @Test
-    fun clearingHidesTheBoughtItemsAndSendsOnlyOnceTheSnackbarGoes() =
+    fun clearingSendsTheItemsAskedAboutAndSaysHowMany() =
         runTest {
             val model = model()
 
-            model.onClearBought()
-            val notice = assertIs<ShoppingNotice.Done>(model.notices.first())
-            assertEquals(NoticeText.Counted(Res.plurals.shopping_list_clear_bought_cleared, 3), notice.text)
-            assertTrue(model.shownBought().isEmpty())
-            assertTrue(repository.calls.isEmpty())
+            model.onClearBought(setOf("i8", "i9"))
 
-            notice.onKept()
-            assertEquals(listOf("clearBought l2 i10,i8,i9"), repository.calls)
-            assertTrue(model.shownBought().isEmpty())
+            // Not Apples, bought since the question opened.
+            assertEquals(listOf("clearBought l2 i8,i9"), repository.calls)
+            val notice = assertIs<ShoppingNotice.Done>(model.notices.first())
+            assertEquals(NoticeText.Counted(Res.plurals.shopping_list_clear_bought_cleared, 2), notice.text)
+            assertNull(notice.onUndo)
         }
 
     @Test
-    fun anItemTickedOffDuringTheUndoWindowIsNotCleared() =
+    fun leavingTheListSendsADeleteStillWaiting() =
         runTest {
             val model = model()
 
-            model.onClearBought()
-            val notice = assertIs<ShoppingNotice.Done>(model.notices.first())
-            // Milk is ticked off by another member while the snackbar shows: it shows as bought.
-            repository.listState.value =
-                LoadState.Content(
-                    ShoppingStates.listScreen(
-                        ShoppingStates.items.map {
-                            if (it.item.id == "i3") ShoppingStates.item("i3", "Milk", Category.Dairy, bought = true) else it
-                        },
-                    ),
-                    LOADED_AT,
-                )
-            assertEquals(setOf("i3"), model.shownBought())
-            notice.onKept()
-
-            assertEquals(listOf("clearBought l2 i10,i8,i9"), repository.calls)
-        }
-
-    @Test
-    fun undoBringsTheItemsBackAndSendsNothing() =
-        runTest {
-            val model = model()
-
-            model.onClearBought()
-            val notice = assertIs<ShoppingNotice.Done>(model.notices.first())
-            notice.onUndo!!()
-            model.onLeave()
-
-            assertEquals(bought, model.shownBought())
-            assertTrue(repository.calls.isEmpty())
-        }
-
-    @Test
-    fun leavingTheListSendsTheClearStillWaiting() =
-        runTest {
-            val model = model()
-
-            model.onClearBought()
+            model.onDeleteItem(ShoppingStates.items[2].item)
             val notice = assertIs<ShoppingNotice.Done>(model.notices.first())
             model.onLeave()
             // The snackbar going later sends nothing more.
             notice.onKept()
 
-            assertEquals(listOf("clearBought l2 i10,i8,i9"), repository.calls)
+            assertEquals(listOf("deleteItem l2 i3"), repository.calls)
         }
 
     @Test
-    fun aClearThatFailsShowsTheItemsAgain() =
+    fun aDeleteThatFailsShowsTheItemAgain() =
         runTest {
             val model = model()
             repository.failure = NeedsConnectionException()
 
-            model.onClearBought()
+            model.onDeleteItem(ShoppingStates.items[2].item)
             assertIs<ShoppingNotice.Done>(model.notices.first()).onKept()
 
             assertIs<ShoppingNotice.Failed>(model.notices.first())
-            assertEquals(bought, model.shownBought())
+            assertEquals(emptySet(), model.uiState.value.removedItemIds)
+        }
+
+    /** Weekly shop with [item] in the place of the one it changes, as the repository shows it next. */
+    private fun show(item: ShownItem) {
+        val items = ShoppingStates.items.map { if (it.item.id == item.item.id) item else it }
+        repository.listState.value = LoadState.Content(ShoppingStates.listScreen(items), LOADED_AT)
+    }
+
+    @Test
+    fun anItemTickedThenUntickedMovesOnceEachWay() =
+        runTest {
+            val model = model()
+            val places = mutableListOf<String>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                model.uiState.collect { state ->
+                    val groups = state.groups(checkNotNull(state.data))
+                    places += if (groups.bought.any { it.item.id == "i1" }) "bought" else "produce of ${groups.toBuy.size}"
+                }
+            }
+            val toBuy = ShoppingStates.items[0]
+            val bought = toBuy.copy(item = toBuy.item.copy(boughtBy = "m1", boughtAt = LOADED_AT))
+
+            // Each way the row waits where it is while the server is told, then the list has it where it goes.
+            model.onSetBought(toBuy.item, bought = true)
+            show(toBuy.copy(saving = true))
+            show(bought)
+            model.onSetBought(bought.item, bought = false)
+            show(bought.copy(saving = true))
+            show(toBuy)
+
+            assertEquals(listOf("setBought l2 i1 true", "setBought l2 i1 false"), repository.calls)
+            assertEquals(
+                listOf("produce of 4", "produce of 4", "bought", "bought", "produce of 4"),
+                places,
+            )
         }
 
     @Test
@@ -178,41 +172,16 @@ class ShoppingListViewModelTest {
         }
 
     @Test
-    fun theBoughtGroupStartsOpenAndStaysClosedAsThePhoneRemembers() =
+    fun theBoughtGroupStartsFoldedAndStaysOpenAsThePhoneRemembers() =
         runTest {
             val model = model()
-            assertTrue(model.uiState.value.boughtOpen)
-
-            model.onSetBoughtOpen(false)
-            assertFalse(model.uiState.first { !it.boughtOpen }.boughtOpen)
+            assertFalse(model.uiState.value.boughtOpen)
 
             model.onSetBoughtOpen(true)
             assertTrue(model.uiState.first { it.boughtOpen }.boughtOpen)
-        }
 
-    /** Tomatoes bought by Anna: the server's answer to her tick, as the list loads again. */
-    private fun answerTomatoesBought() {
-        val tomatoes = ShoppingStates.items[0]
-        val ticked = tomatoes.copy(item = tomatoes.item.copy(boughtBy = "m1", boughtAt = LOADED_AT))
-        repository.listState.value =
-            LoadState.Content(ShoppingStates.listScreen(listOf(ticked) + ShoppingStates.items.drop(1)), LOADED_AT)
-    }
-
-    @Test
-    fun aTickedItemKeepsItsPlaceUntilTheMemberLeaves() =
-        runTest {
-            val model = model()
-
-            model.onSetBought(ShoppingStates.items[0].item, bought = true)
-            answerTomatoesBought()
-            assertEquals(bought, model.shownBought())
-
-            // Clear takes what shows under Bought, so not the item just ticked.
-            model.onClearBought()
-            model.onLeave()
-
-            assertEquals(listOf("setBought l2 i1 true", "clearBought l2 i10,i8,i9"), repository.calls)
-            assertEquals(setOf("i1"), model.shownBought())
+            model.onSetBoughtOpen(false)
+            assertFalse(model.uiState.first { !it.boughtOpen }.boughtOpen)
         }
 
     @Test
@@ -274,85 +243,6 @@ class ShoppingListViewModelTest {
             assertEquals(bought, model.shownBought())
             assertEquals(7, state.groups(state.data!!).toBuy.sumOf { it.items.size })
             assertEquals(listOf("setBought l2 i1 true"), repository.calls)
-        }
-
-    /** Weekly shop with [added] after its items, as when another member adds them meanwhile. */
-    private fun addToTheList(vararg added: ShownItem) {
-        repository.listState.value = LoadState.Content(ShoppingStates.listScreen(ShoppingStates.items + added), LOADED_AT)
-    }
-
-    private fun ShoppingListViewModel.isNew(itemId: String): Boolean {
-        val item: ShoppingItem =
-            uiState.value.data!!
-                .shown.items
-                .first { it.item.id == itemId }
-                .item
-        return uiState.value.isNew(item)
-    }
-
-    @Test
-    fun inShoppingModeWhatOthersAddIsNewUntilTickedOrOpened() =
-        runTest {
-            val model = model()
-            model.startShoppingMode()
-
-            addToTheList(
-                ShoppingStates.item("i11", "Batteries", Category.Household, addedBy = "m2"),
-                ShoppingStates.item("i12", "Toothpaste", Category.PersonalCare, addedBy = "m2"),
-                ShoppingStates.item("i13", "Cheese", Category.Dairy, addedBy = "m1"),
-            )
-            model.uiState.first { state ->
-                state.data!!
-                    .shown.items.size == ShoppingStates.items.size + 3
-            }
-
-            assertTrue(model.isNew("i11"))
-            assertTrue(model.isNew("i12"))
-            // The member's own add, and what was on the list already, are not new.
-            assertFalse(model.isNew("i13"))
-            assertFalse(model.isNew("i2"))
-
-            model.onSetBought(
-                model.uiState.value.data!!
-                    .shown.items
-                    .first { it.item.id == "i11" }
-                    .item,
-                bought = true,
-            )
-            model.onSeen("i12")
-
-            assertFalse(model.isNew("i11"))
-            assertFalse(model.isNew("i12"))
-        }
-
-    @Test
-    fun outsideShoppingModeNothingIsNew() =
-        runTest {
-            val model = model()
-
-            addToTheList(ShoppingStates.item("i11", "Batteries", Category.Household, addedBy = "m2"))
-            model.uiState.first { state ->
-                state.data!!
-                    .shown.items.size == ShoppingStates.items.size + 1
-            }
-
-            assertFalse(model.isNew("i11"))
-        }
-
-    @Test
-    fun startingShoppingModeAgainKeepsWhatWasSeen() =
-        runTest {
-            val model = model()
-            model.startShoppingMode()
-            addToTheList(ShoppingStates.item("i11", "Batteries", Category.Household, addedBy = "m2"))
-            model.uiState.first { state ->
-                state.data!!
-                    .shown.items.size == ShoppingStates.items.size + 1
-            }
-
-            model.startShoppingMode()
-
-            assertTrue(model.isNew("i11"))
         }
 
     @Test

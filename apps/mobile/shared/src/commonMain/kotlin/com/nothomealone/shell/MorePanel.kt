@@ -33,6 +33,7 @@ import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
 import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.theme.memberColor
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -62,45 +63,39 @@ internal fun morePanel(
     actions: MorePanelActions,
     onClose: () -> Unit,
 ): DockPanel {
-    fun closeThen(open: () -> Unit): () -> Unit =
-        {
-            onClose()
-            open()
-        }
-
-    val moduleTiles =
-        modules.mapNotNull { module ->
-            val label = module.name ?: return@mapNotNull null
-            val icon = module.icon ?: return@mapNotNull null
-            key(module.key) {
-                OptionTile(
-                    label = stringResource(label),
-                    icon = icon,
-                    count = countOf(module.unreadCount),
-                    onClick = closeThen { actions.onOpenModule(module.key) },
-                )
-            }
-        }
-    val members =
-        actions.onOpenMembers?.takeIf { session.member.role == MemberRole.Parent }?.let {
-            OptionTile(label = stringResource(Res.string.accounts_members_title), icon = Res.drawable.ic_users, onClick = closeThen(it))
-        }
-    val settingsTile =
-        actions.onOpenSettings?.let {
-            OptionTile(
-                label = stringResource(Res.string.common_nav_settings),
-                icon = Res.drawable.ic_settings,
-                count = countOf(settings?.unreadCount),
-                onClick = closeThen(it),
-            )
-        }
     return DockPanel(
         key = MORE_PANEL,
         title = stringResource(Res.string.common_nav_more),
         onClose = onClose,
         standsOnTabs = true,
     ) {
-        MemberRow(session, onClick = actions.onOpenProfile?.let(::closeThen))
+        val moduleTiles =
+            modules.mapNotNull { module ->
+                val label = module.name ?: return@mapNotNull null
+                val icon = module.icon ?: return@mapNotNull null
+                key(module.key) {
+                    OptionTile(
+                        label = stringResource(label),
+                        icon = icon,
+                        count = countOf(module.unreadCount),
+                        onClick = closeThen { actions.onOpenModule(module.key) },
+                    )
+                }
+            }
+        val members =
+            actions.onOpenMembers?.takeIf { session.member.role == MemberRole.Parent }?.let {
+                OptionTile(label = stringResource(Res.string.accounts_members_title), icon = Res.drawable.ic_users, onClick = closeThen(it))
+            }
+        val settingsTile =
+            actions.onOpenSettings?.let {
+                OptionTile(
+                    label = stringResource(Res.string.common_nav_settings),
+                    icon = Res.drawable.ic_settings,
+                    count = countOf(settings?.unreadCount),
+                    onClick = closeThen(it),
+                )
+            }
+        MemberRow(session, onClick = actions.onOpenProfile?.let { closeThen(it) })
         NotificationsRow(unreadNotifications, newestNotification, onClick = closeThen(actions.onOpenNotifications))
         OptionTiles(moduleTiles + listOfNotNull(members, settingsTile))
         actions.onOpenComponentCatalogue?.let {

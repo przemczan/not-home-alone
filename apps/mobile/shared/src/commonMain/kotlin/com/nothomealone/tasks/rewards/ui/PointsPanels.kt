@@ -48,6 +48,7 @@ import com.nothomealone.ui.components.PanelTextField
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.SegmentedControl
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.theme.NhaSpacing
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -228,10 +229,7 @@ internal fun whosePointsPanel(
             PickRow(
                 text = greetingName(member.displayName),
                 picked = member.memberId == uiState.memberId,
-                onPick = {
-                    onClose()
-                    if (member.memberId != uiState.memberId) onPick(member.memberId)
-                },
+                onPick = closeThen { if (member.memberId != uiState.memberId) onPick(member.memberId) },
                 supporting = pointsText(member.points),
                 lead = { MemberFace(member.memberId, member.displayName, uiState.people) },
                 modifier = Modifier.testTag("points-of-${member.memberId}"),

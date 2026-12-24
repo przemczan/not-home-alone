@@ -47,6 +47,7 @@ import com.nothomealone.ui.components.PanelNameField
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.PickRow
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.questionPanel
 import org.jetbrains.compose.resources.stringResource
 
@@ -128,55 +129,50 @@ private fun conversationOptionsPanel(
     links: ConversationLinks,
     onPanel: (ConversationPanel?) -> Unit,
 ): DockPanel {
-    fun closeThen(open: (Conversation) -> Unit): () -> Unit =
-        {
-            onPanel(null)
-            open(conversation)
-        }
-    val tiles =
-        buildList {
-            links.onSearch?.let { onSearch ->
-                add(
-                    OptionTile(
-                        stringResource(Res.string.chat_screens_option_search),
-                        Res.drawable.ic_search,
-                        onClick = closeThen(onSearch),
-                    ),
-                )
-            }
-            links.onOpenPins?.let { onOpenPins ->
-                add(
-                    OptionTile(
-                        stringResource(Res.string.chat_screens_option_pinned),
-                        Res.drawable.ic_pin,
-                        onClick = closeThen(onOpenPins),
-                    ),
-                )
-            }
-            links.onOpenFiles?.let { onOpenFiles ->
-                add(
-                    OptionTile(
-                        stringResource(Res.string.chat_screens_option_files),
-                        Res.drawable.ic_image,
-                        onClick = closeThen(onOpenFiles),
-                    ),
-                )
-            }
-            val onOpenMembers = links.onOpenMembers
-            if (onOpenMembers != null && conversation.kind != ConversationKind.Direct) {
-                add(
-                    OptionTile(
-                        stringResource(Res.string.chat_actions_members),
-                        Res.drawable.ic_users,
-                        onClick = closeThen(onOpenMembers),
-                    ),
-                )
-            }
-        }
     val supporting = conversationSubtitle(conversation)
     val can = conversation.can
     return DockPanel(key = "conversation-options", title = name, onClose = { onPanel(null) }) {
         PanelTitle(name, supporting = supporting)
+        val tiles =
+            buildList {
+                links.onSearch?.let { onSearch ->
+                    add(
+                        OptionTile(
+                            stringResource(Res.string.chat_screens_option_search),
+                            Res.drawable.ic_search,
+                            onClick = closeThen { onSearch(conversation) },
+                        ),
+                    )
+                }
+                links.onOpenPins?.let { onOpenPins ->
+                    add(
+                        OptionTile(
+                            stringResource(Res.string.chat_screens_option_pinned),
+                            Res.drawable.ic_pin,
+                            onClick = closeThen { onOpenPins(conversation) },
+                        ),
+                    )
+                }
+                links.onOpenFiles?.let { onOpenFiles ->
+                    add(
+                        OptionTile(
+                            stringResource(Res.string.chat_screens_option_files),
+                            Res.drawable.ic_image,
+                            onClick = closeThen { onOpenFiles(conversation) },
+                        ),
+                    )
+                }
+                val onOpenMembers = links.onOpenMembers
+                if (onOpenMembers != null && conversation.kind != ConversationKind.Direct) {
+                    add(
+                        OptionTile(
+                            stringResource(Res.string.chat_actions_members),
+                            Res.drawable.ic_users,
+                            onClick = closeThen { onOpenMembers(conversation) },
+                        ),
+                    )
+                }
+            }
         if (tiles.isNotEmpty()) OptionTiles(tiles)
         if (needsConnection) {
             PanelText(stringResource(Res.string.chat_screens_needs_connection))
@@ -186,28 +182,28 @@ private fun conversationOptionsPanel(
             OptionRow(
                 text = stringResource(Res.string.chat_members_add_title),
                 icon = Res.drawable.ic_user_plus,
-                onClick = { onPanel(ConversationPanel.AddMembers) },
+                onClick = closeThen { onPanel(ConversationPanel.AddMembers) },
             )
         }
         if (can.rename) {
             OptionRow(
                 text = stringResource(Res.string.chat_actions_rename),
                 icon = Res.drawable.ic_pencil,
-                onClick = { onPanel(ConversationPanel.Rename) },
+                onClick = closeThen { onPanel(ConversationPanel.Rename) },
             )
         }
         if (can.leave) {
             OptionRow(
                 text = stringResource(Res.string.chat_screens_leave_act),
                 icon = Res.drawable.ic_log_out,
-                onClick = { onPanel(ConversationPanel.Leave) },
+                onClick = closeThen { onPanel(ConversationPanel.Leave) },
             )
         }
         if (can.delete) {
             OptionRow(
                 text = stringResource(Res.string.chat_screens_delete_act),
                 icon = Res.drawable.ic_trash_2,
-                onClick = { onPanel(ConversationPanel.Delete) },
+                onClick = closeThen { onPanel(ConversationPanel.Delete) },
                 destructive = true,
             )
         }

@@ -27,6 +27,7 @@ import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.PickRow
@@ -54,6 +55,7 @@ internal fun noteHistoryPanel(
     clock: Clock,
     onOpen: (versionId: String) -> Unit,
     onClose: () -> Unit,
+    onLeave: () -> Unit,
 ): DockPanel {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val state = uiState.versions
@@ -70,9 +72,16 @@ internal fun noteHistoryPanel(
             if (state is LoadState.Error) {
                 TryAgainRow(viewModel::refresh)
             } else {
+                val dock = LocalDockState.current
                 DockButtonRow(
                     text = stringResource(Res.string.notes_mobile_history_open),
-                    onClick = { picked?.let { onOpen(it.id) } },
+                    onClick = {
+                        picked?.let { version ->
+                            dock.closeThen { onOpen(version.id) }
+                            // [onClose] goes back to the panel before; opening a version leaves them all.
+                            onLeave()
+                        }
+                    },
                     enabled = picked != null,
                     modifier = Modifier.testTag("note-version-open"),
                 )

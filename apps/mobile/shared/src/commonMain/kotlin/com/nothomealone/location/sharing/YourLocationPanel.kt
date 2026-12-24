@@ -39,6 +39,7 @@ import com.nothomealone.resources.location_your_location_who_sees
 import com.nothomealone.resources.mobile_states_try_again
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelLabel
@@ -46,6 +47,7 @@ import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SegmentedControl
+import com.nothomealone.ui.components.closeThen
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.pluralStringResource
@@ -65,7 +67,7 @@ internal class LocationSharingActions(
     val onStopSharingForAWhile: (memberId: String) -> Unit = {},
 )
 
-/** Where the rows of [yourLocationPanel] lead: another panel, a screen or the map. */
+/** Where the rows of [yourLocationPanel] lead once it closed: another panel, a screen or the map. */
 internal class YourLocationLinks(
     val onWhoSeesYou: () -> Unit,
     val onShareForAWhile: () -> Unit,
@@ -99,7 +101,7 @@ internal fun yourLocationPanel(
         PanelTitle(title, supporting = sharing?.let { stateText(it, timeZone) })
         when {
             sharing != null -> {
-                YourSharingControls(sharing, uiState.busy, timeZone, actions, links, onClose)
+                YourSharingControls(sharing, uiState.busy, timeZone, actions, links)
             }
 
             failed -> {
@@ -116,25 +118,25 @@ internal fun yourLocationPanel(
                 text = stringResource(Res.string.location_phone_family_map_your_history),
                 icon = Res.drawable.ic_history,
                 value = historyKept(sharing.settings.historyDays),
-                onClick = { links.onHistory(sharing.me.id) },
+                onClick = closeThen { links.onHistory(sharing.me.id) },
             )
         }
         OptionRow(
             text = stringResource(Res.string.location_phone_family_map_places_and_alerts),
             icon = Res.drawable.ic_map_pin,
             value = placeCount.takeIf { it > 0 }?.toString(),
-            onClick = links.onPlaces,
+            onClick = closeThen(links.onPlaces),
         )
-        if (sharing?.canEdit == true) CheckInsRow(sharing, links.onCheckInsGoTo)
+        if (sharing?.canEdit == true) CheckInsRow(sharing, closeThen(links.onCheckInsGoTo))
         OptionRow(
             text = stringResource(Res.string.location_map_controls_show_everyone),
             icon = Res.drawable.ic_users,
-            onClick = links.onShowEveryone,
+            onClick = closeThen(links.onShowEveryone),
         )
         OptionRow(
             text = stringResource(Res.string.location_phone_family_map_only_map),
             icon = Res.drawable.ic_maximize,
-            onClick = links.onOnlyMap,
+            onClick = closeThen(links.onOnlyMap),
         )
     }
 }
@@ -161,7 +163,6 @@ private fun YourSharingControls(
     timeZone: TimeZone,
     actions: LocationSharingActions,
     links: YourLocationLinks,
-    onClose: () -> Unit,
 ) {
     if (!sharing.canEdit) {
         PanelText(stringResource(Res.string.location_sharing_status_view_only_body))
@@ -175,19 +176,19 @@ private fun YourSharingControls(
         }
         return
     }
+    val dock = LocalDockState.current
     ModeControl(sharing, busy, onMode = { mode ->
         when {
             // Paused again picks another end for the pause.
             mode == YourLocationMode.Paused -> {
-                links.onPause()
+                dock.closeThen(links.onPause)
             }
 
             // The state already chosen stays as it is: Off again would offer an Undo that turns sharing on.
             mode == sharing.mode -> {}
 
             else -> {
-                onClose()
-                if (mode == YourLocationMode.On) actions.onTurnOn() else actions.onTurnOff()
+                dock.closeThen(if (mode == YourLocationMode.On) actions.onTurnOn else actions.onTurnOff)
             }
         }
     })
@@ -199,9 +200,9 @@ private fun YourSharingControls(
         icon = Res.drawable.ic_eye,
         value = if (seeing.isEmpty()) stringResource(Res.string.location_your_location_nobody_sees) else null,
         trailing = if (seeing.isEmpty()) null else ({ MemberStack(seeing) }),
-        onClick = links.onWhoSeesYou,
+        onClick = closeThen(links.onWhoSeesYou),
     )
-    ShareForAWhileRow(links.onShareForAWhile)
+    ShareForAWhileRow(closeThen(links.onShareForAWhile))
 }
 
 @Composable

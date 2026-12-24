@@ -81,6 +81,9 @@ class FakeTasksRepository(
     /** Holds [markTaskDone]'s answer until completed, as a slow server does; null answers at once. */
     var markDoneAnswer: CompletableDeferred<Unit>? = null
 
+    /** The same for [refreshTasks], which returns once the view loaded again. */
+    var refreshAnswer: CompletableDeferred<Unit>? = null
+
     /** The same for [tickChecklistStep]. */
     var tickAnswer: CompletableDeferred<Unit>? = null
     private var nextFailure: Exception? = null
@@ -191,6 +194,7 @@ class FakeTasksRepository(
 
     override suspend fun refreshTasks(view: TaskView) {
         calls += Call.Refresh("tasks ${view.apiValue}")
+        refreshAnswer?.await()
     }
 
     override fun task(taskId: String): Flow<LoadState<Task>> =

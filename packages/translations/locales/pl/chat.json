@@ -427,7 +427,6 @@
     "fileProgress": "{{sent}} z {{size}}",
     "fileWaiting": "Czeka",
     "stopSending": "Przerwij wysyłanie {{name}}",
-    "stopWriting": "Przestań pisać",
     "saveMessage": "Zapisz wiadomość",
     "editingMessage": "Poprawiasz swoją wiadomość",
     "searchIn": "Szukaj: {{name}}",

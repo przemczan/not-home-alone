@@ -39,21 +39,6 @@ class ListItemsTest {
     }
 
     @Test
-    fun anItemTickedInThisVisitKeepsItsPlace() {
-        val milk = ShoppingStates.items.single { it.item.name == "Milk" }
-        val ticked = milk.copy(item = milk.item.copy(boughtBy = "m1", boughtAt = milk.item.addedAt))
-        // The server puts what is bought last.
-        val items = ShoppingStates.items - milk + ticked
-
-        val groups = groupItems(items, Category.entries, staying = setOf(milk.item.id))
-
-        val dairy = groups.toBuy.single { it.category == Category.Dairy }
-        assertEquals(listOf("Milk", "Eggs", "Butter"), dairy.items.map { it.item.name })
-        assertEquals(2, dairy.left)
-        assertEquals(listOf("i8", "i9", "i10"), groups.bought.map { it.item.id })
-    }
-
-    @Test
     fun typingFindsWhatIsOnTheListThenWhatCanBeAddedAgain() {
         val items = ShoppingStates.items + ShoppingStates.item("i11", "Coffee filters", Category.Household, bought = true)
 

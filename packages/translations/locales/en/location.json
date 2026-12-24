@@ -398,7 +398,7 @@
   },
   "today": {
     "family": "Family",
-    "map": "Map",
+    "openMap": "Open map",
     "checkIn": "Check-in",
     "title": "Who is where",
     "emptyTitle": "Nobody shares their location with you yet",

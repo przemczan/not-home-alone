@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -50,8 +51,9 @@ class DockTab(
 )
 
 /**
- * The main screens under the dock's row, sharing its width. When the labels don't all fit on one line, as
- * at the largest text sizes, only the active tab keeps its label; screen readers still say every one.
+ * The main screens under the dock's row, sharing its width: evenly, or where a label needs more than its share, such as
+ * "Kalendarz", each by its label. Labels that still don't fit get smaller, and only when that isn't enough, as at the
+ * largest text sizes, the active tab alone keeps its label; screen readers still say every one.
  */
 @Composable
 internal fun DockTabs(
@@ -59,22 +61,35 @@ internal fun DockTabs(
     modifier: Modifier = Modifier,
 ) {
     val measurer = rememberTextMeasurer()
-    val style = NhaTheme.typography.label.copy(fontWeight = NhaFontWeight.weightSemibold)
+    val label = NhaTheme.typography.label
+    val styles = remember(label) { listOf(label, label.copy(fontSize = label.fontSize * SMALLER_LABEL)) }
     val density = LocalDensity.current
     BoxWithConstraints(modifier = modifier.fillMaxWidth().padding(bottom = NhaSpacing.space1Point5)) {
-        val share = constraints.maxWidth / tabs.size
-        val allFit =
-            remember(tabs.map { it.label }, share, style, density) {
-                tabs.all { measurer.measure(it.label, style, maxLines = 1, density = density).size.width <= share }
+        val room = constraints.maxWidth
+        val fit =
+            remember(tabs.map { it.label }, room, styles, density) {
+                val gap = with(density) { LabelGap.roundToPx() }
+                val narrowest = with(density) { MinimumTouchTarget.roundToPx() }
+                styles.firstNotNullOfOrNull { style ->
+                    val semibold = style.copy(fontWeight = NhaFontWeight.weightSemibold)
+                    val labels = tabs.map { measurer.measure(it.label, semibold, maxLines = 1, density = density).size.width }
+                    tabWidths(labels, room, gap, narrowest)?.let { TabLabelsFit(style, it) }
+                }
             }
+        val allFit = fit != null
         // Every other tab still gets a full touch target beside the active one's label.
         val widest = maxWidth - LabelInset * 2 - MinimumTouchTarget * (tabs.size - 1)
         // The active label takes its own width, so at either end it needs room to the dock's rounded side.
         val inset = if (allFit) NhaSpacing.space0 else LabelInset
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = inset), verticalAlignment = Alignment.CenterVertically) {
-            tabs.forEach { tab ->
-                val width = if (tab.selected && !allFit) Modifier.widthIn(min = MinimumTouchTarget, max = widest) else Modifier.weight(1f)
-                DockTabItem(tab = tab, showLabel = allFit || tab.selected, modifier = width)
+            tabs.forEachIndexed { index, tab ->
+                val width =
+                    when {
+                        fit != null -> Modifier.weight(fit.widths[index].toFloat())
+                        tab.selected -> Modifier.widthIn(min = MinimumTouchTarget, max = widest)
+                        else -> Modifier.weight(1f)
+                    }
+                DockTabItem(tab = tab, showLabel = allFit || tab.selected, labelStyle = fit?.style ?: label, modifier = width)
             }
         }
     }
@@ -82,10 +97,40 @@ internal fun DockTabs(
 
 private val LabelInset = NhaSpacing.space3
 
+/** Between two labels that both fill their tab. */
+private val LabelGap = NhaSpacing.space1
+
+/** The smaller label's size, as a share of the usual one: 12 sp of 14. */
+private const val SMALLER_LABEL = 12f / 14f
+
+/** The [style] in which every tab's label fits, and the tabs' [widths] in pixels then. */
+private class TabLabelsFit(
+    val style: TextStyle,
+    val widths: List<Int>,
+)
+
+/**
+ * The tabs' widths in [room] for [labels] this wide, [gap] apart and never under [narrowest]: even ones when each label
+ * fits in its share, else each label's own with what is left shared out; null when they don't fit.
+ */
+internal fun tabWidths(
+    labels: List<Int>,
+    room: Int,
+    gap: Int,
+    narrowest: Int,
+): List<Int>? {
+    val share = room / labels.size
+    if (labels.all { it <= share }) return labels.map { share }
+    val needed = labels.map { maxOf(it + gap, narrowest) }
+    val left = room - needed.sum()
+    return if (left < 0) null else needed.map { it + left / labels.size }
+}
+
 @Composable
 private fun DockTabItem(
     tab: DockTab,
     showLabel: Boolean,
+    labelStyle: TextStyle,
     modifier: Modifier,
 ) {
     val colors = NhaTheme.colors
@@ -139,7 +184,7 @@ private fun DockTabItem(
             if (showLabel) {
                 Text(
                     text = tab.label,
-                    style = NhaTheme.typography.label,
+                    style = labelStyle,
                     fontWeight = if (tab.selected) NhaFontWeight.weightSemibold else NhaFontWeight.weightMedium,
                     color = if (tab.selected) colors.foreground else colors.mutedForeground,
                     maxLines = 1,

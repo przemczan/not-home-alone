@@ -48,6 +48,7 @@ import com.nothomealone.resources.notes_mobile_list_getting
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.RefreshableLists
@@ -57,6 +58,7 @@ import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.loadedStatus
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.components.rememberFindText
+import com.nothomealone.ui.components.screenPanel
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -147,8 +149,10 @@ internal fun NotesPlaceContent(
                 state = dock,
                 snackbar = options.snackbar,
                 panel =
-                    notesListPanel(panels, find, uiState.notes, options, time, findText, actions, mayAdd = mayAdd && !offline) { open ->
-                        folder?.let { folderPanel(open, it, panels, options, offline, actions) }
+                    screenPanel {
+                        notesListPanel(panels, find, uiState.notes, options, time, findText, actions, mayAdd = mayAdd && !offline) { open ->
+                            folder?.let { folderPanel(open, it, panels, options, offline, actions) }
+                        }
                     },
             ) {
                 NotesListDockRow(
@@ -304,11 +308,12 @@ private fun folderOptionsPanel(
     actions: NotesListActions,
 ): DockPanel =
     DockPanel(key = "folder-options", title = folder.name, onClose = panels::close) {
+        val dock = LocalDockState.current
         PanelTitle(folder.name, supporting = stringResource(Res.string.notes_mobile_folder_private))
         OptionRow(
             text = stringResource(Res.string.notes_folders_change),
             icon = Res.drawable.ic_pencil,
-            onClick = { options.guard.guard { panels.open = NotesListPanel.FolderForm } },
+            onClick = { options.guard.guard { dock.closeThen { panels.open = NotesListPanel.FolderForm } } },
             modifier = Modifier.testTag("folder-change"),
         )
         if (options.permissions.canEdit) {
@@ -316,10 +321,7 @@ private fun folderOptionsPanel(
                 text = stringResource(Res.string.notes_mobile_folder_new_checklist),
                 icon = Res.drawable.ic_list_checks,
                 onClick = {
-                    options.guard.guard {
-                        panels.close()
-                        actions.onNewChecklist()
-                    }
+                    options.guard.guard { dock.closeThen(actions.onNewChecklist) }
                 },
                 modifier = Modifier.testTag("folder-new-checklist"),
             )
@@ -327,7 +329,7 @@ private fun folderOptionsPanel(
         OptionRow(
             text = stringResource(Res.string.notes_folders_delete),
             icon = Res.drawable.ic_trash_2,
-            onClick = { options.guard.guard { panels.open = NotesListPanel.DeleteFolder } },
+            onClick = { options.guard.guard { dock.closeThen { panels.open = NotesListPanel.DeleteFolder } } },
             destructive = true,
             modifier = Modifier.testTag("folder-delete"),
         )

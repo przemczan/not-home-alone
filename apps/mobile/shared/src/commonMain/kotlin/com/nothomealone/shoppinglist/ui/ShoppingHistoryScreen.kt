@@ -58,6 +58,7 @@ import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelLabel
@@ -72,6 +73,7 @@ import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaSpacing
@@ -279,7 +281,11 @@ private fun HistoryDock(
         if (uiState.suggestions is LoadState.Error) {
             TryAgainRow(actions.onRefresh)
         } else {
-            DockFieldRow(state = find.input, placeholder = stringResource(Res.string.shopping_list_history_screen_find))
+            DockFieldRow(
+                state = find.input,
+                onFocus = find::reopen,
+                placeholder = stringResource(Res.string.shopping_list_history_screen_find),
+            )
         }
     }
 }
@@ -315,12 +321,6 @@ private fun suggestionPanel(
     val permissions = uiState.permissions
     val online = !uiState.needsConnection
     val noLists = permissions.canEdit && uiState.addingTo?.isEmpty() == true
-
-    fun closeThen(act: () -> Unit): () -> Unit =
-        {
-            state.close()
-            act()
-        }
     return DockPanel(
         key = "history-item",
         title = suggestion.name,
@@ -429,13 +429,14 @@ private fun foundPanel(
         onClose = find::close,
         keepsTyping = true,
     ) {
+        val dock = LocalDockState.current
         found.forEach { suggestion ->
             HistoryRow(
                 suggestion = suggestion,
                 bought = boughtOf(suggestion),
                 onOpen = {
                     find.clear()
-                    onOpen(it)
+                    dock.closeThen { onOpen(it) }
                 },
             )
         }

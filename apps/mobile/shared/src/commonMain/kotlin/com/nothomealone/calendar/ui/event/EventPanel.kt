@@ -67,6 +67,7 @@ import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.memberColor
 import io.ktor.http.HttpStatusCode
@@ -363,10 +364,7 @@ internal fun eventOptionsPanel(
             OptionRow(
                 text = stringResource(item.label),
                 icon = item.icon,
-                onClick = {
-                    onClose()
-                    item.onSelect()
-                },
+                onClick = closeThen(item.onSelect),
                 supporting = item.supportingText?.let { stringResource(it) },
                 enabled = item.enabled,
             )
@@ -375,7 +373,7 @@ internal fun eventOptionsPanel(
             OptionRow(
                 text = stringResource(Res.string.calendar_event_delete_confirm),
                 icon = Res.drawable.ic_trash_2,
-                onClick = { onOpen(EventSubPanel.Delete) },
+                onClick = closeThen { onOpen(EventSubPanel.Delete) },
                 destructive = true,
                 modifier = Modifier.testTag("event-delete"),
             )

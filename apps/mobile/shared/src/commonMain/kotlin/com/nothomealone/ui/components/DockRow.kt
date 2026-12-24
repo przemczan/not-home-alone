@@ -26,10 +26,12 @@ import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -99,7 +101,10 @@ class DockChoice(
  * trimmed text and empties the field. The keyboard's own Send does the same on a [singleLine] field. A list you
  * can only look at gives no [onSend]: its field only finds, so the right place has the [secondary] action in grey,
  * or stays empty, and the keyboard offers Search, which closes it. A screen or panel that is there to type in, such as a search or a place, takes
- * the focus as it opens ([focusOnOpen]).
+ * the focus as it opens ([focusOnOpen]). [onFocus] says the field has the focus, as a [FindText] wants to know.
+ *
+ * Under an open panel only the cross stays, as the field and the right place would act on the screen behind it. A panel
+ * that [DockPanel.keepsTyping], such as what the field found, keeps them.
  *
  * While not [enabled], as in a read-only module offline, the field and the plus are greyed and the
  * [placeholder] says why; the options stay, since reading still works.
@@ -119,10 +124,19 @@ fun DockFieldRow(
     singleLine: Boolean = true,
     maxLength: Int? = null,
     focusOnOpen: Boolean = false,
+    onFocus: () -> Unit = {},
 ) {
+    // Kept while a panel hides the field, which doesn't take the focus again once it is back.
+    val focusTaken = rememberSaveable { mutableStateOf(false) }
+    if (LocalDockFieldHidden.current) {
+        DockRowLayout(modifier) { DockLeftPlace(onOptions) }
+        return
+    }
     val focusManager = LocalFocusManager.current
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
+    val currentOnFocus by rememberUpdatedState(onFocus)
+    LaunchedEffect(focused) { if (focused) currentOnFocus() }
     val closePanel = LocalDockClose.current
     val hasText = state.text.isNotBlank()
 
@@ -173,7 +187,7 @@ fun DockFieldRow(
             focused = focused,
             interactionSource = interactionSource,
             onSend = ::send,
-            modifier = if (focusOnOpen) Modifier.focusOnceOpen() else Modifier,
+            modifier = if (focusOnOpen) Modifier.focusOnceOpen(focusTaken) else Modifier,
         )
         if (hasText && onSend != null) {
             DockRoundButton(icon = sendIcon, label = sendLabel.orEmpty(), onClick = ::send, main = true, enabled = enabled)
@@ -187,8 +201,8 @@ fun DockFieldRow(
 
 /**
  * The dock's row for writing in a [field] of the screen's own, such as a message that names members. The field
- * takes the modifier it is given and the look of [dockField]. Options sit at the left, or while the member
- * writes, a cross that does [onStop]; at the right is the [main] action, orange: a plus, then Send in the
+ * takes the modifier it is given and the look of [dockField]. Options sit at the left, also while the
+ * member types, or a cross that does [onStop], such as ending a reply; at the right is the [main] action, orange: a plus, then Send in the
  * same spot. A [note] over the row says what the text is for, such as the message it answers.
  */
 @Composable
@@ -518,9 +532,9 @@ private fun mainColor(
 
 /** Takes the focus when the screen opens, not when the member comes back to it. */
 @Composable
-private fun Modifier.focusOnceOpen(): Modifier {
+private fun Modifier.focusOnceOpen(focusTaken: MutableState<Boolean>): Modifier {
     val focus = remember { FocusRequester() }
-    var taken by rememberSaveable { mutableStateOf(false) }
+    var taken by focusTaken
     LaunchedEffect(focus) {
         if (!taken) focus.requestFocus()
         taken = true

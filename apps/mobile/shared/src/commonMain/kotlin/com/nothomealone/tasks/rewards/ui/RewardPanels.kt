@@ -60,6 +60,7 @@ import com.nothomealone.ui.components.PanelNameField
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTextField
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.questionPanel
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -225,14 +226,14 @@ internal fun rewardOptionsPanel(
                 value = stringResource(Res.string.rewards_mobile_form_you_have, numberText(uiState.ownTotal)),
                 supporting = if (affordable) null else missingText(uiState.ownTotal, reward),
                 enabled = online && affordable,
-                onClick = { panels.open = RewardsPanel.Buy(reward.id, form) },
+                onClick = closeThen { panels.open = RewardsPanel.Buy(reward.id, form) },
                 modifier = Modifier.testTag("reward-buy-yourself"),
             )
         }
         OptionRow(
             text = stringResource(Res.string.rewards_rewards_delete_confirm),
             icon = Res.drawable.ic_trash_2,
-            onClick = { panels.open = RewardsPanel.Delete(form) },
+            onClick = closeThen { panels.open = RewardsPanel.Delete(form) },
             destructive = true,
             enabled = online,
             modifier = Modifier.testTag("reward-delete"),
@@ -326,10 +327,7 @@ internal fun shortPanel(
             DockButtonRow(
                 text = stringResource(Res.string.rewards_mobile_buy_see_tasks),
                 icon = Res.drawable.ic_square_check,
-                onClick = {
-                    panels.close()
-                    actions.onSeeTasks()
-                },
+                onClick = closeThen(actions.onSeeTasks),
                 modifier = Modifier.testTag("rewards-see-tasks"),
             )
         },

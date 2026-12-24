@@ -168,7 +168,11 @@ The screens:
 
 - **The family map** fills the screen. The panel above the dock is folded, open
   or away. Low batteries come first, then the newest position, and people at one
-  place share a marker. While offline, the status line says since when.
+  place share a marker. While offline, the status line says since when. The map
+  stays still while the panel moves. With the phone's location off, the status
+  line says so and "Turn on Location" floats above the dock. A map whose style or
+  tiles don't come within 20 seconds, or fail, says "The map didn't load", and
+  "Try again" clears the saved tiles and draws it anew.
 - **Your location** opens from the dots or your own dot: pause for an hour,
   until 18:00 or 08:00, or until another time; who sees you; share for a while,
   which you can end for one person and keep for the others; whom check-ins go
@@ -199,8 +203,8 @@ the member to share. It reads `GET /api/v1/location/members`
 [modules › Today cards](../modules/spec.md#today-cards)).
 
 In the mobile app a "Family" section takes the card's place: a face for each
-member who shares with you or paused, with where they are, and "Map", which
-opens the map. A face opens the person.
+member who shares with you or paused, with where they are, and "Open map",
+which opens the map. A face opens the person.
 
 ## Notifications
 

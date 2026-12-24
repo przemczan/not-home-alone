@@ -16,22 +16,32 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.minimumTouchTarget
 import com.nothomealone.ui.theme.tappable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonArray
@@ -58,6 +68,10 @@ import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.layers.CircleLayer
 import org.maplibre.compose.layers.LineLayer
+import org.maplibre.compose.logging.MapLogSource
+import org.maplibre.compose.logging.MapLogger
+import org.maplibre.compose.logging.MapLogging
+import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
@@ -71,6 +85,7 @@ import org.maplibre.compose.resource.MapRequestInterceptor
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.util.DelicateMaplibreComposeApi
 import org.maplibre.compose.util.DpPadding
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
@@ -79,13 +94,16 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The family's map drawn with MapLibre Compose, in both builds (docs/location/maps.md#map-libraries): the
  * places' circles, the accuracy rings and a day's path as layers of the map, the places' labels, the member's own dot and
  * the markers as Compose drawn over their spots, and the app's own attribution at the lower left, above the content padding, in place of
  * MapLibre's. North stays up, as on the web: no rotating or tilting by accident. It draws only a spec with a style, as
- * `FamilyMapArea` shows why there is no map until there is one, and tells when the newest style failed to load.
+ * `FamilyMapArea` shows why there is no map until there is one, and tells when the newest style failed to load or draws nothing
+ * ([MapLoading]).
  */
 object MapLibreFamilyMap :
     FamilyMapRenderer,
@@ -98,6 +116,7 @@ object MapLibreFamilyMap :
      * closed under a map. Its interceptor is fixed when it is made, so it reads the session as it is now.
      */
     private val runtime: MapRuntime by lazy {
+        countFailedTiles()
         createMapRuntime {
             requestInterceptor =
                 MapRequestInterceptor(headers = { request ->
@@ -107,12 +126,33 @@ object MapLibreFamilyMap :
         }
     }
 
+    /** How many tiles failed since the app started, whichever map they were for. */
+    private val failedTiles = MutableStateFlow(0)
+
+    /**
+     * MapLibre Compose has no event for a tile that failed: the engine only logs it. The log is the whole process's, and
+     * still goes where it went.
+     */
+    @OptIn(DelicateMaplibreComposeApi::class)
+    private fun countFailedTiles() {
+        MapLogging.logger =
+            MapLogger { record ->
+                MapLogging.platformLogger.log(record)
+                if (record.source == MapLogSource.NativeEngine && record.message.startsWith(TILE_FAILED)) failedTiles.update { it + 1 }
+            }
+    }
+
     /** The source of the last map drawn: leaving the family's map file clears its tiles ([forgetMapFileLeft]). */
     private val lastSource = AtomicReference<MapSource?>(null)
 
     /** The session ends with sign-out, so a map still loading sends it no more. */
     override suspend fun clear() {
         session.set(MapSession(serverOrigin = "", bearerToken = null))
+    }
+
+    /** Best effort, and never for long: the map is tried again whether or not its tiles went. */
+    override suspend fun clearCache() {
+        withTimeoutOrNull(CLEAR_LIMIT) { clearTiles() }
     }
 
     private val northUp =
@@ -212,7 +252,7 @@ object MapLibreFamilyMap :
         }
     }
 
-    /** The map of one [style], which tells [onSettled] once the style loaded, or that it failed. */
+    /** The map of one [style], which tells [onSettled] once the style loaded, and whenever the map failed. */
     @Composable
     private fun StyledMap(
         spec: FamilyMapSpec,
@@ -240,7 +280,7 @@ object MapLibreFamilyMap :
         val mapState =
             rememberMapState(runtime = runtime, baseStyle = baseStyle) {
                 CircleLayer(
-                    id = "nha-places",
+                    id = OWN_LAYERS + "places",
                     source = rememberGeoJsonSource(GeoJsonData.JsonString(circles)),
                     radius = groundRadius(),
                     color = feature["colour"].convertToColor(),
@@ -252,7 +292,7 @@ object MapLibreFamilyMap :
                 if (path != null && path.points.size > 1) {
                     val route = remember(path) { lineOf(path.points).toString() }
                     LineLayer(
-                        id = "nha-path",
+                        id = OWN_LAYERS + "path",
                         source = rememberGeoJsonSource(GeoJsonData.JsonString(route)),
                         color = const(path.colour),
                         opacity = const(PATH_OPACITY),
@@ -262,7 +302,7 @@ object MapLibreFamilyMap :
                     )
                 }
                 CircleLayer(
-                    id = "nha-accuracy",
+                    id = OWN_LAYERS + "accuracy",
                     source = rememberGeoJsonSource(GeoJsonData.JsonString(rings)),
                     radius = groundRadius(),
                     color = feature["colour"].convertToColor(),
@@ -274,32 +314,17 @@ object MapLibreFamilyMap :
             }
         val latestOnSettled by rememberUpdatedState(onSettled)
         LaunchedEffect(mapState) {
-            val settledAs = snapshotFlow { mapState.style.loadState }.first { it is StyleLoadState.Ready || it is StyleLoadState.Failed }
-            latestOnSettled(settledAs is StyleLoadState.Failed)
+            snapshotFlow { mapState.style.loadState }.first { it is StyleLoadState.Ready }
+            latestOnSettled(false)
         }
-        val framed = remember(mapState) { FramedOnce() }
-        val shown = remember(mapState) { ShownPart() }
-        val density = LocalDensity.current
-        var size by remember { mutableStateOf(DpSize.Zero) }
-        val reducedMotion = NhaTheme.reducedMotion
-        FrameCamera(mapState, framed, shown, focus, everythingShown(markers, path))
-        KeepShown(
-            shown = shown,
-            size = size,
-            covered = contentPadding,
-            view = {
-                val at = mapState.cameraPosition
-                MapView(LatLng(at.center.latitude, at.center.longitude), at.zoom)
-                    .takeIf { framed.value || mapState.cameraMoveReason == CameraMoveReason.Gesture }
-            },
-            move = { mapState.showAt(it.centre, it.zoom, animate = !reducedMotion) },
-        )
-        if (onCameraMove != null) ReportCamera(mapState, framed, onCameraMove)
+        WatchForFailure(mapState, onFailed = { latestOnSettled(true) })
+        val framing = remember(mapState) { Framing() }
+        FrameCamera(mapState, framing, focus, everythingShown(markers, path), contentPadding)
+        if (onCameraMove != null) ReportCamera(mapState, framing, contentPadding, onCameraMove)
         MaplibreMap(
-            modifier = modifier.onSizeChanged { size = with(density) { DpSize(it.width.toDp(), it.height.toDp()) } },
+            modifier = modifier,
             state = mapState,
-            // The camera frames what the padding leaves, such as the part above a sheet.
-            viewportInsets = contentPadding,
+            // Without viewportInsets for what is covered: MapLibre moves the map with them, as the panel changes.
             interactions = rememberInteractions(onLongPress, onMapTap),
             overlay = {
                 // Each named place's label stands on the top of its circle, under the markers.
@@ -360,48 +385,122 @@ object MapLibreFamilyMap :
      */
     private suspend fun forgetMapFileLeft(source: MapSource) {
         if (lastSource.get() == MapSource.MapFile && source != MapSource.MapFile) {
-            val storage = runtime.offlineStorage
-            try {
-                if (storage.state.first { it !is OfflineStorageState.Loading } !is OfflineStorageState.Ready) return
-                storage.clearAmbientCache()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                return
-            }
+            if (!clearTiles()) return
         }
         lastSource.set(source)
     }
 
+    /** Clears the tiles MapLibre keeps on the phone; false when it couldn't. */
+    private suspend fun clearTiles(): Boolean {
+        val storage = runtime.offlineStorage
+        return try {
+            if (storage.state.first { it !is OfflineStorageState.Loading } !is OfflineStorageState.Ready) return false
+            storage.clearAmbientCache()
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     /**
-     * Moves the camera to what [focus] shows: once there is something to show, again when its
-     * [intent][MapFocus.intent] changes, and never as positions move, so the member's own panning stays. The
-     * first move jumps; later ones ease, unless the phone asks for reduced motion.
+     * Tells [onFailed] when the map can't be shown: its style failed, or isn't there in time, also once the engine gave
+     * its surface up; or its tiles failed or never came, with none drawn ([MapLoading]). Only while the app is on the
+     * screen, as MapLibre draws nothing behind it.
+     */
+    @OptIn(FlowPreview::class)
+    @Composable
+    private fun WatchForFailure(
+        mapState: MapState,
+        onFailed: () -> Unit,
+    ) {
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        val latestOnFailed by rememberUpdatedState(onFailed)
+        LaunchedEffect(mapState, lifecycle) {
+            val loading = MapLoading()
+            val failedBefore = failedTiles.value
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    snapshotFlow { mapState.style.loadState }.first { it is StyleLoadState.Failed }
+                    latestOnFailed()
+                }
+                launch {
+                    failedTiles.first { it > failedBefore }
+                    loading.onTileFailed()
+                }
+                launch {
+                    mapState.events
+                        .filter { it == MapEvent.Idle && !loading.drawn }
+                        // The engine logs on a thread of its own, so a tile that failed may be told after the idle it led to.
+                        .debounce(LOG_LAG)
+                        .collect { if (loading.failedAtIdle(mapState.showsTiles())) latestOnFailed() }
+                }
+                launch {
+                    snapshotFlow { mapState.style.loadState == StyleLoadState.Ready }.collectLatest { ready ->
+                        delay(MAP_LOAD_LIMIT)
+                        if (!ready || loading.failedAtTimeLimit(mapState.showsTiles())) latestOnFailed()
+                    }
+                }
+            }
+        }
+    }
+
+    /** Whether anything of the style's own tiles is drawn, the family's places, rings and path aside. */
+    private suspend fun MapState.showsTiles(): Boolean {
+        val size = viewport?.size ?: return false
+        val tileLayers =
+            style.layers
+                .map { it.id }
+                .filterNot { it.startsWith(OWN_LAYERS) }
+                .toSet()
+        return try {
+            queryRenderedFeatures(DpRect(DpOffset.Zero, size), tileLayers).isNotEmpty()
+        } catch (left: CancellationException) {
+            // The map lost its surface meanwhile, which MapLibre ends as a cancellation of the query alone.
+            currentCoroutineContext().ensureActive()
+            false
+        }
+    }
+
+    /**
+     * Moves the camera to what [focus] shows, in the part of the map [covered] leaves: once there is something to show,
+     * and again only when its [intent][MapFocus.intent] changes ([Framing]). The first move jumps; later ones ease, unless
+     * the phone asks for reduced motion.
      */
     @Composable
     private fun FrameCamera(
         mapState: MapState,
-        framed: FramedOnce,
-        shown: ShownPart,
+        framing: Framing,
         focus: MapFocus,
         everything: MapBounds?,
+        covered: PaddingValues,
     ) {
         val still by rememberUpdatedState(NhaTheme.reducedMotion)
         val latestFocus by rememberUpdatedState(focus)
         val latestEverything by rememberUpdatedState(everything)
-        LaunchedEffect(mapState, focus.intent, everything == null) {
+        val latestCovered by rememberUpdatedState(covered)
+        val nothingToShow = focus is MapFocus.Everything && everything == null
+        LaunchedEffect(mapState, focus.intent, nothingToShow) {
+            val intent = latestFocus.intent
+            if (nothingToShow || !framing.isDue(intent)) return@LaunchedEffect
             while (true) {
                 try {
-                    shown.moving.withLock {
-                        if (mapState.frame(latestFocus, latestEverything, animate = framed.value && !still)) framed.value = true
-                    }
+                    // By then the screen is laid out, so what is covered is known.
+                    mapState.awaitViewport()
+                    val again = framing.framed
+                    val coveredNow = if (again) onceStill { latestCovered } else latestCovered
+                    // Asked for once, also when a hand on the map or a marker that vanishes cuts the move short.
+                    if (again) framing.show(intent)
+                    mapState.frame(latestFocus, latestEverything, coveredNow.toDpPadding(), animate = again && !still)
+                    framing.show(intent)
                     return@LaunchedEffect
                 } catch (moved: CancellationException) {
                     // The map moved to another surface or engine mid-move, which MapLibre ends as a cancellation of
                     // the move alone: while this effect still runs and nothing was framed yet, frame again, or the
                     // camera stays at 0,0. A later move cut short stays so, as the member may have panned.
                     ensureActive()
-                    if (framed.value) throw moved
+                    if (framing.framed) throw moved
                     delay(REFRAME_DELAY_MS)
                 }
             }
@@ -409,57 +508,67 @@ object MapLibreFamilyMap :
     }
 
     /**
-     * Tells [onCameraMove] where the camera is, as it is now and on each move, once it was [framed] or the member
-     * moved it: never the map's own first view at 0,0, which is no spot anyone chose.
+     * Tells [onCameraMove] the spot in the middle of the part [covered] leaves, as it is now, on each move and as the
+     * covered part changes, once the camera was framed or the member moved it: never the map's own first view at 0,0,
+     * which is no spot anyone chose. The camera's own centre is in the middle of what was free when it was framed.
      */
     @Composable
     private fun ReportCamera(
         mapState: MapState,
-        framed: FramedOnce,
+        framing: Framing,
+        covered: PaddingValues,
         onCameraMove: (MapCamera) -> Unit,
     ) {
         val latest by rememberUpdatedState(onCameraMove)
+        val latestCovered by rememberUpdatedState(covered)
         LaunchedEffect(mapState) {
-            snapshotFlow { mapState.cameraPosition to (framed.value || mapState.cameraMoveReason == CameraMoveReason.Gesture) }
-                .dropWhile { (_, chosen) -> !chosen }
-                .collect { (position, _) ->
-                    val centre = LatLng(position.center.latitude, position.center.longitude)
-                    latest(MapCamera(centre, metresPerDp(centre.latitude, position.zoom)))
+            snapshotFlow {
+                val chosen = framing.framed || mapState.cameraMoveReason == CameraMoveReason.Gesture
+                Triple(mapState.cameraPosition, latestCovered, chosen)
+            }.dropWhile { (_, _, chosen) -> !chosen }
+                .collect { (position, covered, _) ->
+                    val spot =
+                        LatLng(position.center.latitude, position.center.longitude)
+                            .movedOnScreen(freeMiddle(covered) - freeMiddle(position.padding.toPaddingValues()), worldWidth(position.zoom))
+                    latest(MapCamera(spot, metresPerDp(spot.latitude, position.zoom)))
                 }
         }
     }
 
-    /** Moves the camera to what [focus] shows; false while there is nothing to show yet. */
+    /** Moves the camera to what [focus] shows, in the part [covered] leaves. */
     private suspend fun MapState.frame(
         focus: MapFocus,
         everything: MapBounds?,
+        covered: DpPadding,
         animate: Boolean,
-    ): Boolean {
+    ) {
         when {
-            focus is MapFocus.On -> showAt(focus.position, FOCUS_ZOOM, animate)
-            focus is MapFocus.Area -> fit(focus.bounds(), animate, AREA_PADDING, FOCUS_ZOOM)
-            everything == null -> return false
-            everything.isPoint -> showAt(everything.centre, EVERYONE_MAX_ZOOM, animate)
-            else -> fit(everything, animate, EVERYONE_PADDING, EVERYONE_MAX_ZOOM)
+            focus is MapFocus.On -> showAt(focus.position, FOCUS_ZOOM, covered, animate)
+            focus is MapFocus.Area -> fit(focus.bounds(), covered, animate, AREA_PADDING, FOCUS_ZOOM)
+            everything == null -> Unit
+            everything.isPoint -> showAt(everything.centre, EVERYONE_MAX_ZOOM, covered, animate)
+            else -> fit(everything, covered, animate, EVERYONE_PADDING, EVERYONE_MAX_ZOOM)
         }
-        return true
     }
 
+    /** Moves the camera with [position] in the middle of what [covered] leaves; the camera keeps that padding until it moves again. */
     private suspend fun MapState.showAt(
         position: LatLng,
         zoom: Double,
+        covered: DpPadding,
         animate: Boolean,
     ) {
         val center = Position(position.longitude, position.latitude)
         if (animate) {
-            animateCamera(CameraUpdate(center = center, zoom = zoom))
+            animateCamera(CameraUpdate(center = center, zoom = zoom, padding = covered))
         } else {
-            setCameraPosition(cameraPosition.copy(center = center, zoom = zoom))
+            setCameraPosition(cameraPosition.copy(center = center, zoom = zoom, padding = covered))
         }
     }
 
     private suspend fun MapState.fit(
         bounds: MapBounds,
+        covered: DpPadding,
         animate: Boolean,
         room: Dp,
         maxZoom: Double,
@@ -468,18 +577,19 @@ object MapLibreFamilyMap :
         val padding = DpPadding(room, room, room, room)
         val fitted =
             try {
-                cameraForBounds(box, CameraFit(fitPadding = padding))
+                cameraForBounds(box, CameraFit(cameraPadding = covered, fitPadding = padding))
             } catch (error: IllegalStateException) {
                 // The engine can't frame these bounds, such as with no room left for them: their middle shows instead, as a
                 // map never framed is at 0,0. A cancellation is one too.
                 if (error is CancellationException) throw error
-                showAt(bounds.centre, maxZoom, animate)
+                showAt(bounds.centre, maxZoom, covered, animate)
                 return
             }
         // Never closer than [maxZoom]: a few members close together are shown as one would be, not from a metre away.
         showAt(
             LatLng(fitted.center.latitude, fitted.center.longitude),
             min(fitted.zoom, maxZoom),
+            covered,
             animate,
         )
     }
@@ -491,13 +601,15 @@ private data class MapSession(
     val bearerToken: String?,
 )
 
-/**
- * Whether the camera was moved once already, so later moves ease and its position is one to report; written by
- * the framing effect only.
- */
-private class FramedOnce {
-    var value by mutableStateOf(false)
-}
+private fun PaddingValues.toDpPadding() =
+    DpPadding(
+        left = calculateLeftPadding(LayoutDirection.Ltr),
+        top = calculateTopPadding(),
+        right = calculateRightPadding(LayoutDirection.Ltr),
+        bottom = calculateBottomPadding(),
+    )
+
+private fun DpPadding.toPaddingValues() = PaddingValues.Absolute(left = left, top = top, right = right, bottom = bottom)
 
 /** A circle's radius in dp from its `radius0`, its radius at zoom 0: the same on the ground, twice the size at each zoom. */
 private fun groundRadius() =
@@ -545,11 +657,14 @@ private fun circleFeature(
         }
     }
 
+/** How wide the world is at [zoom], in dp. */
+private fun worldWidth(zoom: Double): Double = WORLD_WIDTH * 2.0.pow(zoom)
+
 /** How many metres a dp spans at [latitude] and [zoom], on MapLibre's 512 dp world. */
 private fun metresPerDp(
     latitude: Double,
     zoom: Double,
-): Double = EQUATOR_METRES_PER_DP * cos(Math.toRadians(latitude)) / 2.0.pow(zoom)
+): Double = EQUATOR_METRES * cos(Math.toRadians(latitude)) / worldWidth(zoom)
 
 /** A day's path as one line, oldest point first. */
 private fun lineOf(points: List<LatLng>): JsonObject =
@@ -583,8 +698,18 @@ private fun featureCollection(features: List<JsonObject>): JsonObject =
 private fun cssColour(colour: Color): String =
     "rgb(${(colour.red * 255).roundToInt()}, ${(colour.green * 255).roundToInt()}, ${(colour.blue * 255).roundToInt()})"
 
-/** The Earth's circumference over the 512 dp world MapLibre draws at zoom 0: metres per dp at the equator. */
-private const val EQUATOR_METRES_PER_DP = 40_075_016.686 / 512
+/** The Earth's circumference, and how wide MapLibre draws it at zoom 0, in dp. */
+private const val EQUATOR_METRES = 40_075_016.686
+private const val WORLD_WIDTH = 512
+
+/** How MapLibre Native's log line of a tile that failed starts. */
+private const val TILE_FAILED = "Failed to load tile "
+
+/** How this map's own layers, over the style's, are named. */
+private const val OWN_LAYERS = "nha-"
+
+private val LOG_LAG = 500.milliseconds
+private val CLEAR_LIMIT = 5.seconds
 
 /** The deepest zoom the ring's radius is interpolated to, and its scale there. */
 private const val MAX_ZOOM = 24

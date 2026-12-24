@@ -68,7 +68,7 @@ enum class CheckboxShape {
  * With [showLabel] the [label] (body text) follows the box and the whole row, at least 48 dp high, is
  * the checkbox: one node with the Checkbox role, its state, disabled and the label. With
  * `showLabel = false`, for a [ScreenRow]'s slot, only the box shows, in a 48 × 48 dp target, and the
- * [label] is its content description. A [large] one is for a row read at arm's length. While not [enabled] it fades to the design's disabled opacity.
+ * [label] is its content description. While not [enabled] it fades to the design's disabled opacity.
  */
 @Composable
 fun Checkbox(
@@ -80,7 +80,6 @@ fun Checkbox(
     queued: Boolean = false,
     enabled: Boolean = true,
     showLabel: Boolean = true,
-    large: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -99,12 +98,12 @@ fun Checkbox(
                 horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CheckboxBox(checked, shape, queued, large, interactionSource)
+                CheckboxBox(checked, shape, queued, interactionSource)
                 Text(text = label, style = NhaTheme.typography.body, color = NhaTheme.colors.foreground)
             }
         } else {
             Box(modifier = Modifier.minimumTouchTarget(), contentAlignment = Alignment.Center) {
-                CheckboxBox(checked, shape, queued, large, interactionSource)
+                CheckboxBox(checked, shape, queued, interactionSource)
             }
         }
     }
@@ -116,18 +115,12 @@ private fun CheckboxScope.CheckboxBox(
     checked: Boolean,
     shape: CheckboxShape,
     queued: Boolean,
-    large: Boolean,
     interactionSource: MutableInteractionSource,
 ) {
     val colors = NhaTheme.colors
     val round = shape == CheckboxShape.Round
     val outline = if (round) CircleShape else RoundedCornerShape(NhaRadius.xs)
-    val boxSize =
-        when {
-            large -> NhaSpacing.space8
-            round -> NhaSpacing.space7
-            else -> NhaSpacing.space6
-        }
+    val boxSize = if (round) NhaSpacing.space7 else NhaSpacing.space6
     val borderColor = if (checked) colors.primary else colors.input
     val borderWidth = NhaSpacing.space0Point5
     val edge =

@@ -62,6 +62,7 @@ import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.loadedStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.components.screenPanel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -252,7 +253,7 @@ internal fun SignInMethodsContent(
         status = signInMethodsStatus(uiState, clock),
         onBack = actions.onBack,
         dock = { dock ->
-            Dock(state = dock, snackbar = snackbar, panel = signInMethodsPanel(uiState, methods, actions, clock)) {
+            Dock(state = dock, snackbar = snackbar, panel = screenPanel { signInMethodsPanel(uiState, methods, actions, clock) }) {
                 if (uiState.methods is LoadState.Error) {
                     TryAgainRow(actions.onRefresh)
                 } else {

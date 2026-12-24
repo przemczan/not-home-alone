@@ -46,6 +46,7 @@ import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.itemactions.ItemActionRouter
 import com.nothomealone.states.rememberOfflineGuard
 import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
 import com.nothomealone.ui.components.PanelTitle
@@ -58,6 +59,7 @@ import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.loadedStatus
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.components.screenPanel
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -152,11 +154,13 @@ internal fun NotesContent(
                 state = dock,
                 snackbar = options.snackbar,
                 panel =
-                    notesListPanel(panels, find, uiState.notes, options, time, findText, actions, mayAdd = mayAdd && !offline) { open ->
-                        when (open) {
-                            NotesListPanel.Options -> optionsPanel(panels, options, actions)
-                            NotesListPanel.FolderForm -> newFolderPanel(panels, options, offline)
-                            NotesListPanel.DeleteFolder -> null
+                    screenPanel {
+                        notesListPanel(panels, find, uiState.notes, options, time, findText, actions, mayAdd = mayAdd && !offline) { open ->
+                            when (open) {
+                                NotesListPanel.Options -> optionsPanel(panels, options, actions)
+                                NotesListPanel.FolderForm -> newFolderPanel(panels, options, offline)
+                                NotesListPanel.DeleteFolder -> null
+                            }
                         }
                     },
             ) {
@@ -235,18 +239,14 @@ private fun optionsPanel(
     val title = stringResource(Res.string.notes_list_title)
     val current = stringResource(Res.string.notes_mobile_list_current)
     val archived = stringResource(Res.string.notes_mobile_list_archived)
-
-    fun closeThen(act: () -> Unit) {
-        panels.close()
-        act()
-    }
     return DockPanel(key = "notes-options", title = title, onClose = panels::close) {
+        val dock = LocalDockState.current
         PanelTitle(title)
         // The archived notes are a screen of their own, so here the current ones always show.
         SegmentedControl(
             options = listOf(current, archived),
             selected = current,
-            onSelectedChange = { closeThen { if (it == archived) actions.onOpenPlace(NotesPlace.Archive) } },
+            onSelectedChange = { dock.closeThen { if (it == archived) actions.onOpenPlace(NotesPlace.Archive) } },
             optionLabel = { it },
             modifier = Modifier.testTag("notes-current-or-archived"),
         )
@@ -254,16 +254,16 @@ private fun optionsPanel(
             listOfNotNull(
                 if (options.permissions.canEdit) {
                     OptionTile(stringResource(Res.string.notes_list_new_checklist), Res.drawable.ic_list_checks) {
-                        options.guard.guard { closeThen(actions.onNewChecklist) }
+                        options.guard.guard { dock.closeThen(actions.onNewChecklist) }
                     }
                 } else {
                     null
                 },
                 OptionTile(stringResource(Res.string.notes_folders_new), Res.drawable.ic_folder_plus) {
-                    options.guard.guard { panels.open = NotesListPanel.FolderForm }
+                    options.guard.guard { dock.closeThen { panels.open = NotesListPanel.FolderForm } }
                 },
                 OptionTile(stringResource(Res.string.notes_filing_no_folder), Res.drawable.ic_folder_x) {
-                    closeThen { actions.onOpenPlace(NotesPlace.NoFolder) }
+                    dock.closeThen { actions.onOpenPlace(NotesPlace.NoFolder) }
                 },
             ),
         )

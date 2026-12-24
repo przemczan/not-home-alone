@@ -25,18 +25,11 @@ internal class RowsSection<T>(
     val rows: List<T>,
     /** How many the title says there are, always; null says how many rows there are once the list is long. */
     val count: Int? = null,
-    /** The quiet action at the title's end. */
-    val action: RowsAction? = null,
     /** Given for a section whose title folds it away and back. */
     val folding: SectionFolding? = null,
 ) {
     val open: Boolean get() = folding?.open != false
 }
-
-internal class RowsAction(
-    val text: String,
-    val onAct: () -> Unit,
-)
 
 internal class SectionFolding(
     val open: Boolean,
@@ -51,7 +44,7 @@ internal class SectionJump {
 
 /**
  * A screen's list in [sections], the empty ones left out, after the row [before] them all: a long section
- * folds, unless not [foldsLong] as in shopping mode, and once there are many rows each title says how many it holds
+ * folds, unless not [foldsLong] as when every row waits for the member, and once there are many rows each title says how many it holds
  * (docs/mobile-app/ui-guidelines.md, section 6). A [jump] scrolls to a section's title. A list with [paging] loads on
  * as its end nears; it neither folds nor counts, as not all of a section may have loaded.
  */
@@ -127,8 +120,6 @@ private fun <T> LazyListScope.section(
             SectionTitle(
                 title = title,
                 count = section.count ?: section.rows.size.takeIf { counted },
-                action = section.action?.text,
-                onAction = { section.action?.onAct?.invoke() },
                 expanded = section.open,
                 onExpandedChange = section.folding?.onOpenChange,
             )

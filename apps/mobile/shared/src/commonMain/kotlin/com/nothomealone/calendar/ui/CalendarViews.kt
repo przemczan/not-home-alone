@@ -1,25 +1,16 @@
 package com.nothomealone.calendar.ui
 
-import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -34,24 +25,18 @@ import com.nothomealone.calendar.ui.components.eventColour
 import com.nothomealone.calendar.ui.components.shortWeek
 import com.nothomealone.calendar.ui.components.weekGutter
 import com.nothomealone.calendar.view.CalendarView
-import com.nothomealone.calendar.view.ListDay
 import com.nothomealone.calendar.view.ViewEvent
 import com.nothomealone.calendar.view.ViewRange
 import com.nothomealone.calendar.view.dayAfter
 import com.nothomealone.calendar.view.dotsByDay
 import com.nothomealone.calendar.view.eventsOn
-import com.nothomealone.calendar.view.listDaysOf
 import com.nothomealone.calendar.view.timedBlocksOn
 import com.nothomealone.calendar.view.visibleRange
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.calendar_empty_body
-import com.nothomealone.resources.calendar_screens_empty_text
-import com.nothomealone.resources.calendar_screens_empty_title
 import com.nothomealone.resources.calendar_screens_events
 import com.nothomealone.resources.calendar_screens_load_failed
-import com.nothomealone.resources.calendar_screens_more_on
 import com.nothomealone.resources.calendar_screens_next_day
 import com.nothomealone.resources.calendar_screens_next_month
 import com.nothomealone.resources.calendar_screens_next_week
@@ -63,27 +48,17 @@ import com.nothomealone.resources.calendar_screens_show_month
 import com.nothomealone.resources.calendar_screens_show_week
 import com.nothomealone.resources.calendar_screens_today
 import com.nothomealone.resources.ic_calendar_days
-import com.nothomealone.resources.ic_calendar_plus
-import com.nothomealone.resources.ic_chevron_right
 import com.nothomealone.states.loadErrorReason
 import com.nothomealone.text.dayHeading
 import com.nothomealone.text.shortDay
 import com.nothomealone.ui.components.DateGrid
 import com.nothomealone.ui.components.DateGridDay
 import com.nothomealone.ui.components.DateGridHandle
-import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.ScreenMessage
-import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenText
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -91,12 +66,6 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val MINUTES_IN_HOUR = 60
-
-/** A day of the agenda with more than one more than this shows only as many, then "12 more", which opens the day. */
-private const val AGENDA_DAY_ROWS = 6
-
-/** How long a day stays on top of the scrolled agenda before the dates pick it, so a fling doesn't pick each it passes. */
-private const val FOLLOW_AFTER_MILLIS = 100L
 
 /** What a view draws: the state's items, members by id, and now on the shown zone's clock. */
 internal class ViewInput(
@@ -193,7 +162,7 @@ internal fun countText(count: Int): String =
         pluralStringResource(Res.plurals.calendar_screens_events, count, count)
     }
 
-/** What is under the dates: the agenda, the picked day's rows, or the hours of a day or a week. */
+/** What is under the dates: the picked day's rows, on the agenda and the month, or the hours of a day or a week. */
 @Composable
 internal fun CalendarViewBody(
     input: ViewInput,
@@ -203,10 +172,10 @@ internal fun CalendarViewBody(
     padding: PaddingValues,
 ) {
     val state = input.uiState
-    val listsDays = state.view == CalendarView.Agenda || state.view == CalendarView.Month
+    val listsDay = state.view == CalendarView.Agenda || state.view == CalendarView.Month
     when {
         // The days shown before say nothing of these, so their rows wait; the hours stay, empty.
-        state.events == LoadState.Loading || (listsDays && state.daysLoading) -> {
+        state.events == LoadState.Loading || (listsDay && state.daysLoading) -> {
             LoadingRows()
         }
 
@@ -219,14 +188,12 @@ internal fun CalendarViewBody(
             )
         }
 
-        state.view == CalendarView.Agenda -> {
-            Agenda(input, actions, padding)
-        }
-
-        state.view == CalendarView.Month -> {
-            val day = ListDay(state.date, eventsOn(input.events, state.date, birthdaysFirst = true))
-            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
-                DayRows(day, input, actions, cut = false)
+        listsDay -> {
+            // Another day starts at its top.
+            key(state.date) {
+                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
+                    DayRows(input, actions.onOpenItem)
+                }
             }
         }
 
@@ -261,105 +228,20 @@ internal fun CalendarViewBody(
     }
 }
 
-/** The days with something on, and the picked one: the list goes to a day as it is picked, and picks the one scrolled to. */
-@Composable
-private fun Agenda(
-    input: ViewInput,
-    actions: CalendarActions,
-    padding: PaddingValues,
-) {
-    val state = input.uiState
-    val planned = listDaysOf(input.events, state.range)
-    if (planned.isEmpty()) {
-        ScreenMessage(
-            icon = Res.drawable.ic_calendar_plus,
-            title = stringResource(Res.string.calendar_screens_empty_title),
-            text =
-                stringResource(
-                    if (state.permissions.mayEdit) Res.string.calendar_screens_empty_text else Res.string.calendar_empty_body,
-                ),
-            padding = padding,
-        )
-        return
-    }
-    val days = if (planned.any { it.date == state.date }) planned else (planned + ListDay(state.date, emptyList())).sortedBy { it.date }
-    val picked = days.indexOfFirst { it.date == state.date }.coerceAtLeast(0)
-    key(state.range) {
-        val list = rememberLazyListState(initialFirstVisibleItemIndex = picked)
-        PickedDayInStep(list, days, state.date, actions.onDatePick)
-        LazyColumn(state = list, modifier = Modifier.fillMaxSize().testTag("calendar-agenda"), contentPadding = padding) {
-            items(days, key = { it.date.toString() }) { day -> Column { DayRows(day, input, actions, cut = true) } }
-        }
-    }
-}
-
-/**
- * Keeps [picked] and the agenda's [list] of [days] in step: the list goes to a day picked elsewhere, and the first day
- * in sight is picked as the member scrolls. One of another month waits for the scroll's end, as it starts the list anew.
- */
-@Composable
-private fun PickedDayInStep(
-    list: LazyListState,
-    days: List<ListDay>,
-    picked: LocalDate,
-    onDatePick: (LocalDate) -> Unit,
-) {
-    val shownDays by rememberUpdatedState(days)
-    val pickedNow by rememberUpdatedState(picked)
-    val onPick by rememberUpdatedState(onDatePick)
-    var scrolledByHand by remember { mutableStateOf(false) }
-    var pickedByScroll by remember { mutableStateOf<LocalDate?>(null) }
-    LaunchedEffect(picked) {
-        if (picked == pickedByScroll) return@LaunchedEffect
-        pickedByScroll = null
-        scrolledByHand = false
-        list.animateScrollToItem(days.indexOfFirst { it.date == picked }.coerceAtLeast(0))
-    }
-    LaunchedEffect(list) {
-        list.interactionSource.interactions
-            .filterIsInstance<DragInteraction.Start>()
-            .collect { scrolledByHand = true }
-    }
-    LaunchedEffect(list) {
-        snapshotFlow { shownDays.getOrNull(list.firstVisibleItemIndex)?.date }
-            .drop(1)
-            .filterNotNull()
-            .collectLatest { day ->
-                delay(FOLLOW_AFTER_MILLIS)
-                if (day.month != pickedNow.month) snapshotFlow { list.isScrollInProgress }.first { !it }
-                if (scrolledByHand && day != pickedNow) {
-                    pickedByScroll = day
-                    onPick(day)
-                }
-            }
-    }
-}
-
-/** A day's heading over its rows; [cut] to the first of them where other days follow. */
+/** The picked day's heading over its rows, or that nothing is planned. */
 @Composable
 private fun DayRows(
-    day: ListDay,
     input: ViewInput,
-    actions: CalendarActions,
-    cut: Boolean,
+    onOpen: (ViewEvent) -> Unit,
 ) {
-    val name = shortDay(day.date)
-    SectionTitle(title = if (day.date == input.uiState.today) stringResource(Res.string.calendar_screens_today, name) else name)
-    if (day.events.isEmpty()) {
+    val day = input.uiState.date
+    val events = eventsOn(input.events, day, birthdaysFirst = true)
+    val name = shortDay(day)
+    SectionTitle(title = if (day == input.uiState.today) stringResource(Res.string.calendar_screens_today, name) else name)
+    if (events.isEmpty()) {
         ScreenText(stringResource(Res.string.calendar_screens_nothing_planned), modifier = Modifier.testTag("calendar-nothing-planned"))
     }
-    val shown = if (cut && day.events.size > AGENDA_DAY_ROWS + 1) day.events.take(AGENDA_DAY_ROWS) else day.events
-    shown.forEach { event -> DayEventRow(event, day.date, input.members, actions.onOpenItem) }
-    val hidden = day.events.size - shown.size
-    if (hidden > 0) {
-        ScreenRow(
-            title = pluralStringResource(Res.plurals.calendar_screens_more_on, hidden, hidden, name),
-            lead = {
-                Icon(Res.drawable.ic_chevron_right, contentDescription = null, tint = NhaTheme.colors.mutedForeground)
-            },
-            onClick = { actions.onOpenDay(day.date) },
-        )
-    }
+    events.forEach { event -> DayEventRow(event, day, input.members, onOpen) }
 }
 
 /** An event as a row of [day], whether it lasts all day or not. */

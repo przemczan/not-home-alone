@@ -63,6 +63,7 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
@@ -73,9 +74,11 @@ import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.loadedStatus
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.components.screenPanel
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import org.jetbrains.compose.resources.stringResource
@@ -152,10 +155,12 @@ internal fun UpcomingBirthdaysContent(
                 state = dock,
                 snackbar = snackbar,
                 panel =
-                    eventPanel() ?: when {
-                        options -> optionsPanel(uiState, actions, onClose = { options = false })
-                        find.open -> foundPanel(find, uiState, actions)
-                        else -> null
+                    screenPanel {
+                        eventPanel() ?: when {
+                            options -> optionsPanel(uiState, actions, onClose = { options = false })
+                            find.open -> foundPanel(find, uiState, actions)
+                            else -> null
+                        }
                     },
             ) {
                 BirthdaysDockRow(uiState, find, actions, onOptions = { options = true })
@@ -196,6 +201,7 @@ private fun BirthdaysDockRow(
     val waitsForConnection = mayEdit && uiState.offline
     DockFieldRow(
         state = find.input,
+        onFocus = find::reopen,
         placeholder =
             stringResource(
                 when {
@@ -308,10 +314,7 @@ private fun optionsPanel(
             text = stringResource(Res.string.calendar_birthdays_screen_remind),
             icon = Res.drawable.ic_bell,
             value = uiState.reminders?.let { reminderSettingText(it.birthdays) },
-            onClick = {
-                onClose()
-                actions.onReminders()
-            },
+            onClick = closeThen(actions.onReminders),
         )
     }
 }
@@ -335,11 +338,12 @@ private fun foundPanel(
         onClose = find::close,
         keepsTyping = true,
     ) {
+        val dock = LocalDockState.current
         uiState.today?.let { today ->
             found.forEach { birthday ->
                 BirthdayRow(birthday, today, uiState.memberOf(birthday), onClick = {
                     find.clear()
-                    actions.onOpen(it)
+                    dock.closeThen { actions.onOpen(it) }
                 })
             }
         }
@@ -347,7 +351,7 @@ private fun foundPanel(
             OptionRow(
                 text = stringResource(Res.string.calendar_birthdays_screen_add_typed, text),
                 icon = Res.drawable.ic_plus,
-                onClick = { addTyped(text, find, actions) },
+                onClick = closeThen { addTyped(text, find, actions) },
                 modifier = Modifier.testTag("birthdays-add-typed"),
             )
         } else if (found.isEmpty()) {

@@ -109,6 +109,12 @@ internal class DockPanelLayer(
     var dragging by mutableStateOf(false)
         private set
 
+    /** What waits for the panel to be gone, as [closeThen] was asked. */
+    private var afterClose: (() -> Unit)? = null
+
+    /** Lets go of the dock's field, whose results a [DockPanel.keepsTyping] panel shows. */
+    var stopTyping: () -> Unit = {}
+
     /** The whole panel's height in pixels, as last measured. */
     var height by mutableFloatStateOf(0f)
 
@@ -130,11 +136,38 @@ internal class DockPanelLayer(
     fun close() {
         val panel = open ?: return
         when {
-            asking -> asking = false
-            panel.locked -> Unit
-            panel.hasUnsavedChanges -> asking = true
-            else -> panel.onClose()
+            asking -> {
+                asking = false
+            }
+
+            panel.locked -> {
+                Unit
+            }
+
+            panel.hasUnsavedChanges -> {
+                asking = true
+            }
+
+            else -> {
+                panel.onClose()
+                // So a second tap on the field gives it the focus again, which shows the results again.
+                if (panel.keepsTyping) stopTyping()
+            }
         }
+    }
+
+    /** Closes the open panel, then does [act] once it is gone, or once the panel it goes back to shows. */
+    fun closeThen(act: () -> Unit) {
+        if (shown == null) return act()
+        afterClose = act
+        open?.onClose()
+    }
+
+    /** Does what waited for the panel to close. */
+    fun actAfterClose() {
+        val act = afterClose ?: return
+        afterClose = null
+        act()
     }
 
     private fun discard() {
@@ -155,6 +188,7 @@ internal class DockPanelLayer(
             state.panelShown = false
             leaving = null
             asking = false
+            actAfterClose()
         }
     }
 
@@ -190,9 +224,11 @@ internal fun rememberDockPanelLayer(
 ): DockPanelLayer {
     val layer =
         remember(state) {
-            // A panel that is there from the start, as after the app was restored, doesn't rise again.
-            state.openShare = if (panel == null) 0f else 1f
-            DockPanelLayer(state).also { it.update(panel) }
+            state.panelLayer ?: DockPanelLayer(state).also {
+                // A panel that is there from the start, as after the app was restored, doesn't rise again.
+                state.openShare = if (panel == null) 0f else 1f
+                state.panelLayer = it
+            }
         }
     layer.update(panel)
     // Once composed: the layout around the dock, whose scrim follows it, misses a change made while it is first composed.
@@ -201,6 +237,8 @@ internal fun rememberDockPanelLayer(
     LaunchedEffect(layer, panel == null, layer.dragging) {
         if (!layer.dragging) layer.settle(reducedMotion)
     }
+    // A panel that closes into the one before it is gone as soon as that one shows.
+    LaunchedEffect(layer, panel?.key) { if (panel != null) layer.actAfterClose() }
     return layer
 }
 

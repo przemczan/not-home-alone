@@ -11,7 +11,7 @@ import com.nothomealone.modules.TodaySection
 import com.nothomealone.modules.TodaySectionContent
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.location_today_family
-import com.nothomealone.resources.location_today_map
+import com.nothomealone.resources.location_today_open_map
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.today.greetingName
 import com.nothomealone.ui.components.Face
@@ -62,7 +62,7 @@ internal fun locationTodayContent(
     )
 }
 
-/** The title with "Map", and the faces, each opening the person on the map. */
+/** The title with "Open map", and the faces, each opening the person on the map. */
 @Composable
 private fun FamilyFaces(
     members: List<MemberOnMap>,
@@ -73,8 +73,9 @@ private fun FamilyFaces(
     val timeZone = TimeZone.currentSystemDefault()
     SectionTitle(
         title = stringResource(Res.string.location_today_family),
-        action = stringResource(Res.string.location_today_map),
+        action = stringResource(Res.string.location_today_open_map),
         onAction = onOpenMap,
+        opensScreen = true,
     )
     FaceRow(
         faces =

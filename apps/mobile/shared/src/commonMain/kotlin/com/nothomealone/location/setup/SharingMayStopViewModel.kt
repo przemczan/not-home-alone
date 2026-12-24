@@ -6,6 +6,8 @@ import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.data.SharingSettings
+import com.nothomealone.location.phone.PhoneLocationMonitor
+import com.nothomealone.location.phone.PhoneLocationState
 import com.nothomealone.location.sharing.YourSharing
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
@@ -16,6 +18,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlin.time.Instant
 
@@ -27,6 +31,7 @@ import kotlin.time.Instant
 class SharingMayStopViewModel(
     private val phone: PhoneSetup,
     shares: Flow<Boolean>,
+    phoneLocation: PhoneLocationMonitor,
 ) : ViewModel() {
     private val readiness = MutableStateFlow(phone.read())
     private val sharing = shares.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
@@ -38,6 +43,16 @@ class SharingMayStopViewModel(
     val missing: StateFlow<List<MissingSetting>> =
         combine(sharing, readiness) { on, phone -> if (on) missingSettings(phone) else emptyList() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    /**
+     * Whether the phone's Location is off, whoever shares, as it is switched: also over the open map, where the app never
+     * went away. The phone is read again with it.
+     */
+    val locationOff: StateFlow<Boolean> =
+        phoneLocation.state
+            .onEach { recheck() }
+            .map { it == PhoneLocationState.LocationOff }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
 
     fun recheck() {
         readiness.value = phone.read()

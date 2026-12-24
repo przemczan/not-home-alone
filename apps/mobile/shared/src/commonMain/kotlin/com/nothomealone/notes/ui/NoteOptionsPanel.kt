@@ -68,7 +68,9 @@ import com.nothomealone.shell.itemactions.rememberItemActions
 import com.nothomealone.states.OfflineGuard
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.LeadTile
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.OptionTile
@@ -76,6 +78,7 @@ import com.nothomealone.ui.components.OptionTiles
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.theme.memberColor
 import kotlinx.coroutines.launch
@@ -182,11 +185,9 @@ internal fun notePanel(
                 viewModel = options.historyOf(note.id),
                 timeZone = timeZone,
                 clock = clock,
-                onOpen = { versionId ->
-                    panels.close()
-                    options.onOpenVersion(note, versionId)
-                },
+                onOpen = { versionId -> options.onOpenVersion(note, versionId) },
                 onClose = back,
+                onLeave = panels::close,
             )
         }
 
@@ -205,29 +206,29 @@ private fun optionsPanel(
     itemActions: ItemActions,
 ): DockPanel {
     val copyLink = rememberCopyLink(note, options)
-
-    fun closeThen(act: () -> Unit) {
-        panels.close()
-        act()
-    }
-
-    fun change(act: () -> Unit) = options.guard.guard { closeThen(act) }
     val bringBack: (@Composable () -> Unit)? =
         if (note.archived) {
-            { BringBackRow(onClick = { change { options.changes.setArchived(note, archived = false) } }) }
+            {
+                val dock = LocalDockState.current
+                BringBackRow(onClick = { options.guard.guard { dock.closeThen { options.changes.setArchived(note, archived = false) } } })
+            }
         } else {
             null
         }
     return DockPanel(key = "note-options", title = title, onClose = panels::close, row = bringBack) {
+        val dock = LocalDockState.current
+
+        // Guarded as it is tapped, so an option that needs the server leaves the panel open while offline.
+        fun change(act: () -> Unit) = options.guard.guard { dock.closeThen(act) }
         PanelTitle(title)
         if (!note.archived) {
-            OptionTiles(noteTiles(note, panels, options, ::change))
+            OptionTiles(noteTiles(note, panels, options, dock, ::change))
             if (options.permissions.canShare(note)) ShareRow(note, options)
             itemActions.menuItems.forEach { item ->
                 OptionRow(
                     text = stringResource(item.label),
                     icon = item.icon,
-                    onClick = { closeThen(item.onSelect) },
+                    onClick = closeThen(item.onSelect),
                     supporting = item.supportingText?.let { stringResource(it) },
                     enabled = item.enabled,
                     modifier = Modifier.testTag("note-item-action"),
@@ -236,7 +237,7 @@ private fun optionsPanel(
             OptionRow(
                 text = stringResource(Res.string.notes_actions_copy_link),
                 icon = Res.drawable.ic_link,
-                onClick = { closeThen(copyLink) },
+                onClick = closeThen(copyLink),
                 modifier = Modifier.testTag("note-copy-link"),
             )
             OptionRow(
@@ -250,7 +251,7 @@ private fun optionsPanel(
             OptionRow(
                 text = stringResource(Res.string.notes_delete_action),
                 icon = Res.drawable.ic_trash_2,
-                onClick = { options.guard.guard { panels.show(NotePanel.Delete) } },
+                onClick = { change { panels.show(NotePanel.Delete) } },
                 destructive = true,
                 modifier = Modifier.testTag("note-delete"),
             )
@@ -264,6 +265,7 @@ private fun noteTiles(
     note: NoteDetails,
     panels: NotePanels,
     options: NoteOptions,
+    dock: DockState,
     change: (() -> Unit) -> Unit,
 ): List<OptionTile> =
     listOfNotNull(
@@ -272,17 +274,17 @@ private fun noteTiles(
             icon = if (note.pinned) Res.drawable.ic_pin_off else Res.drawable.ic_pin,
         ) { change { options.changes.setPinned(note, !note.pinned) } },
         OptionTile(label = stringResource(Res.string.notes_filing_folder), icon = Res.drawable.ic_folder) {
-            options.guard.guard { panels.show(NotePanel.Folder) }
+            change { panels.show(NotePanel.Folder) }
         },
         if (options.permissions.canRecolour) {
             OptionTile(label = stringResource(Res.string.notes_colour_label), icon = Res.drawable.ic_palette) {
-                options.guard.guard { panels.show(NotePanel.Colour) }
+                change { panels.show(NotePanel.Colour) }
             }
         } else {
             null
         },
         OptionTile(label = stringResource(Res.string.notes_history_title), icon = Res.drawable.ic_history) {
-            panels.show(NotePanel.History)
+            dock.closeThen { panels.show(NotePanel.History) }
         },
     )
 

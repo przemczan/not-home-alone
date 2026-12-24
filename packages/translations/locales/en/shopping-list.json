@@ -163,8 +163,7 @@
   },
   "shoppingMode": {
     "label": "Shopping mode",
-    "description": "Items others add from now on stand out until you open or tick them.",
-    "done": "Done shopping"
+    "description": "Items others add from now on stand out until you open or tick them."
   },
   "categoryOrder": {
     "title": "Category order",
@@ -294,7 +293,6 @@
     "onlyMe": "Only me"
   },
   "listOptions": {
-    "shop": "Shop",
     "rename": "Rename",
     "history": "History",
     "sharedWithFamily": "Shared with the family",
@@ -321,17 +319,13 @@
     "findItem": "Find an item",
     "addTyped": "Add “{{name}}”",
     "alreadyOnList": "Already on the list",
-    "startShopping": "Start shopping",
     "jumpToCategory": "Jump to a category",
-    "clear": "Clear",
     "added": "{{name}} added to {{list}}",
     "saved": "{{name}} saved",
     "deleted": "{{name}} deleted from {{list}}",
     "markBought": "Mark as bought",
     "markToBuy": "Put back to buy",
-    "screenStaysOn": "The screen stays on",
-    "noMatch": "Nothing on the list has that name",
-    "nothingToShopText": "What the family adds while you shop shows here."
+    "noMatch": "Nothing on the list has that name"
   },
   "itemPanel": {
     "addNote": "Add a note",

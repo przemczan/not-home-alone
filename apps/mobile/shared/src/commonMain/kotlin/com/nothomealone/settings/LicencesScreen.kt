@@ -29,6 +29,7 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
@@ -42,6 +43,7 @@ import com.nothomealone.ui.components.SectionMoreRow
 import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.couldNotLoadStatus
 import com.nothomealone.ui.components.rememberFindText
+import com.nothomealone.ui.components.screenPanel
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -97,11 +99,14 @@ internal fun LicencesContent(
             Dock(
                 state = dock,
                 panel =
-                    opened?.let { libraryPanel(it, onOpen, onClose = { opened = null }) }
-                        ?: if (find.open && libraries != null) foundLibrariesPanel(find, libraries, onPick = { opened = it }) else null,
+                    screenPanel {
+                        opened?.let { libraryPanel(it, onOpen, onClose = { opened = null }) }
+                            ?: if (find.open && libraries != null) foundLibrariesPanel(find, libraries, onPick = { opened = it }) else null
+                    },
             ) {
                 DockFieldRow(
                     state = find.input,
+                    onFocus = find::reopen,
                     placeholder =
                         stringResource(
                             if (unavailable) {
@@ -192,12 +197,13 @@ private fun foundLibrariesPanel(
     val title = stringResource(Res.string.accounts_settings_mobile_find_library)
     val found = libraries.filter { it.name.isFoundBy(text) }
     return DockPanel(key = "libraries-found", title = title, onClose = find::close, keepsTyping = true) {
+        val dock = LocalDockState.current
         var all by remember(text) { mutableStateOf(false) }
         val shown = if (all) found else found.take(FOUND_SHOWN)
         shown.forEach { library ->
             LibraryRow(library, onClick = {
                 find.clear()
-                onPick(library)
+                dock.closeThen { onPick(library) }
             })
         }
         val hidden = found.size - shown.size

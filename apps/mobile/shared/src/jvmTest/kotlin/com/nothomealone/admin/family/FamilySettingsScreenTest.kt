@@ -113,6 +113,8 @@ class FamilySettingsScreenTest {
             onNode(hasSetTextAction()).performTextInput("note")
             waitFor(button("Notes") and hasText("Modules"))
             onNode(button("Notes") and hasText("Modules")).performClick()
+            // The option acts once the panel is gone.
+            waitForIdle()
 
             assertEquals(listOf("switch notes off"), events)
         }

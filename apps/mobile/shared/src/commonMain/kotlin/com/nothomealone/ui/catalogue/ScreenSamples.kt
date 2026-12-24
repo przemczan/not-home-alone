@@ -58,7 +58,6 @@ import com.nothomealone.resources.ic_shopping_cart
 import com.nothomealone.resources.ic_sun_moon
 import com.nothomealone.resources.ic_text_quote
 import com.nothomealone.resources.ic_undo_2
-import com.nothomealone.resources.ic_x
 import com.nothomealone.resources.mobile_catalogue_avatar_jan
 import com.nothomealone.resources.mobile_catalogue_bottom_bar_calendar
 import com.nothomealone.resources.mobile_catalogue_bottom_bar_chat
@@ -101,20 +100,19 @@ import com.nothomealone.resources.mobile_catalogue_design_ola
 import com.nothomealone.resources.mobile_catalogue_design_save_event
 import com.nothomealone.resources.mobile_catalogue_design_send_item
 import com.nothomealone.resources.mobile_catalogue_design_send_to_chat
-import com.nothomealone.resources.mobile_catalogue_design_start_shopping
 import com.nothomealone.resources.mobile_catalogue_design_starts
 import com.nothomealone.resources.mobile_catalogue_design_time
 import com.nothomealone.resources.mobile_catalogue_design_tomatoes
 import com.nothomealone.resources.mobile_catalogue_design_typed
 import com.nothomealone.resources.mobile_catalogue_design_unread_only
 import com.nothomealone.resources.mobile_catalogue_snackbar_undo
-import com.nothomealone.resources.mobile_components_dock_clear
 import com.nothomealone.resources.mobile_sign_in_server_checking_field
 import com.nothomealone.resources.notes_editor_undo
 import com.nothomealone.resources.notes_new_note_note_title
 import com.nothomealone.resources.notes_note_saved
 import com.nothomealone.resources.rewards_mobile_find
 import com.nothomealone.resources.rewards_mobile_history
+import com.nothomealone.resources.shopping_list_list_screen_jump_to_category
 import com.nothomealone.ui.components.ActiveFilterChip
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.Checkbox
@@ -317,7 +315,7 @@ private fun ListScreenSample() {
                         SamplePanel.Delete -> deleteListPanel(onClose = { panel = SamplePanel.Options })
                         null -> null
                     },
-                nextStep = startShopping(),
+                nextStep = jumpToCategory(),
             ) {
                 AddItemRow(
                     state = rememberTextFieldState(),
@@ -471,12 +469,7 @@ private fun WritingRow() {
                 icon = Res.drawable.ic_arrow_up,
                 onClick = {},
             ),
-        onStop =
-            DockAction(
-                label = stringResource(Res.string.mobile_components_dock_clear),
-                icon = Res.drawable.ic_x,
-                onClick = { value = MentionValue() },
-            ),
+        onOptions = {},
         mainEnabled = !value.isBlank,
     ) { modifier ->
         MentionInput(value = value, onValueChange = { value = it }, candidates = emptyList(), modifier = modifier)
@@ -545,7 +538,7 @@ private fun RestingPanelSample(initialView: PanelView) {
 
 @Composable
 internal fun NextStepSamples() {
-    DockSample(nextStep = startShopping()) { AddItemRow(state = rememberTextFieldState(), onSend = {}, onOptions = {}) }
+    DockSample(nextStep = jumpToCategory()) { AddItemRow(state = rememberTextFieldState(), onSend = {}, onOptions = {}) }
     val snackbar = rememberSnackbarHostState()
     val message = stringResource(Res.string.mobile_catalogue_design_milk_deleted)
     val undo = stringResource(Res.string.mobile_catalogue_snackbar_undo)
@@ -554,7 +547,7 @@ internal fun NextStepSamples() {
         while (isActive) snackbar.show(message, undo)
     }
     DockSample(
-        nextStep = startShopping(),
+        nextStep = jumpToCategory(),
         snackbar = snackbar,
     ) { AddItemRow(state = rememberTextFieldState(), onSend = {}, onOptions = {}) }
 }
@@ -741,10 +734,10 @@ private fun privateLinkPanel(): DockPanel {
 }
 
 @Composable
-private fun startShopping(): DockNextStep =
+private fun jumpToCategory(): DockNextStep =
     DockNextStep(
-        text = stringResource(Res.string.mobile_catalogue_design_start_shopping),
-        icon = Res.drawable.ic_shopping_cart,
+        text = stringResource(Res.string.shopping_list_list_screen_jump_to_category),
+        icon = Res.drawable.ic_list,
         onClick = {},
     )
 
