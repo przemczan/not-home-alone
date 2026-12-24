@@ -1,0 +1,11 @@
+New:
+• Let an admin set how many backups are kept
+• Show who is moving on the family map
+• Add outside calendars and show their events on the web
+• Add outside calendars and show their events
+• Subscribe to outside calendars by link, on the server
+• Build betas of the Android app, with an opt-in on the phone
+• Add the Documents screens to the Android app, with Today
+• Add the Documents screens to the web app, with the Today card
+• Remind before a document expires, and list what expires soon
+• …
