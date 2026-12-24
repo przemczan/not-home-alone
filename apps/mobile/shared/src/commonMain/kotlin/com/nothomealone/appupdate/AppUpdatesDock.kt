@@ -47,7 +47,7 @@ internal fun AppUpdatesDock(
     onClose: () -> Unit,
 ) {
     val step = uiState.step
-    val busy = step is InstallStep.Downloading || step == InstallStep.Installing
+    val busy = step.inProgress
     Dock(
         state = state,
         panel =

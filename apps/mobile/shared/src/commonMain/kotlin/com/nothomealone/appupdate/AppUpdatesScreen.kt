@@ -332,7 +332,7 @@ private fun IncludeBetas(
         checked = on,
         onCheckedChange = onIncludeBetas,
         supporting = stringResource(Res.string.mobile_app_updates_betas_hint),
-        enabled = uiState.step !is InstallStep.Downloading && uiState.step != InstallStep.Installing,
+        enabled = !uiState.step.inProgress,
     )
 }
 

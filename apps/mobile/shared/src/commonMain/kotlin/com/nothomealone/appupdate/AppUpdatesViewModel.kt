@@ -153,6 +153,7 @@ class AppUpdatesViewModel(
             state.update { it.copy(step = InstallStep.AskingPermission) }
             return
         }
+        state.update { it.copy(step = InstallStep.Downloading(progress = null)) }
         installJob = viewModelScope.launch { install(release) }
     }
 
@@ -184,7 +185,8 @@ class AppUpdatesViewModel(
         }
     }
 
-    private val installing: Boolean get() = installJob?.isActive == true
+    // As the screen shows it: the job itself still runs for a moment after its last step shows.
+    private val installing: Boolean get() = state.value.step.inProgress
 
     private fun chosenRelease(): AppRelease? {
         val chosen = state.value.chosen ?: return null
@@ -197,7 +199,6 @@ class AppUpdatesViewModel(
     private suspend fun install(release: AppRelease) {
         val step =
             try {
-                state.update { it.copy(step = InstallStep.Downloading(progress = null)) }
                 val apk = downloader.download(release) { progress -> state.update { it.copy(step = InstallStep.Downloading(progress)) } }
                 state.update { it.copy(step = InstallStep.Installing) }
                 stepAfter(installOutcome(apk))
@@ -254,6 +255,9 @@ data class UpdateVersion(
 
 /** Where Install is. */
 sealed interface InstallStep {
+    /** Whether an install runs, so no other can start. */
+    val inProgress: Boolean get() = this is Downloading || this == Installing
+
     data object Idle : InstallStep
 
     /** The app may not install apps yet: the screen says why and offers the system setting. */
