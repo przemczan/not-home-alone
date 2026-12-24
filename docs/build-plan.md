@@ -434,7 +434,7 @@ and the route the Today card reads.
 **Outcome:** the Documents screens and the Today card on the web, in English
 and Polish, live on every open screen.
 
-**Cites:** [documents/spec.md](documents/spec.md); the screen design; [modules/spec.md › Today cards](modules/spec.md#today-cards).
+**Cites:** [documents/spec.md](documents/spec.md); [the screen design](documents/design/documents.html); [modules/spec.md › Today cards](modules/spec.md#today-cards).
 
 **Waits for:** 15.1, 15.3. **Size:** S. **Task:** [Documents in the web app, with the Today card](/tasks/329b83d7-1927-428c-aad5-f40a27ddd301).
 
@@ -443,7 +443,7 @@ and Polish, live on every open screen.
 **Outcome:** the same screens and a Today section in the Android app, with
 photos taken or picked and PDFs picked on the phone.
 
-**Cites:** [documents/spec.md](documents/spec.md); the screen design; [mobile-app/ui-guidelines.md](mobile-app/ui-guidelines.md).
+**Cites:** [documents/spec.md](documents/spec.md); [the screen design](documents/design/documents.html); [mobile-app/ui-guidelines.md](mobile-app/ui-guidelines.md).
 
 **Waits for:** 15.1, 15.3. **Size:** S. **Task:** [Documents in the Android app, with the Today card](/tasks/b55a5dae-7c71-4a72-876e-5cbb17f0cdbb).
 

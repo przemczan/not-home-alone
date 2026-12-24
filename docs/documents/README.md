@@ -7,6 +7,10 @@ the dates they expire.
 - [spec.md](spec.md): documents and their files, who sees them, Renew and history, search, reminders, the Today card, who may do what, and what the platform doesn't cover.
 - [api.md](api.md): the tables, the routes and the live-update events.
 
+## Design
+
+- [design/documents.html](design/documents.html): the Documents screens for the web app and the Android app, in light and dark: the list, a document, adding and editing, who sees it, reminders, Renew, the Today card, what a Child with view sees, and the empty, expired, loading, error and offline states. It ends with the new shared parts, the spec's choices to confirm and what the design assumed where the spec is silent. One self-contained file that opens offline.
+
 ## Decisions
 
 - [0001-private-until-shared.md](decisions/0001-private-until-shared.md): a document is private until its owner shares it with the family or with chosen members.
