@@ -49,10 +49,9 @@ jobs:
         with:
           node-version: "24"
           cache: pnpm
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "21"
+      # The runner's own, so that a run needs no download from Adoptium.
+      - name: Use the runner's JDK 21
+        run: echo "JAVA_HOME=${JAVA_HOME_21_arm64:?The runner has no JDK 21}" >> "$GITHUB_ENV"
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           # By default only main's runs save the cache, and this workflow doesn't run there.
