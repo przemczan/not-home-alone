@@ -99,7 +99,7 @@ class EventScreenshotTest {
         }
 
     /** A new event on Tuesday 22 December at 11:00, an empty hour tapped. */
-    private val iceSkating = EventFormRequest.New(NewEventStart(LocalDateTime(2026, 12, 22, 11, 0)))
+    private val iceSkating = EventFormRequest.New(NewEventStart.At(LocalDateTime(2026, 12, 22, 11, 0)))
 
     /** The form open for [request] over the calendar, with the family's places to pick from. */
     private fun formScene(request: EventFormRequest): @Composable () -> Unit =

@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.composeunstyled.Indicator
 import com.composeunstyled.UnstyledProgress
 import com.nothomealone.ui.catalogue.ComponentPreview
@@ -45,6 +46,23 @@ enum class ProgressBarVariant {
 
     /** Amber: going the wrong way, such as an update rolling back. */
     Warning,
+
+    /** The one of several bars to look at, in `primary`: your vote, or the winner. */
+    Strong,
+
+    /** Grey: the other bars beside a [Strong] one. */
+    Quiet,
+}
+
+/** How high a [ProgressBar] is. */
+enum class ProgressBarSize(
+    internal val height: Dp,
+) {
+    /** 4 dp. */
+    Default(NhaSpacing.space1),
+
+    /** 6 dp: bars to compare, such as a vote's. */
+    Large(NhaSpacing.space1Point5),
 }
 
 /** The indeterminate segment's width, a share of the track. */
@@ -57,8 +75,8 @@ private const val SEGMENT_PHASE = 0.35f
 private const val SWEEP_MILLIS = 1_600
 
 /**
- * How far something has got, on Unstyled Progress: a 4 dp track filled to [progress] (0 to 1) in the
- * [variant]'s colour, the width of its parent. A null [progress] is indeterminate: a segment slides
+ * How far something has got, on Unstyled Progress: a track, 4 dp high unless [size] says more, filled to [progress]
+ * (0 to 1) in the [variant]'s colour, the width of its parent. A null [progress] is indeterminate: a segment slides
  * along the track, and stands still under reduced motion. Screen readers read the range, or that it is
  * busy, with the optional [contentDescription] naming what it is for.
  */
@@ -68,15 +86,16 @@ fun ProgressBar(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     variant: ProgressBarVariant = ProgressBarVariant.Default,
+    size: ProgressBarSize = ProgressBarSize.Default,
 ) {
     val colors = NhaTheme.colors
     val fill = progressBarFill(variant, colors)
-    // Rounded to half the track's height, the CSS's 2px.
+    // Rounded to half the track's height, the CSS's 2px on its 4.
     val shape = RoundedCornerShape(percent = 50)
     val track =
         modifier
             .fillMaxWidth()
-            .height(NhaSpacing.space1)
+            .height(size.height)
             .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier)
             .clip(shape)
             // The CSS's chart track: gray-100 light and gray-800 dark, which is `secondary`; `muted` is the page colour.
@@ -104,9 +123,9 @@ fun ProgressBar(
                     Modifier.fillMaxSize().drawBehind {
                         // The segment's start runs from just off the left edge to the right edge.
                         val travel = ((phase?.value ?: 0f) + SEGMENT_PHASE) % 1f
-                        val start = (-SEGMENT_FRACTION + travel * (1f + SEGMENT_FRACTION)) * size.width
-                        val radius = CornerRadius(size.height / 2)
-                        drawRoundRect(fill, Offset(start, 0f), Size(size.width * SEGMENT_FRACTION, size.height), radius)
+                        val start = (-SEGMENT_FRACTION + travel * (1f + SEGMENT_FRACTION)) * this.size.width
+                        val radius = CornerRadius(this.size.height / 2)
+                        drawRoundRect(fill, Offset(start, 0f), Size(this.size.width * SEGMENT_FRACTION, this.size.height), radius)
                     },
             )
         }
@@ -122,6 +141,8 @@ private fun progressBarFill(
         ProgressBarVariant.Success -> colors.success
         ProgressBarVariant.Danger -> colors.destructive
         ProgressBarVariant.Warning -> colors.warning
+        ProgressBarVariant.Strong -> colors.primary
+        ProgressBarVariant.Quiet -> colors.input
     }
 
 /** 64% as on the design's component board, a finished one, and one that doesn't know how far it is. */

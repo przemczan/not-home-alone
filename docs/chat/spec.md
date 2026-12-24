@@ -381,9 +381,9 @@ note, a task or a calendar event
 ## Polls
 
 A member asks a question and the others vote. A poll is a message whose text is
-the question, so replies, pins and `lastMessage` show it, and so does the
-Android app, which can't vote yet. The [mockup](research/polls.html) shows
-every screen and state
+the question, so replies, pins and `lastMessage` show it. The web's
+[mockup](research/polls.html) and the Android app's
+[mockup](research/polls-android.html) show every screen and state
 ([0016](decisions/0016-polls-as-built.md)).
 
 - **The question:** plain text, 1 to 120 characters, trimmed. A mention token
@@ -434,8 +434,10 @@ whatever their chat permission, in a closed direct message too.
   time, and the question as the title. Nothing is saved until the form is
   saved. The event is shared with the family unless marked private, even when
   the poll was in a private conversation.
-- Chat takes the form from the web surface's `newEvent` slot and never names
-  Calendar ([modules 0020](../modules/decisions/0020-new-event-through-the-shell.md)).
+- Chat takes the form from the web surface's `newEvent` slot, in the app from
+  `ModuleEntry.newEvent`, and never names Calendar
+  ([modules 0020](../modules/decisions/0020-new-event-through-the-shell.md),
+  [mobile-app 0031](../mobile-app/decisions/0031-new-event-form-through-the-shell.md)).
 
 **Not in this version:** anonymous polls, a closing time, options added by
 others, reopening.
@@ -548,16 +550,16 @@ module, resolving a link through the platform
 
 The mobile app's chat behaves as the web's, with the same rules and
 permissions, laid out by the [UI guidelines](../mobile-app/ui-guidelines.md) as
-[designed](../mobile-app/design/new-design.html).
-[Polls](#polls) are not built there yet: a poll shows as a plain message.
+[designed](../mobile-app/design/new-design.html). [Polls](#polls) are laid out
+as in their own [mockup](research/polls-android.html).
 
 - **The chats** are one list, General first, then by the latest message. The
   options filter it to unread chats, rooms or people, and the filter shows as
   a chip under the title. Typing in the dock finds a chat, searches every
   chat's messages on the server, or makes a room with that name. The plus
   picks someone to write to, or makes a room.
-- **In a chat** the dock's field writes the message, and its plus attaches
-  files and turns into Send while writing. "128 new" jumps to the first unread
+- **In a chat** the dock's field writes the message, and its plus sends a file
+  or a [poll](#polls-on-the-phone) and turns into Send while writing. "128 new" jumps to the first unread
   message. The status line says who is typing or what is being sent.
 - **A chat's options** hold Search, Pinned, Files and Members, each a screen
   of its own, then what the member may change. A found message, a pin or a
@@ -574,6 +576,31 @@ permissions, laid out by the [UI guidelines](../mobile-app/ui-guidelines.md) as
   confirm it.
 - The Chat tab's badge shows the member's unread messages over every
   conversation.
+
+### Polls on the phone
+
+- **New poll** is a row in the panel the message field's plus opens, under the
+  files. It isn't offered while replying, editing or offline.
+- **The form** rises in the dock: the question, then text options, days, or
+  days with times, and one choice or several. Several is preset for days.
+  Turning the phone keeps the form, and closing a changed one asks first.
+- **Voting:** a tap on an option votes, changes the vote or takes it back. The
+  vote shows at once, and is put back with a snackbar if it fails. After a
+  refusal, as for a poll closed meanwhile, the poll is loaded again. What the
+  member may vote in or close comes only from the server's `can.vote` and
+  `can.close`.
+- **Who voted:** "N voted" opens who voted for what, kept live.
+- **Close the poll** is only in the message's options, for the author too, and
+  asks first. A poll has no Edit.
+- **Read only:** offline, and for a view-only member, the options are flat and
+  can't be tapped
+  ([mobile-app 0030](../mobile-app/decisions/0030-votes-and-controls-inside-a-row.md)).
+- **Make an event** shows on a closed date poll with votes. It is hidden
+  offline, and when no open module offers `newEvent` with the member's edit. It
+  opens the new event form over the chat, with the question as the title and
+  the winning date; on a tie the member first picks among the tied dates.
+  Closing the form, or the saved event, returns to the chat. Saved state keeps
+  only the message's and the option's ids, never the question.
 
 ### Files on the phone
 

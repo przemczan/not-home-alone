@@ -312,7 +312,10 @@ private fun Steps(
             state = fields.newStep,
             placeholder = add,
             addLabel = add,
-            onAdd = { text -> viewModel.onDraftChange { withStepAdded(text) } },
+            onAdd = { text ->
+                viewModel.onDraftChange { withStepAdded(text) }
+                true
+            },
             maxLength = CHECKLIST_STEP_MAX_LENGTH,
             focusOnOpen = fields.focused == TaskExtra.Steps,
             modifier = Modifier.testTag("task-form-add-step"),

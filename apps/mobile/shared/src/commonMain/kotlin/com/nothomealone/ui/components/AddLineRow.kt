@@ -37,14 +37,15 @@ import com.nothomealone.ui.theme.NhaTheme
 /**
  * The last row of a short list in a form in the dock's panel, which adds to it, such as a task's steps: a line to type
  * on. The keyboard's Next, or the arrow [addLabel] names, answers the trimmed text through [onAdd] and empties the line,
- * which keeps the focus for the next one. One the member just asked for takes the focus as it opens ([focusOnOpen]).
+ * which keeps the focus for the next one. A text [onAdd] doesn't take, such as one already in the list, stays on it.
+ * A line the member just asked for takes the focus as it opens ([focusOnOpen]).
  */
 @Composable
 fun AddLineRow(
     state: TextFieldState,
     placeholder: String,
     addLabel: String,
-    onAdd: (String) -> Unit,
+    onAdd: (String) -> Boolean,
     modifier: Modifier = Modifier,
     maxLength: Int? = null,
     focusOnOpen: Boolean = false,
@@ -56,8 +57,7 @@ fun AddLineRow(
     fun add() {
         val text = state.text.toString().trim()
         if (text.isEmpty()) return
-        state.clearText()
-        onAdd(text)
+        if (onAdd(text)) state.clearText()
     }
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = NhaSpacing.space14).padding(horizontal = DesignLook.sidePadding),

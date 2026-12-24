@@ -1685,6 +1685,7 @@
   <string name="chat_attach_media_hint">Do %1$s naraz</string>
   <string name="chat_attach_no_camera_app">Na tym telefonie nie ma aplikacji aparatu</string>
   <string name="chat_composer_attach">Załącz pliki</string>
+  <string name="chat_composer_attach_or_poll">Wyślij plik lub ankietę</string>
   <string name="chat_composer_cancel_edit">Anuluj poprawianie</string>
   <string name="chat_composer_closed">%1$s nie należy już do rodziny, więc w tej rozmowie nie można pisać nowych wiadomości.</string>
   <string name="chat_composer_closed_now">W tej rozmowie nie można już pisać nowych wiadomości.</string>
@@ -1893,13 +1894,23 @@
   <string name="chat_poll_form_option">Opcja %1$s</string>
   <string name="chat_poll_form_options">Opcje</string>
   <string name="chat_poll_form_order">Ankieta pokaże je w kolejności dat.</string>
+  <string name="chat_poll_form_pick_days">Wybierz dni</string>
   <string name="chat_poll_form_question">Pytanie</string>
+  <string name="chat_poll_form_question_hint">Wpisz pytanie</string>
   <string name="chat_poll_form_remove">Usuń opcję %1$s</string>
+  <string name="chat_poll_form_save_option">Zapisz opcję</string>
   <string name="chat_poll_form_send">Wyślij ankietę</string>
+  <plurals name="chat_poll_form_set_days">
+    <item quantity="one">Ustaw %1$d dzień</item>
+    <item quantity="few">Ustaw %1$d dni</item>
+    <item quantity="many">Ustaw %1$d dni</item>
+    <item quantity="other">Ustaw %1$d dnia</item>
+  </plurals>
   <string name="chat_poll_form_several">Pozwól wybrać kilka opcji</string>
   <string name="chat_poll_form_several_hint">Każdy może wybrać więcej niż jedną.</string>
   <string name="chat_poll_form_time">Godzina %1$s</string>
   <string name="chat_poll_form_twice">Ta opcja już jest w ankiecie.</string>
+  <string name="chat_poll_most_votes">Najwięcej głosów</string>
   <string name="chat_poll_new">Nowa ankieta</string>
   <string name="chat_poll_no_votes">Nie ma jeszcze głosów</string>
   <string name="chat_poll_no_votes_for_option">Brak głosów</string>
@@ -1909,6 +1920,7 @@
   <string name="chat_poll_option_voters">%1$s, %2$s: %3$s</string>
   <string name="chat_poll_pick_date">Wybierz termin</string>
   <string name="chat_poll_several_choices">Ankieta · wielokrotny wybór</string>
+  <string name="chat_poll_vote_failed">Nie udało się zapisać głosu. Spróbuj ponownie.</string>
   <plurals name="chat_poll_voted">
     <item quantity="one">%1$d osoba</item>
     <item quantity="few">%1$d osoby</item>
@@ -1921,6 +1933,7 @@
     <item quantity="many">%1$d głosów</item>
     <item quantity="other">%1$d głosu</item>
   </plurals>
+  <string name="chat_poll_voting_offline">Głosowanie wymaga połączenia</string>
   <string name="chat_poll_who_voted">Kto głosował</string>
   <string name="chat_poll_who_voted_count">Kto głosował: %1$s</string>
   <string name="chat_poll_winner">%1$s. Najwięcej głosów</string>
@@ -4118,6 +4131,7 @@
   <string name="mobile_catalogue_sections_spinner">Wskaźnik ładowania</string>
   <string name="mobile_catalogue_sections_switch">Przełącznik</string>
   <string name="mobile_catalogue_sections_time_wheel">Wybór godziny</string>
+  <string name="mobile_catalogue_sections_vote">Głosowanie</string>
   <string name="mobile_catalogue_segmented_control_all">Wszystkie</string>
   <string name="mobile_catalogue_segmented_control_completed">Ukończone</string>
   <string name="mobile_catalogue_segmented_control_my">Moje</string>
@@ -4279,6 +4293,7 @@
   <string name="mobile_push_types_departures">Wyjścia</string>
   <string name="mobile_push_types_events">Nadchodzące wydarzenia</string>
   <string name="mobile_push_types_mentions">Wzmianki</string>
+  <string name="mobile_push_types_polls_closed">Zamknięte ankiety</string>
   <string name="mobile_push_types_private_messages">Wiadomości do Ciebie</string>
   <string name="mobile_push_types_rewards_given">Przekazane Ci nagrody</string>
   <string name="mobile_push_types_rewards_turned_down">Odrzucone nagrody</string>

@@ -12,10 +12,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import com.nothomealone.chat.data.Message
+import com.nothomealone.chat.data.PollOption
 import com.nothomealone.chat.ui.components.EmojiButton
 import com.nothomealone.chat.ui.components.ReactionGroup
 import com.nothomealone.chat.ui.components.quickReactions
 import com.nothomealone.chat.ui.components.reactionEmoji
+import com.nothomealone.chat.ui.poll.closePollPanel
+import com.nothomealone.chat.ui.poll.pickDatePanel
+import com.nothomealone.chat.ui.poll.whoVotedPanel
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_messages_copy
 import com.nothomealone.resources.chat_messages_delete_body
@@ -24,12 +28,14 @@ import com.nothomealone.resources.chat_messages_edit
 import com.nothomealone.resources.chat_messages_pin
 import com.nothomealone.resources.chat_messages_reply
 import com.nothomealone.resources.chat_messages_unpin
+import com.nothomealone.resources.chat_poll_close
 import com.nothomealone.resources.chat_reactions_label
 import com.nothomealone.resources.chat_reactions_more
 import com.nothomealone.resources.chat_reactions_title
 import com.nothomealone.resources.chat_screens_delete_message
 import com.nothomealone.resources.chat_screens_needs_connection
 import com.nothomealone.resources.ic_copy
+import com.nothomealone.resources.ic_lock
 import com.nothomealone.resources.ic_pencil
 import com.nothomealone.resources.ic_pin
 import com.nothomealone.resources.ic_pin_off
@@ -47,6 +53,7 @@ import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.theme.NhaSpacing
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 /** What a message's options do: the screen wires them to [ConversationViewModel]; tests pass only those they follow. */
@@ -57,6 +64,9 @@ internal class MessageActions(
     val onEdit: (Message) -> Unit = {},
     val onDelete: (Message) -> Unit = {},
     val onToggleReaction: (Message, emoji: String) -> Unit = { _, _ -> },
+    val onClosePoll: (Message) -> Unit = {},
+    /** The date picked on a tie, which the event is on. */
+    val onPickDate: (Message, PollOption) -> Unit = { _, _ -> },
 )
 
 /** The emoji the viewer gave the message, shown selected. */
@@ -70,7 +80,7 @@ internal fun reactedBy(
         .toSet()
 
 /** Which of one message's panels is open. */
-internal enum class MessagePanel { Options, Reactions, Delete }
+internal enum class MessagePanel { Options, Reactions, Delete, WhoVoted, ClosePoll, PickDate }
 
 /** The message a panel is about, as the panel shows and allows it. */
 internal class MessageInPanel(
@@ -85,11 +95,15 @@ internal class MessageInPanel(
     val mayWrite: Boolean,
     /** Offline, only what works without a connection shows, and the panel says why. */
     val needsConnection: Boolean,
+    /** Who voted in its poll, and the day its dates are told against. */
+    val people: MessagePeople,
+    val today: LocalDate,
 )
 
 /**
- * The open one of a message's panels: its options, every reaction, and the question before deleting it, which
- * can't be undone. The options hold only what the member may do with it.
+ * The open one of a message's panels: its options, every reaction, the questions before deleting it or closing its
+ * poll, which can't be undone, and its poll's votes or tied dates. The options hold only what the member may do with
+ * it. Null for a poll's panel on a message without one.
  */
 @Composable
 internal fun messagePanel(
@@ -97,9 +111,10 @@ internal fun messagePanel(
     about: MessageInPanel,
     actions: MessageActions,
     onPanel: (MessagePanel?) -> Unit,
-): DockPanel {
+): DockPanel? {
     val close = { onPanel(null) }
     val message = about.message
+    val poll = message.poll
     return when (panel) {
         MessagePanel.Options -> {
             messageOptionsPanel(about, actions, onPanel)
@@ -128,6 +143,22 @@ internal fun messagePanel(
                 },
                 onClose = close,
             )
+        }
+
+        MessagePanel.WhoVoted -> {
+            poll?.let { whoVotedPanel(message.text, it, about.people, about.today, onClose = close) }
+        }
+
+        MessagePanel.ClosePoll -> {
+            poll?.let { closePollPanel(onClosePoll = { actions.onClosePoll(message) }, onClose = close) }
+        }
+
+        MessagePanel.PickDate -> {
+            poll?.let {
+                pickDatePanel(message.text, it, about.today, onPick = { date ->
+                    actions.onPickDate(message, date)
+                }, onClose = close)
+            }
         }
     }
 }
@@ -182,7 +213,7 @@ private fun messageOptionsPanel(
                         ),
                     )
                 }
-                if (online && about.mayWrite && message.can.edit) {
+                if (online && about.mayWrite && message.can.edit && message.poll == null) {
                     add(
                         OptionTile(
                             label = stringResource(Res.string.chat_messages_edit),
@@ -193,6 +224,14 @@ private fun messageOptionsPanel(
                 }
             }
         if (tiles.isNotEmpty()) OptionTiles(tiles)
+        // Not only while the member may write: a poll can be closed in a closed direct message too.
+        if (online && message.poll?.can?.close == true) {
+            OptionRow(
+                text = stringResource(Res.string.chat_poll_close),
+                icon = Res.drawable.ic_lock,
+                onClick = closeThen { onPanel(MessagePanel.ClosePoll) },
+            )
+        }
         if (online && message.can.delete) {
             OptionRow(
                 text = stringResource(Res.string.chat_screens_delete_message),

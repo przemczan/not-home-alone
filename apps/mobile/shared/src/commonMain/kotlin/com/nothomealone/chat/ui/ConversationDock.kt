@@ -29,6 +29,7 @@ import com.nothomealone.resources.chat_attach_camera
 import com.nothomealone.resources.chat_attach_files
 import com.nothomealone.resources.chat_attach_media
 import com.nothomealone.resources.chat_composer_attach
+import com.nothomealone.resources.chat_composer_attach_or_poll
 import com.nothomealone.resources.chat_composer_cancel_edit
 import com.nothomealone.resources.chat_composer_closed
 import com.nothomealone.resources.chat_composer_label
@@ -36,12 +37,14 @@ import com.nothomealone.resources.chat_composer_placeholder
 import com.nothomealone.resources.chat_composer_send
 import com.nothomealone.resources.chat_conversation_read_only
 import com.nothomealone.resources.chat_files_count
+import com.nothomealone.resources.chat_poll_new
 import com.nothomealone.resources.chat_reply_cancel
 import com.nothomealone.resources.chat_reply_replying_to
 import com.nothomealone.resources.chat_screens_editing_message
 import com.nothomealone.resources.chat_screens_save_message
 import com.nothomealone.resources.ic_arrow_up
 import com.nothomealone.resources.ic_camera
+import com.nothomealone.resources.ic_chart_bar_decreasing
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_image
 import com.nothomealone.resources.ic_paperclip
@@ -51,6 +54,7 @@ import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockWritingRow
+import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
 import com.nothomealone.ui.components.PanelTitle
@@ -66,13 +70,15 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A chat's dock row: the message field, or in its place why the member can't write here. While the [conversation]
- * loads it is null: typing already works, and sending waits until it is known whether they may.
+ * loads it is null: typing already works, and sending waits until it is known whether they may. Its plus offers a poll
+ * too while the member [mayPoll].
  */
 @Composable
 internal fun ConversationDockRow(
     conversation: Conversation?,
     uiState: ConversationUiState,
     draft: ComposerDraft,
+    mayPoll: Boolean,
     people: MessagePeople,
     actions: ConversationScreenActions,
     onAttach: () -> Unit,
@@ -108,7 +114,7 @@ internal fun ConversationDockRow(
     val focus = remember { FocusRequester() }
     FocusOnReplyOrEdit(draft, focus)
     DockWritingRow(
-        main = mainAction(draft, onAttach = onAttach, onSend = actions.onSend),
+        main = mainAction(draft, mayPoll, onAttach = onAttach, onSend = actions.onSend),
         // An edit can't be saved empty, and carries no files.
         mainEnabled = conversation != null && (draft.editing == null || !draft.value.isBlank),
         onStop = stopAction(draft, actions),
@@ -148,14 +154,20 @@ private fun FocusOnReplyOrEdit(
 @Composable
 private fun mainAction(
     draft: ComposerDraft,
+    mayPoll: Boolean,
     onAttach: () -> Unit,
     onSend: () -> Unit,
 ): DockAction =
     when {
         draft.editing != null -> DockAction(stringResource(Res.string.chat_screens_save_message), Res.drawable.ic_check, onClick = onSend)
-        draft.value.isBlank -> DockAction(stringResource(Res.string.chat_composer_attach), Res.drawable.ic_plus, onClick = onAttach)
+        draft.value.isBlank -> DockAction(attachTitle(mayPoll), Res.drawable.ic_plus, onClick = onAttach)
         else -> DockAction(stringResource(Res.string.chat_composer_send), Res.drawable.ic_arrow_up, onClick = onSend)
     }
+
+/** What the plus and its panel are called: with a poll among what they send, or files alone. */
+@Composable
+private fun attachTitle(mayPoll: Boolean): String =
+    stringResource(if (mayPoll) Res.string.chat_composer_attach_or_poll else Res.string.chat_composer_attach)
 
 /** The left place's cross while an edit or a reply is under way, which it ends; else the options stay there, also while typing. */
 @Composable
@@ -276,13 +288,14 @@ internal fun rememberAttachActions(
     )
 }
 
-/** Where to take files from: the camera, the photos or the phone's files. */
+/** Where to take files from, the camera, the photos or the phone's files, and a new poll while [onNewPoll] is given. */
 @Composable
 internal fun attachPanel(
     actions: AttachActions,
+    onNewPoll: (() -> Unit)?,
     onClose: () -> Unit,
 ): DockPanel {
-    val title = stringResource(Res.string.chat_composer_attach)
+    val title = attachTitle(mayPoll = onNewPoll != null)
     return DockPanel(key = "attach", title = title, onClose = onClose) {
         PanelTitle(title)
         OptionTiles(
@@ -292,5 +305,12 @@ internal fun attachPanel(
                 OptionTile(stringResource(Res.string.chat_attach_files), Res.drawable.ic_paperclip, onClick = closeThen(actions.onFiles)),
             ),
         )
+        if (onNewPoll != null) {
+            OptionRow(
+                text = stringResource(Res.string.chat_poll_new),
+                icon = Res.drawable.ic_chart_bar_decreasing,
+                onClick = closeThen(onNewPoll),
+            )
+        }
     }
 }

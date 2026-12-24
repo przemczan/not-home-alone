@@ -27,6 +27,7 @@ private rooms and direct messages, with file and image sharing.
 ## Research
 
 - [polls.html](research/polls.html): the mockup of family polls: the new poll form, the poll in every state, closing, "Make an event" and the texts, in light and dark.
+- [polls-android.html](research/polls-android.html): the same for the Android app, on a working phone, with 200% text and the texts still to add.
 - [heic-and-video-run.md](research/heic-and-video-run.md): how 0008 and 0009 were measured (native x64, not a Pi), with every command and figure.
 
 ## Links

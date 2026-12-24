@@ -10,6 +10,7 @@ import com.nothomealone.calendar.data.calendarPermissionsOf
 import com.nothomealone.calendar.ui.CalendarViewModel
 import com.nothomealone.calendar.ui.birthdays.UpcomingBirthdaysViewModel
 import com.nothomealone.calendar.ui.comments.EventCommentsViewModel
+import com.nothomealone.calendar.ui.event.CalendarNewEvent
 import com.nothomealone.calendar.ui.event.EventFormViewModel
 import com.nothomealone.calendar.ui.event.EventViewModel
 import com.nothomealone.calendar.ui.feed.CalendarFeedViewModel
@@ -26,6 +27,7 @@ import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
+import com.nothomealone.modules.NewEventSlot
 import com.nothomealone.modules.NotificationSettingsSection
 import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodayAdding
@@ -75,6 +77,8 @@ object CalendarModuleEntry : ModuleEntry {
     override val todaySection: TodaySection = CalendarTodaySection
 
     override val todayAdding: TodayAdding = CalendarTodayAdding
+
+    override val newEvent: NewEventSlot = CalendarNewEvent
 
     override val notificationSettings: NotificationSettingsSection = CalendarNotificationSettings { koinViewModel() }
 

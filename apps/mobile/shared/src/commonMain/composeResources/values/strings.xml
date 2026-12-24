@@ -1613,6 +1613,7 @@
   <string name="chat_attach_media_hint">Up to %1$s at once</string>
   <string name="chat_attach_no_camera_app">There's no camera app on this phone</string>
   <string name="chat_composer_attach">Attach files</string>
+  <string name="chat_composer_attach_or_poll">Send a file or a poll</string>
   <string name="chat_composer_cancel_edit">Cancel editing</string>
   <string name="chat_composer_closed">%1$s was removed, so this conversation takes no new messages.</string>
   <string name="chat_composer_closed_now">This conversation takes no new messages now.</string>
@@ -1803,13 +1804,21 @@
   <string name="chat_poll_form_option">Option %1$s</string>
   <string name="chat_poll_form_options">Options</string>
   <string name="chat_poll_form_order">The poll lists them in time order.</string>
+  <string name="chat_poll_form_pick_days">Pick the days</string>
   <string name="chat_poll_form_question">Question</string>
+  <string name="chat_poll_form_question_hint">Write a question</string>
   <string name="chat_poll_form_remove">Remove option %1$s</string>
+  <string name="chat_poll_form_save_option">Save the option</string>
   <string name="chat_poll_form_send">Send the poll</string>
+  <plurals name="chat_poll_form_set_days">
+    <item quantity="one">Set %1$d day</item>
+    <item quantity="other">Set %1$d days</item>
+  </plurals>
   <string name="chat_poll_form_several">Allow several choices</string>
   <string name="chat_poll_form_several_hint">Each member can pick more than one.</string>
   <string name="chat_poll_form_time">Time %1$s</string>
   <string name="chat_poll_form_twice">This option is already in the poll.</string>
+  <string name="chat_poll_most_votes">Most votes</string>
   <string name="chat_poll_new">New poll</string>
   <string name="chat_poll_no_votes">No votes yet</string>
   <string name="chat_poll_no_votes_for_option">No votes</string>
@@ -1819,6 +1828,7 @@
   <string name="chat_poll_option_voters">%1$s, %2$s: %3$s</string>
   <string name="chat_poll_pick_date">Pick the date</string>
   <string name="chat_poll_several_choices">Poll · several choices</string>
+  <string name="chat_poll_vote_failed">The vote couldn't be saved. Try again.</string>
   <plurals name="chat_poll_voted">
     <item quantity="one">%1$d voted</item>
     <item quantity="other">%1$d voted</item>
@@ -1827,6 +1837,7 @@
     <item quantity="one">%1$d vote</item>
     <item quantity="other">%1$d votes</item>
   </plurals>
+  <string name="chat_poll_voting_offline">Voting needs a connection</string>
   <string name="chat_poll_who_voted">Who voted</string>
   <string name="chat_poll_who_voted_count">Who voted: %1$s</string>
   <string name="chat_poll_winner">%1$s. Most votes</string>
@@ -3918,6 +3929,7 @@
   <string name="mobile_catalogue_sections_spinner">Spinner</string>
   <string name="mobile_catalogue_sections_switch">Switch</string>
   <string name="mobile_catalogue_sections_time_wheel">Time wheel</string>
+  <string name="mobile_catalogue_sections_vote">Vote</string>
   <string name="mobile_catalogue_segmented_control_all">All</string>
   <string name="mobile_catalogue_segmented_control_completed">Completed</string>
   <string name="mobile_catalogue_segmented_control_my">My</string>
@@ -4073,6 +4085,7 @@
   <string name="mobile_push_types_departures">Departures</string>
   <string name="mobile_push_types_events">Events coming up</string>
   <string name="mobile_push_types_mentions">Mentions</string>
+  <string name="mobile_push_types_polls_closed">Closed polls</string>
   <string name="mobile_push_types_private_messages">Messages to you</string>
   <string name="mobile_push_types_rewards_given">Rewards given to you</string>
   <string name="mobile_push_types_rewards_turned_down">Rewards turned down</string>

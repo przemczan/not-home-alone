@@ -18,7 +18,7 @@ of the extras are built, and that Android is a Task of its own. The
 
 **A poll is a message.** The question is the message's text: 1 to 120
 characters, an event title's limit, with no mention token, so no `<@id>` ends up
-in an event's title. Replies, pins, `lastMessage` and the current Android app
+in an event's title. Replies, pins and `lastMessage`
 show it with no extra work. It has no files and no link, isn't a reply and can't
 be edited, as its votes answer the question as it was asked.
 
@@ -55,8 +55,11 @@ the shell's `newEvent`
 ([modules 0020](../../modules/decisions/0020-new-event-through-the-shell.md)).
 
 **Not in this version:** anonymous polls, a closing time, options added by
-others, reopening. Android shows a poll as a plain message until
-[Chat on Android: family polls](/tasks/157ad274-d5f4-4169-a2e1-0f75ae2bd353).
+others, reopening.
+
+**On Android**, the [spec](../spec.md#polls-on-the-phone) gives the screens,
+and "Make an event" uses `ModuleEntry.newEvent`
+([mobile-app 0031](../../mobile-app/decisions/0031-new-event-form-through-the-shell.md)).
 
 ## Consequences
 

@@ -58,6 +58,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
+import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -110,6 +111,7 @@ class ConversationScreenTest {
                 NhaTheme {
                     val uiState by model.uiState.collectAsState()
                     val draft by model.draft.collectAsState()
+                    val pollForm by model.pollForm.collectAsState()
                     val kept = rememberSaveableStateHolder()
                     if (inFront) {
                         kept.SaveableStateProvider("chat") {
@@ -119,6 +121,7 @@ class ConversationScreenTest {
                                 now = ChatStates.NOW,
                                 timeZone = TimeZone.UTC,
                                 snackbar = rememberSnackbarHostState(),
+                                pollForm = pollForm,
                                 actions =
                                     conversationActionsOf(
                                         model,
@@ -198,6 +201,32 @@ class ConversationScreenTest {
 
             waitFor(hasText("Camera") and hasRole(Role.Button))
             assertFalse(runBlocking { attachRequests.requestedIn(GENERAL).first() })
+        }
+
+    @Test
+    fun aPollIsWrittenFromThePlusStaysWhenItFailsAndIsPosted() =
+        runComposeUiTest {
+            showConversation()
+            onNode(hasContentDescription("Send a file or a poll")).performClick()
+            waitFor(hasText("New poll") and hasRole(Role.Button))
+            tap("New poll")
+            waitFor(hasTestTag("poll-form-question"))
+            onNode(hasTestTag("poll-form-question")).performTextInput("Dinner?")
+            onNode(hasTestTag("poll-form-add")).performTextInput("Pizza")
+            onNode(hasContentDescription("Add an option") and hasRole(Role.Button)).performClick()
+            waitForIdle()
+            tap("Send the poll")
+            onNode(hasText("Write at least two options.")).assertExists()
+
+            onNode(hasTestTag("poll-form-add")).performTextInput("Sushi")
+            repository.failure = IOException("No route")
+            tap("Send the poll")
+            onNode(hasTestTag("poll-form-question") and hasText("Dinner?")).assertExists()
+
+            repository.failure = null
+            tap("Send the poll")
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasTestTag("poll-form-question")).fetchSemanticsNodes().isEmpty() }
+            assertEquals(2, repository.calls.count { it.startsWith("postPoll $GENERAL") })
         }
 
     @Test
@@ -342,7 +371,7 @@ class ConversationScreenTest {
             onNode(field).assertDoesNotExist()
         }
 
-    private val attach = hasContentDescription("Attach files") and hasRole(Role.Button)
+    private val attach = hasContentDescription("Send a file or a poll") and hasRole(Role.Button)
 
     private val send = hasContentDescription("Send") and hasRole(Role.Button)
 

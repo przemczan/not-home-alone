@@ -165,6 +165,7 @@
       "itemForm": "Ilość, dłuższy tekst i długi wybór",
       "pictureGrid": "Zdjęcia",
       "dateGrid": "Daty",
+      "vote": "Głosowanie",
       "settingRows": "Ustawienia i pole na jeden wiersz"
     },
     "theme": {
@@ -524,6 +525,7 @@
       "mentions": "Wzmianki",
       "privateMessages": "Wiadomości do Ciebie",
       "roomMessages": "Wiadomości w pokojach",
+      "pollsClosed": "Zamknięte ankiety",
       "commentMentions": "Wzmianki w komentarzach",
       "tasksGiven": "Zadania dla Ciebie",
       "tasksDue": "Terminy zadań",

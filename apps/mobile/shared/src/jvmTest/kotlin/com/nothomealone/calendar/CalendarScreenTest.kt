@@ -109,7 +109,7 @@ class CalendarScreenTest {
     fun withEditAnEmptyHourStartsANewEventThere() {
         tapAnEmptyHour(CalendarFixture.editor)
 
-        assertEquals(listOf<NewEventStart?>(NewEventStart(LocalDateTime(2026, 12, 26, 12, 0))), newEvents)
+        assertEquals(listOf<NewEventStart?>(NewEventStart.At(LocalDateTime(2026, 12, 26, 12, 0))), newEvents)
     }
 
     @Test
@@ -140,7 +140,7 @@ class CalendarScreenTest {
     @Test
     fun newEventStartsOnThePickedDayAtTheNextWholeHourOrJustThenToday() {
         val start = newEventStartOn(CalendarStates.saturday, CalendarStates.today, CalendarFixture.NOW, CalendarStates.zone)
-        assertEquals(NewEventStart(LocalDateTime(2026, 12, 26, 13, 0)), start)
+        assertEquals(NewEventStart.At(LocalDateTime(2026, 12, 26, 13, 0)), start)
         assertNull(newEventStartOn(CalendarStates.today, CalendarStates.today, CalendarFixture.NOW, CalendarStates.zone))
     }
 

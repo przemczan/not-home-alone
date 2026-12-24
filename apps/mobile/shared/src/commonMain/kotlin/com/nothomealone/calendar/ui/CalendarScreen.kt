@@ -352,7 +352,7 @@ internal fun newEventStartOn(
     today: LocalDate,
     now: Instant,
     familyZone: TimeZone,
-): NewEventStart? = if (date == today) null else NewEventStart(LocalDateTime(date, nextWholeHour(now, familyZone).time))
+): NewEventStart? = if (date == today) null else NewEventStart.At(LocalDateTime(date, nextWholeHour(now, familyZone).time))
 
 private val SWIPE_THRESHOLD = 72.dp
 

@@ -350,6 +350,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "chat_poll_form_full" to listOf(TextArgument("max")),
         "chat_poll_form_option" to listOf(TextArgument("number")),
         "chat_poll_form_remove" to listOf(TextArgument("number")),
+        "chat_poll_form_set_days" to listOf(TextArgument("count")),
         "chat_poll_form_time" to listOf(TextArgument("number")),
         "chat_poll_option" to listOf(TextArgument("option"), TextArgument("votes")),
         "chat_poll_option_voters" to listOf(TextArgument("option"), TextArgument("votes"), TextArgument("names")),

@@ -10,6 +10,7 @@ import com.nothomealone.resources.ic_ban
 import com.nothomealone.resources.ic_bell
 import com.nothomealone.resources.ic_cake
 import com.nothomealone.resources.ic_calendar
+import com.nothomealone.resources.ic_chart_bar_decreasing
 import com.nothomealone.resources.ic_circle_check
 import com.nothomealone.resources.ic_clock
 import com.nothomealone.resources.ic_database_backup
@@ -36,6 +37,7 @@ import com.nothomealone.resources.mobile_push_types_control_taken_back
 import com.nothomealone.resources.mobile_push_types_departures
 import com.nothomealone.resources.mobile_push_types_events
 import com.nothomealone.resources.mobile_push_types_mentions
+import com.nothomealone.resources.mobile_push_types_polls_closed
 import com.nothomealone.resources.mobile_push_types_private_messages
 import com.nothomealone.resources.mobile_push_types_rewards_given
 import com.nothomealone.resources.mobile_push_types_rewards_turned_down
@@ -79,6 +81,7 @@ private val looks: Map<String, NotificationTypeLook> =
         "chat.mention" to NotificationTypeLook(Res.drawable.ic_at_sign, Res.string.mobile_push_types_mentions),
         "chat.private-message" to NotificationTypeLook(Res.drawable.ic_message_circle, Res.string.mobile_push_types_private_messages),
         "chat.room-message" to NotificationTypeLook(Res.drawable.ic_users, Res.string.mobile_push_types_room_messages),
+        "chat.poll-closed" to NotificationTypeLook(Res.drawable.ic_chart_bar_decreasing, Res.string.mobile_push_types_polls_closed),
         "tasks.task-given" to NotificationTypeLook(Res.drawable.ic_square_check, Res.string.mobile_push_types_tasks_given),
         "tasks.task-reminder" to NotificationTypeLook(Res.drawable.ic_clock, Res.string.mobile_push_types_tasks_due),
         "tasks.task-waiting-for-approval" to

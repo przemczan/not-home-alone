@@ -18,8 +18,8 @@ import org.jetbrains.compose.resources.StringResource
  * One of the server's modules in the app (docs/mobile-app/decisions/0009 and 0013). Each module registers
  * its own in Koin, `single { … } bind ModuleEntry::class`, and plugs into the shell without changing it:
  * its tab, its screens, the live events it listens to and what they invalidate, its count, its part of
- * Today and what can be added there, the action it offers on other modules' items and the picker of places it offers their
- * forms. The shell shows a module only while it is on with a permission other than none.
+ * Today and what can be added there, the action it offers on other modules' items, and the picker of places and the new
+ * event form it offers their screens. The shell shows a module only while it is on with a permission other than none.
  *
  * The shell tells which module a back stack entry belongs to by the destinations [graph] adds, for
  * [ModulesOnBackStack]. A module with a [tab] has its root route only ever as a tab root, never pushed; one
@@ -86,6 +86,13 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
      * its [PlacePickerSlot.needs].
      */
     val placePicker: PlacePickerSlot? get() = null
+
+    /**
+     * The new event form the module offers other modules' screens, such as Calendar's for a closed date poll in chat;
+     * null for none. The shell gives a screen the first one whose module is open to the member with its
+     * [NewEventSlot.needs] (docs/mobile-app/decisions/0031).
+     */
+    val newEvent: NewEventSlot? get() = null
 
     /**
      * The way to write to one member the module offers other modules' screens of a person, such as chat's direct

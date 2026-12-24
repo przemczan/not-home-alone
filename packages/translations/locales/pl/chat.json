@@ -133,6 +133,7 @@
     "closed": "{{name}} nie należy już do rodziny, więc w tej rozmowie nie można pisać nowych wiadomości.",
     "closedNow": "W tej rozmowie nie można już pisać nowych wiadomości.",
     "attach": "Załącz pliki",
+    "attachOrPoll": "Wyślij plik lub ankietę",
     "fileInput": "Pliki do załączenia",
     "drop": "Upuść pliki, aby je załączyć",
     "dropDescription": "Do {{max}} plików w jednej wiadomości",
@@ -282,6 +283,7 @@
     "form": {
       "hint": "Wszyscy w tej rozmowie widzą, kto na co głosuje. Wysłanej ankiety nie można zmienić.",
       "question": "Pytanie",
+      "questionHint": "Wpisz pytanie",
       "options": "Opcje",
       "kind": "Rodzaj opcji",
       "kinds": {
@@ -297,6 +299,12 @@
         "days": "Dodaj dzień",
         "days-with-times": "Dodaj dzień i godzinę"
       },
+      "pickDays": "Wybierz dni",
+      "setDays_one": "Ustaw {{count}} dzień",
+      "setDays_few": "Ustaw {{count}} dni",
+      "setDays_many": "Ustaw {{count}} dni",
+      "setDays_other": "Ustaw {{count}} dnia",
+      "saveOption": "Zapisz opcję",
       "remove": "Usuń opcję {{number}}",
       "full": "Ankieta może mieć najwyżej {{max}} opcji.",
       "order": "Ankieta pokaże je w kolejności dat.",
@@ -331,10 +339,13 @@
     "option": "{{option}}, {{votes}}",
     "optionVoters": "{{option}}, {{votes}}: {{names}}",
     "winner": "{{option}}. Najwięcej głosów",
+    "mostVotes": "Najwięcej głosów",
     "close": "Zamknij ankietę",
     "closeTitle": "Zamknąć tę ankietę?",
     "closeBody": "Po zamknięciu nikt już nie zagłosuje, a ankiety nie da się otworzyć ponownie.",
     "closedMeanwhile": "Ankieta została zamknięta, więc głos nie został zapisany.",
+    "voteFailed": "Nie udało się zapisać głosu. Spróbuj ponownie.",
+    "votingOffline": "Głosowanie wymaga połączenia",
     "pickDate": "Wybierz termin"
   },
   "pins": {

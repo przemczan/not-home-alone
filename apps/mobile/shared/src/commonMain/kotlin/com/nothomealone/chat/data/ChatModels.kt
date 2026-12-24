@@ -129,7 +129,7 @@ data class Message(
     val authorId: String,
     /**
      * The stored text, mentions as `<@memberId>` tokens ([com.nothomealone.ui.mentions.parseMessageText]); empty
-     * for files or a link alone.
+     * for files or a link alone; a [poll]'s question.
      */
     val text: String,
     val files: List<MessageFile>,
@@ -144,6 +144,8 @@ data class Message(
     val reactions: List<Reaction>,
     val pinned: PinMark?,
     val can: MessageCan,
+    /** The poll it asks; null for any other message. */
+    val poll: Poll? = null,
 ) {
     val deleted: Boolean get() = deletedAt != null
 }

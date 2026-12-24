@@ -49,6 +49,7 @@ import com.nothomealone.resources.mobile_catalogue_sections_snackbar
 import com.nothomealone.resources.mobile_catalogue_sections_spinner
 import com.nothomealone.resources.mobile_catalogue_sections_switch
 import com.nothomealone.resources.mobile_catalogue_sections_time_wheel
+import com.nothomealone.resources.mobile_catalogue_sections_vote
 import com.nothomealone.resources.mobile_catalogue_theme_auto
 import com.nothomealone.resources.mobile_catalogue_theme_dark
 import com.nothomealone.resources.mobile_catalogue_theme_label
@@ -116,6 +117,7 @@ internal val catalogueEntries: List<CatalogueEntry> =
         CatalogueEntry("setting-rows", Res.string.mobile_catalogue_sections_setting_rows) { SettingRowSamples() },
         CatalogueEntry("meter", Res.string.mobile_catalogue_sections_meter) { MeterSamples() },
         CatalogueEntry("date-grid", Res.string.mobile_catalogue_sections_date_grid) { DateGridSamples() },
+        CatalogueEntry("vote", Res.string.mobile_catalogue_sections_vote) { VoteSamples() },
         CatalogueEntry("section-title", Res.string.mobile_catalogue_sections_section_title) { SectionTitleSamples() },
         CatalogueEntry("picture-grid", Res.string.mobile_catalogue_sections_picture_grid) { PictureGridSamples() },
         CatalogueEntry("next-event-card", Res.string.mobile_catalogue_sections_next_event_card) { NextEventCardSamples() },

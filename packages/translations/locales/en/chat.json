@@ -127,6 +127,7 @@
     "closed": "{{name}} was removed, so this conversation takes no new messages.",
     "closedNow": "This conversation takes no new messages now.",
     "attach": "Attach files",
+    "attachOrPoll": "Send a file or a poll",
     "fileInput": "Files to attach",
     "drop": "Drop files to attach them",
     "dropDescription": "Up to {{max}} files in one message",
@@ -272,6 +273,7 @@
     "form": {
       "hint": "Everyone in this conversation sees who votes for what. Once sent, a poll can't be changed.",
       "question": "Question",
+      "questionHint": "Write a question",
       "options": "Options",
       "kind": "Kind of options",
       "kinds": {
@@ -287,6 +289,10 @@
         "days": "Add a day",
         "days-with-times": "Add a day and time"
       },
+      "pickDays": "Pick the days",
+      "setDays_one": "Set {{count}} day",
+      "setDays_other": "Set {{count}} days",
+      "saveOption": "Save the option",
       "remove": "Remove option {{number}}",
       "full": "A poll takes up to {{max}} options.",
       "order": "The poll lists them in time order.",
@@ -317,10 +323,13 @@
     "option": "{{option}}, {{votes}}",
     "optionVoters": "{{option}}, {{votes}}: {{names}}",
     "winner": "{{option}}. Most votes",
+    "mostVotes": "Most votes",
     "close": "Close the poll",
     "closeTitle": "Close this poll?",
     "closeBody": "Nobody can vote once it's closed, and it can't be opened again.",
     "closedMeanwhile": "This poll was closed, so your vote wasn't saved.",
+    "voteFailed": "The vote couldn't be saved. Try again.",
+    "votingOffline": "Voting needs a connection",
     "pickDate": "Pick the date"
   },
   "pins": {

@@ -67,6 +67,12 @@ private const val DAYS_SHOWN = 6 * 7
 /** How many years show over the one picked as the list of them opens. */
 private const val YEARS_ABOVE = 2
 
+/** The days and times a [dateTimePanel] doesn't set, as they are in the form already, and the [text] that says so. */
+class TakenTimes(
+    val text: String,
+    val isTaken: (LocalDate, LocalTime?) -> Boolean,
+)
+
 /**
  * Picks a [date] and, unless [time] is null, a time of day, in the dock's panel over the form that opened it: a month
  * to turn, or to go to in a year picked from its title, whose days before [minDate] can't be picked, then the times the caller offers for the picked day
@@ -74,6 +80,7 @@ private const val YEARS_ABOVE = 2
  * sets, "Set Tue 22 Dec at 11:00", and answers through [onSet]; [onClose] returns with nothing set.
  * With [timeFrom] the time may be left out: "No time" stands first, which a null [time] picks, and "Another time" then
  * starts there.
+ * A day and time already [taken] aren't set: tapping the button says why instead.
  */
 @Composable
 fun dateTimePanel(
@@ -87,11 +94,13 @@ fun dateTimePanel(
     minDate: LocalDate? = null,
     timesOn: (LocalDate) -> List<LocalTime> = { UsualTimes },
     timeFrom: LocalTime? = null,
+    taken: TakenTimes? = null,
 ): DockPanel {
     var pickedDate by remember(key, date) { mutableStateOf(date) }
     var pickedTime by remember(key, time) { mutableStateOf(time) }
     var month by remember(key, date) { mutableStateOf(LocalDate(date.year, date.month, 1)) }
     var pickingYear by remember(key, date) { mutableStateOf(false) }
+    var refused by remember(key, date) { mutableStateOf<Pair<LocalDate, LocalTime?>?>(null) }
     val picker = rememberDateTimePicker()
     return DockPanel(
         key = key,
@@ -103,7 +112,13 @@ fun dateTimePanel(
                 text =
                     pickedTime?.let { stringResource(Res.string.mobile_components_date_set_day_at, day, clockText(it)) }
                         ?: stringResource(Res.string.mobile_components_date_set_day, day),
-                onClick = { onSet(pickedDate, pickedTime) },
+                onClick = {
+                    if (taken?.isTaken(pickedDate, pickedTime) == true) {
+                        refused = pickedDate to pickedTime
+                    } else {
+                        onSet(pickedDate, pickedTime)
+                    }
+                },
                 modifier = Modifier.testTag("date-set"),
             )
         },
@@ -114,7 +129,7 @@ fun dateTimePanel(
             month = month,
             minDate = minDate,
             today = today,
-            picked = pickedDate,
+            picked = setOf(pickedDate),
             pickingYear = pickingYear,
             onPick = { pickedDate = it },
             onPickYear = { year ->
@@ -150,12 +165,13 @@ fun dateTimePanel(
                 onClick = { picker.pickTime(startsAt) { pickedTime = it } },
             )
         }
+        if (taken != null && refused == pickedDate to pickedTime) PanelError(taken.text)
     }
 }
 
 /** The [month] shown, whose title opens the years and folds them again, and the steps to the ones beside it. */
 @Composable
-private fun MonthRow(
+internal fun MonthRow(
     month: LocalDate,
     minDate: LocalDate?,
     pickingYear: Boolean,
@@ -202,16 +218,17 @@ private fun MonthRow(
     }
 }
 
-/** The days of [month], or in their place and as high the years to pick one from. */
+/** The days of [month] with those [pickable], or in their place and as high the years to pick one from. */
 @Composable
-private fun MonthOrYears(
+internal fun MonthOrYears(
     month: LocalDate,
     minDate: LocalDate?,
     today: LocalDate,
-    picked: LocalDate,
+    picked: Set<LocalDate>,
     pickingYear: Boolean,
     onPick: (LocalDate) -> Unit,
     onPickYear: (Int) -> Unit,
+    pickable: (LocalDate) -> Boolean = { true },
 ) {
     var gridHeight by remember { mutableIntStateOf(0) }
     if (pickingYear) {
@@ -223,7 +240,7 @@ private fun MonthOrYears(
         )
     } else {
         DateGrid(
-            days = monthDays(month, minDate),
+            days = monthDays(month, minDate, pickable),
             today = today,
             picked = picked,
             onPick = onPick,
@@ -290,6 +307,7 @@ private fun MonthSteps(
 private fun monthDays(
     month: LocalDate,
     minDate: LocalDate?,
+    pickable: (LocalDate) -> Boolean,
 ): List<DateGridDay> {
     val first = month.minus(month.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
     return List(DAYS_SHOWN) { index ->
@@ -298,7 +316,7 @@ private fun monthDays(
             date = day,
             label = dayHeading(day),
             outside = day.month != month.month,
-            enabled = minDate == null || day >= minDate,
+            enabled = (minDate == null || day >= minDate) && pickable(day),
         )
     }
 }

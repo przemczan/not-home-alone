@@ -10,6 +10,7 @@ import com.nothomealone.api.models.OpenChatDirectMessageRequest
 import com.nothomealone.api.models.PostChatMessageRequest
 import com.nothomealone.api.models.PostChatMessageRequestLink
 import com.nothomealone.api.models.RenameChatConversationRequest
+import com.nothomealone.api.models.VoteInChatPollRequest
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.api.NotSignedInException
 import com.nothomealone.data.api.SignedInApi
@@ -142,6 +143,25 @@ interface ChatRepository {
         fileIds: List<String> = emptyList(),
         link: StoredLink? = null,
     ): Message
+
+    /** Posts [poll] as a message whose text is its question. */
+    suspend fun postPoll(
+        conversationId: String,
+        poll: NewPoll,
+    ): Message
+
+    /** Sets the member's whole vote in the message's poll: every option they choose, or none to take it back. */
+    suspend fun voteInPoll(
+        conversationId: String,
+        messageId: String,
+        optionIds: Set<String>,
+    )
+
+    /** Closes the message's poll for good. */
+    suspend fun closePoll(
+        conversationId: String,
+        messageId: String,
+    )
 
     suspend fun editMessage(
         conversationId: String,
@@ -426,6 +446,34 @@ class ApiChatRepository(
             .toMessage(origin())
             .also { invalidateMessages(conversationId) }
 
+    override suspend fun postPoll(
+        conversationId: String,
+        poll: NewPoll,
+    ): Message =
+        signedInApi
+            .api()
+            .postChatMessage(conversationId, PostChatMessageRequest(text = poll.question, poll = poll.toApi()))
+            .body()
+            .toMessage(origin())
+            .also { invalidateMessages(conversationId) }
+
+    override suspend fun voteInPoll(
+        conversationId: String,
+        messageId: String,
+        optionIds: Set<String>,
+    ) {
+        signedInApi.api().voteInChatPoll(messageId, VoteInChatPollRequest(optionIds.toList()))
+        invalidatePoll(conversationId)
+    }
+
+    override suspend fun closePoll(
+        conversationId: String,
+        messageId: String,
+    ) {
+        signedInApi.api().closeChatPoll(messageId)
+        invalidatePoll(conversationId)
+    }
+
     override suspend fun editMessage(
         conversationId: String,
         messageId: String,
@@ -503,6 +551,12 @@ class ApiChatRepository(
         queryCache.invalidate(ChatQueries.messages(conversationId))
         queryCache.invalidate(ChatQueries.readPositions(conversationId))
         queryCache.invalidate(ChatQueries.CONVERSATIONS)
+    }
+
+    /** A poll's message, which may be pinned too. */
+    private fun invalidatePoll(conversationId: String) {
+        queryCache.invalidate(ChatQueries.messages(conversationId))
+        queryCache.invalidate(ChatQueries.pins(conversationId))
     }
 
     /** The signed-in server's origin, which makes the paths of photos and files whole URLs. */
