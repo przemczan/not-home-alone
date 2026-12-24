@@ -1,0 +1,9 @@
+New:
+• Subscribe to outside calendars by link, on the server
+• Build betas of the Android app, with an opt-in on the phone
+• Add the Documents screens to the Android app, with Today
+• Add the Documents screens to the web app, with the Today card
+• Remind before a document expires, and list what expires soon
+• Keep the household's documents on the server, private until shared
+• Add family polls to chat, with a date poll that can become an event
+• …
