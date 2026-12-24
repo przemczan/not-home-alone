@@ -63,8 +63,11 @@ data class FormFileOrder(
         ) : Place
     }
 
-    /** The form's files with [uploads], its tray as the queue has it now. */
-    fun with(uploads: List<Upload>): FormFiles {
+    /** The form's files with [uploads], its tray as the queue has it now, and how many picked ones are still [coming] to it. */
+    fun with(
+        uploads: List<Upload>,
+        coming: Int = 0,
+    ): FormFiles {
         val byId = uploads.associateBy { it.id }
         val placed =
             places.mapNotNull { place ->
@@ -76,7 +79,8 @@ data class FormFileOrder(
         val placedIds = placed.map { it.id }.toSet()
         return FormFiles(
             files = placed + uploads.filter { it.id !in placedIds }.map(FormFile::Picked),
-            changed = rearranged || uploads.isNotEmpty(),
+            changed = rearranged || uploads.isNotEmpty() || coming > 0,
+            coming = coming,
         )
     }
 
@@ -155,6 +159,8 @@ data class FormFiles(
     val files: List<FormFile> = emptyList(),
     /** Whether the member added, removed or moved a file. */
     val changed: Boolean = false,
+    /** How many picked files are still being copied, before they join [files]; the form waits for them. */
+    val coming: Int = 0,
 ) {
     /** Those the document will have: neither removed, refused nor too large to store. */
     private val kept: List<FormFile> = files.filter { it.isKept() }
@@ -164,11 +170,11 @@ data class FormFiles(
     val count: Int get() = kept.size
 
     /** How many more it takes. */
-    val room: Int get() = (MAX_FILES_PER_DOCUMENT - count).coerceAtLeast(0)
+    val room: Int get() = (MAX_FILES_PER_DOCUMENT - count - coming).coerceAtLeast(0)
     val tooMany: Boolean get() = count > MAX_FILES_PER_DOCUMENT
 
-    /** How many files were picked here and stay. */
-    val pickedCount: Int get() = picked.size
+    /** How many files were picked here and stay, those still [coming] too. */
+    val pickedCount: Int get() = picked.size + coming
 
     /** How many of [pickedCount] the server has. */
     val sentCount: Int get() = picked.count { it.state is UploadState.Uploaded }

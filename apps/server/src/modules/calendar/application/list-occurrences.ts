@@ -1,12 +1,13 @@
 import { turnsOn } from "../domain/birthdays.ts";
-import { addDays, dateOf, instantOf } from "../domain/event-time.ts";
+import { dateOf, instantOf } from "../domain/event-time.ts";
 import { expandOccurrences, type Occurrence } from "../domain/recurrence.ts";
 import type { EventRepository } from "../ports/event-repository.ts";
 import type { Members } from "../ports/members.ts";
 import type { TimeZones } from "../ports/time-zones.ts";
 import type { Actor } from "./actor.ts";
 import { profileBirthdayItems, type ProfileBirthdayItem } from "./birthdays.ts";
-import { checkedRange } from "./occurrence-range.ts";
+import { checkedRange, momentsOf } from "./occurrence-range.ts";
+import type { OutsideEvents, OutsideItem } from "./outside-events.ts";
 
 /** The days to list, each `YYYY-MM-DD`, and whose occurrences. */
 export interface OccurrenceRangeRequest {
@@ -16,6 +17,8 @@ export interface OccurrenceRangeRequest {
   readonly timeZone?: string | undefined;
   /** Only the occurrences the caller takes part in. */
   readonly takingPart?: boolean | undefined;
+  /** Whether to add outside calendars' events, which nobody takes part in. */
+  readonly outside?: boolean | undefined;
 }
 
 /** An occurrence of an event, with the age a Birthday event's turns that day. */
@@ -25,31 +28,38 @@ export interface EventItem {
   readonly turns: number | null;
 }
 
-/** What a range of the calendar shows: occurrences of events, and members' profile birthdays. */
-export type CalendarItem = EventItem | ProfileBirthdayItem;
+/**
+ * What a range of the calendar shows: occurrences of events, members' profile birthdays and, when
+ * asked for, outside calendars' events.
+ */
+export type CalendarItem = EventItem | ProfileBirthdayItem | OutsideItem;
 
 /**
  * The occurrences of the events the actor sees that overlap the days `from` to `to`, and the
  * members' profile birthdays on them, by start, an all-day one first on its day: the days are cut
  * in the zone, and all-day occurrences sit on its days. Storage only narrows the events down; each
  * occurrence is worked out by the domain. "Only events I take part in" keeps profile birthdays,
- * which are the whole family's (docs/calendar/decisions/0010-birthdays-as-built.md).
+ * which are the whole family's (docs/calendar/decisions/0010-birthdays-as-built.md), and leaves
+ * outside events out.
  */
 export class ListOccurrences {
   readonly #events: EventRepository;
   readonly #members: Pick<Members, "list">;
   readonly #timeZones: TimeZones;
+  readonly #outsideEvents: OutsideEvents;
   readonly #maxDays: number;
 
   constructor(
     events: EventRepository,
     members: Pick<Members, "list">,
     timeZones: TimeZones,
+    outsideEvents: OutsideEvents,
     maxDays: number,
   ) {
     this.#events = events;
     this.#members = members;
     this.#timeZones = timeZones;
+    this.#outsideEvents = outsideEvents;
     this.#maxDays = maxDays;
   }
 
@@ -57,11 +67,7 @@ export class ListOccurrences {
   execute(actor: Actor, request: OccurrenceRangeRequest): CalendarItem[] {
     checkedRange(request, this.#maxDays);
     const timeZone = request.timeZone ?? this.#timeZones.family();
-    const range = {
-      from: instantOf(request.from, timeZone),
-      to: instantOf(addDays(request.to, 1), timeZone),
-      timeZone,
-    };
+    const range = { ...momentsOf(request, timeZone), timeZone };
     const events = this.#events
       .inRange(actor.familyId, actor.memberId, range)
       .flatMap((series) => expandOccurrences(series, range))
@@ -71,9 +77,15 @@ export class ListOccurrences {
       )
       .map(eventItemOf);
     const birthdays = profileBirthdayItems(this.#members.list(), request);
-    const startOf = (item: CalendarItem): Date =>
-      item.kind === "event" ? item.occurrence.start : instantOf(item.date, timeZone);
-    return [...events, ...birthdays].toSorted(
+    const outside =
+      request.outside === true && request.takingPart !== true
+        ? this.#outsideEvents.on(actor, request, timeZone)
+        : [];
+    const startOf = (item: CalendarItem): Date => {
+      if (item.kind === "birthday") return instantOf(item.date, timeZone);
+      return item.kind === "event" ? item.occurrence.start : item.start;
+    };
+    return [...events, ...birthdays, ...outside].toSorted(
       (one, other) => startOf(one).getTime() - startOf(other).getTime() || byShownOrder(one, other),
     );
   }
@@ -104,9 +116,11 @@ function allDayOf(item: CalendarItem): boolean {
 }
 
 function titleOf(item: CalendarItem): string {
-  return item.kind === "birthday" ? item.displayName : item.occurrence.title;
+  if (item.kind === "birthday") return item.displayName;
+  return item.kind === "event" ? item.occurrence.title : item.occurrence.texts.title;
 }
 
 function idOf(item: CalendarItem): string {
-  return item.kind === "birthday" ? item.id : item.occurrence.eventId;
+  if (item.kind === "birthday") return item.id;
+  return item.kind === "event" ? item.occurrence.eventId : item.occurrence.id;
 }

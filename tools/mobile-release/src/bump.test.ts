@@ -35,24 +35,34 @@ describe("bumpVersion", () => {
     });
     expect(written).toEqual([
       GRADLE_FILE,
-      "apps/mobile/fastlane/metadata/android/en-US/changelogs/11000.txt",
-      "apps/mobile/fastlane/metadata/android/pl-PL/changelogs/11000.txt",
+      "apps/mobile/fastlane/metadata/android/en-US/changelogs/1100099.txt",
+      "apps/mobile/fastlane/metadata/android/pl-PL/changelogs/1100099.txt",
     ]);
     expect(await readFile(join(root, GRADLE_FILE), "utf8")).toBe(
-      GRADLE_SNIPPET.replace("10900", "11000").replace('"1.9.0"', '"1.10.0"'),
+      GRADLE_SNIPPET.replace("10900", "1100099").replace('"1.9.0"', '"1.10.0"'),
     );
     const [, english = "", polish = ""] = written;
     expect(await readFile(join(root, english), "utf8")).toBe("New:\n• Show the week\n");
     expect(await readFile(join(root, polish), "utf8")).toBe("Nowości:\n• Show the week\n");
   });
 
-  it.each(["1.9.0", "1.8.5", "0.99.99"])("refuses %s, not above 1.9.0", async (version) => {
-    await expect(bumpVersion({ root, version, subjects: [] })).rejects.toThrow(BumpError);
-    await expect(bumpVersion({ root, version, subjects: [] })).rejects.toThrow(
-      /current version 1\.9\.0 \(version code 10900\)/,
+  it("writes a beta's version name and code", async () => {
+    await bumpVersion({ root, version: "1.10.0-beta.2", subjects: [] });
+    expect(await readFile(join(root, GRADLE_FILE), "utf8")).toBe(
+      GRADLE_SNIPPET.replace("10900", "1100002").replace('"1.9.0"', '"1.10.0-beta.2"'),
     );
-    expect(await readFile(join(root, GRADLE_FILE), "utf8")).toBe(GRADLE_SNIPPET);
   });
+
+  it.each(["1.9.0", "1.9.0-beta.1", "1.8.5", "0.99.99"])(
+    "refuses %s, not above 1.9.0",
+    async (version) => {
+      await expect(bumpVersion({ root, version, subjects: [] })).rejects.toThrow(BumpError);
+      await expect(bumpVersion({ root, version, subjects: [] })).rejects.toThrow(
+        /current version 1\.9\.0 \(version code 10900\)/,
+      );
+      expect(await readFile(join(root, GRADLE_FILE), "utf8")).toBe(GRADLE_SNIPPET);
+    },
+  );
 
   it("refuses a version whose code is higher but whose name isn't", async () => {
     await writeFile(join(root, GRADLE_FILE), GRADLE_SNIPPET.replace('"1.9.0"', '"2.0.0"'));

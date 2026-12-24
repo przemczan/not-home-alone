@@ -18,5 +18,5 @@ val appUpdateModule: Module =
         single<HttpClient>(gitHubClient) { gitHubHttpClient(get(), get<AppInfo>().userAgent) }
         single { GitHubAppReleases(get(gitHubClient), get<AppInfo>().releaseRepository) }
         single { AppUpdateDownloader(get(gitHubClient), pinnedReleaseSigningKeys, get()) }
-        viewModel { AppUpdatesViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
+        viewModel { AppUpdatesViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     }

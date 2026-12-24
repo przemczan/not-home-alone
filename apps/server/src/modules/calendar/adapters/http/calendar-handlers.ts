@@ -2,7 +2,6 @@ import {
   calendarRoutes,
   dayReminderDaysChoices,
   mentionedMemberIds,
-  problemTypes,
   timedReminderMinutesChoices,
   type CalendarComment as CalendarCommentBody,
   type CalendarEvent as CalendarEventBody,
@@ -13,13 +12,13 @@ import {
   type CalendarReminderSettings as ReminderSettingsBody,
   type DayReminderChoice as DayReminderChoiceBody,
   type EventReminderChoice,
+  type OutsideOccurrence as OutsideOccurrenceBody,
   type OwnReminders as OwnRemindersBody,
   type Repeat as RepeatBody,
   type ResolvedLink,
   type TimedReminderChoice as TimedReminderChoiceBody,
   type UpcomingBirthday,
 } from "@nothomealone/contracts";
-import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
 import { actorOf, type Actor } from "../../application/actor.ts";
@@ -37,6 +36,7 @@ import type {
   EventItem,
   ListOccurrences,
 } from "../../application/list-occurrences.ts";
+import type { OutsideItem } from "../../application/outside-events.ts";
 import type { OwnReminders, OwnRemindersView } from "../../application/own-reminders.ts";
 import type { ListParticipants } from "../../application/participants.ts";
 import type {
@@ -61,6 +61,7 @@ import {
 } from "../../domain/reminder-choices.ts";
 import type { Member, Members } from "../../ports/members.ts";
 import type { PlatformPlaceLinks } from "../links/platform-place-links.ts";
+import { callerOf } from "./caller.ts";
 import { answeringProblems } from "./problems.ts";
 
 export interface CalendarServices {
@@ -108,6 +109,7 @@ export function calendarRouteHandlers(
           to: query.to,
           timeZone: query.timeZone,
           takingPart: query.takingPart === "true",
+          outside: query.outside === "true",
         });
         const placeLinkOf = linksOf(caller);
         return {
@@ -278,16 +280,6 @@ export function calendarRouteHandlers(
   ];
 }
 
-/**
- * The signed-in member a module route answers. The module guard refuses a signed-out caller before
- * any handler runs; the check stays so a mistake there fails closed.
- */
-function callerOf(context: RequestContext): Omit<Actor, "permission"> {
-  if (context.caller === null) throw new HttpProblem(401, problemTypes.signInRequired);
-  const { familyId, memberId, role, isAdmin } = context.caller;
-  return { familyId, memberId, role, isAdmin };
-}
-
 function fieldChangesOf(changes: CalendarEventChanges): FieldChanges {
   return {
     title: changes.title,
@@ -373,7 +365,26 @@ function itemBody(item: CalendarItem, placeLinkOf: PlaceLinkOf): CalendarOccurre
       turns: item.turns,
     };
   }
-  return eventItemBody(item, placeLinkOf);
+  return item.kind === "outside" ? outsideItemBody(item) : eventItemBody(item, placeLinkOf);
+}
+
+function outsideItemBody(item: OutsideItem): OutsideOccurrenceBody {
+  const { occurrence } = item;
+  const { id, calendarId, texts } = occurrence;
+  return {
+    kind: "outside",
+    id,
+    calendarId,
+    title: texts.title,
+    place: texts.place,
+    description: texts.description,
+    allDay: occurrence.allDay,
+    start: item.startLocal,
+    end: item.endLocal,
+    timeZone: item.timeZone,
+    startsAt: occurrence.allDay ? null : occurrence.startsAt.toISOString(),
+    endsAt: occurrence.allDay ? null : occurrence.endsAt.toISOString(),
+  };
 }
 
 function eventItemBody(

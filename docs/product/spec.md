@@ -93,9 +93,8 @@ The ADR holds the full list and the reasons.
 - Now: day, week, month and list views with a member filter; a colour per
   member (Cozi, FamilyWall); repeats with one, following or all changed;
   reminders by web push; birthdays; comments; send to chat; an iCal feed per
-  member.
-- Later: surprise events, event memories, gift planning, outside calendar
-  subscriptions, CalDAV. Out: "Plan with AI".
+  member; subscribing to outside calendars.
+- Later: surprise events, event memories, gift planning, CalDAV. Out: "Plan with AI".
 
 **Documents** ([0017](decisions/0017-documents-module.md)), added after the
 initial five; its domain is [documents](../documents/spec.md)

@@ -4,7 +4,7 @@ import {
   publicAddressesOf,
   type HostResolver,
   type ResolvedAddress,
-} from "./public-address.ts";
+} from "../../outgoing-requests/public-address.ts";
 
 /**
  * The push services the server sends to: an endpoint elsewhere would have the server send requests

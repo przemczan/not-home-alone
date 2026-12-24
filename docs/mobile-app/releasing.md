@@ -31,7 +31,8 @@ The app's own updater for the direct APK reads these releases from GitHub
 ([0026](decisions/0026-in-app-updates-for-the-github-apk.md)). It looks for
 `nothomealone-<X.Y.Z>.apk`, `SHA256SUMS` and `SHA256SUMS.sig` in each release,
 and takes the version from the tag, `web-<w>_mobile-<X.Y.Z>` or the older
-`mobile-v<X.Y.Z>`. Renaming any of these files, or changing the tag form,
+`mobile-v<X.Y.Z>`. For a [beta](#a-beta) it takes the version from the APK's
+name. Renaming any of these files, or changing the tag form,
 breaks in-app updates for installed apps. The repository it reads comes from
 `nha.releaseRepository` in `apps/mobile/gradle.properties`, which CI doesn't
 override, so change it only with a matching release repository.
@@ -209,8 +210,12 @@ app isn't bumped: the release carries its files over from the release that
 holds its version, and nothing goes to Play or F-Droid. Before the first
 release, the version starts from the literals in `build.gradle.kts`.
 
-`versionCode` is `major × 10000 + minor × 100 + patch`, so minor and patch
-go up to 99.
+`versionCode` is `(major × 10000 + minor × 100 + patch) × 100 + 99` for a
+release, and ends in the beta's number, 01 to 98, for a [beta](#a-beta):
+0.11.0-beta.1 is 110001 and 0.11.0 is 110099. So minor and patch go up to 99.
+Releases up to 0.10.0 had the shorter code without the last two digits. The
+scheme can't go back to it once a build with a new code is on Play
+([0024](decisions/0024-app-releases.md)).
 
 ### 2. The changelogs
 
@@ -271,7 +276,7 @@ deployments › release-signing › Approve**. Then:
 - **publish** pushes `mobile-v<version>` on the release commit and the
   release's own tag, and makes the GitHub Release;
 
-Release never sends anything to Play: that is Publish to Play, by hand, below.
+Release sends no stable release to Play: that is Publish to Play, by hand, below.
 
 If **publish** fails, use **Re-run failed jobs** on that run; a
 new run would find the tags already pushed
@@ -285,26 +290,63 @@ server and look over the main screens. The sign-in return
 ([0023](decisions/0023-sign-in-link-on-the-apps-own-scheme.md)) and Google
 Sign-In are checked only on a real phone.
 
+### A beta
+
+A beta run of Release ([0026](../installation/decisions/0026-beta-releases.md),
+[how to start one](../installation/release-signing.md#a-beta)) builds the app
+too when commits since its last release call for a new version, as
+`<next version>-beta.<N>`. Otherwise it carries the last release's files.
+
+- **Checks, signing and changelogs** are a release's, and the notes name the
+  app's beta version and its changes.
+- **Its tag** is `mobile-beta-v<X.Y.Z>-beta.<N>`, on its release commit.
+  F-Droid looks for `mobile-v` tags only, and the next stable version doesn't
+  count betas.
+- **On Play:** the `play-beta` job sends the bundle to the internal track,
+  live, once the pre-release is public. The store listing isn't touched.
+- **If `play-beta` fails,** the pre-release stays. Use **Re-run failed jobs**,
+  or run Publish to Play with the pre-release's tag, such as `v1.30.0-beta.1`,
+  and track `internal`. Any other track is refused.
+- **From GitHub:** App updates offers betas only with **Include beta
+  versions** on, on that phone. 0.10.0 and older have no such switch: install
+  the first beta by hand, or from the internal track.
+- **Going back** to the last stable release needs an uninstall: Android
+  refuses a lower version code.
+
+#### When a beta is refused
+
+- **"below 0.11.0-beta.1, which is already out":** the commits now call for a
+  lower version than a beta testers have, as when a `feat` was reverted after
+  its beta. Their phones would refuse it, so the run stops, the server's beta
+  too. Make a stable release, which still goes out at its own version, or
+  wait until the next version is above that beta. Testers on it get no update
+  until a version above it is out; to move sooner, they uninstall the app and
+  install the stable release.
+- **"at most 98 betas":** the version code has no room for a 99th beta of one
+  version. Make the stable release.
+
 ### Promoting a release
 
 **Actions › Publish to Play › Run workflow**
 (`.github/workflows/publish-to-play.yml`), with:
 
-- **release:** the release's tag, such as `web-1.2.3_mobile-0.4.0`, or an
-  older app release's `mobile-v0.4.0`; empty for the newest release, which
-  always carries the newest app;
+- **release:** the release's tag, such as `web-1.2.3_mobile-0.4.0`, an older
+  app release's `mobile-v0.4.0`, or a [beta](#a-beta)'s, for `internal` only;
+  empty for the newest release, which always carries the newest stable app;
 - **track:** `internal`, `alpha` (closed testing), `beta` (open testing) or
   `production`;
 - **mode:** `live` sends it to the track's testers at once, `draft` leaves it
   for you in Play Console;
 - **listing:** also updates the store listing's texts and images from the app's
-  tag; leave it unticked when only the track changes, as when promoting.
+  tag; leave it unticked when only the track changes, as when promoting. A
+  beta never updates it.
 
 It never builds: it downloads the whole GitHub Release and verifies it
 against its signed `SHA256SUMS`, and a version code Play already has is
 assigned to the track, not uploaded again. Its changelogs are those at the
-app's tag, `mobile-v<version>`. **Production is always a draft:** set the
-notes and rollout and publish it in Play Console **(you)**.
+app's tag, `mobile-v<version>` or a beta's `mobile-beta-v<version>`.
+**Production is always a draft:** set the notes and rollout and publish it in
+Play Console **(you)**.
 
 ### F-Droid
 
@@ -331,7 +373,8 @@ Release still builds the F-Droid APK twice and checks it is reproducible.
 | `RELEASE_SIGNING_KEY_PREVIOUS` | `release-signing` environment       | The previous ed25519 key, only during a rotation         |
 | `PLAY_SERVICE_ACCOUNT_JSON`    | Repository secret                   | The Play service account's JSON key                      |
 
-Publish to Play reads `PLAY_SERVICE_ACCOUNT_JSON`;
+Publish to Play reads `PLAY_SERVICE_ACCOUNT_JSON`, which Release passes it for
+a beta;
 only the `sign` job reads the `release-signing` secrets.
 
 Gradle reads `MOBILE_KEYSTORE_FILE`, `MOBILE_STORE_PASSWORD`,

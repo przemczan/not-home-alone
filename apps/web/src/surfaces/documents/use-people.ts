@@ -37,13 +37,14 @@ export interface People {
 export function usePeople(): People | undefined {
   const { t } = useTranslation("documents");
   const session = useSession();
-  const members = useMembers();
+  const members = useMembers().data?.members;
   const withAccess = useDocumentMembers().data?.members;
-  if (!members.isSuccess) return undefined;
+  // Its data, not its success: a failed refetch would close a dialog and drop what was picked.
+  if (members === undefined) return undefined;
   const ownId = session.data?.signedIn === true ? session.data.member.id : undefined;
 
   const person = (memberId: string): Person => {
-    const member = members.data.members.find((candidate) => candidate.id === memberId);
+    const member = members.find((candidate) => candidate.id === memberId);
     return {
       id: memberId,
       name: member === undefined ? t("sees.unknownMember") : memberName(member, t),

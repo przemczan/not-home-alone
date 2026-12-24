@@ -5,16 +5,19 @@ import com.nothomealone.files.upload.PickedFile
 import com.nothomealone.files.upload.UploadQueue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -44,8 +47,11 @@ class PickedFiles(
 
     val problems: Flow<PickProblem> = problemsChannel.receiveAsFlow()
 
+    /** How many picked files are still being copied, which takes a while from a cloud's app, before the queue has them. */
+    private val coming = MutableStateFlow(0)
+
     val files: StateFlow<FormFiles> =
-        combine(order, queue.uploads(tray)) { held, uploads -> held.with(uploads) }
+        combine(order, queue.uploads(tray), coming) { held, uploads, copying -> held.with(uploads, copying) }
             .stateIn(scope, SharingStarted.Eagerly, order.value.with(emptyList()))
 
     init {
@@ -54,15 +60,19 @@ class PickedFiles(
     }
 
     fun onPicked(picked: List<PickedFile>) {
+        val fitting = picked.take(files.value.room)
+        coming.update { it + fitting.size }
         scope.launch {
-            val fitting = picked.take(files.value.room)
             try {
-                if (fitting.isNotEmpty()) queue.add(tray, fitting)
+                // To its end even as the screen closes, so no copy is left on the phone that the queue doesn't know of.
+                if (fitting.isNotEmpty()) withContext(NonCancellable) { queue.add(tray, fitting) }
                 if (fitting.size < picked.size) problemsChannel.send(PickProblem.TooMany)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 problemsChannel.send(PickProblem.Unreadable)
+            } finally {
+                coming.update { it - fitting.size }
             }
         }
     }
@@ -102,9 +112,14 @@ class PickedFiles(
                 .map { it.id },
         )
 
-    /** Once the form is given up: its files go from the phone and the server. */
+    /** Once the form is given up: its files go from the phone and the server, those still being copied too. */
     fun discard() {
-        scope.launch { queue.discardTrays(tray) }
+        scope.launch {
+            withContext(NonCancellable) {
+                coming.first { it == 0 }
+                queue.discardTrays(tray)
+            }
+        }
     }
 
     /** Whether a form with these files can be sent. */

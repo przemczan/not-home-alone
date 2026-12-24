@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
+import type { OutsideCalendarColour, OutsideCalendarError } from "@nothomealone/contracts";
 import { families } from "../../../../platform/database/schema.ts";
 import type { Repeat } from "../../domain/event.ts";
 import type { ReminderChoice as StoredReminderChoice } from "../../domain/reminder-choices.ts";
@@ -274,5 +275,102 @@ export const calendarFeedLinks = sqliteTable(
   (table) => [
     index("calendar_feed_links_family_idx").on(table.familyId),
     check("calendar_feed_links_secret_hash_check", sql`length(${table.secretHash}) = 32`),
+  ],
+);
+
+/**
+ * Outside calendars, each shown by its iCal link (docs/calendar/decisions/0014-outside-calendars.md).
+ * The link is sealed for the row's id, so the database alone doesn't give it away. A shared one
+ * outlives its owner's removal, as a shared event does.
+ */
+export const calendarOutsideCalendars = sqliteTable(
+  "calendar_outside_calendars",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The member who added it. */
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => membersTable.id),
+    private: integer("private", { mode: "boolean" }).notNull(),
+    name: text("name").notNull(),
+    /** One of the eight member colours, by its name. */
+    colour: text("colour").$type<OutsideCalendarColour>().notNull(),
+    sealedLink: blob("sealed_link", { mode: "buffer" }).notNull(),
+    /** What the last good fetch answered, to ask only whether the file changed since. */
+    etag: text("etag"),
+    lastModified: text("last_modified"),
+    /** When a refresh last started, whatever came of it; null before the first. */
+    lastAttemptAt: integer("last_attempt_at", { mode: "timestamp_ms" }),
+    /** When a refresh last succeeded, the file changed or not. */
+    lastUpdatedAt: integer("last_updated_at", { mode: "timestamp_ms" }),
+    /** When the occurrences were last worked out, and the family's zone they were worked out in. */
+    lastExpandedAt: integer("last_expanded_at", { mode: "timestamp_ms" }),
+    expandedTimeZone: text("expanded_time_zone"),
+    /** Why the last refresh failed, by its code; null when it succeeded. */
+    lastError: text("last_error").$type<OutsideCalendarError>(),
+    skippedEvents: integer("skipped_events").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("calendar_outside_calendars_family_idx").on(table.familyId)],
+);
+
+/**
+ * The outside calendars' occurrences, worked out as each file is read and replaced whole by its next
+ * good refresh. Kept apart from `calendar_events`, so nothing else of the calendar reaches them. An
+ * all-day one has its dates, and its moments widened to where any zone's days lie, as events have.
+ */
+export const calendarOutsideOccurrences = sqliteTable(
+  "calendar_outside_occurrences",
+  {
+    id: integer("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    calendarId: text("calendar_id")
+      .notNull()
+      .references(() => calendarOutsideCalendars.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    place: text("place").notNull(),
+    description: text("description").notNull(),
+    allDay: integer("all_day", { mode: "boolean" }).notNull(),
+    startDate: text("start_date"),
+    /** Its last day. */
+    endDate: text("end_date"),
+    startsAt: integer("starts_at", { mode: "timestamp_ms" }).notNull(),
+    endsAt: integer("ends_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("calendar_outside_occurrences_range_idx").on(
+      table.familyId,
+      table.calendarId,
+      table.startsAt,
+    ),
+    check(
+      "calendar_outside_occurrences_dates_check",
+      sql`${table.allDay} = (${table.startDate} IS NOT NULL) AND ${table.allDay} = (${table.endDate} IS NOT NULL)`,
+    ),
+  ],
+);
+
+/** The outside calendars each member hides from themselves; no row means shown. */
+export const calendarOutsideHidden = sqliteTable(
+  "calendar_outside_hidden",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    calendarId: text("calendar_id")
+      .notNull()
+      .references(() => calendarOutsideCalendars.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.familyId, table.memberId, table.calendarId] }),
+    index("calendar_outside_hidden_calendar_idx").on(table.familyId, table.calendarId),
   ],
 );

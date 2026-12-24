@@ -3,6 +3,8 @@ package com.nothomealone.appupdate
 import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.live.FakeNetworkMonitor
+import com.nothomealone.notifications.push.devicePreferencesInMemory
+import com.nothomealone.platform.AppInfo
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.ui.StartedViewModels
 import io.ktor.http.HttpStatusCode
@@ -41,6 +43,7 @@ class AppUpdatesViewModelTest {
     private val signer = TestSigner()
     private val installer = FakeAppInstaller()
     private val network = FakeNetworkMonitor()
+    private val preferences = devicePreferencesInMemory()
     private val tabs = CopyOnWriteArrayList<String>()
     private val apk = ByteArray(4096) { it.toByte() }
 
@@ -80,7 +83,7 @@ class AppUpdatesViewModelTest {
         directory.deleteRecursively()
     }
 
-    private fun model() =
+    private fun model(appInfo: AppInfo = testAppInfo) =
         viewModels.add(
             AppUpdatesViewModel(
                 releases = GitHubAppReleases(gitHub.client, testRepository),
@@ -90,13 +93,14 @@ class AppUpdatesViewModelTest {
                 browserLauncher = browser,
                 networkMonitor = network,
                 clock = clock,
-                appInfo = testAppInfo,
+                devicePreferences = preferences,
+                appInfo = appInfo,
             ),
         )
 
     /** The ViewModel once its first load ended. */
-    private suspend fun TestScope.loaded(): AppUpdatesViewModel {
-        val model = model()
+    private suspend fun TestScope.loaded(appInfo: AppInfo = testAppInfo): AppUpdatesViewModel {
+        val model = model(appInfo)
         model.uiState.first { it.versions != LoadState.Loading }
         return model
     }
@@ -153,6 +157,72 @@ class AppUpdatesViewModelTest {
             model.stepAfter { it == InstallStep.Cancelled }
             model.refresh()
             assertEquals(newer.version, model.uiState.value.chosen)
+        }
+
+    /** The list once the switch is at [include] and it loaded, as the versions' names. */
+    private suspend fun AppUpdatesViewModel.listedWith(include: Boolean): List<String> {
+        onIncludeBetas(include)
+        val state = uiState.first { it.includeBetas == include && BETA in it.names() == include }
+        return state.names()
+    }
+
+    private fun AppUpdatesUiState.names() = (versions as? LoadState.Content)?.data.orEmpty().map { it.version.toString() }
+
+    @Test
+    fun betasAreOfferedOnlyWhileThisPhoneIncludesThem() =
+        runTest {
+            val beta = gitHub.publish(BETA, apk, signer)
+            val model = loaded()
+            assertEquals(false, model.uiState.value.includeBetas)
+            assertEquals(newest.version, model.uiState.value.chosen)
+
+            assertEquals(listOf(BETA, "0.3.0", "0.2.0", "0.1.0", "0.0.9"), model.listedWith(include = true))
+            assertEquals(beta.version, model.uiState.value.chosen)
+
+            // Kept on this phone for the next time the screen opens.
+            val reopened = loaded()
+            assertEquals(true, reopened.uiState.value.includeBetas)
+            assertEquals(beta.version, reopened.uiState.value.chosen)
+
+            assertEquals(listOf("0.3.0", "0.2.0", "0.1.0", "0.0.9"), model.listedWith(include = false))
+            assertEquals(newest.version, model.uiState.value.chosen)
+        }
+
+    @Test
+    fun switchedOffBetasGoEvenWhenGitHubCantBeReached() =
+        runTest {
+            gitHub.publish(BETA, apk, signer)
+            preferences.setIncludeAppBetas(true)
+            val model = loaded()
+            gitHub.apiUnreachable = true
+
+            model.listedWith(include = false)
+
+            assertEquals(newest.version, model.uiState.value.chosen)
+        }
+
+    @Test
+    fun onABetaTheStableReleaseIsOfferedWithBetasOff() =
+        runTest {
+            gitHub.publish("0.4.0-beta.2", apk, signer)
+            val onBeta = testAppInfo.copy(versionName = BETA)
+            assertNull(loaded(onBeta).uiState.value.chosen)
+
+            val stable = gitHub.publish("0.4.0", apk, signer)
+
+            assertEquals(stable.version, loaded(onBeta).uiState.value.chosen)
+        }
+
+    @Test
+    fun aBuildItsStoreUpdatesHasNoSwitchForBetas() =
+        runTest {
+            gitHub.publish(BETA, apk, signer)
+            preferences.setIncludeAppBetas(true)
+
+            val state = loaded(testAppInfo.copy(buildFlavor = "play")).uiState.value
+
+            assertNull(state.includeBetas)
+            assertEquals(false, BETA in state.names())
         }
 
     @Test
@@ -370,6 +440,7 @@ class AppUpdatesViewModelTest {
         }
 
     private companion object {
+        const val BETA = "0.4.0-beta.1"
         val loadedAt: Instant = Instant.parse("2027-03-05T09:00:00Z")
     }
 }

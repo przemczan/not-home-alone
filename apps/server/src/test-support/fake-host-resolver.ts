@@ -1,4 +1,7 @@
-import type { HostResolver, ResolvedAddress } from "../platform/notifications/index.ts";
+import type {
+  HostResolver,
+  ResolvedAddress,
+} from "../platform/outgoing-requests/public-address.ts";
 
 /** A public address, which any host resolves to unless a test says otherwise. */
 export const PUBLIC_TEST_ADDRESS: ResolvedAddress = { address: "93.184.215.14", family: 4 };

@@ -74,12 +74,11 @@ class DocumentFormViewModel(
         combine(form, files.files, uploadQueue.maxFileSize, viewer, ::uiStateOf)
             .stateIn(viewModelScope, SharingStarted.Eagerly, uiStateOf(form.value, files.files.value, null, DocumentsViewer()))
 
-    init {
+    private val keeping =
         viewModelScope.launch {
-            combine(form, order) { state, files -> KeptForm(state.draft, state.started, files, state.base) }
+            combine(form, order) { state, files -> KeptForm(state.draft, state.started, files, state.keptBase()) }
                 .collect { savedState[KEPT] = Json.encodeToString(it) }
         }
-    }
 
     fun onDraftChange(change: DocumentDraft.() -> DocumentDraft) = form.update { it.copy(draft = it.draft.change(), failure = null) }
 
@@ -103,6 +102,7 @@ class DocumentFormViewModel(
                             repository.save(state.base.documentId, content, state.base.version)
                         }
                     savedChannel.send(document)
+                    forget()
                     files.sent()
                 }
             } catch (cancelled: CancellationException) {
@@ -113,9 +113,16 @@ class DocumentFormViewModel(
         }
     }
 
-    /** The form is given up, or the saved version is opened instead. */
+    /** The form is given up, the saved version is opened instead, or the member no longer sees the document. */
     fun onDiscard() {
+        forget()
         files.discard()
+    }
+
+    /** Over, the form leaves none of its title and note in the saved state, which lasts as long as the screen under it. */
+    private fun forget() {
+        keeping.cancel()
+        savedState.remove<String>(KEPT)
     }
 
     /** Moves the member's changes onto the document saved meanwhile. */
@@ -218,7 +225,13 @@ private data class FormState(
     val saving: Boolean = false,
     val failure: DocumentSaveFailure? = null,
     val conflict: FamilyDocument? = null,
-)
+) {
+    /**
+     * The base to keep. While [conflict] asks whose version stays, it keeps the version before the saved one, so that
+     * after Android ended the app a save is refused and asks again, instead of going over it without a word.
+     */
+    fun keptBase(): KeptBase? = if (conflict == null) base else base?.copy(version = conflict.version - 1)
+}
 
 data class DocumentFormUiState(
     val draft: DocumentDraft,

@@ -60,15 +60,12 @@ export { NotificationSettingsStore, type TypeChannels } from "./settings/setting
 export {
   APP_PUSH_TTL_SECONDS,
   createWebPushPlatform,
-  systemHostResolver,
   type ActiveSessionIds,
   type AppPushRequest,
-  type HostResolver,
   type ModuleAppPush,
   type PushDelivery,
   type PushResult,
   type PushSender,
   type PushTarget,
-  type ResolvedAddress,
   type WebPushPlatform,
 } from "./web-push/index.ts";

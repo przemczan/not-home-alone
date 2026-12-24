@@ -21,6 +21,7 @@ import type {
 } from "../notifications/notification-recipients.ts";
 import type { ModuleReminders, ReminderEntry } from "../notifications/reminders.ts";
 import type { ModuleAppPush } from "../notifications/web-push/app-push.ts";
+import type { OutgoingFetch } from "../outgoing-requests/outgoing-fetch.ts";
 import type { FileStorage } from "../storage/file-storage.ts";
 import type { ModuleUploads } from "../storage/uploads/module-uploads.ts";
 
@@ -479,6 +480,19 @@ export interface ModuleFamilyPosts {
   post(post: FamilyPost): FamilyPosted;
 }
 
+/** Encrypts what a module must read again but the database alone mustn't give away. */
+export interface ModuleSeal {
+  /** The text sealed for a context, such as the id of the item it belongs to. */
+  seal(text: string, context: string): Buffer;
+  /** The text, or undefined when it was sealed for another context, module or secret key. */
+  open(sealed: Uint8Array, context: string): string | undefined;
+}
+
+export interface ModuleSeals {
+  /** The module's own seal: another module's can't open what it sealed. */
+  of(moduleKey: string): ModuleSeal;
+}
+
 /** The platform's ports, which it gives each module's composition root. */
 export interface ModulePlatform {
   /** The instance's database, which the module's SQLite adapters keep its own tables in. */
@@ -515,6 +529,14 @@ export interface ModulePlatform {
    * as a Parent deleting a Child's location history; inside a transaction, it is part of it.
    */
   readonly audit: Pick<AuditLog, "record">;
+  /**
+   * Fetches files from addresses members type, such as an outside calendar's link
+   * (docs/calendar/decisions/0014-outside-calendars.md), never from inside a network unless an
+   * admin listed the host.
+   */
+  readonly outgoingFetch: OutgoingFetch;
+  /** Seals a module's own secrets, without giving it the instance's secret key. */
+  readonly seals: ModuleSeals;
   /** Reads the time zones a module's wall-clock dates are in. */
   readonly timeZones: ModuleTimeZones;
   /** Reads the family's members, their roles and their module permissions. */

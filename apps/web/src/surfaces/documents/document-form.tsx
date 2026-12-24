@@ -162,8 +162,11 @@ export function EditDocumentForm({
 
   async function followSaved() {
     const { data, isSuccess } = await current.refetch();
-    // Gone since, the page says so in place of the form.
-    if (!isSuccess) return;
+    // Gone since, the page says so in place of the form; any other error shows on the form.
+    if (!isSuccess) {
+      setConflict(undefined);
+      return;
+    }
     state.setDraft((draft) => rebaseDraft(draft, draftOf(base), draftOf(data)));
     files.rebase(base.files, data.files);
     setBase(data);

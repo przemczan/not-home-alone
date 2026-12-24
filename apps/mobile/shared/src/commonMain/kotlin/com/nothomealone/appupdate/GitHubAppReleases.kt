@@ -46,8 +46,8 @@ class GitHubAppReleases(
     private val client: HttpClient,
     private val repository: String,
 ) {
-    /** Every app version released, newest first. */
-    suspend fun versions(): List<AppRelease> = appReleasesOf(allReleases())
+    /** Every app version released, newest first, with the betas only when [includeBetas]. */
+    suspend fun versions(includeBetas: Boolean): List<AppRelease> = appReleasesOf(allReleases(), includeBetas)
 
     private suspend fun allReleases(): List<GitHubRelease> {
         val releases = mutableListOf<GitHubRelease>()
@@ -92,19 +92,22 @@ fun gitHubHttpClient(
 
 /**
  * The app versions [releases] hold, newest first, one per version: the earliest published release that
- * holds its APK, since later ones only carry the app's files over. Drafts, pre-releases and releases with
- * no APK, `SHA256SUMS` or signature are left out.
+ * holds its APK, since later ones only carry the app's files over. Drafts and releases with no APK,
+ * `SHA256SUMS` or signature are left out, and so are pre-releases, unless [includeBetas] and they hold a beta.
  */
-internal fun appReleasesOf(releases: List<GitHubRelease>): List<AppRelease> =
+internal fun appReleasesOf(
+    releases: List<GitHubRelease>,
+    includeBetas: Boolean,
+): List<AppRelease> =
     releases
-        .filter { !it.draft && !it.prerelease }
+        .filter { !it.draft && (includeBetas || !it.prerelease) }
         .mapNotNull(::appReleaseOf)
         .groupBy { it.version }
         .map { (_, sameVersion) -> sameVersion.minBy { it.publishedAt } }
         .sortedByDescending { it.version }
 
 private fun appReleaseOf(release: GitHubRelease): AppRelease? {
-    val version = appVersionOfTag(release.tagName) ?: return null
+    val version = (if (release.prerelease) betaVersionOf(release) else appVersionOfTag(release.tagName)) ?: return null
     val publishedAt = release.publishedAt?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return null
     val files = release.assets.associate { it.name to ReleaseFile(it.name, it.browserDownloadUrl) }
     return AppRelease(
@@ -127,6 +130,18 @@ internal fun appVersionOfTag(tag: String): AppVersion? {
     val version = (combinedTag.matchEntire(tag) ?: mobileTag.matchEntire(tag))?.groupValues?.get(1) ?: return null
     return AppVersion.parse(version)
 }
+
+private val apkFile = Regex("""nothomealone-(.+)\.apk""")
+
+/**
+ * The beta of the app a pre-release holds, by its APK's name, as its tag (`v1.30.0-beta.1`) names only the
+ * server's version; null for one that carries the last stable app over.
+ */
+private fun betaVersionOf(release: GitHubRelease): AppVersion? =
+    release.assets
+        .mapNotNull { apkFile.matchEntire(it.name) }
+        .mapNotNull { AppVersion.parse(it.groupValues[1]) }
+        .firstOrNull { it.isBeta }
 
 /** The GitHub APK's name in a release, as the release workflow writes it. */
 internal fun apkName(version: AppVersion): String = "nothomealone-$version.apk"

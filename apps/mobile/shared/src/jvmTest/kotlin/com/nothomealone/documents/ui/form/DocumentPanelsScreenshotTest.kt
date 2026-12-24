@@ -147,7 +147,7 @@ class DocumentPanelsScreenshotTest {
                 RenewViewModel(inspection, TRAY, SavedStateHandle(), repository, queue, flowOf(documentsViewer))
                     .apply { date?.let(::onDateChange) }
             }
-        DocumentPanelHost { renewPanel(inspection, TRAY, it, onClose = {}, onRenewed = {}, viewModel) }
+        DocumentPanelHost { renewPanel(inspection, TRAY, it, onClose = {}, onRenewed = {}, viewModel = viewModel) }
     }
 
     private val new = DocumentFormRequest.New()

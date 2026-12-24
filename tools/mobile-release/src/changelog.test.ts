@@ -80,6 +80,10 @@ describe("newestTag", () => {
     );
   });
 
+  it("leaves out betas", () => {
+    expect(newestTag(["mobile-v1.9.0", "mobile-beta-v1.10.0-beta.1"])).toBe("mobile-v1.9.0");
+  });
+
   it("is null without app tags", () => {
     expect(newestTag(["v1.0.0"])).toBeNull();
   });

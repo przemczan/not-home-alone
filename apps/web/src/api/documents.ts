@@ -128,7 +128,13 @@ export function useShareDocument(documentId: string) {
   return useMutation({
     mutationFn: (change: DocumentSharingChange) =>
       callRoute(documentsRoutes.shareDocument, { params: { documentId }, body: change }),
-    onSuccess: (shared) => rememberDocument(queryClient, shared),
+    onSuccess: (shared) => {
+      const remembered = rememberDocument(queryClient, shared);
+      // Whoever stands in for a removed owner may have left themselves out, and this answer is the
+      // last they see of it: asked again, the page finds it gone.
+      void queryClient.invalidateQueries({ queryKey: documentQueryKey(documentId) });
+      return remembered;
+    },
   });
 }
 

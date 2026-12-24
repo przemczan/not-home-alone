@@ -23,6 +23,7 @@ import com.nothomealone.files.FakeFileTransfers
 import com.nothomealone.files.upload.FakeUploadQueue
 import com.nothomealone.files.upload.PickedFile
 import com.nothomealone.files.upload.UploadState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -172,6 +173,46 @@ class DocumentsViewModelsTest {
         }
 
     @Test
+    fun aFormWaitsForAPickedFileStillBeingCopiedAndLetsGoOfItWhenGivenUp() =
+        runTest(dispatcher) {
+            val copying = CompletableDeferred<Unit>()
+            queue.copying = copying
+            val form = form(DocumentFormRequest.Edit(document()))
+
+            form.files.onPicked(listOf(PickedFile("/cloud/policy.pdf")))
+            form.onSave()
+            assertTrue(form.uiState.value.hasChanges)
+            assertEquals(emptyList(), repository.calls)
+
+            form.onDiscard()
+            copying.complete(Unit)
+            assertEquals(emptyList(), queue.trays.value)
+        }
+
+    @Test
+    fun aFormGivenUpOrSavedLeavesNothingOfItInTheSavedState() =
+        runTest(dispatcher) {
+            val givenUp = SavedStateHandle()
+            form(DocumentFormRequest.Edit(document()), givenUp).onDiscard()
+            val saved = SavedStateHandle()
+            form(DocumentFormRequest.Edit(document()), saved).onSave()
+
+            assertEquals(emptySet(), givenUp.keys() + saved.keys())
+        }
+
+    @Test
+    fun whatExpiresSoonIsListedAgainOnANewDay() =
+        runTest(dispatcher) {
+            val today = DocumentsTodayViewModel(repository, viewer)
+            backgroundScope.launch { today.uiState.collect {} }
+
+            viewer.value = viewer.value.copy(today = LocalDate(2026, 12, 22))
+            assertEquals(emptyList(), repository.calls)
+            viewer.value = viewer.value.copy(today = LocalDate(2026, 12, 23))
+            assertEquals(listOf("refresh expiring soon"), repository.calls)
+        }
+
+    @Test
     fun aFormGoesOnWhereItWasAfterAndroidEndedTheApp() =
         runTest(dispatcher) {
             val savedState = SavedStateHandle()
@@ -184,6 +225,21 @@ class DocumentsViewModelsTest {
             assertEquals("Bring cash", again.uiState.value.draft.note)
             again.onSave()
             assertEquals(listOf("save d1 v1 Car inspection b"), repository.calls)
+        }
+
+    @Test
+    fun aQuestionAndroidEndedTheAppOnIsAskedAgainAtTheNextSave() =
+        runTest(dispatcher) {
+            val savedState = SavedStateHandle()
+            repository.stored = document(version = 3)
+            repository.failures += changedSince
+            form(DocumentFormRequest.Edit(document()), savedState).apply {
+                onDraftChange { copy(title = "Inspection") }
+                onSave()
+            }
+
+            form(DocumentFormRequest.Edit(document(version = 3)), savedState).onSave()
+            assertEquals("save d1 v2 Inspection a,b", repository.calls.last())
         }
 
     @Test

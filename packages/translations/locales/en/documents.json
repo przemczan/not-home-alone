@@ -192,7 +192,7 @@
     "shareWithChosen_one": "Share with {{count}} person",
     "shareWithChosen_other": "Share with {{count}} people",
     "loseSight": "These members lose sight of it, and any reminders they get stop: {{names}}. A copy someone already saved stays with them.",
-    "leavesYou": "You won’t see it any more either.",
+    "leavesYou": "You won’t see it any more.",
     "ownerRemoved": "{{name}}, who added it, was removed from the family. Anyone who can edit it now decides who sees it, and it can’t be made private."
   },
   "reminders": {

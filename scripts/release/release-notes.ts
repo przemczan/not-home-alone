@@ -91,11 +91,18 @@ function unchanged(repository: string, from: string): string {
 }
 
 /** What a beta's notes open with (docs/installation/decisions/0026-beta-releases.md). */
-function betaNotice(): string[] {
+function betaNotice(mobileBeta: boolean): string[] {
+  const subject = mobileBeta
+    ? "the server, the web app and the Android app"
+    : "the server and web app";
+  const app = mobileBeta
+    ? "The Android app installed from GitHub offers its beta only with Include beta versions on in its " +
+      "App updates screen."
+    : "The Android app is its last release, unchanged.";
   return [
-    "> **Beta** of the server and web app, built from `main`, a preview of the next release. It is " +
+    `> **Beta** of ${subject}, built from \`main\`, a preview of the next release. It is ` +
       "never GitHub's latest release: a server offers it only with Settings › Updates › " +
-      "Include beta versions on. The Android app is its last release, unchanged.",
+      `Include beta versions on. ${app}`,
     "",
   ];
 }
@@ -106,7 +113,7 @@ export function releaseNotes(options: NotesOptions): string {
   const docs = `https://github.com/${repository}/blob/main/docs`;
   const apk = `nothomealone-${mobile.version}`;
   const lines = [
-    ...(options.beta ? betaNotice() : []),
+    ...(options.beta ? betaNotice(mobile.from === null) : []),
     `## Server and web app ${web.version}`,
     "",
     web.from === null ? web.changes : unchanged(repository, web.from),

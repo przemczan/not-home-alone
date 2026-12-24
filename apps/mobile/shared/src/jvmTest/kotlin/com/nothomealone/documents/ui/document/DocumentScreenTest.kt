@@ -53,6 +53,9 @@ class DocumentScreenTest {
     private val viewer = MutableStateFlow(documentsViewer)
     private val moves = mutableListOf<String>()
 
+    /** What Android keeps of the form. */
+    private val savedState = SavedStateHandle()
+
     private val navigator =
         object : ShellNavigator by NoNavigation {
             override fun back() {
@@ -73,7 +76,7 @@ class DocumentScreenTest {
             modules(
                 module {
                     viewModel { params ->
-                        DocumentFormViewModel(params.get(), params.get(), SavedStateHandle(), repository, queue, viewer)
+                        DocumentFormViewModel(params.get(), params.get(), savedState, repository, queue, viewer)
                     }
                 },
             )
@@ -153,6 +156,7 @@ class DocumentScreenTest {
 
             onNode(hasTestTag("document-form-save")).assertDoesNotExist()
             waitUntil { queue.trays.value.isEmpty() }
+            assertEquals(emptySet(), savedState.keys())
         }
 
     @Test

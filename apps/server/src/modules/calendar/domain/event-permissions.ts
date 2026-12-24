@@ -71,6 +71,6 @@ function hasView(actor: CalendarActor): boolean {
   return actor.permission !== "none";
 }
 
-function hasEdit(actor: CalendarActor): boolean {
+export function hasEdit(actor: CalendarActor): boolean {
   return actor.permission === "edit";
 }

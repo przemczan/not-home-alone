@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "27e7eb1d-28c9-4e88-a43c-227bf83c672a",
+  "id": "b28f7cf8-d9cf-4d1f-8aae-38b959fecbc3",
   "prevId": "0b9c8d10-ba74-4850-a517-d5a365c56ffc",
   "tables": {
     "audit_log": {
@@ -4555,6 +4555,381 @@
         }
       }
     },
+    "calendar_outside_calendars": {
+      "name": "calendar_outside_calendars",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "family_id": {
+          "name": "family_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "private": {
+          "name": "private",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "colour": {
+          "name": "colour",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sealed_link": {
+          "name": "sealed_link",
+          "type": "blob",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "etag": {
+          "name": "etag",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_modified": {
+          "name": "last_modified",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_attempt_at": {
+          "name": "last_attempt_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_updated_at": {
+          "name": "last_updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_expanded_at": {
+          "name": "last_expanded_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "expanded_time_zone": {
+          "name": "expanded_time_zone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_error": {
+          "name": "last_error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "skipped_events": {
+          "name": "skipped_events",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "calendar_outside_calendars_family_idx": {
+          "name": "calendar_outside_calendars_family_idx",
+          "columns": [
+            "family_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "calendar_outside_calendars_family_id_families_id_fk": {
+          "name": "calendar_outside_calendars_family_id_families_id_fk",
+          "tableFrom": "calendar_outside_calendars",
+          "tableTo": "families",
+          "columnsFrom": [
+            "family_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "calendar_outside_calendars_owner_id_members_id_fk": {
+          "name": "calendar_outside_calendars_owner_id_members_id_fk",
+          "tableFrom": "calendar_outside_calendars",
+          "tableTo": "members",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "calendar_outside_hidden": {
+      "name": "calendar_outside_hidden",
+      "columns": {
+        "family_id": {
+          "name": "family_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "member_id": {
+          "name": "member_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "calendar_id": {
+          "name": "calendar_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "calendar_outside_hidden_calendar_idx": {
+          "name": "calendar_outside_hidden_calendar_idx",
+          "columns": [
+            "family_id",
+            "calendar_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "calendar_outside_hidden_family_id_families_id_fk": {
+          "name": "calendar_outside_hidden_family_id_families_id_fk",
+          "tableFrom": "calendar_outside_hidden",
+          "tableTo": "families",
+          "columnsFrom": [
+            "family_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "calendar_outside_hidden_member_id_members_id_fk": {
+          "name": "calendar_outside_hidden_member_id_members_id_fk",
+          "tableFrom": "calendar_outside_hidden",
+          "tableTo": "members",
+          "columnsFrom": [
+            "member_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "calendar_outside_hidden_calendar_id_calendar_outside_calendars_id_fk": {
+          "name": "calendar_outside_hidden_calendar_id_calendar_outside_calendars_id_fk",
+          "tableFrom": "calendar_outside_hidden",
+          "tableTo": "calendar_outside_calendars",
+          "columnsFrom": [
+            "calendar_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "calendar_outside_hidden_family_id_member_id_calendar_id_pk": {
+          "columns": [
+            "family_id",
+            "member_id",
+            "calendar_id"
+          ],
+          "name": "calendar_outside_hidden_family_id_member_id_calendar_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "calendar_outside_occurrences": {
+      "name": "calendar_outside_occurrences",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "family_id": {
+          "name": "family_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "calendar_id": {
+          "name": "calendar_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "place": {
+          "name": "place",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "all_day": {
+          "name": "all_day",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "start_date": {
+          "name": "start_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "end_date": {
+          "name": "end_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "calendar_outside_occurrences_range_idx": {
+          "name": "calendar_outside_occurrences_range_idx",
+          "columns": [
+            "family_id",
+            "calendar_id",
+            "starts_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "calendar_outside_occurrences_family_id_families_id_fk": {
+          "name": "calendar_outside_occurrences_family_id_families_id_fk",
+          "tableFrom": "calendar_outside_occurrences",
+          "tableTo": "families",
+          "columnsFrom": [
+            "family_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "calendar_outside_occurrences_calendar_id_calendar_outside_calendars_id_fk": {
+          "name": "calendar_outside_occurrences_calendar_id_calendar_outside_calendars_id_fk",
+          "tableFrom": "calendar_outside_occurrences",
+          "tableTo": "calendar_outside_calendars",
+          "columnsFrom": [
+            "calendar_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "calendar_outside_occurrences_dates_check": {
+          "name": "calendar_outside_occurrences_dates_check",
+          "value": "\"calendar_outside_occurrences\".\"all_day\" = (\"calendar_outside_occurrences\".\"start_date\" IS NOT NULL) AND \"calendar_outside_occurrences\".\"all_day\" = (\"calendar_outside_occurrences\".\"end_date\" IS NOT NULL)"
+        }
+      }
+    },
     "calendar_reminder_settings": {
       "name": "calendar_reminder_settings",
       "columns": {
@@ -6151,554 +6526,6 @@
       },
       "uniqueConstraints": {},
       "checkConstraints": {}
-    },
-    "document_files": {
-      "name": "document_files",
-      "columns": {
-        "file_id": {
-          "name": "file_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "family_id": {
-          "name": "family_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "period_id": {
-          "name": "period_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "media_type": {
-          "name": "media_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "size": {
-          "name": "size",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "added_by": {
-          "name": "added_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "thumbnail_file_id": {
-          "name": "thumbnail_file_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "display_file_id": {
-          "name": "display_file_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "width": {
-          "name": "width",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "height": {
-          "name": "height",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "document_files_period_position_idx": {
-          "name": "document_files_period_position_idx",
-          "columns": [
-            "period_id",
-            "position"
-          ],
-          "isUnique": true
-        },
-        "document_files_family_period_idx": {
-          "name": "document_files_family_period_idx",
-          "columns": [
-            "family_id",
-            "period_id"
-          ],
-          "isUnique": false
-        },
-        "document_files_family_thumbnail_idx": {
-          "name": "document_files_family_thumbnail_idx",
-          "columns": [
-            "family_id",
-            "thumbnail_file_id"
-          ],
-          "isUnique": false
-        },
-        "document_files_family_display_idx": {
-          "name": "document_files_family_display_idx",
-          "columns": [
-            "family_id",
-            "display_file_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "document_files_file_id_files_id_fk": {
-          "name": "document_files_file_id_files_id_fk",
-          "tableFrom": "document_files",
-          "tableTo": "files",
-          "columnsFrom": [
-            "file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "document_files_family_id_families_id_fk": {
-          "name": "document_files_family_id_families_id_fk",
-          "tableFrom": "document_files",
-          "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "document_files_period_id_document_periods_id_fk": {
-          "name": "document_files_period_id_document_periods_id_fk",
-          "tableFrom": "document_files",
-          "tableTo": "document_periods",
-          "columnsFrom": [
-            "period_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "document_files_added_by_members_id_fk": {
-          "name": "document_files_added_by_members_id_fk",
-          "tableFrom": "document_files",
-          "tableTo": "members",
-          "columnsFrom": [
-            "added_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "document_files_thumbnail_file_id_files_id_fk": {
-          "name": "document_files_thumbnail_file_id_files_id_fk",
-          "tableFrom": "document_files",
-          "tableTo": "files",
-          "columnsFrom": [
-            "thumbnail_file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "document_files_display_file_id_files_id_fk": {
-          "name": "document_files_display_file_id_files_id_fk",
-          "tableFrom": "document_files",
-          "tableTo": "files",
-          "columnsFrom": [
-            "display_file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "document_files_position_check": {
-          "name": "document_files_position_check",
-          "value": "\"document_files\".\"position\" BETWEEN 0 AND 9"
-        }
-      }
-    },
-    "document_periods": {
-      "name": "document_periods",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "family_id": {
-          "name": "family_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "document_id": {
-          "name": "document_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "number": {
-          "name": "number",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "expires_on": {
-          "name": "expires_on",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "renewed_by": {
-          "name": "renewed_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "renewed_at": {
-          "name": "renewed_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "document_periods_document_number_idx": {
-          "name": "document_periods_document_number_idx",
-          "columns": [
-            "document_id",
-            "number"
-          ],
-          "isUnique": true
-        },
-        "document_periods_current_idx": {
-          "name": "document_periods_current_idx",
-          "columns": [
-            "document_id"
-          ],
-          "isUnique": true,
-          "where": "\"document_periods\".\"renewed_at\" IS NULL"
-        },
-        "document_periods_family_document_idx": {
-          "name": "document_periods_family_document_idx",
-          "columns": [
-            "family_id",
-            "document_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "document_periods_family_id_families_id_fk": {
-          "name": "document_periods_family_id_families_id_fk",
-          "tableFrom": "document_periods",
-          "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "document_periods_document_id_documents_id_fk": {
-          "name": "document_periods_document_id_documents_id_fk",
-          "tableFrom": "document_periods",
-          "tableTo": "documents",
-          "columnsFrom": [
-            "document_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "document_periods_renewed_by_members_id_fk": {
-          "name": "document_periods_renewed_by_members_id_fk",
-          "tableFrom": "document_periods",
-          "tableTo": "members",
-          "columnsFrom": [
-            "renewed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "document_periods_renewed_check": {
-          "name": "document_periods_renewed_check",
-          "value": "(\"document_periods\".\"renewed_by\" IS NULL) = (\"document_periods\".\"renewed_at\" IS NULL)"
-        }
-      }
-    },
-    "document_viewers": {
-      "name": "document_viewers",
-      "columns": {
-        "family_id": {
-          "name": "family_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "document_id": {
-          "name": "document_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "member_id": {
-          "name": "member_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "document_viewers_family_document_idx": {
-          "name": "document_viewers_family_document_idx",
-          "columns": [
-            "family_id",
-            "document_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "document_viewers_family_id_families_id_fk": {
-          "name": "document_viewers_family_id_families_id_fk",
-          "tableFrom": "document_viewers",
-          "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "document_viewers_document_id_documents_id_fk": {
-          "name": "document_viewers_document_id_documents_id_fk",
-          "tableFrom": "document_viewers",
-          "tableTo": "documents",
-          "columnsFrom": [
-            "document_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "document_viewers_member_id_members_id_fk": {
-          "name": "document_viewers_member_id_members_id_fk",
-          "tableFrom": "document_viewers",
-          "tableTo": "members",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "document_viewers_document_id_member_id_pk": {
-          "columns": [
-            "document_id",
-            "member_id"
-          ],
-          "name": "document_viewers_document_id_member_id_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "documents": {
-      "name": "documents",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "family_id": {
-          "name": "family_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "owner_id": {
-          "name": "owner_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "category": {
-          "name": "category",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "sharing": {
-          "name": "sharing",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "documents_family_idx": {
-          "name": "documents_family_idx",
-          "columns": [
-            "family_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "documents_family_id_families_id_fk": {
-          "name": "documents_family_id_families_id_fk",
-          "tableFrom": "documents",
-          "tableTo": "families",
-          "columnsFrom": [
-            "family_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "documents_owner_id_members_id_fk": {
-          "name": "documents_owner_id_members_id_fk",
-          "tableFrom": "documents",
-          "tableTo": "members",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "documents_sharing_check": {
-          "name": "documents_sharing_check",
-          "value": "\"documents\".\"sharing\" IN ('private', 'family', 'chosen')"
-        }
-      }
     },
     "location_latest": {
       "name": "location_latest",

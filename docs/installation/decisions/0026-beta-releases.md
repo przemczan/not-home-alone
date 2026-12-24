@@ -1,13 +1,17 @@
-# 0026: Betas of the server and web app, from main
+# 0026: Betas of both apps, from main
 
-Release can publish a beta of the server and web app from `main`'s HEAD, as
-a GitHub pre-release: an intermediate release of `main` for anyone willing
-to test a preview before the official release. Servers offer betas only
-when an admin turns on **Include beta versions** in Settings › Updates.
+Release can publish a beta of the server and web app from `main`'s HEAD, and
+of the Android app when it has changed, as a GitHub pre-release: an
+intermediate release of `main` for anyone willing to test a preview before
+the official release. Servers offer betas only when an admin turns on
+**Include beta versions** in Settings › Updates; the Android app from GitHub,
+only when its member turns it on in App updates.
 
 - **Status:** agreed, 2026-12-20; amended 2026-12-21, betas come from `main`
-  behind a toggle, not from any branch, and wait for approval. Amends
-  [0025](0025-one-release-for-both-apps.md), which had no prereleases.
+  behind a toggle, not from any branch, and wait for approval; amended
+  2026-12-24, a beta builds the Android app too, reversing "The web app
+  only". Amends [0025](0025-one-release-for-both-apps.md), which had no
+  prereleases.
 
 ## Context
 
@@ -36,12 +40,25 @@ and a server that ran them can't take that release
   its last release (a patch when none calls for one), with `-beta.<N>`, N
   one above the last beta of that version
   (`scripts/release/app-versions.ts --beta`).
-- **The web app only.** The Android app isn't built: the beta carries its
-  last release's signed files, as a release carries an app that isn't
-  bumped. Betas of the app belong to Play's testing tracks.
-- **What it publishes:** the tag `v<X.Y.Z>-beta.<N>` on `main`'s HEAD
-  alone, a GitHub pre-release never marked latest, and the image tagged with
-  its exact version alone, which its `compose.yaml` pins. No `v<w>`,
+- **The Android app too, when it changed.** With app commits that call for a
+  release since its last one, the app is built and signed as
+  `<next version>-beta.<N>`, with its own N, one above the last beta of that
+  version. With none, the beta carries its last release's signed files, as a
+  release carries an app that isn't bumped. The version codes leave room for
+  betas ([mobile 0024](../../mobile-app/decisions/0024-app-releases.md)).
+- **The app beta's tag** is `mobile-beta-v<X.Y.Z>-beta.<N>`, on its release
+  commit. F-Droid looks for tags that start with `mobile-v`, so it never
+  sees one, and neither does the app's next stable version.
+- **An app beta never goes down.** When the next app beta would be below one
+  already out, as after a `feat` is reverted, the beta run stops: testers'
+  phones would refuse the lower version code. A stable release still goes out.
+- **Play's internal track only.** Once the pre-release is public, the app's
+  bundle goes to internal testing, live, without the store listing. Publish
+  to Play refuses a beta on any other track.
+- **What it publishes:** the tag `v<X.Y.Z>-beta.<N>` on `main`'s HEAD, the
+  app beta's tag when it has one, a GitHub pre-release never marked latest,
+  and the image tagged with its exact version alone, which its
+  `compose.yaml` pins. No `v<w>`, `mobile-v<m>`,
   `web-<w>_mobile-<m>`, `latest`, `X` or `X.Y` tag moves, and the next
   release's version leaves beta tags out. A dry run works as for a release.
 - **The run says what it releases.** A `workflow_dispatch` form can't show
@@ -55,10 +72,13 @@ and a server that ran them can't take that release
 - **Versions** are SemVer's: `X.Y.Z` or `X.Y.Z-<pre-release>`, with
   SemVer's precedence (`1.4.0-beta.1` < `1.4.0-beta.2` < `1.4.0`), in the
   update helper, the API contract and the server alike.
-- **Include beta versions,** off by default, kept in `release_checks`. On,
-  the check reads GitHub's list of releases instead of the latest one and
-  takes the highest version, a beta or not. Off, a beta kept from a check
-  made while it was on is not offered, at once.
+- **Include beta versions** on the server, off by default, kept in
+  `release_checks`. On, the check reads GitHub's list of releases instead of
+  the latest one and takes the highest version, a beta or not. Off, a beta
+  kept from a check made while it was on is not offered, at once.
+- **The app's own Include beta versions,** off by default and kept on the
+  phone, is a separate switch: the server's is an admin's choice for the
+  server ([mobile 0026](../../mobile-app/decisions/0026-in-app-updates-for-the-github-apk.md)).
 
 ## Reasons
 
@@ -71,8 +91,12 @@ and a server that ran them can't take that release
 - The summary line and the approval gate stand in for the confirmation a
   form can't show: the maintainer sees what is latest and what is made
   before anything is signed.
-- Carrying the app over keeps every release complete with no F-Droid or
-  Play work for a beta.
+- Without app betas, a large change to the app, such as its redesign, could
+  reach a phone only as a stable release.
+- Carrying an unchanged app over keeps every release complete with no Play
+  work for that beta.
+- The tags are pushed before the upload to Play, so a version code Play has
+  taken always has a tag and is never handed out again.
 
 ## Alternatives rejected
 
@@ -88,8 +112,12 @@ and a server that ran them can't take that release
   behaviour; a job of its own is skipped instead.
 - **A moving `beta` image tag:** a tester names the beta they want, and a
   pull never moves under them.
-- **Betas of the Android app too:** F-Droid builds from tags and can't take
-  a pre-release; Play has its own testing tracks.
+- **Betas of the web app only** (until 2026-12-24): nothing built a beta for
+  Play's testing tracks, so app changes on `main` couldn't be tested.
+- **`mobile-v<X.Y.Z>-beta.<N>` for an app beta:** F-Droid's recipe matches it
+  and could publish the beta.
+- **One beta setting for the server and the app:** an admin would choose for
+  every member's phone.
 
 ## Consequences
 

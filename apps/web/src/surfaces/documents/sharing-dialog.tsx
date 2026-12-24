@@ -51,11 +51,13 @@ export function SharingDialog({
   const nobodyChosen = sharing === "chosen" && chosen.length === 0;
 
   const seeItThen = people.seers({ ownerId: document.ownerId, sharing, chosenMemberIds });
-  const loseIt = nobodyChosen
-    ? []
-    : people
-        .seers(document)
-        .filter((member) => seeItThen.every((candidate) => candidate.id !== member.id));
+  // The family hides it from nobody, which `seers` can't tell until who has access is known.
+  const loseIt =
+    nobodyChosen || sharing === "family"
+      ? []
+      : people
+          .seers(document)
+          .filter((member) => seeItThen.every((candidate) => candidate.id !== member.id));
   const names = loseIt.filter((member) => !member.isYou).map((member) => member.name);
 
   function submit() {

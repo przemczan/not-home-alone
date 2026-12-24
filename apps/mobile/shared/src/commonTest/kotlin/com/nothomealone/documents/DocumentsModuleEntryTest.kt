@@ -18,7 +18,8 @@ class DocumentsModuleEntryTest {
         val platform = listOf(LiveProtocol.MODULE_SWITCHED, LiveProtocol.PERMISSIONS_CHANGED)
 
         assertEquals(
-            documentEvents.associateWith { everyDocument } + platform.associateWith { setOf(DocumentsQueries.ROOT) },
+            documentEvents.associateWith { everyDocument } + platform.associateWith { setOf(DocumentsQueries.ROOT) } +
+                mapOf(LiveProtocol.MEMBERS_CHANGED to setOf(DocumentsQueries.MEMBERS)),
             DocumentsModuleEntry.invalidations,
         )
         assertEquals(documentEvents, DocumentsModuleEntry.liveEvents)

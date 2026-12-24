@@ -89,12 +89,15 @@ function birthdayViewOf(
   };
 }
 
+/** What the family's own calendar holds: every kind of item but an outside calendar's event. */
+type FamilyOccurrenceItem = Exclude<CalendarOccurrenceItem, { readonly kind: "outside" }>;
+
 /**
  * The occurrences and profile birthdays as the views draw them, on the wall clock of `shownZone`,
  * each in the colour of the members it belongs to; its id is the address it opens at.
  */
 export function viewEventsOf(
-  items: readonly CalendarOccurrenceItem[],
+  items: readonly FamilyOccurrenceItem[],
   shownZone: string,
   colours: MemberColours,
   turnsLabel: TurnsLabel,

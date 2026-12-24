@@ -2,6 +2,8 @@
 # Never builds: the bundle is the signed one on that GitHub Release, checked against its signed
 # SHA256SUMS, and a version code Play already has is assigned to the track, not uploaded again. The
 # changelogs and listing are those of the app's own tag, mobile-v<version>, the release commit.
+# A beta (docs/installation/decisions/0026-beta-releases.md) goes to the internal track only, without the
+# listing: Release calls this workflow for it, and its pre-release's tag works here by hand too.
 # Production only ever gets a draft: its notes, rollout and publishing happen in Play Console.
 # Every action is pinned to a commit, its version in a comment.
 name: Publish to Play
@@ -11,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: "A release's tag, such as web-1.2.3_mobile-0.4.0, or an older mobile-v0.4.0. Empty: the newest release"
+        description: "A release's tag, such as web-1.2.3_mobile-0.4.0, an older mobile-v0.4.0, or a beta's v1.3.0-beta.1. Empty: the newest release"
         required: false
         type: string
       track:
@@ -29,6 +31,23 @@ on:
         required: true
         type: boolean
         default: true
+  workflow_call:
+    inputs:
+      release:
+        required: true
+        type: string
+      track:
+        required: true
+        type: string
+      mode:
+        required: true
+        type: string
+      listing:
+        required: true
+        type: boolean
+    secrets:
+      PLAY_SERVICE_ACCOUNT_JSON:
+        required: true
 
 permissions:
   contents: read
@@ -53,20 +72,36 @@ jobs:
         id: release
         env:
           REQUESTED: ${{ inputs.release }}
+          TRACK: ${{ inputs.track }}
         run: |
           tag=${REQUESTED:-$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)}
           if [[ "$tag" =~ ^web-[0-9]+\.[0-9]+\.[0-9]+_mobile-([0-9]+\.[0-9]+\.[0-9]+)$ ]] \
             || [[ "$tag" =~ ^mobile-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             version=${BASH_REMATCH[1]}
+            app_tag="mobile-v$version"
+          elif [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]; then
+            if [ "$TRACK" != internal ]; then
+              echo "::error::$tag is a beta: it goes to the internal track only."
+              exit 1
+            fi
+            # A beta's tag names the server's version; its bundle's file name names the app's.
+            version=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' \
+              | sed -nE 's/^nothomealone-([0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+)\.aab$/\1/p')
+            if [ -z "$version" ]; then
+              echo "::error::$tag has no beta of the Android app: it carries the app's last release."
+              exit 1
+            fi
+            app_tag="mobile-beta-v$version"
           else
-            echo "::error::'$tag' is not a release tag such as web-1.2.3_mobile-0.4.0 or mobile-v0.4.0"
+            echo "::error::'$tag' is not a release tag such as web-1.2.3_mobile-0.4.0, mobile-v0.4.0 or v1.3.0-beta.1"
             exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "app_tag=$app_tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/mobile-v${{ steps.release.outputs.version }}
+          ref: refs/tags/${{ steps.release.outputs.app_tag }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -86,10 +121,12 @@ jobs:
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           VERSION: ${{ steps.release.outputs.version }}
+          APP_TAG: ${{ steps.release.outputs.app_tag }}
           TRACK: ${{ inputs.track }}
           MODE: ${{ inputs.mode }}
           LISTING: ${{ inputs.listing }}
         run: |
-          args=(--release "mobile-v$VERSION" --aab "dist/release/nothomealone-$VERSION.aab" --track "$TRACK" --mode "$MODE")
-          if [[ "$LISTING" == "true" ]]; then args+=(--listing); fi
+          args=(--release "$APP_TAG" --aab "dist/release/nothomealone-$VERSION.aab" --track "$TRACK" --mode "$MODE")
+          # The listing is on by default, and a beta never updates it.
+          if [[ "$LISTING" == "true" && "$APP_TAG" != mobile-beta-v* ]]; then args+=(--listing); fi
           node tools/mobile-release/src/publish-play.ts "${args[@]}"

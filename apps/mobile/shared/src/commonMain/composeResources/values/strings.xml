@@ -3375,7 +3375,7 @@
   <string name="documents_sharing_chosen_hint_removed">The people you pick</string>
   <string name="documents_sharing_family">The family</string>
   <string name="documents_sharing_family_hint">Everyone who can open Documents, those who join later too</string>
-  <string name="documents_sharing_leaves_you">You won’t see it any more either.</string>
+  <string name="documents_sharing_leaves_you">You won’t see it any more.</string>
   <string name="documents_sharing_lose_sight">These members lose sight of it, and any reminders they get stop: %1$s. A copy someone already saved stays with them.</string>
   <string name="documents_sharing_make_private">Make it private</string>
   <string name="documents_sharing_members">Members who see it</string>
@@ -4144,6 +4144,7 @@
   <string name="location_your_location_parent_decides">A parent decides this for you</string>
   <string name="location_your_location_title">Your location</string>
   <string name="location_your_location_who_sees">Who sees you</string>
+  <string name="mobile_app_updates_betas_hint">For this phone only. Betas are test versions and may have bugs.</string>
   <string name="mobile_app_updates_cancelled">The install was cancelled.</string>
   <string name="mobile_app_updates_confirm">Confirm in Android's window</string>
   <string name="mobile_app_updates_confirm_next">Android asks you to confirm the install next.</string>

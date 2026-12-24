@@ -6,6 +6,9 @@
 //   node tools/mobile-release/src/publish-play.ts --release mobile-v1.2.3 --aab <file>
 //     --track internal|alpha|beta|production --mode live|draft [--listing]
 //
+// A beta's tag, mobile-beta-v1.2.3-beta.1, goes to the internal track alone, never with the listing
+// (docs/installation/decisions/0026-beta-releases.md).
+//
 // PLAY_SERVICE_ACCOUNT_JSON holds the key of a service account with release rights in Play Console.
 // GITHUB_STEP_SUMMARY (set by Actions) gets a line about the result.
 
@@ -24,7 +27,7 @@ import {
   type RequestedRelease,
   type Track,
 } from "./track-releases.ts";
-import { formatVersion, tagOf, versionCodeOf, versionOfTag } from "./version.ts";
+import { formatVersion, tagOf, versionCodeOf, versionOfBetaTag, versionOfTag } from "./version.ts";
 
 export const PACKAGE_NAME = "com.notnullsoft.nothomealone";
 
@@ -74,7 +77,7 @@ export function parsePublishArguments(argv: readonly string[]): PublishArguments
   if (release === undefined || aab === undefined || track === undefined || mode === undefined) {
     throw new PublishUsageError(`--release, --aab, --track and --mode are required\n${USAGE}`);
   }
-  const version = versionOfTag(release);
+  const version = versionOfTag(release) ?? versionOfBetaTag(release);
   if (version === null) {
     throw new PublishUsageError(
       `--release "${release}" is not a tag such as ${tagOf({ major: 1, minor: 2, patch: 3 })}`,
@@ -85,6 +88,11 @@ export function parsePublishArguments(argv: readonly string[]): PublishArguments
   }
   if (!isMode(mode)) {
     throw new PublishUsageError(`--mode "${mode}" is not one of ${MODES.join(", ")}`);
+  }
+  if (version.beta !== undefined && (track !== "internal" || values.listing === true)) {
+    throw new PublishUsageError(
+      `${release} is a beta: it goes to the internal track only, without the store listing`,
+    );
   }
   return {
     releaseTag: release,

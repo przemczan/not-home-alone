@@ -36,6 +36,8 @@ import com.nothomealone.api.models.AddLocationPlaceRequest
 import com.nothomealone.api.models.AddMember201Response
 import com.nothomealone.api.models.AddMember201ResponseSetupLink
 import com.nothomealone.api.models.AddMemberRequest
+import com.nothomealone.api.models.AddOutsideCalendar201Response
+import com.nothomealone.api.models.AddOutsideCalendarRequest
 import com.nothomealone.api.models.AddOwnPasskeyRequest
 import com.nothomealone.api.models.AddOwnTotp201Response
 import com.nothomealone.api.models.AddOwnTotpRequest
@@ -68,6 +70,8 @@ import com.nothomealone.api.models.ChangeLocationSettingsRequest
 import com.nothomealone.api.models.ChangeLocationSharing200Response
 import com.nothomealone.api.models.ChangeLocationSharingRequest
 import com.nothomealone.api.models.ChangeNoteFolder200Response
+import com.nothomealone.api.models.ChangeOutsideCalendar200Response
+import com.nothomealone.api.models.ChangeOutsideCalendarRequest
 import com.nothomealone.api.models.ChangeOwnEmailRequest
 import com.nothomealone.api.models.ChangeOwnPasswordRequest
 import com.nothomealone.api.models.ChangeReward200Response
@@ -168,6 +172,8 @@ import com.nothomealone.api.models.GetUpdateSettings200Response
 import com.nothomealone.api.models.GetUpdates200Response
 import com.nothomealone.api.models.GetWebPush200Response
 import com.nothomealone.api.models.GivePurchase200Response
+import com.nothomealone.api.models.HideOutsideCalendar200Response
+import com.nothomealone.api.models.HideOutsideCalendarRequest
 import com.nothomealone.api.models.InspectInvitation200Response
 import com.nothomealone.api.models.InspectInvitationRequest
 import com.nothomealone.api.models.InspectSetupLink200Response
@@ -204,6 +210,7 @@ import com.nothomealone.api.models.ListNoteFolders200Response
 import com.nothomealone.api.models.ListNoteVersions200Response
 import com.nothomealone.api.models.ListNotes200Response
 import com.nothomealone.api.models.ListNotifications200Response
+import com.nothomealone.api.models.ListOutsideCalendars200Response
 import com.nothomealone.api.models.ListOwnSessions200Response
 import com.nothomealone.api.models.ListOwnSignIns200Response
 import com.nothomealone.api.models.ListPointsTotals200Response
@@ -233,6 +240,7 @@ import com.nothomealone.api.models.PostChatMessage201Response
 import com.nothomealone.api.models.PostChatMessageRequest
 import com.nothomealone.api.models.PutPushSubscriptionRequest
 import com.nothomealone.api.models.RecolourNoteRequest
+import com.nothomealone.api.models.RefreshOutsideCalendar202Response
 import com.nothomealone.api.models.RegenerateOwnRecoveryCodes200Response
 import com.nothomealone.api.models.RenameChatConversation200Response
 import com.nothomealone.api.models.RenameChatConversationRequest
@@ -587,6 +595,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.POST,
             "/api/v1/members",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Adds an outside calendar by its iCal link and starts its first refresh, whose result the list gives. A link that isn&#39;t one the server fetches is &#x60;outside-calendar-link-not-allowed&#x60;; a family has at most 20, else &#x60;too-many-outside-calendars&#x60;.
+     * @param addOutsideCalendarRequest The outside calendar to add.
+     * @return AddOutsideCalendar201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun addOutsideCalendar(addOutsideCalendarRequest: AddOutsideCalendarRequest): HttpResponse<AddOutsideCalendar201Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = addOutsideCalendarRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/calendar/outside-calendars",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -1421,6 +1462,40 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/notes/folders/{folderId}".replace("{" + "folderId" + "}", "$folderId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Changes an outside calendar&#39;s name, colour or link. A new link is its owner&#39;s to give, or a Parent&#39;s or an admin&#39;s once the owner has left the family, else &#x60;forbidden&#x60;; its events stay until the new link&#39;s first good refresh.
+     * @param calendarId The outside calendar&#39;s id.
+     * @param changeOutsideCalendarRequest What changes; a field left out stays as it is.
+     * @return ChangeOutsideCalendar200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeOutsideCalendar(calendarId: kotlin.String, changeOutsideCalendarRequest: ChangeOutsideCalendarRequest): HttpResponse<ChangeOutsideCalendar200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeOutsideCalendarRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PATCH,
+            "/api/v1/calendar/outside-calendars/{calendarId}".replace("{" + "calendarId" + "}", "$calendarId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -5244,6 +5319,40 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Hides an outside calendar&#39;s events from the caller alone, or shows them again.
+     * @param calendarId The outside calendar&#39;s id.
+     * @param hideOutsideCalendarRequest Whether the caller hides the calendar.
+     * @return HideOutsideCalendar200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun hideOutsideCalendar(calendarId: kotlin.String, hideOutsideCalendarRequest: HideOutsideCalendarRequest): HttpResponse<HideOutsideCalendar200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = hideOutsideCalendarRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/calendar/outside-calendars/{calendarId}/hidden".replace("{" + "calendarId" + "}", "$calendarId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Answers the role an invitation joins with, without using it. The token travels in the body, so it never reaches a log.
      * @param inspectInvitationRequest The invitation to look at.
      * @return InspectInvitation200Response
@@ -5846,6 +5955,22 @@ open class DefaultApi : ApiClient {
         override fun toString(): kotlin.String = value
     }
 
+
+    /**
+     * enum for parameter outside
+     */
+    @Serializable
+    enum class OutsideListCalendarOccurrences(val value: kotlin.String) {
+        
+        @SerialName(value = "true")
+        `true`("true"),
+        
+        @SerialName(value = "false")
+        `false`("false");
+        
+        override fun toString(): kotlin.String = value
+    }
+
     /**
      * 
      * Lists the occurrences of the events the caller sees that overlap the days &#x60;from&#x60; to &#x60;to&#x60;, at most 400 days, the days cut in &#x60;timeZone&#x60;.
@@ -5853,10 +5978,11 @@ open class DefaultApi : ApiClient {
      * @param to The last day, &#x60;YYYY-MM-DD&#x60;, not before &#x60;from&#x60;.
      * @param timeZone The zone the days are cut in; the family&#39;s when left out. (optional)
      * @param takingPart &#x60;true&#x60; for only the events the caller takes part in. (optional)
+     * @param outside &#x60;true&#x60; to add the events of the outside calendars the caller sees and doesn&#39;t hide, from 1 year back to 2 years ahead; none with &#x60;takingPart&#x60;. Left out, no item has the kind &#x60;outside&#x60;. (optional)
      * @return ListCalendarOccurrences200Response
      */
     @Suppress("UNCHECKED_CAST")
-    open suspend fun listCalendarOccurrences(from: kotlinx.datetime.LocalDate, to: kotlinx.datetime.LocalDate, timeZone: kotlin.String? = null, takingPart: TakingPartListCalendarOccurrences? = null): HttpResponse<ListCalendarOccurrences200Response> {
+    open suspend fun listCalendarOccurrences(from: kotlinx.datetime.LocalDate, to: kotlinx.datetime.LocalDate, timeZone: kotlin.String? = null, takingPart: TakingPartListCalendarOccurrences? = null, outside: OutsideListCalendarOccurrences? = null): HttpResponse<ListCalendarOccurrences200Response> {
 
         val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
 
@@ -5868,6 +5994,7 @@ open class DefaultApi : ApiClient {
         to?.apply { localVariableQuery["to"] = listOf("$to") }
         timeZone?.apply { localVariableQuery["timeZone"] = listOf("$timeZone") }
         takingPart?.apply { localVariableQuery["takingPart"] = listOf("${ takingPart.value }") }
+        outside?.apply { localVariableQuery["outside"] = listOf("${ outside.value }") }
         val localVariableHeaders = mutableMapOf<String, String>()
 
         val localVariableConfig = RequestConfig<kotlin.Any?>(
@@ -6676,6 +6803,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/notifications",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Lists the outside calendars the caller sees: the shared ones and their own private ones, hidden ones too.
+     * @return ListOutsideCalendars200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listOutsideCalendars(): HttpResponse<ListOutsideCalendars200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/calendar/outside-calendars",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -7739,6 +7898,39 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Refreshes an outside calendar now, in its turn; a live event tells when it ended. Too many for one calendar are &#x60;rate-limited&#x60;.
+     * @param calendarId The outside calendar&#39;s id.
+     * @return RefreshOutsideCalendar202Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun refreshOutsideCalendar(calendarId: kotlin.String): HttpResponse<RefreshOutsideCalendar202Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/calendar/outside-calendars/{calendarId}/refresh".replace("{" + "calendarId" + "}", "$calendarId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Replaces all the caller&#39;s recovery codes with 10 new ones, answered only this once; an admin whose passkey came before their admin mark saves their first ones here. A member whose sign-in asks for no second step has none, and is &#x60;forbidden&#x60;.
      * @return RegenerateOwnRecoveryCodes200Response
      */
@@ -7854,6 +8046,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.DELETE,
             "/api/v1/members/{memberId}/avatar".replace("{" + "memberId" + "}", "$memberId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Removes an outside calendar and its events for everyone; only its owner, a Parent or an admin may.
+     * @param calendarId The outside calendar&#39;s id.
+     * @return void
+     */
+    open suspend fun removeOutsideCalendar(calendarId: kotlin.String): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/calendar/outside-calendars/{calendarId}".replace("{" + "calendarId" + "}", "$calendarId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -9323,6 +9547,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/notes/notes/{noteId}/shared".replace("{" + "noteId" + "}", "$noteId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Shares the caller&#39;s private outside calendar with everyone who sees the calendar; it is never made private again. A shared one stays as it is.
+     * @param calendarId The outside calendar&#39;s id.
+     * @return ChangeOutsideCalendar200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun shareOutsideCalendar(calendarId: kotlin.String): HttpResponse<ChangeOutsideCalendar200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/calendar/outside-calendars/{calendarId}/share".replace("{" + "calendarId" + "}", "$calendarId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,

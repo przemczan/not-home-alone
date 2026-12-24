@@ -81,7 +81,7 @@ fun DocumentScreen(
         panels = panels,
         snackbar = snackbar,
         offersSharing = offersSharing,
-        formPanel = if (uiState.gone) null else openFormPanel(form, uiState.document, snackbar),
+        formPanel = openFormPanel(form, uiState.document, uiState.gone, snackbar).takeUnless { uiState.gone },
     )
 }
 
@@ -92,11 +92,12 @@ private class FormDocument {
     fun openedOn(current: FamilyDocument?): FamilyDocument? = opened ?: current.also { opened = it }
 }
 
-/** The document's form or Renew, whichever [form] has open, once the document has loaded. */
+/** The document's form or Renew, whichever [form] has open, once the document has loaded; [gone], it lets go of what it holds. */
 @Composable
 private fun openFormPanel(
     form: OpenFormState,
     document: FamilyDocument?,
+    gone: Boolean,
     snackbar: SnackbarHostState,
 ): DockPanel? {
     val scope = rememberCoroutineScope()
@@ -114,6 +115,7 @@ private fun openFormPanel(
                     scope.launch { snackbar.show(getString(Res.string.documents_toast_saved)) }
                 },
                 onRenewInstead = { form.open = OpenForm.Renew() },
+                gone = gone,
             )
         }
 
@@ -127,6 +129,7 @@ private fun openFormPanel(
                     form.close()
                     scope.launch { sayRenewed(renewed, snackbar) }
                 },
+                gone = gone,
             )
         }
 

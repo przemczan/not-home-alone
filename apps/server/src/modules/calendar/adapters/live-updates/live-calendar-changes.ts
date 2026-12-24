@@ -8,6 +8,7 @@ import {
   type CalendarLiveEvent,
 } from "@nothomealone/contracts";
 import type { LiveEvents, PublishOptions } from "../../../../platform/live-updates/live-events.ts";
+import type { EventAccess } from "../../domain/event-permissions.ts";
 import type { ChangedEvent, EventChanges } from "../../ports/event-changes.ts";
 
 /** Everyone with view on the calendar, who all see a shared event. */
@@ -64,8 +65,11 @@ export class LiveCalendarChanges implements EventChanges {
   }
 }
 
-/** Only its owner sees a private event, so only they hear of it; a shared event reaches everyone. */
-function audienceOf(event: ChangedEvent): PublishOptions {
+/**
+ * Only its owner sees a private event or outside calendar, so only they hear of it; a shared one
+ * reaches everyone.
+ */
+export function audienceOf(event: EventAccess): PublishOptions {
   if (!event.private) return everyoneWithView;
   return { audience: { kind: "members", memberIds: [event.ownerId] } };
 }

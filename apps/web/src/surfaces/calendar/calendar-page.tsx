@@ -99,7 +99,12 @@ export function CalendarPage({ search }: { readonly search: CalendarSearch }) {
   );
   const colours = useMemo(() => memberColoursOf(members.data?.members ?? []), [members.data]);
   const shown = useMemo(
-    () => ofMembers(occurrences.data?.occurrences ?? [], picked),
+    () =>
+      ofMembers(
+        // Never answered while the page doesn't ask for outside calendars' events.
+        (occurrences.data?.occurrences ?? []).filter((item) => item.kind !== "outside"),
+        picked,
+      ),
     [occurrences.data, picked],
   );
   const events = useMemo(

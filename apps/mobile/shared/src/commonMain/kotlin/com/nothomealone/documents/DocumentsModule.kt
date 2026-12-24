@@ -68,7 +68,9 @@ object DocumentsModuleEntry : ModuleEntry {
             DocumentsEvents.DOCUMENT_HIDDEN,
             DocumentsEvents.DOCUMENT_DELETED,
         ).associateWith { setOf(DocumentsQueries.LIST, DocumentsQueries.EXPIRING_SOON, DocumentsQueries.DOCUMENT) } +
-            listOf(LiveProtocol.MODULE_SWITCHED, LiveProtocol.PERMISSIONS_CHANGED).associateWith { setOf(DocumentsQueries.ROOT) }
+            listOf(LiveProtocol.MODULE_SWITCHED, LiveProtocol.PERMISSIONS_CHANGED).associateWith { setOf(DocumentsQueries.ROOT) } +
+            // Who joined can be picked, and who left no longer counts among those who see a document.
+            mapOf(LiveProtocol.MEMBERS_CHANGED to setOf(DocumentsQueries.MEMBERS))
 
     override val liveEvents: Set<String> = invalidations.keys - LiveProtocol.platformEvents.toSet()
 

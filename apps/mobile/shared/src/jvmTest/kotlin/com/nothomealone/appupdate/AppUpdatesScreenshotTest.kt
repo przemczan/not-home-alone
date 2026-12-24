@@ -37,6 +37,8 @@ class AppUpdatesScreenshotTest {
         mapOf(
             "app-updates" to Scene(AppUpdatesStates.list),
             "app-updates-text-200" to Scene(AppUpdatesStates.list),
+            "app-updates-betas" to Scene(AppUpdatesStates.withBetas),
+            "app-updates-betas-text-200" to Scene(AppUpdatesStates.withBetas),
             "app-updates-downloading" to Scene(AppUpdatesStates.downloading),
             "app-updates-downloading-text-200" to Scene(AppUpdatesStates.downloading),
             "app-updates-permission" to Scene(asking),

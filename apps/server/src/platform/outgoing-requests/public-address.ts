@@ -27,8 +27,9 @@ export const systemHostResolver: HostResolver = {
 };
 
 /**
- * Ranges a push is never sent to, so a member can't aim the server inside a network
- * (docs/notifications/decisions/0008-mobile-app-push.md): IANA's special-purpose ranges.
+ * Ranges the server sends no request to at an address a member gave, so they can't aim it inside a
+ * network (docs/notifications/decisions/0008-mobile-app-push.md,
+ * docs/calendar/decisions/0014-outside-calendars.md): IANA's special-purpose ranges.
  */
 const refusedIpv4: readonly (readonly [string, number])[] = [
   ["0.0.0.0", 8], // "this network", 0.0.0.0 included
@@ -67,6 +68,18 @@ const refusedAddresses = new BlockList();
 for (const [network, prefix] of refusedIpv4) refusedAddresses.addSubnet(network, prefix, "ipv4");
 for (const [network, prefix] of refusedIpv6) refusedAddresses.addSubnet(network, prefix, "ipv6");
 
+/**
+ * Ranges refused even for a home network host an admin listed: no home server is at one, while a
+ * cloud's metadata service, which gives out credentials, is link-local.
+ */
+const neverListed = new BlockList();
+neverListed.addSubnet("0.0.0.0", 8, "ipv4"); // unspecified
+neverListed.addSubnet("169.254.0.0", 16, "ipv4"); // link-local
+neverListed.addSubnet("224.0.0.0", 4, "ipv4"); // multicast
+neverListed.addAddress("::", "ipv6"); // unspecified
+neverListed.addSubnet("fe80::", 10, "ipv6"); // link-local
+neverListed.addSubnet("ff00::", 8, "ipv6"); // multicast
+
 /** IPv6's global unicast range; anything else is unassigned or special. */
 const globalUnicast = new BlockList();
 globalUnicast.addSubnet("2000::", 3, "ipv6");
@@ -75,13 +88,31 @@ const IPV6_BYTES = 16;
 /** The first ten bytes of an IPv4-mapped IPv6 address are zero, the next two 0xff. */
 const MAPPED_PREFIX_BYTES = 12;
 
-/** Whether a push may be sent to `address`: a public IPv4 or IPv6 address, never a host name. */
+/** Whether `address` is a public IPv4 or IPv6 address; never true of a host name. */
 export function isPublicAddress(address: string): boolean {
   switch (isIP(address)) {
     case 4:
       return !refusedAddresses.check(address, "ipv4");
     case 6:
       return isPublicIpv6(address);
+    default:
+      return false;
+  }
+}
+
+/**
+ * Whether a home network host an admin listed may be at `address`: a public, private or loopback
+ * one, but never a link-local, unspecified or multicast one.
+ */
+export function isListedHostAddress(address: string): boolean {
+  switch (isIP(address)) {
+    case 4:
+      return !neverListed.check(address, "ipv4");
+    case 6: {
+      if (address.includes("%")) return false;
+      const mapped = mappedIpv4(address);
+      return mapped === null ? !neverListed.check(address, "ipv6") : isListedHostAddress(mapped);
+    }
     default:
       return false;
   }
@@ -137,6 +168,25 @@ function ipv6Bytes(address: string): Uint8Array {
   return bytes;
 }
 
+/** One address or more, as a request needs at least one to connect to. */
+export type ResolvedAddresses = readonly [ResolvedAddress, ...ResolvedAddress[]];
+
+/** The addresses `hostname` resolves to, unchecked; null when it has none or can't be resolved. */
+export async function addressesOf(
+  hostname: string,
+  resolver: HostResolver,
+): Promise<ResolvedAddresses | null> {
+  // An IP address is its own and only address, as a connection to it would use.
+  const family = isIP(hostname);
+  if (family !== 0) return [{ address: hostname, family: family === 6 ? 6 : 4 }];
+  try {
+    const [first, ...others] = await resolver.resolve(hostname);
+    return first === undefined ? null : [first, ...others];
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The addresses `hostname` resolves to when every one is public; null when any isn't, when it
  * resolves to none, or when it can't be resolved.
@@ -144,18 +194,7 @@ function ipv6Bytes(address: string): Uint8Array {
 export async function publicAddressesOf(
   hostname: string,
   resolver: HostResolver,
-): Promise<readonly ResolvedAddress[] | null> {
-  let addresses: readonly ResolvedAddress[];
-  try {
-    // An IP address is its own and only address, as a connection to it would use.
-    const family = isIP(hostname);
-    addresses =
-      family === 0
-        ? await resolver.resolve(hostname)
-        : [{ address: hostname, family: family === 6 ? 6 : 4 }];
-  } catch {
-    return null;
-  }
-  if (addresses.length === 0) return null;
-  return addresses.every(({ address }) => isPublicAddress(address)) ? addresses : null;
+): Promise<ResolvedAddresses | null> {
+  const addresses = await addressesOf(hostname, resolver);
+  return addresses?.every(({ address }) => isPublicAddress(address)) === true ? addresses : null;
 }

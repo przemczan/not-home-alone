@@ -417,7 +417,7 @@ private fun Cross(
 /** "Sending 2 of 3" while a picked file is still on its way; null once none is, though one may have failed. */
 @Composable
 internal fun sendingText(files: FormFiles): String? {
-    val sending = files.files.any { it is FormFile.Picked && it.upload.state.isOnItsWay }
+    val sending = files.coming > 0 || files.files.any { it is FormFile.Picked && it.upload.state.isOnItsWay }
     return if (sending) {
         stringResource(Res.string.documents_mobile_files_sending_of, files.sentCount + 1, files.pickedCount)
     } else {

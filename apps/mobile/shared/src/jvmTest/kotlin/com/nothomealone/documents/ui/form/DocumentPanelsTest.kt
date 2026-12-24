@@ -209,7 +209,7 @@ class DocumentPanelsTest {
             queue.setState("u1", UploadState.Uploaded("s1"))
             setContent {
                 NhaTheme {
-                    DocumentPanelHost { renewPanel(document(), TRAY, it, onClose = {}, onRenewed = { saved += it }, viewModel) }
+                    DocumentPanelHost { renewPanel(document(), TRAY, it, onClose = {}, onRenewed = { saved += it }, viewModel = viewModel) }
                 }
             }
             tap(hasTestTag("document-renew-date"))

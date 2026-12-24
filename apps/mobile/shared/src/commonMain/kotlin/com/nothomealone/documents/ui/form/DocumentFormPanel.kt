@@ -34,7 +34,8 @@ import org.koin.core.parameter.parametersOf
  * The form of a document for [request] in the dock's panel: its name, its files with how far each is, its category and
  * its date, and a note. The category and the date open in panels over it, which keep the draft; with changes it asks
  * before it closes. Saved, the document goes to [onSaved]. Saved by someone else meanwhile, it asks whose version stays.
- * Its picked files wait in [tray] and go when the form is given up, through [onClose] or [onRenewInstead].
+ * Its picked files wait in [tray] and go when the form is given up, through [onClose] or [onRenewInstead], or once the
+ * document is [gone] from the member's sight.
  */
 @Composable
 internal fun documentFormPanel(
@@ -44,6 +45,7 @@ internal fun documentFormPanel(
     onClose: () -> Unit,
     onSaved: (FamilyDocument) -> Unit,
     onRenewInstead: () -> Unit = {},
+    gone: Boolean = false,
     viewModel: DocumentFormViewModel = koinViewModel(key = tray) { parametersOf(request, tray) },
 ): DockPanel {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -64,6 +66,7 @@ internal fun documentFormPanel(
         viewModel.onDiscard()
         then()
     }
+    LaunchedEffect(gone) { if (gone) giveUp(onClose) }
 
     // Saving mine over it shows the form at work, as its question is answered.
     uiState.conflict?.takeIf { !uiState.saving }?.let { saved ->

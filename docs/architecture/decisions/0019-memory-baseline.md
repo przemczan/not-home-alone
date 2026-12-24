@@ -102,6 +102,39 @@ and [0009](../../chat/decisions/0009-heic-decoded-by-ffmpeg.md#measured-in-the-r
 list each job. Until the pinned downloads are added, the video and HEIC
 samples are small fixtures, so only the JPEG row is a full-size figure.
 
+### Outside calendars, measured on the built server
+
+Reading an outside calendar's file starts a worker thread, a second V8 heap
+([calendar 0014](../../calendar/decisions/0014-outside-calendars.md)).
+Measured on 2026-12-24, on x64, on the whole built server (`dist/main.js`,
+`NODE_ENV=production`) with a fresh family. The file had 5,105,592 bytes, just
+under the 5 MB limit: 5,000 events, 500 of them weekly with 30 occurrences
+each. It was added through the API, then refreshed twice, half a minute apart.
+RSS in MiB; the peak is VmHWM, reset before each read.
+
+| Read | RSS before | Peak RSS | Added | Time |
+| --- | --- | --- | --- | --- |
+| First | 161.7 | 274.7 | 113.0 | 0.57 s |
+| Second | 181.9 | 283.5 | 101.6 | 0.59 s |
+| Third | 251.5 | 321.4 | 69.9 | 0.59 s |
+
+- **The server's peak while reading a 5 MB file: 321 MiB**, about 115 MiB at
+  most over what it held before. V8 gives the memory back slowly: RSS was
+  259 MiB a minute after the third read.
+- **Within the budget:** 115 MiB on top of the table's stress peak is about
+  365 MiB, far under the 600 MB at which a heap cap would be proposed. Only one
+  file is read at a time, and the worker's own heap is capped at 256 MiB, plus
+  32 MiB for young objects.
+- **The server kept answering.** During these reads the slowest answer took
+  0.2 s, most likely while the main thread stored about 19,000 occurrences. A
+  file of 4,000 rules that never match took 8.8 s to read; meanwhile the
+  slowest answer took 3 ms.
+- **Not the baseline's conditions:** this ran on Node 22.23.4 rather than the
+  release's Node 24, with no systemd unit and no 2 GB cap, so compare what a
+  read adds rather than the totals. It adds more than 50 MB, so by the rule
+  above the idle and stress loads are to be run again with `tools/load`. That
+  is not done yet, and belongs with the real-Pi run.
+
 ### The live updates
 
 The live updates held under load, natively on x64:

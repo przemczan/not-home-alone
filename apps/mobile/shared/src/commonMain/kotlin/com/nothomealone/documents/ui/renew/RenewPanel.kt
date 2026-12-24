@@ -52,8 +52,8 @@ import org.koin.core.parameter.parametersOf
 
 /**
  * Renews [document] in the dock's panel: its new date, after the one it has, and its new files, picked into [tray] and
- * gone when it is given up. Changed by someone meanwhile, it says by whom and keeps what was picked. The document as
- * renewed goes to [onRenewed].
+ * let go of when it is given up, or once the document is [gone] from the member's sight. Changed by someone meanwhile, it
+ * says by whom and keeps what was picked. The document as renewed goes to [onRenewed].
  */
 @Composable
 internal fun renewPanel(
@@ -62,6 +62,7 @@ internal fun renewPanel(
     snackbar: SnackbarHostState,
     onClose: () -> Unit,
     onRenewed: (FamilyDocument) -> Unit,
+    gone: Boolean = false,
     viewModel: RenewViewModel = koinViewModel(key = tray) { parametersOf(document, tray) },
 ): DockPanel {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -73,18 +74,19 @@ internal fun renewPanel(
         if (uiState.failure == DocumentSaveFailure.Failed) snackbar.show(getString(Res.string.documents_mobile_renewal_failed))
     }
 
+    fun giveUp() {
+        viewModel.onDiscard()
+        onClose()
+    }
+    LaunchedEffect(gone) { if (gone) giveUp() }
+
     renewPickerPanel(panel, uiState, viewModel)?.let { return it }
     val title = stringResource(Res.string.documents_renewal_title, document.summary.title)
     return DockPanel(
         key = "document-renew",
         title = title,
         // Once sent, it can't be given up: its files belong to the document by then.
-        onClose = {
-            if (!uiState.renewing) {
-                viewModel.onDiscard()
-                onClose()
-            }
-        },
+        onClose = { if (!uiState.renewing) giveUp() },
         hasUnsavedChanges = uiState.hasChanges && !uiState.renewing,
         scroll = panel.scroll,
         row = { RenewRow(uiState, viewModel::onRenew) },

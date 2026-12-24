@@ -23,6 +23,7 @@ import com.nothomealone.appupdate.TestSigner
 import com.nothomealone.auth.testServer
 import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.live.FakeNetworkMonitor
+import com.nothomealone.notifications.push.devicePreferencesInMemory
 import com.nothomealone.platform.AppInfo
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.platform.NetworkMonitor
@@ -180,6 +181,7 @@ class UpdateAppScreenTest {
                             browserLauncher = browser,
                             networkMonitor = get(),
                             clock = Clock.System,
+                            devicePreferences = devicePreferencesInMemory(),
                             appInfo = testAppInfo,
                         )
                     }

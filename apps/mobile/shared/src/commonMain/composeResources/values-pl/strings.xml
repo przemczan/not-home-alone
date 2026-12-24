@@ -3539,7 +3539,7 @@
   <string name="documents_renewal_new_files">Nowe pliki</string>
   <string name="documents_renewal_no_date_now">Teraz nie ma daty.</string>
   <string name="documents_renewal_not_later">Wybierz datę późniejszą niż obecna, %1$s.</string>
-  <string name="documents_renewal_now">Teraz jest %1$s.</string>
+  <string name="documents_renewal_now">Obecna data: %1$s.</string>
   <string name="documents_renewal_submit">Odnów</string>
   <string name="documents_renewal_title">Odnów: %1$s</string>
   <string name="documents_sees_family">Cała rodzina</string>
@@ -3551,7 +3551,7 @@
   <string name="documents_sharing_chosen_hint_removed">Osoby, które wybierzesz</string>
   <string name="documents_sharing_family">Cała rodzina</string>
   <string name="documents_sharing_family_hint">Każdy, kto ma dostęp do Dokumentów, także osoby, które dołączą później</string>
-  <string name="documents_sharing_leaves_you">Ty też przestaniesz go widzieć.</string>
+  <string name="documents_sharing_leaves_you">Przestaniesz go widzieć.</string>
   <string name="documents_sharing_lose_sight">Te osoby przestaną go widzieć i dostawać o nim przypomnienia: %1$s. Kopie, które ktoś już zapisał, zostaną u niego.</string>
   <string name="documents_sharing_make_private">Ustaw jako prywatny</string>
   <string name="documents_sharing_members">Osoby, które go widzą</string>
@@ -4376,6 +4376,7 @@
   <string name="location_your_location_parent_decides">Decyduje o tym za ciebie rodzic</string>
   <string name="location_your_location_title">Twoja lokalizacja</string>
   <string name="location_your_location_who_sees">Kto cię widzi</string>
+  <string name="mobile_app_updates_betas_hint">Tylko na tym telefonie. Wersje beta to wersje testowe i mogą zawierać błędy.</string>
   <string name="mobile_app_updates_cancelled">Instalacja została anulowana.</string>
   <string name="mobile_app_updates_confirm">Potwierdź w oknie Androida</string>
   <string name="mobile_app_updates_confirm_next">Potem Android poprosi o potwierdzenie instalacji.</string>

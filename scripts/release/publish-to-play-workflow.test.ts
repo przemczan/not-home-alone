@@ -21,8 +21,9 @@ function tagPatterns(): RegExp[] {
 const accepts = (tag: string): boolean => tagPatterns().some((pattern) => pattern.test(tag));
 
 describe("the publish to Play workflow", () => {
-  it("runs only by hand, with read-only contents and no environment", () => {
+  it("runs only by hand or from Release, with read-only contents and no environment", () => {
     expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:\n/m);
+    expect(workflow).toMatch(/^ {2}workflow_call:\n/m);
     expect(workflow).not.toMatch(
       /^ {2}(push|pull_request|pull_request_target|release|schedule|workflow_run):/m,
     );
@@ -47,9 +48,10 @@ describe("the publish to Play workflow", () => {
     expect(publish).toContain(
       'tag=${REQUESTED:-$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)}',
     );
-    expect(tagPatterns()).toHaveLength(2);
+    expect(tagPatterns()).toHaveLength(3);
     expect(accepts("web-1.2.3_mobile-0.4.0")).toBe(true);
     expect(accepts("mobile-v0.4.0")).toBe(true);
+    expect(accepts("v1.3.0-beta.1")).toBe(true);
     for (const tag of [
       "v1.2.3",
       "web-1.2.3",
@@ -61,10 +63,19 @@ describe("the publish to Play workflow", () => {
     }
   });
 
+  it("keeps a beta to the internal track, at the app version its bundle names, without the listing", () => {
+    expect(publish).toContain('if [ "$TRACK" != internal ]; then');
+    const bundle = /sed -nE 's\/(\S+)\/\\1\/p'/.exec(publish)?.[1] ?? "";
+    expect(new RegExp(bundle).exec("nothomealone-0.11.0-beta.1.aab")?.[1]).toBe("0.11.0-beta.1");
+    expect("nothomealone-0.10.0.aab").not.toMatch(new RegExp(bundle));
+    expect(publish).toContain('app_tag="mobile-beta-v$version"');
+    expect(publish).toContain('"$APP_TAG" != mobile-beta-v* ]]; then args+=(--listing); fi');
+  });
+
   it("publishes the verified bundle of that release, with the changelogs of the app's own tag", () => {
     const verified = publish.indexOf("run: node scripts/release/verify.ts dist/release");
 
-    expect(publish).toContain("ref: refs/tags/mobile-v${{ steps.release.outputs.version }}");
+    expect(publish).toContain("ref: refs/tags/${{ steps.release.outputs.app_tag }}");
     expect(publish).toContain(
       'gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist/release',
     );

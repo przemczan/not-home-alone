@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.map
 
 /**
  * This phone's own choices (docs/mobile-app/decisions/0019), in a plain DataStore of their own: the theme,
- * the language chosen for this phone, the app version Today's word of a newer app was hidden for, and how the
- * calendar was left. Signing out keeps them all: they are the phone's, not the account's.
+ * the language chosen for this phone, the app version Today's word of a newer app was hidden for, whether App
+ * updates offers betas, and how the calendar was left. Signing out keeps them all: they are the phone's, not the account's.
  */
 class DevicePreferences(
     private val dataStore: DataStore<Preferences>,
@@ -35,6 +35,11 @@ class DevicePreferences(
     val newerAppBannerHiddenFor: Flow<String?> = read(NEWER_APP_BANNER_HIDDEN_FOR)
 
     suspend fun hideNewerAppBanner(appVersion: String) = set(NEWER_APP_BANNER_HIDDEN_FOR, appVersion)
+
+    /** Whether App updates offers this phone the app's betas; the server's own betas are a setting of the server. */
+    val includeAppBetas: Flow<Boolean> = read(INCLUDE_APP_BETAS).map { it == ON }
+
+    suspend fun setIncludeAppBetas(include: Boolean) = set(INCLUDE_APP_BETAS, ON.takeIf { include })
 
     /**
      * Whether a shopping list's Bought group is open, as the web's Show bought items is
@@ -118,6 +123,7 @@ class DevicePreferences(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val LANGUAGE_OVERRIDE = stringPreferencesKey("language_override")
         val NEWER_APP_BANNER_HIDDEN_FOR = stringPreferencesKey("newer_app_banner_hidden_for")
+        val INCLUDE_APP_BETAS = stringPreferencesKey("include_app_betas")
         val SHOPPING_BOUGHT_OPEN = stringPreferencesKey("shopping_bought_open")
         val NOTIFICATION_ASK_SHOWN = stringPreferencesKey("notification_ask_shown")
         val PUSH = stringPreferencesKey("push")

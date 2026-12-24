@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FakeHostResolver } from "../../../test-support/fake-host-resolver.ts";
-import { isPublicAddress, publicAddressesOf } from "./public-address.ts";
+import { FakeHostResolver } from "../../test-support/fake-host-resolver.ts";
+import { isListedHostAddress, isPublicAddress, publicAddressesOf } from "./public-address.ts";
 
 describe("isPublicAddress", () => {
   it.each([
@@ -70,6 +70,33 @@ describe("isPublicAddress", () => {
   ])("accepts %s", (address) => {
     expect(isPublicAddress(address)).toBe(true);
   });
+});
+
+describe("isListedHostAddress", () => {
+  it.each([
+    "169.254.169.254",
+    "0.0.0.0",
+    "224.0.0.251",
+    "::",
+    "fe80::1",
+    "febf::1",
+    "ff02::fb",
+    "::ffff:169.254.169.254",
+    "::ffff:a9fe:a9fe",
+    "::ffff:0:0",
+    "::ffff:224.0.0.1",
+    "fd12:3456::1%eth0",
+    "nas.local",
+  ])("refuses %s", (address) => {
+    expect(isListedHostAddress(address)).toBe(false);
+  });
+
+  it.each(["127.0.0.1", "192.168.1.5", "::1", "fd12:3456::1", "::ffff:10.0.0.1", "8.8.8.8"])(
+    "accepts %s",
+    (address) => {
+      expect(isListedHostAddress(address)).toBe(true);
+    },
+  );
 });
 
 describe("publicAddressesOf", () => {

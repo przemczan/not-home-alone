@@ -31,6 +31,8 @@ export {
   type ModulePartSwitch,
   type ModulePlatform,
   type ModuleRoute,
+  type ModuleSeal,
+  type ModuleSeals,
   type ModuleSearch,
   type ModuleSettings,
   type ModuleSwitchStates,

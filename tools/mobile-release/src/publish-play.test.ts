@@ -28,7 +28,7 @@ describe("parsePublishArguments", () => {
     expect(parsePublishArguments(base)).toEqual({
       releaseTag: "mobile-v1.2.3",
       versionName: "1.2.3",
-      versionCode: 10203,
+      versionCode: 1020399,
       aabPath: "app.aab",
       track: "internal",
       mode: "live",
@@ -38,6 +38,17 @@ describe("parsePublishArguments", () => {
 
   it("takes --listing", () => {
     expect(parsePublishArguments([...base, "--listing"]).listing).toBe(true);
+  });
+
+  it("takes a beta to the internal track alone, without the listing", () => {
+    const beta = ["--release", "mobile-beta-v1.2.3-beta.4", ...base.slice(2)];
+    expect(parsePublishArguments(beta)).toMatchObject({
+      versionName: "1.2.3-beta.4",
+      versionCode: 1020304,
+    });
+    expect(() => parsePublishArguments([...beta, "--listing"])).toThrow(/internal track only/);
+    const open = beta.map((argument) => (argument === "internal" ? "beta" : argument));
+    expect(() => parsePublishArguments(open)).toThrow(/internal track only/);
   });
 
   it.each([
@@ -52,7 +63,7 @@ describe("parsePublishArguments", () => {
 });
 
 const release = (status: "draft" | "completed") =>
-  ({ name: "1.2.3", versionCodes: ["10203"], status }) as const;
+  ({ name: "1.2.3", versionCodes: ["1020399"], status }) as const;
 
 describe("summaryLine", () => {
   it("asks to publish a draft", () => {
@@ -68,7 +79,7 @@ describe("summaryLine", () => {
   });
 });
 
-function fakeEdit(bundles: number[], uploaded = 10203) {
+function fakeEdit(bundles: number[], uploaded = 1020399) {
   return {
     bundleVersionCodes: vi.fn<PlayEdit["bundleVersionCodes"]>(async () => bundles),
     uploadBundle: vi.fn<PlayEdit["uploadBundle"]>(async () => uploaded),
@@ -94,7 +105,7 @@ describe("publish", () => {
     await writeFile(join(root, "en-US", "title.txt"), "Home\n");
     await writeFile(join(root, "en-US", "short_description.txt"), "Short\n");
     await writeFile(join(root, "en-US", "full_description.txt"), "Full\n");
-    await writeFile(join(root, "en-US", "changelogs", "10203.txt"), "Fixes\n");
+    await writeFile(join(root, "en-US", "changelogs", "1020399.txt"), "Fixes\n");
     vi.spyOn(console, "log").mockImplementation(() => undefined);
   });
 
@@ -115,7 +126,7 @@ describe("publish", () => {
     expect(edit.setTrackReleases).toHaveBeenCalledWith("internal", [
       {
         name: "1.2.3",
-        versionCodes: ["10203"],
+        versionCodes: ["1020399"],
         status: "completed",
         releaseNotes: [{ language: "en-US", text: "Fixes" }],
       },
@@ -124,7 +135,7 @@ describe("publish", () => {
   });
 
   it("does not upload a version code Play already has, nor the listing without --listing", async () => {
-    const edit = fakeEdit([10203]);
+    const edit = fakeEdit([1020399]);
     await publish(edit, { ...options, listing: false }, root);
     expect(edit.uploadBundle).not.toHaveBeenCalled();
     expect(edit.updateListing).not.toHaveBeenCalled();
@@ -133,7 +144,7 @@ describe("publish", () => {
 
   it("refuses a bundle with another version code and commits nothing", async () => {
     const edit = fakeEdit([], 10204);
-    await expect(publish(edit, options, root)).rejects.toThrow(/needs 10203/);
+    await expect(publish(edit, options, root)).rejects.toThrow(/needs 1020399/);
     expect(edit.commit).not.toHaveBeenCalled();
   });
 });

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
@@ -47,6 +48,7 @@ class AppUpdatesScreenTest {
                             onInstall = { events += "install" },
                             onOpenInstallSetting = { events += "open setting" },
                             onDismissPermission = { events += "not now" },
+                            onIncludeBetas = { events += "betas $it" },
                         ),
                     offline = offline,
                     timeZone = TimeZone.UTC,
@@ -70,6 +72,29 @@ class AppUpdatesScreenTest {
 
             assertEquals(listOf("install"), events)
         }
+
+    @Test
+    fun betasAreSwitchedForThisPhoneOnly() =
+        runTest {
+            val betas = hasText("Include beta versions") and hasText("For this phone only.", substring = true) and hasRole(Role.Switch)
+            show(AppUpdatesStates.list)
+
+            onNode(betas).assertIsOff().performClick()
+
+            assertEquals(listOf("betas true"), events)
+        }
+
+    @Test
+    fun betasCantBeSwitchedDuringAnInstallOrOnABuildItsStoreUpdates() {
+        runTest {
+            show(AppUpdatesStates.downloading)
+            onNode(hasRole(Role.Switch)).assertIsNotEnabled()
+        }
+        runTest {
+            show(AppUpdatesStates.list.copy(includeBetas = null))
+            onNode(hasRole(Role.Switch)).assertDoesNotExist()
+        }
+    }
 
     @Test
     fun aVersionOpensWithItsNotesAndInstallsWhenItIsNewer() =

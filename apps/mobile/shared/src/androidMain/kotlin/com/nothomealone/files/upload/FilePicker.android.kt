@@ -30,6 +30,7 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_attach_camera_hint
 import com.nothomealone.resources.chat_share_photo
 import com.nothomealone.resources.chat_share_video
+import com.nothomealone.resources.documents_mobile_files_camera
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -57,7 +58,10 @@ actual fun rememberFilePicker(
     var pendingVideo by rememberSaveable { mutableStateOf<String?>(null) }
     val labels =
         CaptureLabels(
-            chooser = stringResource(Res.string.chat_attach_camera_hint),
+            chooser =
+                stringResource(
+                    if (kinds == FileKinds.Any) Res.string.chat_attach_camera_hint else Res.string.documents_mobile_files_camera,
+                ),
             photo = stringResource(Res.string.chat_share_photo),
             video = stringResource(Res.string.chat_share_video),
         )

@@ -162,3 +162,49 @@ export class FeedRequestsLimited extends CalendarError {
     this.retryAfterMs = retryAfterMs;
   }
 }
+
+/** No outside calendar with the id that the caller may see; another member's private one neither. */
+export class OutsideCalendarNotFound extends CalendarError {
+  override readonly name = "OutsideCalendarNotFound";
+  constructor() {
+    super("There is no such outside calendar.");
+  }
+}
+
+/** The caller sees the outside calendar but may not do this to it. */
+export class OutsideCalendarActionNotAllowed extends CalendarError {
+  override readonly name = "OutsideCalendarActionNotAllowed";
+  constructor(action: "change" | "replace the link of" | "remove" | "share" | "refresh" | "add") {
+    super(`You may not ${action} this outside calendar.`);
+  }
+}
+
+/** The server doesn't fetch the link; the message never holds it, as it may be a secret. */
+export class OutsideCalendarLinkNotAllowed extends CalendarError {
+  override readonly name = "OutsideCalendarLinkNotAllowed";
+  constructor() {
+    super(
+      "The link must start with https:// or webcal:// and hold no user name, password or port, unless an admin allowed its host.",
+    );
+  }
+}
+
+/** The family has the most outside calendars it can, other members' private ones included. */
+export class TooManyOutsideCalendars extends CalendarError {
+  override readonly name = "TooManyOutsideCalendars";
+  constructor(most: number) {
+    super(`The family has ${most} outside calendars, the most it can.`);
+  }
+}
+
+/** Too many refreshes asked of one outside calendar. */
+export class OutsideCalendarRefreshesLimited extends CalendarError {
+  override readonly name = "OutsideCalendarRefreshesLimited";
+  /** How long until it may be asked again. */
+  readonly retryAfterMs: number;
+
+  constructor(retryAfterMs: number) {
+    super("This outside calendar was refreshed too often. Try again later.");
+    this.retryAfterMs = retryAfterMs;
+  }
+}

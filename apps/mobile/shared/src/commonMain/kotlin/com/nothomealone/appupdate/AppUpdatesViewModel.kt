@@ -5,18 +5,26 @@ import androidx.lifecycle.viewModelScope
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.platform.AppInfo
 import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.platform.NetworkMonitor
+import com.nothomealone.version.updatesInApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
 import kotlin.time.Clock
@@ -24,7 +32,8 @@ import kotlin.time.Clock
 /**
  * App updates, the direct APK build's updater (docs/mobile-app/decisions/0026): the app versions on GitHub,
  * newest first, the newest chosen while it is newer than this app, and Install, which downloads the chosen
- * version, verifies it and hands it to Android. Versions older than this app are listed but can't be chosen.
+ * version, verifies it and hands it to Android. Versions older than this app are listed but can't be chosen, and
+ * betas are listed only while this phone includes them.
  */
 class AppUpdatesViewModel(
     private val releases: GitHubAppReleases,
@@ -34,11 +43,23 @@ class AppUpdatesViewModel(
     private val browserLauncher: BrowserLauncher,
     private val networkMonitor: NetworkMonitor,
     private val clock: Clock,
+    private val devicePreferences: DevicePreferences,
     appInfo: AppInfo,
 ) : ViewModel() {
     private val installedVersion = AppVersion.parse(appInfo.versionName)
     private val state = MutableStateFlow(AppUpdatesUiState(installedVersion = appInfo.versionName))
     private var installJob: Job? = null
+
+    private val hasBetasSwitch = appInfo.updatesInApp()
+
+    /** Whether betas count; never on a build its store updates, which has no switch for them either. */
+    private val includeBetas: Flow<Boolean> = if (hasBetasSwitch) devicePreferences.includeAppBetas else flowOf(false)
+
+    /** One load at a time, so an earlier choice's list never lands over a later one's. */
+    private val loading = Mutex()
+
+    /** The betas choice the shown list was loaded with; null before the first. */
+    private var loadedWithBetas: Boolean? = null
 
     val uiState: StateFlow<AppUpdatesUiState> = state.asStateFlow()
 
@@ -46,25 +67,39 @@ class AppUpdatesViewModel(
         viewModelScope.launch {
             // An install that succeeded ended the app before it could empty the cache.
             cache.clear()
-            refresh()
+            includeBetas.collectLatest { include ->
+                state.update { if (hasBetasSwitch) it.copy(includeBetas = include) else it }
+                // Betas go even when the list can't load again, as offline.
+                if (!include) leaveOutBetas()
+                refresh()
+            }
         }
-        // A list that failed to load offline loads again once the phone is back online.
+        // A list that failed to load offline, or to load again, does so once the phone is back online.
         viewModelScope.launch {
             networkMonitor.network.drop(1).filterNotNull().collect {
-                if (state.value.versions is LoadState.Error) refresh()
+                val versions = state.value.versions
+                if (versions is LoadState.Error || (versions as? LoadState.Content)?.staleError != null) refresh()
             }
         }
     }
 
     /** Loads the versions, and "Try again" and pull to refresh: a failure keeps what was loaded, as stale. */
-    suspend fun refresh() {
+    suspend fun refresh() = loading.withLock { load() }
+
+    private suspend fun load() {
         try {
-            val versions = releases.versions().map { it.toUpdateVersion(installedVersion) }
+            val include = includeBetas.first()
+            val versions = releases.versions(include).map { it.toUpdateVersion(installedVersion) }
+            // Switched meanwhile: the switch's own load waits for this one to end.
+            if (includeBetas.first() != include) return
+            // The other choice's newest isn't the member's pick, unless it is being installed.
+            val keepsChosen = installing || loadedWithBetas == include
+            loadedWithBetas = include
             state.update { current ->
                 current.copy(
                     versions = LoadState.Content(versions, loadedAt = clock.now()),
                     chosen =
-                        current.chosen?.takeIf { chosen -> versions.any { it.version == chosen && it.choosable } }
+                        current.chosen?.takeIf { chosen -> keepsChosen && versions.any { it.version == chosen && it.choosable } }
                             ?: defaultChoice(versions),
                 )
             }
@@ -79,6 +114,22 @@ class AppUpdatesViewModel(
             }
         }
     }
+
+    /** "Include beta versions", kept for this phone only; the list loads again at once. */
+    fun onIncludeBetas(include: Boolean) {
+        if (installing) return
+        // A failed or cancelled install was of the version chosen before.
+        state.update { it.copy(step = InstallStep.Idle) }
+        viewModelScope.launch { devicePreferences.setIncludeAppBetas(include) }
+    }
+
+    private fun leaveOutBetas() =
+        state.update { current ->
+            val loaded = current.versions as? LoadState.Content ?: return@update current
+            val versions = loaded.data.filterNot { it.version.isBeta }
+            if (versions.size == loaded.data.size) return@update current
+            current.copy(versions = loaded.copy(data = versions), chosen = defaultChoice(versions))
+        }
 
     /** "Install <version>" of a version newer than this app's, in what a tap on its row opens. */
     fun onInstallVersion(version: AppVersion) {
@@ -188,6 +239,8 @@ data class AppUpdatesUiState(
     /** The version Install installs; null while none newer than this app is listed. */
     val chosen: AppVersion? = null,
     val step: InstallStep = InstallStep.Idle,
+    /** Whether betas are listed; null on a build its store updates, and until read, when there is no switch. */
+    val includeBetas: Boolean? = null,
 )
 
 /** One version of the list: [choosable] while it is newer than this app, which Android can install over it. */

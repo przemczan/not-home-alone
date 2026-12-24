@@ -11,6 +11,8 @@ data class AppVersion(
     val patch: Int,
     val preRelease: String? = null,
 ) : Comparable<AppVersion> {
+    val isBeta: Boolean get() = preRelease != null
+
     override fun compareTo(other: AppVersion): Int =
         compareValuesBy(this, other, AppVersion::major, AppVersion::minor, AppVersion::patch).takeIf { it != 0 }
             ?: comparePreReleases(preRelease, other.preRelease)

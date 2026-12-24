@@ -73,7 +73,8 @@ Once the recipe is in fdroiddata, nothing to do (but see [On hold](#on-hold)).
 Each release that bumps the app tags `mobile-v<version>`; F-Droid's update check
 finds the tag, reads `versionName` and `versionCode` from
 `build.gradle.kts`, adds a build for it, builds it and publishes our APK once
-it matches. It can take some days.
+it matches. It can take some days. A beta's tag, `mobile-beta-v<version>`,
+doesn't start with `mobile-v`, so F-Droid never takes one.
 
 ## Build environment
 

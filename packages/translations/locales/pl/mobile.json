@@ -556,6 +556,7 @@
     "megabytesDone": "{{done}} MB",
     "ready": "czeka na instalację",
     "fromGithub": "Masz aplikację prosto z GitHuba, więc aktualizuje się tutaj. Aplikacja ze Sklepu Play lub F-Droid aktualizuje się tam.",
+    "betasHint": "Tylko na tym telefonie. Wersje beta to wersje testowe i mogą zawierać błędy.",
     "confirmNext": "Potem Android poprosi o potwierdzenie instalacji.",
     "installed": "Na telefonie",
     "released": "Wydana {{date}}",

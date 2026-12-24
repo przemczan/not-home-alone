@@ -178,7 +178,7 @@
   "renewal": {
     "title": "Odnów: {{title}}",
     "newDate": "Nowa data",
-    "now": "Teraz jest {{date}}.",
+    "now": "Obecna data: {{date}}.",
     "noDateNow": "Teraz nie ma daty.",
     "needsDate": "Wybierz nową datę.",
     "notLater": "Wybierz datę późniejszą niż obecna, {{date}}.",
@@ -206,7 +206,7 @@
     "shareWithChosen_many": "Udostępnij {{count}} osobom",
     "shareWithChosen_other": "Udostępnij {{count}} osoby",
     "loseSight": "Te osoby przestaną go widzieć i dostawać o nim przypomnienia: {{names}}. Kopie, które ktoś już zapisał, zostaną u niego.",
-    "leavesYou": "Ty też przestaniesz go widzieć.",
+    "leavesYou": "Przestaniesz go widzieć.",
     "ownerRemoved": "{{name}} – osoby, która go dodała, nie ma już w rodzinie. O tym, kto go widzi, decyduje teraz każdy, kto może go edytować. Nie można ustawić go jako prywatnego."
   },
   "reminders": {

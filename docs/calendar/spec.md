@@ -2,7 +2,7 @@
 
 The Calendar module keeps the family's events: what an event holds, its
 screens, who sees it, birthdays, time zones, reminders, comments, the iCal
-feed, and who may do what.
+feed, outside calendars, and who may do what.
 Open questions are in the [README](README.md#open-questions).
 
 ## The module
@@ -340,6 +340,48 @@ From [0002](decisions/0002-ical-feed.md),
   links 20 a minute per IP, then that IP is blocked for 15 minutes; a valid
   link 60 fetches an hour, then 429 with `Retry-After`
   ([accounts 0022](../accounts-and-access/decisions/0022-ical-feed-rate-limit.md)).
+
+## Outside calendars
+
+From [0014](decisions/0014-outside-calendars.md). The server and its API are
+built; no screen shows them yet.
+
+- A member with edit adds another service's calendar, such as a school's or
+  public holidays, by its iCal link (`https://` or `webcal://`), with a name
+  and a colour, shared with the family or private to them. A family has at
+  most 20.
+- **Seeing:** every member with view sees a shared one and its events; a
+  private one only its owner, never a Parent or an admin. Each member may hide
+  a calendar for themselves alone.
+- **Its events are read-only and only shown:** no reminders, comments, search,
+  links, sending to chat or place in a member's iCal feed. "Only events I take
+  part in" leaves them out.
+- **Range:** they show from 1 year back to 2 years ahead of today.
+- **Asking for them:** `listCalendarOccurrences` leaves them out unless its
+  optional parameter asks, as installed apps don't know their kind. Each
+  carries its calendar's id.
+- **Refreshing:** about once an hour, and with "Refresh now", at most 2 a
+  minute and 10 an hour for each calendar. A failed refresh keeps the last
+  good copy. The list gives when the calendar was last updated, an error code
+  and how many events couldn't be read.
+- **Limits:** a file of 5 MB, 5,000 events and 20,000 occurrences in the
+  range. Over one, the refresh fails with that limit's error; nothing is cut
+  off silently.
+- **The link** is stored encrypted, never answered, not even to its owner, and
+  never logged. Changing it means pasting a new one.
+- **The home network** is out of reach unless an admin lists the host in
+  `CALENDAR_HOME_NETWORK_HOSTS` ([installation](../installation/spec.md)).
+
+| Action on an outside calendar | Shared | Private |
+|---|---|---|
+| See it, hide it for oneself | view | its owner |
+| Change its name or colour, refresh it now | edit | its owner |
+| Replace its link | its owner; a Parent or an admin once the owner has left | its owner |
+| Remove it | its owner, a Parent or an admin | its owner |
+| Share it with the family, for good | – | its owner |
+
+Every change but hiding also needs edit. A removed member's private outside
+calendars go with them and their shared ones stay.
 
 ## Who may do what
 

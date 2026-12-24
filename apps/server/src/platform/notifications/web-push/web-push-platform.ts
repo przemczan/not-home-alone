@@ -9,7 +9,7 @@ import type { NotificationRecipients } from "../notification-recipients.ts";
 import { NotificationTextRenderer } from "../notification-text.ts";
 import { SendQueue } from "../send-queue.ts";
 import { AppPush } from "./app-push.ts";
-import { systemHostResolver, type HostResolver } from "./public-address.ts";
+import { systemHostResolver, type HostResolver } from "../../outgoing-requests/public-address.ts";
 import type { PushSender } from "./push-sender.ts";
 import { PushSubscriptions } from "./push-subscriptions.ts";
 import { deriveVapidKeys } from "./vapid-keys.ts";

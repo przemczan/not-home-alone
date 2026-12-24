@@ -76,11 +76,12 @@ export const documentsSurface: WebSurface = {
   liveQueries: Object.fromEntries(
     documentsEvents.map((definition) => [definition.type, documentQueries(definition)]),
   ),
-  // Hidden or deleted, its copy with every file goes; an open page asks again and says so.
+  // Hidden or deleted, its copy with every file goes, and so do the lists kept that may still name
+  // it; an open page asks again and says so.
   liveRemovedQueries: Object.fromEntries(
     [documentHiddenEvent, documentDeletedEvent].map((definition) => [
       definition.type,
-      (event: LiveEvent) => ownQuery(definition, event),
+      documentQueries(definition),
     ]),
   ),
 };

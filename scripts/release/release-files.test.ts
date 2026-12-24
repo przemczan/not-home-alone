@@ -12,6 +12,8 @@ describe("appOfFile", () => {
     ["nothomealone-0.4.0.apk", "mobile"],
     ["nothomealone-0.4.0.aab", "mobile"],
     ["nothomealone-0.4.0-mapping.txt", "mobile"],
+    ["nothomealone-0.5.0-beta.1.apk", "mobile"],
+    ["nothomealone-1.2.3-beta.1-linux-x64.tar.gz", "web"],
     ["nothomealone-1.2.3-linux-x64.tar.gz", "web"],
     ["install.sh", "web"],
     ["image-digest.txt", "web"],

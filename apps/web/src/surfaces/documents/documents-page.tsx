@@ -77,13 +77,7 @@ export function DocumentsPage() {
         }
       />
       {offline ? (
-        <Card padding="none">
-          <EmptyState
-            icon="wifi-off"
-            title={t("list.offlineTitle")}
-            description={t("list.offline")}
-          />
-        </Card>
+        <NeedsConnection />
       ) : found === undefined && documents.isError ? (
         <ErrorState
           title={t("list.loadFailedTitle")}
@@ -123,7 +117,10 @@ export function DocumentsPage() {
               }}
             />
           </div>
-          {found === undefined ? (
+          {!online && documents.isPlaceholderData ? (
+            // What is listed is of the search or category before, and the new one can't be asked.
+            <NeedsConnection />
+          ) : found === undefined ? (
             <Card padding="none">
               <LoadingState label={t("list.loading")} slowMessage={t("list.slow")} />
             </Card>
@@ -141,6 +138,15 @@ export function DocumentsPage() {
         </>
       )}
     </PageLayout>
+  );
+}
+
+function NeedsConnection() {
+  const { t } = useTranslation("documents");
+  return (
+    <Card padding="none">
+      <EmptyState icon="wifi-off" title={t("list.offlineTitle")} description={t("list.offline")} />
+    </Card>
   );
 }
 

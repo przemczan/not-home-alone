@@ -11,6 +11,7 @@ import {
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LiveUpdatesCallbacks, LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
+import { documentsListQueryKey } from "./api/documents.ts";
 import { documentsSurface } from "./surfaces/documents/documents-surface.tsx";
 import {
   problem,
@@ -494,7 +495,8 @@ describe("a document's page", () => {
     };
     let answer: unknown = familyDocument();
     stubApi({ ...platform(), [`GET ${ONE}`]: () => answer });
-    renderApp(`/documents/${CAR}`, [documentsSurface], createClient);
+    const { user, queryClient } = renderApp("/documents", [documentsSurface], createClient);
+    await user.click(await screen.findByRole("link", { name: /Car inspection/ }));
     await screen.findByText("Garage on Long Street");
 
     answer = familyDocument({ note: "New garage" });
@@ -505,5 +507,28 @@ describe("a document's page", () => {
     send(documentHiddenEvent.type);
     expect(await screen.findByText("This document is no longer shared with you")).toBeVisible();
     expect(screen.queryByText("New garage")).toBeNull();
+    // Nor does a list kept from before name it, while it is asked again.
+    expect(queryClient.getQueriesData({ queryKey: documentsListQueryKey })).toEqual([]);
+  });
+
+  it("lets go of it once a member standing in for its owner leaves themselves out", async () => {
+    let answer: unknown = familyDocument({
+      ownerId: OLA,
+      sharing: "chosen",
+      chosenMemberIds: [ANNA, BEN],
+    });
+    const { user } = openDocument(familyDocument(), {
+      [`GET ${ONE}`]: () => answer,
+      [`PUT ${ONE}/sharing`]: () => {
+        answer = problem(problemTypes.notFound, 404);
+        return familyDocument({ ownerId: OLA, sharing: "chosen", chosenMemberIds: [BEN] });
+      },
+    });
+
+    await user.click(await screen.findByRole("button", { name: "Change who sees it" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Who sees it" }));
+    await user.click(dialog.getByRole("checkbox", { name: "You" }));
+    await user.click(dialog.getByRole("button", { name: "Share with 1 person" }));
+    expect(await screen.findByText("This document is no longer shared with you")).toBeVisible();
   });
 });

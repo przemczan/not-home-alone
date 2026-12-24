@@ -14,7 +14,8 @@ once its own build of the same commit matches it byte for byte.
   [installation 0025](../../installation/decisions/0025-one-release-for-both-apps.md),
   2026-12-18: one release carries both apps, and the app's version literals
   land on a release commit off `main`. The key, signing, reproducible builds
-  and the version code still stand.
+  and the version code still stand. Amended 2026-12-24: the version code
+  has room for betas.
 
 ## Context
 
@@ -40,7 +41,13 @@ key any more.
   release.
 - **The version:** `versionName` and `versionCode` are literals in
   `apps/mobile/androidApp/build.gradle.kts`, with
-  `versionCode = major × 10000 + minor × 100 + patch` (minor and patch 0–99).
+  `versionCode = (major × 10000 + minor × 100 + patch) × 100 + slot` (major up
+  to 2099, minor and patch 0–99). The slot is N for `-beta.<N>`, 1–98, and 99
+  for the stable release, so each beta is above every earlier build and below
+  its stable release: 0.11.0-beta.1 is 110001 and 0.11.0 is 110099. Up to
+  0.10.0 the code had no slot (0.10.0 is 1000); every new code is above those.
+  **This can't be undone once a build is on Play,** which never takes a lower
+  code again.
   `pnpm mobile:bump <version>` writes both, refuses a version that isn't
   higher, and drafts both languages' store changelogs from the Conventional
   Commits that touched `apps/mobile`, `packages/contracts` or
@@ -131,6 +138,8 @@ key any more.
 - **The version passed to Gradle at build time, with no literals:** F-Droid
   reads the literals and the changelog file of each version code from the
   tagged commit.
+- **Three digits for the beta's number:** two are enough, and Play's limit of
+  2,100,000,000 would leave majors up to 209 only.
 - **A version typed in by hand:** nothing checks it matches what the commits
   call for.
 - **A versionCode from the run number or the commit count:** F-Droid reads
