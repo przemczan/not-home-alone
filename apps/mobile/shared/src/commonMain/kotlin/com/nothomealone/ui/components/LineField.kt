@@ -69,6 +69,9 @@ enum class LineFieldKind(
     Email(KeyboardType.Email, content = ContentType.EmailAddress),
     WebAddress(KeyboardType.Uri),
 
+    /** A web address that is a secret, such as an iCal link: the keyboard learns nothing from it. */
+    SecretAddress(KeyboardType.Uri),
+
     /** Letters and digits that aren't words, such as a colour's code. */
     Code(KeyboardType.Ascii),
 
@@ -160,19 +163,21 @@ fun LineField(
                     textObfuscationMode = if (revealed) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
                 )
             } else {
-                BasicTextField(
-                    state = state,
-                    modifier = field,
-                    enabled = enabled,
-                    inputTransformation = input,
-                    textStyle = style,
-                    keyboardOptions = keyboard,
-                    onKeyboardAction = onKeyboardAction,
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    interactionSource = interactionSource,
-                    cursorBrush = cursor,
-                    decorator = frame,
-                )
+                PlainTyping(unlearned = kind == LineFieldKind.SecretAddress) {
+                    BasicTextField(
+                        state = state,
+                        modifier = field,
+                        enabled = enabled,
+                        inputTransformation = input,
+                        textStyle = style,
+                        keyboardOptions = keyboard,
+                        onKeyboardAction = onKeyboardAction,
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        interactionSource = interactionSource,
+                        cursorBrush = cursor,
+                        decorator = frame,
+                    )
+                }
             }
         }
         if (error != null) PanelError(error)
@@ -185,6 +190,13 @@ private val KeepDigits =
         val digits = asCharSequence().filter { it in '0'..'9' }
         if (digits.length != length) replace(0, length, digits)
     }
+
+/** [field] as it is, or on a keyboard that learns nothing. */
+@Composable
+private fun PlainTyping(
+    unlearned: Boolean,
+    field: @Composable () -> Unit,
+) = if (unlearned) UnlearnedTyping(field) else field()
 
 /** The field's grey pill around what is typed ([inner]), with its [icon] before it and the eye of a password after it. */
 @Composable

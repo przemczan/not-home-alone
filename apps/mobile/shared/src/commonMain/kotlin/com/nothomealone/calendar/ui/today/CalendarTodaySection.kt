@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.calendar.CalendarModuleEntry
+import com.nothomealone.calendar.OutsideEventRoute
 import com.nothomealone.calendar.UpcomingBirthdaysRoute
 import com.nothomealone.calendar.data.UpcomingBirthday
 import com.nothomealone.calendar.ui.components.AllDayEventRow
@@ -18,6 +19,8 @@ import com.nothomealone.calendar.ui.components.TimedEventRow
 import com.nothomealone.calendar.ui.components.birthdayAhead
 import com.nothomealone.calendar.ui.components.birthdayName
 import com.nothomealone.calendar.ui.components.birthdayTag
+import com.nothomealone.calendar.ui.components.eventColour
+import com.nothomealone.calendar.ui.components.outsideCalendarName
 import com.nothomealone.calendar.ui.components.viewEventStart
 import com.nothomealone.calendar.ui.components.viewEventTitle
 import com.nothomealone.calendar.ui.openMemberProfile
@@ -47,11 +50,13 @@ import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarStackMember
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.NextEventCard
+import com.nothomealone.ui.components.OutsideMark
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionMoreRow
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.sectionRows
+import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
@@ -89,7 +94,7 @@ internal fun calendarTodayContent(
         onRetry = onRetry,
         first =
             if (shown?.next != null) {
-                { NextEventToday(shown.next, shown.date, uiState.members, onOpen = navigator::openEvent) }
+                { NextEventToday(shown.next, shown.date, uiState.members, onOpen = { navigator.openEvent(it, shown.date) }) }
             } else {
                 null
             },
@@ -99,7 +104,7 @@ internal fun calendarTodayContent(
                     CalendarTodayRows(
                         shown = shown,
                         members = uiState.members,
-                        onOpenEvent = navigator::openEvent,
+                        onOpenEvent = { navigator.openEvent(it, shown.date) },
                         onOpenBirthday = { navigator.openBirthday(it, uiState.memberId) },
                     )
                 }
@@ -118,9 +123,13 @@ internal fun calendarTodayContent(
     )
 }
 
-private fun ShellNavigator.openEvent(event: ViewEvent) {
+private fun ShellNavigator.openEvent(
+    event: ViewEvent,
+    today: LocalDate,
+) {
     when (val target = event.target) {
         is ViewTarget.Event -> openLink(CalendarModuleEntry.linkTo(target))
+        is ViewTarget.OutsideEvent -> push(OutsideEventRoute(target, today))
         is ViewTarget.Profile -> openModule(ModuleKeys.CALENDAR)
     }
 }
@@ -147,11 +156,17 @@ private fun NextEventToday(
     NextEventCard(
         startsIn = startsInText(next.startsIn),
         title = viewEventTitle(event),
-        details = listOfNotNull(viewEventStart(event, today), event.place.ifBlank { null }).joinToString(" · "),
+        details =
+            listOfNotNull(
+                viewEventStart(event, today),
+                event.outside?.let { outsideCalendarName(it) },
+                event.place.ifBlank { null },
+            ).joinToString(" · "),
         members =
             event.participantIds.mapNotNull(members::get).map { member ->
                 AvatarStackMember(member.displayName, memberColor(member.colour), member.avatarUrl)
             },
+        mark = event.outside?.let { { OutsideMark(eventColour(it.colour), size = NhaSpacing.space7) } },
         onClick = { onOpen(event) },
         modifier = Modifier.testTag("today-next-event"),
     )

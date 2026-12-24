@@ -9,9 +9,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.nothomealone.auth.BearerTokenStore
-import com.nothomealone.data.api.testAppInfo
-import com.nothomealone.di.appModule
-import com.nothomealone.di.platformModule
 import com.nothomealone.platform.DeviceSettings
 import com.nothomealone.ui.components.hasRole
 import io.ktor.client.engine.HttpClientEngine
@@ -23,7 +20,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
 import org.koin.core.Koin
-import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import kotlin.test.AfterTest
@@ -59,7 +55,7 @@ class AppTest {
                     }
                 }
             }
-        koin = startKoin { modules(module { single { testAppInfo } }, platformModule, appModule, server) }.koin
+        koin = startAppModules(server)
     }
 
     @AfterTest

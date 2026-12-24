@@ -38,9 +38,6 @@ import com.nothomealone.SystemBack
 import com.nothomealone.auth.BearerTokenStore
 import com.nothomealone.clickOnUiThread
 import com.nothomealone.data.api.SignedInApi
-import com.nothomealone.data.api.testAppInfo
-import com.nothomealone.di.appModule
-import com.nothomealone.di.platformModule
 import com.nothomealone.links.AppLink
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
@@ -58,6 +55,7 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_list_checks
 import com.nothomealone.resources.tasks_name
 import com.nothomealone.shoppinglist.ShoppingListModuleEntry
+import com.nothomealone.startAppModules
 import com.nothomealone.tasks.TasksModuleEntry
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenRow
@@ -77,7 +75,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import org.koin.core.Koin
-import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -147,7 +144,7 @@ class ShellTest {
                     )
                 }
             }
-        koin = startKoin { modules(module { single { testAppInfo } }, platformModule, appModule, server, testModules) }.koin
+        koin = startAppModules(server, testModules)
         runBlocking {
             koin.get<DeviceSettings>().setServerHost("home.nowak.family")
             koin.get<BearerTokenStore>().save("token-1")

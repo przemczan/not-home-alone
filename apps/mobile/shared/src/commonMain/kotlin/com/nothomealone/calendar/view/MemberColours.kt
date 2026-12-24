@@ -18,12 +18,13 @@ fun memberColoursOf(members: List<Member>): MemberColours = members.associate { 
 
 /**
  * The members an item belongs to: those taking part, or its owner when nobody does; a profile birthday belongs to
- * its member.
+ * its member. An outside calendar's event belongs to nobody.
  */
 fun membersOf(item: CalendarItem): List<String> =
     when (item) {
         is CalendarItem.ProfileBirthday -> listOf(item.memberId)
         is CalendarItem.Occurrence -> item.participantIds.ifEmpty { listOf(item.ownerId) }
+        is CalendarItem.OutsideEvent -> emptyList()
     }
 
 /** An item's colours: the one it is drawn in, and a dot for each member it belongs to. */
@@ -49,22 +50,25 @@ fun coloursOf(
 /** The most dots a day of the compact month shows. */
 const val MAX_DAY_DOTS = 4
 
+/** A dot under a day: a member's colour, or an [outside] calendar's, which is drawn hollow. */
+data class DayDot(
+    /** Null, the neutral tone, for an outside calendar not loaded yet. */
+    val colour: String?,
+    val outside: Boolean = false,
+)
+
 /**
- * Each day's dots on the compact month, in the order [events] are given: their members' colours, once each, at
- * most [MAX_DAY_DOTS].
+ * Each day's dots on the compact month, once each, at most [MAX_DAY_DOTS]: the colours of the members [events]
+ * belong to, in the order given, then those of the outside calendars.
  */
-fun dotsByDay(events: List<ViewEvent>): Map<LocalDate, List<String>> {
-    val byDay = mutableMapOf<LocalDate, MutableList<String>>()
-    for (event in events) {
-        for (day in event.days()) {
-            val dots = byDay.getOrPut(day) { mutableListOf() }
-            event.dots
-                .filterNot { it in dots }
-                .take(MAX_DAY_DOTS - dots.size)
-                .let(dots::addAll)
-        }
+fun dotsByDay(events: List<ViewEvent>): Map<LocalDate, List<DayDot>> {
+    val byDay = mutableMapOf<LocalDate, MutableSet<DayDot>>()
+    val (outside, members) = events.partition { it.outside != null }
+    for (event in members + outside) {
+        val dots = event.outside?.let { listOf(DayDot(it.colour, outside = true)) } ?: event.dots.map { DayDot(it) }
+        for (day in event.days()) byDay.getOrPut(day) { linkedSetOf() }.addAll(dots)
     }
-    return byDay
+    return byDay.mapValues { (_, dots) -> dots.take(MAX_DAY_DOTS) }
 }
 
 /** The members whose events the filter offers: those not removed. */
@@ -91,7 +95,7 @@ data class MemberFilter(
 
     /**
      * The items of the members ticked: the events any of them takes part in, or owns when nobody takes part.
-     * Profile birthdays always stay, and "Show all" keeps everything.
+     * Profile birthdays always stay, outside events never do, and "Show all" keeps everything.
      */
     fun <T : CalendarItem> applyTo(items: List<T>): List<T> {
         if (showsAll) return items

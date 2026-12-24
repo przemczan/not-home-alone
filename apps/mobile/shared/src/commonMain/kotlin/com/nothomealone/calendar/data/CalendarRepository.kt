@@ -16,7 +16,8 @@ interface CalendarRepository {
     /**
      * The occurrences and profile birthdays overlapping the days [from] to [to], at most
      * [OCCURRENCE_RANGE_MAX_DAYS] days, the days cut in [timeZone]; with [takingPart], only the events the
-     * member takes part in, and every profile birthday still.
+     * member takes part in, and every profile birthday still. The events of the outside calendars the member doesn't
+     * hide are among them, but not with [takingPart], as they are nobody's.
      */
     fun occurrences(range: OccurrenceRange): Flow<LoadState<List<CalendarItem>>>
 
@@ -146,6 +147,51 @@ interface CalendarRepository {
 
     /** Ends the member's link. */
     suspend fun turnOffFeed()
+
+    /** The outside calendars the member sees, hidden ones too, by name. */
+    val outsideCalendars: Flow<LoadState<List<OutsideCalendar>>>
+
+    suspend fun refreshOutsideCalendars()
+
+    /*
+     * The changes to outside calendars. One the screens have words for throws [OutsideCalendarException]. A `link` is
+     * a secret: it is sent and kept nowhere.
+     */
+
+    /** Adds an outside calendar, whose first refresh starts at once; the list tells how it went. */
+    suspend fun addOutsideCalendar(
+        link: String,
+        name: String,
+        colour: String,
+        private: Boolean,
+    ): OutsideCalendar
+
+    suspend fun changeOutsideCalendar(
+        calendarId: String,
+        name: String,
+        colour: String,
+    ): OutsideCalendar
+
+    /** Gives the calendar a new link; its events stay until the new link's first good refresh. */
+    suspend fun replaceOutsideCalendarLink(
+        calendarId: String,
+        link: String,
+    ): OutsideCalendar
+
+    /** Shares the member's private outside calendar with the family, for good. */
+    suspend fun shareOutsideCalendar(calendarId: String): OutsideCalendar
+
+    /** Starts a refresh now; the list tells how it went. */
+    suspend fun refreshOutsideCalendar(calendarId: String): OutsideCalendar
+
+    /** Hides the calendar and its events from the member alone, or shows them again. */
+    suspend fun hideOutsideCalendar(
+        calendarId: String,
+        hidden: Boolean,
+    ): OutsideCalendar
+
+    /** Removes the calendar and its events for everyone. */
+    suspend fun removeOutsideCalendar(calendarId: String)
 }
 
 /** The days one list of occurrences covers, cut in [timeZone]. */
@@ -195,6 +241,7 @@ object CalendarQueries {
     /** Every event's comments; [comments] names one. */
     const val COMMENTS = "$ROOT/comments"
     const val FEED_LINK = "$ROOT/feed-link"
+    const val OUTSIDE_CALENDARS = "$ROOT/outside-calendars"
 
     fun occurrences(range: OccurrenceRange): String =
         "$OCCURRENCES/${range.from}/${range.to}/${range.timeZone}/${if (range.takingPart) "taking-part" else "all"}"

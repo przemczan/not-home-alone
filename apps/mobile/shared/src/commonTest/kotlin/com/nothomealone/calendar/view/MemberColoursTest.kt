@@ -63,8 +63,8 @@ class MemberColoursTest {
 
         val dots = dotsByDay(events)
 
-        assertEquals(listOf("colour0", "colour1", "colour2", "colour3"), dots.getValue(LocalDate.parse("2026-10-19")))
-        assertEquals(listOf("colour4"), dots.getValue(LocalDate.parse("2026-10-20")))
+        assertEquals(listOf("colour0", "colour1", "colour2", "colour3"), dots.getValue(LocalDate.parse("2026-10-19")).map { it.colour })
+        assertEquals(listOf("colour4"), dots.getValue(LocalDate.parse("2026-10-20")).map { it.colour })
     }
 
     private val swimming = owned("ann", "bob")

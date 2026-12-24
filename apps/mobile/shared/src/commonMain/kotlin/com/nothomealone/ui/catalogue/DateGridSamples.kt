@@ -10,6 +10,7 @@ import com.nothomealone.resources.mobile_catalogue_design_open_month
 import com.nothomealone.text.dayHeading
 import com.nothomealone.ui.components.DateGrid
 import com.nothomealone.ui.components.DateGridDay
+import com.nothomealone.ui.components.DateGridDot
 import com.nothomealone.ui.components.DateGridHandle
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.datetime.DateTimeUnit
@@ -24,7 +25,13 @@ internal val SampleToday = LocalDate(year = 2026, month = 12, day = 21)
 @Composable
 internal fun DateGridSamples() {
     val members = NhaTheme.colors.members
-    val colours = listOf(members.teal.color, members.violet.color, members.blue.color, members.teal.color)
+    val dots =
+        listOf(
+            DateGridDot(members.teal.color),
+            DateGridDot(members.violet.color),
+            DateGridDot(members.green.color, hollow = true),
+            DateGridDot(members.blue.color, hollow = true),
+        )
     var picked by remember { mutableStateOf(SampleToday.plus(5, DateTimeUnit.DAY)) }
     val days =
         List(14) { index ->
@@ -32,7 +39,7 @@ internal fun DateGridSamples() {
             DateGridDay(
                 date = date,
                 label = dayHeading(date),
-                dots = colours.take(index),
+                dots = dots.take(index),
                 outside = date.month != SampleToday.month,
                 enabled = index != 13,
             )

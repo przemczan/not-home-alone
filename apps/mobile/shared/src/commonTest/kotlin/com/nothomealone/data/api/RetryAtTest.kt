@@ -1,7 +1,5 @@
-package com.nothomealone.settings.updates
+package com.nothomealone.data.api
 
-import com.nothomealone.data.api.ApiProblem
-import com.nothomealone.data.api.ApiProblemException
 import io.ktor.http.Headers
 import io.ktor.http.headersOf
 import kotlin.test.Test
@@ -13,7 +11,7 @@ class RetryAtTest {
     private val now = Instant.parse("2026-12-18T10:15:20Z")
 
     private fun rateLimited(headers: Headers) =
-        ApiProblemException(ApiProblem(UpdateProblems.RATE_LIMITED, "Too many requests", 429), headers)
+        ApiProblemException(ApiProblem(ProblemTypes.RATE_LIMITED, "Too many requests", 429), headers)
 
     @Test
     fun readsSecondsRoundedUpToTheMinute() {

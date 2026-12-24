@@ -35,9 +35,9 @@ import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 
 /**
- * The calendar's part of Today: today's events in the phone's [zone], without birthdays, in the members' colours, and
- * the birthdays of the week from today. Its clock moves on each minute, so the next event counts down and one that is
- * over goes; at midnight it loads the new day's events and birthdays.
+ * The calendar's part of Today: today's events in the phone's [zone], without birthdays, in the members' colours or
+ * marked with their outside calendar, and the birthdays of the week from today. Its clock moves on each minute, so the
+ * next event counts down and one that is over goes; at midnight it loads the new day's events and birthdays.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalendarTodayViewModel(
@@ -54,15 +54,16 @@ class CalendarTodayViewModel(
                 combine(
                     repository.occurrences(todayRangeOf(today, zone)),
                     repository.upcomingBirthdays(week.from, week.to),
-                    membersRepository.members,
+                    combine(membersRepository.members, repository.outsideCalendars, ::Pair),
                     permissions,
                     nowEachMinute(clock),
-                ) { items, birthdays, members, calendarPermissions, now ->
+                ) { items, birthdays, (members, outsideCalendars), calendarPermissions, now ->
                     val known = (members as? LoadState.Content)?.data.orEmpty()
                     val colours = memberColoursOf(known)
+                    val calendars = (outsideCalendars as? LoadState.Content)?.data.orEmpty()
                     CalendarTodayUiState(
                         now = wallClockIn(now, zone),
-                        events = items.mapContent { todayEventsOf(it, today, zone, colours) },
+                        events = items.mapContent { todayEventsOf(it, today, zone, colours, calendars) },
                         birthdays = birthdays,
                         members = known.associateBy(Member::id),
                         memberId = calendarPermissions.memberId,

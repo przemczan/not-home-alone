@@ -207,7 +207,7 @@ private fun TaskRow(
     val count = shown.uiState.commentCount ?: 0
     val commentsLabel = stringResource(Res.string.common_comments_title)
     val openComments = { actions.onOpen(TaskSubPanel.Comments) }
-    val comments = DockAction(commentsLabel, Res.drawable.ic_message_square, count, openComments)
+    val comments = DockAction(commentsLabel, Res.drawable.ic_message_square, count, onClick = openComments)
     when {
         viewer.mayApprove(task) -> {
             DockButtonRow(

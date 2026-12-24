@@ -24,6 +24,7 @@ class CalendarModuleEntryTest {
                 "calendar.event-shown" to everyView,
                 "calendar.comment-added" to setOf(CalendarQueries.COMMENTS),
                 "calendar.comment-deleted" to setOf(CalendarQueries.COMMENTS),
+                "calendar.outside-calendar-changed" to setOf(CalendarQueries.OUTSIDE_CALENDARS, CalendarQueries.OCCURRENCES),
                 LiveProtocol.MODULE_SWITCHED to setOf(CalendarQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(CalendarQueries.ROOT),
             )
@@ -35,7 +36,7 @@ class CalendarModuleEntryTest {
     fun itSubscribesToItsOwnEventsOnlyNotThePlatforms() {
         val events = CalendarModuleEntry.liveEvents
 
-        assertEquals(6, events.size)
+        assertEquals(7, events.size)
         assertTrue(events.all { it.startsWith("calendar.") })
     }
 

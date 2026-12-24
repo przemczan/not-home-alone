@@ -5,8 +5,9 @@ person who knows one screen knows them all. [design/new-design.html](design/new-
 draws them on a working phone, and
 [0027](decisions/0027-one-dock-on-every-screen.md),
 [0028](decisions/0028-the-dock-in-editors-steps-and-settings.md),
-[0029](decisions/0029-panels-and-the-map-hold-still.md) and
-[0030](decisions/0030-votes-and-controls-inside-a-row.md) say why.
+[0029](decisions/0029-panels-and-the-map-hold-still.md),
+[0030](decisions/0030-votes-and-controls-inside-a-row.md) and
+[0032](decisions/0032-outside-calendars-are-outlined.md) say why.
 
 - **Must** and **never** are rules. To break one, change it here and in a new
   ADR first, then on every screen it touches.
@@ -83,6 +84,8 @@ draws them on a working phone, and
 | Delete                     | Last in the options, in red                                                              |
 | Close                      | Back, swipe down, tap outside, or the cross                                              |
 
+- **A list whose items start from a secret**, such as a link, adds with the wide
+  button, which opens the form. A secret must never wait in the dock's field.
 - Every swipe and hold must have a tap that does the same.
 - A control inside a row, such as a poll's option, has its own tap. Holding it
   still opens the row's options.
@@ -204,7 +207,18 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
   such as an unread line or a mention of you, and today. One orange button per
   screen. Never for a tick, a tab, a selection or a pin. The text cursor and a
   running spinner or progress bar also have the brand's colour.
-- **Member colours** show only on people and what belongs to them.
+- **Member colours** show filled only on people and what belongs to them. The
+  same eight colours, outlined, mark an outside calendar and its events. A
+  colour picker shows them filled, whatever the colour is for.
+- **Filled belongs to a person, outlined comes from outside.** This is about a
+  calendar's mark and its events:
+  - An outside event is a hollow bar in a row, an outlined block in the day and
+    the week, and a hollow square for a dot in the month. Never a tint or a fill.
+  - The calendar's mark is an outlined square with the rss icon. It stands where
+    a member's face would: at a row's start, on the next event's card and at a
+    panel's title. In a week's block the icon stands alone.
+  - The calendar's name comes first in the second line, where a member's name
+    would be.
 - **A colour someone picked** for a note or a folder shows only in its tile at
   the row's start, never behind the whole row.
 - **Spacing:** 20 dp at the sides, 12 dp inside the dock's panel. A row is at
@@ -261,6 +275,7 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 - [ ] There is one orange button, and it is the screen's main action.
 - [ ] The daily action takes one tap with a thumb.
 - [ ] It was drawn with no data, little data and a lot, and in every state of section 7.
+- [ ] Member colours are filled for people and outlined for outside calendars.
 - [ ] It was checked in light and dark, at 360 dp and at 200% text size.
 - [ ] Back closes one layer at a time.
 - [ ] No raw values, no component of its own, no text outside translations.

@@ -2,10 +2,12 @@ package com.nothomealone.calendar.view
 
 import com.nothomealone.calendar.data.CalendarItem
 import com.nothomealone.calendar.data.EventCategory
+import com.nothomealone.calendar.data.OutsideCalendar
 import com.nothomealone.links.ResolvedLink
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
 
 /*
  * The calendar's items as the views draw them, as the web's occurrence-view.ts: on the wall clock of the zone
@@ -32,7 +34,32 @@ sealed interface ViewTarget {
     ) : ViewTarget {
         override val key: String get() = "member/$memberId"
     }
+
+    /**
+     * An outside calendar's event, read-only. [id] changes with each refresh of its calendar, so what is open is
+     * found again by the rest ([outsideEventFor]).
+     */
+    data class OutsideEvent(
+        val id: String,
+        val calendarId: String,
+        /** On the event's own wall clock, as the server gives it. */
+        val start: String,
+        val title: String,
+    ) : ViewTarget {
+        override val key: String get() = "outside/$id"
+    }
 }
+
+/** The outside calendar an event comes from, which marks it wherever it shows. */
+data class OutsideSource(
+    val calendarId: String,
+    /** The calendar's name; null while the calendars aren't loaded. */
+    val name: String?,
+    /** The calendar's colour, only ever drawn as an outline; null, the neutral tone, while not loaded. */
+    val colour: String?,
+    /** The event's description, as plain text; empty for none. */
+    val description: String,
+)
 
 /**
  * One item as the views draw it. Its times are wall-clock times of the zone shown; an all-day item's are the
@@ -61,6 +88,8 @@ data class ViewEvent(
     val turns: Int?,
     /** The members taking part, in the order chosen; a profile birthday's member. */
     val participantIds: List<String>,
+    /** Where an outside event comes from; null for the family's own. Its [title] may be empty, and it has no [colour]. */
+    val outside: OutsideSource? = null,
 ) {
     val key: String get() = target.key
 
@@ -80,14 +109,17 @@ private fun allDayTimes(
     last: LocalDate,
 ): Pair<LocalDateTime, LocalDateTime> = startOf(first) to startOf(dayAfter(last))
 
-private fun occurrenceTimes(
-    occurrence: CalendarItem.Occurrence,
+/** An event's times: an all-day one's dates from [start] to [end], or a timed one's moments on [shownZone]'s wall clock. */
+private fun eventTimes(
+    allDay: Boolean,
+    start: String,
+    end: String,
+    startsAt: Instant?,
+    endsAt: Instant?,
     shownZone: TimeZone,
 ): Pair<LocalDateTime, LocalDateTime> {
-    val startsAt = occurrence.startsAt
-    val endsAt = occurrence.endsAt
-    if (occurrence.allDay || startsAt == null || endsAt == null) {
-        return allDayTimes(eventLocalTimeOf(occurrence.start).date, eventLocalTimeOf(occurrence.end).date)
+    if (allDay || startsAt == null || endsAt == null) {
+        return allDayTimes(eventLocalTimeOf(start).date, eventLocalTimeOf(end).date)
     }
     return wallClockIn(startsAt, shownZone) to wallClockIn(endsAt, shownZone)
 }
@@ -97,7 +129,8 @@ private fun viewEventOf(
     shownZone: TimeZone,
     colours: MemberColours,
 ): ViewEvent {
-    val (start, end) = occurrenceTimes(occurrence, shownZone)
+    val (start, end) =
+        with(occurrence) { eventTimes(allDay, this.start, this.end, startsAt, endsAt, shownZone) }
     val itemColours = coloursOf(occurrence, colours)
     return ViewEvent(
         target = ViewTarget.Event(occurrence.eventId, occurrence.occurrence),
@@ -138,21 +171,62 @@ private fun viewEventOf(
     )
 }
 
+/** An outside calendar's event: nobody's, so with no member's colour, marked with its [calendar]. */
+private fun viewEventOf(
+    event: CalendarItem.OutsideEvent,
+    shownZone: TimeZone,
+    calendar: OutsideCalendar?,
+): ViewEvent {
+    val (start, end) = with(event) { eventTimes(allDay, this.start, this.end, startsAt, endsAt, shownZone) }
+    return ViewEvent(
+        target = ViewTarget.OutsideEvent(event.id, event.calendarId, event.start, event.title),
+        title = event.title,
+        place = event.place,
+        allDay = event.allDay,
+        start = start,
+        end = end,
+        colour = null,
+        dots = emptyList(),
+        private = calendar?.private ?: false,
+        birthday = false,
+        turns = null,
+        participantIds = emptyList(),
+        outside = OutsideSource(event.calendarId, calendar?.name, calendar?.colour, event.description),
+    )
+}
+
 /**
- * The occurrences and profile birthdays as the views draw them, on the wall clock of [shownZone], each in the
- * colour of the members it belongs to.
+ * The event [target] names among [events], whatever its id is now: its calendar may have been refreshed since
+ * [target] was made. Null when it is gone.
+ */
+fun outsideEventFor(
+    target: ViewTarget.OutsideEvent,
+    events: List<ViewEvent>,
+): ViewEvent? {
+    val same = events.filter { (it.target as? ViewTarget.OutsideEvent)?.copy(id = target.id) == target }
+    return same.firstOrNull { it.target == target } ?: same.firstOrNull()
+}
+
+/**
+ * The occurrences, profile birthdays and outside events as the views draw them, on the wall clock of [shownZone]:
+ * each in the colour of the members it belongs to, an outside event marked with its calendar of
+ * [outsideCalendars].
  */
 fun viewEventsOf(
     items: List<CalendarItem>,
     shownZone: TimeZone,
     colours: MemberColours,
-): List<ViewEvent> =
-    items.map { item ->
+    outsideCalendars: List<OutsideCalendar> = emptyList(),
+): List<ViewEvent> {
+    val calendars = outsideCalendars.associateBy { it.id }
+    return items.map { item ->
         when (item) {
             is CalendarItem.Occurrence -> viewEventOf(item, shownZone, colours)
             is CalendarItem.ProfileBirthday -> viewEventOf(item, colours)
+            is CalendarItem.OutsideEvent -> viewEventOf(item, shownZone, calendars[item.calendarId])
         }
     }
+}
 
 /** The views' order: all-day first, then by start, the longer first, then by title. */
 private val viewOrder: Comparator<ViewEvent> =
@@ -176,6 +250,9 @@ fun eventsOn(
 
 private const val MINUTES_IN_DAY = 24 * 60
 
+/** The room the shortest item takes, as one that ends as it starts is still drawn and must not cover its neighbour. */
+private const val SHORTEST_BLOCK_MINUTES = 20
+
 /**
  * A timed item's block in a day's column of the Week and Day views: the minutes of the day it spans, and the
  * [column] of [columns] it takes beside the blocks it overlaps.
@@ -184,7 +261,7 @@ data class TimedBlock(
     val event: ViewEvent,
     /** From the day's midnight; 0 when it began the day before. */
     val startMinute: Int,
-    /** Up to [MINUTES_IN_DAY] when it goes on into the next day. */
+    /** At least [SHORTEST_BLOCK_MINUTES] on, and up to [MINUTES_IN_DAY] when it goes on into the next day. */
     val endMinute: Int,
     val column: Int,
     val columns: Int,
@@ -213,7 +290,9 @@ fun timedBlocksOn(
     val groups = mutableListOf<MutableList<DaySpan>>()
     var groupEnd = -1
     for (event in eventsOn(events.filterNot { it.allDay }, day)) {
-        val span = DaySpan(event, minuteOfDay(event.start, day), minuteOfDay(event.end, day))
+        val start = minuteOfDay(event.start, day)
+        val shortestEnd = (start + SHORTEST_BLOCK_MINUTES).coerceAtMost(MINUTES_IN_DAY)
+        val span = DaySpan(event, start, maxOf(minuteOfDay(event.end, day), shortestEnd))
         if (span.start >= groupEnd) groups.add(mutableListOf())
         groups.last().add(span)
         groupEnd = maxOf(groupEnd, span.end)

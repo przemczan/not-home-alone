@@ -18,6 +18,7 @@ import com.nothomealone.api.models.GetCalendarEvent200Response
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInner
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOf
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOf1
+import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOf2
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink
 import com.nothomealone.api.models.ListCalendarParticipants200ResponseParticipantsInner
 import com.nothomealone.api.models.SearchCalendarEvents200Response
@@ -31,11 +32,12 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.isoDayNumber
 import kotlin.time.Instant
 
-/** An occurrence or a profile birthday, by the kind the server answered. */
+/** An occurrence, a profile birthday or an outside event, by the kind the server answered. */
 internal fun ListCalendarOccurrences200ResponseOccurrencesInner.toCalendarItem(): CalendarItem =
     when (val item = actualInstance) {
         is ListCalendarOccurrences200ResponseOccurrencesInnerOneOf -> item.toOccurrence()
         is ListCalendarOccurrences200ResponseOccurrencesInnerOneOf1 -> item.toProfileBirthday()
+        is ListCalendarOccurrences200ResponseOccurrencesInnerOneOf2 -> item.toOutsideEvent()
         else -> error("The server answered an unknown kind of calendar item")
     }
 

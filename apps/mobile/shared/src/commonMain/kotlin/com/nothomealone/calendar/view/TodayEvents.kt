@@ -1,8 +1,8 @@
 package com.nothomealone.calendar.view
 
 import com.nothomealone.calendar.data.CalendarItem
-import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.OccurrenceRange
+import com.nothomealone.calendar.data.OutsideCalendar
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
@@ -19,7 +19,7 @@ fun todayRangeOf(
 ): OccurrenceRange = OccurrenceRange(from = today, to = today, timeZone = zone.id, takingPart = false)
 
 /**
- * [today]'s events on the wall clock of [zone], all-day first then by start, without birthdays. A list kept from
+ * [today]'s events on the wall clock of [zone], outside calendars' too, all-day first then by start, without birthdays. A list kept from
  * yesterday while today's loads keeps only what falls on today.
  */
 fun todayEventsOf(
@@ -27,7 +27,5 @@ fun todayEventsOf(
     today: LocalDate,
     zone: TimeZone,
     colours: MemberColours,
-): List<ViewEvent> {
-    val events = items.filterIsInstance<CalendarItem.Occurrence>().filter { it.category != EventCategory.Birthday }
-    return eventsOn(viewEventsOf(events, zone, colours), today)
-}
+    outsideCalendars: List<OutsideCalendar> = emptyList(),
+): List<ViewEvent> = eventsOn(viewEventsOf(items, zone, colours, outsideCalendars).filterNot { it.birthday }, today)

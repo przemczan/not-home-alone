@@ -42,6 +42,7 @@ app.
 - [0029-panels-and-the-map-hold-still.md](decisions/0029-panels-and-the-map-hold-still.md): an open panel hides the search field, an option acts once its panel is gone, a screen opens once, the map moves only when asked and says when it can't be drawn, and the dots stay while writing in a chat.
 - [0030-votes-and-controls-inside-a-row.md](decisions/0030-votes-and-controls-inside-a-row.md): a control inside a row has its own tap, and a vote is a set of tiles whose picked one is outlined in `primary`.
 - [0031-new-event-form-through-the-shell.md](decisions/0031-new-event-form-through-the-shell.md): Calendar offers its new event form to other modules' screens through a slot, opened in their dock.
+- [0032-outside-calendars-are-outlined.md](decisions/0032-outside-calendars-are-outlined.md): an outside calendar has one of the eight member colours, only as an outline, with the rss icon and its name.
 
 ## Research
 

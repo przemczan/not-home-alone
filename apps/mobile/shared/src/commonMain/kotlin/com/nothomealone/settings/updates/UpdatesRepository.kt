@@ -7,6 +7,7 @@ import com.nothomealone.api.models.SwitchUpdateBranchRequest
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.ProblemTypes
 import com.nothomealone.data.api.SignedInApi
+import com.nothomealone.data.api.retryAt
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
 import com.nothomealone.settings.SettingsQueries
@@ -14,16 +15,10 @@ import com.nothomealone.shell.confirm.ConfirmedAct
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.shell.confirm.RecentSignInRunner
 import io.ktor.client.call.body
-import io.ktor.http.HttpHeaders
-import io.ktor.http.fromHttpToGmtDate
 import io.ktor.util.reflect.typeInfo
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 /**
  * Settings › Updates' data: the release running and the latest, Check now, Install update and the run
@@ -97,28 +92,6 @@ object UpdateProblems {
 
     /** The branch couldn't be fetched or isn't allowed; the problem's detail says why. */
     const val BRANCH_SWITCH_FAILED = "/problems/branch-switch-failed"
-}
-
-/**
- * When a [UpdateProblems.RATE_LIMITED] Check now may be asked again, by its `Retry-After` header (seconds, or an
- * HTTP date), rounded up to the minute as the web shows it; null without a header that reads, when the screen says
- * "in a moment" instead.
- */
-fun retryAt(
-    problem: ApiProblemException,
-    now: Instant = Clock.System.now(),
-): Instant? {
-    val value = problem.headers[HttpHeaders.RetryAfter]?.trim()
-    if (value.isNullOrEmpty()) return null
-    val at =
-        if (value.all { it.isDigit() }) {
-            value.toLongOrNull()?.let { now + it.seconds } ?: return null
-        } else {
-            runCatching { Instant.fromEpochMilliseconds(value.fromHttpToGmtDate().timestamp) }.getOrNull() ?: return null
-        }
-    val minute = 1.minutes.inWholeMilliseconds
-    val millis = at.toEpochMilliseconds()
-    return Instant.fromEpochMilliseconds((millis + minute - 1).floorDiv(minute) * minute)
 }
 
 /** [UpdatesRepository] on the server's API, through the QueryCache under [SettingsQueries.UPDATES]. */

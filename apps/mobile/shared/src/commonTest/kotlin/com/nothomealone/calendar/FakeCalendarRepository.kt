@@ -17,10 +17,12 @@ import com.nothomealone.calendar.data.MadeCalendarFeedLink
 import com.nothomealone.calendar.data.MyEventReminders
 import com.nothomealone.calendar.data.NewCalendarEvent
 import com.nothomealone.calendar.data.OccurrenceRange
+import com.nothomealone.calendar.data.OutsideCalendar
 import com.nothomealone.calendar.data.ReminderChoice
 import com.nothomealone.calendar.data.ReminderKind
 import com.nothomealone.calendar.data.ReminderSource
 import com.nothomealone.calendar.data.UpcomingBirthday
+import com.nothomealone.calendar.data.outsideCalendar
 import com.nothomealone.comments.Comment
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.repeat.Repeat
@@ -50,6 +52,12 @@ class FakeCalendarRepository(
     val myRemindersState = MutableStateFlow<LoadState<MyEventReminders>>(LoadState.Content(DEFAULT_REMINDERS, LOADED_AT))
     val commentsState = MutableStateFlow<LoadState<List<Comment>>>(LoadState.Content(emptyList(), LOADED_AT))
     val feedLinkState = MutableStateFlow<LoadState<CalendarFeedLink?>>(LoadState.Content(null, LOADED_AT))
+
+    val outsideCalendarsState = MutableStateFlow<LoadState<List<OutsideCalendar>>>(LoadState.Content(emptyList(), LOADED_AT))
+
+    /** Each change to an outside calendar, such as "hide school true"; a link sent is only in [sentLinks]. */
+    val outsideWrites = mutableListOf<String>()
+    val sentLinks = mutableListOf<String>()
 
     /** The birthday ranges asked for, in order. */
     val birthdayRanges = mutableListOf<Pair<LocalDate, LocalDate>>()
@@ -280,6 +288,75 @@ class FakeCalendarRepository(
         failure?.let { throw it }
         feedWrites += "off"
         feedLinkState.value = LoadState.Content(null, LOADED_AT)
+    }
+
+    override val outsideCalendars: Flow<LoadState<List<OutsideCalendar>>> = outsideCalendarsState
+
+    override suspend fun refreshOutsideCalendars() {
+        refreshes += "outside calendars"
+    }
+
+    override suspend fun addOutsideCalendar(
+        link: String,
+        name: String,
+        colour: String,
+        private: Boolean,
+    ): OutsideCalendar {
+        failure?.let { throw it }
+        sentLinks += link
+        outsideWrites += "add $name $colour $private"
+        val added = outsideCalendar(id = "new", name = name, colour = colour, private = private, lastUpdatedAt = null, refreshing = true)
+        setOutsideCalendars { it + added }
+        return added
+    }
+
+    override suspend fun changeOutsideCalendar(
+        calendarId: String,
+        name: String,
+        colour: String,
+    ): OutsideCalendar = outsideChange("change $calendarId $name $colour", calendarId) { it.copy(name = name, colour = colour) }
+
+    override suspend fun replaceOutsideCalendarLink(
+        calendarId: String,
+        link: String,
+    ): OutsideCalendar {
+        val changed = outsideChange("replace link $calendarId", calendarId) { it.copy(refreshing = true) }
+        sentLinks += link
+        return changed
+    }
+
+    override suspend fun shareOutsideCalendar(calendarId: String): OutsideCalendar =
+        outsideChange("share $calendarId", calendarId) { it.copy(private = false) }
+
+    override suspend fun refreshOutsideCalendar(calendarId: String): OutsideCalendar =
+        outsideChange("refresh $calendarId", calendarId) { it.copy(refreshing = true) }
+
+    override suspend fun hideOutsideCalendar(
+        calendarId: String,
+        hidden: Boolean,
+    ): OutsideCalendar = outsideChange("hide $calendarId $hidden", calendarId) { it.copy(hidden = hidden) }
+
+    override suspend fun removeOutsideCalendar(calendarId: String) {
+        failure?.let { throw it }
+        outsideWrites += "remove $calendarId"
+        setOutsideCalendars { calendars -> calendars.filterNot { it.id == calendarId } }
+    }
+
+    /** Records [write] and makes [change] to the calendar in [outsideCalendarsState], as the list loaded again has it. */
+    private fun outsideChange(
+        write: String,
+        calendarId: String,
+        change: (OutsideCalendar) -> OutsideCalendar,
+    ): OutsideCalendar {
+        failure?.let { throw it }
+        outsideWrites += write
+        setOutsideCalendars { calendars -> calendars.map { if (it.id == calendarId) change(it) else it } }
+        return (outsideCalendarsState.value as LoadState.Content).data.first { it.id == calendarId }
+    }
+
+    private fun setOutsideCalendars(change: (List<OutsideCalendar>) -> List<OutsideCalendar>) {
+        val calendars = (outsideCalendarsState.value as? LoadState.Content)?.data.orEmpty()
+        outsideCalendarsState.value = LoadState.Content(change(calendars), LOADED_AT)
     }
 
     private fun save() {

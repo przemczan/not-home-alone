@@ -7,6 +7,7 @@ import com.nothomealone.calendar.data.CalendarItem
 import com.nothomealone.calendar.data.CalendarPermissions
 import com.nothomealone.calendar.data.CalendarRepository
 import com.nothomealone.calendar.data.OccurrenceRange
+import com.nothomealone.calendar.data.OutsideCalendar
 import com.nothomealone.calendar.data.UpcomingBirthday
 import com.nothomealone.calendar.data.createEventOn
 import com.nothomealone.calendar.view.CalendarView
@@ -116,14 +117,18 @@ class CalendarViewModel(
 
     private val members: Flow<List<Member>> = membersRepository.members.map { (it as? LoadState.Content)?.data.orEmpty() }
 
+    /** The outside calendars, whose names and colours mark their events. */
+    private val outsideCalendars: Flow<List<OutsideCalendar>> =
+        repository.outsideCalendars.map { (it as? LoadState.Content)?.data.orEmpty() }
+
     val uiState: StateFlow<CalendarUiState> =
         combine(
             shown,
             items,
-            members,
+            combine(members, outsideCalendars, ::Pair),
             permissions,
             offlineState.offline.map { it != null },
-        ) { now, loaded, family, calendarPermissions, offline ->
+        ) { now, loaded, (family, calendars), calendarPermissions, offline ->
             val colours = memberColoursOf(family)
             val offered = pickableMembers(family)
             val filter = now.choices.filter.among(offered)
@@ -135,7 +140,7 @@ class CalendarViewModel(
                 zone = now.zone,
                 events =
                     (loaded?.items ?: LoadState.Loading).mapContent { items ->
-                        viewEventsOf(filter.applyTo(items), now.zone.shown, colours)
+                        viewEventsOf(filter.applyTo(items), now.zone.shown, colours, calendars)
                     },
                 daysLoading = loaded != null && !loaded.range.sameDaysAs(now.occurrenceRange),
                 members = offered,
@@ -154,11 +159,17 @@ class CalendarViewModel(
 
     /** What the options say beside the screens they open; loaded while the options show. */
     val options: StateFlow<CalendarOptions> =
-        combine(birthdays, repository.reminderSettings, repository.feedLink) { ahead, reminders, link ->
+        combine(
+            birthdays,
+            repository.reminderSettings,
+            repository.feedLink,
+            repository.outsideCalendars,
+        ) { ahead, reminders, link, outside ->
             CalendarOptions(
                 nextBirthday = ahead.firstOrNull(),
                 reminders = (reminders as? LoadState.Content)?.data,
                 phoneCalendar = (link as? LoadState.Content)?.let { it.data != null },
+                outsideCalendars = (outside as? LoadState.Content)?.data?.size,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), CalendarOptions())
 

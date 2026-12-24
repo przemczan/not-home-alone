@@ -2,12 +2,16 @@ package com.nothomealone.calendar.data
 
 import com.nothomealone.api.apis.DefaultApi
 import com.nothomealone.api.models.AddCalendarEventCommentRequest
+import com.nothomealone.api.models.AddOutsideCalendarRequest
+import com.nothomealone.api.models.ChangeOutsideCalendarRequest
+import com.nothomealone.api.models.HideOutsideCalendarRequest
 import com.nothomealone.api.models.MakeCalendarFeedLinkRequest
 import com.nothomealone.api.models.SetMyCalendarFeedLinkRequest
 import com.nothomealone.api.models.SetMyEventRemindersRequest
 import com.nothomealone.comments.Comment
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.SignedInApi
+import com.nothomealone.data.api.isNotFound
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +44,9 @@ class ApiCalendarRepository(
                 ?.toFeedLink()
         }
 
+    override val outsideCalendars: Flow<LoadState<List<OutsideCalendar>>> =
+        queryCache.observe(CalendarQueries.OUTSIDE_CALENDARS) { api().listOutsideCalendars().toOutsideCalendars() }
+
     override suspend fun refreshReminderSettings() = queryCache.refresh(CalendarQueries.REMINDER_SETTINGS)
 
     override suspend fun refreshFeedLink() = queryCache.refresh(CalendarQueries.FEED_LINK)
@@ -51,7 +58,7 @@ class ApiCalendarRepository(
         }
         return queryCache.observe(CalendarQueries.occurrences(range)) {
             api()
-                .listCalendarOccurrences(range.from, range.to, range.timeZone, takingPartOf(range))
+                .listCalendarOccurrences(range.from, range.to, range.timeZone, takingPartOf(range), OUTSIDE_EVENTS)
                 .body()
                 .occurrences
                 .map { it.toCalendarItem() }
@@ -219,6 +226,77 @@ class ApiCalendarRepository(
         queryCache.put(CalendarQueries.FEED_LINK, null)
     }
 
+    override suspend fun refreshOutsideCalendars() = queryCache.refresh(CalendarQueries.OUTSIDE_CALENDARS)
+
+    override suspend fun addOutsideCalendar(
+        link: String,
+        name: String,
+        colour: String,
+        private: Boolean,
+    ): OutsideCalendar =
+        outsideCalendarChanged {
+            val request = AddOutsideCalendarRequest(link.trim(), name.trim(), AddOutsideCalendarRequest.Colour.valueOf(colour), private)
+            api().addOutsideCalendar(request).toOutsideCalendar()
+        }
+
+    override suspend fun changeOutsideCalendar(
+        calendarId: String,
+        name: String,
+        colour: String,
+    ): OutsideCalendar =
+        outsideCalendarChanged {
+            val request = ChangeOutsideCalendarRequest(name.trim(), ChangeOutsideCalendarRequest.Colour.valueOf(colour))
+            api().changeOutsideCalendar(calendarId, request).toOutsideCalendar()
+        }
+
+    override suspend fun replaceOutsideCalendarLink(
+        calendarId: String,
+        link: String,
+    ): OutsideCalendar =
+        outsideCalendarChanged {
+            api().changeOutsideCalendar(calendarId, ChangeOutsideCalendarRequest(link = link.trim())).toOutsideCalendar()
+        }
+
+    override suspend fun shareOutsideCalendar(calendarId: String): OutsideCalendar =
+        outsideCalendarChanged { api().shareOutsideCalendar(calendarId).toOutsideCalendar() }
+
+    override suspend fun refreshOutsideCalendar(calendarId: String): OutsideCalendar =
+        outsideCalendarChanged { api().refreshOutsideCalendar(calendarId).toOutsideCalendar() }
+
+    override suspend fun hideOutsideCalendar(
+        calendarId: String,
+        hidden: Boolean,
+    ): OutsideCalendar =
+        outsideCalendarChanged { api().hideOutsideCalendar(calendarId, HideOutsideCalendarRequest(hidden)).toOutsideCalendar() }
+
+    override suspend fun removeOutsideCalendar(calendarId: String) {
+        outsideCalendarChanged { api().removeOutsideCalendar(calendarId) }
+    }
+
+    /**
+     * Sends a change to an outside calendar, then loads the list and the occurrences, which hold its events, again. So
+     * does one the server refused, as what the phone shows may be out of date, such as a calendar that is gone.
+     */
+    private suspend fun <T> outsideCalendarChanged(send: suspend () -> T): T {
+        val answer =
+            try {
+                refusedOutsideCalendar { send() }
+            } catch (refused: OutsideCalendarException) {
+                if (refused.refusal == OutsideCalendarRefusal.Forbidden) outsideCalendarsOutdated()
+                throw refused
+            } catch (problem: ApiProblemException) {
+                if (problem.isNotFound()) outsideCalendarsOutdated()
+                throw problem
+            }
+        outsideCalendarsOutdated()
+        return answer
+    }
+
+    private fun outsideCalendarsOutdated() {
+        queryCache.invalidate(CalendarQueries.OUTSIDE_CALENDARS)
+        queryCache.invalidate(CalendarQueries.OCCURRENCES)
+    }
+
     /** Keeps the server's answer as the occurrence's own; another occurrence of the event loads again. */
     private suspend fun remindersChanged(
         eventId: String,
@@ -249,6 +327,9 @@ class ApiCalendarRepository(
 
     private fun api(): DefaultApi = signedInApi.api()
 }
+
+/** The server leaves outside events out unless asked, for apps that don't know them. */
+private val OUTSIDE_EVENTS = DefaultApi.OutsideListCalendarOccurrences.`true`
 
 /** Only the events the member takes part in, or the server's default of every event. */
 private fun takingPartOf(range: OccurrenceRange): DefaultApi.TakingPartListCalendarOccurrences? =

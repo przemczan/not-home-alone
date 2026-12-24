@@ -3,6 +3,7 @@ package com.nothomealone.calendar.ui.components
 import androidx.compose.runtime.Composable
 import com.nothomealone.calendar.data.CalendarEvent
 import com.nothomealone.calendar.data.EventCategory
+import com.nothomealone.calendar.view.ViewEvent
 import com.nothomealone.calendar.view.eventLocalTimeOf
 import com.nothomealone.calendar.view.wallClockIn
 import com.nothomealone.resources.Res
@@ -54,10 +55,7 @@ fun eventWhenLine(
     val startsAt = event.startsAt
     val endsAt = event.endsAt
     if (event.allDay || startsAt == null || endsAt == null) return allDayDates(event, thisYear)
-    val start = wallClockIn(startsAt, shownZone)
-    val end = wallClockIn(endsAt, shownZone)
-    if (start.date == end.date) return "${longDate(start.date, thisYear)}, ${clockText(start.time)}–${clockText(end.time)}"
-    return "${moment(start, thisYear)} – ${moment(end, thisYear)}"
+    return timedLine(wallClockIn(startsAt, shownZone), wallClockIn(endsAt, shownZone), thisYear)
 }
 
 /** When [event] is, on one line that says an all-day one is: "Tuesday 15 December, all day" ([eventWhenLine]). */
@@ -69,6 +67,16 @@ fun eventWhenStatus(
 ): String {
     val line = eventWhenLine(event, shownZone, thisYear)
     return if (event.allDay) stringResource(Res.string.calendar_event_all_day_dates, line) else line
+}
+
+/** When [event] is, as [eventWhenStatus] words it, on the wall clock the view drew it on. */
+@Composable
+fun viewEventWhenStatus(
+    event: ViewEvent,
+    thisYear: Int,
+): String {
+    if (!event.allDay) return timedLine(event.start, event.end, thisYear)
+    return stringResource(Res.string.calendar_event_all_day_dates, datesLine(event.start.date, event.days().last(), thisYear))
 }
 
 /** The day [event] starts on: an all-day one's the same everywhere, a timed one's on the wall clock of [shownZone]. */
@@ -85,11 +93,27 @@ fun eventStartDay(
 private fun allDayDates(
     event: CalendarEvent,
     thisYear: Int,
-): String {
-    val first = eventLocalTimeOf(event.start).date
-    val last = eventLocalTimeOf(event.end).date
-    return if (first == last) longDate(first, thisYear) else "${longDate(first, thisYear)} – ${longDate(last, thisYear)}"
-}
+): String = datesLine(eventLocalTimeOf(event.start).date, eventLocalTimeOf(event.end).date, thisYear)
+
+@Composable
+private fun datesLine(
+    first: LocalDate,
+    last: LocalDate,
+    thisYear: Int,
+): String = if (first == last) longDate(first, thisYear) else "${longDate(first, thisYear)} – ${longDate(last, thisYear)}"
+
+/** A timed event's day and times; one that ends as it starts, as outside calendars have, has the one time. */
+@Composable
+private fun timedLine(
+    start: LocalDateTime,
+    end: LocalDateTime,
+    thisYear: Int,
+): String =
+    when {
+        start == end -> moment(start, thisYear)
+        start.date == end.date -> "${moment(start, thisYear)}–${clockText(end.time)}"
+        else -> "${moment(start, thisYear)} – ${moment(end, thisYear)}"
+    }
 
 /** [date] as "Tuesday 15 December", the Today screen's way, with its year when that isn't [thisYear]. */
 @Composable

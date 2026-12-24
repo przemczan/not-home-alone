@@ -35,6 +35,7 @@ import com.nothomealone.resources.mobile_catalogue_sections_meter
 import com.nothomealone.resources.mobile_catalogue_sections_next_event_card
 import com.nothomealone.resources.mobile_catalogue_sections_next_step
 import com.nothomealone.resources.mobile_catalogue_sections_options
+import com.nothomealone.resources.mobile_catalogue_sections_outside
 import com.nothomealone.resources.mobile_catalogue_sections_picture_grid
 import com.nothomealone.resources.mobile_catalogue_sections_progress_bar
 import com.nothomealone.resources.mobile_catalogue_sections_pull_to_refresh
@@ -121,6 +122,7 @@ internal val catalogueEntries: List<CatalogueEntry> =
         CatalogueEntry("section-title", Res.string.mobile_catalogue_sections_section_title) { SectionTitleSamples() },
         CatalogueEntry("picture-grid", Res.string.mobile_catalogue_sections_picture_grid) { PictureGridSamples() },
         CatalogueEntry("next-event-card", Res.string.mobile_catalogue_sections_next_event_card) { NextEventCardSamples() },
+        CatalogueEntry("outside", Res.string.mobile_catalogue_sections_outside) { OutsideSamples() },
         CatalogueEntry("face-row", Res.string.mobile_catalogue_sections_face_row) { FaceRowSamples() },
         CatalogueEntry("options", Res.string.mobile_catalogue_sections_options) { OptionsSamples() },
         CatalogueEntry("choices", Res.string.mobile_catalogue_sections_choices) { ChoicesSamples() },

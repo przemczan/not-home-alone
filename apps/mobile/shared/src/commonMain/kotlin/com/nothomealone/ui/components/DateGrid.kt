@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
@@ -55,13 +56,19 @@ import kotlin.math.abs
 /** How many dots a day shows; with more, the last gives way to a grey dash. */
 private const val MAX_DOTS = 3
 
+/** A dot under a day: round in a member's colour, or a [hollow] square in an outside calendar's. */
+class DateGridDot(
+    val color: Color,
+    val hollow: Boolean = false,
+)
+
 /** One day of a [DateGrid]. */
 class DateGridDay(
     val date: LocalDate,
     /** What screen readers call it, such as "Saturday 26 December, 2 events"; the grid says "Today" before it. */
     val label: String,
-    /** The members' colours of what is on that day. */
-    val dots: List<Color> = emptyList(),
+    /** Whose what is on that day is. */
+    val dots: List<DateGridDot> = emptyList(),
     /** A day of the month before or after, in grey. */
     val outside: Boolean = false,
     /** One that can't be picked, such as a day before the start, is pale. */
@@ -70,7 +77,8 @@ class DateGridDay(
 
 /**
  * Whole weeks of [days] from Monday under the weekdays' names, as a calendar's dates and in the panel that picks
- * one: [today] filled in orange, the [picked] day ringed, and under each day a dot per member who has something on.
+ * one: [today] filled in orange, the [picked] day ringed, and under each day a dot per
+ * member who has something on, then one per outside calendar.
  */
 @Composable
 fun DateGrid(
@@ -171,12 +179,23 @@ private fun DateCell(
 }
 
 @Composable
-private fun Dots(colours: List<Color>) {
+private fun Dots(dots: List<DateGridDot>) {
     val size = NhaSpacing.space1 + NhaSpacing.spacePx
-    val more = colours.size > MAX_DOTS
-    Row(modifier = Modifier.height(size), horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space0Point5)) {
-        colours.take(if (more) MAX_DOTS - 1 else MAX_DOTS).forEach { colour ->
-            Box(modifier = Modifier.size(size).background(colour, CircleShape))
+    val more = dots.size > MAX_DOTS
+    Row(
+        modifier = Modifier.height(size),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space0Point5),
+    ) {
+        dots.take(if (more) MAX_DOTS - 1 else MAX_DOTS).forEach { dot ->
+            val look =
+                if (dot.hollow) {
+                    Modifier.border(OutsideOutlineWidth, dot.color, RoundedCornerShape(OutsideOutlineWidth))
+                } else {
+                    Modifier.background(dot.color, CircleShape)
+                }
+            // A hollow one a little larger, so its middle stays open, without making the row higher.
+            Box(modifier = Modifier.requiredSize(if (dot.hollow) NhaSpacing.space1Point5 else size).then(look))
         }
         if (more) {
             Box(modifier = Modifier.width(size * 2).height(size).background(NhaTheme.colors.subtleForeground, CircleShape))

@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.lifecycle.SavedStateHandle
 import com.nothomealone.appupdate.ReleaseSigningKey
 import com.nothomealone.calendar.ui.event.EventFormRequest
+import com.nothomealone.calendar.ui.outside.OpenedOutsideEvent
 import com.nothomealone.comments.CommentsSource
 import com.nothomealone.documents.data.FamilyDocument
 import com.nothomealone.documents.ui.form.DocumentFormRequest
@@ -60,6 +61,8 @@ class KoinTest {
                     // The calendar's view models read the phone's zone, and the event form its request, a parameter.
                     TimeZone::class,
                     EventFormRequest::class,
+                    // The outside event opened, a parameter.
+                    OpenedOutsideEvent::class,
                     // The task form's request, and the comments thread's source, parameters.
                     TaskFormRequest::class,
                     CommentsSource::class,

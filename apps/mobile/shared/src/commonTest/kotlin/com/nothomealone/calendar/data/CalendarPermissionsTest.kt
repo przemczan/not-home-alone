@@ -50,6 +50,45 @@ class CalendarPermissionsTest {
         assertFalse(CalendarPermissions.None.mayDeleteComment(OTHER))
     }
 
+    private fun calendar(
+        owner: String,
+        private: Boolean = false,
+        ownerLeft: Boolean = false,
+    ) = outsideCalendar(private = private, owner = OutsideCalendarOwner(owner, "Someone", ownerLeft))
+
+    @Test
+    fun anOutsideCalendarIsChangedWithEditAndItsLinkIsItsOwners() {
+        val editor = viewer(permission = edit)
+        assertTrue(editor.mayChange(calendar(OTHER)))
+        assertFalse(editor.mayReplaceLink(calendar(OTHER)))
+        assertFalse(editor.mayRemove(calendar(OTHER)))
+
+        val parent = viewer(permission = edit, role = MemberRole.Parent)
+        assertTrue(parent.mayRemove(calendar(OTHER)))
+        assertFalse(parent.mayReplaceLink(calendar(OTHER)))
+        assertTrue(parent.mayReplaceLink(calendar(OTHER, ownerLeft = true)))
+        assertTrue(viewer(permission = edit, isAdmin = true).mayReplaceLink(calendar(OTHER, ownerLeft = true)))
+        assertFalse(editor.mayReplaceLink(calendar(OTHER, ownerLeft = true)))
+        // A private one is its owner's alone.
+        assertFalse(parent.mayChange(calendar(OTHER, private = true)) || parent.mayRemove(calendar(OTHER, private = true)))
+    }
+
+    @Test
+    fun theOwnerOfAnOutsideCalendarMayDoEverythingWithEditAndNothingWithView() {
+        val mine = calendar(ME, private = true)
+        val changes =
+            listOf(
+                CalendarPermissions::mayChange,
+                CalendarPermissions::mayReplaceLink,
+                { who: CalendarPermissions, calendar: OutsideCalendar -> who.mayRemove(calendar) },
+                { who: CalendarPermissions, calendar: OutsideCalendar -> who.mayShare(calendar) },
+            )
+
+        assertTrue(changes.all { it(viewer(permission = edit), mine) })
+        assertTrue(changes.none { it(viewer(role = MemberRole.Parent), mine) })
+        assertFalse(viewer(permission = edit).mayShare(calendar(ME)))
+    }
+
     private companion object {
         const val ME = "me"
         const val OTHER = "other"

@@ -343,8 +343,9 @@ From [0002](decisions/0002-ical-feed.md),
 
 ## Outside calendars
 
-From [0014](decisions/0014-outside-calendars.md). The server and its API are
-built; no screen shows them yet.
+From [0014](decisions/0014-outside-calendars.md). The server, its API and the
+Android app's screens ([On the phone](#on-the-phone)) are built; the web app
+doesn't show them yet.
 
 - A member with edit adds another service's calendar, such as a school's or
   public holidays, by its iCal link (`https://` or `webcal://`), with a name
@@ -453,3 +454,38 @@ permissions, in the app's [new design](../mobile-app/design/new-design.html).
   panel only "I've saved the link" closes, to copy or to add to a calendar on the
   phone (`webcal:`); the phone then forgets it
   ([0003](decisions/0003-feed-secret-link.md)).
+
+### Outside calendars on the phone
+
+The rights, limits and refreshing are the server's
+([Outside calendars](#outside-calendars)). What a member may not do isn't shown.
+
+- **The list** is its own screen, from "Outside calendars" beside "Phone
+  calendar" in the calendar's options, which says how many the member sees.
+  With none to see and no right to add, the options leave the row out. Shared
+  calendars come first, then the member's private ones under "Only you". A row
+  shows the calendar's colour, its name, when it was last updated, and whether
+  it is hidden. One that didn't update comes first in its section and says why.
+- **Adding** opens a form from the dock's wide button: the name, the link, the
+  colour and who sees it, the family or only the member. The first colour no
+  other calendar uses is already picked. The form closes once the server takes
+  the calendar, and its row shows that its events are on the way. Once the list
+  holds 20, a field to find one takes the button's place.
+- **One calendar** opens in the dock's panel, with "Show in my calendar", when
+  it was updated, how many events couldn't be read, and what is wrong and what
+  helps when it didn't update. Edit changes the name and the colour, and
+  "Refresh now" is beside it. The options hold sharing with the family,
+  replacing the link and removing the calendar. Sharing and removing ask first.
+- **The link** is only in the open form. It is never cached, saved or logged, so
+  it is gone once the form closes or Android closes the app. A refused link
+  stays in the form to be corrected, and no message repeats it.
+- **Its events** stand among the family's in the agenda, month, day, week and
+  Today, outlined, with the rss icon and the calendar's name
+  ([mobile-app 0032](../mobile-app/decisions/0032-outside-calendars-are-outlined.md)).
+  One opens in a panel that can only be read: its time, place and description,
+  and a row that opens its calendar. An event without a title shows "No title".
+- **Only with "Everyone":** picking a member or "Only events I take part in"
+  leaves outside events out, and the options say so. The dock's field doesn't
+  find them.
+- **Live:** a calendar added, changed, refreshed or removed elsewhere changes
+  the list and the views by itself. Offline, both can be read but not changed.

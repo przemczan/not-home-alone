@@ -1,6 +1,7 @@
 package com.nothomealone.calendar.ui.components
 
 import androidx.compose.runtime.Composable
+import com.nothomealone.calendar.view.OutsideSource
 import com.nothomealone.calendar.view.ViewEvent
 import com.nothomealone.calendar.view.ViewTarget
 import com.nothomealone.calendar.view.startOf
@@ -9,6 +10,8 @@ import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_birthdays_mobile_profile
 import com.nothomealone.resources.calendar_birthdays_turns
+import com.nothomealone.resources.calendar_outside_event_no_title
+import com.nothomealone.resources.calendar_outside_event_unnamed
 import com.nothomealone.text.monthTitle
 import com.nothomealone.text.shortMonthName
 import com.nothomealone.text.standaloneMonthName
@@ -42,13 +45,31 @@ fun shortWeek(
         "${from.day} ${stringResource(shortMonthName(from.month))} – ${to.day} ${stringResource(shortMonthName(to.month))}"
     }
 
-/** An item's title: a profile birthday's is "Jan's birthday", any other its own. */
+/** An item's title: a profile birthday's is "Jan's birthday", any other its own, or that an outside event has none. */
 @Composable
 fun viewEventTitle(event: ViewEvent): String =
-    if (event.target is ViewTarget.Profile) stringResource(Res.string.calendar_birthdays_mobile_profile, event.title) else event.title
+    when {
+        event.target is ViewTarget.Profile -> stringResource(Res.string.calendar_birthdays_mobile_profile, event.title)
+        event.outside != null && event.title.isBlank() -> stringResource(Res.string.calendar_outside_event_no_title)
+        else -> event.title
+    }
 
-/** A timed item's times on its own day: "09:30–10:30". */
-fun viewEventTimes(event: ViewEvent): String = "${clockText(event.start.time)}–${clockText(event.end.time)}"
+/** The name of the calendar an outside event comes from, or "Outside calendar" while it isn't known. */
+@Composable
+fun outsideCalendarName(source: OutsideSource): String = source.name ?: stringResource(Res.string.calendar_outside_event_unnamed)
+
+/** What screen readers say of an item drawn without words for whose it is: its title, and an outside event's calendar. */
+@Composable
+fun viewEventLabel(event: ViewEvent): String {
+    val source = event.outside ?: return viewEventTitle(event)
+    return listOfNotNull(viewEventTitle(event), source.name, stringResource(Res.string.calendar_outside_event_unnamed)).joinToString(", ")
+}
+
+/** A timed item's times on its own day: "09:30–10:30", or "09:30" when it ends as it starts. */
+fun viewEventTimes(event: ViewEvent): String {
+    val start = clockText(event.start.time)
+    return if (event.end == event.start) start else "$start–${clockText(event.end.time)}"
+}
 
 /** Who takes part, by their first names, in the order chosen: "Tomek, Ola". */
 fun participantNames(
@@ -87,8 +108,12 @@ fun viewEventDetails(
     return listOfNotNull(turns, others.ifEmpty { null }).joinToString(" · ")
 }
 
-/** Who takes part and where: "Ola · Dance studio"; empty when neither is known. */
+/** Who takes part, or the outside calendar it comes from, and where: "Ola · Dance studio"; empty when neither is known. */
+@Composable
 fun peopleAndPlace(
     event: ViewEvent,
     members: Map<String, Member>,
-): String = listOf(participantNames(event, members), event.place).filter(String::isNotBlank).joinToString(" · ")
+): String {
+    val whose = event.outside?.let { outsideCalendarName(it) } ?: participantNames(event, members)
+    return listOf(whose, event.place).filter(String::isNotBlank).joinToString(" · ")
+}

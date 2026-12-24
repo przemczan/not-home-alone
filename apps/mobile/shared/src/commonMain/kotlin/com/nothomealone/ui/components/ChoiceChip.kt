@@ -1,6 +1,7 @@
 package com.nothomealone.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,6 +32,7 @@ import com.composeunstyled.Text
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_plus
 import com.nothomealone.resources.ic_refresh_cw
+import com.nothomealone.resources.ic_rss
 import com.nothomealone.resources.ic_x
 import com.nothomealone.resources.mobile_components_filter_chip_remove
 import com.nothomealone.resources.mobile_states_try_again
@@ -103,6 +105,26 @@ fun ActiveFilterChip(
             trailingIcon = Res.drawable.ic_x,
         )
     }
+}
+
+/** An outside calendar's event as a chip: outlined in its [colour] with the outside icon, where a member's is filled. */
+@Composable
+fun OutsideChip(
+    text: String,
+    colour: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    ChipPill(
+        text = text,
+        filled = false,
+        interactionSource = interactionSource,
+        modifier = modifier.clickable(interactionSource, indication = null, role = Role.Button, onClick = onClick),
+        icon = Res.drawable.ic_rss,
+        iconColour = colour,
+        outline = colour,
+    )
 }
 
 /** A field a form doesn't need for most entries, waiting under "Add more"; a tap adds it to the form. */
@@ -224,6 +246,7 @@ private fun ChipPill(
     modifier: Modifier,
     icon: DrawableResource? = null,
     iconColour: Color? = null,
+    outline: Color? = null,
     detail: String? = null,
     trailingIcon: DrawableResource? = null,
     trailingIconLabel: String? = null,
@@ -240,8 +263,13 @@ private fun ChipPill(
                     // As wide as its touch area at least, so a short text such as "l" starts on the row's edge.
                     .sizeIn(minWidth = NhaSpacing.space12, minHeight = NhaSpacing.space10)
                     .nhaFocusRing(interactionSource, CircleShape)
-                    .background(if (filled) colors.primary else DesignLook.fill, CircleShape)
-                    .padding(
+                    .then(
+                        if (outline != null) {
+                            Modifier.border(OutsideOutlineWidth, outline, CircleShape)
+                        } else {
+                            Modifier.background(if (filled) colors.primary else DesignLook.fill, CircleShape)
+                        },
+                    ).padding(
                         start = if (leading != null) NhaSpacing.space2 else NhaSpacing.space3Point5,
                         end = NhaSpacing.space3Point5,
                         top = NhaSpacing.space1,

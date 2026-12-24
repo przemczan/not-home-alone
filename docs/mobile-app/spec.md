@@ -166,7 +166,7 @@ are the web's, used the Android way
 | [App shell](design/new-design.html#layout)          | the dock with tabs, the More panel, system and predictive back, few modules ([0027](decisions/0027-one-dock-on-every-screen.md))                                                                                |
 | [Today](design/new-design.html#layout)              | Today, adding from its dock, Notifications                                                                                                                                                                      |
 | [Shopping list](design/new-design.html#shopping)    | lists, archived lists, one list, an item, options, history and favourites, category order                                                                                                                       |
-| [Calendar](design/new-design.html#calendar)         | agenda, month, week, day, an event, new event, options, birthdays, reminders, the phone calendar link                                                                                                           |
+| [Calendar](design/new-design.html#calendar)         | agenda, month, week, day, an event, new event, options, birthdays, reminders, outside calendars, the phone calendar link                                                                                        |
 | [Chat](design/new-design.html#chat)                 | chats, one chat, message and chat options, attach, search, pins, files, members, a picture, Send to chat, share in; [family polls](../chat/research/polls-android.html)                                         |
 | [Location](design/new-design.html#location)         | the family map, a person, a day's history, check-in, your location, places, adding a place                                                                                                                      |
 | [Tasks](design/new-design.html#tasks)               | the list, a task, new task, date and repeat, approval, comments, reminders, "Well done"                                                                                                                         |
@@ -199,7 +199,8 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
 - **Tabs under the dock:** Today, Shopping, Calendar, Chat, More, on main
   screens only. Each tab keeps its own back stack.
   - **Today** shows the next event, the newest notification, then a section
-    per module: Later today, Documents, To do and Family. A row opens in its module. A
+    per module: Later today, Documents, To do and Family. Events of outside
+    calendars are among the day's events. A row opens in its module. A
     section with nothing to show isn't drawn, and one still loading shows
     grey rows. With nothing at all, Today says "Nothing for today". Typing in
     the dock, or its plus, adds an item, event, task, note, message or
@@ -209,8 +210,10 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     order. An item, a new list and the options open from the dock
     ([shopping list](../shopping-list/spec.md#on-the-phone)).
   - **Calendar** → the agenda, or month, week or day from the options. An event,
-    its comments and a new event open from the dock; birthdays, reminders and
-    the phone calendar are pushed ([calendar](../calendar/spec.md#on-the-phone)).
+    its comments and a new event open from the dock; birthdays, reminders,
+    outside calendars and the phone calendar are pushed. An outside event opens
+    from the dock too, and its calendar opens over the list of them
+    ([calendar](../calendar/spec.md#on-the-phone)).
   - **Chat** → the chats → one chat → its search, pins, files and members; a
     picture. A new chat, attaching, a new poll and every option open from the
     dock ([chat](../chat/spec.md#on-the-phone)). "Make an event" on a closed
@@ -417,6 +420,7 @@ and [the controls](ui-guidelines.md#4-options-details-and-forms-open-from-the-do
 | Icon, IconButton                                                               | Unstyled `Icon` and `Button`         | Lucide only; 48 × 48 dp                                                                        |
 | Badge, Count, Dot                                                              | Foundation                           | a word, a number or a mark on something                                                        |
 | Avatar, AvatarStack, FaceRow                                                   | Unstyled `Avatar`                    | a photo through Coil 3, or initials on the member colour; several people                       |
+| OutsideMark                                                                    | Foundation                           | an outside calendar, where a face would be: a square outlined in its colour, with the rss icon |
 | NextEventCard                                                                  | Unstyled `Button`                    | the next event on Today, the app's only card                                                   |
 | ItemLink, ItemLinkNotOpen                                                      | Foundation                           | a link to another module's item, and one the member can't open                                 |
 | Thumbnail, pictureGrid, PictureStrip                                           | Foundation, Unstyled `Button`        | a picture in its place; many, three to a row; the ones about to be sent                        |

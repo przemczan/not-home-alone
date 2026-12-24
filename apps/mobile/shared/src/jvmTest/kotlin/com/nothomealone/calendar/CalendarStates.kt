@@ -9,7 +9,10 @@ import com.nothomealone.calendar.data.CalendarItem
 import com.nothomealone.calendar.data.CalendarPermissions
 import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.MadeCalendarFeedLink
+import com.nothomealone.calendar.data.OutsideCalendar
 import com.nothomealone.calendar.data.UpcomingBirthday
+import com.nothomealone.calendar.data.outsideCalendar
+import com.nothomealone.calendar.data.outsideEvent
 import com.nothomealone.calendar.ui.CalendarUiState
 import com.nothomealone.calendar.ui.birthdays.UpcomingBirthdaysUiState
 import com.nothomealone.calendar.ui.feed.CalendarFeedUiState
@@ -132,6 +135,38 @@ object CalendarStates {
             ),
         )
 
+    /** School, shared, and Work, Anna's own. */
+    val outsideCalendars: List<OutsideCalendar> =
+        listOf(outsideCalendar(), outsideCalendar(id = "work", name = "Work", colour = "violet", private = true))
+
+    /** What the outside calendars hold in Christmas week. */
+    val outsideItems: List<CalendarItem> =
+        listOf(
+            outsideEvent(id = "break", title = "Winter break", place = "", allDay = true, start = "2026-12-23", end = "2026-12-27"),
+            outsideTimed("assembly", "School assembly", "2026-12-21T10:00", "2026-12-21T10:45", "Main hall"),
+            outsideTimed("call", "Team call", "2026-12-21T14:00", "2026-12-21T15:00", calendarId = "work"),
+            outsideTimed("match", "Charity match", "2026-12-26T09:45", "2026-12-26T11:30", "Orlik"),
+        )
+
+    private fun outsideTimed(
+        id: String,
+        title: String,
+        start: String,
+        end: String,
+        place: String = "",
+        calendarId: String = "school",
+    ): CalendarItem =
+        outsideEvent(
+            id = id,
+            calendarId = calendarId,
+            title = title,
+            place = place,
+            start = start,
+            end = end,
+            startsAt = instantAt(LocalDateTime.parse(start), zone),
+            endsAt = instantAt(LocalDateTime.parse(end), zone),
+        )
+
     /** The calendar on [view] at [date], with [filter] applied to [items] as the view model applies it. */
     fun state(
         view: CalendarView,
@@ -140,6 +175,7 @@ object CalendarStates {
         filter: MemberFilter = MemberFilter.ShowAll,
         takingPart: Boolean = false,
         shownZone: ShownTimeZone = ShownTimeZone(device = zone, family = zone),
+        items: List<CalendarItem> = this.items,
     ): CalendarUiState =
         CalendarUiState(
             view = view,
@@ -149,7 +185,7 @@ object CalendarStates {
             zone = shownZone,
             events =
                 LoadState.Content(
-                    viewEventsOf(filter.applyTo(items), shownZone.shown, memberColoursOf(CalendarFixture.members)),
+                    viewEventsOf(filter.applyTo(items), shownZone.shown, memberColoursOf(CalendarFixture.members), outsideCalendars),
                     FakeCalendarRepository.LOADED_AT,
                 ),
             members = CalendarFixture.members,

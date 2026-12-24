@@ -35,7 +35,7 @@ enum class EventCategory(
     }
 }
 
-/** One thing on a day of the calendar: an occurrence of an event, or a member's profile birthday. */
+/** One thing on a day of the calendar: an occurrence of an event, a member's profile birthday or an outside calendar's event. */
 sealed interface CalendarItem {
     /** An occurrence of an event in the range; a non-repeating event has one, with no [occurrence] key. */
     data class Occurrence(
@@ -74,6 +74,24 @@ sealed interface CalendarItem {
         val date: LocalDate,
         /** The age turned that day, when the year of birth is known. */
         val turns: Int?,
+    ) : CalendarItem
+
+    /** An event of an [OutsideCalendar]: read-only, and nobody's in the family. */
+    data class OutsideEvent(
+        /** New each time its calendar changes, so it names the event only within one answer. */
+        val id: String,
+        val calendarId: String,
+        /** Empty when the calendar gives none. */
+        val title: String,
+        val place: String,
+        val description: String,
+        val allDay: Boolean,
+        /** On the event's wall clock ([EventLocalTime]). */
+        val start: String,
+        val end: String,
+        /** The moments of a timed event; null for an all-day one, which is dates everywhere. */
+        val startsAt: Instant?,
+        val endsAt: Instant?,
     ) : CalendarItem
 }
 

@@ -31,7 +31,8 @@ import com.nothomealone.ui.theme.nhaFocusRing
 
 /**
  * The next event on Today, the only card in the app (docs/mobile-app/ui-guidelines.md, section 1): how soon
- * it is ([startsIn], such as "In 49 minutes"), its [title], then its time and place ([details]) and who takes part.
+ * it is ([startsIn], such as "In 49 minutes"), its [title], then its time and place ([details]) and who takes part,
+ * or in their place the [mark] of the outside calendar it comes from.
  */
 @Composable
 fun NextEventCard(
@@ -41,6 +42,7 @@ fun NextEventCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     members: List<AvatarStackMember> = emptyList(),
+    mark: (@Composable () -> Unit)? = null,
 ) {
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -100,6 +102,7 @@ fun NextEventCard(
                     modifier = Modifier.weight(1f),
                 )
                 if (members.isNotEmpty()) AvatarStack(members = members, ring = background)
+                mark?.invoke()
             }
         }
     }

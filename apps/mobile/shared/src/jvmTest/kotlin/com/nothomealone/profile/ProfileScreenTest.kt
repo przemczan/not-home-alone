@@ -21,8 +21,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
-import coil3.ImageLoader
-import coil3.SingletonImageLoader
 import com.nothomealone.SystemBack
 import com.nothomealone.clickOnUiThread
 import com.nothomealone.data.cache.LoadState
@@ -136,8 +134,6 @@ class ProfileScreenTest {
     @Test
     fun aColourPickedIsSavedAtOnceAndThePhotoCanGoOnlyWhenThereIsOne() =
         runComposeUiTest {
-            // The photo loads through Coil, whose default loader would keep a later test from setting the app's own.
-            SingletonImageLoader.setUnsafe { context -> ImageLoader(context) }
             showProfile()
             open(row("Photo and colour"), row("Choose a photo"))
             onNode(hasText("Teal") and hasRole(Role.RadioButton)).assertIsSelected()

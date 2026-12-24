@@ -526,5 +526,194 @@
     "allDayOn_few": "{{count}} całodniowe wydarzenia, {{day}}",
     "allDayOn_many": "{{count}} całodniowych wydarzeń, {{day}}",
     "allDayOn_other": "{{count}} całodniowego wydarzenia, {{day}}"
+  },
+  "outside": {
+    "title": "Kalendarze zewnętrzne",
+    "openHint": "Pokazuje tu wydarzenia z innych kalendarzy",
+    "phoneCalendarHint": "Pokazuje te wydarzenia w telefonie",
+    "count_one": "{{count}} kalendarz",
+    "count_few": "{{count}} kalendarze",
+    "count_many": "{{count}} kalendarzy",
+    "count_other": "{{count}} kalendarza",
+    "notUpdated_one": "{{count}} bez aktualizacji",
+    "notUpdated_few": "{{count}} bez aktualizacji",
+    "notUpdated_many": "{{count}} bez aktualizacji",
+    "notUpdated_other": "{{count}} bez aktualizacji",
+    "most": "{{calendars}}, więcej się nie da",
+    "noneYet": "Jeszcze żadnego",
+    "getting": "Pobieranie kalendarzy",
+    "loadFailed": "Nie udało się wczytać kalendarzy",
+    "sharedWithFamily": "Udostępnione rodzinie",
+    "onlyYou": "Tylko ty",
+    "emptyTitle": "Zobacz tu inne kalendarze",
+    "emptyText": "Dodaj kalendarz szkoły, klubu albo dni wolnych, wklejając link. Jego wydarzenia pojawią się obok rodzinnych.",
+    "emptyViewTitle": "Nie ma jeszcze kalendarzy zewnętrznych",
+    "emptyViewText": "Gdy ktoś z rodziny doda kalendarz, na przykład szkolny, zobaczysz go tutaj.",
+    "goToCalendar": "Przejdź do kalendarza",
+    "add": "Dodaj kalendarz",
+    "find": "Znajdź kalendarz",
+    "noMatch": "Żaden kalendarz nie pasuje",
+    "offlineAdd": "Dodasz, gdy będziesz online",
+    "offlineChange": "Zmienisz go, gdy będziesz online",
+    "gettingEvents": "Pobieranie wydarzeń",
+    "gettingEventsHint": "Możesz to w tym czasie zamknąć",
+    "updated": "Aktualizacja: {{when}}",
+    "hiddenUpdated": "Ukryty · aktualizacja: {{when}}",
+    "lastUpdated": "Ostatnia aktualizacja: {{when}}",
+    "when": {
+      "today": "dziś o {{time}}",
+      "yesterday": "wczoraj o {{time}}",
+      "day": "{{day}} o {{time}}"
+    },
+    "noEventsYet": "Nie ma jeszcze wydarzeń",
+    "notUpdatedYet": "Jeszcze bez aktualizacji",
+    "hidden": "Ukryty dla ciebie",
+    "shown": "Widoczny w twoim kalendarzu",
+    "panel": {
+      "onlyYou": "Widzisz go tylko ty",
+      "sharedByYou": "Udostępniony rodzinie · dodany przez ciebie",
+      "sharedBy": "Udostępniony rodzinie · dodany przez: {{name}}",
+      "show": "Pokazuj w moim kalendarzu",
+      "showHint": "Zmienia tylko to, co widzisz ty",
+      "updatesItself": "Aktualizuje się sam mniej więcej co godzinę",
+      "oldEventsShow": "Wydarzenia z tego czasu są nadal widoczne",
+      "skipped_one": "Nie udało się odczytać {{count}} wydarzenia",
+      "skipped_few": "Nie udało się odczytać {{count}} wydarzeń",
+      "skipped_many": "Nie udało się odczytać {{count}} wydarzeń",
+      "skipped_other": "Nie udało się odczytać {{count}} wydarzenia",
+      "skippedHint": "Pozostałe są widoczne",
+      "edit": "Edytuj kalendarz",
+      "refresh": "Odśwież teraz",
+      "share": "Udostępnij rodzinie",
+      "replaceLink": "Zamień link",
+      "remove": "Usuń kalendarz"
+    },
+    "form": {
+      "name": "Nazwa, na przykład Szkoła",
+      "nameMissing": "Podaj nazwę kalendarza.",
+      "link": "Link iCal",
+      "linkPlaceholder": "https:// lub webcal://",
+      "linkMissing": "Wklej link do kalendarza.",
+      "linkHint": "Na stronie kalendarza poszukaj słowa „subskrybuj” lub „ICS”.",
+      "linkSecret": "Link jest tajny: po dodaniu nikt go już nie zobaczy.",
+      "colour": "Kolor",
+      "whoSees": "Kto go widzi",
+      "family": "Rodzina",
+      "onlyMe": "Tylko ja",
+      "familyHint": "Udostępnionego kalendarza nie można znowu ustawić jako prywatny.",
+      "onlyMeHint": "Możesz go później udostępnić rodzinie.",
+      "add": "Dodaj kalendarz",
+      "save": "Zapisz kalendarz",
+      "changesForFamily": "Zmieni się dla całej rodziny.",
+      "changesForYou": "Widzisz go tylko ty.",
+      "replaceHint": "Obecne wydarzenia zostaną, dopóki nowy link nie zadziała.",
+      "replaceSecret": "Nikt już nie zobaczy tego linku."
+    },
+    "remove": {
+      "title": "Usunąć kalendarz „{{name}}”?",
+      "shared": "Jego wydarzenia znikną z kalendarza wszystkich. Żeby je przywrócić, potrzebny będzie znowu jego link.",
+      "private": "Jego wydarzenia znikną z twojego kalendarza. Żeby je przywrócić, potrzebny będzie znowu jego link."
+    },
+    "share": {
+      "title": "Udostępnić „{{name}}” rodzinie?",
+      "text": "Jego wydarzenia zobaczy każdy, kto widzi kalendarz rodziny. Nie da się tego cofnąć.",
+      "confirm": "Udostępnij"
+    },
+    "discard": {
+      "title": "Odrzucić ten kalendarz?",
+      "text": "Nie jest jeszcze dodany, a jego link nie zostanie zapisany.",
+      "confirm": "Odrzuć",
+      "keep": "Wróć do edycji"
+    },
+    "notices": {
+      "added": "Dodano kalendarz „{{name}}”",
+      "saved": "Zapisano kalendarz „{{name}}”",
+      "removed": "Usunięto kalendarz „{{name}}”",
+      "shared": "Kalendarz „{{name}}” jest udostępniony rodzinie",
+      "newLink": "Kalendarz „{{name}}” ma nowy link",
+      "didNotUpdate": "Kalendarz „{{name}}” nie został zaktualizowany",
+      "gone": "Tego kalendarza już tu nie ma"
+    },
+    "refused": {
+      "link": "Użyj linku, który zaczyna się od https:// lub webcal:// i nie zawiera nazwy użytkownika ani hasła.",
+      "tooManyTitle": "Rodzina ma już 20 kalendarzy",
+      "tooMany": "Więcej się nie da. Prywatne też się liczą, więc możesz nie widzieć wszystkich. Najpierw usuń któryś.",
+      "tooOften": "Kalendarz był przed chwilą odświeżany. Spróbuj ponownie po {{time}}.",
+      "tooOftenNoTime": "Kalendarz był przed chwilą odświeżany. Spróbuj ponownie później.",
+      "forbidden": "Nie możesz już zmieniać tego kalendarza."
+    },
+    "askOwner": "Link może zamienić osoba, która dodała kalendarz: {{name}}.",
+    "askParent": "Poproś rodzica lub administratora, żeby zamienił link.",
+    "errors": {
+      "addressNotAllowed": {
+        "title": "Twój serwer nie może otworzyć jego adresu",
+        "fix": "Poproś administratora, żeby zezwolił na niego na serwerze, albo zamień link na publiczny."
+      },
+      "unreachable": {
+        "title": "Nie można połączyć się z jego stroną",
+        "fix": "Kolejna próba będzie w ciągu godziny. Jeśli to się powtarza, sprawdź link tam, skąd pochodzi kalendarz."
+      },
+      "timedOut": {
+        "title": "Jego strona nie odpowiedziała na czas",
+        "fix": "Kolejna próba będzie w ciągu godziny."
+      },
+      "tooManyRedirects": {
+        "title": "Jego link prowadzi od strony do strony",
+        "fix": "Weź nowy link tam, skąd pochodzi kalendarz, i zamień go tutaj."
+      },
+      "accessDenied": {
+        "title": "Jego strona odmawia dostępu",
+        "fix": "Weź link, który działa bez logowania, i zamień go tutaj."
+      },
+      "notFound": {
+        "title": "Pod jego linkiem nic już nie ma",
+        "fix": "Weź nowy link tam, skąd pochodzi kalendarz, i zamień go tutaj."
+      },
+      "unexpectedAnswer": {
+        "title": "Jego strona zwróciła błąd",
+        "fix": "Kolejna próba będzie w ciągu godziny."
+      },
+      "fileTooLarge": {
+        "title": "Jest za duży: ponad 5 MB",
+        "fix": "Poszukaj linku do mniejszego kalendarza i zamień go tutaj."
+      },
+      "notACalendar": {
+        "title": "Jego link nie prowadzi do kalendarza",
+        "fix": "Poszukaj linku iCal, który często kończy się na .ics, i zamień go tutaj."
+      },
+      "tooManyEvents": {
+        "title": "Ma za dużo wydarzeń: ponad 5000",
+        "fix": "Poszukaj linku do mniejszego kalendarza i zamień go tutaj."
+      },
+      "tooManyOccurrences": {
+        "title": "Jego wydarzenia powtarzają się zbyt wiele razy",
+        "fix": "Poszukaj linku do mniejszego kalendarza i zamień go tutaj."
+      },
+      "readingTimedOut": {
+        "title": "Odczytanie go trwało zbyt długo",
+        "fix": "Kolejna próba będzie w ciągu godziny. Jeśli to się powtarza, poszukaj linku do mniejszego kalendarza."
+      },
+      "readingFailed": {
+        "title": "Nie udało się go odczytać",
+        "fix": "Kolejna próba będzie w ciągu godziny. Jeśli to się powtarza, daj znać osobie, która prowadzi ten kalendarz."
+      },
+      "linkUnreadable": {
+        "title": "Twój serwer nie może odczytać zapisanego linku",
+        "fix": "Wklej link jeszcze raz."
+      },
+      "unknown": {
+        "title": "Nie udało się go zaktualizować",
+        "fix": "Kolejna próba będzie w ciągu godziny."
+      }
+    },
+    "event": {
+      "noTitle": "Bez tytułu",
+      "source": "Kalendarz zewnętrzny · tylko do odczytu",
+      "unnamed": "Kalendarz zewnętrzny",
+      "openInMaps": "Otwórz w mapach",
+      "gone": "Tego wydarzenia nie ma już w kalendarzu"
+    },
+    "onlyWithEveryone": "Kalendarze zewnętrzne są widoczne tylko po wybraniu „Wszyscy”.",
+    "notSearched": "Kalendarze zewnętrzne nie są przeszukiwane."
   }
 }

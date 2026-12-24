@@ -28,6 +28,8 @@ data class CalendarOptions(
     val reminders: CalendarReminderSettings? = null,
     /** Whether a phone calendar gets the member's events. */
     val phoneCalendar: Boolean? = null,
+    /** How many outside calendars the member sees, hidden ones too. */
+    val outsideCalendars: Int? = null,
 )
 
 /** Where the server's part of a search is. */
@@ -52,7 +54,8 @@ internal fun foundEvents(
     now: LocalDateTime,
 ): List<ViewEvent> {
     if (text.isEmpty()) return emptyList()
-    val matching = onPhone.filter { it.title.isFoundBy(text) || it.place.isFoundBy(text) }
+    // The server's search leaves outside events out, so the phone's does too.
+    val matching = onPhone.filter { it.outside == null }.filter { it.title.isFoundBy(text) || it.place.isFoundBy(text) }
     val held = matching.nearestFirst(now).distinctBy { it.target.wholeEvent }
     val found = onServer.distinctBy { it.target.wholeEvent }
     val nearest =
@@ -73,5 +76,5 @@ private val ViewTarget.wholeEvent: String
     get() =
         when (this) {
             is ViewTarget.Event -> eventId
-            is ViewTarget.Profile -> key
+            is ViewTarget.Profile, is ViewTarget.OutsideEvent -> key
         }

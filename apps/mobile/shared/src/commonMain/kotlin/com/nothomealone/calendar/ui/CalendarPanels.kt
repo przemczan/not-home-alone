@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.nothomealone.calendar.ui.components.birthdayAhead
-import com.nothomealone.calendar.ui.components.eventColour
+import com.nothomealone.calendar.ui.components.eventBar
 import com.nothomealone.calendar.ui.components.reminderSettingText
 import com.nothomealone.calendar.ui.components.viewEventDetails
 import com.nothomealone.calendar.ui.components.viewEventEnd
@@ -20,6 +20,12 @@ import com.nothomealone.resources.calendar_feed_open
 import com.nothomealone.resources.calendar_filter_everyone
 import com.nothomealone.resources.calendar_filter_members
 import com.nothomealone.resources.calendar_name
+import com.nothomealone.resources.calendar_outside_none_yet
+import com.nothomealone.resources.calendar_outside_not_searched
+import com.nothomealone.resources.calendar_outside_only_with_everyone
+import com.nothomealone.resources.calendar_outside_open_hint
+import com.nothomealone.resources.calendar_outside_phone_calendar_hint
+import com.nothomealone.resources.calendar_outside_title
 import com.nothomealone.resources.calendar_reminders_settings_title
 import com.nothomealone.resources.calendar_screens_add_to
 import com.nothomealone.resources.calendar_screens_add_typed
@@ -50,6 +56,7 @@ import com.nothomealone.resources.ic_globe
 import com.nothomealone.resources.ic_list
 import com.nothomealone.resources.ic_plus
 import com.nothomealone.resources.ic_rows_3
+import com.nothomealone.resources.ic_rss
 import com.nothomealone.resources.ic_smartphone
 import com.nothomealone.shell.MainScreenDock
 import com.nothomealone.text.shortDayAndMonth
@@ -73,6 +80,7 @@ import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
+import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
@@ -217,6 +225,7 @@ private fun optionsPanel(
         )
         PanelLabel(stringResource(Res.string.calendar_filter_members))
         WhoseEvents(state, actions)
+        if (state.filterOn) PanelHint(stringResource(Res.string.calendar_outside_only_with_everyone))
         if (state.zone.differs) {
             OptionSwitchRow(
                 text = stringResource(Res.string.calendar_zone_show_family_time),
@@ -243,10 +252,24 @@ private fun optionsPanel(
             onClick = closeThen(actions.onReminders),
             value = options.reminders?.let { reminderSettingText(it.timed) },
         )
+        // With view only there is nothing to do there while the family has none.
+        if (state.permissions.mayEdit || (options.outsideCalendars ?: 0) > 0) {
+            OptionRow(
+                text = stringResource(Res.string.calendar_outside_title),
+                icon = Res.drawable.ic_rss,
+                onClick = closeThen(actions.onOutsideCalendars),
+                supporting = stringResource(Res.string.calendar_outside_open_hint),
+                value =
+                    options.outsideCalendars?.let { count ->
+                        if (count == 0) stringResource(Res.string.calendar_outside_none_yet) else count.toString()
+                    },
+            )
+        }
         OptionRow(
             text = stringResource(Res.string.calendar_feed_open),
             icon = Res.drawable.ic_smartphone,
             onClick = closeThen(actions.onPhoneCalendar),
+            supporting = stringResource(Res.string.calendar_outside_phone_calendar_hint),
             value =
                 options.phoneCalendar?.let { on ->
                     stringResource(if (on) Res.string.calendar_screens_on else Res.string.calendar_screens_off)
@@ -374,6 +397,9 @@ private fun foundPanel(
                 NoMatchText(stringResource(Res.string.calendar_screens_no_match))
             }
         }
+        if (current && found.server != SearchState.Searching && found.events.isEmpty()) {
+            PanelHint(stringResource(Res.string.calendar_outside_not_searched))
+        }
         if (mayEdit) {
             OptionRow(
                 text = stringResource(Res.string.calendar_screens_add_typed, text, shortDayAndMonth(state.date, state.today)),
@@ -406,7 +432,7 @@ private fun FoundEventRow(
                 LeadTime(start = clockText(event.start.time), end = viewEventEnd(event, event.start.date))
             }
         },
-        bar = eventColour(event.colour).color,
+        bar = eventBar(event),
         onClick = onOpen,
         modifier = Modifier.testTag("calendar-found-${event.key}"),
     )

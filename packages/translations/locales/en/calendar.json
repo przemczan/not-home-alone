@@ -492,5 +492,188 @@
     "moreOn_other": "{{count}} more on {{day}}",
     "allDayOn_one": "{{count}} all-day event on {{day}}",
     "allDayOn_other": "{{count}} all-day events on {{day}}"
+  },
+  "outside": {
+    "title": "Outside calendars",
+    "openHint": "Shows other calendars' events here",
+    "phoneCalendarHint": "Shows these events on your phone",
+    "count_one": "{{count}} calendar",
+    "count_other": "{{count}} calendars",
+    "notUpdated_one": "{{count}} didn't update",
+    "notUpdated_other": "{{count}} didn't update",
+    "most": "{{calendars}}, the most you can have",
+    "noneYet": "None yet",
+    "getting": "Getting your calendars",
+    "loadFailed": "Your calendars didn't load",
+    "sharedWithFamily": "Shared with the family",
+    "onlyYou": "Only you",
+    "emptyTitle": "See other calendars here",
+    "emptyText": "Add your school's, your club's or the public holidays by their link. Their events show next to the family's.",
+    "emptyViewTitle": "No outside calendars yet",
+    "emptyViewText": "When someone in the family adds one, such as the school's, you see it here.",
+    "goToCalendar": "Go to the calendar",
+    "add": "Add a calendar",
+    "find": "Find a calendar",
+    "noMatch": "No calendar matches",
+    "offlineAdd": "Add when you're online",
+    "offlineChange": "Change it when you're online",
+    "gettingEvents": "Getting its events",
+    "gettingEventsHint": "You can close this meanwhile",
+    "updated": "Updated {{when}}",
+    "hiddenUpdated": "Hidden · updated {{when}}",
+    "lastUpdated": "Last updated {{when}}",
+    "when": {
+      "today": "today at {{time}}",
+      "yesterday": "yesterday at {{time}}",
+      "day": "{{day}} at {{time}}"
+    },
+    "noEventsYet": "No events yet",
+    "notUpdatedYet": "Not updated yet",
+    "hidden": "Hidden for you",
+    "shown": "Shown in your calendar",
+    "panel": {
+      "onlyYou": "Only you see it",
+      "sharedByYou": "Shared with the family · added by you",
+      "sharedBy": "Shared with the family · added by {{name}}",
+      "show": "Show in my calendar",
+      "showHint": "Only changes what you see",
+      "updatesItself": "Updates by itself about once an hour",
+      "oldEventsShow": "Its events from then still show",
+      "skipped_one": "{{count}} event couldn't be read",
+      "skipped_other": "{{count}} events couldn't be read",
+      "skippedHint": "All its other events show",
+      "edit": "Edit the calendar",
+      "refresh": "Refresh now",
+      "share": "Share with the family",
+      "replaceLink": "Replace the link",
+      "remove": "Remove the calendar"
+    },
+    "form": {
+      "name": "Name, such as School",
+      "nameMissing": "Give the calendar a name.",
+      "link": "iCal link",
+      "linkPlaceholder": "https:// or webcal://",
+      "linkMissing": "Paste the calendar's link.",
+      "linkHint": "Look for “subscribe” or “ICS” on the calendar's website.",
+      "linkSecret": "It's kept secret: once you add it, nobody can see it again.",
+      "colour": "Colour",
+      "whoSees": "Who sees it",
+      "family": "The family",
+      "onlyMe": "Only me",
+      "familyHint": "Once it's shared, it can't be made private again.",
+      "onlyMeHint": "You can share it with the family later.",
+      "add": "Add the calendar",
+      "save": "Save the calendar",
+      "changesForFamily": "It changes for the whole family.",
+      "changesForYou": "Only you see it.",
+      "replaceHint": "The events it has now stay until the new link works.",
+      "replaceSecret": "Nobody can see the link again."
+    },
+    "remove": {
+      "title": "Remove {{name}}?",
+      "shared": "Its events leave everyone's calendar. To get them back you need its link again.",
+      "private": "Its events leave your calendar. To get them back you need its link again."
+    },
+    "share": {
+      "title": "Share {{name}} with the family?",
+      "text": "Everyone who sees the family calendar will see its events. You can't make it private again.",
+      "confirm": "Share it"
+    },
+    "discard": {
+      "title": "Discard this calendar?",
+      "text": "It isn't added yet, and its link isn't kept.",
+      "confirm": "Discard it",
+      "keep": "Keep editing"
+    },
+    "notices": {
+      "added": "{{name}} added",
+      "saved": "{{name}} saved",
+      "removed": "{{name}} removed",
+      "shared": "{{name}} is shared with the family",
+      "newLink": "{{name}} has a new link",
+      "didNotUpdate": "{{name}} didn't update",
+      "gone": "This calendar isn't here any more"
+    },
+    "refused": {
+      "link": "Use a link that starts with https:// or webcal:// and has no user name or password in it.",
+      "tooManyTitle": "The family has 20 calendars",
+      "tooMany": "That's the most. Private ones count too, so you may not see them all. Remove one first.",
+      "tooOften": "Refreshed a moment ago. Try again after {{time}}.",
+      "tooOftenNoTime": "Refreshed a moment ago. Try again later.",
+      "forbidden": "You may not change this calendar any more."
+    },
+    "askOwner": "Ask {{name}}, who added it, to replace the link.",
+    "askParent": "Ask a Parent or an admin to replace the link.",
+    "errors": {
+      "addressNotAllowed": {
+        "title": "Your server may not open its address",
+        "fix": "Ask an admin to allow it on the server, or replace the link with a public one."
+      },
+      "unreachable": {
+        "title": "Its website can't be reached",
+        "fix": "It's tried again within the hour. If this goes on, check the link where the calendar comes from."
+      },
+      "timedOut": {
+        "title": "Its website took too long to answer",
+        "fix": "It's tried again within the hour."
+      },
+      "tooManyRedirects": {
+        "title": "Its link leads from page to page",
+        "fix": "Get a new link where the calendar comes from, then replace it here."
+      },
+      "accessDenied": {
+        "title": "Its website doesn't let us in",
+        "fix": "Get a link that works without signing in, then replace it here."
+      },
+      "notFound": {
+        "title": "Nothing is at its link any more",
+        "fix": "Get a new link where the calendar comes from, then replace it here."
+      },
+      "unexpectedAnswer": {
+        "title": "Its website answered with an error",
+        "fix": "It's tried again within the hour."
+      },
+      "fileTooLarge": {
+        "title": "It's too big: over 5 MB",
+        "fix": "Look for a link to a smaller calendar, then replace it here."
+      },
+      "notACalendar": {
+        "title": "Its link isn't a calendar",
+        "fix": "Look for its iCal link, which often ends in .ics, then replace it here."
+      },
+      "tooManyEvents": {
+        "title": "It has too many events: over 5,000",
+        "fix": "Look for a link to a smaller calendar, then replace it here."
+      },
+      "tooManyOccurrences": {
+        "title": "Its events repeat too many times",
+        "fix": "Look for a link to a smaller calendar, then replace it here."
+      },
+      "readingTimedOut": {
+        "title": "It took too long to read",
+        "fix": "It's tried again within the hour. If this goes on, look for a link to a smaller calendar."
+      },
+      "readingFailed": {
+        "title": "It couldn't be read",
+        "fix": "It's tried again within the hour. If this goes on, tell whoever runs the calendar."
+      },
+      "linkUnreadable": {
+        "title": "Your server can't open its saved link",
+        "fix": "Paste the link again."
+      },
+      "unknown": {
+        "title": "It couldn't be updated",
+        "fix": "It's tried again within the hour."
+      }
+    },
+    "event": {
+      "noTitle": "No title",
+      "source": "Outside calendar · read-only",
+      "unnamed": "Outside calendar",
+      "openInMaps": "Open in maps",
+      "gone": "This event isn't in its calendar any more"
+    },
+    "onlyWithEveryone": "Outside calendars show only with Everyone.",
+    "notSearched": "Outside calendars aren't searched."
   }
 }

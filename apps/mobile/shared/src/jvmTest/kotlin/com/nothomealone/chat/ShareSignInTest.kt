@@ -11,11 +11,9 @@ import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.signedInSessionJson
 import com.nothomealone.chat.share.ShareInbox
 import com.nothomealone.chat.share.SharedContent
-import com.nothomealone.data.api.testAppInfo
-import com.nothomealone.di.appModule
-import com.nothomealone.di.platformModule
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.platform.DeviceSettings
+import com.nothomealone.startAppModules
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.waitFor
 import io.ktor.client.engine.HttpClientEngine
@@ -27,7 +25,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
 import org.koin.core.Koin
-import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import kotlin.test.AfterTest
@@ -64,7 +61,7 @@ class ShareSignInTest {
                     }
                 }
             }
-        koin = startKoin { modules(module { single { testAppInfo } }, platformModule, appModule, server) }.koin
+        koin = startAppModules(server)
         runBlocking { koin.get<DeviceSettings>().setServerHost("home.nowak.family") }
     }
 

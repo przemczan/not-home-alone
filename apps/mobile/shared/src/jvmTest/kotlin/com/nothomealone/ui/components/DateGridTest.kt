@@ -30,7 +30,7 @@ class DateGridTest {
                         DateGrid(
                             days =
                                 (21..27).map { day ->
-                                    DateGridDay(LocalDate(2026, 12, day), "$day December", dots = List(day - 21) { Color.Red })
+                                    DateGridDay(LocalDate(2026, 12, day), "$day December", dots = List(day - 21) { DateGridDot(Color.Red) })
                                 },
                             today = today,
                             picked = LocalDate(2026, 12, 24),

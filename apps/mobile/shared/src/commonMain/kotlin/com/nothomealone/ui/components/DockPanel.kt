@@ -80,6 +80,8 @@ class DockPanel(
     val row: (@Composable () -> Unit)? = null,
     /** A form that changed: it asks before it closes. */
     val hasUnsavedChanges: Boolean = false,
+    /** What that question says, where "Discard your changes?" isn't enough. */
+    val discard: DiscardWords? = null,
     /** A long form's or list's panel, as high as the screen allows whatever its content. */
     val fullHeight: Boolean = false,
     /** The panel stands on the tabs, as More does: the screen's row is away while it is open. */
@@ -92,6 +94,14 @@ class DockPanel(
     val scroll: ScrollState? = null,
     /** What the panel shows. It scrolls when it is taller than the screen allows. */
     val content: @Composable ColumnScope.() -> Unit,
+)
+
+/** The question before a form's changes go: the act in the [title], what goes in its [text], and its two answers. */
+class DiscardWords(
+    val title: String,
+    val text: String,
+    val act: String,
+    val keep: String,
 )
 
 /** The panel in a [Dock]: which one shows, how much of it, and whether it asks about unsaved changes. */
@@ -122,7 +132,8 @@ internal class DockPanelLayer(
     val shown: DockPanel? get() = open ?: leaving.takeIf { state.panelShown }
 
     /** The row the panel puts in the dock, or null for the screen's own. */
-    val row: (@Composable () -> Unit)? get() = if (open != null && asking) ({ DiscardRow(::discard) }) else open?.row
+    val row: (@Composable () -> Unit)? get() =
+        open?.let { panel -> if (asking) ({ DiscardRow(panel.discard, onDiscard = ::discard, onKeep = ::close) }) else panel.row }
 
     fun update(panel: DockPanel?) {
         if (panel?.key != open?.key) dragging = false
@@ -253,7 +264,7 @@ internal fun DockPanelContent(
     val focusManager = LocalFocusManager.current
     // A field being typed in lets go of the keyboard as the question hides it.
     LaunchedEffect(layer.asking) { if (layer.asking) focusManager.clearFocus() }
-    val name = if (layer.asking) stringResource(Res.string.mobile_components_dock_discard_title) else panel.title
+    val name = if (layer.asking) panel.discard?.title ?: stringResource(Res.string.mobile_components_dock_discard_title) else panel.title
     Column(
         modifier =
             Modifier
@@ -308,18 +319,23 @@ internal fun DockPanelContent(
         }
         if (layer.asking) {
             PanelTitle(name)
-            PanelText(stringResource(Res.string.mobile_components_dock_discard_text))
+            PanelText(panel.discard?.text ?: stringResource(Res.string.mobile_components_dock_discard_text))
         }
     }
 }
 
 /** The dock's row while the panel asks about unsaved changes: the cross returns to the form. */
 @Composable
-private fun DiscardRow(onDiscard: () -> Unit) {
+private fun DiscardRow(
+    words: DiscardWords?,
+    onDiscard: () -> Unit,
+    onKeep: () -> Unit,
+) {
     DockButtonRow(
-        text = stringResource(Res.string.mobile_components_dock_discard),
+        text = words?.act ?: stringResource(Res.string.mobile_components_dock_discard),
         onClick = onDiscard,
         destructive = true,
+        choices = listOfNotNull(words?.let { DockChoice(it.keep, onKeep) }),
     )
 }
 

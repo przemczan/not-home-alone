@@ -160,6 +160,7 @@ import com.nothomealone.ui.components.PlaceChip
 import com.nothomealone.ui.components.ProgressRing
 import com.nothomealone.ui.components.QuantityRow
 import com.nothomealone.ui.components.ReorderableRows
+import com.nothomealone.ui.components.RowBar
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.RowSwipe
 import com.nothomealone.ui.components.SaidRow
@@ -250,7 +251,7 @@ internal fun ScreenRowSamples() {
         ScreenRow(
             title = stringResource(Res.string.mobile_catalogue_design_swimming),
             supporting = stringResource(Res.string.mobile_catalogue_design_swimming_place),
-            bar = colors.members.teal.color,
+            bar = RowBar(colors.members.teal.color),
             lead = {
                 LeadTime(
                     start = stringResource(Res.string.mobile_catalogue_design_from),

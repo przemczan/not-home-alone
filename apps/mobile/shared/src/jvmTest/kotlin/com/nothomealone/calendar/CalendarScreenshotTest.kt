@@ -1,6 +1,7 @@
 package com.nothomealone.calendar
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
@@ -29,6 +30,7 @@ import com.nothomealone.shell.mainTabs
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.ThemeMode
 import io.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -50,10 +52,20 @@ class CalendarScreenshotTest {
                 actions = CalendarActions(),
                 found = { EventsFound("bir", foundEvents) },
                 options = {
-                    CalendarOptions(CalendarStates.birthdays.first(), FakeCalendarRepository.DEFAULT_SETTINGS, phoneCalendar = true)
+                    CalendarOptions(
+                        CalendarStates.birthdays.first(),
+                        FakeCalendarRepository.DEFAULT_SETTINGS,
+                        phoneCalendar = true,
+                        outsideCalendars = 6,
+                    )
                 },
             )
         }
+
+    private fun withOutside(
+        view: CalendarView,
+        date: LocalDate,
+    ): CalendarUiState = CalendarStates.state(view, date, items = CalendarStates.items + CalendarStates.outsideItems)
 
     /** What "bir" finds in December. */
     private val foundEvents =
@@ -82,6 +94,12 @@ class CalendarScreenshotTest {
             "10.4-agenda-loading" to scene(agenda.copy(events = LoadState.Loading)),
             "10.4-agenda-offline" to scene(agenda.copy(offline = true)),
             "10.4-agenda-error" to scene(agenda.copy(events = LoadState.Error(IllegalStateException("no answer")))),
+            "10.6-outside-agenda" to scene(withOutside(CalendarView.Agenda, CalendarStates.today)),
+            "10.6-outside-day" to scene(withOutside(CalendarView.Day, CalendarStates.saturday)),
+            "10.6-outside-week" to scene(withOutside(CalendarView.Week, CalendarStates.today)),
+            "10.6-outside-event" to { remember { OutsideEventPanelHost() }.Content() },
+            "10.6-outside-calendars" to { OutsideCalendarsScene() },
+            "10.6-outside-calendar-form" to { OutsideCalendarsScene(newForm = true) },
             "10.5-options" to scene(agenda),
             "10.5-find" to scene(agenda),
             "10.4-agenda-filtered" to

@@ -161,6 +161,7 @@
       "nextStep": "Next step and Undo",
       "screenStates": "Loading, empty, offline, couldn't load",
       "nextEventCard": "Next event",
+      "outside": "From an outside calendar",
       "faceRow": "People",
       "itemForm": "Quantity, longer text and a long set",
       "pictureGrid": "Pictures",

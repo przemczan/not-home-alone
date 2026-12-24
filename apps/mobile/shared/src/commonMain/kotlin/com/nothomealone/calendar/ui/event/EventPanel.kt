@@ -153,7 +153,7 @@ private fun EventRow(
             onClick = { event?.let(actions.onEdit) },
             onOptions = onOptions,
             enabled = event != null,
-            secondary = event?.let { DockAction(comments, Res.drawable.ic_message_square, count, openComments) },
+            secondary = event?.let { DockAction(comments, Res.drawable.ic_message_square, count, onClick = openComments) },
         )
     } else {
         DockButtonRow(
@@ -174,20 +174,43 @@ private fun eventErrorPanel(
     actions: EventPanelActions,
 ): DockPanel {
     val notFound = (cause as? ApiProblemException)?.problem?.status == HttpStatusCode.NotFound.value
-    val title = stringResource(if (notFound) Res.string.calendar_event_panel_gone else Res.string.calendar_event_panel_not_loaded)
-    val text = stringResource(if (notFound) Res.string.calendar_event_not_found else loadErrorReason(cause))
+    return if (notFound) {
+        eventGonePanel(key, stringResource(Res.string.calendar_event_not_found), actions.onClose)
+    } else {
+        eventNotLoadedPanel(key, cause, actions.onRefresh, actions.onClose)
+    }
+}
+
+/** An event that isn't there any more, as [text] says, with Close on the wide button. */
+@Composable
+internal fun eventGonePanel(
+    key: Any,
+    text: String,
+    onClose: () -> Unit,
+): DockPanel {
+    val title = stringResource(Res.string.calendar_event_panel_gone)
     return DockPanel(
         key = key,
         title = title,
-        onClose = actions.onClose,
-        row = {
-            if (notFound) {
-                DockButtonRow(text = stringResource(Res.string.calendar_event_close), onClick = actions.onClose)
-            } else {
-                TryAgainRow(actions.onRefresh)
-            }
-        },
+        onClose = onClose,
+        row = { DockButtonRow(text = stringResource(Res.string.calendar_event_close), onClick = onClose) },
     ) {
+        PanelTitle(title)
+        PanelText(text)
+    }
+}
+
+/** An event that didn't load because of [cause], with "Try again". */
+@Composable
+internal fun eventNotLoadedPanel(
+    key: Any,
+    cause: Exception,
+    onRefresh: suspend () -> Unit,
+    onClose: () -> Unit,
+): DockPanel {
+    val title = stringResource(Res.string.calendar_event_panel_not_loaded)
+    val text = stringResource(loadErrorReason(cause))
+    return DockPanel(key = key, title = title, onClose = onClose, row = { TryAgainRow(onRefresh) }) {
         PanelTitle(title)
         PanelText(text)
     }

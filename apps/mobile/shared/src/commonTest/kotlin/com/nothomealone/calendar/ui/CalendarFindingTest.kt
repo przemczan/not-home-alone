@@ -1,5 +1,6 @@
 package com.nothomealone.calendar.ui
 
+import com.nothomealone.calendar.data.outsideEvent
 import com.nothomealone.calendar.ui.components.viewEventEnd
 import com.nothomealone.calendar.view.CalendarViewFixtures.WARSAW
 import com.nothomealone.calendar.view.CalendarViewFixtures.occurrence
@@ -45,6 +46,13 @@ class CalendarFindingTest {
         assertEquals(listOf("event/swimming" to "2026-10-20"), found(listOf(at("2026-10-06"), at("2026-10-13")), listOf(next)))
         assertEquals(listOf("event/swimming" to "2026-10-20"), found(listOf(at("2026-10-23")), listOf(next)))
         assertEquals(listOf("event/swimming" to "2026-10-20"), found(listOf(at("2026-10-13"), next), listOf(at("2026-10-23"))))
+    }
+
+    @Test
+    fun outsideEventsAreNotFound() {
+        val outside = viewEventsOf(listOf(outsideEvent(title = "Swimming gala")), WARSAW, emptyMap())
+
+        assertEquals(emptyList(), found(outside, emptyList()))
     }
 
     @Test

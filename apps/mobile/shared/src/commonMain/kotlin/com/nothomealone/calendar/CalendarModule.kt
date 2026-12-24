@@ -14,6 +14,8 @@ import com.nothomealone.calendar.ui.event.CalendarNewEvent
 import com.nothomealone.calendar.ui.event.EventFormViewModel
 import com.nothomealone.calendar.ui.event.EventViewModel
 import com.nothomealone.calendar.ui.feed.CalendarFeedViewModel
+import com.nothomealone.calendar.ui.outside.OutsideCalendarsViewModel
+import com.nothomealone.calendar.ui.outside.OutsideEventViewModel
 import com.nothomealone.calendar.ui.reminders.CalendarNotificationSettings
 import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsViewModel
 import com.nothomealone.calendar.ui.today.CalendarTodayAdding
@@ -56,6 +58,7 @@ object CalendarEvents {
     const val EVENT_SHOWN = "calendar.event-shown"
     const val COMMENT_ADDED = "calendar.comment-added"
     const val COMMENT_DELETED = "calendar.comment-deleted"
+    const val OUTSIDE_CALENDAR_CHANGED = "calendar.outside-calendar-changed"
 }
 
 /**
@@ -63,7 +66,7 @@ object CalendarEvents {
  * Notifications, and what each live event loads again, as the web's calendar surface maps them. An event's change
  * can move any occurrence and any birthday, and change whether it is timed, so each one loads again every range,
  * birthday list, event and reminders shown; one nobody shows loads when next shown. A comment added or deleted
- * loads the comments shown again.
+ * loads the comments shown again, and a change to an outside calendar the list of them and the occurrences.
  */
 object CalendarModuleEntry : ModuleEntry {
     override val key: String = ModuleKeys.CALENDAR
@@ -93,6 +96,7 @@ object CalendarModuleEntry : ModuleEntry {
         } +
             listOf(CalendarEvents.COMMENT_ADDED, CalendarEvents.COMMENT_DELETED).associateWith { setOf(CalendarQueries.COMMENTS) } +
             mapOf(
+                CalendarEvents.OUTSIDE_CALENDAR_CHANGED to setOf(CalendarQueries.OUTSIDE_CALENDARS, CalendarQueries.OCCURRENCES),
                 LiveProtocol.MODULE_SWITCHED to setOf(CalendarQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(CalendarQueries.ROOT),
             )
@@ -141,6 +145,10 @@ val calendarModule: Module =
         viewModel { params -> EventViewModel(params[0], params[1], get(), get(), calendarPermissions(), get(), get()) }
         // Its comments, by the same id and occurrence key.
         viewModel { params -> EventCommentsViewModel(params[0], params[1], get(), get(), calendarPermissions()) }
+        // The outside calendars, by the one to open at first, null for none.
+        viewModel { params -> OutsideCalendarsViewModel(params[0], get(), calendarPermissions(), get(), get()) }
+        // An outside event, by what opened it.
+        viewModel { params -> OutsideEventViewModel(params.get(), get()) }
         // The form, by its request; a new event starts in the family's zone, the phone's while the family has none.
         viewModel { params -> EventFormViewModel(params.get(), get(), get(), calendarPermissions(), familyTimeZoneNow().id, get()) }
     }

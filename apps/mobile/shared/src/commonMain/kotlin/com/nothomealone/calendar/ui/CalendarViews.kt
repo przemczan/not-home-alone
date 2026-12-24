@@ -53,6 +53,7 @@ import com.nothomealone.text.dayHeading
 import com.nothomealone.text.shortDay
 import com.nothomealone.ui.components.DateGrid
 import com.nothomealone.ui.components.DateGridDay
+import com.nothomealone.ui.components.DateGridDot
 import com.nothomealone.ui.components.DateGridHandle
 import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.ScreenMessage
@@ -78,7 +79,8 @@ internal class ViewInput(
 private fun ViewRange.days(): List<LocalDate> = generateSequence(from, ::dayAfter).takeWhile { it <= to }.toList()
 
 /**
- * The dates over the calendar: the picked day's week, or its whole month, with a dot per member who has something on.
+ * The dates over the calendar: the picked day's week, or its whole month, with a dot per member who has something on
+ * and a hollow one per outside calendar.
  * The handle under them pulls the month open and shut. The Week's stand over its hours, which say who is busy, so
  * they have neither, and a tap on one opens that day. Screen readers step with actions, as a swipe does.
  */
@@ -100,7 +102,17 @@ internal fun CalendarDates(
             DateGridDay(
                 date = day,
                 label = "${dayHeading(day)}, ${countText(count)}",
-                dots = if (week) emptyList() else dots[day].orEmpty().map { eventColour(it).color },
+                dots =
+                    if (week) {
+                        emptyList()
+                    } else {
+                        dots[day].orEmpty().map {
+                            DateGridDot(
+                                eventColour(it.colour).color,
+                                hollow = it.outside,
+                            )
+                        }
+                    },
                 outside = month && day.month != state.date.month,
             )
         }

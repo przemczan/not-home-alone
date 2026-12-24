@@ -85,6 +85,8 @@ class DockAction(
     val icon: DrawableResource = Res.drawable.ic_plus,
     /** How many there are behind it, such as comments; none for 0. They aren't new, so the number isn't orange. */
     val count: Int = 0,
+    /** It is on its way: a spinner stands in for the icon, and it can't be tapped again. */
+    val busy: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -345,7 +347,13 @@ fun DockButtonRow(
             }
         }
         if (secondary != null) {
-            DockRoundButton(icon = secondary.icon, label = secondary.label, onClick = secondary.onClick, count = secondary.count)
+            DockRoundButton(
+                icon = secondary.icon,
+                label = secondary.label,
+                onClick = secondary.onClick,
+                count = secondary.count,
+                busy = secondary.busy,
+            )
         }
     }
 }
@@ -443,6 +451,7 @@ internal fun DockRoundButton(
     main: Boolean = false,
     enabled: Boolean = true,
     count: Int = 0,
+    busy: Boolean = false,
 ) {
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -462,7 +471,7 @@ internal fun DockRoundButton(
     Box {
         UnstyledButton(
             onClick = onClick,
-            enabled = enabled,
+            enabled = enabled && !busy,
             role = Role.Button,
             interactionSource = interactionSource,
             contentPadding = PaddingValues(NhaSpacing.space0),
@@ -474,7 +483,7 @@ internal fun DockRoundButton(
                     .background(background)
                     .semantics { if (count > 0) stateDescription = count.toString() },
         ) {
-            Icon(icon = icon, contentDescription = label, tint = content)
+            if (busy) Spinner(contentDescription = label) else Icon(icon = icon, contentDescription = label, tint = content)
         }
         // The button says the number, so it isn't read twice.
         if (count > 0) {

@@ -23,8 +23,10 @@ data class CalendarPermissions(
     /** Making and changing an event, choosing who takes part included, needs edit. */
     val mayEdit: Boolean get() = permission == ModulePermission.Edit
 
+    private val isParentOrAdmin: Boolean get() = role == MemberRole.Parent || isAdmin
+
     /** Deleting needs edit, and to be the event's owner, a Parent or an admin. */
-    fun mayDelete(ownerId: String): Boolean = mayEdit && memberId != null && (ownerId == memberId || role == MemberRole.Parent || isAdmin)
+    fun mayDelete(ownerId: String): Boolean = mayEdit && memberId != null && (ownerId == memberId || isParentOrAdmin)
 
     /** Only the owner of a private event shares it, and that needs edit. */
     fun mayShare(
@@ -33,11 +35,29 @@ data class CalendarPermissions(
     ): Boolean = private && mayEdit && memberId != null && ownerId == memberId
 
     /** Deleting a comment is for its author, a Parent or an admin; anyone who sees the event comments. */
-    fun mayDeleteComment(authorId: String): Boolean = memberId != null && (authorId == memberId || role == MemberRole.Parent || isAdmin)
+    fun mayDeleteComment(authorId: String): Boolean = memberId != null && (authorId == memberId || isParentOrAdmin)
 
     fun mayDelete(event: CalendarEvent): Boolean = mayDelete(event.ownerId)
 
     fun mayShare(event: CalendarEvent): Boolean = mayShare(event.ownerId, event.private)
+
+    /*
+     * Outside calendars (docs/calendar/spec.md#outside-calendars). Adding one needs [mayEdit]; hiding one for oneself
+     * needs only to see it. Every other change needs edit, and a private one is its owner's alone.
+     */
+
+    /** Changing its name or colour, and refreshing it now. */
+    fun mayChange(calendar: OutsideCalendar): Boolean = mayEdit && (!calendar.private || owns(calendar))
+
+    /** Replacing its link: its owner's, or a Parent's or an admin's once the owner has left the family. */
+    fun mayReplaceLink(calendar: OutsideCalendar): Boolean =
+        mayEdit && (owns(calendar) || (!calendar.private && calendar.owner.removed && isParentOrAdmin))
+
+    fun mayRemove(calendar: OutsideCalendar): Boolean = mayEdit && (owns(calendar) || (!calendar.private && isParentOrAdmin))
+
+    fun mayShare(calendar: OutsideCalendar): Boolean = mayEdit && calendar.private && owns(calendar)
+
+    private fun owns(calendar: OutsideCalendar): Boolean = memberId != null && calendar.owner.memberId == memberId
 
     companion object {
         /** Nothing allowed, until the session and the modules load. */

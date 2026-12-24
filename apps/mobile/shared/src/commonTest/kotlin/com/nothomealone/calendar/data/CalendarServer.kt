@@ -87,6 +87,22 @@ const val FOUND_EVENTS_JSON: String =
         """"allDay":false,"start":"2027-01-04T18:00","end":"2027-01-04T19:00","timeZone":"Europe/Warsaw",""" +
         """"startsAt":"2027-01-04T17:00:00Z","endsAt":"2027-01-04T18:00:00Z","turns":null}],"total":2,"nextCursor":"next"}"""
 
+/** The occurrences with outside events: a timed one and an all-day one. */
+const val OUTSIDE_OCCURRENCES_JSON: String =
+    """{"occurrences":[""" +
+        """{"kind":"outside","id":"o1","calendarId":"school","title":"Parents' evening","place":"Hall","description":"Room 12",""" +
+        """"allDay":false,"start":"2026-12-21T17:00","end":"2026-12-21T18:00","timeZone":"Europe/Warsaw",""" +
+        """"startsAt":"2026-12-21T16:00:00Z","endsAt":"2026-12-21T17:00:00Z"},""" +
+        """{"kind":"outside","id":"o2","calendarId":"school","title":"","place":"","description":"",""" +
+        """"allDay":true,"start":"2026-12-23","end":"2026-12-31","timeZone":null,"startsAt":null,"endsAt":null}""" +
+        "]}"
+
+/** An outside calendar as its routes answer it, whose last refresh failed with [error]. */
+fun outsideCalendarJson(error: String = "not-found"): String =
+    """{"id":"school","name":"School","colour":"teal","private":false,"hidden":false,""" +
+        """"owner":{"memberId":"m1","displayName":"Anna Nowak","removed":false},""" +
+        """"lastUpdatedAt":"2026-12-21T10:00:00Z","error":"$error","skippedEvents":3,"refreshing":false}"""
+
 /** A calendar server on a MockEngine: every request in [requests] with its body; [problem] answers the writes. */
 class CalendarServer {
     val requests = mutableListOf<Pair<HttpRequestData, String>>()
@@ -99,6 +115,12 @@ class CalendarServer {
 
     /** What the event routes answer, [EVENT_JSON] unless a test changes it. */
     var eventJson: String = EVENT_JSON
+
+    /** What the occurrences route answers, [OCCURRENCES_JSON] unless a test changes it. */
+    var occurrencesJson: String = OCCURRENCES_JSON
+
+    /** Why the outside calendar's last refresh failed. */
+    var outsideCalendarError: String = "not-found"
 
     // Each load a second after the last, so loading again shows as a new state.
     val queryCache =
@@ -132,19 +154,65 @@ class CalendarServer {
         val path = request.url.encodedPath
         val problem = problem
         return when {
-            problem != null && request.method != HttpMethod.Get -> respond(problem, HttpStatusCode.BadRequest, problemJsonHeaders)
-            path == "/api/v1/calendar/occurrences" -> json(OCCURRENCES_JSON)
-            path == "/api/v1/calendar/search" -> json(FOUND_EVENTS_JSON)
-            path == "/api/v1/calendar/feed-link" && request.method == HttpMethod.Post -> json(MADE_FEED_LINK_JSON)
-            path == "/api/v1/calendar/birthdays" -> json(BIRTHDAYS_JSON)
-            path == "/api/v1/calendar/reminder-settings" -> json(REMINDER_SETTINGS_JSON)
-            path.endsWith("/my-reminders") -> json(myReminders)
-            path == "/api/v1/calendar/feed-link" && request.method == HttpMethod.Get -> json("""{"link":null}""")
-            path == "/api/v1/calendar/feed-link" && request.method == HttpMethod.Patch -> json(SET_FEED_LINK_JSON)
-            path.endsWith("/comments") && request.method == HttpMethod.Post -> json(ADDED_COMMENT_JSON, HttpStatusCode.Created)
-            path.endsWith("/comments") && request.method == HttpMethod.Get -> json(COMMENTS_JSON)
-            request.method == HttpMethod.Delete -> respond("", HttpStatusCode.NoContent)
-            else -> json(eventJson)
+            problem != null && request.method != HttpMethod.Get -> {
+                respond(problem, HttpStatusCode.BadRequest, problemJsonHeaders)
+            }
+
+            path == "/api/v1/calendar/occurrences" -> {
+                json(occurrencesJson)
+            }
+
+            path == "/api/v1/calendar/search" -> {
+                json(FOUND_EVENTS_JSON)
+            }
+
+            path == "/api/v1/calendar/feed-link" && request.method == HttpMethod.Post -> {
+                json(MADE_FEED_LINK_JSON)
+            }
+
+            path == "/api/v1/calendar/birthdays" -> {
+                json(BIRTHDAYS_JSON)
+            }
+
+            path == "/api/v1/calendar/reminder-settings" -> {
+                json(REMINDER_SETTINGS_JSON)
+            }
+
+            path.endsWith("/my-reminders") -> {
+                json(myReminders)
+            }
+
+            path == "/api/v1/calendar/feed-link" && request.method == HttpMethod.Get -> {
+                json("""{"link":null}""")
+            }
+
+            path == "/api/v1/calendar/feed-link" && request.method == HttpMethod.Patch -> {
+                json(SET_FEED_LINK_JSON)
+            }
+
+            path.endsWith("/comments") && request.method == HttpMethod.Post -> {
+                json(ADDED_COMMENT_JSON, HttpStatusCode.Created)
+            }
+
+            path.endsWith("/comments") && request.method == HttpMethod.Get -> {
+                json(COMMENTS_JSON)
+            }
+
+            path == "/api/v1/calendar/outside-calendars" && request.method == HttpMethod.Get -> {
+                json("""{"calendars":[${outsideCalendarJson(outsideCalendarError)}]}""")
+            }
+
+            path.startsWith("/api/v1/calendar/outside-calendars") && request.method != HttpMethod.Delete -> {
+                json(outsideCalendarJson(outsideCalendarError))
+            }
+
+            request.method == HttpMethod.Delete -> {
+                respond("", HttpStatusCode.NoContent)
+            }
+
+            else -> {
+                json(eventJson)
+            }
         }
     }
 

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -337,15 +336,12 @@ private fun StatusLine(
 ) {
     val colors = NhaTheme.colors
     val style = if (small) NhaTheme.typography.bodySm else DesignLook.status
-    // The line heights are in em, so one is that many times the font size.
-    val firstLine = with(LocalDensity.current) { (style.fontSize * style.lineHeight.value).toDp() }
     Row(
         modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5),
     ) {
         if (status.dot != null) {
-            // Beside the first line, also when the words take two.
-            Box(modifier = Modifier.height(firstLine), contentAlignment = Alignment.Center) {
+            FirstLineMark(style) {
                 Box(modifier = Modifier.size(NhaSpacing.space2).background(status.dot.color(colors), CircleShape))
             }
         }

@@ -23,12 +23,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.calendar.CalendarFeedRoute
 import com.nothomealone.calendar.CalendarRemindersRoute
+import com.nothomealone.calendar.OutsideCalendarsRoute
 import com.nothomealone.calendar.UpcomingBirthdaysRoute
 import com.nothomealone.calendar.ui.components.calendarTitle
 import com.nothomealone.calendar.ui.components.shortWeek
 import com.nothomealone.calendar.ui.event.EventFormRequest
 import com.nothomealone.calendar.ui.event.eventPanel
 import com.nothomealone.calendar.ui.event.rememberEventPanelsState
+import com.nothomealone.calendar.ui.outside.OpenedOutsideEvent
+import com.nothomealone.calendar.ui.outside.outsideEventPanel
+import com.nothomealone.calendar.ui.outside.rememberOutsideEventPanelState
 import com.nothomealone.calendar.view.CalendarView
 import com.nothomealone.calendar.view.NewEventStart
 import com.nothomealone.calendar.view.ViewEvent
@@ -81,13 +85,14 @@ import kotlin.time.Instant
 
 /**
  * The calendar's tab root: [CalendarContent] wired to [viewModel], with the panels an event opens in ([eventPanel]).
- * A profile birthday opens the member's profile: the member's own, or their page. Given a [linkedEvent], its panel is
- * open at first, and [onLinkedEventClosed] follows once it closed.
+ * A profile birthday opens the member's profile: the member's own, or their page. Given a [linkedEvent] or a
+ * [linkedOutsideEvent], its panel is open at first, and [onLinkedEventClosed] follows once it closed.
  */
 @Composable
 fun CalendarScreen(
     navigator: ShellNavigator,
     linkedEvent: ViewTarget.Event? = null,
+    linkedOutsideEvent: OpenedOutsideEvent? = null,
     onLinkedEventClosed: () -> Unit = {},
     viewModel: CalendarViewModel = koinViewModel(),
     clock: Clock = koinInject(),
@@ -96,9 +101,16 @@ fun CalendarScreen(
     // The now line moves on each minute, as the web's use-now.ts.
     val now by remember(clock) { nowEachMinute(clock) }.collectAsStateWithLifecycle(clock.now())
     val eventPanels = rememberEventPanelsState(opened = linkedEvent)
+    val outsideEvent = rememberOutsideEventPanelState(opened = linkedOutsideEvent)
     val snackbar = rememberSnackbarHostState()
     val find = rememberFindText()
-    var fromLink by rememberSaveable { mutableStateOf(linkedEvent != null) }
+    var fromLink by rememberSaveable { mutableStateOf(linkedEvent != null || linkedOutsideEvent != null) }
+    val onEventClosed = {
+        if (fromLink) {
+            fromLink = false
+            onLinkedEventClosed()
+        }
+    }
     CalendarNotices(viewModel.notices, snackbar, find, today = uiState.today)
     LaunchedEffect(viewModel, find) { snapshotFlow { find.text }.collect(viewModel::onFind) }
     CalendarContent(
@@ -123,6 +135,7 @@ fun CalendarScreen(
                 onOpenItem = { event ->
                     when (val target = event.target) {
                         is ViewTarget.Event -> eventPanels.open(target)
+                        is ViewTarget.OutsideEvent -> outsideEvent.open(OpenedOutsideEvent(target, uiState.occurrenceRange))
                         is ViewTarget.Profile -> openMemberProfile(navigator, target.memberId, uiState.permissions.memberId)
                     }
                 },
@@ -130,6 +143,7 @@ fun CalendarScreen(
                 onAdd = viewModel::onAdd,
                 onUpcomingBirthdays = { navigator.push(UpcomingBirthdaysRoute) },
                 onReminders = { navigator.push(CalendarRemindersRoute) },
+                onOutsideCalendars = { navigator.push(OutsideCalendarsRoute()) },
                 onPhoneCalendar = { navigator.push(CalendarFeedRoute) },
             ),
         eventPanel = {
@@ -138,12 +152,12 @@ fun CalendarScreen(
                 shownZone = uiState.zone.shown,
                 navigator = navigator,
                 snackbar = snackbar,
-                onAllClosed = {
-                    if (fromLink) {
-                        fromLink = false
-                        onLinkedEventClosed()
-                    }
-                },
+                onAllClosed = onEventClosed,
+            ) ?: outsideEventPanel(
+                state = outsideEvent,
+                snackbar = snackbar,
+                onOpenCalendar = { navigator.push(OutsideCalendarsRoute(it)) },
+                onClosed = onEventClosed,
             )
         },
     )
@@ -211,6 +225,7 @@ internal class CalendarActions(
     val onAdd: (String) -> Unit = {},
     val onUpcomingBirthdays: () -> Unit = {},
     val onReminders: () -> Unit = {},
+    val onOutsideCalendars: () -> Unit = {},
     val onPhoneCalendar: () -> Unit = {},
 )
 

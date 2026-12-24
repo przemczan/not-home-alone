@@ -36,6 +36,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -97,6 +99,12 @@ enum class RowEmphasis {
     Leaving,
 }
 
+/** The line before a row's text that says whose it is: filled in a member's colour, or [hollow] in an outside calendar's. */
+class RowBar(
+    val color: Color,
+    val hollow: Boolean = false,
+)
+
 /** What swiping a row to the right does: the row's main action, which a tap on its circle does too. */
 class RowSwipe(
     /** Names the act for screen readers, which offer it as the row's action, such as "Mark as bought". */
@@ -111,7 +119,9 @@ class RowSwipe(
  * and a [supporting] line, each cut to one line, and the [value] and [trailing] at the end. It has no border and no divider.
  *
  * A tap opens it ([onClick]), holding it opens its options ([onOptions]), which the dots must offer too, and a
- * [swipe] to the right does its main action. A [bar] in a member's colour before the text says whose it is.
+ * [swipe] to the right does its main action. A [bar] before the text says whose it is, and a [supportingLead], such as a
+ * small icon, starts the supporting line. A [detail] is a third line, quiet whatever the [emphasis], for what still holds,
+ * such as when a calendar that didn't update last did.
  * A search marks the letters it found, [titleMarks] and [supportingMarks].
  * At large text the value goes under the title. A [strongValue] is what the row is about, as an amount.
  * With [wrap] both texts show in full on as many lines as they need, as in an explanation, whose [lead] stands at its top.
@@ -126,7 +136,9 @@ fun ScreenRow(
     lead: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     emphasis: RowEmphasis = RowEmphasis.Plain,
-    bar: Color? = null,
+    detail: String? = null,
+    bar: RowBar? = null,
+    supportingLead: (@Composable () -> Unit)? = null,
     swipe: RowSwipe? = null,
     titleMarks: List<IntRange> = emptyList(),
     supportingMarks: List<IntRange> = emptyList(),
@@ -149,8 +161,10 @@ fun ScreenRow(
                 supporting = supporting,
                 value = value,
                 emphasis = emphasis,
+                detail = detail,
                 wrap = wrap,
                 bar = bar,
+                supportingLead = supportingLead,
                 titleMarks = titleMarks,
                 supportingMarks = supportingMarks,
             )
@@ -196,7 +210,7 @@ fun OptionRow(
 /**
  * One thing known about what the panel shows, such as an event's place: an [icon] and its [text], whole however
  * long, over a [supporting] line that says what it is. One that opens something ([onClick]) has an arrow at its end,
- * another one when it [opensWeb].
+ * another one when it [opensWeb]. While [busy], as when the app is getting it, a spinner stands in for the icon.
  */
 @Composable
 fun DetailRow(
@@ -205,6 +219,8 @@ fun DetailRow(
     modifier: Modifier = Modifier,
     supporting: String? = null,
     opensWeb: Boolean = false,
+    iconTint: Color = NhaTheme.colors.foreground,
+    busy: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     RowBox(
@@ -214,7 +230,16 @@ fun DetailRow(
         onOptions = null,
         modifier = modifier,
     ) {
-        LeadSlot { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.foreground) }
+        LeadSlot {
+            if (busy) {
+                Spinner(
+                    size = SpinnerSize.Small,
+                    contentDescription = null,
+                )
+            } else {
+                Icon(icon, contentDescription = null, tint = iconTint)
+            }
+        }
         RowWords(title = text, supporting = supporting, value = null, wrap = true)
         if (onClick != null) RowArrow(opensWeb)
     }
@@ -384,9 +409,11 @@ internal fun RowScope.RowWords(
     supporting: String?,
     value: String?,
     emphasis: RowEmphasis = RowEmphasis.Plain,
+    detail: String? = null,
     color: Color = NhaTheme.colors.foreground,
     wrap: Boolean = false,
-    bar: Color? = null,
+    bar: RowBar? = null,
+    supportingLead: (@Composable () -> Unit)? = null,
     titleMarks: List<IntRange> = emptyList(),
     supportingMarks: List<IntRange> = emptyList(),
 ) {
@@ -405,7 +432,7 @@ internal fun RowScope.RowWords(
             RowEmphasis.Plain, RowEmphasis.Done, RowEmphasis.Off -> colors.mutedForeground
         }
     val lines = if (wrap) Int.MAX_VALUE else 1
-    Column(modifier = Modifier.weight(1f).then(if (bar != null) Modifier.memberBar(bar) else Modifier)) {
+    Column(modifier = Modifier.weight(1f).then(if (bar != null) Modifier.rowBar(bar) else Modifier)) {
         Text(
             text = marked(title, titleMarks),
             style =
@@ -420,16 +447,27 @@ internal fun RowScope.RowWords(
             maxLines = lines,
             overflow = TextOverflow.Ellipsis,
         )
-        listOfNotNull(supporting?.let { marked(it, supportingMarks) }, value.takeIf { largeText }?.let(::AnnotatedString)).forEach { line ->
-            Text(
-                text = line,
-                style = NhaTheme.typography.bodySm,
-                color = lineColor,
-                maxLines = lines,
-                overflow = TextOverflow.Ellipsis,
-            )
+        if (supporting != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                supportingLead?.invoke()
+                RowLine(marked(supporting, supportingMarks), lineColor, lines)
+            }
         }
+        if (detail != null) RowLine(AnnotatedString(detail), colors.mutedForeground, lines)
+        if (value != null && largeText) RowLine(AnnotatedString(value), lineColor, lines)
     }
+}
+
+@Composable
+private fun RowLine(
+    text: AnnotatedString,
+    color: Color,
+    maxLines: Int,
+) {
+    Text(text = text, style = NhaTheme.typography.bodySm, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
 /** [text] with the letters a search found set off, the [marks]. */
@@ -465,16 +503,20 @@ internal fun RowValue(
     )
 }
 
-/** A 3 dp line in a member's colour, in the gap before the row's text and as high as it. */
-private fun Modifier.memberBar(color: Color): Modifier =
+/** [bar] in the gap before the row's text and as high as it: 3 dp wide, or 6 dp of outline when hollow. */
+private fun Modifier.rowBar(bar: RowBar): Modifier =
     drawBehind {
-        val width = NhaSpacing.space0Point5.toPx() + NhaSpacing.spacePx.toPx()
+        val filledWidth = NhaSpacing.space0Point5.toPx() + NhaSpacing.spacePx.toPx()
+        val width = if (bar.hollow) NhaSpacing.space1Point5.toPx() else filledWidth
         val inset = NhaSpacing.space0Point5.toPx()
+        val line = if (bar.hollow) OutsideOutlineWidth.toPx() else 0f
+        // An outline is drawn half on either side of its shape, so the shape shrinks by half of it.
         drawRoundRect(
-            color = color,
-            topLeft = Offset(width - NhaSpacing.space3Point5.toPx(), inset),
-            size = Size(width, size.height - inset * 2),
-            cornerRadius = CornerRadius(width / 2),
+            color = bar.color,
+            topLeft = Offset(filledWidth - NhaSpacing.space3Point5.toPx() + line / 2, inset + line / 2),
+            size = Size(width - line, size.height - inset * 2 - line),
+            cornerRadius = CornerRadius((width - line) / 2),
+            style = if (bar.hollow) Stroke(line) else Fill,
         )
     }
 

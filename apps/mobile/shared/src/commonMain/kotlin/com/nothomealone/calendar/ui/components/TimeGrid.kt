@@ -58,6 +58,7 @@ import com.nothomealone.resources.calendar_screens_more
 import com.nothomealone.resources.calendar_screens_more_on
 import com.nothomealone.resources.ic_cake
 import com.nothomealone.resources.ic_calendar
+import com.nothomealone.resources.ic_rss
 import com.nothomealone.text.dayHeading
 import com.nothomealone.today.greetingName
 import com.nothomealone.ui.components.AddMoreChip
@@ -65,9 +66,14 @@ import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.ChipRow
 import com.nothomealone.ui.components.DesignLook
+import com.nothomealone.ui.components.FirstLineMark
 import com.nothomealone.ui.components.Icon
+import com.nothomealone.ui.components.OutsideChip
+import com.nothomealone.ui.components.OutsideNameIcon
 import com.nothomealone.ui.components.atAnyFontScale
 import com.nothomealone.ui.components.clockText
+import com.nothomealone.ui.components.line
+import com.nothomealone.ui.components.outsideOutline
 import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
@@ -197,12 +203,24 @@ private fun AllDayChips(
     val rest = allDay.drop(named.size)
     ChipRow(modifier = Modifier.padding(bottom = NhaSpacing.space2)) {
         named.forEach { event ->
-            AddMoreChip(
-                text = viewEventTitle(event),
-                icon = allDayIcon(event),
-                onClick = { actions.onEvent(event) },
-                modifier = Modifier.testTag("calendar-event-${event.key}"),
-            )
+            val outside = event.outside
+            val label = viewEventLabel(event)
+            val chip = Modifier.testTag("calendar-event-${event.key}")
+            if (outside != null) {
+                OutsideChip(
+                    text = viewEventTitle(event),
+                    colour = eventColour(outside.colour).color,
+                    onClick = { actions.onEvent(event) },
+                    modifier = chip.semantics { contentDescription = label },
+                )
+            } else {
+                AddMoreChip(
+                    text = viewEventTitle(event),
+                    icon = allDayIcon(event),
+                    onClick = { actions.onEvent(event) },
+                    modifier = chip,
+                )
+            }
         }
         if (rest.isNotEmpty()) {
             AddMoreChip(
@@ -214,9 +232,14 @@ private fun AllDayChips(
     }
 }
 
-private fun allDayIcon(event: ViewEvent): DrawableResource = if (event.birthday) Res.drawable.ic_cake else Res.drawable.ic_calendar
+private fun allDayIcon(event: ViewEvent): DrawableResource =
+    when {
+        event.outside != null -> Res.drawable.ic_rss
+        event.birthday -> Res.drawable.ic_cake
+        else -> Res.drawable.ic_calendar
+    }
 
-/** Each day's all-day item over the week's hours, as its icon in its member's colour; with several, how many. */
+/** Each day's all-day item over the week's hours, as its icon in its member's or outside calendar's colour; with several, how many. */
 @Composable
 private fun AllDayIcons(
     days: List<LocalDate>,
@@ -232,10 +255,16 @@ private fun AllDayIcons(
                 val single = allDay.singleOrNull()
                 when {
                     single != null -> {
-                        val colour = eventColour(single.colour)
+                        val outside = single.outside
+                        val colour = eventColour(if (outside != null) outside.colour else single.colour)
                         AllDayCell(
-                            label = "${viewEventTitle(single)}, ${stringResource(Res.string.calendar_all_day)}",
-                            fill = colour.subtle,
+                            label = "${viewEventLabel(single)}, ${stringResource(Res.string.calendar_all_day)}",
+                            look =
+                                if (outside != null) {
+                                    Modifier.outsideOutline(colour.color, NhaRadius.lg)
+                                } else {
+                                    Modifier.background(colour.subtle, RoundedCornerShape(NhaRadius.lg))
+                                },
                             onClick = { actions.onEvent(single) },
                             modifier = Modifier.testTag("calendar-event-${single.key}"),
                         ) {
@@ -252,7 +281,7 @@ private fun AllDayIcons(
                                     allDay.size,
                                     dayHeading(day),
                                 ),
-                            fill = DesignLook.fill,
+                            look = Modifier.background(DesignLook.fill, RoundedCornerShape(NhaRadius.lg)),
                             onClick = { actions.onMore(day, allDay) },
                         ) {
                             Text(text = allDay.size.toString(), style = NhaTheme.typography.label, color = NhaTheme.colors.foreground)
@@ -264,11 +293,11 @@ private fun AllDayIcons(
     }
 }
 
-/** A tile as wide as its day, in a touch area 48 dp high. */
+/** A tile as wide as its day, drawn by its [look], in a touch area 48 dp high. */
 @Composable
 private fun AllDayCell(
     label: String,
-    fill: Color,
+    look: Modifier,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
@@ -281,7 +310,7 @@ private fun AllDayCell(
                 .tappable(onClick)
                 .semantics { contentDescription = label }
                 .padding(horizontal = NhaSpacing.space0Point5, vertical = NhaSpacing.space2)
-                .background(fill, RoundedCornerShape(NhaRadius.lg)),
+                .then(look),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
@@ -337,7 +366,7 @@ private fun Hours(
                     is DayBlock.Item -> {
                         val event = block.block.event
                         if (look.detailed) {
-                            EventBlock(event, members, onClick = { actions.onEvent(event) }, modifier = place)
+                            EventBlock(event, height, members, onClick = { actions.onEvent(event) }, modifier = place)
                         } else {
                             FacesBlock(block, height, members, onClick = { actions.onEvent(event) }, modifier = place)
                         }
@@ -410,55 +439,84 @@ private fun HourLabels(look: HoursLook) {
     }
 }
 
-/** An item on the Day's hours in its first participant's colour: its title, then its people and place. */
+/**
+ * An item on the Day's hours in its first participant's colour: its title, then its people and place. An outside event
+ * is outlined in its calendar's, whose name stands in place of the people. One too short for room above its title has
+ * one line of it alone, in the middle, so the title isn't cut.
+ */
 @Composable
 private fun EventBlock(
     event: ViewEvent,
+    height: Dp,
     members: Map<String, Member>,
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    val colour = eventColour(event.colour)
+    val outside = event.outside
+    val colour = eventColour(if (outside != null) outside.colour else event.colour)
     val times = viewEventTimes(event)
+    val style = NhaTheme.typography.bodySm
+    val short = height < with(LocalDensity.current) { style.line.toDp() } + NhaSpacing.space1
     Column(
+        verticalArrangement = if (short) Arrangement.Center else Arrangement.Top,
         modifier =
             modifier
-                .eventTint(colour, bar = BAR, radius = NhaRadius.lg)
-                .tappable(onClick)
+                .then(
+                    if (outside != null) {
+                        Modifier.outsideOutline(colour.color, NhaRadius.lg)
+                    } else {
+                        Modifier.eventTint(colour, bar = BAR, radius = NhaRadius.lg)
+                    },
+                ).tappable(onClick)
                 .semantics(mergeDescendants = true) { stateDescription = times }
                 .testTag("calendar-event-${event.key}")
-                .padding(start = BAR + NhaSpacing.space2, end = NhaSpacing.space1, top = NhaSpacing.space1),
+                .padding(start = BAR + NhaSpacing.space2, end = NhaSpacing.space1, top = if (short) 0.dp else NhaSpacing.space1),
     ) {
-        BlockWords(viewEventTitle(event), peopleAndPlace(event, members), colour.foreground)
+        if (outside != null) {
+            BlockWords(
+                title = viewEventTitle(event),
+                supporting = peopleAndPlace(event, members),
+                colour = NhaTheme.colors.foreground,
+                titleLines = if (short) 1 else TITLE_LINES,
+                supportingLead = { OutsideNameIcon(colour) },
+            )
+        } else {
+            BlockWords(viewEventTitle(event), peopleAndPlace(event, members), colour.foreground, titleLines = if (short) 1 else TITLE_LINES)
+        }
     }
 }
+
+/** The most lines a title takes on the Day's hours. */
+private const val TITLE_LINES = 2
 
 @Composable
 private fun BlockWords(
     title: String,
     supporting: String,
     colour: Color,
+    titleLines: Int = TITLE_LINES,
+    supportingLead: (@Composable () -> Unit)? = null,
 ) {
     Text(
         text = title,
         style = NhaTheme.typography.bodySm.copy(fontWeight = FontWeight.SemiBold),
         color = colour,
-        maxLines = 2,
+        maxLines = titleLines,
         overflow = TextOverflow.Ellipsis,
     )
     if (supporting.isNotEmpty()) {
         val style = NhaTheme.typography.bodySm
-        Text(
-            text = supporting,
-            style = style,
-            color = colour,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.onlyWithRoomFor(style.fontSize * style.lineHeight.value),
-        )
+        Row(
+            modifier = Modifier.onlyWithRoomFor(style.line),
+            horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
+        ) {
+            if (supportingLead != null) FirstLineMark(style, supportingLead)
+            Text(text = supporting, style = style, color = colour, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
-/** Leaves the text out where not even one [line] of it fits, rather than cutting it in half. */
+/** Leaves the line out where not even one [line] of it fits, rather than cutting it in half. */
 private fun Modifier.onlyWithRoomFor(line: TextUnit): Modifier =
     layout { measurable, constraints ->
         if (constraints.maxHeight < line.roundToPx()) {
@@ -471,7 +529,7 @@ private fun Modifier.onlyWithRoomFor(line: TextUnit): Modifier =
 
 /**
  * An item on the Week's hours: the faces of who takes part, as many as its height holds. Half a day wide or short,
- * it shows their initials instead.
+ * it shows their initials instead. An outside event is outlined, with the outside icon alone.
  */
 @Composable
 private fun FacesBlock(
@@ -482,8 +540,9 @@ private fun FacesBlock(
     modifier: Modifier,
 ) {
     val event = block.block.event
-    val colour = eventColour(event.colour)
-    val label = "${viewEventTitle(event)}, ${viewEventTimes(event)}"
+    val outside = event.outside
+    val colour = eventColour(if (outside != null) outside.colour else event.colour)
+    val label = "${viewEventLabel(event)}, ${viewEventTimes(event)}"
     val people = event.participantIds.mapNotNull(members::get)
     val small = block.columns > 1 || height < AvatarSize.Xs.diameter + NhaSpacing.space2
     val each = if (small) NhaSpacing.space5 else AvatarSize.Xs.diameter + NhaSpacing.space0Point5
@@ -491,8 +550,13 @@ private fun FacesBlock(
     Column(
         modifier =
             modifier
-                .eventTint(colour, bar = BAR, radius = NhaRadius.lg, onTop = true)
-                .tappable(onClick)
+                .then(
+                    if (outside != null) {
+                        Modifier.outsideOutline(colour.color, NhaRadius.lg)
+                    } else {
+                        Modifier.eventTint(colour, bar = BAR, radius = NhaRadius.lg, onTop = true)
+                    },
+                ).tappable(onClick)
                 .clearAndSetSemantics {
                     contentDescription = label
                     role = Role.Button
@@ -506,7 +570,12 @@ private fun FacesBlock(
         verticalArrangement = Arrangement.spacedBy(if (small) NhaSpacing.space0 else NhaSpacing.space0Point5),
     ) {
         if (people.isEmpty()) {
-            Icon(Res.drawable.ic_calendar, contentDescription = null, size = NhaSpacing.space4, tint = colour.foreground)
+            Icon(
+                if (outside != null) Res.drawable.ic_rss else Res.drawable.ic_calendar,
+                contentDescription = null,
+                size = NhaSpacing.space4,
+                tint = colour.foreground,
+            )
         }
         people.take(room).forEach { member ->
             if (small) {
@@ -522,7 +591,7 @@ private fun FacesBlock(
 @Composable
 private fun narrowBlockStyle(): TextStyle = NhaTheme.typography.label.let { it.copy(fontSize = it.fontSize.atAnyFontScale()) }
 
-/** Those that don't fit side by side: "2 more" and whose they are on the Day, "+2" on the Week. */
+/** Those that don't fit side by side: "2 more" and whose they are, or from which calendars, on the Day, "+2" on the Week. */
 @Composable
 private fun MoreBlock(
     block: DayBlock.More,
@@ -547,10 +616,15 @@ private fun MoreBlock(
         verticalArrangement = if (detailed) Arrangement.Top else Arrangement.Center,
     ) {
         if (detailed) {
-            val people = block.events.flatMap { it.participantIds }.distinct()
+            val people =
+                block.events
+                    .flatMap { it.participantIds }
+                    .distinct()
+                    .mapNotNull { members[it]?.displayName?.let(::greetingName) }
+            val calendars = block.events.mapNotNull { it.outside?.name }.distinct()
             BlockWords(
                 title = pluralStringResource(Res.plurals.calendar_screens_more, count, count),
-                supporting = people.mapNotNull { members[it]?.displayName?.let(::greetingName) }.joinToString(", "),
+                supporting = (people + calendars).joinToString(", "),
                 colour = NhaTheme.colors.foreground,
             )
         } else {

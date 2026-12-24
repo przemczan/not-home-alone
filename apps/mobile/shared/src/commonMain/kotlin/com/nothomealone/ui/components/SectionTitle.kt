@@ -32,6 +32,7 @@ import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.minimumTouchTarget
 import com.nothomealone.ui.theme.nhaFocusRing
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.pluralStringResource
 
 /** How many rows a long section shows before a [SectionMoreRow] (docs/mobile-app/ui-guidelines.md, section 6). */
@@ -41,9 +42,9 @@ const val SECTION_ROWS_SHOWN = 5
 fun <T> List<T>.sectionRows(expanded: Boolean): List<T> = if (expanded) this else take(SECTION_ROWS_SHOWN)
 
 /**
- * The small title over the rows it groups, a heading for screen readers, with how many there are ([count]), a word on
- * them all ([value]), such as when the next one comes, and a quiet action, such as "Clear", at its end. An action
- * that [opensScreen] has an arrow after it; one done in place has none.
+ * The small title over the rows it groups, a heading for screen readers, after an [icon] that says the same, with how
+ * many there are ([count]), a word on them all ([value]), such as when the next one comes, and a quiet action, such as
+ * "Clear", at its end. An action that [opensScreen] has an arrow after it; one done in place has none.
  *
  * Given [onExpandedChange] the whole title folds the section away and back, a chevron shows which, and screen
  * readers offer to expand or collapse it. The caller leaves the rows out while not [expanded].
@@ -52,6 +53,7 @@ fun <T> List<T>.sectionRows(expanded: Boolean): List<T> = if (expanded) this els
 fun SectionTitle(
     title: String,
     modifier: Modifier = Modifier,
+    icon: DrawableResource? = null,
     count: Int? = null,
     value: String? = null,
     action: String? = null,
@@ -71,6 +73,7 @@ fun SectionTitle(
         if (onExpandedChange == null) {
             SectionWords(
                 title = title,
+                icon = icon,
                 count = count,
                 value = value,
                 modifier = Modifier.weight(1f).padding(start = side, end = end).semantics(mergeDescendants = true) { heading() },
@@ -106,7 +109,7 @@ fun SectionTitle(
                     horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SectionWords(title, count, value, Modifier.weight(1f))
+                    SectionWords(title, icon, count, value, Modifier.weight(1f))
                     Icon(
                         icon = if (expanded) Res.drawable.ic_chevron_up else Res.drawable.ic_chevron_down,
                         contentDescription = null,
@@ -126,12 +129,18 @@ fun SectionTitle(
 @Composable
 private fun SectionWords(
     title: String,
+    icon: DrawableResource?,
     count: Int?,
     value: String?,
     modifier: Modifier,
 ) {
     Column(modifier = modifier.padding(top = NhaSpacing.space3Point5, bottom = NhaSpacing.space1Point5)) {
         Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5)) {
+            if (icon != null) {
+                FirstLineMark(NhaTheme.typography.label) {
+                    Icon(icon, contentDescription = null, size = NhaSpacing.space3Point5, tint = NhaTheme.colors.mutedForeground)
+                }
+            }
             Text(
                 text = title,
                 style = NhaTheme.typography.label,
