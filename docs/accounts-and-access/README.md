@@ -23,7 +23,7 @@ see and do through roles and permissions.
 - [0014-leaving-and-removing.md](decisions/0014-leaving-and-removing.md): a Parent may leave; shared items outlive a removed member.
 - [0015-audit-log.md](decisions/0015-audit-log.md): an audit log of security events only, read by admins.
 - [0016-mobile-app-sign-in.md](decisions/0016-mobile-app-sign-in.md): the mobile app signs in through the system browser.
-- [0017-role-defaults-per-module.md](decisions/0017-role-defaults-per-module.md): Parents start with edit everywhere; a Child with view on tasks and the calendar.
+- [0017-role-defaults-per-module.md](decisions/0017-role-defaults-per-module.md): Parents start with edit everywhere; a Child with view on tasks, the calendar and documents.
 - [0018-tasks-parent-only-actions.md](decisions/0018-tasks-parent-only-actions.md): tasks' approval, points and rewards are three Parent-only rows of the role table.
 - [0019-sign-in-rate-limits.md](decisions/0019-sign-in-rate-limits.md): the per-IP sign-in limit counts failures only, so a household signs in at once.
 - [0020-profile-birthday.md](decisions/0020-profile-birthday.md): a birthday's year shows to everyone when given; a Child or a Parent sets a Child's.

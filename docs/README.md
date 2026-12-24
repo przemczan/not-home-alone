@@ -43,7 +43,7 @@ later; the design only keeps it possible.
 
 ## Build plan
 
-- [build-plan.md](build-plan.md): the build in 14 parts, in order, each with its outcome, the docs it cites and what it waits for.
+- [build-plan.md](build-plan.md): the build in 15 parts, in order, each with its outcome, the docs it cites and what it waits for.
 
 ## Guides
 
@@ -62,6 +62,7 @@ later; the design only keeps it possible.
 - [tasks](tasks/README.md): the tasks module.
 - [rewards](rewards/README.md): the rewards module: points earned by doing tasks and rewards to spend them on; requires tasks.
 - [calendar](calendar/README.md): the Calendar module and its events.
+- [documents](documents/README.md): the Documents module: the household's papers with their files, expiry dates and reminders, to be built as part 15 of the build plan.
 - [location](location/README.md): the Location module, sharing where members are on a map, built as part 14 of the build plan.
   - [location/spec.md](location/spec.md): the module contract, who sees whom, the features, notifications and settings.
   - [location/places.md](location/places.md): places and their arrive and leave alerts.

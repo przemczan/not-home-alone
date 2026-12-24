@@ -97,6 +97,15 @@ The ADR holds the full list and the reasons.
 - Later: surprise events, event memories, gift planning, outside calendar
   subscriptions, CalDAV. Out: "Plan with AI".
 
+**Documents** ([0017](decisions/0017-documents-module.md)), added after the
+initial five; its domain is [documents](../documents/spec.md)
+
+- Now: the household's papers as photos or PDFs, with a category, a note and
+  an expiry date; private, for the family or for chosen members; Renew with
+  history; search; reminders; a Today card.
+- Later: send to chat, expiry dates on the calendar, documents saved on the
+  phone.
+
 Across every module:
 
 - Many members on one instance, with roles and permissions, including a
@@ -152,7 +161,7 @@ domain's spec; this list links there.
 | [**Family name**](decisions/0016-family-name.md) | The family's optional name, such as "Kowalscy", shown in the app. |
 | [**Family settings**](../accounts-and-access/spec.md#family-settings) | Settings › Family: the family name and the family time zone, changed by admins. |
 | [**Family time zone**](../accounts-and-access/decisions/0021-family-time-zone.md) | The family's one time zone, the default for events and tasks' due times. |
-| [**Time zone (member's)**](../accounts-and-access/decisions/0025-member-time-zone.md) | The time zone a member may pick in their profile; without one, the family's. Quiet hours and task reminders use it. |
+| [**Time zone (member's)**](../accounts-and-access/decisions/0025-member-time-zone.md) | The time zone a member may pick in their profile; without one, the family's. Quiet hours, task reminders and document reminders use it. |
 | [**Member**](decisions/0004-the-word-member.md) | A person with an account on the instance, in the family. Polish UI: "osoba". Never "user". |
 | [**Role**](../accounts-and-access/decisions/0009-roles.md) | What a member is in the family, Parent or Child, which sets what they may do and their starting module permissions. |
 | [**Parent**](../accounts-and-access/decisions/0009-roles.md) | The role of an adult member; a flatmate or grandparent is a Parent too. Manages Children and approves chores. |
@@ -162,7 +171,7 @@ domain's spec; this list links there.
 | [**Module permission**](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md) | Edit, view or none, for one member on one module. |
 | [**Owner**](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md) | The member who made an item. |
 | [**Private item**](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md) | An item only its owner sees, never a Parent or an admin. |
-| [**Shared item**](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md) | An item every member with view on its module sees. |
+| [**Shared item**](../accounts-and-access/decisions/0011-permissions-and-item-ownership.md) | An item every member with view on its module sees; a document may instead be shared with [chosen members](../documents/spec.md#who-sees-a-document). |
 | [**Sign-in method**](../accounts-and-access/decisions/0001-sign-in-methods.md) | A way a member signs in: a linked SSO sign-in, a password or a passkey. |
 | [**Invitation**](../accounts-and-access/decisions/0004-joining.md) | A single-use link an admin makes for someone to join. |
 | [**Set-up link**](../accounts-and-access/decisions/0004-joining.md) | A one-time link where a member sets up a sign-in: printed by the installer for the first admin, or handed over in person to a member added directly. |
@@ -184,5 +193,7 @@ domain's spec; this list links there.
 | [**Reward**](decisions/0009-tasks-scope.md) | Something the family defines that a member buys with points. |
 | [**Calendar**](decisions/0005-calendar-module-name.md) | The module for what happens when. Never "Events" as a module name. |
 | [**Event**](../calendar/spec.md) | Something on the calendar. |
+| [**Document**](../documents/spec.md) | A household paper kept in the Documents module: its files and, when it has one, the date it expires. Polish UI: "dokument". |
+| [**Renew**](../documents/spec.md#renew-and-history) | Giving a document its new date and files; the old ones stay in its history. |
 | [**Mail server**](../installation/decisions/0024-smtp-settings.md) | The SMTP server an admin sets in Admin Settings › Email, which NotHomeAlone sends email through. Without one, no email is sent. |
 | [**Live update**](../live-updates/spec.md) | A change that reaches every open screen without a reload. |

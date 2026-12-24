@@ -3,7 +3,7 @@
 A Parent starts with edit on all five modules. A Child starts with edit on
 the shopping list, notes and chat, and view on tasks and the calendar.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: accounts leftovers: role defaults per module, rate limits, reset-admin, the family's name](/tasks/a7230541-a728-40af-bed9-e0ad2f07ba48).
+- **Status:** Amended 2026-12-24 (Documents added; see [Amendment](#amendment-2026-12-24-documents)). Agreed, 2026-12-12, in [Grilling: accounts leftovers: role defaults per module, rate limits, reset-admin, the family's name](/tasks/a7230541-a728-40af-bed9-e0ad2f07ba48).
 
 ## Context
 
@@ -48,3 +48,18 @@ a shared task or event lets a member change anyone's.
   their own and no chat, for every Child by default.
 - **Edit for a Child on tasks or the calendar:** lets a Child change any
   shared task or event, a Parent's included.
+
+## Amendment 2026-12-24: Documents
+
+[Documents](../../documents/spec.md) joined the modules
+([product 0017](../../product/decisions/0017-documents-module.md)). Its
+defaults were agreed with the user in the Initiative [Home documents](/work/initiatives/d08ab46e-646c-42b9-8d34-d4f08ecc78e3):
+
+| Role | Documents |
+|---|---|
+| Parent | edit |
+| Child | view |
+
+A Child opens the documents shared with them and adds none. A Parent or an
+admin raises a Child to edit; the Child's private documents are then their
+own, which no Parent sees.

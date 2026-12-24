@@ -308,10 +308,10 @@ integration sessions. Each fact links its ADR.
 Role defaults per module ([0017](decisions/0017-role-defaults-per-module.md)),
 each also stated in its module's spec:
 
-| Role | [Shopping list](../shopping-list/spec.md#who-may-do-what) | [Notes](../notes/spec.md#who-may-do-what) | [Chat](../chat/spec.md#who-may-do-what) | [Tasks](../tasks/spec.md#who-may-do-what) | [Calendar](../calendar/spec.md#who-may-do-what) |
-|---|---|---|---|---|---|
-| Parent | edit | edit | edit | edit | edit |
-| Child | edit | edit | edit | view | view |
+| Role | [Shopping list](../shopping-list/spec.md#who-may-do-what) | [Notes](../notes/spec.md#who-may-do-what) | [Chat](../chat/spec.md#who-may-do-what) | [Tasks](../tasks/spec.md#who-may-do-what) | [Calendar](../calendar/spec.md#who-may-do-what) | [Documents](../documents/spec.md#who-may-do-what) |
+|---|---|---|---|---|---|---|
+| Parent | edit | edit | edit | edit | edit | edit |
+| Child | edit | edit | edit | view | view | view |
 
 What each role may do beyond its module permissions (Admin is a Parent marked
 admin):

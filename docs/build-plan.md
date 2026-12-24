@@ -1,10 +1,11 @@
 # Build plan
 
-The build is split into 14 parts, in the order they're built. Each part
+The build is split into 15 parts, in the order they're built. Each part
 becomes one follow-up Initiative, captured as an Idea in The Office; part 14,
 Location, was built by the Initiative
 [Location: build](/work/initiatives/c78bbd61-7979-482a-9343-4b1d3722ee2d), in
-sub-parts of one Task each. The walking skeleton comes first and proves the
+sub-parts of one Task each, and part 15, Documents, is built the same way by
+[Home documents](/work/initiatives/d08ab46e-646c-42b9-8d34-d4f08ecc78e3). The walking skeleton comes first and proves the
 module contract and the memory budget with code that stays.
 
 Sizes are rough: **S** is one Task, **M** a few, **L** several. Each part
@@ -381,6 +382,70 @@ monitoring-app rules checked against location 0001.
 **Cites:** [location/android.md › For the build](location/android.md#for-the-build); [location 0003 › For the build](location/decisions/0003-android-collection.md#for-the-build).
 
 **Waits for:** 14.5, 14.6. **Size:** S.
+
+## 15. Documents
+
+**Outcome:** the Documents module: a family keeps its papers in one place on
+the web and in the Android app, each private until shared, with reminders
+before it expires, Renew with history, search and a Today card. It is built in
+the sub-parts below, one Task each.
+
+**Cites:** [documents/spec.md](documents/spec.md), [documents/api.md](documents/api.md) and the [documents ADRs](documents/README.md#decisions); [product 0017](product/decisions/0017-documents-module.md); [accounts 0017](accounts-and-access/decisions/0017-role-defaults-per-module.md#amendment-2026-12-24-documents); [modules/spec.md](modules/spec.md#the-module-contract).
+
+**Waits for:** 3, 4, 5, 8 (its media port) and 11, all built. **Size:** M. **Initiative:** [Home documents](/work/initiatives/d08ab46e-646c-42b9-8d34-d4f08ecc78e3).
+
+**Running alongside each other:** 15.1 and 15.2 can run at the same time.
+After 15.1 and 15.3, 15.4 and 15.5 can.
+
+### 15.1 Screen design
+
+**Outcome:** one HTML design of the web and Android screens, in light and
+dark, in `docs/documents/design/`, approved by the user: the list, a document,
+adding and editing, sharing, reminders, Renew, the Today card, what a Child
+with view sees, and the empty, expired, loading, error and offline states.
+
+**Cites:** [documents/spec.md](documents/spec.md); [design-system/spec.md](design-system/spec.md); [mobile-app/ui-guidelines.md](mobile-app/ui-guidelines.md).
+
+**Waits for:** nothing in this part. **Size:** S. **Task:** [Documents: screen design for the web app and the Android app](/tasks/5aeca4dc-c5f7-4de8-8b45-5d9e28286e63).
+
+### 15.2 Documents, files, sharing, Renew and search
+
+**Outcome:** the `documents` module on the server with its tables, routes and
+live events; who may see a document checked on every way in, proved by tests;
+files through the storage port; and the member-removed and delete-data
+handlers. No reminders and no screens.
+
+**Cites:** [documents/api.md](documents/api.md); [documents 0001](documents/decisions/0001-private-until-shared.md) to [0005](documents/decisions/0005-renew-keeps-history.md), [0008](documents/decisions/0008-removed-owner.md); [architecture/spec.md › Storage port](architecture/spec.md#storage-port); [chat 0014](chat/decisions/0014-images-and-video-as-built.md).
+
+**Waits for:** nothing in this part. **Size:** S. **Task:** [Documents on the server: documents, files, sharing, Renew and search](/tasks/fa71f70f-5001-41d1-adeb-3a6126ed7cf3).
+
+### 15.3 Reminders and what expires soon
+
+**Outcome:** the `document-expires` notification; the reminder choices and
+picked members, kept in step with every change, a removed owner's included;
+and the route the Today card reads.
+
+**Cites:** [documents/spec.md › Reminders](documents/spec.md#reminders), [› Expiring soon and expired](documents/spec.md#expiring-soon-and-expired); [documents 0006](documents/decisions/0006-reminders.md) to [0008](documents/decisions/0008-removed-owner.md); [notifications/spec.md › Reminders](notifications/spec.md#reminders).
+
+**Waits for:** 15.2. **Size:** S. **Task:** [Documents on the server: reminders and what expires soon](/tasks/63442a47-8f0a-4b40-8e0e-f26ba6687598).
+
+### 15.4 Web app
+
+**Outcome:** the Documents screens and the Today card on the web, in English
+and Polish, live on every open screen.
+
+**Cites:** [documents/spec.md](documents/spec.md); the screen design; [modules/spec.md › Today cards](modules/spec.md#today-cards).
+
+**Waits for:** 15.1, 15.3. **Size:** S. **Task:** [Documents in the web app, with the Today card](/tasks/329b83d7-1927-428c-aad5-f40a27ddd301).
+
+### 15.5 Android app
+
+**Outcome:** the same screens and a Today section in the Android app, with
+photos taken or picked and PDFs picked on the phone.
+
+**Cites:** [documents/spec.md](documents/spec.md); the screen design; [mobile-app/ui-guidelines.md](mobile-app/ui-guidelines.md).
+
+**Waits for:** 15.1, 15.3. **Size:** S. **Task:** [Documents in the Android app, with the Today card](/tasks/b55a5dae-7c71-4a72-876e-5cbb17f0cdbb).
 
 ## Left for later
 

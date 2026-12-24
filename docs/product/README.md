@@ -23,6 +23,7 @@ uses. Every other domain builds on this one.
 - [0014-module-contract-needs.md](decisions/0014-module-contract-needs.md): what a module must be able to bring.
 - [0015-familyhub-as-the-model.md](decisions/0015-familyhub-as-the-model.md): familyhub.pl's modules and core flows, adapted; its flow is the default unless a reason changes it.
 - [0016-family-name.md](decisions/0016-family-name.md): an optional family name, set by admins, never on the sign-in page.
+- [0017-documents-module.md](decisions/0017-documents-module.md): Documents joins the modules: its features now and later.
 
 ## Research
 
@@ -41,7 +42,7 @@ uses. Every other domain builds on this one.
 
 - [Docs index](../README.md)
 - [modules](../modules/README.md): how each feature is packaged.
-- Feature domains: [shopping-list](../shopping-list/README.md), [notes](../notes/README.md), [chat](../chat/README.md), [tasks](../tasks/README.md), [calendar](../calendar/README.md).
+- Feature domains: [shopping-list](../shopping-list/README.md), [notes](../notes/README.md), [chat](../chat/README.md), [tasks](../tasks/README.md), [calendar](../calendar/README.md), [documents](../documents/README.md).
 
 ## Open questions
 

@@ -11,7 +11,9 @@ the rules for switching one. Open questions are in the [README](README.md#open-q
   [tasks](../tasks/spec.md) and [calendar](../calendar/spec.md); later ones are
   in [product](../product/spec.md#later-modules). [Rewards](../rewards/spec.md)
   was split out of tasks and requires it
-  ([0016](decisions/0016-required-modules.md)).
+  ([0016](decisions/0016-required-modules.md)), and
+  [Documents](../documents/spec.md) was added after them all
+  ([product 0017](../product/decisions/0017-documents-module.md)).
 - A module is code in the monorepo, built into every release; third-party
   plugins are out of scope ([0002](decisions/0002-built-in-modules.md)).
 - A server module has four layers and one public `index.ts`
