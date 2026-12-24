@@ -24,3 +24,6 @@ apps/mobile/**/build/
 .gradle/
 .kotlin/
 local.properties
+# What Xcode keeps for one person in apps/mobile/iosApp; its build output is in build/, ignored above.
+xcuserdata/
+apps/mobile/iosApp/Configuration/Local.xcconfig

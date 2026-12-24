@@ -34,6 +34,9 @@ interface PushApi {
  * [PushRegistrar.onUnregistered].
  */
 interface PushConnector {
+    /** Whether the app has push on this platform; false on iOS, where nothing else here is called but [unregister]. */
+    val supported: Boolean get() = true
+
     /** The distributors installed and usable now, the embedded one included when it can work. */
     fun distributors(): List<PushDistributor>
 

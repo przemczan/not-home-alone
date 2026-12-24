@@ -24,6 +24,7 @@ import com.nothomealone.resources.mobile_version_update_app_play_store
 import com.nothomealone.resources.mobile_version_update_app_status
 import com.nothomealone.resources.mobile_version_update_app_text
 import com.nothomealone.resources.mobile_version_update_app_title
+import com.nothomealone.resources.mobile_version_update_app_xcode
 import com.nothomealone.shell.OwnViewModelStore
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockChoice
@@ -101,7 +102,7 @@ fun UpdateAppContent(
     ) {
         DockButtonRow(
             text = stringResource(updateLabel(updateSource)),
-            // App updates opens within the app; the stores open outside it.
+            // App updates opens within the app; the stores and the repository open outside it.
             icon = if (updateSource == AppUpdateSource.Download) Res.drawable.ic_download else Res.drawable.ic_external_link,
             onClick = onUpdate,
             choices = listOf(DockChoice(stringResource(Res.string.mobile_sign_in_change_server), onChangeServer)),
@@ -115,4 +116,5 @@ private fun updateLabel(source: AppUpdateSource) =
         AppUpdateSource.PlayStore -> Res.string.mobile_version_update_app_play_store
         AppUpdateSource.FDroid -> Res.string.mobile_version_update_app_fdroid
         AppUpdateSource.Download -> Res.string.mobile_version_update_app_download
+        AppUpdateSource.Xcode -> Res.string.mobile_version_update_app_xcode
     }

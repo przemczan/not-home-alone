@@ -23,6 +23,8 @@ import com.nothomealone.resources.mobile_push_device_distributor
 import com.nothomealone.resources.mobile_push_device_embedded_distributor
 import com.nothomealone.resources.mobile_push_device_no_distributor_text
 import com.nothomealone.resources.mobile_push_device_no_distributor_title
+import com.nothomealone.resources.mobile_push_device_not_on_ios_text
+import com.nothomealone.resources.mobile_push_device_not_on_ios_title
 import com.nothomealone.resources.mobile_push_device_off_text
 import com.nothomealone.resources.mobile_push_device_off_title
 import com.nothomealone.resources.mobile_push_device_on_supporting
@@ -116,6 +118,10 @@ internal fun pushOnPhone(
 
         PushState.NoDistributor -> {
             pushOff(Res.string.mobile_push_device_no_distributor_title, Res.string.mobile_push_device_no_distributor_text)
+        }
+
+        PushState.NotOnThisPlatform -> {
+            pushOff(Res.string.mobile_push_device_not_on_ios_title, Res.string.mobile_push_device_not_on_ios_text)
         }
 
         PushState.SharedDevice -> {

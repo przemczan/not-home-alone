@@ -1,6 +1,7 @@
 # apps/mobile
 
-NotHomeAlone's Android app, in Kotlin Multiplatform and Compose Multiplatform.
+NotHomeAlone's Android app, and its iPhone app in the making, in Kotlin
+Multiplatform and Compose Multiplatform.
 It is a Gradle build inside the pnpm monorepo; the decisions behind it are in
 [docs/mobile-app](../../docs/mobile-app/README.md).
 
@@ -11,6 +12,8 @@ It is a Gradle build inside the pnpm monorepo; the decisions behind it are in
   hand.
 - `androidApp/`: the Android app, with the `play` and `fdroid` flavors
   (application ID `com.notnullsoft.nothomealone`, `.debug` on debug builds).
+- `iosApp/`: the iPhone app's Xcode project
+  ([0033](../../docs/mobile-app/decisions/0033-ios-app.md)).
 - `scripts/`: `gradle.ts`, which finds a JDK and runs the Gradle wrapper, and
   `fix-openapi.ts`, which prepares the OpenAPI file for the generator.
 
@@ -26,20 +29,21 @@ It is a Gradle build inside the pnpm monorepo; the decisions behind it are in
   fix-up and the translations run in Node.
 
 The Project's run environment (`.devcontainer/`) has all of these, and keeps
-the Gradle user home (`/root/.gradle`) between runs. The web's checks
+the Gradle user home (`/root/.gradle`) and the Kotlin/Native compiler
+(`/root/.konan`) between runs. The web's checks
 (`pnpm lint`, `typecheck`, `format:check`, `build`, `test`) need no JDK.
 
 ## Commands
 
 Run them from the repository's root.
 
-| Command                    | What it does                                                                                                                       |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm mobile:build`        | Builds the debug APKs of both flavors, in `androidApp/build/outputs/apk/`.                                                         |
-| `pnpm mobile:check`        | ktlint, every test (unit, Compose UI, Koin `verify()`, screenshots), the API client's stale check and the F-Droid classpath check. |
-| `pnpm mobile:screenshots`  | Records the screenshot tests' reference images in `shared/screenshots/`. Commit them.                                              |
-| `pnpm mobile:api`          | Regenerates `api-client/` from `packages/contracts/openapi.json`. Commit the result.                                               |
-| `pnpm translations:mobile` | Writes `shared/src/commonMain/composeResources/values*/strings.xml` from `packages/translations`. Commit them.                     |
+| Command                    | What it does                                                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm mobile:build`        | Builds the debug APKs of both flavors, in `androidApp/build/outputs/apk/`.                                                                          |
+| `pnpm mobile:check`        | ktlint, every test (unit, Compose UI, Koin `verify()`, screenshots), the iOS compile, the API client's stale check and the F-Droid classpath check. |
+| `pnpm mobile:screenshots`  | Records the screenshot tests' reference images in `shared/screenshots/`. Commit them.                                                               |
+| `pnpm mobile:api`          | Regenerates `api-client/` from `packages/contracts/openapi.json`. Commit the result.                                                                |
+| `pnpm translations:mobile` | Writes `shared/src/commonMain/composeResources/values*/strings.xml` from `packages/translations`. Commit them.                                      |
 
 Inside `apps/mobile`, `./gradlew <task>` works too, with a JDK 21 on hand.
 
@@ -50,6 +54,21 @@ commit tagged `mobile-v<version>`, which never lands on `main`. So the
 literals on `main`, and a local build's `versionName`, lag behind the
 released app. The rest is in
 [docs/mobile-app/releasing.md](../../docs/mobile-app/releasing.md).
+
+## The iPhone app
+
+`pnpm mobile:check` compiles the iOS code on Linux too, so most errors show
+without a Mac. The rest is built by the **iOS app** workflow
+(`.github/workflows/ios-app.yml`), which starts the app in the Simulator and
+keeps it, with its screenshots, as the run's artifact.
+
+On a Mac with Xcode 26.4 and JDK 21, open `iosApp/NotHomeAlone.xcodeproj` and
+run it on an iPhone Simulator; Xcode runs Gradle for the shared code. For a
+real iPhone, put your team in `iosApp/Configuration/Local.xcconfig`, which git
+ignores, as `DEVELOPMENT_TEAM = <team ID>`.
+
+What is a stand-in on iOS so far is listed in
+[0033](../../docs/mobile-app/decisions/0033-ios-app.md#stand-ins).
 
 ## Generated files
 

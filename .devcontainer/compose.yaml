@@ -39,6 +39,9 @@ services:
     volumes:
       # Keeps downloaded Gradle distributions and dependencies between runs.
       - gradle-home:/root/.gradle
+      # Keeps the Kotlin/Native compiler, which compiles the iOS code (docs/mobile-app/decisions/0033).
+      - konan-home:/root/.konan
 
 volumes:
   gradle-home:
+  konan-home:

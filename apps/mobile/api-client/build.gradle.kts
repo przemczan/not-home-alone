@@ -28,6 +28,9 @@ kotlin {
     // The shared module's JVM target, which runs its tests, needs the client too.
     jvm()
 
+    iosArm64()
+    iosSimulatorArm64()
+
     sourceSets {
         commonMain.dependencies {
             api(libs.ktor.client.core)

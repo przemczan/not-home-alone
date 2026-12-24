@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Only what Xcode's INFOPLIST_KEY_ build settings can't say; Xcode adds the rest as it builds. -->
+<plist version="1.0">
+<dict>
+	<!-- Compose refuses to start without it: it lets the app draw at 120 Hz. -->
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+</dict>
+</plist>

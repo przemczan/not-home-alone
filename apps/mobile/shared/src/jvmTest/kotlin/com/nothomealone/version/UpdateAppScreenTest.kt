@@ -94,6 +94,7 @@ class UpdateAppScreenTest {
                     AppUpdateSource.PlayStore to "Open the Play Store",
                     AppUpdateSource.FDroid to "Open F-Droid",
                     AppUpdateSource.Download to "Download the update",
+                    AppUpdateSource.Xcode to "See how to update",
                 )
 
             labels.forEach { (shown, label) ->
@@ -102,7 +103,7 @@ class UpdateAppScreenTest {
                 onNode(hasText(label) and hasRole(Role.Button)).performClick()
             }
             assertEquals(AppUpdateSource.entries.toSet(), labels.keys)
-            assertEquals(3, updates)
+            assertEquals(4, updates)
             onNode(hasText("Change the server") and hasRole(Role.Button)).performClick()
             assertEquals(1, changes)
             // No check answered yet: only the app's own versions.

@@ -846,6 +846,7 @@
   <string name="accounts_settings_mobile_builds_apk">Pobrana bezpośrednio</string>
   <string name="accounts_settings_mobile_builds_fdroid">F-Droid</string>
   <string name="accounts_settings_mobile_builds_play">Google Play</string>
+  <string name="accounts_settings_mobile_builds_xcode">Zbudowana w Xcode</string>
   <string name="accounts_settings_mobile_check_for_updates">Sprawdź aktualizacje</string>
   <string name="accounts_settings_mobile_checking_for_updates">Sprawdzanie aktualizacji</string>
   <string name="accounts_settings_mobile_copy_versions">Kopiuj dane o wersjach</string>
@@ -940,6 +941,7 @@
   <string name="accounts_settings_mobile_up_to_date">Aplikacja jest aktualna.</string>
   <string name="accounts_settings_mobile_updates_through_fdroid">Przez F-Droid</string>
   <string name="accounts_settings_mobile_updates_through_play">Przez Google Play</string>
+  <string name="accounts_settings_mobile_updates_through_xcode">Przez ponowne zbudowanie w Xcode</string>
   <string name="accounts_settings_mobile_version_now">Wersja %1$s</string>
   <string name="accounts_settings_mobile_version_out">Jest już wersja %1$s</string>
   <string name="accounts_settings_mobile_versions">Wersje</string>
@@ -4872,6 +4874,8 @@
   <string name="mobile_push_device_embedded_distributor">Usługi Google Play</string>
   <string name="mobile_push_device_no_distributor_text">Push wymaga aplikacji dystrybutora UnifiedPush, na przykład ntfy.</string>
   <string name="mobile_push_device_no_distributor_title">Na tym telefonie nie ma jeszcze push</string>
+  <string name="mobile_push_device_not_on_ios_text">Powiadomienia nadal pokazują się w aplikacji. Twoje wybory poniżej nadal działają w aplikacji i na innych urządzeniach.</string>
+  <string name="mobile_push_device_not_on_ios_title">Jeszcze niedostępne na iOS</string>
   <string name="mobile_push_device_off_text">Twoje wybory poniżej nadal działają w aplikacji i na innych urządzeniach.</string>
   <string name="mobile_push_device_off_title">Włącz tu push</string>
   <string name="mobile_push_device_on_supporting">Nawet gdy aplikacja jest zamknięta</string>
@@ -5010,6 +5014,7 @@
   <string name="mobile_version_update_app_status">Jest za stara dla Twojego serwera</string>
   <string name="mobile_version_update_app_text">Serwer Twojej rodziny jest nowszy niż ta aplikacja. Wszystko, co masz, zostaje na swoim miejscu.</string>
   <string name="mobile_version_update_app_title">Zaktualizuj aplikację</string>
+  <string name="mobile_version_update_app_xcode">Zobacz, jak zaktualizować</string>
   <string name="mobile_version_update_server_checking">Ponowne sprawdzanie serwera</string>
   <string name="mobile_version_update_server_lead">Serwer wymaga aktualizacji</string>
   <string name="mobile_version_update_server_open_updates">Zaktualizuj w przeglądarce</string>

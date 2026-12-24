@@ -70,6 +70,7 @@ class PushDeviceScreenshotTest {
             "5.2-push-blocked" to settings(PushState.BlockedByAndroid),
             "5.2-push-no-distributor" to settings(PushState.NoDistributor),
             "5.2-push-shared-device" to settings(PushState.SharedDevice),
+            "5.2-push-not-on-ios" to settings(PushState.NotOnThisPlatform),
             "1.7-notification-ask" to ask(),
             "1.7-notification-ask-text-200" to ask(fontScale = 2f),
         )

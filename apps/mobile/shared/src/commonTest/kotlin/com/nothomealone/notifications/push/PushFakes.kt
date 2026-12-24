@@ -46,6 +46,7 @@ internal fun devicePreferencesInMemory() =
 /** Answers each registration with [answer] at once, as a distributor does through the connector's service. */
 internal class FakePushConnector : PushConnector {
     var registrar: PushRegistrar? = null
+    override var supported = true
     var installed = listOf(NTFY)
     var chosen: String? = null
     var answer = FIRST

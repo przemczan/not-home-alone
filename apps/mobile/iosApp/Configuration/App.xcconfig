@@ -1,0 +1,10 @@
+// The app's identity (docs/mobile-app/decisions/0033-ios-app.md). A release bumps the Android app only, so
+// the version here is the one apps/mobile/androidApp/build.gradle.kts has on main.
+PRODUCT_NAME = NotHomeAlone
+PRODUCT_BUNDLE_IDENTIFIER = com.notnullsoft.nothomealone$(BUNDLE_ID_SUFFIX)
+BUNDLE_ID_SUFFIX[config=Debug] = .debug
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// Kept out of git: your own Apple team, to run the app on a real iPhone (DEVELOPMENT_TEAM = …).
+#include? "Local.xcconfig"

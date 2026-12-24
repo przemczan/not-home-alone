@@ -27,7 +27,8 @@ Play, F-Droid and as a direct APK
     version;
   - one primary button for the build, in the dock: "Open the Play Store",
     "Open F-Droid", or "Download the update" for the direct APK (it now opens the App updates
-    screen, [0026](0026-in-app-updates-for-the-github-apk.md)).
+    screen, [0026](0026-in-app-updates-for-the-github-apk.md)). On iOS, "See how to update" opens the
+    repository ([0033](0033-ios-app.md)).
 
   It shows when `/api/meta` has no version in common and the server's are
   newer, and on any `410 Gone` with type `api-version-retired`.

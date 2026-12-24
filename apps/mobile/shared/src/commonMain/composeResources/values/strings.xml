@@ -816,6 +816,7 @@
   <string name="accounts_settings_mobile_builds_apk">Direct download</string>
   <string name="accounts_settings_mobile_builds_fdroid">F-Droid</string>
   <string name="accounts_settings_mobile_builds_play">Google Play</string>
+  <string name="accounts_settings_mobile_builds_xcode">Built with Xcode</string>
   <string name="accounts_settings_mobile_check_for_updates">Check for updates</string>
   <string name="accounts_settings_mobile_checking_for_updates">Checking for updates</string>
   <string name="accounts_settings_mobile_copy_versions">Copy version details</string>
@@ -906,6 +907,7 @@
   <string name="accounts_settings_mobile_up_to_date">This app is up to date.</string>
   <string name="accounts_settings_mobile_updates_through_fdroid">Through F-Droid</string>
   <string name="accounts_settings_mobile_updates_through_play">Through Google Play</string>
+  <string name="accounts_settings_mobile_updates_through_xcode">By building it again in Xcode</string>
   <string name="accounts_settings_mobile_version_now">Version %1$s</string>
   <string name="accounts_settings_mobile_version_out">Version %1$s is out</string>
   <string name="accounts_settings_mobile_versions">Versions</string>
@@ -4626,6 +4628,8 @@
   <string name="mobile_push_device_embedded_distributor">Google Play services</string>
   <string name="mobile_push_device_no_distributor_text">Push needs a UnifiedPush distributor app, such as ntfy.</string>
   <string name="mobile_push_device_no_distributor_title">No push on this phone yet</string>
+  <string name="mobile_push_device_not_on_ios_text">Notifications still show in the app. Your choices below still apply in the app and on your other devices.</string>
+  <string name="mobile_push_device_not_on_ios_title">Not available on iOS yet</string>
   <string name="mobile_push_device_off_text">Your choices below still apply in the app and on your other devices.</string>
   <string name="mobile_push_device_off_title">Turn on push here</string>
   <string name="mobile_push_device_on_supporting">Even when the app is closed</string>
@@ -4760,6 +4764,7 @@
   <string name="mobile_version_update_app_status">It's too old for your server</string>
   <string name="mobile_version_update_app_text">Your family's server is newer than this app. Everything you have stays where it is.</string>
   <string name="mobile_version_update_app_title">Update the app</string>
+  <string name="mobile_version_update_app_xcode">See how to update</string>
   <string name="mobile_version_update_server_checking">Checking the server again</string>
   <string name="mobile_version_update_server_lead">The server needs an update</string>
   <string name="mobile_version_update_server_open_updates">Update it on the web</string>

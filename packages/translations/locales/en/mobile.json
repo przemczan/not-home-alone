@@ -343,7 +343,8 @@
       "text": "Your family's server is newer than this app. Everything you have stays where it is.",
       "playStore": "Open the Play Store",
       "fdroid": "Open F-Droid",
-      "download": "Download the update"
+      "download": "Download the update",
+      "xcode": "See how to update"
     },
     "updateServer": {
       "title": "Update the server",
@@ -506,6 +507,8 @@
       "blockedText": "Open them to allow notifications here. Your choices below still apply in the app and on your other devices.",
       "noDistributorTitle": "No push on this phone yet",
       "noDistributorText": "Push needs a UnifiedPush distributor app, such as ntfy.",
+      "notOnIosTitle": "Not available on iOS yet",
+      "notOnIosText": "Notifications still show in the app. Your choices below still apply in the app and on your other devices.",
       "sharedDeviceTitle": "Not on a shared device",
       "sharedDeviceText": "This phone is signed in as a shared device, so it gets no pushes. Notifications still show in the app.",
       "onSupporting": "Even when the app is closed"

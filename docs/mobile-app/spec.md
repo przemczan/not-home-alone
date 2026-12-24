@@ -1,7 +1,7 @@
 # Mobile app spec
 
 NotHomeAlone's native mobile app: an Android app in Kotlin Multiplatform and
-Compose Multiplatform, with iOS added later, on the same `/api/v1` as the web
+Compose Multiplatform, with iOS under way ([0033](decisions/0033-ios-app.md)), on the same `/api/v1` as the web
 app. The Foundations below set how it is built; the Design sets how it looks
 and behaves.
 
@@ -15,7 +15,7 @@ and behaves.
   ([0001](decisions/0001-kmp-project-layout.md)).
 - Android comes first, from the Play Store and from F-Droid
   ([0011](decisions/0011-play-and-fdroid-flavors.md)). iOS reuses the same
-  shared code later.
+  shared code ([0033](decisions/0033-ios-app.md)) and isn't released yet.
 - It shows what the web app shows, in the same words and the same look:
   texts and tokens are generated from the web's own sources.
 
@@ -123,7 +123,8 @@ server's side is in
 - **Settings › Notifications** shows push on this phone: its switch, with the
   distributor and a picker when several are installed; off, where a tap turns
   it on; turned off in Android settings, where a tap opens them; no
-  distributor; or not on a shared device.
+  distributor; not on a shared device; or not available on iOS yet
+  ([0033](decisions/0033-ios-app.md)).
 
 **Manual delivery check.** CI can't reach FCM or a distributor, so check
 delivery by hand before a release:
@@ -292,7 +293,9 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     snackbar's "Update now" opens App updates. Play and F-Droid installs
     update through their stores: the row only names the store, and opens
     nothing
-    ([0026](decisions/0026-in-app-updates-for-the-github-apk.md)).
+    ([0026](decisions/0026-in-app-updates-for-the-github-apk.md)). On iOS it
+    says to build the app again in Xcode
+    ([0033](decisions/0033-ios-app.md)).
   - **More on the web** opens the server's Settings in a Custom
     Tab for Files, Email, Sign-in providers and the Audit log.
   - **Writes that still hand off to the web**, each marked by an arrow out:

@@ -2,8 +2,10 @@ package com.nothomealone.version
 
 import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.platform.AppInfo
+import com.nothomealone.platform.IOS_BUILD_FLAVOR
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class AppUpdateSourceTest {
     private fun info(
@@ -37,5 +39,14 @@ class AppUpdateSourceTest {
             assertEquals(AppUpdateSource.Download, AppUpdateSource.of(info))
             assertEquals("https://notnullsoft.pl/nothomealone/", info.updatePage())
         }
+    }
+
+    @Test
+    fun theIosAppUpdatesFromTheSourceAndNeverWithinTheApp() {
+        val info = info(IOS_BUILD_FLAVOR, installer = null)
+
+        assertEquals(AppUpdateSource.Xcode, AppUpdateSource.of(info))
+        assertFalse(info.updatesInApp())
+        assertEquals("https://github.com/przemczan/not-home-alone", info.updatePage())
     }
 }

@@ -349,7 +349,8 @@
       "text": "Serwer Twojej rodziny jest nowszy niż ta aplikacja. Wszystko, co masz, zostaje na swoim miejscu.",
       "playStore": "Otwórz Sklep Play",
       "fdroid": "Otwórz F-Droid",
-      "download": "Pobierz aktualizację"
+      "download": "Pobierz aktualizację",
+      "xcode": "Zobacz, jak zaktualizować"
     },
     "updateServer": {
       "title": "Zaktualizuj serwer",
@@ -516,6 +517,8 @@
       "blockedText": "Otwórz je, aby zezwolić tu na powiadomienia. Twoje wybory poniżej nadal działają w aplikacji i na innych urządzeniach.",
       "noDistributorTitle": "Na tym telefonie nie ma jeszcze push",
       "noDistributorText": "Push wymaga aplikacji dystrybutora UnifiedPush, na przykład ntfy.",
+      "notOnIosTitle": "Jeszcze niedostępne na iOS",
+      "notOnIosText": "Powiadomienia nadal pokazują się w aplikacji. Twoje wybory poniżej nadal działają w aplikacji i na innych urządzeniach.",
       "sharedDeviceTitle": "Nie na wspólnym urządzeniu",
       "sharedDeviceText": "Ten telefon jest zalogowany jako wspólne urządzenie, więc nie dostaje powiadomień push. Powiadomienia nadal pokazują się w aplikacji.",
       "onSupporting": "Nawet gdy aplikacja jest zamknięta"

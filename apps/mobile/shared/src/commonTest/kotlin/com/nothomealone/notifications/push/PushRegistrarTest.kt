@@ -96,6 +96,18 @@ class PushRegistrarTest {
         }
 
     @Test
+    fun saysPushIsNotOnThisPlatformWhereTheAppHasNone() =
+        runTest {
+            connector.supported = false
+            session.value = signedIn
+
+            val registrar = startRegistrar()
+
+            assertEquals(emptyList(), connector.registeredWith)
+            assertEquals(PushState.NotOnThisPlatform, registrar.state.value)
+        }
+
+    @Test
     fun saysPushNeedsADistributorWhenNoneIsInstalled() =
         runTest {
             connector.installed = emptyList()

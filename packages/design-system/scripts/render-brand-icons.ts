@@ -115,7 +115,7 @@ export function brandSvgs(): BrandFile[] {
 }
 
 export interface BrandIcon {
-  /** The PNG it writes, in src/brand. */
+  /** The PNG it writes, relative to src/brand. */
   readonly output: string;
   /** Width and height, in px. */
   readonly size: number;
@@ -126,6 +126,10 @@ export const brandIcons: readonly BrandIcon[] = [
   { output: "apple-touch-icon.png", size: 180 },
   { output: "icon-192.png", size: 192 },
   { output: "icon-512.png", size: 512 },
+  {
+    output: "../../../../apps/mobile/iosApp/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+    size: 1024,
+  },
 ];
 
 /** Draws one icon as PNG bytes from app-icon.svg as `brandSvgs()` makes it. */

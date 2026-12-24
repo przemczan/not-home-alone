@@ -33,6 +33,7 @@ import com.nothomealone.resources.accounts_settings_mobile_build
 import com.nothomealone.resources.accounts_settings_mobile_builds_apk
 import com.nothomealone.resources.accounts_settings_mobile_builds_fdroid
 import com.nothomealone.resources.accounts_settings_mobile_builds_play
+import com.nothomealone.resources.accounts_settings_mobile_builds_xcode
 import com.nothomealone.resources.accounts_settings_mobile_check_for_updates
 import com.nothomealone.resources.accounts_settings_mobile_checking_for_updates
 import com.nothomealone.resources.accounts_settings_mobile_copy_versions
@@ -46,6 +47,7 @@ import com.nothomealone.resources.accounts_settings_mobile_server_release
 import com.nothomealone.resources.accounts_settings_mobile_up_to_date
 import com.nothomealone.resources.accounts_settings_mobile_updates_through_fdroid
 import com.nothomealone.resources.accounts_settings_mobile_updates_through_play
+import com.nothomealone.resources.accounts_settings_mobile_updates_through_xcode
 import com.nothomealone.resources.accounts_settings_mobile_versions
 import com.nothomealone.resources.common_server_unreachable
 import com.nothomealone.resources.ic_copy
@@ -251,7 +253,7 @@ private fun aboutSections(
         ),
     )
 
-/** The direct APK updates from within the app; the other builds only say which store updates them. */
+/** The direct APK updates from within the app; the other builds only say what updates them. */
 @Composable
 private fun appUpdateSettings(
     uiState: AboutUiState,
@@ -275,6 +277,16 @@ private fun appUpdateSettings(
                     text = updates,
                     icon = Res.drawable.ic_smartphone,
                     supporting = stringResource(Res.string.accounts_settings_mobile_updates_through_fdroid),
+                ),
+            )
+        }
+
+        AppUpdateSource.Xcode -> {
+            listOf(
+                Setting(
+                    text = updates,
+                    icon = Res.drawable.ic_smartphone,
+                    supporting = stringResource(Res.string.accounts_settings_mobile_updates_through_xcode),
                 ),
             )
         }
@@ -351,4 +363,5 @@ private fun buildName(source: AppUpdateSource): StringResource =
         AppUpdateSource.PlayStore -> Res.string.accounts_settings_mobile_builds_play
         AppUpdateSource.FDroid -> Res.string.accounts_settings_mobile_builds_fdroid
         AppUpdateSource.Download -> Res.string.accounts_settings_mobile_builds_apk
+        AppUpdateSource.Xcode -> Res.string.accounts_settings_mobile_builds_xcode
     }

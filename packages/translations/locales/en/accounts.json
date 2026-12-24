@@ -1294,10 +1294,12 @@
       "builds": {
         "play": "Google Play",
         "fdroid": "F-Droid",
-        "apk": "Direct download"
+        "apk": "Direct download",
+        "xcode": "Built with Xcode"
       },
       "updatesThroughPlay": "Through Google Play",
       "updatesThroughFdroid": "Through F-Droid",
+      "updatesThroughXcode": "By building it again in Xcode",
       "checkForUpdates": "Check for updates",
       "upToDate": "This app is up to date.",
       "serverRelease": "Server release",

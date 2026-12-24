@@ -1,7 +1,7 @@
 # Mobile app
 
 NotHomeAlone's native mobile app: Android first in Kotlin Multiplatform and
-Compose Multiplatform, iOS later, on the same API, tokens and texts as the web
+Compose Multiplatform, with iOS under way ([0033](decisions/0033-ios-app.md)), on the same API, tokens and texts as the web
 app.
 
 - [spec.md](spec.md): the app, its foundations as a stack table, start, online and offline, the sources it shares with the web, and the design: screens by area, the navigation map, the components and what each is built on, sizes, sheets and dialogs, and states.
@@ -43,6 +43,7 @@ app.
 - [0030-votes-and-controls-inside-a-row.md](decisions/0030-votes-and-controls-inside-a-row.md): a control inside a row has its own tap, and a vote is a set of tiles whose picked one is outlined in `primary`.
 - [0031-new-event-form-through-the-shell.md](decisions/0031-new-event-form-through-the-shell.md): Calendar offers its new event form to other modules' screens through a slot, opened in their dock.
 - [0032-outside-calendars-are-outlined.md](decisions/0032-outside-calendars-are-outlined.md): an outside calendar has one of the eight member colours, only as an outline, with the rss icon and its name.
+- [0033-ios-app.md](decisions/0033-ios-app.md): iOS targets and the `iosApp` Xcode project, iOS 16 and newer, an unsigned build started in the Simulator on GitHub's Macs, the iOS code compiled on Linux in `mobile:check`, and the stand-ins with the Tasks that replace them.
 
 ## Research
 

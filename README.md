@@ -69,7 +69,7 @@ server's address, then you sign in.
 - [docs/](docs/README.md): the spec and design of every module and part, with
   their decisions.
 - [deploy/](deploy/README.md): the installer, the service and the container.
-- [apps/mobile/](apps/mobile/README.md): the Android app.
+- [apps/mobile/](apps/mobile/README.md): the Android app, and the iPhone app in the making.
 
 ## Develop
 

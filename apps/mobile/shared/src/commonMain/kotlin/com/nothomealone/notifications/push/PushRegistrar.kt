@@ -166,6 +166,10 @@ class PushRegistrar(
             forgetRegistration()
             return
         }
+        if (!connector.supported) {
+            current.value = PushState.NotOnThisPlatform
+            return
+        }
         if (devicePreferences.pushTurnedOff.first()) {
             current.value = PushState.TurnedOff
             // Turning it off didn't reach the server, as when offline.

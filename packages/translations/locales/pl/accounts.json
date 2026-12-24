@@ -1326,10 +1326,12 @@
       "builds": {
         "play": "Google Play",
         "fdroid": "F-Droid",
-        "apk": "Pobrana bezpośrednio"
+        "apk": "Pobrana bezpośrednio",
+        "xcode": "Zbudowana w Xcode"
       },
       "updatesThroughPlay": "Przez Google Play",
       "updatesThroughFdroid": "Przez F-Droid",
+      "updatesThroughXcode": "Przez ponowne zbudowanie w Xcode",
       "checkForUpdates": "Sprawdź aktualizacje",
       "upToDate": "Aplikacja jest aktualna.",
       "serverRelease": "Wydanie serwera",

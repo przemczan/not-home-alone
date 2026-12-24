@@ -24,13 +24,14 @@ subprojects {
     }
 }
 
-// What `pnpm mobile:check` runs (docs/mobile-app/decisions/0010-testing.md).
+// What `pnpm mobile:check` runs (docs/mobile-app/decisions/0010-testing.md; the iOS compile, 0033-ios-app.md).
 tasks.register("mobileCheck") {
     group = "verification"
-    description = "Runs ktlint, every test, the API client's stale check and the classpath checks."
+    description = "Runs ktlint, every test, the iOS compile, the API client's stale check and the classpath checks."
     dependsOn(
         ":shared:lintKotlin",
         ":shared:allTests",
+        ":shared:compileTestKotlinIosSimulatorArm64",
         ":shared:verifyRoborazziJvm",
         ":api-client:checkApiClient",
         ":androidApp:lintKotlin",

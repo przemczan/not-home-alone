@@ -131,7 +131,8 @@ The logo is "Not alone": a roof over two dots, a grown-up and a child, in `indic
   - `favicon.svg`: the mark, its square switched to the dark `background` by `prefers-color-scheme` (a tab follows the
     system setting, not the app's theme).
   - `app-icon.svg`: a full-bleed light `background` square with the roof and dots at 75%, inside the launcher's safe zone;
-    `apple-touch-icon.png` (180px), `icon-192.png` and `icon-512.png` are drawn from it.
+    `apple-touch-icon.png` (180px), `icon-192.png` and `icon-512.png` are drawn from it, and so is the iPhone app's
+    icon (1024px), in `apps/mobile/iosApp/App/Assets.xcassets`.
 - To regenerate, run `pnpm brand-icons` here: it copies the four logo files from `docs/design-system/logo/` and
   draws the favicon, the app icon and the PNGs from `mark.ts` and the `background` and `indicator` tokens. Tests fail when the
   committed files drift from the docs or the script.

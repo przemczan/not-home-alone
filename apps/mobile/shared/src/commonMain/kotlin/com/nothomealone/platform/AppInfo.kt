@@ -5,7 +5,7 @@ data class AppInfo(
     val versionName: String,
     /** The application ID, as the stores list the app (docs/mobile-app/decisions/0021). */
     val applicationId: String,
-    /** The store flavor: `play` or `fdroid` (docs/mobile-app/decisions/0011). */
+    /** The store flavor: `play` or `fdroid` (docs/mobile-app/decisions/0011), or [IOS_BUILD_FLAVOR]. */
     val buildFlavor: String,
     /** The package that installed the app, such as `com.android.vending`; null when installed by hand. */
     val installerPackage: String?,
@@ -20,6 +20,9 @@ data class AppInfo(
     /** Lets the server's session list name the phone, as `NotHomeAlone/0.1.0 (Android 16; Google Pixel 9)`. */
     val userAgent: String get() = "NotHomeAlone/$versionName (${system.release}; ${system.device})"
 }
+
+/** The [AppInfo.buildFlavor] of the iOS app, which has one build only (docs/mobile-app/decisions/0033). */
+const val IOS_BUILD_FLAVOR: String = "ios"
 
 /** The operating system's release and the device's maker and model, as the member would name them. */
 data class SystemDescription(

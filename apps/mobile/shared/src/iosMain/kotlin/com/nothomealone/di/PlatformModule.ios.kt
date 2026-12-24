@@ -1,0 +1,109 @@
+package com.nothomealone.di
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.room3.Room
+import coil3.PlatformContext
+import com.nothomealone.appupdate.AppInstaller
+import com.nothomealone.appupdate.AppUpdateCache
+import com.nothomealone.appupdate.NoAppInstaller
+import com.nothomealone.auth.PhoneAccountSignIn
+import com.nothomealone.auth.passkeys.PasskeyPrompt
+import com.nothomealone.data.local.AppDatabase
+import com.nothomealone.data.local.buildAppDatabase
+import com.nothomealone.files.FileTransfers
+import com.nothomealone.files.NoFileTransfers
+import com.nothomealone.files.NoTextSharer
+import com.nothomealone.files.NoUploadFileStore
+import com.nothomealone.files.upload.UploadFileStore
+import com.nothomealone.language.SystemAppLocales
+import com.nothomealone.location.NoLocationService
+import com.nothomealone.location.NoLocationSource
+import com.nothomealone.location.NoPhoneSetup
+import com.nothomealone.location.UnwatchedPhoneLocation
+import com.nothomealone.location.map.FamilyMapRenderers
+import com.nothomealone.location.map.PlainFamilyMap
+import com.nothomealone.location.phone.BackgroundLocationPermission
+import com.nothomealone.location.phone.BatteryLevel
+import com.nothomealone.location.phone.LocationJournal
+import com.nothomealone.location.phone.LocationServiceControl
+import com.nothomealone.location.phone.LocationSource
+import com.nothomealone.location.phone.MovementDetector
+import com.nothomealone.location.phone.PauseEndAlarm
+import com.nothomealone.location.phone.PhoneLocationMonitor
+import com.nothomealone.location.setup.PhoneSetup
+import com.nothomealone.notifications.push.NoNotificationPermission
+import com.nothomealone.notifications.push.NoPushConnector
+import com.nothomealone.notifications.push.NotificationPermission
+import com.nothomealone.notifications.push.PushConnector
+import com.nothomealone.platform.AlwaysInForeground
+import com.nothomealone.platform.AlwaysOnline
+import com.nothomealone.platform.AppForeground
+import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.platform.DevicePreferences
+import com.nothomealone.platform.DeviceSettings
+import com.nothomealone.platform.InMemorySecureStore
+import com.nothomealone.platform.IosBrowserLauncher
+import com.nothomealone.platform.IosMapsLauncher
+import com.nothomealone.platform.MapsLauncher
+import com.nothomealone.platform.NetworkMonitor
+import com.nothomealone.platform.NoSystemAppLocales
+import com.nothomealone.platform.SecureStore
+import com.nothomealone.platform.TextSharer
+import com.nothomealone.platform.appDataFolder
+import com.nothomealone.settings.OpenSourceLibraries
+import com.nothomealone.settings.OpenSourceLibrariesMissing
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.engine.darwin.Darwin
+import kotlinx.io.files.Path
+import okio.Path.Companion.toPath
+import org.koin.core.module.Module
+import org.koin.dsl.module
+import platform.Foundation.NSTemporaryDirectory
+
+/**
+ * What is a stand-in, and the Task that replaces each, is in docs/mobile-app/decisions/0033-ios-app.md#stand-ins.
+ */
+actual val platformModule: Module =
+    module {
+        single<HttpClientEngine> { Darwin.create() }
+        single<PlatformContext> { PlatformContext.INSTANCE }
+        single { DeviceSettings(preferencesIn("device_settings")) }
+        // Its own file, kept on sign-out (docs/mobile-app/decisions/0019).
+        single { DevicePreferences(preferencesIn("device_preferences")) }
+        single { buildAppDatabase(Room.databaseBuilder<AppDatabase>("$appDataFolder/nothomealone.db")) }
+        single<MapsLauncher> { IosMapsLauncher }
+        single<BrowserLauncher> { IosBrowserLauncher }
+
+        // Not on iOS, or not in this Initiative.
+        single<PushConnector> { NoPushConnector }
+        single<NotificationPermission> { NoNotificationPermission }
+        single<PhoneAccountSignIn> { PhoneAccountSignIn.Unavailable }
+        single<PasskeyPrompt> { PasskeyPrompt.Unavailable }
+        single<AppInstaller> { NoAppInstaller }
+        single { AppUpdateCache(Path(NSTemporaryDirectory(), "app-updates")) }
+
+        // Stand-ins.
+        single<SecureStore> { InMemorySecureStore() }
+        single<NetworkMonitor> { AlwaysOnline }
+        single<AppForeground> { AlwaysInForeground }
+        single<SystemAppLocales> { NoSystemAppLocales }
+        single<FileTransfers> { NoFileTransfers }
+        single<UploadFileStore> { NoUploadFileStore }
+        single<TextSharer> { NoTextSharer }
+        single { FamilyMapRenderers(mapLibre = PlainFamilyMap) }
+        single<LocationSource> { NoLocationSource }
+        single<MovementDetector> { MovementDetector.None }
+        single { BatteryLevel { null } }
+        single<PhoneLocationMonitor> { UnwatchedPhoneLocation }
+        single<LocationServiceControl> { NoLocationService }
+        single { BackgroundLocationPermission { false } }
+        single<PauseEndAlarm> { PauseEndAlarm.None }
+        single<PhoneSetup> { NoPhoneSetup }
+        single { LocationJournal.None }
+        single { OpenSourceLibraries { throw OpenSourceLibrariesMissing("The iOS build lists no libraries yet") } }
+    }
+
+private fun preferencesIn(name: String): DataStore<Preferences> =
+    PreferenceDataStoreFactory.createWithPath { "$appDataFolder/$name.preferences_pb".toPath() }

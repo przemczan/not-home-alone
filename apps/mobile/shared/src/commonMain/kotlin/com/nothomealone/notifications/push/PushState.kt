@@ -2,7 +2,8 @@ package com.nothomealone.notifications.push
 
 /**
  * Push on this phone, as Settings › Notifications shows it and the permission sheet
- * reads it. The checks run in this order: the session, a shared device, turned off here, a distributor, Android's permission.
+ * reads it. The checks run in this order: the session, a shared device, a platform with push, turned off here, a
+ * distributor, Android's permission.
  */
 sealed interface PushState {
     /** Not known yet, or the registration is on its way: Settings shows its switch waiting. */
@@ -28,6 +29,9 @@ sealed interface PushState {
 
     /** The session is on a shared device, where push isn't offered (accounts 0016). */
     data object SharedDevice : PushState
+
+    /** The app has no push on this platform yet: iOS (docs/mobile-app/decisions/0033). */
+    data object NotOnThisPlatform : PushState
 
     /** Signed out, or the distributor refused the registration: nothing to offer until the next start. */
     data object NotAvailable : PushState
