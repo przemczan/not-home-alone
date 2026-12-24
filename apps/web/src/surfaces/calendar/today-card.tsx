@@ -40,9 +40,9 @@ export function CalendarTodayCard({ module }: TodayCardProps) {
   const events = useMemo(
     () =>
       viewEventsOf(
-        (occurrences.data?.occurrences ?? []).filter(
-          (item) => item.kind === "event" && item.category !== "birthday",
-        ),
+        (occurrences.data?.occurrences ?? [])
+          .filter((item) => item.kind === "event")
+          .filter((item) => item.category !== "birthday"),
         zone.shown,
         colours,
         turnsLabel,

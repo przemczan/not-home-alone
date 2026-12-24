@@ -22,6 +22,7 @@ import { DomainEventBus } from "../platform/events/domain-event-bus.ts";
 import { ensureInstanceFamily } from "../platform/family.ts";
 import type { Logger } from "../platform/logger.ts";
 import type { ModuleDefinition, ModuleFactory } from "../platform/modules/index.ts";
+import type { OutgoingFetch } from "../platform/outgoing-requests/outgoing-fetch.ts";
 import { dataPaths, ensureDataFolders } from "../platform/paths.ts";
 import { SECRET_KEY_BYTES } from "../platform/secret-key.ts";
 import type { FileStorage } from "../platform/storage/file-storage.ts";
@@ -34,6 +35,7 @@ import { FakePasskeyVerifier } from "./fake-passkey-verifier.ts";
 import { FakeHostResolver } from "./fake-host-resolver.ts";
 import { FakePushSender } from "./fake-push-sender.ts";
 import { FakeSsoProtocol } from "./fake-sso-protocol.ts";
+import { unreachableOutgoingFetch } from "./unused-outgoing.ts";
 
 export const migrationsFolder = fileURLToPath(new URL("../../drizzle/", import.meta.url));
 
@@ -144,6 +146,8 @@ export async function buildTestApp(
     readonly pushSender?: FakePushSender;
     /** A {@link FakeHostResolver} of its own when left out: no test reaches a DNS server. */
     readonly pushResolver?: FakeHostResolver;
+    /** One that fails every fetch when left out: no test reaches a network. */
+    readonly outgoingFetch?: OutgoingFetch;
     /** `0.0.0-test` when left out. */
     readonly release?: string;
     readonly config?: Config;
@@ -220,6 +224,7 @@ export async function buildTestApp(
     ...(options.updates === undefined ? {} : { updates: options.updates }),
     ...(options.gitCheckTiming === undefined ? {} : { gitCheckTiming: options.gitCheckTiming }),
     fetch: options.fetch ?? noNetwork,
+    outgoingFetch: options.outgoingFetch ?? unreachableOutgoingFetch,
     ...(options.random === undefined ? {} : { random: options.random }),
     // Ample by default, so the free space check at start never alerts whatever the machine's disk.
     freeSpace: options.freeSpace ?? ampleFreeSpace,

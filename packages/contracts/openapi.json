@@ -32716,6 +32716,17 @@
               "type": "string",
               "enum": ["true", "false"]
             }
+          },
+          {
+            "name": "outside",
+            "in": "query",
+            "description": "`true` to add the events of the outside calendars the caller sees and doesn't hide, from 1 year back to 2 years ahead; none with `takingPart`. Left out, no item has the kind `outside`.",
+            "required": false,
+            "schema": {
+              "description": "`true` to add the events of the outside calendars the caller sees and doesn't hide, from 1 year back to 2 years ahead; none with `takingPart`. Left out, no item has the kind `outside`.",
+              "type": "string",
+              "enum": ["true", "false"]
+            }
           }
         ],
         "responses": {
@@ -33020,9 +33031,103 @@
                             ],
                             "additionalProperties": false,
                             "description": "A member's profile birthday in the range."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "outside",
+                                "description": "An event of an outside calendar: only shown, and changed only there."
+                              },
+                              "id": {
+                                "type": "string",
+                                "description": "Tells the answer's outside occurrences apart; it changes as the calendar updates."
+                              },
+                              "calendarId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "The outside calendar it is from."
+                              },
+                              "title": {
+                                "type": "string",
+                                "description": "The event's title; empty when the outside calendar gives none."
+                              },
+                              "place": {
+                                "type": "string",
+                                "description": "Where the event is; empty for none."
+                              },
+                              "description": {
+                                "type": "string",
+                                "description": "The event's description, as plain text; empty for none."
+                              },
+                              "allDay": {
+                                "type": "boolean",
+                                "description": "Whether the event takes whole days, from `start` to `end`."
+                              },
+                              "start": {
+                                "type": "string",
+                                "description": "When it starts, on the wall clock of `timeZone`."
+                              },
+                              "end": {
+                                "type": "string",
+                                "description": "When it ends, on the wall clock of `timeZone`; for an all-day event its last day."
+                              },
+                              "timeZone": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64,
+                                    "description": "An IANA time zone, such as \"Europe/Warsaw\", or \"UTC\"."
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "The zone the range's days are cut in; null for an all-day event."
+                              },
+                              "startsAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "The moment it starts; null for an all-day event, which is dates everywhere."
+                              },
+                              "endsAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "The moment it ends; null for an all-day event."
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "calendarId",
+                              "title",
+                              "place",
+                              "description",
+                              "allDay",
+                              "start",
+                              "end",
+                              "timeZone",
+                              "startsAt",
+                              "endsAt"
+                            ],
+                            "additionalProperties": false,
+                            "description": "One occurrence of an outside calendar's event in the range."
                           }
                         ],
-                        "description": "An occurrence of an event, or a member's profile birthday."
+                        "description": "An occurrence of an event, a member's profile birthday or, only when asked for, an occurrence of an outside calendar's event."
                       },
                       "description": "The occurrences and profile birthdays in the range, by start; all-day ones first on their day."
                     }
@@ -39149,6 +39254,1264 @@
         ],
         "responses": {
           "204": { "description": "The member's link is ended." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/outside-calendars": {
+      "get": {
+        "operationId": "listOutsideCalendars",
+        "description": "Lists the outside calendars the caller sees: the shared ones and their own private ones, hidden ones too.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "The outside calendars the caller sees.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "calendars": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The outside calendar's id."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The outside calendar's name."
+                          },
+                          "colour": {
+                            "type": "string",
+                            "enum": [
+                              "red",
+                              "orange",
+                              "yellow",
+                              "green",
+                              "teal",
+                              "blue",
+                              "violet",
+                              "pink"
+                            ],
+                            "description": "The colour its events show in."
+                          },
+                          "private": {
+                            "type": "boolean",
+                            "description": "Whether only its owner sees it and its events."
+                          },
+                          "hidden": {
+                            "type": "boolean",
+                            "description": "Whether the caller hides it, which changes nothing for anyone else."
+                          },
+                          "owner": {
+                            "type": "object",
+                            "properties": {
+                              "memberId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "The member's id."
+                              },
+                              "displayName": {
+                                "type": "string",
+                                "description": "The member's display name."
+                              },
+                              "removed": {
+                                "type": "boolean",
+                                "description": "Whether the member was removed from the family."
+                              }
+                            },
+                            "required": ["memberId", "displayName", "removed"],
+                            "additionalProperties": false,
+                            "description": "The member who added it, removed or not."
+                          },
+                          "lastUpdatedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "When a refresh last succeeded, changed or not; null until the first one. Its events are as they were then."
+                          },
+                          "error": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "address-not-allowed",
+                                  "unreachable",
+                                  "timed-out",
+                                  "too-many-redirects",
+                                  "access-denied",
+                                  "not-found",
+                                  "unexpected-answer",
+                                  "file-too-large",
+                                  "not-a-calendar",
+                                  "too-many-events",
+                                  "too-many-occurrences",
+                                  "reading-timed-out",
+                                  "reading-failed",
+                                  "link-unreadable"
+                                ],
+                                "description": "Why the last refresh failed: `address-not-allowed` (a private address no admin allowed), `unreachable`, `timed-out`, `too-many-redirects`, `access-denied`, `not-found`, `unexpected-answer`, `file-too-large` (over 5 MB), `not-a-calendar`, `too-many-events` (over 5,000), `too-many-occurrences` (over 20,000 in the range shown), `reading-timed-out`, `reading-failed` or `link-unreadable` (paste the link again)."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "Why the last refresh failed; null when it succeeded or none has ended yet. The events of the last good one stay."
+                          },
+                          "skippedEvents": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "How many events of the file couldn't be read, so they aren't shown."
+                          },
+                          "refreshing": {
+                            "type": "boolean",
+                            "description": "Whether a refresh is running or waiting for its turn."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "colour",
+                          "private",
+                          "hidden",
+                          "owner",
+                          "lastUpdatedAt",
+                          "error",
+                          "skippedEvents",
+                          "refreshing"
+                        ],
+                        "additionalProperties": false,
+                        "description": "An outside calendar, never with its link."
+                      },
+                      "description": "The calendars, by name."
+                    }
+                  },
+                  "required": ["calendars"],
+                  "additionalProperties": false,
+                  "description": "The outside calendars the caller sees."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addOutsideCalendar",
+        "description": "Adds an outside calendar by its iCal link and starts its first refresh, whose result the list gives. A link that isn't one the server fetches is `outside-calendar-link-not-allowed`; a family has at most 20, else `too-many-outside-calendars`.",
+        "x-module": "calendar",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The outside calendar to add.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "link": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000,
+                    "description": "The calendar's iCal link, `https://` or `webcal://`, without a user name or password in it. It is kept encrypted and no answer ever holds it."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The outside calendar's name, 1–60 characters once trimmed."
+                  },
+                  "colour": {
+                    "type": "string",
+                    "enum": ["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"],
+                    "description": "The colour its events show in."
+                  },
+                  "private": {
+                    "description": "Whether only the caller sees it; shared with the family when left out.",
+                    "type": "boolean"
+                  }
+                },
+                "required": ["link", "name", "colour"],
+                "additionalProperties": false,
+                "description": "The outside calendar to add."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The calendar added, not fetched yet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The outside calendar's id."
+                    },
+                    "name": { "type": "string", "description": "The outside calendar's name." },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The colour its events show in."
+                    },
+                    "private": {
+                      "type": "boolean",
+                      "description": "Whether only its owner sees it and its events."
+                    },
+                    "hidden": {
+                      "type": "boolean",
+                      "description": "Whether the caller hides it, which changes nothing for anyone else."
+                    },
+                    "owner": {
+                      "type": "object",
+                      "properties": {
+                        "memberId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The member's display name."
+                        },
+                        "removed": {
+                          "type": "boolean",
+                          "description": "Whether the member was removed from the family."
+                        }
+                      },
+                      "required": ["memberId", "displayName", "removed"],
+                      "additionalProperties": false,
+                      "description": "The member who added it, removed or not."
+                    },
+                    "lastUpdatedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When a refresh last succeeded, changed or not; null until the first one. Its events are as they were then."
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "address-not-allowed",
+                            "unreachable",
+                            "timed-out",
+                            "too-many-redirects",
+                            "access-denied",
+                            "not-found",
+                            "unexpected-answer",
+                            "file-too-large",
+                            "not-a-calendar",
+                            "too-many-events",
+                            "too-many-occurrences",
+                            "reading-timed-out",
+                            "reading-failed",
+                            "link-unreadable"
+                          ],
+                          "description": "Why the last refresh failed: `address-not-allowed` (a private address no admin allowed), `unreachable`, `timed-out`, `too-many-redirects`, `access-denied`, `not-found`, `unexpected-answer`, `file-too-large` (over 5 MB), `not-a-calendar`, `too-many-events` (over 5,000), `too-many-occurrences` (over 20,000 in the range shown), `reading-timed-out`, `reading-failed` or `link-unreadable` (paste the link again)."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why the last refresh failed; null when it succeeded or none has ended yet. The events of the last good one stay."
+                    },
+                    "skippedEvents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many events of the file couldn't be read, so they aren't shown."
+                    },
+                    "refreshing": {
+                      "type": "boolean",
+                      "description": "Whether a refresh is running or waiting for its turn."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "colour",
+                    "private",
+                    "hidden",
+                    "owner",
+                    "lastUpdatedAt",
+                    "error",
+                    "skippedEvents",
+                    "refreshing"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The calendar added, not fetched yet."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/outside-calendars/{calendarId}": {
+      "patch": {
+        "operationId": "changeOutsideCalendar",
+        "description": "Changes an outside calendar's name, colour or link. A new link is its owner's to give, or a Parent's or an admin's once the owner has left the family, else `forbidden`; its events stay until the new link's first good refresh.",
+        "x-module": "calendar",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "calendarId",
+            "in": "path",
+            "description": "The outside calendar's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The outside calendar's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "What changes; a field left out stays as it is.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The outside calendar's name, 1–60 characters once trimmed."
+                  },
+                  "colour": {
+                    "type": "string",
+                    "enum": ["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"],
+                    "description": "The colour its events show in."
+                  },
+                  "link": {
+                    "description": "A new link in place of the old one, fetched at once.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "additionalProperties": false,
+                "description": "What changes; a field left out stays as it is."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The calendar as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The outside calendar's id."
+                    },
+                    "name": { "type": "string", "description": "The outside calendar's name." },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The colour its events show in."
+                    },
+                    "private": {
+                      "type": "boolean",
+                      "description": "Whether only its owner sees it and its events."
+                    },
+                    "hidden": {
+                      "type": "boolean",
+                      "description": "Whether the caller hides it, which changes nothing for anyone else."
+                    },
+                    "owner": {
+                      "type": "object",
+                      "properties": {
+                        "memberId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The member's display name."
+                        },
+                        "removed": {
+                          "type": "boolean",
+                          "description": "Whether the member was removed from the family."
+                        }
+                      },
+                      "required": ["memberId", "displayName", "removed"],
+                      "additionalProperties": false,
+                      "description": "The member who added it, removed or not."
+                    },
+                    "lastUpdatedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When a refresh last succeeded, changed or not; null until the first one. Its events are as they were then."
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "address-not-allowed",
+                            "unreachable",
+                            "timed-out",
+                            "too-many-redirects",
+                            "access-denied",
+                            "not-found",
+                            "unexpected-answer",
+                            "file-too-large",
+                            "not-a-calendar",
+                            "too-many-events",
+                            "too-many-occurrences",
+                            "reading-timed-out",
+                            "reading-failed",
+                            "link-unreadable"
+                          ],
+                          "description": "Why the last refresh failed: `address-not-allowed` (a private address no admin allowed), `unreachable`, `timed-out`, `too-many-redirects`, `access-denied`, `not-found`, `unexpected-answer`, `file-too-large` (over 5 MB), `not-a-calendar`, `too-many-events` (over 5,000), `too-many-occurrences` (over 20,000 in the range shown), `reading-timed-out`, `reading-failed` or `link-unreadable` (paste the link again)."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why the last refresh failed; null when it succeeded or none has ended yet. The events of the last good one stay."
+                    },
+                    "skippedEvents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many events of the file couldn't be read, so they aren't shown."
+                    },
+                    "refreshing": {
+                      "type": "boolean",
+                      "description": "Whether a refresh is running or waiting for its turn."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "colour",
+                    "private",
+                    "hidden",
+                    "owner",
+                    "lastUpdatedAt",
+                    "error",
+                    "skippedEvents",
+                    "refreshing"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The calendar as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeOutsideCalendar",
+        "description": "Removes an outside calendar and its events for everyone; only its owner, a Parent or an admin may.",
+        "x-module": "calendar",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "calendarId",
+            "in": "path",
+            "description": "The outside calendar's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The outside calendar's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The outside calendar is removed." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/outside-calendars/{calendarId}/share": {
+      "post": {
+        "operationId": "shareOutsideCalendar",
+        "description": "Shares the caller's private outside calendar with everyone who sees the calendar; it is never made private again. A shared one stays as it is.",
+        "x-module": "calendar",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "calendarId",
+            "in": "path",
+            "description": "The outside calendar's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The outside calendar's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The calendar as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The outside calendar's id."
+                    },
+                    "name": { "type": "string", "description": "The outside calendar's name." },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The colour its events show in."
+                    },
+                    "private": {
+                      "type": "boolean",
+                      "description": "Whether only its owner sees it and its events."
+                    },
+                    "hidden": {
+                      "type": "boolean",
+                      "description": "Whether the caller hides it, which changes nothing for anyone else."
+                    },
+                    "owner": {
+                      "type": "object",
+                      "properties": {
+                        "memberId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The member's display name."
+                        },
+                        "removed": {
+                          "type": "boolean",
+                          "description": "Whether the member was removed from the family."
+                        }
+                      },
+                      "required": ["memberId", "displayName", "removed"],
+                      "additionalProperties": false,
+                      "description": "The member who added it, removed or not."
+                    },
+                    "lastUpdatedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When a refresh last succeeded, changed or not; null until the first one. Its events are as they were then."
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "address-not-allowed",
+                            "unreachable",
+                            "timed-out",
+                            "too-many-redirects",
+                            "access-denied",
+                            "not-found",
+                            "unexpected-answer",
+                            "file-too-large",
+                            "not-a-calendar",
+                            "too-many-events",
+                            "too-many-occurrences",
+                            "reading-timed-out",
+                            "reading-failed",
+                            "link-unreadable"
+                          ],
+                          "description": "Why the last refresh failed: `address-not-allowed` (a private address no admin allowed), `unreachable`, `timed-out`, `too-many-redirects`, `access-denied`, `not-found`, `unexpected-answer`, `file-too-large` (over 5 MB), `not-a-calendar`, `too-many-events` (over 5,000), `too-many-occurrences` (over 20,000 in the range shown), `reading-timed-out`, `reading-failed` or `link-unreadable` (paste the link again)."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why the last refresh failed; null when it succeeded or none has ended yet. The events of the last good one stay."
+                    },
+                    "skippedEvents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many events of the file couldn't be read, so they aren't shown."
+                    },
+                    "refreshing": {
+                      "type": "boolean",
+                      "description": "Whether a refresh is running or waiting for its turn."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "colour",
+                    "private",
+                    "hidden",
+                    "owner",
+                    "lastUpdatedAt",
+                    "error",
+                    "skippedEvents",
+                    "refreshing"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The calendar as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/outside-calendars/{calendarId}/refresh": {
+      "post": {
+        "operationId": "refreshOutsideCalendar",
+        "description": "Refreshes an outside calendar now, in its turn; a live event tells when it ended. Too many for one calendar are `rate-limited`.",
+        "x-module": "calendar",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "calendarId",
+            "in": "path",
+            "description": "The outside calendar's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The outside calendar's id."
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The calendar, waiting for its refresh.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The outside calendar's id."
+                    },
+                    "name": { "type": "string", "description": "The outside calendar's name." },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The colour its events show in."
+                    },
+                    "private": {
+                      "type": "boolean",
+                      "description": "Whether only its owner sees it and its events."
+                    },
+                    "hidden": {
+                      "type": "boolean",
+                      "description": "Whether the caller hides it, which changes nothing for anyone else."
+                    },
+                    "owner": {
+                      "type": "object",
+                      "properties": {
+                        "memberId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The member's display name."
+                        },
+                        "removed": {
+                          "type": "boolean",
+                          "description": "Whether the member was removed from the family."
+                        }
+                      },
+                      "required": ["memberId", "displayName", "removed"],
+                      "additionalProperties": false,
+                      "description": "The member who added it, removed or not."
+                    },
+                    "lastUpdatedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When a refresh last succeeded, changed or not; null until the first one. Its events are as they were then."
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "address-not-allowed",
+                            "unreachable",
+                            "timed-out",
+                            "too-many-redirects",
+                            "access-denied",
+                            "not-found",
+                            "unexpected-answer",
+                            "file-too-large",
+                            "not-a-calendar",
+                            "too-many-events",
+                            "too-many-occurrences",
+                            "reading-timed-out",
+                            "reading-failed",
+                            "link-unreadable"
+                          ],
+                          "description": "Why the last refresh failed: `address-not-allowed` (a private address no admin allowed), `unreachable`, `timed-out`, `too-many-redirects`, `access-denied`, `not-found`, `unexpected-answer`, `file-too-large` (over 5 MB), `not-a-calendar`, `too-many-events` (over 5,000), `too-many-occurrences` (over 20,000 in the range shown), `reading-timed-out`, `reading-failed` or `link-unreadable` (paste the link again)."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why the last refresh failed; null when it succeeded or none has ended yet. The events of the last good one stay."
+                    },
+                    "skippedEvents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many events of the file couldn't be read, so they aren't shown."
+                    },
+                    "refreshing": {
+                      "type": "boolean",
+                      "description": "Whether a refresh is running or waiting for its turn."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "colour",
+                    "private",
+                    "hidden",
+                    "owner",
+                    "lastUpdatedAt",
+                    "error",
+                    "skippedEvents",
+                    "refreshing"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The calendar, waiting for its refresh."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calendar/outside-calendars/{calendarId}/hidden": {
+      "put": {
+        "operationId": "hideOutsideCalendar",
+        "description": "Hides an outside calendar's events from the caller alone, or shows them again.",
+        "x-module": "calendar",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "calendarId",
+            "in": "path",
+            "description": "The outside calendar's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The outside calendar's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Whether the caller hides the calendar.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "hidden": {
+                    "type": "boolean",
+                    "description": "`true` to hide it, `false` to show it."
+                  }
+                },
+                "required": ["hidden"],
+                "additionalProperties": false,
+                "description": "Whether the caller hides the calendar."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The calendar as the caller has it now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The outside calendar's id."
+                    },
+                    "name": { "type": "string", "description": "The outside calendar's name." },
+                    "colour": {
+                      "type": "string",
+                      "enum": [
+                        "red",
+                        "orange",
+                        "yellow",
+                        "green",
+                        "teal",
+                        "blue",
+                        "violet",
+                        "pink"
+                      ],
+                      "description": "The colour its events show in."
+                    },
+                    "private": {
+                      "type": "boolean",
+                      "description": "Whether only its owner sees it and its events."
+                    },
+                    "hidden": {
+                      "type": "boolean",
+                      "description": "Whether the caller hides it, which changes nothing for anyone else."
+                    },
+                    "owner": {
+                      "type": "object",
+                      "properties": {
+                        "memberId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "description": "The member's display name."
+                        },
+                        "removed": {
+                          "type": "boolean",
+                          "description": "Whether the member was removed from the family."
+                        }
+                      },
+                      "required": ["memberId", "displayName", "removed"],
+                      "additionalProperties": false,
+                      "description": "The member who added it, removed or not."
+                    },
+                    "lastUpdatedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When a refresh last succeeded, changed or not; null until the first one. Its events are as they were then."
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "address-not-allowed",
+                            "unreachable",
+                            "timed-out",
+                            "too-many-redirects",
+                            "access-denied",
+                            "not-found",
+                            "unexpected-answer",
+                            "file-too-large",
+                            "not-a-calendar",
+                            "too-many-events",
+                            "too-many-occurrences",
+                            "reading-timed-out",
+                            "reading-failed",
+                            "link-unreadable"
+                          ],
+                          "description": "Why the last refresh failed: `address-not-allowed` (a private address no admin allowed), `unreachable`, `timed-out`, `too-many-redirects`, `access-denied`, `not-found`, `unexpected-answer`, `file-too-large` (over 5 MB), `not-a-calendar`, `too-many-events` (over 5,000), `too-many-occurrences` (over 20,000 in the range shown), `reading-timed-out`, `reading-failed` or `link-unreadable` (paste the link again)."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why the last refresh failed; null when it succeeded or none has ended yet. The events of the last good one stay."
+                    },
+                    "skippedEvents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many events of the file couldn't be read, so they aren't shown."
+                    },
+                    "refreshing": {
+                      "type": "boolean",
+                      "description": "Whether a refresh is running or waiting for its turn."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "colour",
+                    "private",
+                    "hidden",
+                    "owner",
+                    "lastUpdatedAt",
+                    "error",
+                    "skippedEvents",
+                    "refreshing"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The calendar as the caller has it now."
+                }
+              }
+            }
+          },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {

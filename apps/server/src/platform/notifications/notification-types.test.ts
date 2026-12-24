@@ -10,6 +10,7 @@ import {
   type TestFileStorage,
 } from "../../test-support/test-app.ts";
 import { unusedDiskSpace } from "../../test-support/unused-disk-space.ts";
+import { unusedOutgoingFetch, unusedSeals } from "../../test-support/unused-outgoing.ts";
 import { unusedEmail } from "../../test-support/unused-email.ts";
 import { unusedAppPush } from "../../test-support/unused-app-push.ts";
 import { unusedFamilyPosts } from "../../test-support/unused-family-posts.ts";
@@ -61,6 +62,8 @@ async function instanceRegistry(): Promise<NotificationTypeRegistry> {
     instanceOrigin: "http://localhost:3000",
     mapsFolder: join(storage.dataDir, "maps"),
     diskSpace: unusedDiskSpace,
+    outgoingFetch: unusedOutgoingFetch,
+    seals: unusedSeals,
     release: "0.0.0-test",
     logger: silentLogger,
     modules: { isOn: () => true },

@@ -1,13 +1,11 @@
 import { createHash } from "node:crypto";
 import {
   calendarFeedRoutes,
-  problemTypes,
   type CalendarFeedLink,
   type MadeCalendarFeedLink,
   type MemberCalendarFeedLink,
 } from "@nothomealone/contracts";
 import { etagMatches } from "../../../../platform/http/byte-range.ts";
-import { HttpProblem } from "../../../../platform/http/problems.ts";
 import { clientAddressKey } from "../../../../platform/http/rate-limit.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
 import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
@@ -20,6 +18,7 @@ import type {
 } from "../../application/feed-links.ts";
 import type { FetchFeed } from "../../application/fetch-feed.ts";
 import type { Members } from "../../ports/members.ts";
+import { callerOf } from "./caller.ts";
 import { answeringProblems } from "./problems.ts";
 
 /**
@@ -114,16 +113,6 @@ export function feedRouteHandlers(
       }),
     ),
   ];
-}
-
-/**
- * The signed-in member a link route answers. The module guard refuses a signed-out caller before
- * any handler runs; the check stays so a mistake there fails closed.
- */
-function callerOf(context: RequestContext): Omit<Actor, "permission"> {
-  if (context.caller === null) throw new HttpProblem(401, problemTypes.signInRequired);
-  const { familyId, memberId, role, isAdmin } = context.caller;
-  return { familyId, memberId, role, isAdmin };
 }
 
 function linkBody(link: FeedLinkView): CalendarFeedLink {

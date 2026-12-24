@@ -84,6 +84,11 @@ export function addDays(date: string, days: number): string {
   return Temporal.PlainDate.from(date).add({ days }).toString();
 }
 
+/** The same day `years` later, `YYYY-MM-DD`; 29 February is the 28th in a year without it. */
+export function addYears(date: string, years: number): string {
+  return Temporal.PlainDate.from(date).add({ years }).toString();
+}
+
 /** The ISO weekday, 1 Monday to 7 Sunday, of a day or a wall-clock time. */
 export function weekdayOf(local: string): number {
   return wallClockOf(local).dayOfWeek;

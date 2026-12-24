@@ -1,5 +1,6 @@
 import type { DateRange } from "../domain/birthdays.ts";
 import { CalendarError } from "../domain/errors.ts";
+import { addDays, instantOf } from "../domain/event-time.ts";
 
 /** A range of days the list refuses: one that ends before it starts, or one too long. */
 export class InvalidOccurrenceRange extends CalendarError {
@@ -20,4 +21,12 @@ export function checkedRange(range: DateRange, maxDays: number): void {
   if (days > maxDays) {
     throw new InvalidOccurrenceRange(`A range covers at most ${String(maxDays)} days.`);
   }
+}
+
+/** The moments the days cover, cut in the zone: from the first one's start to the last one's end. */
+export function momentsOf(
+  days: DateRange,
+  timeZone: string,
+): { readonly from: Date; readonly to: Date } {
+  return { from: instantOf(days.from, timeZone), to: instantOf(addDays(days.to, 1), timeZone) };
 }

@@ -68,6 +68,8 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.birthYearNotAllowed]: "The year of birth isn't allowed on this event",
   [problemTypes.participantNotAllowed]: "The member can't take part in the event",
   [problemTypes.eventAlreadyShared]: "The event is shared already",
+  [problemTypes.outsideCalendarLinkNotAllowed]: "The calendar's link can't be used",
+  [problemTypes.tooManyOutsideCalendars]: "The family has the most outside calendars it can",
   [problemTypes.backupBusy]: "A backup is already running",
   [problemTypes.backupFailed]: "The backup failed",
   [problemTypes.updateInProgress]: "An update is already running",

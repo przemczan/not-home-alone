@@ -3,6 +3,7 @@ import {
   calendarCommentAddedEvent,
   calendarCommentDeletedEvent,
   calendarEvents,
+  outsideCalendarChangedEvent,
   type LiveEvent,
 } from "@nothomealone/contracts";
 import type { QueryKey } from "@tanstack/react-query";
@@ -31,7 +32,9 @@ import { CalendarTodayCard } from "./today-card.tsx";
  * range, and that event at each of its occurrences. Its id is read through the live event's own
  * schema, so a malformed one refetches the lists alone rather than a made-up key.
  */
-function eventQueries(definition: (typeof calendarEvents)[number]) {
+function eventQueries(
+  definition: Exclude<(typeof calendarEvents)[number], typeof outsideCalendarChangedEvent>,
+) {
   return (event: LiveEvent): readonly QueryKey[] => {
     const parsed = definition.schema.safeParse(event);
     return parsed.success
@@ -53,6 +56,9 @@ function commentQueries(
     return parsed.success ? [eventCommentsQueryKey(parsed.data.eventId)] : [];
   };
 }
+
+/** An outside calendar changed: every list of occurrences, as its events may be in any. */
+const outsideCalendarQueries = (): readonly QueryKey[] => [occurrencesQueryKey];
 
 const commentEvents = [calendarCommentAddedEvent, calendarCommentDeletedEvent] as const;
 
@@ -126,8 +132,11 @@ export const calendarSurface: WebSurface = {
   notificationSettings: ReminderSettingsSection,
   liveQueries: {
     ...Object.fromEntries(
-      calendarEvents.map((definition) => [definition.type, eventQueries(definition)]),
+      calendarEvents
+        .filter((definition) => definition.type !== outsideCalendarChangedEvent.type)
+        .map((definition) => [definition.type, eventQueries(definition)]),
     ),
+    [outsideCalendarChangedEvent.type]: outsideCalendarQueries,
     ...Object.fromEntries(
       commentEvents.map((definition) => [definition.type, commentQueries(definition)]),
     ),

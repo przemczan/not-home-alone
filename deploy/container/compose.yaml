@@ -51,6 +51,9 @@ services:
       # Asks GitHub every 6 hours whether a newer release is out, sending nothing about this
       # server. false stops every request to GitHub.
       UPDATE_CHECK: ${UPDATE_CHECK:-}
+      # The hosts in the home network that calendars may be fetched from by link, such as
+      # nas.local,192.168.1.5:5232. Left empty, only public addresses are.
+      CALENDAR_HOME_NETWORK_HOSTS: ${CALENDAR_HOME_NETWORK_HOSTS:-}
       # Only for a public demo server an app store's reviewers sign in to: no admin needs a
       # second factor. Never with real family data (docs/guides/demo-mode.md).
       DEMO_MODE: ${DEMO_MODE:-}

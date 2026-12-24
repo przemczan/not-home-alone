@@ -1,8 +1,9 @@
 # TLS test fixtures
 
 A self-signed certificate for `push.example.test`, valid until 2126, which the
-push sender's tests serve a local push service with
-(`src/platform/notifications/web-push/pinned-request.test.ts`). The key is for
+tests of the push sender and of the outgoing fetch serve a local server with
+(`src/platform/notifications/web-push/pinned-request.test.ts`,
+`src/platform/outgoing-requests/pinned-outgoing-fetch.test.ts`). The key is for
 tests only and secures nothing.
 
 Made with:

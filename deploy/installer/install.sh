@@ -858,6 +858,8 @@ DEFAULT_LANGUAGE=$LANGUAGE
 # LOG_LEVEL=info
 # Whether the server looks for a new release every 6 hours; false for no requests to GitHub.
 # UPDATE_CHECK=true
+# Hosts in the home network that outside calendars may be fetched from, such as nas.local,192.168.1.5:5232; none by default.
+# CALENDAR_HOME_NETWORK_HOSTS=
 # Demo mode, only for a public server an app store's reviewers sign in to: no admin needs a second factor (docs/guides/demo-mode.md). Never with real family data.
 # DEMO_MODE=false
 EOF

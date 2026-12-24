@@ -885,7 +885,9 @@ describe("the surface's live queries", () => {
   it.each(
     calendarEvents
       .map((definition) => definition.type)
-      .filter((type) => !type.startsWith("calendar.comment-")),
+      .filter(
+        (type) => !type.startsWith("calendar.comment-") && !type.startsWith("calendar.outside-"),
+      ),
   )("%s makes the lists and that event out of date", (type) => {
     const queriesOf = calendarSurface.liveQueries?.[type];
     expect(queriesOf?.({ occurredAt: AT, sequence: 4, type, eventId: EVENT_ID })).toEqual([

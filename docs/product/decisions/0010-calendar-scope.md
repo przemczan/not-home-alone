@@ -28,13 +28,15 @@ works is for the [calendar](../../calendar/README.md) domain.
 - Comments with @mentions; send an event to chat.
 - A read-only iCal feed link per member, for the phone's own calendar (Cozi,
   TimeTree, Nextcloud).
+- Subscribing to outside calendars by their iCal link, read-only
+  ([calendar 0014](../../calendar/decisions/0014-outside-calendars.md)). It was
+  Later until 2026-12-24.
 
 **Later**
 
 - Surprise events, hidden from chosen members.
 - Event memories: rating, feedback and photos after the event.
 - Gift planning.
-- Subscribing to outside calendars.
 - CalDAV sync.
 
 **Out**

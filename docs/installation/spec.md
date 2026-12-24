@@ -75,6 +75,14 @@ Two methods, with one data layout, one backup format and one command set
 - **Release check:** every 6 hours, off with `UPDATE_CHECK=false`
   ([0020](decisions/0020-release-check.md)); the Settings screens are in
   [updates and backups](updates-and-backups.md#settings--updates).
+- **Outside calendars on the home network:** the server fetches them from
+  public addresses only, unless `CALENDAR_HOME_NETWORK_HOSTS` lists their
+  host, in `/etc/nothomealone/config.env` or the container's `.env`. It takes
+  `host` or `host:port` entries, separated by commas, such as
+  `nas.local,192.168.1.5:5232`, and is empty by default. A listed host may
+  have a private address and use http; without a port, only 443 and 80 are
+  allowed. A bad entry stops the server at start. Restart it after a change
+  ([calendar 0014](../calendar/decisions/0014-outside-calendars.md)).
 
 ## Reaching it from outside the home
 

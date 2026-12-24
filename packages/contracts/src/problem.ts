@@ -188,6 +188,13 @@ export const problemTypes = {
   participantNotAllowed: "/problems/participant-not-allowed",
   /** The event is shared already; a shared event stays shared. Answered with 400. */
   eventAlreadyShared: "/problems/event-already-shared",
+  /**
+   * An outside calendar's link isn't one the server fetches: not `https://` or `webcal://`, with a
+   * user name, password or port in it, or `http://` to a host no admin listed. Answered with 400.
+   */
+  outsideCalendarLinkNotAllowed: "/problems/outside-calendar-link-not-allowed",
+  /** The family has the most outside calendars it can. Answered with 409. */
+  tooManyOutsideCalendars: "/problems/too-many-outside-calendars",
   /** Another backup is running, by the daily run or the `backup` command; one runs at a time. */
   backupBusy: "/problems/backup-busy",
   /** The snapshot couldn't be taken; the server's log says why, and Settings › Backups the reason. */

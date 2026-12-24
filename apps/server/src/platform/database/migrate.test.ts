@@ -123,6 +123,7 @@ describe("migrate", () => {
         "0062_calendar_place_links",
         "0063_place_icon",
         "20261223191818_chat_polls",
+        "20261224083210_outside_calendars",
       ],
       snapshot: undefined,
     });
@@ -267,6 +268,7 @@ describe("migrate", () => {
       "0062_calendar_place_links",
       "0063_place_icon",
       "20261223191818_chat_polls",
+      "20261224083210_outside_calendars",
     ]);
     database.sqlite.close();
   });

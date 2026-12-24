@@ -8,6 +8,10 @@ import {
   type UpdateSource,
 } from "@nothomealone/update-helper";
 import { z } from "zod";
+import {
+  parseHomeNetworkHost,
+  type HomeNetworkHost,
+} from "./outgoing-requests/home-network-hosts.ts";
 import { REPOSITORY_PATTERN } from "./updates/release-root.ts";
 
 export const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
@@ -71,6 +75,12 @@ export interface Config {
    */
   readonly locationMapSource: string | undefined;
   /**
+   * The hosts inside the home network that outside calendars may be fetched from
+   * (`CALENDAR_HOME_NETWORK_HOSTS`), such as `nas.local, 192.168.1.5:5232`; none by default, when
+   * only public addresses are fetched (docs/calendar/decisions/0014-outside-calendars.md).
+   */
+  readonly calendarHomeNetworkHosts: readonly HomeNetworkHost[];
+  /**
    * Demo mode (`DEMO_MODE`), for a public instance an app store's reviewers sign in to with a
    * username and password: no admin needs a second factor
    * (docs/accounts-and-access/decisions/0028-demo-mode.md). Off by default.
@@ -124,6 +134,24 @@ const originSchema = z.string().refine(isHttpOrigin, {
 
 const absolutePathSchema = z.string().refine(isAbsolute, { message: "must be an absolute path" });
 
+/** Comma-separated hosts; a comma with nothing after it is let through. */
+const homeNetworkHostsSchema = z.string().transform((value, context) => {
+  const entries = value.split(",").map((entry) => entry.trim());
+  const hosts: HomeNetworkHost[] = [];
+  for (const entry of entries.filter((text) => text !== "")) {
+    const host = parseHomeNetworkHost(entry);
+    if (host === undefined) {
+      context.addIssue({
+        code: "custom",
+        message: "must be hosts such as nas.local or 192.168.1.5:5232, separated by commas",
+      });
+      return z.NEVER;
+    }
+    hosts.push(host);
+  }
+  return hosts;
+});
+
 const environmentSchema = z.object({
   NODE_ENV: optional(z.string()),
   DATA_DIR: optional(absolutePathSchema),
@@ -153,6 +181,7 @@ const environmentSchema = z.object({
   LOCATION_MAP_SOURCE: optional(
     z.string().refine(isHttpsUrl, { message: "must be an https URL of a PMTiles build" }),
   ),
+  CALENDAR_HOME_NETWORK_HOSTS: optional(homeNetworkHostsSchema),
   DEMO_MODE: optional(z.enum(["true", "false"], { message: "must be true or false" })),
   APPLE_SIGN_IN_ORIGIN: optional(originSchema),
 });
@@ -201,6 +230,7 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
     ffmpegDir: values.FFMPEG_DIR ?? releaseFfmpegDir(process.execPath),
     mapAssetsDir: values.MAP_ASSETS_DIR ?? releaseMapAssetsDir(process.execPath),
     locationMapSource: values.LOCATION_MAP_SOURCE,
+    calendarHomeNetworkHosts: values.CALENDAR_HOME_NETWORK_HOSTS ?? [],
     demoMode: values.DEMO_MODE === "true",
     appleSignInOrigin:
       values.APPLE_SIGN_IN_ORIGIN === undefined

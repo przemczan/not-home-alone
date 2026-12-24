@@ -11,7 +11,9 @@ export type SecretKeyPurpose =
   | "sso-client-secret"
   | "sso-flow"
   | "vapid"
-  | "smtp-password";
+  | "smtp-password"
+  /** One module's own values, such as the calendar's outside links. */
+  | `module/${string}`;
 
 const KEY_BYTES = 32;
 const IV_BYTES = 12;

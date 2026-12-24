@@ -1,7 +1,8 @@
 import { request } from "node:https";
-import { isIP, type LookupFunction } from "node:net";
+import { isIP } from "node:net";
 import type { OutgoingHttpHeaders } from "node:http";
-import { hostnameOf, type ResolvedAddress } from "./public-address.ts";
+import { pinnedLookup } from "../../outgoing-requests/pinned-lookup.ts";
+import { hostnameOf, type ResolvedAddresses } from "../../outgoing-requests/public-address.ts";
 
 /** A request to a push service, at an address resolved and checked before. */
 export interface PinnedRequest {
@@ -10,7 +11,7 @@ export interface PinnedRequest {
    * The addresses the request may connect to, tried in order, whatever the host name resolves to
    * by then; at least one.
    */
-  readonly addresses: readonly [ResolvedAddress, ...ResolvedAddress[]];
+  readonly addresses: ResolvedAddresses;
   readonly method: string;
   readonly headers: OutgoingHttpHeaders;
   readonly body: Buffer | null;
@@ -29,14 +30,6 @@ export interface PinnedRequest {
 export function sendPinnedRequest(pinned: PinnedRequest): Promise<number> {
   const { url, addresses } = pinned;
   const hostname = hostnameOf(url);
-  // Every checked address, so a connection falls back to the next as it would after a lookup.
-  const lookup: LookupFunction = (_hostname, options, callback) => {
-    if (options.all === true) {
-      callback(null, [...addresses]);
-    } else {
-      callback(null, addresses[0].address, addresses[0].family);
-    }
-  };
   const timeout = AbortSignal.timeout(pinned.timeoutMs);
   return new Promise((resolve, reject) => {
     const outgoing = request(
@@ -48,7 +41,7 @@ export function sendPinnedRequest(pinned: PinnedRequest): Promise<number> {
         ...(isIP(hostname) === 0 ? { servername: hostname } : {}),
         path: `${url.pathname}${url.search}`,
         headers: pinned.headers,
-        lookup,
+        lookup: pinnedLookup(addresses),
         // A pooled connection could have been made to another address.
         agent: false,
         signal: timeout,

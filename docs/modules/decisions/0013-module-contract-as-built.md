@@ -327,6 +327,14 @@ failed request's error, stay in `common`.
    which only the `switchModule` handler has. The handler writes the
    `module.switched` entry itself ([0004](0004-who-switches.md)).
 
+**Update, 2026-12-24** ([calendar 0014](../../calendar/decisions/0014-outside-calendars.md)):
+two ports let a module fetch from an address a member typed and keep that
+address secret. `ModulePlatform.outgoingFetch` answers a file or why there is
+none, and reaches public addresses only, unless an admin listed the host.
+`ModulePlatform.seals.of(moduleKey)` is a `ModuleSeal` with `seal(text,
+context)` and `open(sealed, context)`: its key is the module's own, derived
+from the instance's secret key, which the module never gets.
+
 ## Reasons
 
 - The type checker and the registry's start-up checks enforce the checklist:

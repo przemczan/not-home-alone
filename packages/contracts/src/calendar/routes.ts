@@ -216,9 +216,43 @@ export const calendarBirthdayItemSchema = z
   .describe("A member's profile birthday in the range.");
 export type CalendarBirthdayItem = z.infer<typeof calendarBirthdayItemSchema>;
 
+export const outsideOccurrenceSchema = z
+  .strictObject({
+    kind: z
+      .literal("outside")
+      .describe("An event of an outside calendar: only shown, and changed only there."),
+    id: z
+      .string()
+      .describe(
+        "Tells the answer's outside occurrences apart; it changes as the calendar updates.",
+      ),
+    calendarId: z.uuid().describe("The outside calendar it is from."),
+    title: z.string().describe("The event's title; empty when the outside calendar gives none."),
+    place: z.string().describe("Where the event is; empty for none."),
+    description: z.string().describe("The event's description, as plain text; empty for none."),
+    allDay: timeFields.allDay,
+    start: eventLocalTimeSchema.describe("When it starts, on the wall clock of `timeZone`."),
+    end: eventLocalTimeSchema.describe(
+      "When it ends, on the wall clock of `timeZone`; for an all-day event its last day.",
+    ),
+    timeZone: timeZoneSchema
+      .nullable()
+      .describe("The zone the range's days are cut in; null for an all-day event."),
+    startsAt: timeFields.startsAt,
+    endsAt: timeFields.endsAt,
+  })
+  .describe("One occurrence of an outside calendar's event in the range.");
+export type OutsideOccurrence = z.infer<typeof outsideOccurrenceSchema>;
+
 export const calendarOccurrenceItemSchema = z
-  .discriminatedUnion("kind", [calendarOccurrenceSchema, calendarBirthdayItemSchema])
-  .describe("An occurrence of an event, or a member's profile birthday.");
+  .discriminatedUnion("kind", [
+    calendarOccurrenceSchema,
+    calendarBirthdayItemSchema,
+    outsideOccurrenceSchema,
+  ])
+  .describe(
+    "An occurrence of an event, a member's profile birthday or, only when asked for, an occurrence of an outside calendar's event.",
+  );
 export type CalendarOccurrenceItem = z.infer<typeof calendarOccurrenceItemSchema>;
 
 export const calendarOccurrenceListSchema = z
@@ -429,6 +463,12 @@ export const calendarRoutes = {
             .enum(["true", "false"])
             .optional()
             .describe("`true` for only the events the caller takes part in."),
+          outside: z
+            .enum(["true", "false"])
+            .optional()
+            .describe(
+              "`true` to add the events of the outside calendars the caller sees and doesn't hide, from 1 year back to 2 years ahead; none with `takingPart`. Left out, no item has the kind `outside`.",
+            ),
         })
         .describe("The range and filter."),
     },

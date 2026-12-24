@@ -25,6 +25,7 @@ package com.nothomealone.api.models
 
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOf
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOf1
+import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOf2
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink
 
 import kotlinx.serialization.*
@@ -33,7 +34,7 @@ import kotlinx.serialization.encoding.*
 import kotlinx.serialization.json.*
 
 /**
- * An occurrence of an event, or a member's profile birthday.
+ * An occurrence of an event, a member's profile birthday or, only when asked for, an occurrence of an outside calendar's event.
  *
  */
 @Serializable(with = ListCalendarOccurrences200ResponseOccurrencesInner.ListCalendarOccurrences200ResponseOccurrencesInnerSerializer::class)
@@ -51,6 +52,7 @@ data class ListCalendarOccurrences200ResponseOccurrencesInner(var actualInstance
             when (val instance = value.actualInstance) {
                 is ListCalendarOccurrences200ResponseOccurrencesInnerOneOf -> jsonEncoder.encodeSerializableValue(ListCalendarOccurrences200ResponseOccurrencesInnerOneOf.serializer(), instance)
                 is ListCalendarOccurrences200ResponseOccurrencesInnerOneOf1 -> jsonEncoder.encodeSerializableValue(ListCalendarOccurrences200ResponseOccurrencesInnerOneOf1.serializer(), instance)
+                is ListCalendarOccurrences200ResponseOccurrencesInnerOneOf2 -> jsonEncoder.encodeSerializableValue(ListCalendarOccurrences200ResponseOccurrencesInnerOneOf2.serializer(), instance)
                 null -> jsonEncoder.encodeJsonElement(JsonNull)
                 else -> throw SerializationException("Unknown type in actualInstance: ${instance::class}")
             }
@@ -73,6 +75,12 @@ data class ListCalendarOccurrences200ResponseOccurrencesInner(var actualInstance
                 return ListCalendarOccurrences200ResponseOccurrencesInner(actualInstance = instance)
             } catch (e: Exception) {
                 errorMessages.add("Failed to deserialize as ListCalendarOccurrences200ResponseOccurrencesInnerOneOf1: ${e.message}")
+            }
+            try {
+                val instance = jsonDecoder.json.decodeFromJsonElement<ListCalendarOccurrences200ResponseOccurrencesInnerOneOf2>(jsonElement)
+                return ListCalendarOccurrences200ResponseOccurrencesInner(actualInstance = instance)
+            } catch (e: Exception) {
+                errorMessages.add("Failed to deserialize as ListCalendarOccurrences200ResponseOccurrencesInnerOneOf2: ${e.message}")
             }
 
             throw SerializationException("Cannot deserialize ListCalendarOccurrences200ResponseOccurrencesInner. Tried: ${errorMessages.joinToString(", ")}")

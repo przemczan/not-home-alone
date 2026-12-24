@@ -5,7 +5,6 @@ export {
   isAllowedPushEndpoint,
   type PushSubscriptionKind,
 } from "./push-endpoint.ts";
-export { systemHostResolver, type HostResolver, type ResolvedAddress } from "./public-address.ts";
 export { APP_PUSH_TTL_SECONDS, type AppPushRequest, type ModuleAppPush } from "./app-push.ts";
 export type { PushDelivery, PushResult, PushSender, PushTarget } from "./push-sender.ts";
 export {

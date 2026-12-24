@@ -40,6 +40,7 @@ import { createSecuritySettingsHandlers } from "./platform/security/security-set
 import { systemClock, type Clock } from "./platform/clock.ts";
 import { SecuritySettings } from "./platform/security/security-settings.ts";
 import { instanceOrigin, type Config } from "./platform/config.ts";
+import { moduleSeals } from "./platform/modules/module-seals.ts";
 import type { Database, Db } from "./platform/database/open.ts";
 import type { DomainEventBus } from "./platform/events/domain-event-bus.ts";
 import {
@@ -74,10 +75,15 @@ import {
   createNotificationChannels,
   createNotificationsPlatform,
   createWebPushPlatform,
-  type HostResolver,
   type NotificationsPlatform,
   type PushSender,
 } from "./platform/notifications/index.ts";
+import type { OutgoingFetch } from "./platform/outgoing-requests/outgoing-fetch.ts";
+import { PinnedOutgoingFetch } from "./platform/outgoing-requests/pinned-outgoing-fetch.ts";
+import {
+  systemHostResolver,
+  type HostResolver,
+} from "./platform/outgoing-requests/public-address.ts";
 import { registerApiRateLimit } from "./platform/http/api-rate-limit.ts";
 import { RateLimiter, type RateLimitRule } from "./platform/http/rate-limit.ts";
 import { createDownloadHandlers } from "./platform/storage/download-handlers.ts";
@@ -226,6 +232,11 @@ export interface AppDependencies {
    * tests pass a fake, which reaches no DNS server.
    */
   readonly pushResolver?: HostResolver;
+  /**
+   * Fetches files from addresses members type: from public addresses and the home network hosts the
+   * config lists by default; tests pass a fake, which reaches nothing.
+   */
+  readonly outgoingFetch?: OutgoingFetch;
   /** The built web app's folder; without it, the server answers the API alone. */
   readonly webRoot?: string;
   readonly extraRoutes?: ExtraRoutes;
@@ -342,6 +353,13 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         startedNotifications().reminders.removeForItem(tx, scope);
       },
     },
+    outgoingFetch:
+      deps.outgoingFetch ??
+      new PinnedOutgoingFetch({
+        homeNetworkHosts: config.calendarHomeNetworkHosts,
+        resolver: systemHostResolver,
+      }),
+    seals: moduleSeals(deps.secretKey),
     timeZones: {
       family: familyTimeZoneIn,
       ofMember: (tx, memberId) =>

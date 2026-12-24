@@ -3,7 +3,7 @@ import type { Caller, SessionClient } from "../../http/caller.ts";
 import { HttpProblem } from "../../http/problems.ts";
 import type { RequestContext } from "../../http/request-context.ts";
 import { handle, type RouteHandlers } from "../../http/routes.ts";
-import type { HostResolver } from "./public-address.ts";
+import type { HostResolver } from "../../outgoing-requests/public-address.ts";
 import { checkPushSubscription, type PushSubscriptionKind } from "./push-endpoint.ts";
 import type { PushSubscriptions } from "./push-subscriptions.ts";
 

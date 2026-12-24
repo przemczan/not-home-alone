@@ -18,9 +18,14 @@ import {
   InvalidReminderChoice,
   InvalidSearchCursor,
   OccurrenceNotFound,
+  OutsideCalendarActionNotAllowed,
+  OutsideCalendarLinkNotAllowed,
+  OutsideCalendarNotFound,
+  OutsideCalendarRefreshesLimited,
   ParticipantNotAllowed,
   PlaceLinkNotAvailable,
   RepeatNotOnStart,
+  TooManyOutsideCalendars,
   UnknownMention,
 } from "../../domain/errors.ts";
 
@@ -34,18 +39,20 @@ export function problemOf(error: unknown): unknown {
     error instanceof CalendarEventNotFound ||
     error instanceof OccurrenceNotFound ||
     error instanceof CommentNotFound ||
-    error instanceof FeedLinkNotFound
+    error instanceof FeedLinkNotFound ||
+    error instanceof OutsideCalendarNotFound
   ) {
     return new HttpProblem(404, problemTypes.notFound, { detail: error.message });
   }
   if (
     error instanceof CalendarActionNotAllowed ||
     error instanceof CommentDeleteNotAllowed ||
-    error instanceof FeedLinksAdminOnly
+    error instanceof FeedLinksAdminOnly ||
+    error instanceof OutsideCalendarActionNotAllowed
   ) {
     return new HttpProblem(403, problemTypes.forbidden, { detail: error.message });
   }
-  if (error instanceof FeedRequestsLimited) {
+  if (error instanceof FeedRequestsLimited || error instanceof OutsideCalendarRefreshesLimited) {
     return new HttpProblem(429, problemTypes.rateLimited, {
       detail: error.message,
       headers: { "retry-after": String(Math.ceil(error.retryAfterMs / 1000)) },
@@ -65,6 +72,14 @@ export function problemOf(error: unknown): unknown {
   }
   if (error instanceof EventAlreadyShared) {
     return new HttpProblem(400, problemTypes.eventAlreadyShared, { detail: error.message });
+  }
+  if (error instanceof OutsideCalendarLinkNotAllowed) {
+    return new HttpProblem(400, problemTypes.outsideCalendarLinkNotAllowed, {
+      detail: error.message,
+    });
+  }
+  if (error instanceof TooManyOutsideCalendars) {
+    return new HttpProblem(409, problemTypes.tooManyOutsideCalendars, { detail: error.message });
   }
   if (error instanceof UnknownMention) {
     return new HttpProblem(422, problemTypes.unknownMention, { detail: error.message });

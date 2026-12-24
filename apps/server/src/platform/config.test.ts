@@ -29,6 +29,7 @@ describe("loadConfig", () => {
       ffmpegDir: releaseFfmpegDir(process.execPath),
       mapAssetsDir: releaseMapAssetsDir(process.execPath),
       locationMapSource: undefined,
+      calendarHomeNetworkHosts: [],
       demoMode: false,
       appleSignInOrigin: undefined,
     });
@@ -49,6 +50,7 @@ describe("loadConfig", () => {
         FFMPEG_DIR: "/opt/ffmpeg/bin",
         MAP_ASSETS_DIR: "/opt/map-assets",
         LOCATION_MAP_SOURCE: "https://maps.example.org/20261201.pmtiles",
+        CALENDAR_HOME_NETWORK_HOSTS: "nas.local",
         DEMO_MODE: "true",
         NOTHOMEALONE_UPDATE_SOURCE: "git",
         NOTHOMEALONE_UPDATE_REPOSITORY: "https://github.com/example/nothomealone.git",
@@ -76,6 +78,7 @@ describe("loadConfig", () => {
       ffmpegDir: "/opt/ffmpeg/bin",
       mapAssetsDir: "/opt/map-assets",
       locationMapSource: "https://maps.example.org/20261201.pmtiles",
+      calendarHomeNetworkHosts: [{ hostname: "nas.local", port: undefined }],
       demoMode: true,
       appleSignInOrigin: undefined,
     });
@@ -127,6 +130,37 @@ describe("loadConfig", () => {
       expect(error.keys).toEqual(["LOCATION_MAP_SOURCE"]);
       expect(error.message).toContain("must be an https URL of a PMTiles build");
     }
+  });
+
+  it("reads CALENDAR_HOME_NETWORK_HOSTS as hosts, each with a port or without", () => {
+    expect(
+      loadConfig({
+        CALENDAR_HOME_NETWORK_HOSTS: " NAS.Local. , 192.168.1.5:5232,[FD00:0::5]:8443, [::1],",
+      }).calendarHomeNetworkHosts,
+    ).toEqual([
+      { hostname: "nas.local", port: undefined },
+      { hostname: "192.168.1.5", port: 5232 },
+      { hostname: "fd00::5", port: 8443 },
+      { hostname: "::1", port: undefined },
+    ]);
+  });
+
+  it.each([
+    "http://nas.local",
+    "nas.local/calendar.ics",
+    "user:secret@nas.local",
+    "user@nas.local",
+    "*.local",
+    "nas.local:0",
+    "nas.local:65536",
+    "nas.local:",
+    "fd00::5",
+    "nas local",
+    "nas.local, http://other.local",
+  ])("refuses %s in CALENDAR_HOME_NETWORK_HOSTS", (value) => {
+    expect(configErrorOf({ CALENDAR_HOME_NETWORK_HOSTS: value }).keys).toEqual([
+      "CALENDAR_HOME_NETWORK_HOSTS",
+    ]);
   });
 
   it("names every bad key in one error", () => {

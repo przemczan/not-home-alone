@@ -7,6 +7,7 @@ import { sessionsRoutes } from "./sessions.ts";
 import { signInMethodsRoutes } from "./sign-in-methods.ts";
 import { ssoRoutes } from "./sso.ts";
 import { calendarFeedRoutes } from "./calendar/feed.ts";
+import { outsideCalendarRoutes } from "./calendar/outside-calendars.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
 import { chatRoutes } from "./chat/routes.ts";
 import { emailSettingsRoutes } from "./email-settings.ts";
@@ -69,6 +70,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(shoppingListRoutes),
   ...Object.values(calendarRoutes),
   ...Object.values(calendarFeedRoutes),
+  ...Object.values(outsideCalendarRoutes),
   ...Object.values(tasksRoutes),
   ...Object.values(rewardsRoutes),
   ...Object.values(notesRoutes),

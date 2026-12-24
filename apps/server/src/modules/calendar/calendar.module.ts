@@ -3,6 +3,7 @@ import {
   calendarEvents,
   calendarRoutes,
   OCCURRENCE_RANGE_MAX_DAYS,
+  OUTSIDE_CALENDARS_MAX,
   SEARCH_PAGE_SIZE,
 } from "@nothomealone/contracts";
 import {
@@ -14,8 +15,10 @@ import {
 import { CryptoFeedSecrets } from "./adapters/crypto/feed-secret.ts";
 import { calendarRouteHandlers } from "./adapters/http/calendar-handlers.ts";
 import { feedRouteHandlers } from "./adapters/http/feed-handlers.ts";
+import { outsideCalendarRouteHandlers } from "./adapters/http/outside-calendar-handlers.ts";
 import { PlatformPlaceLinks } from "./adapters/links/platform-place-links.ts";
 import { LiveCalendarChanges } from "./adapters/live-updates/live-calendar-changes.ts";
+import { LiveOutsideCalendarChanges } from "./adapters/live-updates/live-outside-calendar-changes.ts";
 import {
   MENTIONED,
   PlatformCommentNotifications,
@@ -26,6 +29,7 @@ import {
   PlatformReminderSchedule,
   reminderEntryOf,
 } from "./adapters/notifications/platform-reminder-schedule.ts";
+import { createWorkerOutsideFileReader } from "./adapters/outside-files/worker-outside-file-reader.ts";
 import { SqliteCommentRepository } from "./adapters/sqlite/sqlite-comment-repository.ts";
 import {
   deleteCalendarData,
@@ -37,6 +41,11 @@ import {
   SqliteFeedLinkRepository,
 } from "./adapters/sqlite/sqlite-feed-link-repository.ts";
 import { memberNamesOf } from "./adapters/sqlite/sqlite-member-names.ts";
+import {
+  deleteMemberOutsideCalendars,
+  deleteOutsideCalendars,
+  SqliteOutsideCalendarRepository,
+} from "./adapters/sqlite/sqlite-outside-calendar-repository.ts";
 import {
   deleteMemberOwnReminders,
   SqliteOwnRemindersRepository,
@@ -60,6 +69,9 @@ import { FetchFeed } from "./application/fetch-feed.ts";
 import { GetEvent } from "./application/get-event.ts";
 import { ListComments } from "./application/list-comments.ts";
 import { ListOccurrences } from "./application/list-occurrences.ts";
+import { OutsideCalendarRefreshes } from "./application/outside-calendar-refreshes.ts";
+import { OutsideCalendars } from "./application/outside-calendars.ts";
+import { OutsideEvents } from "./application/outside-events.ts";
 import { OwnReminders } from "./application/own-reminders.ts";
 import { ListParticipants } from "./application/participants.ts";
 import { GetReminderSettings, SetReminderSettings } from "./application/reminder-settings.ts";
@@ -68,6 +80,7 @@ import { ShareEvent } from "./application/share-event.ts";
 import type { CalendarWriting } from "./application/writing.ts";
 import { parseProfileBirthdayId } from "./domain/birthdays.ts";
 import type { Members } from "./ports/members.ts";
+import type { OutsideFileReader } from "./ports/outside-file-reader.ts";
 import type { TimeZones } from "./ports/time-zones.ts";
 
 /** The calendar's name in a phone that adds the feed, as X-WR-CALNAME. */
@@ -75,9 +88,12 @@ const FEED_CALENDAR_NAME = "NotHomeAlone";
 
 /**
  * The composition root of the calendar: events, repeats, time zones and who may do what
- * (docs/calendar/spec.md).
+ * (docs/calendar/spec.md). A test may read outside files its own way.
  */
-export function createCalendarModule(platform: ModulePlatform): ModuleDefinition {
+export function createCalendarModule(
+  platform: ModulePlatform,
+  outsideFileReader: OutsideFileReader = createWorkerOutsideFileReader(),
+): ModuleDefinition {
   const events = new SqliteEventRepository(platform.database.db);
   const members: Members = {
     find: (memberId) => platform.members.find(memberId),
@@ -124,6 +140,23 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
     comments,
     commentNotifications,
   };
+
+  const outsideCalendars = new SqliteOutsideCalendarRepository(platform.database.db);
+  const outsideCalendarChanges = new LiveOutsideCalendarChanges(platform.liveEvents);
+  const outsideLinks = platform.seals.of(CALENDAR_MODULE_KEY);
+  const outsideCalendarRefreshes = new OutsideCalendarRefreshes({
+    calendars: outsideCalendars,
+    transactions,
+    links: outsideLinks,
+    outgoingFetch: platform.outgoingFetch,
+    reader: outsideFileReader,
+    members,
+    timeZones,
+    changes: outsideCalendarChanges,
+    calendarIsOn: () => platform.modules.isOn(CALENDAR_MODULE_KEY),
+    clock: platform.clock,
+    logger: platform.logger,
+  });
 
   /**
    * A reminder type of the calendar, its texts under `notifications.<keyName>`, its body's variant
@@ -174,6 +207,7 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
             events,
             members,
             timeZones,
+            new OutsideEvents(outsideCalendars, platform.clock),
             OCCURRENCE_RANGE_MAX_DAYS,
           ),
           searchEvents: new SearchEvents(
@@ -236,6 +270,20 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
         },
         members,
       ),
+      ...outsideCalendarRouteHandlers(
+        new OutsideCalendars({
+          calendars: outsideCalendars,
+          transactions,
+          links: outsideLinks,
+          outgoingFetch: platform.outgoingFetch,
+          refreshes: outsideCalendarRefreshes,
+          members,
+          changes: outsideCalendarChanges,
+          clock: platform.clock,
+          most: OUTSIDE_CALENDARS_MAX,
+        }),
+        members,
+      ),
     ],
     eventTypes: calendarEvents,
     notificationTypes: [
@@ -256,18 +304,21 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
     // (docs/modules/decisions/0012-removed-member-handler.md). Their reminder settings and own
     // reminders go, and so do everyone's reminders of their profile birthday; the platform removes
     // their own reminders. The comments on their private events go with them, and so do those
-    // comments' mentions. Their feed link ends.
+    // comments' mentions. Their feed link ends. Outside calendars go and stay as events do, and what
+    // the member hid goes.
     memberRemoved: ({ tx, familyId, memberId }) => {
       deleteFeedLinks(tx, familyId, memberId);
       commentNotifications.commentsDeleted(deleteMemberPrivateEvents(tx, familyId, memberId));
       deleteMemberReminderSettings(tx, familyId, memberId);
       deleteMemberOwnReminders(tx, familyId, memberId);
+      deleteMemberOutsideCalendars(tx, familyId, memberId);
       reminders.removeBirthday(memberId);
       return noFilesToRemove;
     },
     deleteData: ({ tx, familyId }) => {
       deleteFeedLinks(tx, familyId, null);
       deleteCalendarData(tx, familyId);
+      deleteOutsideCalendars(tx, familyId);
       return noFilesToRemove;
     },
     // A member who may no longer see the calendar loses their feed link, and switching the calendar
@@ -276,6 +327,10 @@ export function createCalendarModule(platform: ModulePlatform): ModuleDefinition
     accessLost: ({ tx, familyId, memberId }) => {
       deleteFeedLinks(tx, familyId, memberId);
     },
+    // It skips while the calendar is off, as chores run either way.
+    hourlyChores: [
+      { name: "outside calendars' refresh", run: () => outsideCalendarRefreshes.refreshDue() },
+    ],
     memberTimeZonesChanged: ({ familyId, memberIds }) => {
       for (const memberId of memberIds) reminders.syncMember(familyId, memberId);
     },

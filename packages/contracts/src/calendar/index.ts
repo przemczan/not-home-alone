@@ -6,6 +6,7 @@ export {
   calendarEventDeletedEvent,
   calendarEvents,
   calendarEventShownEvent,
+  outsideCalendarChangedEvent,
   type CalendarLiveEvent,
 } from "./events.ts";
 export {
@@ -26,6 +27,30 @@ export {
   type MemberCalendarFeedLinkList,
   type SetCalendarFeedLink,
 } from "./feed.ts";
+export {
+  addOutsideCalendarSchema,
+  changeOutsideCalendarSchema,
+  hideOutsideCalendarSchema,
+  OUTSIDE_CALENDAR_LINK_MAX_LENGTH,
+  OUTSIDE_CALENDAR_NAME_MAX_LENGTH,
+  outsideCalendarColourSchema,
+  outsideCalendarErrors,
+  outsideCalendarErrorSchema,
+  outsideCalendarIdSchema,
+  outsideCalendarLinkSchema,
+  outsideCalendarListSchema,
+  outsideCalendarNameSchema,
+  outsideCalendarRoutes,
+  OUTSIDE_CALENDARS_MAX,
+  outsideCalendarSchema,
+  type AddOutsideCalendar,
+  type ChangeOutsideCalendar,
+  type HideOutsideCalendar,
+  type OutsideCalendar,
+  type OutsideCalendarColour,
+  type OutsideCalendarError,
+  type OutsideCalendarList,
+} from "./outside-calendars.ts";
 export {
   addCalendarCommentSchema,
   birthYearSchema,
@@ -62,6 +87,7 @@ export {
   localDateTimePattern,
   OCCURRENCE_RANGE_MAX_DAYS,
   occurrenceKeySchema,
+  outsideOccurrenceSchema,
   upcomingBirthdaySchema,
   type AddCalendarComment,
   type CalendarBirthdayItem,
@@ -78,6 +104,7 @@ export {
   type EventCategory,
   type EventParticipant,
   type EventScope,
+  type OutsideOccurrence,
   type UpcomingBirthday,
 } from "./routes.ts";
 export {

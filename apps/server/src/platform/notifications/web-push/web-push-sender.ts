@@ -2,7 +2,7 @@ import webPush, { type PushSubscription, type RequestOptions } from "web-push";
 import { sendPinnedRequest } from "./pinned-request.ts";
 import { pushAddressesOf } from "./push-endpoint.ts";
 import type { PushDelivery, PushResult, PushSender, PushTarget } from "./push-sender.ts";
-import { systemHostResolver, type HostResolver } from "./public-address.ts";
+import { systemHostResolver, type HostResolver } from "../../outgoing-requests/public-address.ts";
 import type { VapidKeys } from "./vapid-keys.ts";
 
 /** How long a push service may take to answer before the push counts as failed. */

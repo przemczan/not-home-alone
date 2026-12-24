@@ -44,8 +44,8 @@ sudo bash nothomealone-X.Y.Z-linux-arm64/installer/install.sh
 The installer exits 0 when done, 1 when it failed or refused, and 2 for a wrong option. The
 service runs the release's own Node, `/opt/nothomealone/current/node/bin/node`, never the system's.
 Settings live in `/etc/nothomealone/config.env` (`PUBLIC_ORIGIN`, `DEFAULT_LANGUAGE`, and
-`LISTEN_PORT`, `LOG_LEVEL`, `UPDATE_CHECK` and `DEMO_MODE` commented out), written once; restart the service
-after changing it.
+`LISTEN_PORT`, `LOG_LEVEL`, `UPDATE_CHECK`, `CALENDAR_HOME_NETWORK_HOSTS` and `DEMO_MODE` commented out),
+written once; restart the service after changing it.
 
 ## The bundled ffmpeg
 
