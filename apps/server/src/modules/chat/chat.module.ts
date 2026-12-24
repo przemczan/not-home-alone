@@ -11,6 +11,7 @@ import { LiveChatChanges } from "./adapters/live-updates/live-chat-changes.ts";
 import {
   MENTION,
   PlatformChatNotifications,
+  POLL_CLOSED,
   PRIVATE_MESSAGE,
   ROOM_MESSAGE,
 } from "./adapters/notifications/platform-chat-notifications.ts";
@@ -24,6 +25,7 @@ import {
 } from "./adapters/storage/platform-chat-files.ts";
 import { AddMembers } from "./application/add-members.ts";
 import { ClearChatHistory } from "./application/clear-chat-history.ts";
+import { ClosePoll } from "./application/close-poll.ts";
 import { ConversationDeletion } from "./application/conversation-deletion.ts";
 import { ConversationReadings } from "./application/conversation-reading.ts";
 import { CountUnread } from "./application/count-unread.ts";
@@ -53,13 +55,15 @@ import { RemoveMemberFromChat } from "./application/remove-member.ts";
 import { RenameConversation } from "./application/rename-conversation.ts";
 import { SearchMessages } from "./application/search-messages.ts";
 import { SendTyping } from "./application/typing.ts";
+import { VoteInPoll } from "./application/vote-in-poll.ts";
 import type { Members } from "./ports/members.ts";
 
 /**
  * The composition root of chat: General, family rooms, private rooms and direct messages, with
  * plain-text messages with files and a link to another module's item its authors may edit and
- * delete, replies, mentions, reactions, pins, the typing line, read positions and notifications,
- * and an admin's clearing of chat history (docs/chat/spec.md). Building it touches no table: General is made on first use.
+ * delete, replies, polls, mentions, reactions, pins, the typing line, read positions and
+ * notifications, and an admin's clearing of chat history (docs/chat/spec.md). Building it touches
+ * no table: General is made on first use.
  */
 export function createChatModule(platform: ModulePlatform): ModuleDefinition {
   const chats = new SqliteChatRepository(platform.database.db);
@@ -117,6 +121,12 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
     itemVisibleTo: (conversationId, member) =>
       notifiedItems.conversationVisibleTo(conversationId, member.memberId),
   });
+  /** The type with a message as its item, in place of a conversation. */
+  const ofMessage = (type: ModuleNotificationType): ModuleNotificationType => ({
+    ...type,
+    itemVisibleTo: (messageId, member) =>
+      notifiedItems.messageVisibleTo(messageId, member.memberId),
+  });
 
   return {
     key: CHAT_MODULE_KEY,
@@ -145,6 +155,8 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
         editMessage: new EditMessage(writing),
         deleteMessage: new DeleteMessage({ ...writing, messageDeletion }),
         reactToMessage: new ReactToMessage(writing),
+        voteInPoll: new VoteInPoll(writing),
+        closePoll: new ClosePoll({ ...writing, notifications }),
         pinMessage: new PinMessage(writing),
         listPins: new ListPins(reading),
         sendTyping: new SendTyping({ ...reading, changes, clock: platform.clock }),
@@ -174,24 +186,21 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
         postToGeneral.execute({ familyId, ...author }, { text, link: link ?? null }),
     },
     // In the app and by web push only, never by email (docs/chat/decisions/0006-no-email.md); a
-    // message notification is one a conversation, a mention one a message.
+    // message notification is one a conversation, a mention and a closed poll one a message.
     notificationTypes: [
       messageNotificationType(ROOM_MESSAGE, "roomMessage"),
       messageNotificationType(PRIVATE_MESSAGE, "privateMessage"),
-      {
-        ...messageNotificationType(MENTION, "mention"),
-        itemVisibleTo: (messageId, member) =>
-          notifiedItems.mentionVisibleTo(messageId, member.memberId),
-      },
+      ofMessage(messageNotificationType(MENTION, "mention")),
+      ofMessage(messageNotificationType(POLL_CLOSED, "pollClosed")),
     ],
     // The conversations with unread messages (docs/chat/spec.md#today-card).
     todayCards: [{ key: "unread", reads: [chatRoutes.listConversations] }],
     // A removed member leaves every private room, and one left with nobody goes with its messages;
     // their direct messages keep them, closed, and their messages stay under their name
-    // (docs/modules/decisions/0012-removed-member-handler.md), as do their reactions, pins and the
-    // mentions of them, and their messages' files. Those rows keep pointing at the member, so removal must keep the member's
-    // row (marked removed) rather than delete it. Their read positions go; the platform deletes
-    // their notifications.
+    // (docs/modules/decisions/0012-removed-member-handler.md), as do their reactions, pins, votes
+    // and the mentions of them, and their messages' files. Those rows keep pointing at the member,
+    // so removal must keep the member's row (marked removed) rather than delete it. Their read
+    // positions go; the platform deletes their notifications.
     memberRemoved: ({ tx, familyId, memberId }) => {
       const inRemoval = new SqliteChatRepository(tx);
       // The files of the rooms deleted as left empty; the platform deletes them in its transaction.

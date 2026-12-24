@@ -27,7 +27,9 @@
     }
   }
 
+  /* As wide as the toaster, except on a phone, where Sonner's own rule keeps it off the edges. */
   [data-sonner-toast] {
+    width: 100%;
     border-radius: var(--nha-radius-lg);
     transition-duration: var(--nha-duration-slow);
     transition-timing-function: var(--nha-ease-out);

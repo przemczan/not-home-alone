@@ -6,6 +6,7 @@ import {
   messageEditedEvent,
   messagePostedEvent,
   pinsChangedEvent,
+  pollChangedEvent,
   reactionsChangedEvent,
   readPositionChangedEvent,
   typingEvent,
@@ -101,6 +102,13 @@ export class LiveChatChanges implements ChatChanges {
   pinsChanged(conversation: Conversation, messageId: string): void {
     this.#publish(
       { type: pinsChangedEvent.type, conversationId: conversation.id, messageId },
+      optionsFor(conversation),
+    );
+  }
+
+  pollChanged(conversation: Conversation, messageId: string): void {
+    this.#publish(
+      { type: pollChangedEvent.type, conversationId: conversation.id, messageId },
       optionsFor(conversation),
     );
   }

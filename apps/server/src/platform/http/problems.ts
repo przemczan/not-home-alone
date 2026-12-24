@@ -80,6 +80,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.branchSwitchFailed]: "The branch couldn't be switched to",
   [problemTypes.noteSavedSince]: "The note was saved since you opened it",
   [problemTypes.conversationClosed]: "The conversation takes no new messages",
+  [problemTypes.pollClosed]: "The poll takes no more votes",
   [problemTypes.appSignInRedirectInvalid]: "The app link is not allowed",
   [problemTypes.appSignInCodeInvalid]: "The sign-in code is not valid",
   [problemTypes.secondFactorRequired]: "Sign in in the browser to confirm with a second factor",

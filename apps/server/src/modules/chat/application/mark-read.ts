@@ -1,5 +1,5 @@
 import { MessageNotFound } from "../domain/errors.ts";
-import { movesForward } from "../domain/read-position.ts";
+import { movesForward, type MessagePlace } from "../domain/read-position.ts";
 import type { ChatChanges } from "../ports/chat-changes.ts";
 import type { ChatNotifications } from "../ports/chat-notifications.ts";
 import type { ChatRepository } from "../ports/chat-repository.ts";
@@ -7,7 +7,7 @@ import type { Clock } from "../ports/clock.ts";
 import type { Members } from "../ports/members.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
-import { nothingAfterCommit, type AfterCommit } from "./after-commit.ts";
+import type { AfterCommit } from "./after-commit.ts";
 import type { ConversationReadings } from "./conversation-reading.ts";
 import { seenBy } from "./seen-conversation.ts";
 
@@ -50,9 +50,10 @@ export class MarkRead {
   }
 
   /**
-   * A message at or before the caller's position changes nothing. Throws `ConversationNotFound`
-   * for a conversation they don't see, `MessageNotFound` for a message not in it; a deleted one may
-   * be read.
+   * A message at or before the caller's position doesn't move it, but still marks read their
+   * notifications of what they had read, as a poll may be closed later than that. Throws
+   * `ConversationNotFound` for a conversation they don't see, `MessageNotFound` for a message not
+   * in it; a deleted one may be read.
    */
   execute(actor: Actor, conversationId: string, messageId: string): MarkedRead {
     const at = this.#clock.now();
@@ -80,22 +81,21 @@ export class MarkRead {
       }
       const reading = this.#readings.of(actor.memberId, conversation);
       const lastReadMessageId = reading.lastReadMessageId ?? message.id;
-      if (!moved) {
-        return {
-          marked: { lastReadMessageId, unreadCount: reading.unreadCount },
-          afterCommit: nothingAfterCommit,
-        };
-      }
-      const readMentionIds = this.#chats.listMentionedMessageIds(actor.familyId, conversationId, {
-        memberId: actor.memberId,
-        upTo: message,
-      });
+      const readUpTo: MessagePlace =
+        moved || before === undefined
+          ? message
+          : { id: before.messageId, createdAt: before.messageCreatedAt };
+      const notifiedMessageIds = this.#chats.listNotifiedMessageIds(
+        actor.familyId,
+        conversationId,
+        { memberId: actor.memberId, upTo: readUpTo },
+      );
       const told: AfterCommit = () => {
-        this.#changes.readPositionChanged(conversation, actor.memberId);
+        if (moved) this.#changes.readPositionChanged(conversation, actor.memberId);
         this.#notifications.conversationRead(
           conversationId,
           actor.memberId,
-          readMentionIds,
+          notifiedMessageIds,
           reading.unreadCount === 0,
         );
       };

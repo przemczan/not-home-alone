@@ -58,6 +58,40 @@ export class InvalidMessageContent extends InvalidChatInput {
   }
 }
 
+/** Why a poll posted is refused, as a `validation-failed` problem's reason. */
+export type PollRefusal =
+  "poll-question" | "poll-options" | "poll-option" | "poll-option-twice" | "poll-alone";
+
+/** A poll posted breaks the rules; `reason` says which. */
+export class InvalidPoll extends InvalidChatInput {
+  readonly reason: PollRefusal;
+
+  constructor(reason: PollRefusal, message: string) {
+    super(message);
+    this.reason = reason;
+  }
+}
+
+/** Why a vote is refused, as a `validation-failed` problem's reason. */
+export type VoteRefusal = "poll-one-choice" | "poll-option-unknown";
+
+/** A vote chooses what its poll doesn't take; `reason` says how. */
+export class InvalidVote extends InvalidChatInput {
+  readonly reason: VoteRefusal;
+
+  constructor(reason: VoteRefusal, message: string) {
+    super(message);
+    this.reason = reason;
+  }
+}
+
+/** The poll takes no votes, as it was closed. */
+export class PollClosed extends ChatError {
+  constructor() {
+    super("This poll is closed, so it takes no more votes.");
+  }
+}
+
 /**
  * A file attached isn't the caller's own finished, unexpired upload, or is attached already; the
  * message isn't posted.

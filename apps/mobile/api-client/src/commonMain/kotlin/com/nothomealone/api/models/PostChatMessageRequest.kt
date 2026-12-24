@@ -24,6 +24,7 @@
 package com.nothomealone.api.models
 
 import com.nothomealone.api.models.PostChatMessageRequestLink
+import com.nothomealone.api.models.PostChatMessageRequestPoll
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -36,6 +37,7 @@ import kotlinx.serialization.encoding.*
  * @param fileIds Up to 10 distinct files, by the `Upload-File-Id` of the caller's finished uploads, in the order they show.
  * @param replyToId The message it replies to, in the same conversation and not deleted.
  * @param link
+ * @param poll
  */
 @Serializable
 
@@ -50,7 +52,9 @@ data class PostChatMessageRequest (
     /* The message it replies to, in the same conversation and not deleted. */
     @SerialName(value = "replyToId") val replyToId: kotlin.String? = null,
 
-    @SerialName(value = "link") val link: PostChatMessageRequestLink? = null
+    @SerialName(value = "link") val link: PostChatMessageRequestLink? = null,
+
+    @SerialName(value = "poll") val poll: PostChatMessageRequestPoll? = null
 
 ) {
 

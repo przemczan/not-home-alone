@@ -132,6 +132,7 @@ function newDraft(
   familyZone: string,
   picked: NewEventStart | undefined,
   category: EventCategory | undefined,
+  title: string,
 ): Draft {
   const hour = nextHour(familyZone);
   const start =
@@ -140,7 +141,7 @@ function newDraft(
       : { date: picked.start.date, time: picked.allDay ? hour.time : picked.start.time };
   const end = wallClockAt(wallMinutes(start) + NEW_EVENT_MINUTES);
   const draft: Draft = {
-    title: "",
+    title,
     description: "",
     place: "",
     placeKind: "text",
@@ -490,6 +491,8 @@ export interface EventFormProps {
   readonly familyZone: string;
   /** Where a new event starts, picked on the calendar; ignored with `event`. */
   readonly start?: NewEventStart | undefined;
+  /** The title a new event starts with; empty by default, and ignored with `event`. */
+  readonly title?: string;
   /** The category a new event starts in, a Birthday's presets with it; ignored with `event`. */
   readonly category?: EventCategory | undefined;
   /** The member making or editing the event, who may take part in their private one. */
@@ -510,6 +513,7 @@ export function EventForm({
   event,
   familyZone,
   start,
+  title = "",
   category,
   memberId,
   onSaved,
@@ -526,7 +530,7 @@ export function EventForm({
   const changeEvent = useChangeCalendarEvent(event?.id ?? "");
   const save = event === undefined ? createEvent : changeEvent;
   const [draft, setDraft] = useState<Draft>(() =>
-    event === undefined ? newDraft(familyZone, start, category) : draftOf(event, familyZone),
+    event === undefined ? newDraft(familyZone, start, category, title) : draftOf(event, familyZone),
   );
   const [titleTyped, setTitleTyped] = useState(false);
   const [checked, setChecked] = useState<Checked>({ title: false, when: false });

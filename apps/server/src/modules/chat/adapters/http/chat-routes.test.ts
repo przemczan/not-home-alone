@@ -501,6 +501,7 @@ describe("the chat routes", () => {
       mentionIds: [],
       reactions: [],
       pinned: null,
+      poll: null,
       can: { edit: true, delete: true, ...ON_MESSAGE },
     });
     family.clock.advance({ ms: 1000 });

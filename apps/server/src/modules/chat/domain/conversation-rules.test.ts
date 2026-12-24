@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ConversationKind } from "./conversation.ts";
 import {
   conversationCan,
+  mayClosePoll,
   mayDeleteMessage,
   mayEditMessage,
   mayPin,
@@ -9,7 +10,9 @@ import {
   mayReply,
   maySee,
   mayType,
+  mayVote,
   messageCan,
+  pollCan,
   type ChatActor,
   type ChatPermission,
   type RuledConversation,
@@ -174,6 +177,7 @@ describe("who may edit and delete a message", () => {
     const message = {
       authorId: details.author ? ME : OTHER,
       deletedAt: details.deleted === true ? new Date(1) : null,
+      poll: null,
     };
     const can = messageCan(caller, ruled, message);
     expect([
@@ -229,7 +233,11 @@ describe("who may reply to, react to and pin a message, and type", () => {
       closed: details.closed ?? false,
     });
     // Another member's message: none of these asks to be its author.
-    const message = { authorId: OTHER, deletedAt: details.deleted === true ? new Date(1) : null };
+    const message = {
+      authorId: OTHER,
+      deletedAt: details.deleted === true ? new Date(1) : null,
+      poll: null,
+    };
     expect([
       mayReply(caller, ruled, message),
       mayReact(caller, ruled, message),
@@ -246,11 +254,62 @@ describe("who may reply to, react to and pin a message, and type", () => {
   it("is the same on one's own message as on another's", () => {
     const ruled = conversation("general", { creator: false, member: true });
     for (const authorId of [ME, OTHER]) {
-      expect(messageCan(actor("child"), ruled, { authorId, deletedAt: null })).toMatchObject({
+      expect(
+        messageCan(actor("child"), ruled, { authorId, deletedAt: null, poll: null }),
+      ).toMatchObject({
         reply: true,
         react: true,
         pin: true,
       });
     }
+  });
+});
+
+describe("who may do what with a message's poll", () => {
+  const open = { closed: null };
+
+  it.each<
+    [
+      ConversationKind,
+      Who,
+      { author: boolean; closed?: boolean; deleted?: boolean; permission?: ChatPermission },
+      [vote: boolean, close: boolean],
+    ]
+  >([
+    ["general", "child", { author: true }, [true, true]],
+    ["general", "child", { author: false }, [true, false]],
+    ["family-room", "parent", { author: false }, [true, true]],
+    // Outside General and family rooms the author alone closes it.
+    ["private-room", "admin", { author: false }, [true, false]],
+    // A closed direct message takes no votes, but its author may still close the poll.
+    ["direct", "child", { author: true, closed: true }, [false, true]],
+    ["general", "admin", { author: true, deleted: true }, [false, false]],
+    ["general", "admin", { author: true, permission: "view" }, [false, false]],
+  ])("%s, a %s, %o", (kind, who, details, expected) => {
+    const caller = actor(who, details.permission ?? "edit");
+    const ruled = conversation(kind, {
+      creator: false,
+      member: true,
+      closed: details.closed ?? false,
+    });
+    const message = {
+      authorId: details.author ? ME : OTHER,
+      deletedAt: details.deleted === true ? new Date(1) : null,
+      poll: open,
+    };
+    expect([mayVote(caller, ruled, message), mayClosePoll(caller, ruled, message)]).toEqual(
+      expected,
+    );
+    const [vote, close] = expected;
+    expect(pollCan(caller, ruled, message, open)).toEqual({ vote, close });
+  });
+
+  it("is nothing once the poll is closed, and never editing it", () => {
+    const ruled = conversation("general", { creator: false, member: true });
+    const message = { authorId: ME, deletedAt: null, poll: open };
+    const closed = { closed: { by: ME, at: new Date(1) } };
+    expect(pollCan(actor("admin"), ruled, message, closed)).toEqual({ vote: false, close: false });
+    expect(mayEditMessage(actor("admin"), ruled, message)).toBe(false);
+    expect(messageCan(actor("admin"), ruled, message)).toMatchObject({ edit: false, delete: true });
   });
 });

@@ -9,9 +9,13 @@
   --nha-member-custom-tint-amount: 12%;
   /* What the picked colour is mixed on, 40% of it, for its text tone. */
   --nha-member-custom-ink: #000;
+  /* --nha-success-subtle as it looks on --nha-card, opaque, for the rings of an AvatarStack on it. */
+  --nha-success-on-card: var(--nha-success-subtle);
 }
 
 [data-theme="dark"] {
   --nha-member-custom-tint-amount: 25%;
   --nha-member-custom-ink: #fff;
+  /* The dark --nha-success-subtle is 16% of --nha-success. */
+  --nha-success-on-card: color-mix(in srgb, var(--nha-success) 16%, var(--nha-card));
 }

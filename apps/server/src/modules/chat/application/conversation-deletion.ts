@@ -7,9 +7,10 @@ import type { AfterCommit } from "./after-commit.ts";
 
 /**
  * The one place a conversation is deleted, with its messages and memberships: by its creator, a
- * Parent or an admin, by its last member leaving, or by the removal of a private room's last member.
- * Its read positions go with it, every notification of it and of its mentions, and its messages'
- * files, whose bytes leave the disk once it commits, unless a snapshot holds them.
+ * Parent or an admin, by its last member leaving, or by the removal of a private room's last
+ * member. Its read positions go with it, every notification of it, its mentions and its closed
+ * polls, and its messages' files, whose bytes leave the disk once it commits, unless a snapshot
+ * holds them.
  */
 export class ConversationDeletion {
   readonly #chats: ChatRepository;
@@ -34,8 +35,8 @@ export class ConversationDeletion {
    * saw it, its audience as it was before the delete.
    */
   delete(conversation: Conversation): AfterCommit {
-    // Read before the delete, which takes the mentions and file rows with it.
-    const mentionedMessageIds = this.#chats.listMentionedMessageIds(
+    // Read before the delete, which takes the mentions, polls and file rows with it.
+    const notifiedMessageIds = this.#chats.listNotifiedMessageIds(
       conversation.familyId,
       conversation.id,
     );
@@ -47,7 +48,7 @@ export class ConversationDeletion {
     return () => {
       if (fileIds.length > 0) this.#files.unlinkRemoved();
       this.#changes.conversationHidden(conversation);
-      this.#notifications.conversationDeleted(conversation.id, mentionedMessageIds);
+      this.#notifications.conversationDeleted(conversation.id, notifiedMessageIds);
     };
   }
 }

@@ -21,6 +21,8 @@ works is for the [chat](../../chat/README.md) domain.
 - Photos and other files (adapted: familyhub.pl shares images only).
 - @mentions, replies, reactions, editing and deleting one's own messages,
   pinned messages, and a line showing who is typing.
+- Polls, with a date poll that can become a calendar event (added 2026-12-22,
+  in [Chat: family polls](/tasks/5f83c8bc-b99c-49ea-8c9b-2fabe1d26876)).
 - "Send to chat" from the other modules.
 
 **Later**

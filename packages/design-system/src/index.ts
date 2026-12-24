@@ -43,6 +43,7 @@ export * from "./components/PageHeader/index.ts";
 export * from "./components/PageLayout/index.ts";
 export * from "./components/Pagination/index.ts";
 export * from "./components/PasswordInput/index.ts";
+export * from "./components/Poll/index.ts";
 export * from "./components/ProgressBar/index.ts";
 export * from "./components/QrCodePanel/index.ts";
 export * from "./components/Radio/index.ts";

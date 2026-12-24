@@ -23,7 +23,8 @@ export function readsFurther(
  * Moves the member's read position to the newest message loaded while the conversation is open and
  * the page shows: when it opens, as each message arrives, and when the page shows again. `ready`
  * holds it back until the conversation was read since the page opened, so its position isn't a
- * cached one. A message is sent once, whatever the answer.
+ * cached one. A message is sent once, whatever the answer, and again when a poll shown is closed: a
+ * poll may close long after its message was read, and reading marks its notification read.
  */
 export function useMarkingRead(conversation: ChatConversation, ready: boolean): void {
   const messages = useMessages(conversation.id);
@@ -33,12 +34,16 @@ export function useMarkingRead(conversation: ChatConversation, ready: boolean): 
   const { mutate } = markRead;
   const shown = messagesOf(messages.data);
   const newest = shown.at(-1)?.id;
-  const further =
-    ready && messages.isFetchedAfterMount && readsFurther(shown, conversation.lastReadMessageId);
+  const closedPolls = shown.filter((message) => (message.poll?.closed ?? null) !== null);
+  const unsent =
+    ready &&
+    messages.isFetchedAfterMount &&
+    (closedPolls.length > 0 || readsFurther(shown, conversation.lastReadMessageId));
+  const reading = [newest, ...closedPolls.map((message) => message.id)].join(" ");
 
   useEffect(() => {
-    if (!further || !visible || newest === undefined || newest === sent.current) return;
-    sent.current = newest;
+    if (!unsent || !visible || newest === undefined || reading === sent.current) return;
+    sent.current = reading;
     mutate(newest);
-  }, [further, visible, newest, mutate]);
+  }, [unsent, visible, newest, reading, mutate]);
 }

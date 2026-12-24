@@ -38,7 +38,7 @@ From [0002](decisions/0002-live-changes-per-module.md):
 |---|---|---|
 | Shopping list | Lists and items | The history and suggestions |
 | Notes | The notes list, checklist items, a banner on an open note | — |
-| Chat | Messages, their edits, deletes, reactions and pins; read positions; typing (ephemeral) | — |
+| Chat | Messages, their edits, deletes, reactions, pins and polls; read positions; typing (ephemeral) | — |
 | Tasks | Tasks, their status, checklists and comments, points, rewards and purchases (`tasks.task-created`, `task-changed`, `task-done`, `task-undone`, `task-deleted`, `task-shown`, `task-status-changed`, `points-changed`, `reward-changed`, `purchase-changed`, `comment-added`, `comment-deleted`) | — |
 | Calendar | Events and their comments (`calendar.event-created`, `event-changed`, `event-deleted`, `event-shown`, [calendar 0008](../calendar/decisions/0008-events-core-as-built.md); `calendar.comment-added`, `comment-deleted`, `{ eventId, commentId }`, [calendar 0012](../calendar/decisions/0012-comments-as-built.md)) | — |
 | Today | Its cards, from the same events | — |
@@ -134,11 +134,12 @@ An event that would reach nobody isn't sent.
 | `chat.reactions-changed` | A reaction is given or taken off | Its audience |
 | `chat.pins-changed` | A message is pinned or unpinned; a pinned message is deleted | Its audience |
 | `chat.read-position-changed` | A member's read position moves (`conversationId`, `memberId`); a member is removed who had a position in General or a family room | Its audience |
+| `chat.poll-changed` | A member votes, changes or takes back their vote; a poll is closed | Its audience |
 | `chat.typing` | A member is typing (`conversationId`, `memberId`) | Its audience; ephemeral |
 
 - Deleting a message already deleted sends nothing. Pinning a pinned message,
-  unpinning one that isn't, and giving or removing a reaction already so, send
-  nothing.
+  unpinning one that isn't, giving or removing a reaction already so, voting
+  the same again and closing a closed poll send nothing.
 - `chat.typing` is **ephemeral**: no `sequence`, never buffered, never
   replayed. Clients send it over REST, as the socket only takes `subscribe`,
   and the server publishes it at once, at most one per member per conversation

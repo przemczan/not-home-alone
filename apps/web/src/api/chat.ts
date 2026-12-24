@@ -3,6 +3,8 @@ import {
   type ChatConversation,
   type ChatHistoryClearing,
   type ChatMessage,
+  type ChatPoll,
+  type NewChatPoll,
   type StoredLink,
 } from "@nothomealone/contracts";
 import {
@@ -313,13 +315,14 @@ export function useLeaveConversation(conversationId: string) {
 /**
  * A message to post: its stored text, mention tokens and all (empty when it has files or a link),
  * the ids of its finished uploads in the order they show, the message it replies to, and its link
- * to another module's item.
+ * to another module's item. With `poll` the text is its question, and it has nothing else.
  */
 export interface NewMessage {
   readonly text: string;
   readonly fileIds?: readonly string[];
   readonly replyToId?: string;
   readonly link?: StoredLink;
+  readonly poll?: NewChatPoll;
 }
 
 /**
@@ -329,7 +332,7 @@ export interface NewMessage {
 export function usePostMessage(conversationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ text, fileIds = [], replyToId, link }: NewMessage) =>
+    mutationFn: ({ text, fileIds = [], replyToId, link, poll }: NewMessage) =>
       callRoute(chatRoutes.postMessage, {
         params: { conversationId },
         body: {
@@ -337,6 +340,7 @@ export function usePostMessage(conversationId: string) {
           ...(fileIds.length === 0 ? {} : { fileIds: [...fileIds] }),
           ...(replyToId === undefined ? {} : { replyToId }),
           ...(link === undefined ? {} : { link }),
+          ...(poll === undefined ? {} : { poll }),
         },
       }),
     onSuccess: (posted) => {
@@ -390,6 +394,100 @@ export function useUnreact(conversationId: string) {
   return useMutation({
     mutationFn: ({ messageId, emoji }: MessageReaction) =>
       callRoute(chatRoutes.removeReaction, { params: { messageId, emoji } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) }),
+  });
+}
+
+/** The member's whole vote in a message's poll: the options they choose, none to take it back. */
+export interface PollVote {
+  readonly messageId: string;
+  readonly optionIds: readonly string[];
+}
+
+/** The poll with the member's vote as given, in place of theirs before. */
+function withVote(poll: ChatPoll, memberId: string, optionIds: readonly string[]): ChatPoll {
+  return {
+    ...poll,
+    options: poll.options.map((option) => {
+      const chosen = optionIds.includes(option.id);
+      if (chosen === option.memberIds.includes(memberId)) return option;
+      return {
+        ...option,
+        memberIds: chosen
+          ? [...option.memberIds, memberId]
+          : option.memberIds.filter((id) => id !== memberId),
+      };
+    }),
+  };
+}
+
+/** The message, with the member's vote as given when it is the one voted in. */
+function withVoteOn(message: ChatMessage, vote: PollVote, memberId: string): ChatMessage {
+  if (message.id !== vote.messageId || message.poll === null) return message;
+  return { ...message, poll: withVote(message.poll, memberId, vote.optionIds) };
+}
+
+/**
+ * Votes in a poll as the member. The vote shows at once, so the next tap builds on it, and is put
+ * back if it fails. Votes go one after another, so the latest tap is the one that stays, and the
+ * messages refetch once the last is answered.
+ */
+export function useVoteInPoll(conversationId: string, memberId: string | undefined) {
+  const queryClient = useQueryClient();
+  const messagesKey = messagesQueryKey(conversationId);
+  const mutationKey = ["chat", "vote", conversationId];
+  const show = (vote: PollVote) => {
+    if (memberId === undefined) return;
+    queryClient.setQueryData<InfiniteData<MessagesPage>>(messagesKey, (cached) =>
+      cached === undefined
+        ? cached
+        : {
+            ...cached,
+            pages: cached.pages.map((page) => ({
+              ...page,
+              messages: page.messages.map((message) => withVoteOn(message, vote, memberId)),
+            })),
+          },
+    );
+  };
+  /** The options of the poll the member has chosen, as shown now. */
+  const chosen = (messageId: string): readonly string[] => {
+    const messages = messagesOf(queryClient.getQueryData<InfiniteData<MessagesPage>>(messagesKey));
+    const options = messages.find((message) => message.id === messageId)?.poll?.options ?? [];
+    return options
+      .filter((option) => memberId !== undefined && option.memberIds.includes(memberId))
+      .map((option) => option.id);
+  };
+  /** Whether no later vote waits: this one still counts as pending while it is answered. */
+  const isLast = () => queryClient.isMutating({ mutationKey }) === 1;
+  return useMutation({
+    mutationKey,
+    scope: { id: mutationKey.join("/") },
+    mutationFn: ({ messageId, optionIds }: PollVote) =>
+      callRoute(chatRoutes.voteInPoll, {
+        params: { messageId },
+        body: { optionIds: [...optionIds] },
+      }),
+    onMutate: async (vote) => {
+      const before = chosen(vote.messageId);
+      show(vote);
+      // A refetch under way would answer the vote from before this one.
+      await queryClient.cancelQueries({ queryKey: messagesKey });
+      return { before };
+    },
+    onError: (_error, { messageId }, shown) => {
+      if (shown !== undefined && isLast()) show({ messageId, optionIds: shown.before });
+    },
+    onSettled: () =>
+      isLast() ? queryClient.invalidateQueries({ queryKey: messagesKey }) : undefined,
+  });
+}
+
+/** Closes a message's poll for good. */
+export function useClosePoll(conversationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (messageId: string) => callRoute(chatRoutes.closePoll, { params: { messageId } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) }),
   });
 }

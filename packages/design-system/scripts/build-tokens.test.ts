@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { compile } from "tailwindcss";
 import { describe, expect, it } from "vitest";
 import {
   exposures,
@@ -244,5 +245,22 @@ describe("build-tokens", () => {
     expect(css).toContain("@keyframes nha-ping");
     // Spelled in two parts so the repository's brand check doesn't flag this test itself.
     expect(css).not.toContain(["nn", "s-"].join(""));
+  });
+
+  it("lets a weight, family, line height or tracking class win over the type role beside it", async () => {
+    const typeUtilities = renderThemeCss(source).match(/@utility type-[^}]*\}/g) ?? [];
+    const compiled = await compile(
+      `@theme { --font-weight-semibold: 600; --font-mono: mono; --tracking-tight: -1px; }
+      ${typeUtilities.join("\n")}
+      @tailwind utilities;`,
+    );
+    const winners = ["font-semibold", "font-mono", "leading-none", "tracking-tight"];
+    const roles = typeStyles(source).map((style) => `type-${style.name}`);
+    const inOrder = Array.from(
+      compiled.build([...winners, ...roles]).matchAll(/^\.([a-z-]+) \{/gm),
+      (match) => match[1],
+    );
+    expect(inOrder).toHaveLength(winners.length + roles.length);
+    expect(new Set(inOrder.slice(0, roles.length))).toEqual(new Set(roles));
   });
 });

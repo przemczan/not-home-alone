@@ -31,7 +31,7 @@ import kotlinx.serialization.encoding.*
 /**
  * What the caller may do with the message, worked out on the server.
  *
- * @param edit Whether the caller may edit it.
+ * @param edit Whether the caller may edit it; never a poll.
  * @param delete Whether the caller may delete it.
  * @param reply Whether the caller may reply to it.
  * @param react Whether the caller may react to it.
@@ -41,7 +41,7 @@ import kotlinx.serialization.encoding.*
 
 data class ListChatMessages200ResponseMessagesInnerCan (
 
-    /* Whether the caller may edit it. */
+    /* Whether the caller may edit it; never a poll. */
     @SerialName(value = "edit") @Required val edit: kotlin.Boolean,
 
     /* Whether the caller may delete it. */

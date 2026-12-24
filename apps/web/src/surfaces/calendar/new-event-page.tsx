@@ -1,11 +1,11 @@
 import { Alert, Button, Dialog } from "@nothomealone/design-system";
-import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
+import { useCanGoBack, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { CalendarPage } from "./calendar-page.tsx";
 import { calendarViewHref } from "./calendar-search.ts";
 import { EventForm, type NewEventStart } from "./event-form.tsx";
 import { mayEdit } from "./event-rules.ts";
-import type { NewEventSearch } from "./paths.ts";
+import { newEventTitleOf, type NewEventSearch } from "./paths.ts";
 import { useShownTimeZone } from "./shown-time-zone.tsx";
 import { useEventViewer } from "./use-event-viewer.ts";
 
@@ -39,9 +39,9 @@ function useLeave(): (date: string | undefined) => void {
 
 /**
  * Makes an event in the form dialog over the calendar, which shows the day it starts on: where it
- * was picked on the calendar if it was, in the category the address names if it does. Closing it
- * goes back, and so does saving it, to the calendar where the new event now shows; a member who
- * may only view is told so instead of a form.
+ * was picked on the calendar if it was, in the category the address names if it does, titled as the
+ * module that opened it asked. Closing it goes back, and so does saving it, to the calendar where
+ * the new event now shows; a member who may only view is told so instead of a form.
  */
 export function NewEventPage({ search }: { readonly search: NewEventSearch }) {
   const { t } = useTranslation("calendar");
@@ -49,6 +49,7 @@ export function NewEventPage({ search }: { readonly search: NewEventSearch }) {
   const { family } = useShownTimeZone();
   const leave = useLeave();
   const start = startOf(search);
+  const title = useLocation({ select: (location) => newEventTitleOf(location.state) });
   const pickedDate = start?.start.date;
   const close = () => {
     leave(pickedDate);
@@ -61,6 +62,7 @@ export function NewEventPage({ search }: { readonly search: NewEventSearch }) {
         <EventForm
           familyZone={family}
           start={start}
+          title={title}
           category={search.category}
           memberId={viewer.memberId}
           onSaved={(event) => {

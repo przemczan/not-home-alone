@@ -50,6 +50,7 @@ import { separatesDanger, withDangerApart } from "./danger-apart.ts";
 import { groupOf, positionIn } from "./group-messages.ts";
 import { composerValue, storedText } from "./mention-text.ts";
 import { MessageFiles } from "./message-files.tsx";
+import { ClosePollDialog, MessagePoll, WhoVoted } from "./message-poll.tsx";
 import { MessageReactions, QuickReaction, ReactionPickerFor } from "./message-reactions.tsx";
 import { MessageSummary, summarised } from "./message-summary.tsx";
 import { MessageText } from "./message-text.tsx";
@@ -315,8 +316,8 @@ function SeenBy({
 }
 
 /**
- * One message: its row, with the message it replies to, its reactions and its actions as its
- * flags allow, or the form editing it. Another active member's avatar opens the direct message
+ * One message: its row, with the message it replies to, its poll, its reactions and its actions as
+ * its flags allow, or the form editing it. Another active member's avatar opens the direct message
  * with them when `onMessageAuthor` is given.
  */
 function Message({
@@ -339,7 +340,9 @@ function Message({
   readonly onShowMessage: (messageId: string) => void;
 }) {
   const { t, i18n } = useTranslation("chat");
-  const [open, setOpen] = useState<"edit" | "delete" | "sheet" | undefined>(undefined);
+  const [open, setOpen] = useState<
+    "edit" | "delete" | "sheet" | "close-poll" | "who-voted" | undefined
+  >(undefined);
   const toast = useToast();
   const pin = usePin(conversation.id);
   const unpin = useUnpin(conversation.id);
@@ -350,6 +353,7 @@ function Message({
   });
   const own = message.authorId === members.viewerId;
   const deleted = message.deletedAt !== null;
+  const poll = deleted ? null : message.poll;
   const author = members.memberOf(message.authorId);
   const name = members.nameOf(message.authorId);
   const mentionsViewer =
@@ -413,6 +417,17 @@ function Message({
             icon: <Icon name="pencil" size={14} />,
             onSelect: () => {
               setOpen("edit");
+            },
+          },
+        ]
+      : []),
+    ...(poll?.can.close === true
+      ? [
+          {
+            label: t("poll.close"),
+            icon: <Icon name="lock" size={14} />,
+            onSelect: () => {
+              setOpen("close-poll");
             },
           },
         ]
@@ -514,6 +529,26 @@ function Message({
                 </>
               ),
             })}
+        {...(poll === null
+          ? {}
+          : {
+              poll: (
+                <MessagePoll
+                  conversationId={conversation.id}
+                  messageId={message.id}
+                  question={message.text}
+                  poll={poll}
+                  own={own}
+                  members={members}
+                  onShowVoters={() => {
+                    setOpen("who-voted");
+                  }}
+                  onClosePoll={() => {
+                    setOpen("close-poll");
+                  }}
+                />
+              ),
+            })}
         {...(deleted || message.reactions.length === 0
           ? {}
           : {
@@ -551,6 +586,12 @@ function Message({
           items={items}
           onClose={close}
         />
+      ) : null}
+      {open === "who-voted" && poll !== null ? (
+        <WhoVoted question={message.text} poll={poll} members={members} onClose={close} />
+      ) : null}
+      {open === "close-poll" && poll !== null ? (
+        <ClosePollDialog conversationId={conversation.id} messageId={message.id} onClose={close} />
       ) : null}
       {open === "delete" ? (
         <DeleteMessageDialog

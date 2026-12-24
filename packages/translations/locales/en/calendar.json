@@ -63,6 +63,7 @@
     "other": "Other"
   },
   "form": {
+    "makeEvent": "Make an event",
     "newTitle": "New event",
     "editTitle": "Edit the event",
     "title": "Title",

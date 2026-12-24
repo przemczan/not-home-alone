@@ -406,9 +406,11 @@ module's own ([tasks](../tasks/spec.md#reminders),
 - **Chat's types.** `chat.room-message` (General and family rooms) and
   `chat.private-message` (private rooms and direct messages) are keyed by the
   conversation, one row per member and conversation, and `chat.mention` by the
-  message. They carry no message text, are in the app and by push only, and are
-  withdrawn and marked read as the member reads
-  ([chat 0012](../chat/decisions/0012-seen-by-unread-and-notifications-as-built.md)).
+  message, as is `chat.poll-closed`. They carry no message text or poll
+  question, are in the app and by push only, and are withdrawn and marked read
+  as the member reads
+  ([chat 0012](../chat/decisions/0012-seen-by-unread-and-notifications-as-built.md),
+  [chat spec](../chat/spec.md#polls)).
 - **Time zones.** `ModulePlatform.timeZones.ofMember(tx, memberId)` answers a
   member's own zone, else the family's, through the caller's transaction. A
   module whose reminders depend on a zone declares `memberTimeZonesChanged` on

@@ -94,6 +94,7 @@ const message = (overrides: Partial<ChatMessage> = {}): ChatMessage => ({
   mentionIds: [],
   reactions: [],
   pinned: null,
+  poll: null,
   can: { edit: false, delete: false, reply: false, react: false, pin: false },
   ...overrides,
 });

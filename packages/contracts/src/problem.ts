@@ -224,6 +224,8 @@ export const problemTypes = {
    * stays readable, and its authors may still edit and delete their messages. Answered with 409.
    */
   conversationClosed: "/problems/conversation-closed",
+  /** A chat poll is closed, so it takes no votes. Answered with 409. */
+  pollClosed: "/problems/poll-closed",
   /** No mail server is set, so email is off; an admin sets one in Settings › Email. Answered with 409. */
   emailNotSet: "/problems/email-not-set",
   /** The invitation has no email to send it to; its link is copied instead. Answered with 409. */

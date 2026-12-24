@@ -56781,12 +56781,107 @@
                             ],
                             "description": "Its pin; null while it isn't pinned."
                           },
+                          "poll": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["text", "days", "days-with-times"],
+                                    "description": "What the options are: `text`, `days`, or `days-with-times`; one kind a poll."
+                                  },
+                                  "several": {
+                                    "type": "boolean",
+                                    "description": "Whether a member may choose several options; otherwise one."
+                                  },
+                                  "options": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                          "description": "The option's id."
+                                        },
+                                        "value": {
+                                          "type": "string",
+                                          "description": "The option by the poll's kind: text of 1 to 80 characters; a day, `YYYY-MM-DD`; or a day with a time, `YYYY-MM-DDTHH:mm`, on the family's clock."
+                                        },
+                                        "memberIds": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                          },
+                                          "description": "Who voted for it, in the order they did; a removed member's id stays. Everyone who sees the message sees them."
+                                        }
+                                      },
+                                      "required": ["id", "value", "memberIds"],
+                                      "additionalProperties": false,
+                                      "description": "One option, with its votes."
+                                    },
+                                    "description": "Its options: text in the order its author gave, days in time order."
+                                  },
+                                  "closed": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "by": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                            "description": "Who closed it."
+                                          },
+                                          "at": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                            "description": "When it was closed."
+                                          }
+                                        },
+                                        "required": ["by", "at"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ],
+                                    "description": "Its closing, after which it takes no votes; null while it is open."
+                                  },
+                                  "can": {
+                                    "type": "object",
+                                    "properties": {
+                                      "vote": {
+                                        "type": "boolean",
+                                        "description": "Whether the caller may vote in it now."
+                                      },
+                                      "close": {
+                                        "type": "boolean",
+                                        "description": "Whether the caller may close it now."
+                                      }
+                                    },
+                                    "required": ["vote", "close"],
+                                    "additionalProperties": false,
+                                    "description": "What the caller may do with the poll, worked out on the server."
+                                  }
+                                },
+                                "required": ["kind", "several", "options", "closed", "can"],
+                                "additionalProperties": false,
+                                "description": "A message's poll."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "Its poll, whose question is the message's text; null when it has none, or once it is deleted."
+                          },
                           "can": {
                             "type": "object",
                             "properties": {
                               "edit": {
                                 "type": "boolean",
-                                "description": "Whether the caller may edit it."
+                                "description": "Whether the caller may edit it; never a poll."
                               },
                               "delete": {
                                 "type": "boolean",
@@ -56824,6 +56919,7 @@
                           "mentionIds",
                           "reactions",
                           "pinned",
+                          "poll",
                           "can"
                         ],
                         "additionalProperties": false,
@@ -56885,7 +56981,7 @@
       },
       "post": {
         "operationId": "postChatMessage",
-        "description": "Posts a message as the caller, with text, files, a link or any of them together, perhaps as a reply; a message needs at least one. Each file is the caller's own finished upload, attached once. The link must resolve as `available` for the caller: an unknown module, one with no link target, a switched-off module, no permission on it, or an item gone or private to someone else is refused. A direct message whose other member was removed is `conversation-closed`; a reply to a message deleted or not in this conversation is `not-found`. `validation-failed` carries the reason `message-empty`, `too-many-files`, `duplicate-file`, `file-not-usable` or `link-not-available`, and nothing is posted.",
+        "description": "Posts a message as the caller, with text, files, a link or any of them together, perhaps as a reply; a message needs at least one. Each file is the caller's own finished upload, attached once. The link must resolve as `available` for the caller: an unknown module, one with no link target, a switched-off module, no permission on it, or an item gone or private to someone else is refused. A direct message whose other member was removed is `conversation-closed`; a reply to a message deleted or not in this conversation is `not-found`. `validation-failed` carries the reason `message-empty`, `too-many-files`, `duplicate-file`, `file-not-usable`, `link-not-available` or one of a poll's, and nothing is posted. A poll is refused for its question (`poll-question`), how many options it has (`poll-options`), an option that doesn't fit its kind (`poll-option`), one given twice (`poll-option-twice`), or files, a link or a reply beside it (`poll-alone`).",
         "x-module": "chat",
         "x-access": "edit",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -56949,6 +57045,31 @@
                       }
                     },
                     "required": ["module", "itemId"],
+                    "additionalProperties": false
+                  },
+                  "poll": {
+                    "description": "Makes the message a poll, its question the text: 1 to 120 characters with no mention. A poll has no files and no link, and isn't a reply.",
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": ["text", "days", "days-with-times"],
+                        "description": "What the options are: `text`, `days`, or `days-with-times`; one kind a poll."
+                      },
+                      "several": {
+                        "type": "boolean",
+                        "description": "Whether a member may choose several options; otherwise one."
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "description": "The option by the poll's kind: text of 1 to 80 characters; a day, `YYYY-MM-DD`; or a day with a time, `YYYY-MM-DDTHH:mm`, on the family's clock."
+                        },
+                        "description": "2 to 10 different options, all of the poll's kind."
+                      }
+                    },
+                    "required": ["kind", "several", "options"],
                     "additionalProperties": false
                   }
                 },
@@ -57365,12 +57486,107 @@
                       ],
                       "description": "Its pin; null while it isn't pinned."
                     },
+                    "poll": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["text", "days", "days-with-times"],
+                              "description": "What the options are: `text`, `days`, or `days-with-times`; one kind a poll."
+                            },
+                            "several": {
+                              "type": "boolean",
+                              "description": "Whether a member may choose several options; otherwise one."
+                            },
+                            "options": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "The option's id."
+                                  },
+                                  "value": {
+                                    "type": "string",
+                                    "description": "The option by the poll's kind: text of 1 to 80 characters; a day, `YYYY-MM-DD`; or a day with a time, `YYYY-MM-DDTHH:mm`, on the family's clock."
+                                  },
+                                  "memberIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "description": "Who voted for it, in the order they did; a removed member's id stays. Everyone who sees the message sees them."
+                                  }
+                                },
+                                "required": ["id", "value", "memberIds"],
+                                "additionalProperties": false,
+                                "description": "One option, with its votes."
+                              },
+                              "description": "Its options: text in the order its author gave, days in time order."
+                            },
+                            "closed": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "description": "Who closed it."
+                                    },
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                      "description": "When it was closed."
+                                    }
+                                  },
+                                  "required": ["by", "at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Its closing, after which it takes no votes; null while it is open."
+                            },
+                            "can": {
+                              "type": "object",
+                              "properties": {
+                                "vote": {
+                                  "type": "boolean",
+                                  "description": "Whether the caller may vote in it now."
+                                },
+                                "close": {
+                                  "type": "boolean",
+                                  "description": "Whether the caller may close it now."
+                                }
+                              },
+                              "required": ["vote", "close"],
+                              "additionalProperties": false,
+                              "description": "What the caller may do with the poll, worked out on the server."
+                            }
+                          },
+                          "required": ["kind", "several", "options", "closed", "can"],
+                          "additionalProperties": false,
+                          "description": "A message's poll."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its poll, whose question is the message's text; null when it has none, or once it is deleted."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
                         "edit": {
                           "type": "boolean",
-                          "description": "Whether the caller may edit it."
+                          "description": "Whether the caller may edit it; never a poll."
                         },
                         "delete": {
                           "type": "boolean",
@@ -57408,6 +57624,7 @@
                     "mentionIds",
                     "reactions",
                     "pinned",
+                    "poll",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -57927,12 +58144,107 @@
                             ],
                             "description": "Its pin; null while it isn't pinned."
                           },
+                          "poll": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["text", "days", "days-with-times"],
+                                    "description": "What the options are: `text`, `days`, or `days-with-times`; one kind a poll."
+                                  },
+                                  "several": {
+                                    "type": "boolean",
+                                    "description": "Whether a member may choose several options; otherwise one."
+                                  },
+                                  "options": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                          "description": "The option's id."
+                                        },
+                                        "value": {
+                                          "type": "string",
+                                          "description": "The option by the poll's kind: text of 1 to 80 characters; a day, `YYYY-MM-DD`; or a day with a time, `YYYY-MM-DDTHH:mm`, on the family's clock."
+                                        },
+                                        "memberIds": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                          },
+                                          "description": "Who voted for it, in the order they did; a removed member's id stays. Everyone who sees the message sees them."
+                                        }
+                                      },
+                                      "required": ["id", "value", "memberIds"],
+                                      "additionalProperties": false,
+                                      "description": "One option, with its votes."
+                                    },
+                                    "description": "Its options: text in the order its author gave, days in time order."
+                                  },
+                                  "closed": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "by": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                            "description": "Who closed it."
+                                          },
+                                          "at": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                            "description": "When it was closed."
+                                          }
+                                        },
+                                        "required": ["by", "at"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ],
+                                    "description": "Its closing, after which it takes no votes; null while it is open."
+                                  },
+                                  "can": {
+                                    "type": "object",
+                                    "properties": {
+                                      "vote": {
+                                        "type": "boolean",
+                                        "description": "Whether the caller may vote in it now."
+                                      },
+                                      "close": {
+                                        "type": "boolean",
+                                        "description": "Whether the caller may close it now."
+                                      }
+                                    },
+                                    "required": ["vote", "close"],
+                                    "additionalProperties": false,
+                                    "description": "What the caller may do with the poll, worked out on the server."
+                                  }
+                                },
+                                "required": ["kind", "several", "options", "closed", "can"],
+                                "additionalProperties": false,
+                                "description": "A message's poll."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "Its poll, whose question is the message's text; null when it has none, or once it is deleted."
+                          },
                           "can": {
                             "type": "object",
                             "properties": {
                               "edit": {
                                 "type": "boolean",
-                                "description": "Whether the caller may edit it."
+                                "description": "Whether the caller may edit it; never a poll."
                               },
                               "delete": {
                                 "type": "boolean",
@@ -57970,6 +58282,7 @@
                           "mentionIds",
                           "reactions",
                           "pinned",
+                          "poll",
                           "can"
                         ],
                         "additionalProperties": false,
@@ -58261,7 +58574,7 @@
     "/api/v1/chat/messages/{messageId}": {
       "patch": {
         "operationId": "editChatMessage",
-        "description": "Changes a message's text, which marks it edited; only its author may. Its files and its link never change. The text may be cleared only on a message with files or a link, otherwise `validation-failed` with the reason `message-empty`. A deleted message is `not-found`.",
+        "description": "Changes a message's text, which marks it edited; only its author may, and nobody a poll, which is `forbidden`. Its files and its link never change. The text may be cleared only on a message with files or a link, otherwise `validation-failed` with the reason `message-empty`. A deleted message is `not-found`.",
         "x-module": "chat",
         "x-access": "edit",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -58707,12 +59020,107 @@
                       ],
                       "description": "Its pin; null while it isn't pinned."
                     },
+                    "poll": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["text", "days", "days-with-times"],
+                              "description": "What the options are: `text`, `days`, or `days-with-times`; one kind a poll."
+                            },
+                            "several": {
+                              "type": "boolean",
+                              "description": "Whether a member may choose several options; otherwise one."
+                            },
+                            "options": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "The option's id."
+                                  },
+                                  "value": {
+                                    "type": "string",
+                                    "description": "The option by the poll's kind: text of 1 to 80 characters; a day, `YYYY-MM-DD`; or a day with a time, `YYYY-MM-DDTHH:mm`, on the family's clock."
+                                  },
+                                  "memberIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "description": "Who voted for it, in the order they did; a removed member's id stays. Everyone who sees the message sees them."
+                                  }
+                                },
+                                "required": ["id", "value", "memberIds"],
+                                "additionalProperties": false,
+                                "description": "One option, with its votes."
+                              },
+                              "description": "Its options: text in the order its author gave, days in time order."
+                            },
+                            "closed": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "by": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "description": "Who closed it."
+                                    },
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                      "description": "When it was closed."
+                                    }
+                                  },
+                                  "required": ["by", "at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Its closing, after which it takes no votes; null while it is open."
+                            },
+                            "can": {
+                              "type": "object",
+                              "properties": {
+                                "vote": {
+                                  "type": "boolean",
+                                  "description": "Whether the caller may vote in it now."
+                                },
+                                "close": {
+                                  "type": "boolean",
+                                  "description": "Whether the caller may close it now."
+                                }
+                              },
+                              "required": ["vote", "close"],
+                              "additionalProperties": false,
+                              "description": "What the caller may do with the poll, worked out on the server."
+                            }
+                          },
+                          "required": ["kind", "several", "options", "closed", "can"],
+                          "additionalProperties": false,
+                          "description": "A message's poll."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Its poll, whose question is the message's text; null when it has none, or once it is deleted."
+                    },
                     "can": {
                       "type": "object",
                       "properties": {
                         "edit": {
                           "type": "boolean",
-                          "description": "Whether the caller may edit it."
+                          "description": "Whether the caller may edit it; never a poll."
                         },
                         "delete": {
                           "type": "boolean",
@@ -58750,6 +59158,7 @@
                     "mentionIds",
                     "reactions",
                     "pinned",
+                    "poll",
                     "can"
                   ],
                   "additionalProperties": false,
@@ -58970,6 +59379,161 @@
         ],
         "responses": {
           "204": { "description": "The caller's reaction is off the message." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/messages/{messageId}/poll/vote": {
+      "put": {
+        "operationId": "voteInChatPoll",
+        "description": "Sets the caller's whole vote in the message's poll, in place of any they gave: the options they choose, or none to take it back. More than one in a poll of one choice, or an option of another poll, is `validation-failed`, with the reason `poll-one-choice` or `poll-option-unknown`. A closed poll is `poll-closed`, a closed direct message `conversation-closed`; a message deleted or with no poll is `not-found`.",
+        "x-module": "chat",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "messageId",
+            "in": "path",
+            "description": "The message's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The message's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The caller's whole vote.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "optionIds": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The option's id."
+                    },
+                    "description": "Every option the caller chooses; empty takes their vote back."
+                  }
+                },
+                "required": ["optionIds"],
+                "additionalProperties": false,
+                "description": "The caller's whole vote."
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "The caller's vote is as given." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/messages/{messageId}/poll/close": {
+      "post": {
+        "operationId": "closeChatPoll",
+        "description": "Closes the message's poll for good, so it takes no more votes: its author, or in General and family rooms also a Parent or an admin. Closing it again changes nothing. A message deleted or with no poll is `not-found`.",
+        "x-module": "chat",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "messageId",
+            "in": "path",
+            "description": "The message's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The message's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The poll is closed." },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {
@@ -59587,12 +60151,107 @@
                                 ],
                                 "description": "Its pin; null while it isn't pinned."
                               },
+                              "poll": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": ["text", "days", "days-with-times"],
+                                        "description": "What the options are: `text`, `days`, or `days-with-times`; one kind a poll."
+                                      },
+                                      "several": {
+                                        "type": "boolean",
+                                        "description": "Whether a member may choose several options; otherwise one."
+                                      },
+                                      "options": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                              "description": "The option's id."
+                                            },
+                                            "value": {
+                                              "type": "string",
+                                              "description": "The option by the poll's kind: text of 1 to 80 characters; a day, `YYYY-MM-DD`; or a day with a time, `YYYY-MM-DDTHH:mm`, on the family's clock."
+                                            },
+                                            "memberIds": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string",
+                                                "format": "uuid",
+                                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                              },
+                                              "description": "Who voted for it, in the order they did; a removed member's id stays. Everyone who sees the message sees them."
+                                            }
+                                          },
+                                          "required": ["id", "value", "memberIds"],
+                                          "additionalProperties": false,
+                                          "description": "One option, with its votes."
+                                        },
+                                        "description": "Its options: text in the order its author gave, days in time order."
+                                      },
+                                      "closed": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "by": {
+                                                "type": "string",
+                                                "format": "uuid",
+                                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                                "description": "Who closed it."
+                                              },
+                                              "at": {
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                                "description": "When it was closed."
+                                              }
+                                            },
+                                            "required": ["by", "at"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ],
+                                        "description": "Its closing, after which it takes no votes; null while it is open."
+                                      },
+                                      "can": {
+                                        "type": "object",
+                                        "properties": {
+                                          "vote": {
+                                            "type": "boolean",
+                                            "description": "Whether the caller may vote in it now."
+                                          },
+                                          "close": {
+                                            "type": "boolean",
+                                            "description": "Whether the caller may close it now."
+                                          }
+                                        },
+                                        "required": ["vote", "close"],
+                                        "additionalProperties": false,
+                                        "description": "What the caller may do with the poll, worked out on the server."
+                                      }
+                                    },
+                                    "required": ["kind", "several", "options", "closed", "can"],
+                                    "additionalProperties": false,
+                                    "description": "A message's poll."
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "Its poll, whose question is the message's text; null when it has none, or once it is deleted."
+                              },
                               "can": {
                                 "type": "object",
                                 "properties": {
                                   "edit": {
                                     "type": "boolean",
-                                    "description": "Whether the caller may edit it."
+                                    "description": "Whether the caller may edit it; never a poll."
                                   },
                                   "delete": {
                                     "type": "boolean",
@@ -59630,6 +60289,7 @@
                               "mentionIds",
                               "reactions",
                               "pinned",
+                              "poll",
                               "can"
                             ],
                             "additionalProperties": false,
@@ -59770,7 +60430,7 @@
     "/api/v1/chat/conversations/{conversationId}/read": {
       "put": {
         "operationId": "markChatConversationRead",
-        "description": "Moves the caller's read position to the message, a deleted one included; a message at or before it changes nothing, as a position only moves forward. A closed direct message may still be read. A message of another conversation is `not-found`. Marks the caller's chat notifications of what they read as read.",
+        "description": "Moves the caller's read position to the message, a deleted one included; a message at or before it changes nothing, as a position only moves forward. A closed direct message may still be read. A message of another conversation is `not-found`. Marks the caller's chat notifications of what they read as read, even when the position stays.",
         "x-module": "chat",
         "x-access": "view",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],

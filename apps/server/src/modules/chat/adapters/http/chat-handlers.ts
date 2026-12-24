@@ -8,6 +8,7 @@ import {
   type ChatMessage,
   type ChatMessageFile,
   type ChatPin,
+  type ChatPoll,
   type ChatReadPosition,
   type ResolvedLink,
 } from "@nothomealone/contracts";
@@ -23,6 +24,7 @@ import type {
   ConversationReading,
   ConversationReadings,
 } from "../../application/conversation-reading.ts";
+import type { ClosePoll } from "../../application/close-poll.ts";
 import type { CountUnread } from "../../application/count-unread.ts";
 import type { CreatePrivateRoom } from "../../application/create-private-room.ts";
 import type { CreateRoom } from "../../application/create-room.ts";
@@ -47,10 +49,12 @@ import type { SearchMessages } from "../../application/search-messages.ts";
 import { ruled, type SeenConversation } from "../../application/seen-conversation.ts";
 import type { ShownMessage, ShownSeenMessage } from "../../application/shown-message.ts";
 import type { SendTyping } from "../../application/typing.ts";
-import { conversationCan, messageCan } from "../../domain/conversation-rules.ts";
+import type { VoteInPoll } from "../../application/vote-in-poll.ts";
+import { conversationCan, messageCan, pollCan } from "../../domain/conversation-rules.ts";
 import { UnknownReaction } from "../../domain/errors.ts";
 import { fileKindOf } from "../../domain/file-kind.ts";
 import type { FileCopy, MessageFile, MessageLink } from "../../domain/message.ts";
+import type { Poll } from "../../domain/poll.ts";
 import type { PlatformLinkedItems } from "../links/platform-linked-items.ts";
 import type { ReadPosition } from "../../domain/read-position.ts";
 import type { PostedFile } from "../../ports/chat-repository.ts";
@@ -75,6 +79,8 @@ export interface ChatServices {
   readonly editMessage: EditMessage;
   readonly deleteMessage: DeleteMessage;
   readonly reactToMessage: ReactToMessage;
+  readonly voteInPoll: VoteInPoll;
+  readonly closePoll: ClosePoll;
   readonly pinMessage: PinMessage;
   readonly listPins: ListPins;
   readonly sendTyping: SendTyping;
@@ -109,6 +115,7 @@ export function chatRouteHandlers(
     ...membershipRoutes(services, actor, bodyOf),
     ...messageRoutes(services, actor, linksOf),
     ...reactionAndPinRoutes(services, actor, linksOf),
+    ...pollRoutes(services, actor),
     ...readingRoutes(services, actor),
     ...fileRoutes(services, actor, fileBytes),
     ...historyRoutes(services, actor),
@@ -273,7 +280,7 @@ function messageRoutes(services: ChatServices, actor: ActorOf, linksOf: LinksOf)
         const posted = await services.postMessage.execute(
           caller,
           params.conversationId,
-          { text, fileIds: body.fileIds ?? [], link: body.link },
+          { text, fileIds: body.fileIds ?? [], link: body.link, poll: body.poll },
           mentionedMemberIds(text),
           body.replyToId,
         );
@@ -356,6 +363,23 @@ function reactionAndPinRoutes(
     moduleRoute(chatRoutes.sendTyping, async ({ params }, context) =>
       answeringProblems(() => {
         services.sendTyping.execute(actor(context), params.conversationId);
+        return { status: 204 };
+      }),
+    ),
+  ];
+}
+
+function pollRoutes(services: ChatServices, actor: ActorOf): ModuleRoute[] {
+  return [
+    moduleRoute(chatRoutes.voteInPoll, async ({ params, body }, context) =>
+      answeringProblems(() => {
+        services.voteInPoll.execute(actor(context), params.messageId, body.optionIds);
+        return { status: 204 };
+      }),
+    ),
+    moduleRoute(chatRoutes.closePoll, async ({ params }, context) =>
+      answeringProblems(async () => {
+        await services.closePoll.execute(actor(context), params.messageId);
         return { status: 204 };
       }),
     ),
@@ -572,7 +596,27 @@ function messageBody(
       message.pinned === null
         ? null
         : { by: message.pinned.by, at: message.pinned.at.toISOString() },
+    poll: message.poll === null ? null : pollBody(actor, seen, message, message.poll),
     can: messageCan(actor, ruled(seen), message),
+  };
+}
+
+function pollBody(
+  actor: Actor,
+  seen: SeenConversation,
+  message: ShownMessage,
+  poll: Poll,
+): ChatPoll {
+  return {
+    kind: poll.kind,
+    several: poll.several,
+    options: poll.options.map(({ id, value, memberIds }) => ({
+      id,
+      value,
+      memberIds: [...memberIds],
+    })),
+    closed: poll.closed === null ? null : { by: poll.closed.by, at: poll.closed.at.toISOString() },
+    can: pollCan(actor, ruled(seen), message, poll),
   };
 }
 

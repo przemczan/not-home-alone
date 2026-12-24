@@ -133,9 +133,15 @@ function fontFaces(source: TokenSource): string[] {
   ]);
 }
 
+/**
+ * The type roles. Their `font` sets the family, line height and weight too, so `--tw-sort` puts
+ * them where Tailwind puts `vertical-align`, just before its own classes for those: a `font-semibold`
+ * beside a `type-body` then wins, as `cn` expects.
+ */
 function typeUtilities(source: TokenSource): string[] {
   return typeStyles(source).flatMap((style) => [
     `@utility type-${style.name} {`,
+    "  --tw-sort: vertical-align;",
     `  font: var(--nha-type-${style.name});`,
     `  letter-spacing: ${letterSpacingVariable(source, style.letterSpacing)};`,
     ...(style.name === "overline" ? ["  text-transform: uppercase;"] : []),

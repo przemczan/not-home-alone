@@ -243,6 +243,98 @@ export const chatMessagePins = sqliteTable(
 );
 
 /**
+ * The messages that are polls, the question being the message's text (docs/chat/spec.md, Polls). A
+ * table of its own, so `chat_messages` stays as it is; a deleted message keeps none.
+ */
+export const chatPolls = sqliteTable(
+  "chat_polls",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => chatConversations.id),
+    messageId: text("message_id")
+      .primaryKey()
+      .references(() => chatMessages.id),
+    /** What its options are. */
+    kind: text("kind", { enum: ["text", "days", "days-with-times"] }).notNull(),
+    /** Whether a member may choose several options; otherwise one. */
+    several: integer("several", { mode: "boolean" }).notNull(),
+    /** Who closed it and when, both null while it takes votes; it never opens again. */
+    closedBy: text("closed_by").references(() => membersTable.id),
+    closedAt: integer("closed_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("chat_polls_family_message_idx").on(table.familyId, table.messageId),
+    check("chat_polls_kind_check", sql`${table.kind} IN ('text', 'days', 'days-with-times')`),
+    check(
+      "chat_polls_closed_check",
+      sql`(${table.closedAt} IS NULL) = (${table.closedBy} IS NULL)`,
+    ),
+  ],
+);
+
+/** A poll's options, set when posted and never changed. */
+export const chatPollOptions = sqliteTable(
+  "chat_poll_options",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => chatConversations.id),
+    messageId: text("message_id")
+      .notNull()
+      .references(() => chatPolls.messageId),
+    /** Where it shows in the poll, from 0: text as its author ordered it, days in time order. */
+    position: integer("position").notNull(),
+    /**
+     * Text; a day, `YYYY-MM-DD`; or a day with a time, `YYYY-MM-DDTHH:mm`, on the family's clock,
+     * kept as given, so changing the family's time zone doesn't move it.
+     */
+    value: text("value").notNull(),
+  },
+  (table) => [
+    uniqueIndex("chat_poll_options_message_position_idx").on(table.messageId, table.position),
+    index("chat_poll_options_family_message_idx").on(table.familyId, table.messageId),
+  ],
+);
+
+/**
+ * The members' votes, one a member and option. That a poll of one choice takes one a member is
+ * kept in code, as only the poll's row says which it is.
+ */
+export const chatPollVotes = sqliteTable(
+  "chat_poll_votes",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => chatConversations.id),
+    messageId: text("message_id")
+      .notNull()
+      .references(() => chatPolls.messageId),
+    optionId: text("option_id")
+      .notNull()
+      .references(() => chatPollOptions.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.optionId, table.memberId] }),
+    index("chat_poll_votes_family_message_idx").on(table.familyId, table.messageId),
+  ],
+);
+
+/**
  * Each member's read position in a conversation: the last message they read, which only moves
  * forward. Not kept on the membership, as General and family rooms have none. The message's time is
  * copied, so a position compares with messages on `(created_at, id)` without reading it.

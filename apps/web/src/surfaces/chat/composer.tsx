@@ -32,6 +32,7 @@ import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { clearDraft, draftOf, keepDraft } from "./draft-store.ts";
 import { storedText } from "./mention-text.ts";
 import { MessageSummary, summarised } from "./message-summary.tsx";
+import { NewPollDialog } from "./new-poll-dialog.tsx";
 import { useChatMembers } from "./use-chat-members.ts";
 import { useMessageUploads } from "./use-message-uploads.ts";
 import { useUploadQueueLabels } from "./use-upload-queue-labels.ts";
@@ -51,7 +52,8 @@ function filesNotUsable(error: unknown): boolean {
  * shows the message it answers above the box, until it is sent or cancelled with its X or Escape.
  * A post refused as closed refetches the conversation, whose screen then says why it takes none.
  * Files attach through the paperclip, or dropped on the page; they upload at once, and Send waits
- * until each has finished or been removed. What is typed and not sent stays with the conversation
+ * until each has finished or been removed. A poll has a button of its own, which opens its form and
+ * leaves what is typed alone. What is typed and not sent stays with the conversation
  * (draft-store.ts) while the member looks at another.
  */
 export function Composer({
@@ -77,6 +79,7 @@ export function Composer({
   const uploads = useMessageUploads();
   const queueLabels = useUploadQueueLabels();
   const [attachAgain, setAttachAgain] = useState(false);
+  const [makingPoll, setMakingPoll] = useState(false);
   const text = storedText(value);
   const empty = text === "" && uploads.fileIds.length === 0;
   const canSend = !empty && uploads.ready && !post.isPending;
@@ -144,92 +147,112 @@ export function Composer({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-2">
-      <DropZone
-        onFiles={attach}
-        label={t("composer.drop")}
-        description={t("composer.dropDescription", { max: MESSAGE_FILES_MAX })}
-      />
-      {attachAgain ? <Alert tone="danger">{t("files.notUsable")}</Alert> : null}
-      {uploads.tooMany ? (
-        <Alert tone="warning">{t("files.tooMany", { max: MESSAGE_FILES_MAX })}</Alert>
-      ) : null}
-      {post.isError ? (
-        <Alert tone="danger">
-          {problemTypeOf(post.error) === problemTypes.conversationClosed
-            ? t("composer.closedNow")
-            : t(commonErrorKey(post.error), { ns: "common" })}
-        </Alert>
-      ) : null}
-      <div className="rounded-lg border border-solid border-input bg-card shadow-sm transition duration-fast ease-out focus-within:border-ring focus-within:shadow-halo">
-        {replyTo === undefined ? null : <ReplyBar message={replyTo} onCancel={onCancelReply} />}
-        <UploadQueue
-          placement="inline"
-          items={uploads.items}
-          labels={queueLabels}
-          onCancel={uploads.remove}
-          onRemove={uploads.remove}
-          onRetry={uploads.retry}
-          className="mx-1 mt-1"
+    <>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-2">
+        <DropZone
+          onFiles={attach}
+          label={t("composer.drop")}
+          description={t("composer.dropDescription", { max: MESSAGE_FILES_MAX })}
         />
-        <div className="flex items-end gap-1 p-1">
-          {/* The paperclip opens it; it is no stop of its own. */}
-          <input
-            ref={filePicker}
-            type="file"
-            multiple
-            aria-label={t("composer.fileInput")}
-            aria-hidden="true"
-            tabIndex={-1}
-            className="sr-only"
-            onChange={picked}
+        {attachAgain ? <Alert tone="danger">{t("files.notUsable")}</Alert> : null}
+        {uploads.tooMany ? (
+          <Alert tone="warning">{t("files.tooMany", { max: MESSAGE_FILES_MAX })}</Alert>
+        ) : null}
+        {post.isError ? (
+          <Alert tone="danger">
+            {problemTypeOf(post.error) === problemTypes.conversationClosed
+              ? t("composer.closedNow")
+              : t(commonErrorKey(post.error), { ns: "common" })}
+          </Alert>
+        ) : null}
+        <div className="rounded-lg border border-solid border-input bg-card shadow-sm transition duration-fast ease-out focus-within:border-ring focus-within:shadow-halo">
+          {replyTo === undefined ? null : <ReplyBar message={replyTo} onCancel={onCancelReply} />}
+          <UploadQueue
+            placement="inline"
+            items={uploads.items}
+            labels={queueLabels}
+            onCancel={uploads.remove}
+            onRemove={uploads.remove}
+            onRetry={uploads.retry}
+            className="mx-1 mt-1"
           />
-          <IconButton
-            variant="ghost"
-            label={t("composer.attach")}
-            icon={<Icon name="paperclip" size={20} />}
-            onClick={() => filePicker.current?.click()}
-          />
-          <div className="min-w-0 flex-1">
-            <MentionTextarea
-              ref={box}
-              aria-label={t("composer.label")}
-              placeholder={t("composer.placeholder", {
-                name: members.conversationName(conversation),
-              })}
-              listLabel={t("mentions.listLabel")}
-              // The composer sits at the foot of the screen: a list below it would scroll the page.
-              listPlacement="above"
-              rows={1}
-              maxLength={MESSAGE_TEXT_MAX_LENGTH}
-              value={value}
-              candidates={members.mentionCandidates(conversation)}
-              onValueChange={(next) => {
-                setValue(next);
-                keepDraft(conversation.id, next);
-                if (post.isError) post.reset();
-                if (next.text.trim() !== "") sendTyping();
+          <div className="flex items-end gap-1 p-1">
+            {/* The paperclip opens it; it is no stop of its own. */}
+            <input
+              ref={filePicker}
+              type="file"
+              multiple
+              aria-label={t("composer.fileInput")}
+              aria-hidden="true"
+              tabIndex={-1}
+              className="sr-only"
+              onChange={picked}
+            />
+            <IconButton
+              variant="ghost"
+              label={t("composer.attach")}
+              icon={<Icon name="paperclip" size={20} />}
+              onClick={() => filePicker.current?.click()}
+            />
+            <IconButton
+              variant="ghost"
+              label={t("poll.new")}
+              icon={<Icon name="chart-bar-decreasing" size={20} />}
+              onClick={() => {
+                setMakingPoll(true);
               }}
-              onKeyDown={keyDown}
-              // The card draws the edge and the focus halo; the box grows with its text up to 160px.
-              className="max-h-40 min-h-11 resize-none border-0 bg-transparent px-1 py-2.5 shadow-none field-sizing-content focus:shadow-none"
+            />
+            <div className="min-w-0 flex-1">
+              <MentionTextarea
+                ref={box}
+                aria-label={t("composer.label")}
+                placeholder={t("composer.placeholder", {
+                  name: members.conversationName(conversation),
+                })}
+                listLabel={t("mentions.listLabel")}
+                // The composer sits at the foot of the screen: a list below it would scroll the page.
+                listPlacement="above"
+                rows={1}
+                maxLength={MESSAGE_TEXT_MAX_LENGTH}
+                value={value}
+                candidates={members.mentionCandidates(conversation)}
+                onValueChange={(next) => {
+                  setValue(next);
+                  keepDraft(conversation.id, next);
+                  if (post.isError) post.reset();
+                  if (next.text.trim() !== "") sendTyping();
+                }}
+                onKeyDown={keyDown}
+                // The card draws the edge and the focus halo; the box grows with its text up to 160px,
+                // but not with its placeholder, which a phone has no room for whole.
+                className="max-h-40 min-h-11 resize-none border-0 bg-transparent px-1 py-2.5 shadow-none field-sizing-content placeholder:truncate focus:shadow-none"
+              />
+            </div>
+            <IconButton
+              type="submit"
+              variant="primary"
+              label={t("composer.send")}
+              icon={<Icon name="send" size={16} />}
+              disabled={!canSend}
+              // Grey, not a faded black, until there is something to send.
+              className="disabled:bg-secondary disabled:text-subtle-foreground disabled:opacity-100"
             />
           </div>
-          <IconButton
-            type="submit"
-            variant="primary"
-            label={t("composer.send")}
-            icon={<Icon name="send" size={16} />}
-            disabled={!canSend}
-            // Grey, not a faded black, until there is something to send.
-            className="disabled:bg-secondary disabled:text-subtle-foreground disabled:opacity-100"
-          />
         </div>
-      </div>
-      <p className="m-0 mx-1 hidden type-caption text-subtle-foreground lg:block">
-        {t("composer.hint")}
-      </p>
-    </form>
+        <p className="m-0 mx-1 hidden type-caption text-subtle-foreground lg:block">
+          {t("composer.hint")}
+        </p>
+      </form>
+      {/* Outside the form: a submit in the dialog would bubble to this one too. */}
+      {makingPoll ? (
+        <NewPollDialog
+          conversationId={conversation.id}
+          onClose={() => {
+            setMakingPoll(false);
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 

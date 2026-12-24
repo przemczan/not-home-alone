@@ -3,7 +3,7 @@
 The chat module: messages between members in "General", family rooms,
 private rooms and direct messages, with file and image sharing.
 
-- [spec.md](spec.md): conversations, messages (replies, mentions, reactions, pins, typing), files and limits, images, links, send to chat from other modules, and who may do what.
+- [spec.md](spec.md): conversations, messages (replies, mentions, reactions, pins, typing), files and limits, images, links, polls, send to chat from other modules, and who may do what.
 
 ## Decisions
 
@@ -22,9 +22,11 @@ private rooms and direct messages, with file and image sharing.
 - [0013-files-as-built.md](decisions/0013-files-as-built.md): files in messages as built: the table, the claim of uploads, the files route, deletions and the snapshot hold, storage use, and the seam for image copies.
 - [0014-images-and-video-as-built.md](decisions/0014-images-and-video-as-built.md): image copies, HEIC and video as built: the media seam and its one slot, the formats and copies, `FFMPEG_DIR`, the table, the two-step `FilePreparer`, the copy routes, the ffmpeg build and the departures from the Plan.
 - [0015-links-in-messages-as-built.md](decisions/0015-links-in-messages-as-built.md): links to other modules' items in messages as built: two columns, the check when sent, no editing, a resolution for each reader, the refetch on module switches, and the known limit on refreshing.
+- [0016-polls-as-built.md](decisions/0016-polls-as-built.md): family polls as built: a poll is a message, three tables, voting and closing, the closing notification, the web and "Make an event".
 
 ## Research
 
+- [polls.html](research/polls.html): the mockup of family polls: the new poll form, the poll in every state, closing, "Make an event" and the texts, in light and dark.
 - [heic-and-video-run.md](research/heic-and-video-run.md): how 0008 and 0009 were measured (native x64, not a Pi), with every command and figure.
 
 ## Links

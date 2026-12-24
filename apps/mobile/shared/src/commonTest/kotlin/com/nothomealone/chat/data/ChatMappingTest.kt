@@ -66,7 +66,7 @@ class ChatMappingTest {
                 """
                 {"id":"m1","conversationId":"c1","authorId":"u1","text":"","files":[],"link":$link,
                  "createdAt":"2026-12-16T09:00:00Z","editedAt":null,"deletedAt":null,"replyTo":null,"mentionIds":[],
-                 "reactions":[],"pinned":null,
+                 "reactions":[],"pinned":null,"poll":null,
                  "can":{"edit":true,"delete":true,"reply":true,"react":true,"pin":true}}
                 """.trimIndent(),
             ).toMessage(origin = "https://home.example")

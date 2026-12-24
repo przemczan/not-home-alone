@@ -166,7 +166,7 @@ describe("GET the notification settings", () => {
     const settings = settingsOf(await get(family, parent));
     expect(settings.emailAvailability).toBe("no-confirmed-email");
     const chatTypes = settings.types.filter((type) => type.moduleKey === "chat");
-    expect(chatTypes).toHaveLength(3);
+    expect(chatTypes).toHaveLength(4);
     for (const type of chatTypes) expect(type).toMatchObject({ email: false, emailOffered: false });
 
     confirmEmail(family, parent, "parent@example.com");

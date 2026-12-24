@@ -4,8 +4,8 @@ import type { ChatRepository } from "../ports/chat-repository.ts";
 
 /**
  * Whether a member may still see what a chat notification is about, which the platform asks at
- * every delivery: its conversation, or its message for a mention. The platform has already dropped
- * members whose permission on chat is none.
+ * every delivery: its conversation, or its message for a mention or a closed poll. The platform has
+ * already dropped members whose permission on chat is none.
  */
 export class NotifiedItems {
   readonly #chats: ChatRepository;
@@ -24,7 +24,7 @@ export class NotifiedItems {
   }
 
   /** The message is there, not deleted, and the member sees its conversation. */
-  mentionVisibleTo(messageId: string, memberId: string): boolean {
+  messageVisibleTo(messageId: string, memberId: string): boolean {
     const message = this.#chats.findMessageForMember(memberId, messageId);
     return (
       message !== undefined &&

@@ -1,9 +1,11 @@
 import { isFamilyWide, type Conversation } from "./conversation.ts";
 import { isDeleted, type Message } from "./message.ts";
+import type { Poll } from "./poll.ts";
 
 /**
- * Who may do what in chat (docs/chat/spec.md#who-may-do-what, docs/chat/decisions/0007-edit-and-delete.md):
- * the one place the rules live, which the services enforce and the responses' `can` flags show.
+ * Who may do what in chat (docs/chat/spec.md#who-may-do-what,
+ * docs/chat/decisions/0007-edit-and-delete.md): the one place the rules live, which the services
+ * enforce and the responses' `can` flags show.
  */
 
 /** A member's permission on chat (docs/modules/decisions/0009-none-hides-the-module.md). */
@@ -23,6 +25,9 @@ export type RuledConversation = Pick<Conversation, "kind" | "createdBy" | "membe
 };
 
 type RuledMessage = Pick<Message, "authorId" | "deletedAt">;
+
+/** A message with its poll, or null for none, which decides whether it may be edited. */
+type RuledMessageWithPoll = RuledMessage & { readonly poll: Pick<Poll, "closed"> | null };
 
 function mayEdit(actor: ChatActor): boolean {
   return actor.permission === "edit";
@@ -84,17 +89,21 @@ export function mayLeave(actor: ChatActor, conversation: RuledConversation): boo
   return mayEdit(actor) && conversation.kind === "private-room" && isMemberOf(actor, conversation);
 }
 
-/** Its author only, at any time, even in a closed conversation; never a deleted message. */
+/**
+ * Its author only, at any time, even in a closed conversation; never a deleted message, nor a poll,
+ * whose votes answer the question as it was asked.
+ */
 export function mayEditMessage(
   actor: ChatActor,
   conversation: RuledConversation,
-  message: RuledMessage,
+  message: RuledMessageWithPoll,
 ): boolean {
   return (
     mayEdit(actor) &&
     maySee(actor, conversation) &&
     message.authorId === actor.memberId &&
-    !isDeleted(message)
+    !isDeleted(message) &&
+    message.poll === null
   );
 }
 
@@ -158,6 +167,27 @@ export function mayPin(
   return mayActOnMessage(actor, conversation, message);
 }
 
+/** Voting in its poll, or taking one's vote back; whether the poll is open is left out. */
+export function mayVote(
+  actor: ChatActor,
+  conversation: RuledConversation,
+  message: RuledMessage,
+): boolean {
+  return mayActOnMessage(actor, conversation, message);
+}
+
+/**
+ * Closing its poll: whoever may delete the message, so its author in a closed direct message too;
+ * never a deleted one. Whether it is closed already is left out: closing it again changes nothing.
+ */
+export function mayClosePoll(
+  actor: ChatActor,
+  conversation: RuledConversation,
+  message: RuledMessage,
+): boolean {
+  return mayDeleteMessage(actor, conversation, message) && !isDeleted(message);
+}
+
 /** Telling the others one is typing takes what posting does. */
 export function mayType(actor: ChatActor, conversation: RuledConversation): boolean {
   return mayPost(actor, conversation);
@@ -197,7 +227,7 @@ export interface MessageCan {
 export function messageCan(
   actor: ChatActor,
   conversation: RuledConversation,
-  message: RuledMessage,
+  message: RuledMessageWithPoll,
 ): MessageCan {
   return {
     edit: mayEditMessage(actor, conversation, message),
@@ -205,5 +235,24 @@ export function messageCan(
     reply: mayReply(actor, conversation, message),
     react: mayReact(actor, conversation, message),
     pin: mayPin(actor, conversation, message),
+  };
+}
+
+export interface PollCan {
+  readonly vote: boolean;
+  readonly close: boolean;
+}
+
+/** What the member may do with the message's poll, as its `can` flags show it: nothing once closed. */
+export function pollCan(
+  actor: ChatActor,
+  conversation: RuledConversation,
+  message: RuledMessage,
+  poll: Pick<Poll, "closed">,
+): PollCan {
+  const open = poll.closed === null;
+  return {
+    vote: open && mayVote(actor, conversation, message),
+    close: open && mayClosePoll(actor, conversation, message),
   };
 }
