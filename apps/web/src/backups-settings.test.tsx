@@ -1,4 +1,10 @@
-import { GIB, MIB, problemTypes, type BackupStatus } from "@nothomealone/contracts";
+import {
+  GIB,
+  MIB,
+  problemTypes,
+  type BackupRetention,
+  type BackupStatus,
+} from "@nothomealone/contracts";
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { problem, renderApp, signedInAs, stubApi } from "./test-app.tsx";
@@ -9,6 +15,7 @@ afterEach(() => {
 
 const url = "/api/v1/settings/backups";
 const snapshotsUrl = "/api/v1/settings/backups/snapshots";
+const retentionUrl = "/api/v1/settings/backups/retention";
 const backupsFolder = "/var/lib/nothomealone/backups";
 
 const status: BackupStatus = {
@@ -43,6 +50,13 @@ const status: BackupStatus = {
   dataVolume: { freeBytes: 37 * GIB, reserveBytes: 2 * GIB },
 };
 
+const retention: BackupRetention = {
+  dailyAndManual: 7,
+  preUpdate: 3,
+  preRestore: 3,
+  archives: 7,
+};
+
 function created(body: BackupStatus): Response {
   return new Response(JSON.stringify(body), {
     status: 201,
@@ -55,6 +69,7 @@ function stubBackups(backups: BackupStatus, routes: Parameters<typeof stubApi>[0
     "GET /api/v1/session": () => signedInAs(),
     "GET /api/v1/modules": () => ({ modules: [] }),
     [`GET ${url}`]: () => backups,
+    [`GET ${retentionUrl}`]: () => retention,
     ...routes,
   });
 }
@@ -261,5 +276,40 @@ describe("Settings › Backups", () => {
 
     expect(await screen.findByText("Couldn't load the backups.")).toBeVisible();
     expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+  });
+
+  it("saves how many backups are kept", async () => {
+    const saved: BackupRetention = { ...retention, dailyAndManual: 14, archives: 2 };
+    const calls = stubBackups(status, { [`PUT ${retentionUrl}`]: () => saved });
+    const { user } = renderApp("/settings/backups");
+
+    const daily = await screen.findByLabelText("Daily and by hand");
+    expect(daily).toHaveValue("7");
+    expect(screen.getByLabelText("Before an update")).toHaveValue("3");
+    expect(screen.getByLabelText("Before a restore")).toHaveValue("3");
+    await user.clear(daily);
+    await user.type(daily, "14");
+    await user.clear(screen.getByLabelText("Copies"));
+    await user.type(screen.getByLabelText("Copies"), "2");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("Backups to keep saved.")).toBeVisible();
+    expect(calls.filter((call) => call.method === "PUT").map((call) => call.body)).toEqual([saved]);
+  });
+
+  it("refuses a count out of range beside its field, sending nothing", async () => {
+    const calls = stubBackups(status);
+    const { user } = renderApp("/settings/backups");
+
+    const daily = await screen.findByLabelText("Daily and by hand");
+    await user.clear(daily);
+    await user.type(daily, "0");
+    await user.clear(screen.getByLabelText("Copies"));
+    await user.type(screen.getByLabelText("Copies"), "31");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(daily).toHaveAccessibleDescription("Enter at least 1.");
+    expect(screen.getByLabelText("Copies")).toHaveAccessibleDescription("Enter at most 30.");
+    expect(calls.filter((call) => call.method === "PUT")).toEqual([]);
   });
 });

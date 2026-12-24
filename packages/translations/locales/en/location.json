@@ -204,7 +204,7 @@
     "deleteDialog": {
       "title": "Delete your location history?",
       "body": "This deletes every position kept for you, your newest one too, so nobody sees where you were. It can't be undone.",
-      "backups": "Backups keep deleted positions for up to 7 days, and backups made before an update until 3 newer updates replace them.",
+      "backups": "Backups keep deleted positions until newer backups replace them.",
       "cancel": "Cancel",
       "confirm": "Delete history",
       "close": "Close"

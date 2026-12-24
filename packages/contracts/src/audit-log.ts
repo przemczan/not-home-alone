@@ -148,6 +148,15 @@ const auditRetentionValuesSchema = z
   .strictObject({ days: z.number().int().describe("How many days entries are kept.") })
   .describe("The audit log's retention.");
 
+const backupRetentionValuesSchema = z
+  .strictObject({
+    dailyAndManual: z.number().int().describe("How many daily and manual snapshots are kept."),
+    preUpdate: z.number().int().describe("How many pre-update snapshots are kept."),
+    preRestore: z.number().int().describe("How many pre-restore snapshots are kept."),
+    archives: z.number().int().describe("How many copies off the server are kept."),
+  })
+  .describe("How many backups of each kind are kept.");
+
 const familyValuesSchema = z
   .strictObject({
     name: z.string().nullable().describe("The family's name; null for none."),
@@ -296,6 +305,11 @@ const settingsChangedDetails = z
         folder: z.string().describe("The folder the files are kept in from the next start."),
       }),
       "The files folder chosen for the next start changed.",
+    ),
+    settingChange(
+      "backup-retention",
+      backupRetentionValuesSchema,
+      "How many backups are kept changed.",
     ),
   ])
   .describe("Which settings changed, and their values before and after.");

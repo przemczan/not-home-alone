@@ -10,6 +10,7 @@ import {
 } from "@nothomealone/contracts";
 import type { LightMyRequestResponse as InjectResponse } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
+import { auditEntries } from "../../../test/support/audit.ts";
 import { makeFamily, type Family } from "../../../test/support/members.ts";
 import { apiHeaders, buildTestApp } from "../../test-support/test-app.ts";
 import { loadConfig } from "../config.ts";
@@ -18,6 +19,7 @@ import { dataPaths } from "../paths.ts";
 import { DEFAULT_FILE_SETTINGS } from "../storage/file-settings.ts";
 import type { FreeSpace } from "../storage/free-space.ts";
 import { BackupLock } from "./backup-lock.ts";
+import { DEFAULT_BACKUP_RETENTION } from "./backup-retention-store.ts";
 import { BackupStatusStore } from "./backup-status-store.ts";
 
 const url = "/api/v1/settings/backups";
@@ -252,5 +254,90 @@ describe("who may see backups and back up now", () => {
     const member = await family.makeSignedInMember({ role });
     expectProblem(await getBackups(family, member.cookie), 403, problemTypes.forbidden);
     expectProblem(await backUpNow(family, member.cookie), 403, problemTypes.forbidden);
+  });
+});
+
+describe("the counts of backups kept", () => {
+  const retentionUrl = "/api/v1/settings/backups/retention";
+  const lowered = { dailyAndManual: 1, preUpdate: 2, preRestore: 4, archives: 14 };
+
+  function changeRetention(
+    family: Family,
+    cookie: string,
+    payload: Record<string, unknown>,
+  ): Promise<InjectResponse> {
+    return family.app.inject({
+      method: "PUT",
+      url: retentionUrl,
+      headers: { ...apiHeaders, cookie },
+      payload,
+    });
+  }
+
+  function getRetention(family: Family, cookie: string): Promise<InjectResponse> {
+    return family.app.inject({
+      method: "GET",
+      url: retentionUrl,
+      headers: { ...apiHeaders, cookie },
+    });
+  }
+
+  it("removes nothing when lowered, and prunes to the new count at the next backup", async () => {
+    const { family } = await fixture();
+    const cookie = await signedInAdmin(family);
+    expect((await getRetention(family, cookie)).json()).toEqual(DEFAULT_BACKUP_RETENTION);
+    for (let taken = 0; taken < 2; taken++) {
+      expect((await backUpNow(family, cookie)).statusCode).toBe(201);
+      family.clock.advance({ minutes: 1 });
+    }
+
+    const changed = await changeRetention(family, cookie, lowered);
+
+    expect(changed.statusCode, changed.body).toBe(200);
+    expect(changed.json()).toEqual(lowered);
+    expect((await getRetention(family, cookie)).json()).toEqual(lowered);
+    const before = (await getBackups(family, cookie)).json<BackupStatusAnswer>();
+    expect(before.snapshots).toHaveLength(2);
+    const after = (await backUpNow(family, cookie)).json<BackupStatusAnswer>();
+    expect(after.snapshots).toHaveLength(1);
+    expect(auditEntries(family, "settings.changed")).toEqual([
+      expect.objectContaining({
+        details: {
+          setting: "backup-retention",
+          before: DEFAULT_BACKUP_RETENTION,
+          after: lowered,
+        },
+      }),
+    ]);
+  });
+
+  it.each([0, 31, 1.5])("refuses a count of %s, changing nothing", async (dailyAndManual) => {
+    const { family } = await fixture();
+    const cookie = await signedInAdmin(family);
+
+    const response = await changeRetention(family, cookie, { ...lowered, dailyAndManual });
+
+    expectProblem(response, 400, problemTypes.validationFailed);
+    expect((await getRetention(family, cookie)).json()).toEqual(DEFAULT_BACKUP_RETENTION);
+  });
+
+  it("is refused to a member who isn't an admin", async () => {
+    const { family } = await fixture();
+    const { cookie } = await family.makeSignedInMember({ role: "parent" });
+
+    expectProblem(await getRetention(family, cookie), 403, problemTypes.forbidden);
+    expectProblem(await changeRetention(family, cookie, lowered), 403, problemTypes.forbidden);
+  });
+
+  it("changes only with a recent sign-in", async () => {
+    const { family } = await fixture();
+    const cookie = await signedInAdmin(family);
+    family.clock.advance({ minutes: 11 });
+
+    expectProblem(
+      await changeRetention(family, cookie, lowered),
+      403,
+      problemTypes.recentSignInRequired,
+    );
   });
 });

@@ -713,7 +713,8 @@
         "session-lifetimes": "Czas trwania sesji: własne urządzenie {{ownBefore}} → {{ownAfter}}; wspólne urządzenie {{sharedBefore}} → {{sharedAfter}}.",
         "family": "Rodzina: nazwa {{beforeName}} → {{afterName}}, strefa czasowa {{beforeTimeZone}} → {{afterTimeZone}}.",
         "email": "E-mail: serwer poczty {{before}} → {{after}}, hasło {{beforePassword}} → {{afterPassword}}.",
-        "files-folder": "Folder plików: {{before}} → {{after}}."
+        "files-folder": "Folder plików: {{before}} → {{after}}.",
+        "backup-retention": "Przechowywane kopie zapasowe: codzienne i ręczne {{beforeDailyAndManual}} → {{afterDailyAndManual}}, przed aktualizacją {{beforePreUpdate}} → {{afterPreUpdate}}, przed przywróceniem {{beforePreRestore}} → {{afterPreRestore}}, kopie poza serwerem {{beforeArchives}} → {{afterArchives}}."
       },
       "noFamilyName": "brak",
       "mailServer": {

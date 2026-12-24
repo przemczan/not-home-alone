@@ -464,6 +464,36 @@
         "notWritable": "Nie można zapisać w folderze.",
         "outOfSpace": "Folder jest pełny."
       },
+      "retention": {
+        "title": "Ile kopii przechowywać",
+        "description": "Przechowywane są najnowsze kopie zapasowe, od {{min}} do {{max}} każdego rodzaju. Następna kopia usunie starsze ponad tę liczbę.",
+        "onServer": "Na serwerze",
+        "offServer": "Poza serwerem",
+        "dailyAndManual": {
+          "label": "Codzienne i ręczne",
+          "hint": "Liczone razem."
+        },
+        "preUpdate": {
+          "label": "Przed aktualizacją",
+          "hint": "Aby wrócić do poprzedniej wersji."
+        },
+        "preRestore": {
+          "label": "Przed przywróceniem",
+          "hint": "Dane zastąpione przy przywracaniu."
+        },
+        "archives": {
+          "label": "Kopie",
+          "hint": "Każda kopia zawiera wszystkie pliki, więc więcej kopii zajmuje więcej miejsca."
+        },
+        "notANumber": "Wpisz liczbę całkowitą.",
+        "tooSmall": "Wpisz co najmniej {{min}}.",
+        "tooLarge": "Wpisz najwyżej {{max}}.",
+        "saved": "Zapisano liczbę przechowywanych kopii.",
+        "loadFailed": "Nie udało się wczytać liczby przechowywanych kopii.",
+        "forbidden": "Tylko administrator może zmieniać liczbę przechowywanych kopii.",
+        "confirmNeeded": "Potwierdź hasło, aby zmienić liczbę przechowywanych kopii.",
+        "invalid": "Serwer odrzucił te wartości. Sprawdź je i spróbuj ponownie."
+      },
       "dataVolume": {
         "title": "Wolne miejsce",
         "free": "Wolne na wolumenie danych",

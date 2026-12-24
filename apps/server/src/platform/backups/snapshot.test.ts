@@ -15,6 +15,7 @@ import { dataPaths, ensureDataFolders, type DataPaths } from "../paths.ts";
 import type { FileStorage } from "../storage/file-storage.ts";
 import { LocalDiskFileStorage } from "../storage/local-disk-file-storage.ts";
 import { BackupLock, isSnapshotHeld } from "./backup-lock.ts";
+import { DEFAULT_BACKUP_RETENTION } from "./backup-retention-store.ts";
 import { SnapshotFailedError } from "./backup-types.ts";
 import { incomingSnapshotName, snapshotName } from "./layout.ts";
 import { listSnapshots, takeSnapshot, type SnapshotDependencies } from "./snapshot.ts";
@@ -52,7 +53,15 @@ afterEach(async () => {
 });
 
 function deps(overrides: Partial<SnapshotDependencies> = {}): SnapshotDependencies {
-  return { database, files, paths, clock, logger: silentLogger, ...overrides };
+  return {
+    database,
+    files,
+    paths,
+    clock,
+    retention: () => DEFAULT_BACKUP_RETENTION,
+    logger: silentLogger,
+    ...overrides,
+  };
 }
 
 async function store(content: string): Promise<string> {

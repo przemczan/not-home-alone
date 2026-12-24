@@ -50,6 +50,8 @@ import com.nothomealone.api.models.AddTaskComment201Response
 import com.nothomealone.api.models.AdjustPoints201Response
 import com.nothomealone.api.models.AdjustPointsRequest
 import com.nothomealone.api.models.BuyReward201Response
+import com.nothomealone.api.models.ChangeBackupRetention200Response
+import com.nothomealone.api.models.ChangeBackupRetentionRequest
 import com.nothomealone.api.models.ChangeCalendarEvent200Response
 import com.nothomealone.api.models.ChangeCalendarEventRequest
 import com.nothomealone.api.models.ChangeChecklistItem200Response
@@ -125,6 +127,7 @@ import com.nothomealone.api.models.ExchangeAppSignInCodeRequest
 import com.nothomealone.api.models.FileNote200Response
 import com.nothomealone.api.models.FileNoteRequest
 import com.nothomealone.api.models.GetApiMeta200Response
+import com.nothomealone.api.models.GetBackupRetention200Response
 import com.nothomealone.api.models.GetBackups200Response
 import com.nothomealone.api.models.GetCalendarEvent200Response
 import com.nothomealone.api.models.GetCalendarReminderSettings200Response
@@ -1106,6 +1109,39 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Changes how many backups of each kind are kept; the next backup removes the oldest ones past the new counts. Admins only, with a recent sign-in.
+     * @param changeBackupRetentionRequest The new counts, all at once.
+     * @return ChangeBackupRetention200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeBackupRetention(changeBackupRetentionRequest: ChangeBackupRetentionRequest): HttpResponse<ChangeBackupRetention200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeBackupRetentionRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/settings/backups/retention",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
     /**
@@ -3735,6 +3771,38 @@ open class DefaultApi : ApiClient {
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Answers how many backups of each kind are kept. Admins only.
+     * @return GetBackupRetention200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getBackupRetention(): HttpResponse<GetBackupRetention200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/settings/backups/retention",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
         )
 
         return request(

@@ -32,6 +32,7 @@ import type { FreeSpace } from "../storage/free-space.ts";
 import { writeFilesFolderState } from "../storage/files-folder-state.ts";
 import { LocalDiskFileStorage } from "../storage/local-disk-file-storage.ts";
 import { writeArchive } from "./archive.ts";
+import { DEFAULT_BACKUP_RETENTION } from "./backup-retention-store.ts";
 import { BackupService } from "./backup-service.ts";
 import type { Snapshot } from "./backup-types.ts";
 import {
@@ -251,6 +252,7 @@ async function archiveOf(snapshot: Snapshot, key: Uint8Array): Promise<string> {
       targets: { check: () => Promise.resolve(undefined) },
       secretKey: key,
       release: "0.0.0-test",
+      retention: () => DEFAULT_BACKUP_RETENTION,
       logger: silentLogger,
     },
     { folder, device: 1, changedAt: clock.now() },

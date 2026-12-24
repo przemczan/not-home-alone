@@ -1,23 +1,22 @@
 import { readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
+import type { BackupRetention } from "@nothomealone/contracts";
 import { parseArchiveName, parseSnapshotName, type SnapshotKind } from "./layout.ts";
 
 /**
- * How many snapshots and archives are kept (docs/installation/updates-and-backups.md#backups):
- * daily and manual snapshots share one pool, so backups by hand never keep more than a week's
- * worth on the data volume, each taking an older one's place; pre-update snapshots are kept apart,
- * for a rollback, and pre-restore ones too, so the snapshot a restore keeps never prunes the one
- * being restored (a `pre-restore` one being restored is kept by name, see {@link pruneSnapshots}).
+ * The pools snapshots are kept in (docs/installation/updates-and-backups.md#backups): daily and
+ * manual snapshots share one, so a backup by hand takes an older one's place rather than more of
+ * the data volume; pre-update snapshots are kept apart, for a rollback, and pre-restore ones too,
+ * so the snapshot a restore keeps never prunes the one being restored (a `pre-restore` one being
+ * restored is kept by name, see {@link pruneSnapshots}).
  */
-export const KEPT_DAILY_AND_MANUAL = 7;
-export const KEPT_PRE_UPDATE = 3;
-export const KEPT_PRE_RESTORE = 3;
-export const KEPT_ARCHIVES = 7;
-
-const POOLS: readonly { readonly kinds: readonly SnapshotKind[]; readonly keep: number }[] = [
-  { kinds: ["daily", "manual"], keep: KEPT_DAILY_AND_MANUAL },
-  { kinds: ["pre-update"], keep: KEPT_PRE_UPDATE },
-  { kinds: ["pre-restore"], keep: KEPT_PRE_RESTORE },
+const POOLS: readonly {
+  readonly kinds: readonly SnapshotKind[];
+  readonly count: Exclude<keyof BackupRetention, "archives">;
+}[] = [
+  { kinds: ["daily", "manual"], count: "dailyAndManual" },
+  { kinds: ["pre-update"], count: "preUpdate" },
+  { kinds: ["pre-restore"], count: "preRestore" },
 ];
 
 /**
@@ -28,15 +27,16 @@ const POOLS: readonly { readonly kinds: readonly SnapshotKind[]; readonly keep: 
  */
 export async function pruneSnapshots(
   backupsFolder: string,
+  retention: BackupRetention,
   spared: readonly string[] = [],
 ): Promise<readonly string[]> {
   const snapshots = (await readdir(backupsFolder)).flatMap((name) => {
     const parsed = parseSnapshotName(name);
     return parsed === undefined || spared.includes(name) ? [] : [{ name, ...parsed }];
   });
-  const removed = POOLS.flatMap(({ kinds, keep }) =>
+  const removed = POOLS.flatMap(({ kinds, count }) =>
     newestFirst(snapshots.filter((snapshot) => kinds.includes(snapshot.kind)))
-      .slice(keep)
+      .slice(retention[count])
       .map((snapshot) => snapshot.name),
   );
   for (const name of removed) {
@@ -46,16 +46,19 @@ export async function pruneSnapshots(
 }
 
 /**
- * Removes the archives past {@link KEPT_ARCHIVES}, oldest first, and answers their names. The
- * target is the admin's folder: anything not named as an archive stays.
+ * Removes the archives past the newest `keep`, oldest first, and answers their names. The target
+ * is the admin's folder: anything not named as an archive stays.
  */
-export async function pruneArchives(targetFolder: string): Promise<readonly string[]> {
+export async function pruneArchives(
+  targetFolder: string,
+  keep: number,
+): Promise<readonly string[]> {
   const archives = (await readdir(targetFolder)).flatMap((name) => {
     const takenAt = parseArchiveName(name);
     return takenAt === undefined ? [] : [{ name, takenAt }];
   });
   const removed = newestFirst(archives)
-    .slice(KEPT_ARCHIVES)
+    .slice(keep)
     .map((archive) => archive.name);
   for (const name of removed) await rm(join(targetFolder, name), { force: true });
   return removed;

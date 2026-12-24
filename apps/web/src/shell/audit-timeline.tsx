@@ -401,6 +401,17 @@ function detailsOf(
             before: change.before.folder,
             after: change.after.folder,
           });
+        case "backup-retention":
+          return t("audit.details.settings.backup-retention", {
+            beforeDailyAndManual: change.before.dailyAndManual,
+            afterDailyAndManual: change.after.dailyAndManual,
+            beforePreUpdate: change.before.preUpdate,
+            afterPreUpdate: change.after.preUpdate,
+            beforePreRestore: change.before.preRestore,
+            afterPreRestore: change.after.preRestore,
+            beforeArchives: change.before.archives,
+            afterArchives: change.after.archives,
+          });
       }
       return undefined;
     }

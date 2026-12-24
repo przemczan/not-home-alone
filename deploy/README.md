@@ -282,9 +282,9 @@ sudo nothomealone restore <snapshot folder, snapshot name or archive.tar>
 
 It runs as root with the release's Node. It stops `nothomealone`, then runs the restore itself as
 the service user through `systemd-run`. That step keeps the current database and files as
-`/var/lib/nothomealone/backups/pre-restore-<time>/` (the newest 3 are kept) and puts back the
-backup's database and files. From an archive it also puts back `secret.key` and installs it as
-`/etc/nothomealone/credentials/secret.key`. Then it starts the service and waits for
+`/var/lib/nothomealone/backups/pre-restore-<time>/` (the newest 3 are kept by default) and puts
+back the backup's database and files. From an archive it also puts back `secret.key` and installs it
+as `/etc/nothomealone/credentials/secret.key`. Then it starts the service and waits for
 `/api/v1/health`. It prints the restored source and the kept snapshot. When any step fails, it
 exits 1, prints the kept snapshot's path, and points to `journalctl -u nothomealone`.
 

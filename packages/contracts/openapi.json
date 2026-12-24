@@ -15525,6 +15525,219 @@
         }
       }
     },
+    "/api/v1/settings/backups/retention": {
+      "get": {
+        "operationId": "getBackupRetention",
+        "description": "Answers how many backups of each kind are kept. Admins only.",
+        "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "How many of the newest backups of each kind are kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dailyAndManual": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 30,
+                      "description": "How many `daily` and `manual` snapshots are kept, in one shared pool: 1 to 30."
+                    },
+                    "preUpdate": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 30,
+                      "description": "How many `pre-update` snapshots are kept: 1 to 30."
+                    },
+                    "preRestore": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 30,
+                      "description": "How many `pre-restore` snapshots are kept: 1 to 30."
+                    },
+                    "archives": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 30,
+                      "description": "How many copies off the server are kept: 1 to 30."
+                    }
+                  },
+                  "required": ["dailyAndManual", "preUpdate", "preRestore", "archives"],
+                  "additionalProperties": false,
+                  "description": "How many of the newest backups of each kind are kept."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "changeBackupRetention",
+        "description": "Changes how many backups of each kind are kept; the next backup removes the oldest ones past the new counts. Admins only, with a recent sign-in.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The new counts, all at once.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dailyAndManual": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30,
+                    "description": "How many `daily` and `manual` snapshots are kept, in one shared pool: 1 to 30."
+                  },
+                  "preUpdate": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30,
+                    "description": "How many `pre-update` snapshots are kept: 1 to 30."
+                  },
+                  "preRestore": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30,
+                    "description": "How many `pre-restore` snapshots are kept: 1 to 30."
+                  },
+                  "archives": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30,
+                    "description": "How many copies off the server are kept: 1 to 30."
+                  }
+                },
+                "required": ["dailyAndManual", "preUpdate", "preRestore", "archives"],
+                "additionalProperties": false,
+                "description": "The new counts, all at once."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The counts as they are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dailyAndManual": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 30,
+                      "description": "How many `daily` and `manual` snapshots are kept, in one shared pool: 1 to 30."
+                    },
+                    "preUpdate": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 30,
+                      "description": "How many `pre-update` snapshots are kept: 1 to 30."
+                    },
+                    "preRestore": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 30,
+                      "description": "How many `pre-restore` snapshots are kept: 1 to 30."
+                    },
+                    "archives": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 30,
+                      "description": "How many copies off the server are kept: 1 to 30."
+                    }
+                  },
+                  "required": ["dailyAndManual", "preUpdate", "preRestore", "archives"],
+                  "additionalProperties": false,
+                  "description": "The counts as they are now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/updates": {
       "get": {
         "operationId": "getUpdates",
@@ -22122,6 +22335,93 @@
                                     "required": ["setting", "before", "after"],
                                     "additionalProperties": false,
                                     "description": "The files folder chosen for the next start changed."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "setting": {
+                                        "type": "string",
+                                        "const": "backup-retention",
+                                        "description": "Which settings changed."
+                                      },
+                                      "before": {
+                                        "type": "object",
+                                        "properties": {
+                                          "dailyAndManual": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many daily and manual snapshots are kept."
+                                          },
+                                          "preUpdate": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many pre-update snapshots are kept."
+                                          },
+                                          "preRestore": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many pre-restore snapshots are kept."
+                                          },
+                                          "archives": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many copies off the server are kept."
+                                          }
+                                        },
+                                        "required": [
+                                          "dailyAndManual",
+                                          "preUpdate",
+                                          "preRestore",
+                                          "archives"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings before the change."
+                                      },
+                                      "after": {
+                                        "type": "object",
+                                        "properties": {
+                                          "dailyAndManual": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many daily and manual snapshots are kept."
+                                          },
+                                          "preUpdate": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many pre-update snapshots are kept."
+                                          },
+                                          "preRestore": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many pre-restore snapshots are kept."
+                                          },
+                                          "archives": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many copies off the server are kept."
+                                          }
+                                        },
+                                        "required": [
+                                          "dailyAndManual",
+                                          "preUpdate",
+                                          "preRestore",
+                                          "archives"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings after the change."
+                                      }
+                                    },
+                                    "required": ["setting", "before", "after"],
+                                    "additionalProperties": false,
+                                    "description": "How many backups are kept changed."
                                   }
                                 ],
                                 "description": "Which settings changed, and their values before and after."
@@ -26764,6 +27064,93 @@
                                     "required": ["setting", "before", "after"],
                                     "additionalProperties": false,
                                     "description": "The files folder chosen for the next start changed."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "setting": {
+                                        "type": "string",
+                                        "const": "backup-retention",
+                                        "description": "Which settings changed."
+                                      },
+                                      "before": {
+                                        "type": "object",
+                                        "properties": {
+                                          "dailyAndManual": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many daily and manual snapshots are kept."
+                                          },
+                                          "preUpdate": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many pre-update snapshots are kept."
+                                          },
+                                          "preRestore": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many pre-restore snapshots are kept."
+                                          },
+                                          "archives": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many copies off the server are kept."
+                                          }
+                                        },
+                                        "required": [
+                                          "dailyAndManual",
+                                          "preUpdate",
+                                          "preRestore",
+                                          "archives"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings before the change."
+                                      },
+                                      "after": {
+                                        "type": "object",
+                                        "properties": {
+                                          "dailyAndManual": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many daily and manual snapshots are kept."
+                                          },
+                                          "preUpdate": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many pre-update snapshots are kept."
+                                          },
+                                          "preRestore": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many pre-restore snapshots are kept."
+                                          },
+                                          "archives": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991,
+                                            "description": "How many copies off the server are kept."
+                                          }
+                                        },
+                                        "required": [
+                                          "dailyAndManual",
+                                          "preUpdate",
+                                          "preRestore",
+                                          "archives"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings after the change."
+                                      }
+                                    },
+                                    "required": ["setting", "before", "after"],
+                                    "additionalProperties": false,
+                                    "description": "How many backups are kept changed."
                                   }
                                 ],
                                 "description": "Which settings changed, and their values before and after."

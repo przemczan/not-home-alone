@@ -128,6 +128,7 @@ describe("migrate", () => {
         "20261224040718_document_reminders",
         "20261224044307_add_document_updated_by",
         "20261224142738_location_moving",
+        "20261224150557_backup_retention",
       ],
       snapshot: undefined,
     });
@@ -137,6 +138,7 @@ describe("migrate", () => {
         "files",
         "file_deletions",
         "file_settings",
+        "backup_retention",
         "uploads",
         "audit_log",
         "security_settings",
@@ -283,6 +285,7 @@ describe("migrate", () => {
       "20261224044307_add_document_updated_by",
       "20261224083210_outside_calendars",
       "20261224142738_location_moving",
+      "20261224150557_backup_retention",
     ]);
     database.sqlite.close();
   });

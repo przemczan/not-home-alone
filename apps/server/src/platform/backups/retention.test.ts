@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { archiveName, incomingSnapshotName, snapshotName, type SnapshotKind } from "./layout.ts";
+import { DEFAULT_BACKUP_RETENTION } from "./backup-retention-store.ts";
 import { pruneArchives, pruneSnapshots } from "./retention.ts";
 
 let folder: string;
@@ -34,7 +35,7 @@ describe("pruning snapshots", () => {
       names.push(await makeSnapshot(day % 3 === 0 ? "manual" : "daily", day));
     }
 
-    const removed = await pruneSnapshots(folder);
+    const removed = await pruneSnapshots(folder, DEFAULT_BACKUP_RETENTION);
 
     expect(removed.toSorted()).toEqual(names.slice(0, 2).toSorted());
     expect((await readdir(folder)).toSorted()).toEqual(names.slice(2).toSorted());
@@ -45,7 +46,7 @@ describe("pruning snapshots", () => {
     for (let day = 1; day <= 4; day++) preUpdate.push(await makeSnapshot("pre-update", day));
     const daily = await makeSnapshot("daily", 1);
 
-    const removed = await pruneSnapshots(folder);
+    const removed = await pruneSnapshots(folder, DEFAULT_BACKUP_RETENTION);
 
     expect(removed).toEqual([preUpdate[0]]);
     expect((await readdir(folder)).toSorted()).toEqual([...preUpdate.slice(1), daily].toSorted());
@@ -58,7 +59,7 @@ describe("pruning snapshots", () => {
     for (let day = 1; day <= 7; day++) others.push(await makeSnapshot("daily", day));
     for (let day = 1; day <= 3; day++) others.push(await makeSnapshot("pre-update", day));
 
-    const removed = await pruneSnapshots(folder);
+    const removed = await pruneSnapshots(folder, DEFAULT_BACKUP_RETENTION);
 
     expect(removed).toEqual([preRestore[0]]);
     expect((await readdir(folder)).toSorted()).toEqual(
@@ -66,11 +67,29 @@ describe("pruning snapshots", () => {
     );
   });
 
+  it("keeps each pool's own count", async () => {
+    for (let day = 1; day <= 3; day++) {
+      await makeSnapshot("daily", day);
+      await makeSnapshot("pre-update", day);
+      await makeSnapshot("pre-restore", day);
+    }
+
+    await pruneSnapshots(folder, { dailyAndManual: 1, preUpdate: 2, preRestore: 3, archives: 1 });
+
+    expect((await readdir(folder)).toSorted()).toEqual(
+      [
+        snapshotName("daily", onDay(3)),
+        ...[2, 3].map((day) => snapshotName("pre-update", onDay(day))),
+        ...[1, 2, 3].map((day) => snapshotName("pre-restore", onDay(day))),
+      ].toSorted(),
+    );
+  });
+
   it("leaves a snapshot it is told to keep, counting it in no pool", async () => {
     const preRestore: string[] = [];
     for (let day = 1; day <= 4; day++) preRestore.push(await makeSnapshot("pre-restore", day));
 
-    const removed = await pruneSnapshots(folder, [preRestore[0] ?? ""]);
+    const removed = await pruneSnapshots(folder, DEFAULT_BACKUP_RETENTION, [preRestore[0] ?? ""]);
 
     expect(removed).toEqual([]);
     expect((await readdir(folder)).toSorted()).toEqual(preRestore.toSorted());
@@ -87,7 +106,7 @@ describe("pruning snapshots", () => {
     await mkdir(join(folder, others[1] ?? ""));
     await writeFile(join(folder, others[2] ?? ""), "mine");
 
-    const removed = await pruneSnapshots(folder);
+    const removed = await pruneSnapshots(folder, DEFAULT_BACKUP_RETENTION);
 
     expect(removed).toHaveLength(2);
     expect(await readdir(folder)).toEqual(expect.arrayContaining(others));
@@ -106,7 +125,7 @@ describe("pruning archives", () => {
     await mkdir(join(folder, others[1] ?? ""));
     await writeFile(join(folder, others[2] ?? ""), "mine");
 
-    const removed = await pruneArchives(folder);
+    const removed = await pruneArchives(folder, 7);
 
     expect(removed.toSorted()).toEqual(archives.slice(0, 2).toSorted());
     expect((await readdir(folder)).toSorted()).toEqual(

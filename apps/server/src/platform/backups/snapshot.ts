@@ -1,5 +1,6 @@
 import { chmod, link, mkdir, open, readdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import type { BackupRetention } from "@nothomealone/contracts";
 import type { Clock } from "../clock.ts";
 import { copyDatabase } from "../database/copy-database.ts";
 import type { Database } from "../database/open.ts";
@@ -25,6 +26,8 @@ export interface SnapshotDependencies {
   readonly files: Pick<FileStorage, "takeSnapshotHold">;
   readonly paths: Pick<DataPaths, "backups" | "files" | "snapshotWork">;
   readonly clock: Clock;
+  /** Read as the older ones are pruned, so the last change applies. */
+  readonly retention: () => BackupRetention;
   readonly logger: Logger;
 }
 
@@ -162,7 +165,7 @@ async function linkFiles(storeFolder: string, snapshotFolder: string): Promise<n
 
 async function prune(deps: SnapshotDependencies, keep: readonly string[]): Promise<void> {
   try {
-    const removed = await pruneSnapshots(deps.paths.backups, keep);
+    const removed = await pruneSnapshots(deps.paths.backups, deps.retention(), keep);
     if (removed.length > 0) deps.logger.info({ removed }, "Removed older snapshots");
   } catch (error) {
     // The snapshot is whole; the next run prunes again.

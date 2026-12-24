@@ -224,7 +224,7 @@
     "deleteDialog": {
       "title": "Usunąć historię lokalizacji?",
       "body": "Usuniesz wszystkie zapisane pozycje, także najnowszą, więc nikt nie zobaczy twoich dawnych pozycji. Tego nie da się cofnąć.",
-      "backups": "Kopie zapasowe przechowują usunięte pozycje do 7 dni, a kopie sprzed aktualizacji do czasu, aż zastąpią je 3 nowsze aktualizacje.",
+      "backups": "Kopie zapasowe przechowują usunięte pozycje do czasu, aż zastąpią je nowsze kopie.",
       "cancel": "Anuluj",
       "confirm": "Usuń historię",
       "close": "Zamknij"

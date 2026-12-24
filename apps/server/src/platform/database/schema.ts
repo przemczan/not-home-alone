@@ -484,6 +484,35 @@ export const backupTarget = sqliteTable(
 );
 
 /**
+ * How many backups of each kind are kept (docs/installation/decisions/0028-backup-retention.md).
+ * One row for the instance; no row means the defaults, which `BackupRetentionStore` holds.
+ */
+export const backupRetention = sqliteTable(
+  "backup_retention",
+  {
+    /** Always 1: the instance has one setting. */
+    id: integer("id").primaryKey(),
+    /** Daily and manual snapshots, in one shared pool. */
+    dailyAndManual: integer("daily_and_manual").notNull(),
+    preUpdate: integer("pre_update").notNull(),
+    preRestore: integer("pre_restore").notNull(),
+    archives: integer("archives").notNull(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+    /** The admin who changed them last; no foreign key, as the platform sits below accounts. */
+    changedByMemberId: text("changed_by_member_id").notNull(),
+  },
+  (table) => [
+    check("backup_retention_single_row_check", sql`${table.id} = 1`),
+    // A count of 0 would delete every backup of its kind.
+    check(
+      "backup_retention_counts_check",
+      sql`${table.dailyAndManual} >= 1 AND ${table.preUpdate} >= 1 AND ${table.preRestore} >= 1 AND ${table.archives} >= 1`,
+    ),
+  ],
+);
+
+/**
  * The backups' last results, which the daily alerts and Settings › Backups read
  * (docs/installation/decisions/0016-backup-alerts.md). One row for the instance; no row means no
  * backup ran yet.

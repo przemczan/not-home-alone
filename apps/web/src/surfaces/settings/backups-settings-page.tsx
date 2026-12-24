@@ -25,13 +25,14 @@ import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { useFormatMoment } from "../../shell/format-moment.ts";
 import { formatSize } from "../../shell/units.ts";
 import { backupTargetCommand, restoreCommand } from "./backup-commands.ts";
+import { BackupRetentionGroup } from "./backup-retention-group.tsx";
 import { SettingsLayout } from "./settings-layout.tsx";
 import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 
 /**
  * Settings › Backups (docs/installation/decisions/0015-backups-screen.md): whether backups work,
- * and Back up now. The target is set by the `backup-target` command and restore is a server
- * command, so the screen hands over both as commands to copy and changes neither.
+ * Back up now, and how many are kept. The target is set by the `backup-target` command and restore
+ * is a server command, so the screen hands over both as commands to copy and changes neither.
  */
 export function BackupsSettingsPage() {
   return (
@@ -66,6 +67,7 @@ function Backups({ status }: { readonly status: BackupStatus }) {
       {status.failing === null ? null : <FailingAlert failing={status.failing} />}
       <OnTheServer status={status} />
       <OffTheServer status={status} />
+      <BackupRetentionGroup />
       <DataVolume dataVolume={status.dataVolume} />
     </>
   );

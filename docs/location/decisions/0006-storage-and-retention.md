@@ -6,7 +6,7 @@ admin may set it from none to 30 days. A member deletes their own history,
 and a Parent a Child's while the Child has no control. Backups include
 history.
 
-- **Status:** agreed, 2026-12-19, with the user, in [Location: technical approach – Android tracking, maps, storage and retention](/tasks/922b7418-9a31-4f10-8726-d6cac48f021e). The user chose the 7-day default, who may delete, and history in backups; the rest is settled from the research and earlier decisions.
+- **Status:** Amended by [installation 0028](../../installation/decisions/0028-backup-retention.md) (how many backups are kept is a setting, so deleted positions stay until newer backups replace them), 2026-12-24. Agreed, 2026-12-19, with the user, in [Location: technical approach – Android tracking, maps, storage and retention](/tasks/922b7418-9a31-4f10-8726-d6cac48f021e). The user chose the 7-day default, who may delete, and history in backups; the rest is settled from the research and earlier decisions.
 
 ## Context
 

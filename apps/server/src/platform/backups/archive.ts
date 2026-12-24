@@ -1,5 +1,6 @@
 import { readdir, stat } from "node:fs/promises";
 import { join, relative, sep, isAbsolute } from "node:path";
+import type { BackupRetention } from "@nothomealone/contracts";
 import type { Logger } from "../logger.ts";
 import {
   ArchiveFailedError,
@@ -39,6 +40,8 @@ export interface ArchiveDependencies {
   readonly secretKey: Uint8Array;
   /** The server's release, written in `backup.json`. */
   readonly release: string;
+  /** Read as the older ones are pruned, so the last change applies. */
+  readonly retention: () => BackupRetention;
   readonly fs?: TargetFs;
   /** The entries' owner; the process's by default, the service user. */
   readonly owner?: { readonly uid: number; readonly gid: number };
@@ -47,7 +50,7 @@ export interface ArchiveDependencies {
 
 /**
  * Writes the snapshot to the target as `nothomealone-<snapshot ts>.tar`, then prunes the archives
- * past the newest 7 (docs/installation/updates-and-backups.md#backups). It is written as
+ * past the count kept (docs/installation/updates-and-backups.md#backups). It is written as
  * `<name>.partial` and renamed once whole and synced, so a half-written archive never carries an
  * archive's name; on failure the partial file is removed. Throws {@link ArchiveFailedError}, with
  * the target's problem when the target is at fault, and `skipped` when the check found it before
@@ -118,7 +121,7 @@ export async function writeArchive(
   }
 
   try {
-    const removed = await pruneArchives(target.folder);
+    const removed = await pruneArchives(target.folder, dependencies.retention().archives);
     if (removed.length > 0) dependencies.logger.info({ removed }, "Removed older archives");
   } catch (error) {
     // The archive is whole, as a snapshot is when its pruning fails; the next run prunes again.

@@ -4,7 +4,7 @@
 daily under both install methods, keeps 7 on the server, and copies each as an
 archive to a folder the admin has mounted, when one is set.
 
-- **Status:** Amended by [architecture 0008](../../architecture/decisions/0008-file-storage.md#amendment-2026-12-20-a-files-folder) (snapshots are in the files folder; the free-space reserve counts its disk too), 2026-12-20. Agreed, 2026-12-12, in [Grilling: installation and the helper service](/tasks/7f60e272-1252-4645-9773-4a9b09063f51).
+- **Status:** Amended by [0028](0028-backup-retention.md) (the counts kept are now the defaults of a setting), 2026-12-24. Amended by [architecture 0008](../../architecture/decisions/0008-file-storage.md#amendment-2026-12-20-a-files-folder) (snapshots are in the files folder; the free-space reserve counts its disk too), 2026-12-20. Agreed, 2026-12-12, in [Grilling: installation and the helper service](/tasks/7f60e272-1252-4645-9773-4a9b09063f51).
 
 ## Context
 

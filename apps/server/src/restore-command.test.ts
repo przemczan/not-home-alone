@@ -6,6 +6,7 @@ import BetterSqlite3 from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openServerCommands } from "./open-server-commands.ts";
 import { writeArchive } from "./platform/backups/archive.ts";
+import { DEFAULT_BACKUP_RETENTION } from "./platform/backups/backup-retention-store.ts";
 import type { Snapshot } from "./platform/backups/backup-types.ts";
 import { loadConfig } from "./platform/config.ts";
 import { takeInstanceLock } from "./platform/instance-lock.ts";
@@ -182,6 +183,7 @@ describe("runRestoreCommand", () => {
         targets: { check: () => Promise.resolve(undefined) },
         secretKey: KEY_B,
         release: "0.0.0-test",
+        retention: () => DEFAULT_BACKUP_RETENTION,
         logger: silentLogger,
       },
       { folder: target, device: 1, changedAt: snapshot.takenAt },

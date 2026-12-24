@@ -4,7 +4,7 @@ Admins see the last snapshot and the copy off the server, with each one's
 result, what is kept, and the free space. Restore stays a server command, and
 the screen shows it to copy.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: installation leftovers: update and backup screens, alerts, the container image](/tasks/ed2fd3fa-2295-4f18-a632-8f9a1bedb4d6).
+- **Status:** Amended by [0028](0028-backup-retention.md) (the screen also sets how many backups are kept), 2026-12-24. Agreed, 2026-12-12, in [Grilling: installation leftovers: update and backup screens, alerts, the container image](/tasks/ed2fd3fa-2295-4f18-a632-8f9a1bedb4d6).
 
 ## Context
 

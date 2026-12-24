@@ -122,6 +122,26 @@ export const backupStatusSchema = z
 
 export type BackupStatus = z.infer<typeof backupStatusSchema>;
 
+/** The newest is always kept: a pool of none would delete each backup as it is taken. */
+export const KEPT_BACKUPS_MIN = 1;
+/** A month of daily backups: Settings › Backups lists every kept snapshot and adds up its files. */
+export const KEPT_BACKUPS_MAX = 30;
+
+const keptBackupsSchema = z.number().int().min(KEPT_BACKUPS_MIN).max(KEPT_BACKUPS_MAX);
+
+export const backupRetentionSchema = z
+  .strictObject({
+    dailyAndManual: keptBackupsSchema.describe(
+      "How many `daily` and `manual` snapshots are kept, in one shared pool: 1 to 30.",
+    ),
+    preUpdate: keptBackupsSchema.describe("How many `pre-update` snapshots are kept: 1 to 30."),
+    preRestore: keptBackupsSchema.describe("How many `pre-restore` snapshots are kept: 1 to 30."),
+    archives: keptBackupsSchema.describe("How many copies off the server are kept: 1 to 30."),
+  })
+  .describe("How many of the newest backups of each kind are kept.");
+
+export type BackupRetention = z.infer<typeof backupRetentionSchema>;
+
 /** Settings › Backups (docs/installation/decisions/0015-backups-screen.md). */
 export const backupsRoutes = {
   getBackups: defineRoute({
@@ -143,5 +163,24 @@ export const backupsRoutes = {
     responses: {
       201: backupStatusSchema.describe("The backups as they are now, the new snapshot listed."),
     },
+  }),
+  getBackupRetention: defineRoute({
+    method: "get",
+    path: "/api/v1/settings/backups/retention",
+    operationId: "getBackupRetention",
+    description: "Answers how many backups of each kind are kept. Admins only.",
+    access: "admin",
+    responses: { 200: backupRetentionSchema },
+  }),
+  changeBackupRetention: defineRoute({
+    method: "put",
+    path: "/api/v1/settings/backups/retention",
+    operationId: "changeBackupRetention",
+    description:
+      "Changes how many backups of each kind are kept; the next backup removes the oldest ones past the new counts. Admins only, with a recent sign-in.",
+    access: "admin",
+    recentSignIn: true,
+    request: { body: backupRetentionSchema.describe("The new counts, all at once.") },
+    responses: { 200: backupRetentionSchema.describe("The counts as they are now.") },
   }),
 } as const;

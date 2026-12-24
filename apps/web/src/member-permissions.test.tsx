@@ -389,7 +389,7 @@ describe("a Child's location, on their Permissions tab", () => {
         "This deletes every position kept for Ola, the newest one too, so nobody sees where Ola was. It can't be undone.",
       ),
     ).toBeVisible();
-    expect(dialog.getByText(/^Backups keep deleted positions for up to 7 days/)).toBeVisible();
+    expect(dialog.getByText(/^Backups keep deleted positions until newer backups/)).toBeVisible();
     await user.click(dialog.getByRole("button", { name: "Delete history" }));
 
     expect(await toasts().findByText("Ola's location history is deleted.")).toBeVisible();

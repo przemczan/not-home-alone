@@ -444,6 +444,36 @@
         "notWritable": "The folder can't be written.",
         "outOfSpace": "The folder is full."
       },
+      "retention": {
+        "title": "Backups to keep",
+        "description": "The newest backups are kept, from {{min}} to {{max}} of each kind. The next backup deletes any older ones beyond that.",
+        "onServer": "On the server",
+        "offServer": "Off the server",
+        "dailyAndManual": {
+          "label": "Daily and by hand",
+          "hint": "Counted together."
+        },
+        "preUpdate": {
+          "label": "Before an update",
+          "hint": "To go back to the version before."
+        },
+        "preRestore": {
+          "label": "Before a restore",
+          "hint": "The data each restore replaced."
+        },
+        "archives": {
+          "label": "Copies",
+          "hint": "Each copy holds every file, so more copies need more space."
+        },
+        "notANumber": "Enter a whole number.",
+        "tooSmall": "Enter at least {{min}}.",
+        "tooLarge": "Enter at most {{max}}.",
+        "saved": "Backups to keep saved.",
+        "loadFailed": "Couldn't load how many backups are kept.",
+        "forbidden": "Only an admin can change how many backups are kept.",
+        "confirmNeeded": "Confirm your password to change how many backups are kept.",
+        "invalid": "The server refused these values. Check them and try again."
+      },
       "dataVolume": {
         "title": "Free space",
         "free": "Free on the data volume",

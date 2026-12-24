@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readTar } from "../../test-support/read-tar.ts";
 import { silentLogger } from "../../test-support/test-app.ts";
 import { listArchives, writeArchive, type ArchiveDependencies } from "./archive.ts";
+import { DEFAULT_BACKUP_RETENTION } from "./backup-retention-store.ts";
 import {
   ArchiveFailedError,
   type BackupTarget,
@@ -67,6 +68,7 @@ describe("writeArchive", () => {
       },
       secretKey: SECRET_KEY,
       release: "2026.12.1",
+      retention: () => DEFAULT_BACKUP_RETENTION,
       owner: OWNER,
       logger: silentLogger,
       ...(fs === undefined ? {} : { fs }),

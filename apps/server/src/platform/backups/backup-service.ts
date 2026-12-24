@@ -1,3 +1,4 @@
+import type { BackupRetention } from "@nothomealone/contracts";
 import type { Clock } from "../clock.ts";
 import type { Database } from "../database/open.ts";
 import type { Logger } from "../logger.ts";
@@ -9,6 +10,7 @@ import { filesRootOf, readFilesFolderState } from "../storage/files-folder-state
 import type { FreeSpaceWatch } from "../storage/free-space-watch.ts";
 import { listArchives, writeArchive, type ArchiveDependencies } from "./archive.ts";
 import { BackupLock } from "./backup-lock.ts";
+import { BackupRetentionStore } from "./backup-retention-store.ts";
 import { BackupStatusStore } from "./backup-status-store.ts";
 import {
   ArchiveFailedError,
@@ -84,6 +86,7 @@ export class BackupService {
   readonly #dependencies: BackupServiceDependencies;
   readonly #targets: BackupTargets;
   readonly #status: BackupStatusStore;
+  readonly #retention: BackupRetentionStore;
 
   constructor(dependencies: BackupServiceDependencies) {
     this.#dependencies = dependencies;
@@ -96,6 +99,7 @@ export class BackupService {
       ...(targetFs === undefined ? {} : { fs: targetFs }),
     });
     this.#status = new BackupStatusStore(database.db);
+    this.#retention = new BackupRetentionStore(database.db, clock);
   }
 
   /**
@@ -141,6 +145,19 @@ export class BackupService {
 
   status(): BackupStatus {
     return this.#status.status();
+  }
+
+  /** How many backups of each kind are kept. */
+  retention(): BackupRetention {
+    return this.#retention.current();
+  }
+
+  /**
+   * Changes how many are kept. Nothing is removed now: the next backup prunes to the new counts,
+   * so a number lowered by mistake can still be put back.
+   */
+  changeRetention(retention: BackupRetention, byMemberId: string): void {
+    this.#retention.change(retention, byMemberId);
   }
 
   /** Throws `BackupTargetRefusedError` when the folder can't be a target. */
@@ -281,7 +298,7 @@ export class BackupService {
 
   #snapshotDependencies(): SnapshotDependencies {
     const { database, files, paths, clock, logger } = this.#dependencies;
-    return { database, files, paths, clock, logger };
+    return { database, files, paths, clock, logger, retention: () => this.retention() };
   }
 
   #archiveDependencies(): ArchiveDependencies {
@@ -290,6 +307,7 @@ export class BackupService {
       targets: this.#targets,
       secretKey,
       release,
+      retention: () => this.retention(),
       logger,
       ...(targetFs === undefined ? {} : { fs: targetFs }),
     };

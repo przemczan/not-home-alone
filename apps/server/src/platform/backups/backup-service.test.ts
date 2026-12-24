@@ -112,6 +112,22 @@ function nextDay(): void {
 }
 
 describe("the daily backup", () => {
+  it("keeps as many archives as the admin set", async () => {
+    const service = newService();
+    await service.setTarget(targetFolder);
+    service.changeRetention(
+      { dailyAndManual: 7, preUpdate: 3, preRestore: 3, archives: 1 },
+      "admin",
+    );
+
+    await service.runDaily("2026-12-12");
+    nextDay();
+    const latest = await service.runDaily("2026-12-13");
+
+    expect(await readdir(targetFolder)).toEqual([latest.archive?.name]);
+    expect(await service.listSnapshots()).toHaveLength(2);
+  });
+
   it("takes a snapshot, writes its archive and records both, sending nothing", async () => {
     const service = newService();
     await service.setTarget(targetFolder);

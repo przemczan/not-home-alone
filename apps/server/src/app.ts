@@ -734,6 +734,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         freeSpace,
         fileSettings,
         installMethod: config.installMethod,
+        auditLog,
       }),
       ...createUpdatesHandlers(updates, releaseCheck),
       ...createUpdatesOverviewHandlers({

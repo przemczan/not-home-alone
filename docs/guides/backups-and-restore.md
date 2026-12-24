@@ -7,16 +7,18 @@ script and the Compose install.
 ## What runs by itself
 
 - **A snapshot every night** at 03:00 in the family's time zone: the database
-  and every uploaded file. The newest 7 are kept on the server, in
+  and every uploaded file. The newest 7 are kept on the server by default, in
   `/var/lib/nothomealone/backups/` (in the data volume for Compose). If you
   chose a [files folder](#keep-the-files-on-another-disk), they are in its
   `backups/`, beside the files.
 - **Before each update** with the install script, a `pre-update` snapshot; the
-  newest 3 are kept. With Compose, take one yourself first (`backup`).
+  newest 3 are kept by default. With Compose, take one yourself first (`backup`).
 - **Before each restore** the data it replaces, as a `pre-restore` snapshot;
-  the newest 3 are kept.
+  the newest 3 are kept by default.
 - **Settings › Backups** shows the last snapshot, the kept ones with the
-  command that restores each, the copy off the server and free space.
+  command that restores each, the copy off the server and free space. In a
+  browser, **Backups to keep** there sets how many of each kind are kept, from
+  1 to 30. After you lower a number, the next backup deletes the oldest ones.
 - **Admins get an alert** when a nightly backup or its copy fails, again when
   backups work, and when free space runs low.
 
@@ -25,7 +27,7 @@ Snapshots on the server don't survive a broken disk. Set up a copy off it.
 ## A copy off the server
 
 After each nightly snapshot, the server can write it as one `.tar` archive to
-a folder on another disk, keeping the newest 7.
+a folder on another disk, keeping the newest 7 by default.
 
 **Script install:**
 
@@ -95,8 +97,8 @@ Before something risky, such as a new major version, take a snapshot by hand:
   `docker compose exec nothomealone nothomealone backup`.
 
 A snapshot taken by hand stays on the server; only the nightly one is copied
-off it as an archive. Snapshots by hand count toward the newest 7, so each one
-takes the place of the oldest nightly snapshot.
+off it as an archive. Daily snapshots and those by hand are counted together,
+so once the number to keep is reached, each new one replaces the oldest.
 
 ## Restore on the same server
 

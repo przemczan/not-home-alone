@@ -33,3 +33,15 @@ test("Settings › Backups shows the target as not set and takes a snapshot by h
     /sudo nothomealone restore \S+manual-\d{8}T\d{9}Z/,
   );
 });
+
+test("Settings › Backups saves how many backups are kept", async ({ browser }) => {
+  const [admin] = await signedInFamily(browser, [{ role: "parent", isAdmin: true }]);
+  await admin.goto("/settings/backups");
+
+  await admin.getByLabel("Codzienne i ręczne").fill("14");
+  await admin.getByRole("button", { name: "Zapisz zmiany" }).click();
+  await expect(admin.getByText("Zapisano liczbę przechowywanych kopii.")).toBeVisible();
+
+  await admin.reload();
+  await expect(admin.getByLabel("Codzienne i ręczne")).toHaveValue("14");
+});

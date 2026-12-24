@@ -359,13 +359,16 @@ address to remember:
   ([0006](decisions/0006-update-rollback-with-files.md)); how the port does it
   is [architecture 0017](../architecture/decisions/0017-write-once-storage-port.md).
 - **Kept on the server:** in `/var/lib/nothomealone/backups/` (in the
-  `backups/` of the files folder when one is set), the newest 7
-  daily or manual snapshots, and apart from them the newest 3 pre-update
-  and the newest 3 pre-restore ones.
+  `backups/` of the files folder when one is set), the newest
+  daily and manual snapshots, and apart from them the newest pre-update and
+  the newest pre-restore ones.
 - **Off the server:** `sudo nothomealone backup-target <folder>` sets a folder
   the admin has mounted (USB disk, NAS). After each daily snapshot the app
-  writes it there as one `.tar` **archive**, keeping the newest 7. In the
+  writes it there as one `.tar` **archive**, keeping the newest ones. In the
   container the folder is an optional second mount in the Compose file.
+- **How many are kept** ([0028](decisions/0028-backup-retention.md)): an admin
+  sets each count in Settings › Backups, from 1 to 30. By default 7 daily and
+  manual snapshots together, 3 pre-update, 3 pre-restore, and 7 archives.
 - **What an archive holds:** the database, the files and `secret.key`.
   **Whoever holds an archive holds everything, the key included**
   ([0008](decisions/0008-secret-key-in-archives.md)).
@@ -384,10 +387,14 @@ address to remember:
   the local copy removed, for snapshots and the pre-migration copy alike.
   SQLite needs working file locks on the file it writes, and the files folder
   may be a network share (CIFS) that doesn't give them.
-- **Kept:** daily and manual snapshots share one pool of the newest 7, so
-  backups by hand never keep more than 7 on the data volume, each taking the
-  oldest one's place; pre-update ones keep their own newest 3. `pre-migration-*.sqlite` files are the migration's own,
-  never touched.
+- **Kept:** daily and manual snapshots share one pool, so a backup by hand
+  takes the oldest one's place; pre-update and pre-restore ones each have
+  their own. The counts are in the `backup_retention` table (no row means the
+  defaults), read at each pruning, so the `backup` command follows them too.
+  Every snapshot prunes all three pools, every archive the archives.
+  `pre-migration-*.sqlite` files are the migration's own, never touched.
+- **Restore and the counts:** they are in the database, so a restore puts back
+  the ones the backup was taken with.
 - **Archives:** `nothomealone-<UTC timestamp>.tar` (the snapshot's
   timestamp), written as `.tar.partial` and renamed once whole. Entries:
   `backup.json` (format 1, release, takenAt, kind), `nothomealone.sqlite`,
@@ -505,6 +512,8 @@ Android app:
 - **Off the server:** the target folder, or "Not set" with the
   `backup-target` command (the Compose mount in the container); the last
   archive's time and result; free space on the target.
+- **Backups to keep** (web only): how many of each kind are kept, saved with
+  a recent sign-in.
 - Free space on the data folder's disk and the files folder's disk against the
   upload reserve; the one with the least free counts.
 - No restore button: restore stays a server command.
@@ -516,6 +525,10 @@ As built:
   for it and answers the new status with 201, `backup-busy` (409) while a
   backup runs, or `backup-failed` (500), whose detail names no path. Both are
   admin only; Back up now needs no recent sign-in and writes no audit entry.
+- **Backups to keep:** `GET` and `PUT /api/v1/settings/backups/retention`
+  answer and change the four counts, admin only. The change needs a recent
+  sign-in and writes a `settings.changed` audit entry. It deletes nothing
+  itself: the next backup prunes to the new counts.
 - **`INSTALL_METHOD`:** `script` by default; the container image sets
   `container`. The screen builds the `restore` and `backup-target` commands
   in that form (`sudo nothomealone …`, or `docker compose …`).
@@ -600,7 +613,8 @@ or the backup-target mount.
   the current data as a `pre-restore-<ts>` snapshot and renames the staged
   data into place. Any failure before the swap leaves the data and the
   backups folder as they were.
-- **Kept:** the newest 3 `pre-restore` snapshots, in a pool of their own;
+- **Kept:** the newest `pre-restore` snapshots, in a pool of their own
+  ([how many](#backups));
   a snapshot being restored is never pruned by the one the restore takes.
 - **Key:** a differing archive key keeps the old one as `secret.key` in the
   `pre-restore` folder, so restoring that folder puts it back. A key in the

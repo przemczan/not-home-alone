@@ -23,6 +23,17 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "accounts_audit_details_retry_after" to listOf(TextArgument("seconds")),
         "accounts_audit_details_session_ended_ended_all" to listOf(TextArgument("count")),
         "accounts_audit_details_settings_audit_retention" to listOf(TextArgument("before"), TextArgument("after")),
+        "accounts_audit_details_settings_backup_retention" to
+            listOf(
+                TextArgument("beforeDailyAndManual"),
+                TextArgument("afterDailyAndManual"),
+                TextArgument("beforePreUpdate"),
+                TextArgument("afterPreUpdate"),
+                TextArgument("beforePreRestore"),
+                TextArgument("afterPreRestore"),
+                TextArgument("beforeArchives"),
+                TextArgument("afterArchives"),
+            ),
         "accounts_audit_details_settings_email" to
             listOf(
                 TextArgument("before"),
@@ -452,6 +463,9 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "common_settings_backups_mobile_next_at" to listOf(TextArgument("time")),
         "common_settings_backups_mobile_reserve" to listOf(TextArgument("size")),
         "common_settings_backups_moment_and_size" to listOf(TextArgument("moment"), TextArgument("size")),
+        "common_settings_backups_retention_description" to listOf(TextArgument("min"), TextArgument("max")),
+        "common_settings_backups_retention_too_large" to listOf(TextArgument("max")),
+        "common_settings_backups_retention_too_small" to listOf(TextArgument("min")),
         "common_settings_email_test_sent" to listOf(TextArgument("to")),
         "common_settings_family_mobile_status" to listOf(TextArgument("family")),
         "common_settings_family_name_hint" to listOf(TextArgument("max")),

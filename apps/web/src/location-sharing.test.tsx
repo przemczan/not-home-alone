@@ -431,7 +431,7 @@ describe("the Sharing tab", () => {
         "This deletes every position kept for you, your newest one too, so nobody sees where you were. It can't be undone.",
       ),
     ).toBeVisible();
-    expect(dialog.getByText(/^Backups keep deleted positions for up to 7 days/)).toBeVisible();
+    expect(dialog.getByText(/^Backups keep deleted positions until newer backups/)).toBeVisible();
     await user.click(dialog.getByRole("button", { name: "Delete history" }));
 
     expect(await notifications().findByText("Your location history is deleted.")).toBeVisible();

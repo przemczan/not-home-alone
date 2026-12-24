@@ -86,8 +86,9 @@ From [0006](decisions/0006-storage-and-retention.md#decision):
   location; it is recorded in the audit log
   ([accounts 0015](../accounts-and-access/decisions/0015-audit-log.md)).
 - **Nobody else,** admin included.
-- The deletion screen says that backups keep deleted positions for up to 7
-  days, and pre-update backups until 3 newer updates replace them.
+- The deletion screen says that backups keep deleted positions until newer
+  backups replace them; how many are kept is
+  [the admin's setting](../installation/updates-and-backups.md#backups).
 
 ## A removed member
 

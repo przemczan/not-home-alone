@@ -4,6 +4,8 @@ import {
   type BackupStatus as BackupStatusAnswer,
   type InstallMethod,
 } from "@nothomealone/contracts";
+import type { AuditLog } from "../audit/audit-log.ts";
+import { recordSettingsChange } from "../audit/settings-changes.ts";
 import { HttpProblem } from "../http/problems.ts";
 import type { RequestContext } from "../http/request-context.ts";
 import { handle, type RouteHandlers } from "../http/routes.ts";
@@ -16,7 +18,13 @@ import type { DailyBackupTimer } from "./daily-backup-timer.ts";
 export interface BackupsHandlersDependencies {
   readonly backups: Pick<
     BackupService,
-    "takeSnapshot" | "listSnapshots" | "status" | "currentTarget" | "targetFreeBytes"
+    | "takeSnapshot"
+    | "listSnapshots"
+    | "status"
+    | "currentTarget"
+    | "targetFreeBytes"
+    | "retention"
+    | "changeRetention"
   >;
   readonly timer: Pick<DailyBackupTimer, "nextRunAt">;
   /** The data volume's free space. */
@@ -24,15 +32,17 @@ export interface BackupsHandlersDependencies {
   /** For the upload reserve, which the data volume's free space is shown against. */
   readonly fileSettings: Pick<FileSettings, "current">;
   readonly installMethod: InstallMethod;
+  /** Where each change of the counts kept is recorded. */
+  readonly auditLog: Pick<AuditLog, "record">;
 }
 
 /**
  * The handlers of Settings › Backups (docs/installation/decisions/0015-backups-screen.md): what
- * the backups did and keep, and Back up now. The target is set by the `backup-target` command
- * alone, and restore stays a server command, so neither has a route.
+ * the backups did and keep, Back up now, and how many are kept. The target is set by the
+ * `backup-target` command alone, and restore stays a server command, so neither has a route.
  */
 export function createBackupsHandlers(dependencies: BackupsHandlersDependencies): RouteHandlers {
-  const { backups } = dependencies;
+  const { backups, auditLog } = dependencies;
 
   return {
     ...handle(backupsRoutes.getBackups, async (_input, context) => ({
@@ -55,6 +65,18 @@ export function createBackupsHandlers(dependencies: BackupsHandlersDependencies)
         });
       }
       return { status: 201, body: await answer(dependencies, context) };
+    }),
+    ...handle(backupsRoutes.getBackupRetention, () => ({
+      status: 200,
+      body: backups.retention(),
+    })),
+    ...handle(backupsRoutes.changeBackupRetention, ({ body }, context) => {
+      if (context.caller === null) throw new Error("An admin route ran without a caller");
+      const before = backups.retention();
+      backups.changeRetention(body, context.caller.memberId);
+      const after = backups.retention();
+      recordSettingsChange(auditLog, context, { setting: "backup-retention", before, after });
+      return { status: 200, body: after };
     }),
   };
 }
