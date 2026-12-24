@@ -33,6 +33,7 @@ import kotlinx.serialization.encoding.*
  *
  * @param edit Change its title, category, note, date and files, and renew it: edit is enough.
  * @param share Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed.
+ * @param remind Change when it reminds and who is reminded: whoever may share it.
  * @param makePrivate Make it private: as `share`, but never for a document whose owner is removed.
  * @param delete Delete it: whoever may share it, a Parent or an admin, with edit.
  */
@@ -45,6 +46,9 @@ data class ListDocuments200ResponseDocumentsInnerActions (
 
     /* Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed. */
     @SerialName(value = "share") @Required val share: kotlin.Boolean,
+
+    /* Change when it reminds and who is reminded: whoever may share it. */
+    @SerialName(value = "remind") @Required val remind: kotlin.Boolean,
 
     /* Make it private: as `share`, but never for a document whose owner is removed. */
     @SerialName(value = "makePrivate") @Required val makePrivate: kotlin.Boolean,

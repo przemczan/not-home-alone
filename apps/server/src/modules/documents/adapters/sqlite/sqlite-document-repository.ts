@@ -23,13 +23,21 @@ import type {
   DocumentSharing,
   EarlierPeriod,
 } from "../../domain/document.ts";
+import { REMINDER_CHOICES, type DocumentReminders } from "../../domain/reminders.ts";
 import type {
   AddedFilesUse,
   DocumentRepository,
   FileOfDocument,
   ListedDocument,
 } from "../../ports/document-repository.ts";
-import { documentFiles, documentPeriods, documents, documentViewers } from "./schema.ts";
+import {
+  documentFiles,
+  documentPeriods,
+  documentRemindedMembers,
+  documentReminders,
+  documents,
+  documentViewers,
+} from "./schema.ts";
 
 type DocumentRow = typeof documents.$inferSelect;
 type FileRow = typeof documentFiles.$inferSelect;
@@ -44,6 +52,7 @@ export class SqliteDocumentRepository implements DocumentRepository {
 
   list(familyId: string): ListedDocument[] {
     const viewers = this.#viewersByDocument(eq(documentViewers.familyId, familyId));
+    const remindersOf = this.#reminders(familyId);
     return this.#db
       .select({
         document: getTableColumns(documents),
@@ -58,6 +67,7 @@ export class SqliteDocumentRepository implements DocumentRepository {
       .all()
       .map(({ document, expiresOn, fileCount }) => ({
         ...detailsOf(document, viewers.get(document.id) ?? []),
+        reminders: remindersOf(document.id),
         expiresOn,
         fileCount,
       }));
@@ -74,12 +84,20 @@ export class SqliteDocumentRepository implements DocumentRepository {
     const filesOf = this.#filesByPeriod(familyId, [row.period.id]);
     return {
       ...detailsOf(row.document, this.#viewersOf(familyId, documentId)),
+      reminders: this.#reminders(familyId, documentId)(documentId),
       current: {
         id: row.period.id,
         expiresOn: row.period.expiresOn,
         files: filesOf.get(row.period.id) ?? [],
       },
     };
+  }
+
+  findForMember(memberId: string, documentId: string): Document | undefined {
+    const row = this.#db.get<{ familyId: string } | undefined>(
+      sql`SELECT family_id AS familyId FROM members WHERE id = ${memberId}`,
+    );
+    return row === undefined ? undefined : this.find(row.familyId, documentId);
   }
 
   history(familyId: string, documentId: string): EarlierPeriod[] {
@@ -140,6 +158,7 @@ export class SqliteDocumentRepository implements DocumentRepository {
       })
       .run();
     this.#addViewers(familyId, id, document.sharing);
+    this.#addReminders(familyId, id, document.reminders);
     this.#addPeriod(document, 1);
   }
 
@@ -194,6 +213,11 @@ export class SqliteDocumentRepository implements DocumentRepository {
       )
       .run();
     this.#addViewers(familyId, documentId, sharing);
+  }
+
+  changeReminders(familyId: string, documentId: string, reminders: DocumentReminders): void {
+    this.#deleteReminders(familyId, documentId);
+    this.#addReminders(familyId, documentId, reminders);
   }
 
   delete(familyId: string, documentId: string): string[] {
@@ -267,6 +291,7 @@ export class SqliteDocumentRepository implements DocumentRepository {
         ),
       )
       .run();
+    this.#deleteReminders(familyId, documentId);
     this.#db
       .delete(documents)
       .where(
@@ -277,6 +302,16 @@ export class SqliteDocumentRepository implements DocumentRepository {
       )
       .run();
     return deletedFiles.flatMap(storedIdsOf);
+  }
+
+  /** Of one document, or of every one of the family. */
+  #deleteReminders(familyId: string, documentId?: string): void {
+    for (const table of [documentReminders, documentRemindedMembers]) {
+      this.#db
+        .delete(table)
+        .where(ofDocument(table, familyId, documentId))
+        .run();
+    }
   }
 
   #deleteFiles(condition: SQL | undefined): FileRow[] {
@@ -329,6 +364,52 @@ export class SqliteDocumentRepository implements DocumentRepository {
       .run();
   }
 
+  #addReminders(
+    familyId: string,
+    documentId: string,
+    { choices, memberIds }: DocumentReminders,
+  ): void {
+    if (choices.length > 0) {
+      this.#db
+        .insert(documentReminders)
+        .values(choices.map((choice) => ({ familyId, documentId, choice })))
+        .run();
+    }
+    if (memberIds.length > 0) {
+      this.#db
+        .insert(documentRemindedMembers)
+        .values(memberIds.map((memberId) => ({ familyId, documentId, memberId })))
+        .run();
+    }
+  }
+
+  /** Reads the reminders of one document, or of every one of the family, and answers each one's. */
+  #reminders(familyId: string, documentId?: string): (documentId: string) => DocumentReminders {
+    const choices = Map.groupBy(
+      this.#db
+        .select()
+        .from(documentReminders)
+        .where(ofDocument(documentReminders, familyId, documentId))
+        .all(),
+      (row) => row.documentId,
+    );
+    const members = Map.groupBy(
+      this.#db
+        .select()
+        .from(documentRemindedMembers)
+        .where(ofDocument(documentRemindedMembers, familyId, documentId))
+        .all(),
+      (row) => row.documentId,
+    );
+    return (id) => {
+      const chosen = new Set(choices.get(id)?.map((row) => row.choice));
+      return {
+        choices: REMINDER_CHOICES.filter((choice) => chosen.has(choice)),
+        memberIds: members.get(id)?.map((row) => row.memberId) ?? [],
+      };
+    };
+  }
+
   #viewersOf(familyId: string, documentId: string): readonly string[] {
     const viewers = this.#viewersByDocument(
       and(eq(documentViewers.familyId, familyId), eq(documentViewers.documentId, documentId)),
@@ -368,7 +449,21 @@ function isCurrentPeriodOf(documentId: typeof documents.id): SQL | undefined {
   return and(eq(documentPeriods.documentId, documentId), isNull(documentPeriods.renewedAt));
 }
 
-function detailsOf(row: DocumentRow, viewerIds: readonly string[]): Omit<Document, "current"> {
+function ofDocument(
+  table: typeof documentReminders | typeof documentRemindedMembers,
+  familyId: string,
+  documentId?: string,
+): SQL | undefined {
+  return and(
+    eq(table.familyId, familyId),
+    documentId === undefined ? undefined : eq(table.documentId, documentId),
+  );
+}
+
+function detailsOf(
+  row: DocumentRow,
+  viewerIds: readonly string[],
+): Omit<Document, "current" | "reminders"> {
   const { sharing, ...details } = row;
   return {
     ...details,

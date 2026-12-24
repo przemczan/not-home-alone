@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Document, DocumentCategory } from "../domain/document.ts";
 import { checkFileIds } from "../domain/document-rules.ts";
 import { DocumentActionRefused } from "../domain/errors.ts";
+import { DEFAULT_REMINDERS } from "../domain/reminders.ts";
 import type { Actor } from "./actor.ts";
 import type { SeenDocument } from "./seen-documents.ts";
 import { changeWithFiles, type Writing } from "./writing.ts";
@@ -24,7 +25,7 @@ export class AddDocument {
   }
 
   async execute(actor: Actor, input: NewDocument): Promise<SeenDocument> {
-    const { seen, documents, files, transactions, changes, clock } = this.#writing;
+    const { seen, documents, files, transactions, changes, reminders, clock } = this.#writing;
     const { familyId, memberId } = actor;
     checkFileIds(input.fileIds);
     const prepared = await files.prepare(familyId, memberId, input.fileIds);
@@ -42,12 +43,14 @@ export class AddDocument {
         category: input.category,
         note: input.note,
         sharing: { kind: "private" },
+        reminders: DEFAULT_REMINDERS,
         version: 1,
         createdAt: now,
         updatedAt: now,
         current: { id: randomUUID(), expiresOn: input.expiresOn, files: prepared.files },
       };
       documents.add(added);
+      reminders.follow(added);
       return added;
     });
     changes.documentCreated(document.id, [memberId]);

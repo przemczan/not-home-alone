@@ -3040,6 +3040,17 @@
   <string name="documents_categories_school_and_work">School and work</string>
   <string name="documents_categories_warranties">Warranties and receipts</string>
   <string name="documents_name">Documents</string>
+  <string name="documents_notifications_document_expires_body">On %1$s</string>
+  <string name="documents_notifications_document_expires_settings_label">A document expires soon</string>
+  <string name="documents_notifications_document_expires_title_1_day">%1$s expires tomorrow</string>
+  <string name="documents_notifications_document_expires_title_1_month">%1$s expires in 1 month</string>
+  <string name="documents_notifications_document_expires_title_1_week">%1$s expires in 1 week</string>
+  <string name="documents_notifications_document_expires_title_2_months">%1$s expires in 2 months</string>
+  <string name="documents_notifications_document_expires_title_2_weeks">%1$s expires in 2 weeks</string>
+  <string name="documents_notifications_document_expires_title_3_days">%1$s expires in 3 days</string>
+  <string name="documents_notifications_document_expires_title_3_months">%1$s expires in 3 months</string>
+  <string name="documents_notifications_document_expires_title_6_months">%1$s expires in 6 months</string>
+  <string name="documents_notifications_document_expires_title_on_the_day">%1$s expires today</string>
   <string name="documents_summary">The household's papers, and when they expire.</string>
   <string name="email_email_confirmation_body">Open the link to confirm this is your email. Until you do, NotHomeAlone sends nothing to it.</string>
   <string name="email_email_confirmation_button">Confirm email</string>
@@ -4045,6 +4056,7 @@
   <string name="mobile_newer_app_update_by">Update by %1$s</string>
   <string name="mobile_notifications_day_and_month">%1$s %2$s</string>
   <string name="mobile_notifications_day_and_time">%1$s %2$s</string>
+  <string name="mobile_notifications_day_month_and_year">%1$s %2$s %3$s</string>
   <string name="mobile_notifications_earlier">Earlier</string>
   <string name="mobile_notifications_empty_text">What needs your attention shows up here. Choose what that is in the settings below.</string>
   <string name="mobile_notifications_fallback_title">New notification</string>

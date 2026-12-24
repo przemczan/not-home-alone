@@ -4,6 +4,7 @@ import type { DocumentFiles, PreparedFiles } from "../ports/document-files.ts";
 import type { DocumentRepository } from "../ports/document-repository.ts";
 import type { Members } from "../ports/members.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
+import type { RemindersInStep } from "./reminders-in-step.ts";
 import type { SeenDocuments } from "./seen-documents.ts";
 
 /** What the use cases that change documents work with. */
@@ -14,6 +15,7 @@ export interface Writing {
   readonly files: DocumentFiles;
   readonly transactions: TransactionRunner;
   readonly changes: DocumentChanges;
+  readonly reminders: RemindersInStep;
   readonly clock: Clock;
 }
 

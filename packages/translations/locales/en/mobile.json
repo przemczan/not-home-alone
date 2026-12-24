@@ -474,6 +474,7 @@
     "fallbackTitle": "New notification",
     "dayAndTime": "{{weekday}} {{time}}",
     "dayAndMonth": "{{day}} {{month}}",
+    "dayMonthAndYear": "{{day}} {{month}} {{year}}",
     "weekdaysShort": {
       "monday": "Mon",
       "tuesday": "Tue",

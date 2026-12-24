@@ -25,7 +25,8 @@ export class RenewDocument {
   }
 
   async execute(actor: Actor, documentId: string, renewal: DocumentRenewal): Promise<SeenDocument> {
-    const { seen, documents, members, files, transactions, changes, clock } = this.#writing;
+    const { seen, documents, members, files, transactions, changes, reminders, clock } =
+      this.#writing;
     const { expiresOn, fileIds } = renewal;
     checkFileIds(fileIds);
     const renewable = (): Document => {
@@ -47,6 +48,7 @@ export class RenewDocument {
         current: { id: randomUUID(), expiresOn, files: prepared.files },
       };
       documents.renew(changed, { renewedBy: actor.memberId, renewedAt: now });
+      reminders.followContent(document, changed);
       return changed;
     });
     changes.documentChanged(

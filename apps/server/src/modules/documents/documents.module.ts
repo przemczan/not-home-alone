@@ -1,22 +1,32 @@
-import { DOCUMENTS_MODULE_KEY, documentsEvents } from "@nothomealone/contracts";
+import { DOCUMENTS_MODULE_KEY, documentsEvents, documentsRoutes } from "@nothomealone/contracts";
 import type { ModuleDefinition, ModulePlatform } from "../../platform/modules/index.ts";
 import { documentsRouteHandlers } from "./adapters/http/documents-handlers.ts";
 import { LiveDocumentChanges } from "./adapters/live-updates/live-document-changes.ts";
+import {
+  DOCUMENT_EXPIRES,
+  PlatformReminderSchedule,
+} from "./adapters/notifications/platform-reminder-schedule.ts";
 import { SqliteDocumentRepository } from "./adapters/sqlite/sqlite-document-repository.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import { PlatformDocumentFiles } from "./adapters/storage/platform-document-files.ts";
+import { PlatformMemberTime } from "./adapters/time/platform-member-time.ts";
 import { PlatformMemberLocale } from "./adapters/translations/platform-member-locale.ts";
 import { AddDocument } from "./application/add-document.ts";
+import { ChangeDocumentReminders } from "./application/change-reminders.ts";
 import { DeleteDocument } from "./application/delete-document.ts";
 import { GetDocument } from "./application/get-document.ts";
 import { ListDocuments } from "./application/list-documents.ts";
+import { ListDocumentsExpiringSoon } from "./application/list-expiring-soon.ts";
 import { ReadDocumentFile } from "./application/read-document-file.ts";
+import { RemindersInStep } from "./application/reminders-in-step.ts";
 import { RemoveMemberFromDocuments } from "./application/remove-member.ts";
 import { RenewDocument } from "./application/renew-document.ts";
 import { SaveDocument } from "./application/save-document.ts";
 import { SeenDocuments } from "./application/seen-documents.ts";
 import { ShareDocument } from "./application/share-document.ts";
 import type { Writing } from "./application/writing.ts";
+import { documentPath } from "./domain/document-path.ts";
+import type { DocumentRepository } from "./ports/document-repository.ts";
 import type { Members } from "./ports/members.ts";
 
 /**
@@ -42,6 +52,17 @@ export function createDocumentsModule(platform: ModulePlatform): ModuleDefinitio
     },
   };
   const seen = new SeenDocuments({ documents, members });
+  const time = new PlatformMemberTime(platform);
+  const locale = new PlatformMemberLocale(platform);
+  const schedule = new PlatformReminderSchedule(platform);
+  const remindersOf = (repository: DocumentRepository): RemindersInStep =>
+    new RemindersInStep({
+      documents: repository,
+      schedule,
+      members,
+      time,
+      clock: platform.clock,
+    });
   const writing: Writing = {
     seen,
     documents,
@@ -49,9 +70,10 @@ export function createDocumentsModule(platform: ModulePlatform): ModuleDefinitio
     files: new PlatformDocumentFiles(platform),
     transactions: new SqliteTransactionRunner(platform.database.sqlite),
     changes,
+    reminders: remindersOf(documents),
     clock: platform.clock,
   };
-  const listDocuments = new ListDocuments({ seen, locale: new PlatformMemberLocale(platform) });
+  const listDocuments = new ListDocuments({ seen, locale, time });
 
   return {
     key: DOCUMENTS_MODULE_KEY,
@@ -61,33 +83,55 @@ export function createDocumentsModule(platform: ModulePlatform): ModuleDefinitio
     routes: documentsRouteHandlers(
       {
         listDocuments,
+        listDocumentsExpiringSoon: new ListDocumentsExpiringSoon({ seen, locale, time }),
         getDocument: new GetDocument(seen),
         addDocument: new AddDocument(writing),
         saveDocument: new SaveDocument(writing),
         renewDocument: new RenewDocument(writing),
         shareDocument: new ShareDocument(writing),
+        changeDocumentReminders: new ChangeDocumentReminders(writing),
         deleteDocument: new DeleteDocument(writing),
         readDocumentFile: new ReadDocumentFile(seen),
       },
       platform.files,
     ),
     eventTypes: documentsEvents,
+    notificationTypes: [
+      {
+        name: DOCUMENT_EXPIRES,
+        // The title has a variant for each reminder choice, which the reminder's `context` picks.
+        titleKey: "notifications.documentExpires.title",
+        bodyKey: "notifications.documentExpires.body",
+        settingsLabelKey: "notifications.documentExpires.settingsLabel",
+        audience: "members",
+        itemVisibleTo: (documentId, member) => seen.isSeenBy(member, documentId),
+      },
+    ],
+    // docs/documents/spec.md, Today card.
+    todayCards: [{ key: "expires-soon", reads: [documentsRoutes.listDocumentsExpiringSoon] }],
     search: {
       key: DOCUMENTS_MODULE_KEY,
       find: ({ familyId, member, query }) =>
         listDocuments
           .execute({ familyId, ...member }, { query })
-          .map(({ id, title }) => ({ title, path: `/documents/${id}` })),
+          .map(({ id, title }) => ({ title, path: documentPath(id) })),
     },
     // A removed member's private documents go with their files; those they shared stay under their
     // name (docs/documents/decisions/0008-removed-owner.md). Those rows keep pointing at the
     // member, so removal must keep the member's row (marked removed) rather than delete it.
-    memberRemoved: ({ tx, familyId, memberId }) =>
-      new RemoveMemberFromDocuments({
-        documents: new SqliteDocumentRepository(tx),
+    memberRemoved: ({ tx, familyId, memberId }) => {
+      const repository = new SqliteDocumentRepository(tx);
+      return new RemoveMemberFromDocuments({
+        documents: repository,
         members,
         changes,
-      }).execute(familyId, memberId),
+        reminders: remindersOf(repository),
+      }).execute(familyId, memberId);
+    },
+    // The module declares no `nextReminders`, as all of a document's reminders are stored at once.
+    memberTimeZonesChanged: ({ tx, familyId, memberIds }) => {
+      remindersOf(new SqliteDocumentRepository(tx)).followMembersTime(familyId, memberIds);
+    },
     deleteData: ({ tx, familyId }) => ({
       filesToRemove: new SqliteDocumentRepository(tx).deleteAll(familyId),
     }),

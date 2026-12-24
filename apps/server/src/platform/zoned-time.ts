@@ -1,5 +1,5 @@
 /**
- * Local dates and times in a time zone, for the daily backup's schedule: Node has no zoned-time
+ * Local dates and times in a time zone, such as for the daily backup: Node has no zoned-time
  * arithmetic, so these read the zone's wall clock through `Intl` and search around it.
  */
 

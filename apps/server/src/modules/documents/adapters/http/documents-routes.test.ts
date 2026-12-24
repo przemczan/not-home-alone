@@ -406,6 +406,7 @@ describe("who may do what", () => {
     expect(seenByCat.actions).toEqual({
       edit: false,
       share: false,
+      remind: false,
       makePrivate: false,
       delete: false,
     });
@@ -657,7 +658,13 @@ describe("removing a member and deleting the data", () => {
       expect(await isFileOnDisk(family.storage.dataDir, file.id)).toBe(false);
     }
     const seen = await answered<FamilyDocument>(call(family, ben, "GET", `${BASE}/${kept.id}`));
-    expect(seen.actions).toEqual({ edit: true, share: true, makePrivate: false, delete: true });
+    expect(seen.actions).toEqual({
+      edit: true,
+      share: true,
+      remind: true,
+      makePrivate: false,
+      delete: true,
+    });
     await expectProblem(
       share(family, ben, kept.id, "private"),
       422,

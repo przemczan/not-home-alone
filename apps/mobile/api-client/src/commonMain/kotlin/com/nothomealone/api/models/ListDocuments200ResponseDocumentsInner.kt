@@ -39,7 +39,7 @@ import kotlinx.serialization.encoding.*
  * @param expiresOn The last day the document is valid, its expiry or renewal date; null for none.
  * @param sharing Who sees it besides its owner: nobody, every member with view on Documents, or the members chosen.
  * @param chosenMemberIds The members its owner chose, in no particular order; empty unless `sharing` is `chosen`. One whose permission on Documents is none stays chosen but sees nothing.
- * @param version The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it.
+ * @param version The document's version, 1 when added and one higher with each edit or Renew; changing who sees it or its reminders leaves it.
  * @param createdAt When the document was added.
  * @param updatedAt When it was last edited or renewed; changing who sees it isn't an edit.
  * @param actions
@@ -70,7 +70,7 @@ data class ListDocuments200ResponseDocumentsInner (
     /* The members its owner chose, in no particular order; empty unless `sharing` is `chosen`. One whose permission on Documents is none stays chosen but sees nothing. */
     @SerialName(value = "chosenMemberIds") @Required val chosenMemberIds: kotlin.collections.List<kotlin.String?>,
 
-    /* The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it. */
+    /* The document's version, 1 when added and one higher with each edit or Renew; changing who sees it or its reminders leaves it. */
     @SerialName(value = "version") @Required val version: kotlin.Long,
 
     /* When the document was added. */

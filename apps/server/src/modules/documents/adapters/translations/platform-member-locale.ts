@@ -2,29 +2,23 @@ import { DOCUMENTS_MODULE_KEY } from "@nothomealone/contracts";
 import type { Language } from "@nothomealone/translations";
 import type { ModulePlatform } from "../../../../platform/modules/index.ts";
 import { NotificationTextRenderer } from "../../../../platform/notifications/notification-text.ts";
-import { dayIn } from "../../domain/calendar-day.ts";
 import type { DocumentCategory } from "../../domain/document.ts";
 import type { MemberLocale } from "../../ports/member-locale.ts";
 
 /** The language a text falls back to for a member who is no longer found. */
 const FALLBACK_LANGUAGE: Language = "en";
 
-/** Reads a member's language and day from the platform, and texts from the module's translations. */
+/** Reads a member's language from the platform, and texts from the module's translations. */
 export class PlatformMemberLocale implements MemberLocale {
-  readonly #platform: Pick<ModulePlatform, "members" | "timeZones" | "clock" | "database">;
+  readonly #platform: Pick<ModulePlatform, "members">;
   readonly #texts = new NotificationTextRenderer(FALLBACK_LANGUAGE);
 
-  constructor(platform: Pick<ModulePlatform, "members" | "timeZones" | "clock" | "database">) {
+  constructor(platform: Pick<ModulePlatform, "members">) {
     this.#platform = platform;
   }
 
   language(memberId: string): Language {
     return this.#platform.members.find(memberId)?.language ?? FALLBACK_LANGUAGE;
-  }
-
-  today(memberId: string): string {
-    const { timeZones, database, clock } = this.#platform;
-    return dayIn(timeZones.ofMember(database.db, memberId), clock.now());
   }
 
   categoryNames(memberId: string): Readonly<Record<DocumentCategory, string>> {

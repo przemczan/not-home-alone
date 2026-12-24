@@ -65993,7 +65993,7 @@
                             "type": "integer",
                             "minimum": 1,
                             "maximum": 9007199254740991,
-                            "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it."
+                            "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it or its reminders leaves it."
                           },
                           "createdAt": {
                             "type": "string",
@@ -66018,6 +66018,10 @@
                                 "type": "boolean",
                                 "description": "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed."
                               },
+                              "remind": {
+                                "type": "boolean",
+                                "description": "Change when it reminds and who is reminded: whoever may share it."
+                              },
                               "makePrivate": {
                                 "type": "boolean",
                                 "description": "Make it private: as `share`, but never for a document whose owner is removed."
@@ -66027,7 +66031,7 @@
                                 "description": "Delete it: whoever may share it, a Parent or an admin, with edit."
                               }
                             },
-                            "required": ["edit", "share", "makePrivate", "delete"],
+                            "required": ["edit", "share", "remind", "makePrivate", "delete"],
                             "additionalProperties": false,
                             "description": "What the caller may do with the document now."
                           },
@@ -66180,7 +66184,7 @@
         },
         "responses": {
           "201": {
-            "description": "A document with its files, who sees it and its history.",
+            "description": "A document with its files, who sees it, who is reminded and its history.",
             "content": {
               "application/json": {
                 "schema": {
@@ -66244,7 +66248,7 @@
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 9007199254740991,
-                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it."
+                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it or its reminders leaves it."
                     },
                     "createdAt": {
                       "type": "string",
@@ -66269,6 +66273,10 @@
                           "type": "boolean",
                           "description": "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed."
                         },
+                        "remind": {
+                          "type": "boolean",
+                          "description": "Change when it reminds and who is reminded: whoever may share it."
+                        },
                         "makePrivate": {
                           "type": "boolean",
                           "description": "Make it private: as `share`, but never for a document whose owner is removed."
@@ -66278,13 +66286,40 @@
                           "description": "Delete it: whoever may share it, a Parent or an admin, with edit."
                         }
                       },
-                      "required": ["edit", "share", "makePrivate", "delete"],
+                      "required": ["edit", "share", "remind", "makePrivate", "delete"],
                       "additionalProperties": false,
                       "description": "What the caller may do with the document now."
                     },
                     "note": {
                       "type": "string",
                       "description": "Plain text; empty when it has none."
+                    },
+                    "reminders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "on-the-day",
+                          "1-day",
+                          "3-days",
+                          "1-week",
+                          "2-weeks",
+                          "1-month",
+                          "2-months",
+                          "3-months",
+                          "6-months"
+                        ]
+                      },
+                      "description": "How long before its date it reminds, the latest reminder first; empty for no reminders. Kept while it has no date."
+                    },
+                    "remindedMemberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "The members picked to be reminded besides its owner, in no particular order. One whose permission on Documents is none stays picked but gets nothing."
                     },
                     "files": {
                       "type": "array",
@@ -66499,11 +66534,214 @@
                     "updatedAt",
                     "actions",
                     "note",
+                    "reminders",
+                    "remindedMemberIds",
                     "files",
                     "history"
                   ],
                   "additionalProperties": false,
-                  "description": "A document with its files, who sees it and its history."
+                  "description": "A document with its files, who sees it, who is reminded and its history."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/expiring-soon": {
+      "get": {
+        "operationId": "listDocumentsExpiringSoon",
+        "description": "Lists the documents the caller sees that expire within a month, today included, or expired within the last month, the earliest date first: at most 5, with how many there are in all. Today is the day in the caller's time zone.",
+        "x-module": "documents",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "The caller's documents that expire soon or expired lately.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The document's id."
+                          },
+                          "ownerId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who added it, who may be removed since."
+                          },
+                          "title": { "type": "string", "description": "The document's title." },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "warranties",
+                              "insurance",
+                              "car",
+                              "home",
+                              "identity",
+                              "health",
+                              "money",
+                              "contracts",
+                              "school-and-work",
+                              "other"
+                            ],
+                            "description": "The document's one category."
+                          },
+                          "expiresOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                          },
+                          "sharing": {
+                            "type": "string",
+                            "enum": ["private", "family", "chosen"],
+                            "description": "Who sees it besides its owner: nobody, every member with view on Documents, or the members chosen."
+                          },
+                          "chosenMemberIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "description": "The members its owner chose, in no particular order; empty unless `sharing` is `chosen`. One whose permission on Documents is none stays chosen but sees nothing."
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991,
+                            "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it or its reminders leaves it."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the document was added."
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When it was last edited or renewed; changing who sees it isn't an edit."
+                          },
+                          "actions": {
+                            "type": "object",
+                            "properties": {
+                              "edit": {
+                                "type": "boolean",
+                                "description": "Change its title, category, note, date and files, and renew it: edit is enough."
+                              },
+                              "share": {
+                                "type": "boolean",
+                                "description": "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed."
+                              },
+                              "remind": {
+                                "type": "boolean",
+                                "description": "Change when it reminds and who is reminded: whoever may share it."
+                              },
+                              "makePrivate": {
+                                "type": "boolean",
+                                "description": "Make it private: as `share`, but never for a document whose owner is removed."
+                              },
+                              "delete": {
+                                "type": "boolean",
+                                "description": "Delete it: whoever may share it, a Parent or an admin, with edit."
+                              }
+                            },
+                            "required": ["edit", "share", "remind", "makePrivate", "delete"],
+                            "additionalProperties": false,
+                            "description": "What the caller may do with the document now."
+                          },
+                          "fileCount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991,
+                            "description": "How many files it has now, earlier versions' left out."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "ownerId",
+                          "title",
+                          "category",
+                          "expiresOn",
+                          "sharing",
+                          "chosenMemberIds",
+                          "version",
+                          "createdAt",
+                          "updatedAt",
+                          "actions",
+                          "fileCount"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A document as the list shows it."
+                      },
+                      "description": "The first 5, the earliest date first."
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many there are in all."
+                    }
+                  },
+                  "required": ["documents", "total"],
+                  "additionalProperties": false,
+                  "description": "The caller's documents that expire soon or expired lately."
                 }
               }
             }
@@ -66552,7 +66790,7 @@
     "/api/v1/documents/{documentId}": {
       "get": {
         "operationId": "getDocument",
-        "description": "Reads one document with its files, who sees it and its history. A document the caller may not see (Parents and admins included) is `not-found`, as an unknown one is.",
+        "description": "Reads one document with its files, who sees it, who is reminded and its history. A document the caller may not see (Parents and admins included) is `not-found`, as an unknown one is.",
         "x-module": "documents",
         "x-access": "view",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -66572,7 +66810,7 @@
         ],
         "responses": {
           "200": {
-            "description": "A document with its files, who sees it and its history.",
+            "description": "A document with its files, who sees it, who is reminded and its history.",
             "content": {
               "application/json": {
                 "schema": {
@@ -66636,7 +66874,7 @@
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 9007199254740991,
-                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it."
+                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it or its reminders leaves it."
                     },
                     "createdAt": {
                       "type": "string",
@@ -66661,6 +66899,10 @@
                           "type": "boolean",
                           "description": "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed."
                         },
+                        "remind": {
+                          "type": "boolean",
+                          "description": "Change when it reminds and who is reminded: whoever may share it."
+                        },
                         "makePrivate": {
                           "type": "boolean",
                           "description": "Make it private: as `share`, but never for a document whose owner is removed."
@@ -66670,13 +66912,40 @@
                           "description": "Delete it: whoever may share it, a Parent or an admin, with edit."
                         }
                       },
-                      "required": ["edit", "share", "makePrivate", "delete"],
+                      "required": ["edit", "share", "remind", "makePrivate", "delete"],
                       "additionalProperties": false,
                       "description": "What the caller may do with the document now."
                     },
                     "note": {
                       "type": "string",
                       "description": "Plain text; empty when it has none."
+                    },
+                    "reminders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "on-the-day",
+                          "1-day",
+                          "3-days",
+                          "1-week",
+                          "2-weeks",
+                          "1-month",
+                          "2-months",
+                          "3-months",
+                          "6-months"
+                        ]
+                      },
+                      "description": "How long before its date it reminds, the latest reminder first; empty for no reminders. Kept while it has no date."
+                    },
+                    "remindedMemberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "The members picked to be reminded besides its owner, in no particular order. One whose permission on Documents is none stays picked but gets nothing."
                     },
                     "files": {
                       "type": "array",
@@ -66891,11 +67160,13 @@
                     "updatedAt",
                     "actions",
                     "note",
+                    "reminders",
+                    "remindedMemberIds",
                     "files",
                     "history"
                   ],
                   "additionalProperties": false,
-                  "description": "A document with its files, who sees it and its history."
+                  "description": "A document with its files, who sees it, who is reminded and its history."
                 }
               }
             }
@@ -67032,7 +67303,7 @@
         },
         "responses": {
           "200": {
-            "description": "A document with its files, who sees it and its history.",
+            "description": "A document with its files, who sees it, who is reminded and its history.",
             "content": {
               "application/json": {
                 "schema": {
@@ -67096,7 +67367,7 @@
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 9007199254740991,
-                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it."
+                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it or its reminders leaves it."
                     },
                     "createdAt": {
                       "type": "string",
@@ -67121,6 +67392,10 @@
                           "type": "boolean",
                           "description": "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed."
                         },
+                        "remind": {
+                          "type": "boolean",
+                          "description": "Change when it reminds and who is reminded: whoever may share it."
+                        },
                         "makePrivate": {
                           "type": "boolean",
                           "description": "Make it private: as `share`, but never for a document whose owner is removed."
@@ -67130,13 +67405,40 @@
                           "description": "Delete it: whoever may share it, a Parent or an admin, with edit."
                         }
                       },
-                      "required": ["edit", "share", "makePrivate", "delete"],
+                      "required": ["edit", "share", "remind", "makePrivate", "delete"],
                       "additionalProperties": false,
                       "description": "What the caller may do with the document now."
                     },
                     "note": {
                       "type": "string",
                       "description": "Plain text; empty when it has none."
+                    },
+                    "reminders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "on-the-day",
+                          "1-day",
+                          "3-days",
+                          "1-week",
+                          "2-weeks",
+                          "1-month",
+                          "2-months",
+                          "3-months",
+                          "6-months"
+                        ]
+                      },
+                      "description": "How long before its date it reminds, the latest reminder first; empty for no reminders. Kept while it has no date."
+                    },
+                    "remindedMemberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "The members picked to be reminded besides its owner, in no particular order. One whose permission on Documents is none stays picked but gets nothing."
                     },
                     "files": {
                       "type": "array",
@@ -67351,11 +67653,13 @@
                     "updatedAt",
                     "actions",
                     "note",
+                    "reminders",
+                    "remindedMemberIds",
                     "files",
                     "history"
                   ],
                   "additionalProperties": false,
-                  "description": "A document with its files, who sees it and its history."
+                  "description": "A document with its files, who sees it, who is reminded and its history."
                 }
               }
             }
@@ -67524,7 +67828,7 @@
         },
         "responses": {
           "201": {
-            "description": "A document with its files, who sees it and its history.",
+            "description": "A document with its files, who sees it, who is reminded and its history.",
             "content": {
               "application/json": {
                 "schema": {
@@ -67588,7 +67892,7 @@
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 9007199254740991,
-                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it."
+                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it or its reminders leaves it."
                     },
                     "createdAt": {
                       "type": "string",
@@ -67613,6 +67917,10 @@
                           "type": "boolean",
                           "description": "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed."
                         },
+                        "remind": {
+                          "type": "boolean",
+                          "description": "Change when it reminds and who is reminded: whoever may share it."
+                        },
                         "makePrivate": {
                           "type": "boolean",
                           "description": "Make it private: as `share`, but never for a document whose owner is removed."
@@ -67622,13 +67930,40 @@
                           "description": "Delete it: whoever may share it, a Parent or an admin, with edit."
                         }
                       },
-                      "required": ["edit", "share", "makePrivate", "delete"],
+                      "required": ["edit", "share", "remind", "makePrivate", "delete"],
                       "additionalProperties": false,
                       "description": "What the caller may do with the document now."
                     },
                     "note": {
                       "type": "string",
                       "description": "Plain text; empty when it has none."
+                    },
+                    "reminders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "on-the-day",
+                          "1-day",
+                          "3-days",
+                          "1-week",
+                          "2-weeks",
+                          "1-month",
+                          "2-months",
+                          "3-months",
+                          "6-months"
+                        ]
+                      },
+                      "description": "How long before its date it reminds, the latest reminder first; empty for no reminders. Kept while it has no date."
+                    },
+                    "remindedMemberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "The members picked to be reminded besides its owner, in no particular order. One whose permission on Documents is none stays picked but gets nothing."
                     },
                     "files": {
                       "type": "array",
@@ -67843,11 +68178,13 @@
                     "updatedAt",
                     "actions",
                     "note",
+                    "reminders",
+                    "remindedMemberIds",
                     "files",
                     "history"
                   ],
                   "additionalProperties": false,
-                  "description": "A document with its files, who sees it and its history."
+                  "description": "A document with its files, who sees it, who is reminded and its history."
                 }
               }
             }
@@ -67896,7 +68233,7 @@
     "/api/v1/documents/{documentId}/sharing": {
       "put": {
         "operationId": "shareDocument",
-        "description": "Changes who sees the document: its owner alone, the whole family, or the members chosen. Members who lose sight of it lose its files and history at once. Its owner only, or any member with edit who sees it once the owner is removed; anyone else who sees it is `forbidden`. Refused with 422 as `validation-failed`: `members-not-chosen` for `chosen` with nobody, or members with another choice; `member-not-allowed` for one who can't be chosen; `no-owner` for making a removed member's document private. A document the caller may not see (Parents and admins included) is `not-found`, as an unknown one is.",
+        "description": "Changes who sees the document: its owner alone, the whole family, or the members chosen. Members who lose sight of it lose its files and history at once, and no longer are picked to be reminded. Its owner only, or any member with edit who sees it once the owner is removed; anyone else who sees it is `forbidden`. Refused with 422 as `validation-failed`: `members-not-chosen` for `chosen` with nobody, or members with another choice; `member-not-allowed` for one who can't be chosen; `no-owner` for making a removed member's document private. A document the caller may not see (Parents and admins included) is `not-found`, as an unknown one is.",
         "x-module": "documents",
         "x-access": "edit",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -67947,7 +68284,7 @@
         },
         "responses": {
           "200": {
-            "description": "A document with its files, who sees it and its history.",
+            "description": "A document with its files, who sees it, who is reminded and its history.",
             "content": {
               "application/json": {
                 "schema": {
@@ -68011,7 +68348,7 @@
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 9007199254740991,
-                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it."
+                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it or its reminders leaves it."
                     },
                     "createdAt": {
                       "type": "string",
@@ -68036,6 +68373,10 @@
                           "type": "boolean",
                           "description": "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed."
                         },
+                        "remind": {
+                          "type": "boolean",
+                          "description": "Change when it reminds and who is reminded: whoever may share it."
+                        },
                         "makePrivate": {
                           "type": "boolean",
                           "description": "Make it private: as `share`, but never for a document whose owner is removed."
@@ -68045,13 +68386,40 @@
                           "description": "Delete it: whoever may share it, a Parent or an admin, with edit."
                         }
                       },
-                      "required": ["edit", "share", "makePrivate", "delete"],
+                      "required": ["edit", "share", "remind", "makePrivate", "delete"],
                       "additionalProperties": false,
                       "description": "What the caller may do with the document now."
                     },
                     "note": {
                       "type": "string",
                       "description": "Plain text; empty when it has none."
+                    },
+                    "reminders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "on-the-day",
+                          "1-day",
+                          "3-days",
+                          "1-week",
+                          "2-weeks",
+                          "1-month",
+                          "2-months",
+                          "3-months",
+                          "6-months"
+                        ]
+                      },
+                      "description": "How long before its date it reminds, the latest reminder first; empty for no reminders. Kept while it has no date."
+                    },
+                    "remindedMemberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "The members picked to be reminded besides its owner, in no particular order. One whose permission on Documents is none stays picked but gets nothing."
                     },
                     "files": {
                       "type": "array",
@@ -68266,11 +68634,481 @@
                     "updatedAt",
                     "actions",
                     "note",
+                    "reminders",
+                    "remindedMemberIds",
                     "files",
                     "history"
                   ],
                   "additionalProperties": false,
-                  "description": "A document with its files, who sees it and its history."
+                  "description": "A document with its files, who sees it, who is reminded and its history."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{documentId}/reminders": {
+      "put": {
+        "operationId": "changeDocumentReminders",
+        "description": "Changes when the document reminds, at 08:00 in the time zone of each member reminded, and whom besides its owner. Its owner only, or any member with edit who sees it once the owner is removed; anyone else who sees it is `forbidden`. Refused with 422 as `validation-failed`: `reminder-choices-not-allowed` for more than 5 choices or one given twice; `member-not-allowed` for the owner, or a member who can't see the document. A document the caller may not see (Parents and admins included) is `not-found`, as an unknown one is.",
+        "x-module": "documents",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "documentId",
+            "in": "path",
+            "description": "The document's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The document's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "When the document reminds from now, and whom besides its owner.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reminders": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "on-the-day",
+                        "1-day",
+                        "3-days",
+                        "1-week",
+                        "2-weeks",
+                        "1-month",
+                        "2-months",
+                        "3-months",
+                        "6-months"
+                      ]
+                    },
+                    "description": "How long before its date it reminds: up to 5 distinct choices, or none."
+                  },
+                  "remindedMemberIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "description": "The members reminded besides its owner: each one who can see the document or is picked already, and never the owner."
+                  }
+                },
+                "required": ["reminders", "remindedMemberIds"],
+                "additionalProperties": false,
+                "description": "When the document reminds from now, and whom besides its owner."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A document with its files, who sees it, who is reminded and its history.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The document's id."
+                    },
+                    "ownerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who added it, who may be removed since."
+                    },
+                    "title": { "type": "string", "description": "The document's title." },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "warranties",
+                        "insurance",
+                        "car",
+                        "home",
+                        "identity",
+                        "health",
+                        "money",
+                        "contracts",
+                        "school-and-work",
+                        "other"
+                      ],
+                      "description": "The document's one category."
+                    },
+                    "expiresOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                    },
+                    "sharing": {
+                      "type": "string",
+                      "enum": ["private", "family", "chosen"],
+                      "description": "Who sees it besides its owner: nobody, every member with view on Documents, or the members chosen."
+                    },
+                    "chosenMemberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "The members its owner chose, in no particular order; empty unless `sharing` is `chosen`. One whose permission on Documents is none stays chosen but sees nothing."
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991,
+                      "description": "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it or its reminders leaves it."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When the document was added."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was last edited or renewed; changing who sees it isn't an edit."
+                    },
+                    "actions": {
+                      "type": "object",
+                      "properties": {
+                        "edit": {
+                          "type": "boolean",
+                          "description": "Change its title, category, note, date and files, and renew it: edit is enough."
+                        },
+                        "share": {
+                          "type": "boolean",
+                          "description": "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed."
+                        },
+                        "remind": {
+                          "type": "boolean",
+                          "description": "Change when it reminds and who is reminded: whoever may share it."
+                        },
+                        "makePrivate": {
+                          "type": "boolean",
+                          "description": "Make it private: as `share`, but never for a document whose owner is removed."
+                        },
+                        "delete": {
+                          "type": "boolean",
+                          "description": "Delete it: whoever may share it, a Parent or an admin, with edit."
+                        }
+                      },
+                      "required": ["edit", "share", "remind", "makePrivate", "delete"],
+                      "additionalProperties": false,
+                      "description": "What the caller may do with the document now."
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "Plain text; empty when it has none."
+                    },
+                    "reminders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "on-the-day",
+                          "1-day",
+                          "3-days",
+                          "1-week",
+                          "2-weeks",
+                          "1-month",
+                          "2-months",
+                          "3-months",
+                          "6-months"
+                        ]
+                      },
+                      "description": "How long before its date it reminds, the latest reminder first; empty for no reminders. Kept while it has no date."
+                    },
+                    "remindedMemberIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "The members picked to be reminded besides its owner, in no particular order. One whose permission on Documents is none stays picked but gets nothing."
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The file's id."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The file's name; a HEIC photo's ends in `.jpg`, as it is stored."
+                          },
+                          "mediaType": {
+                            "type": "string",
+                            "description": "What the server found the file to be: an image type, or `application/pdf`."
+                          },
+                          "size": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "The stored file's size in bytes."
+                          },
+                          "addedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who added the file."
+                          },
+                          "downloadUrl": {
+                            "type": "string",
+                            "description": "Where the file opens or downloads from."
+                          },
+                          "thumbnailUrl": {
+                            "description": "A photo's WebP thumbnail, at most 400 px on its long side; null for a PDF.",
+                            "type": ["string", "null"]
+                          },
+                          "displayUrl": {
+                            "description": "A photo's WebP display copy, at most 1600 px on its long side; null for a PDF.",
+                            "type": ["string", "null"]
+                          },
+                          "width": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "A photo's width in pixels; null for a PDF."
+                          },
+                          "height": {
+                            "anyOf": [
+                              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                              { "type": "null" }
+                            ],
+                            "description": "A photo's height in pixels; null for a PDF."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "mediaType",
+                          "size",
+                          "addedBy",
+                          "downloadUrl",
+                          "thumbnailUrl",
+                          "displayUrl",
+                          "width",
+                          "height"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A photo or a PDF of a document."
+                      },
+                      "description": "The files it has now, in their order."
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The earlier version's id."
+                          },
+                          "expiresOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The last day the document is valid, its expiry or renewal date; null for none."
+                          },
+                          "files": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "The file's id."
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "The file's name; a HEIC photo's ends in `.jpg`, as it is stored."
+                                },
+                                "mediaType": {
+                                  "type": "string",
+                                  "description": "What the server found the file to be: an image type, or `application/pdf`."
+                                },
+                                "size": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "description": "The stored file's size in bytes."
+                                },
+                                "addedBy": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "The member who added the file."
+                                },
+                                "downloadUrl": {
+                                  "type": "string",
+                                  "description": "Where the file opens or downloads from."
+                                },
+                                "thumbnailUrl": {
+                                  "description": "A photo's WebP thumbnail, at most 400 px on its long side; null for a PDF.",
+                                  "type": ["string", "null"]
+                                },
+                                "displayUrl": {
+                                  "description": "A photo's WebP display copy, at most 1600 px on its long side; null for a PDF.",
+                                  "type": ["string", "null"]
+                                },
+                                "width": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "A photo's width in pixels; null for a PDF."
+                                },
+                                "height": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ],
+                                  "description": "A photo's height in pixels; null for a PDF."
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "mediaType",
+                                "size",
+                                "addedBy",
+                                "downloadUrl",
+                                "thumbnailUrl",
+                                "displayUrl",
+                                "width",
+                                "height"
+                              ],
+                              "additionalProperties": false,
+                              "description": "A photo or a PDF of a document."
+                            },
+                            "description": "Its files, in their order."
+                          },
+                          "renewedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The member who renewed the document, replacing this."
+                          },
+                          "renewedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the document was renewed, replacing this."
+                          }
+                        },
+                        "required": ["id", "expiresOn", "files", "renewedBy", "renewedAt"],
+                        "additionalProperties": false,
+                        "description": "The date and files a Renew replaced; read-only."
+                      },
+                      "description": "Its earlier versions, the newest first; empty when it was never renewed."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "ownerId",
+                    "title",
+                    "category",
+                    "expiresOn",
+                    "sharing",
+                    "chosenMemberIds",
+                    "version",
+                    "createdAt",
+                    "updatedAt",
+                    "actions",
+                    "note",
+                    "reminders",
+                    "remindedMemberIds",
+                    "files",
+                    "history"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A document with its files, who sees it, who is reminded and its history."
                 }
               }
             }

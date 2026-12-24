@@ -2,6 +2,7 @@ import { nameMatches, normalisedName, wordsOf } from "../../../platform/search/w
 import type { DocumentCategory } from "../domain/document.ts";
 import { inListOrder } from "../domain/list-order.ts";
 import type { MemberLocale } from "../ports/member-locale.ts";
+import type { MemberTime } from "../ports/member-time.ts";
 import type { Actor } from "./actor.ts";
 import type { SeenDocuments, SeenListedDocument } from "./seen-documents.ts";
 
@@ -15,10 +16,16 @@ export interface DocumentsFilter {
 export class ListDocuments {
   readonly #seen: SeenDocuments;
   readonly #locale: MemberLocale;
+  readonly #time: MemberTime;
 
-  constructor(dependencies: { readonly seen: SeenDocuments; readonly locale: MemberLocale }) {
+  constructor(dependencies: {
+    readonly seen: SeenDocuments;
+    readonly locale: MemberLocale;
+    readonly time: MemberTime;
+  }) {
     this.#seen = dependencies.seen;
     this.#locale = dependencies.locale;
+    this.#time = dependencies.time;
   }
 
   execute(actor: Actor, { query, category }: DocumentsFilter): readonly SeenListedDocument[] {
@@ -27,7 +34,7 @@ export class ListDocuments {
       .filter((document) => category === undefined || document.category === category)
       .filter(query === undefined ? () => true : this.#matching(query, actor.memberId));
     const { memberId } = actor;
-    return inListOrder(found, this.#locale.today(memberId), this.#locale.language(memberId));
+    return inListOrder(found, this.#time.today(memberId), this.#locale.language(memberId));
   }
 
   /** Whether each word typed starts a word of the title, the category's name or the note. */

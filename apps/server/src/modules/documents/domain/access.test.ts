@@ -41,12 +41,14 @@ describe("what a member may do with a document", () => {
     expect(actionsOf(family, reader("anna"), false)).toEqual({
       edit: true,
       share: true,
+      remind: true,
       makePrivate: true,
       delete: true,
     });
     expect(actionsOf(family, reader("tomek"), false)).toEqual({
       edit: true,
       share: false,
+      remind: false,
       makePrivate: false,
       delete: true,
     });
@@ -54,7 +56,7 @@ describe("what a member may do with a document", () => {
   });
 
   it("allows nothing with view, on a document of one's own too", () => {
-    const nothing = { edit: false, share: false, makePrivate: false, delete: false };
+    const nothing = { edit: false, share: false, remind: false, makePrivate: false, delete: false };
     expect(actionsOf(family, reader("anna", { permission: "view" }), false)).toEqual(nothing);
   });
 
@@ -62,6 +64,7 @@ describe("what a member may do with a document", () => {
     expect(actionsOf(chosen, reader("ola", { role: "child" }), true)).toEqual({
       edit: true,
       share: true,
+      remind: true,
       makePrivate: false,
       delete: true,
     });

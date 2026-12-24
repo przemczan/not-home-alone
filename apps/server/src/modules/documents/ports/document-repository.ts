@@ -1,4 +1,5 @@
 import type { Document, DocumentFile, DocumentSharing, EarlierPeriod } from "../domain/document.ts";
+import type { DocumentReminders } from "../domain/reminders.ts";
 
 /** A document as the list and the search read it: its current date, and how many files it has. */
 export interface ListedDocument extends Omit<Document, "current"> {
@@ -27,6 +28,8 @@ export interface AddedFilesUse {
 export interface DocumentRepository {
   list(familyId: string): readonly ListedDocument[];
   find(familyId: string, documentId: string): Document | undefined;
+  /** The document, when it is of the member's family. */
+  findForMember(memberId: string, documentId: string): Document | undefined;
   /** The document's earlier versions, the newest first. */
   history(familyId: string, documentId: string): readonly EarlierPeriod[];
   findFile(familyId: string, fileId: string): FileOfDocument | undefined;
@@ -37,6 +40,7 @@ export interface DocumentRepository {
   /** Closes the current period, and opens the document's `current` in its place. */
   renew(document: Document, renewal: Pick<EarlierPeriod, "renewedBy" | "renewedAt">): void;
   changeSharing(familyId: string, documentId: string, sharing: DocumentSharing): void;
+  changeReminders(familyId: string, documentId: string, reminders: DocumentReminders): void;
   delete(familyId: string, documentId: string): readonly string[];
   deleteAll(familyId: string): readonly string[];
 

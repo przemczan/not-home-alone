@@ -12,5 +12,20 @@
     "contracts": "Umowy",
     "school-and-work": "Szkoła i praca",
     "other": "Inne"
+  },
+  "notifications": {
+    "documentExpires": {
+      "title_on-the-day": "{{title}} – termin mija dziś",
+      "title_1-day": "{{title}} – termin mija jutro",
+      "title_3-days": "{{title}} – termin mija za 3 dni",
+      "title_1-week": "{{title}} – termin mija za tydzień",
+      "title_2-weeks": "{{title}} – termin mija za 2 tygodnie",
+      "title_1-month": "{{title}} – termin mija za miesiąc",
+      "title_2-months": "{{title}} – termin mija za 2 miesiące",
+      "title_3-months": "{{title}} – termin mija za 3 miesiące",
+      "title_6-months": "{{title}} – termin mija za 6 miesięcy",
+      "body": "Dnia {{date, datetime(day: numeric; month: long; year: numeric; timeZone: UTC)}}",
+      "settingsLabel": "Zbliża się termin dokumentu"
+    }
   }
 }

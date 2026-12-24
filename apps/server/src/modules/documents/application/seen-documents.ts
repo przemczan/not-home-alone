@@ -25,6 +25,7 @@ export interface SeenDocument extends WithActions {
 const REFUSALS: Record<Exclude<keyof DocumentActions, "makePrivate">, string> = {
   edit: "You need edit on Documents to change this document.",
   share: "Only the document's owner may change who sees it.",
+  remind: "Only the document's owner may change its reminders.",
   delete: "Only the document's owner, a Parent or an admin may delete it.",
 };
 
@@ -59,6 +60,17 @@ export class SeenDocuments {
       throw new DocumentNotFound();
     }
     return document;
+  }
+
+  /** Whether the member may see the document now, asked of a notification, which names no family. */
+  isSeenBy(member: Omit<DocumentReader, "permission">, documentId: string): boolean {
+    const document = this.#documents.findForMember(member.memberId, documentId);
+    const { memberId, role, isAdmin } = member;
+    const reader = { memberId, role, isAdmin };
+    return (
+      document !== undefined &&
+      canSee(document, { ...reader, permission: this.#members.permissionOf(reader) })
+    );
   }
 
   /** The document, if the caller may see it and do this to it. */

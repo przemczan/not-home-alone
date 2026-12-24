@@ -2,7 +2,7 @@ import type { Clock } from "../clock.ts";
 import type { Logger } from "../logger.ts";
 import type { BackupService } from "./backup-service.ts";
 import { BackupBusyError } from "./backup-types.ts";
-import { addDays, localDay, zonedTime } from "./zoned-time.ts";
+import { addDays, localDay, zonedTime } from "../zoned-time.ts";
 
 /** The daily backup runs at 03:00 in the family's time zone, when the family is least likely to be using the app. */
 export const DAILY_BACKUP_HOUR = 3;

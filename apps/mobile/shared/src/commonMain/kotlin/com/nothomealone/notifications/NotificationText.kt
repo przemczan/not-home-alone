@@ -4,6 +4,7 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.allPluralStringResources
 import com.nothomealone.resources.allStringResources
 import com.nothomealone.resources.mobile_notifications_day_and_month
+import com.nothomealone.resources.mobile_notifications_day_month_and_year
 import com.nothomealone.resources.mobile_notifications_fallback_title
 import com.nothomealone.resources.mobile_today_date
 import com.nothomealone.text.ArgumentFormat
@@ -12,6 +13,8 @@ import com.nothomealone.text.textArgumentsOf
 import com.nothomealone.today.monthName
 import com.nothomealone.today.weekdayName
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.ResourceEnvironment
 import org.jetbrains.compose.resources.StringResource
@@ -19,6 +22,7 @@ import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import kotlin.math.abs
 import kotlin.math.roundToLong
+import kotlin.time.Instant
 
 /** A notification's title and body in the member's language; [body] is null for a title alone. */
 data class NotificationText(
@@ -113,7 +117,7 @@ internal suspend fun formatArgument(
     if (value == null) return ""
     return when (val format = argument.format) {
         is ArgumentFormat.DateTime -> {
-            formatDate(value.toString(), format, environment)
+            formatDate(value, format, environment)
         }
 
         ArgumentFormat.Number -> {
@@ -127,20 +131,38 @@ internal suspend fun formatArgument(
     }
 }
 
-/** A date param, `2026-12-15`, as "Tuesday 15 December", or "15 December" when the text names no weekday. */
+/**
+ * A date param as "Tuesday 15 December", "15 December" when the text names no weekday, or "15 December 2026"
+ * when it names the year.
+ */
 private suspend fun formatDate(
-    value: String,
+    value: Any,
     format: ArgumentFormat.DateTime,
     environment: ResourceEnvironment,
 ): String {
-    val date = runCatching { LocalDate.parse(value.take(ISO_DATE_LENGTH)) }.getOrNull() ?: return value
+    val date = dateOf(value) ?: return value.toString()
     val day = date.day.toString()
     val month = getString(environment, monthName(date.month))
-    return if (format.withWeekday) {
-        getString(environment, Res.string.mobile_today_date, getString(environment, weekdayName(date.dayOfWeek)), day, month)
-    } else {
-        getString(environment, Res.string.mobile_notifications_day_and_month, day, month)
+    return when {
+        format.withWeekday -> {
+            getString(environment, Res.string.mobile_today_date, getString(environment, weekdayName(date.dayOfWeek)), day, month)
+        }
+
+        format.withYear -> {
+            getString(environment, Res.string.mobile_notifications_day_month_and_year, day, month, date.year.toString())
+        }
+
+        else -> {
+            getString(environment, Res.string.mobile_notifications_day_and_month, day, month)
+        }
     }
+}
+
+/** The day of a date param: `2026-12-15`, or its UTC midnight in milliseconds, as a number or its JSON text. */
+private fun dateOf(value: Any): LocalDate? {
+    val milliseconds = value as? Double ?: value.toString().toDoubleOrNull()
+    if (milliseconds != null) return Instant.fromEpochMilliseconds(milliseconds.toLong()).toLocalDateTime(TimeZone.UTC).date
+    return runCatching { LocalDate.parse(value.toString().take(ISO_DATE_LENGTH)) }.getOrNull()
 }
 
 /** A whole number as it is, others to two decimals at most, with Polish's decimal comma. */

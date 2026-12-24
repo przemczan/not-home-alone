@@ -16,9 +16,11 @@ import {
 } from "../../../../platform/modules/index.ts";
 import type { Actor } from "../../application/actor.ts";
 import type { AddDocument } from "../../application/add-document.ts";
+import type { ChangeDocumentReminders } from "../../application/change-reminders.ts";
 import type { DeleteDocument } from "../../application/delete-document.ts";
 import type { GetDocument } from "../../application/get-document.ts";
 import type { ListDocuments } from "../../application/list-documents.ts";
+import type { ListDocumentsExpiringSoon } from "../../application/list-expiring-soon.ts";
 import type { FileCopy, ReadDocumentFile } from "../../application/read-document-file.ts";
 import type { RenewDocument } from "../../application/renew-document.ts";
 import type { SaveDocument } from "../../application/save-document.ts";
@@ -29,11 +31,13 @@ import { answeringProblems } from "./problems.ts";
 
 export interface DocumentsServices {
   readonly listDocuments: ListDocuments;
+  readonly listDocumentsExpiringSoon: ListDocumentsExpiringSoon;
   readonly getDocument: GetDocument;
   readonly addDocument: AddDocument;
   readonly saveDocument: SaveDocument;
   readonly renewDocument: RenewDocument;
   readonly shareDocument: ShareDocument;
+  readonly changeDocumentReminders: ChangeDocumentReminders;
   readonly deleteDocument: DeleteDocument;
   readonly readDocumentFile: ReadDocumentFile;
 }
@@ -57,6 +61,12 @@ function documentRoutes(services: DocumentsServices): ModuleRoute[] {
           documents: services.listDocuments.execute(actorOf(context), query).map(summaryBody),
         },
       })),
+    ),
+    moduleRoute(documentsRoutes.listDocumentsExpiringSoon, async (_request, context) =>
+      answeringProblems(() => {
+        const { documents, total } = services.listDocumentsExpiringSoon.execute(actorOf(context));
+        return { status: 200, body: { documents: documents.map(summaryBody), total } };
+      }),
     ),
     moduleRoute(documentsRoutes.getDocument, async ({ params }, context) =>
       answeringProblems(() => ({
@@ -93,6 +103,17 @@ function documentRoutes(services: DocumentsServices): ModuleRoute[] {
           services.shareDocument.execute(actorOf(context), params.documentId, {
             kind: body.sharing,
             chosenMemberIds: body.chosenMemberIds,
+          }),
+        ),
+      })),
+    ),
+    moduleRoute(documentsRoutes.changeDocumentReminders, async ({ params, body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: documentBody(
+          services.changeDocumentReminders.execute(actorOf(context), params.documentId, {
+            choices: body.reminders,
+            memberIds: body.remindedMemberIds,
           }),
         ),
       })),
@@ -183,10 +204,12 @@ function summaryBody(document: SeenListedDocument): DocumentSummaryBody {
 }
 
 function documentBody({ document, history, actions }: SeenDocument): DocumentBody {
-  const { current, note } = document;
+  const { current, note, reminders } = document;
   return {
     ...sharedFields(document, current.expiresOn),
     note,
+    reminders: [...reminders.choices],
+    remindedMemberIds: [...reminders.memberIds],
     files: current.files.map(fileBody),
     history: history.map(({ id, expiresOn, files, renewedBy, renewedAt }) => ({
       id,
@@ -201,7 +224,7 @@ function documentBody({ document, history, actions }: SeenDocument): DocumentBod
 
 /** What the list and the document's own answer both tell. */
 function sharedFields(
-  document: Omit<SeenDocument["document"], "current">,
+  document: Omit<SeenDocument["document"], "current" | "reminders">,
   expiresOn: string | null,
 ): Omit<DocumentSummaryBody, "fileCount" | "actions"> {
   const { id, ownerId, title, category, sharing, version, createdAt, updatedAt } = document;

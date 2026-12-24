@@ -155,6 +155,21 @@ class NotificationTextTest {
         }
 
     @Test
+    fun aDateSentAsItsUtcMidnightShowsItsDay() =
+        runTest {
+            val midnight = 1_810_080_000_000
+            val titleKey = "notifications.documentExpires.title"
+            val bodyKey = "notifications.documentExpires.body"
+            val params = mapOf("context" to "1-week", "title" to "Car inspection", "date" to midnight.toDouble())
+            val english = textOf("documents", titleKey, bodyKey, params)
+            val polish = textOf("documents", titleKey, bodyKey, params + ("date" to midnight.toString()), "pl")
+
+            assertEquals("Car inspection expires in 1 week", english.title)
+            assertEquals("On 12 May 2027", english.body)
+            assertEquals("Dnia 12 maja 2027", polish.body)
+        }
+
+    @Test
     fun aMissingKeyReadsAsANewNotificationWithNoBody() =
         runTest {
             val text = textOf("notifications", "from-a-newer-server.title", "from-a-newer-server.body")

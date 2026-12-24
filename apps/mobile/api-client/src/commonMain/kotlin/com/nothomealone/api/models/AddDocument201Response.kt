@@ -32,7 +32,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A document with its files, who sees it and its history.
+ * A document with its files, who sees it, who is reminded and its history.
  *
  * @param id The document's id.
  * @param ownerId The member who added it, who may be removed since.
@@ -41,11 +41,13 @@ import kotlinx.serialization.encoding.*
  * @param expiresOn The last day the document is valid, its expiry or renewal date; null for none.
  * @param sharing Who sees it besides its owner: nobody, every member with view on Documents, or the members chosen.
  * @param chosenMemberIds The members its owner chose, in no particular order; empty unless `sharing` is `chosen`. One whose permission on Documents is none stays chosen but sees nothing.
- * @param version The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it.
+ * @param version The document's version, 1 when added and one higher with each edit or Renew; changing who sees it or its reminders leaves it.
  * @param createdAt When the document was added.
  * @param updatedAt When it was last edited or renewed; changing who sees it isn't an edit.
  * @param actions
  * @param note Plain text; empty when it has none.
+ * @param reminders How long before its date it reminds, the latest reminder first; empty for no reminders. Kept while it has no date.
+ * @param remindedMemberIds The members picked to be reminded besides its owner, in no particular order. One whose permission on Documents is none stays picked but gets nothing.
  * @param files The files it has now, in their order.
  * @param history Its earlier versions, the newest first; empty when it was never renewed.
  */
@@ -74,7 +76,7 @@ data class AddDocument201Response (
     /* The members its owner chose, in no particular order; empty unless `sharing` is `chosen`. One whose permission on Documents is none stays chosen but sees nothing. */
     @SerialName(value = "chosenMemberIds") @Required val chosenMemberIds: kotlin.collections.List<kotlin.String>,
 
-    /* The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it. */
+    /* The document's version, 1 when added and one higher with each edit or Renew; changing who sees it or its reminders leaves it. */
     @SerialName(value = "version") @Required val version: kotlin.Long,
 
     /* When the document was added. */
@@ -87,6 +89,12 @@ data class AddDocument201Response (
 
     /* Plain text; empty when it has none. */
     @SerialName(value = "note") @Required val note: kotlin.String,
+
+    /* How long before its date it reminds, the latest reminder first; empty for no reminders. Kept while it has no date. */
+    @SerialName(value = "reminders") @Required val reminders: kotlin.collections.List<AddDocument201Response.Reminders>,
+
+    /* The members picked to be reminded besides its owner, in no particular order. One whose permission on Documents is none stays picked but gets nothing. */
+    @SerialName(value = "remindedMemberIds") @Required val remindedMemberIds: kotlin.collections.List<kotlin.String?>,
 
     /* The files it has now, in their order. */
     @SerialName(value = "files") @Required val files: kotlin.collections.List<AddDocument201ResponseFilesInner>,
@@ -126,6 +134,24 @@ data class AddDocument201Response (
         @SerialName(value = "family") family("family"),
         @SerialName(value = "chosen") chosen("chosen");
         override fun toString(): kotlin.String = value
+    }
+    /**
+     * How long before its date it reminds, the latest reminder first; empty for no reminders. Kept while it has no date.
+     *
+     * Values: onMinusTheMinusDay,_1MinusDay,_3MinusDays,_1MinusWeek,_2MinusWeeks,_1MinusMonth,_2MinusMonths,_3MinusMonths,_6MinusMonths
+     */
+    @Serializable
+    enum class Reminders(val value: kotlin.String) {
+        @SerialName(value = "on-the-day") onMinusTheMinusDay("on-the-day"),
+        @SerialName(value = "1-day") _1MinusDay("1-day"),
+        @SerialName(value = "3-days") _3MinusDays("3-days"),
+        @SerialName(value = "1-week") _1MinusWeek("1-week"),
+        @SerialName(value = "2-weeks") _2MinusWeeks("2-weeks"),
+        @SerialName(value = "1-month") _1MinusMonth("1-month"),
+        @SerialName(value = "2-months") _2MinusMonths("2-months"),
+        @SerialName(value = "3-months") _3MinusMonths("3-months"),
+        @SerialName(value = "6-months") _6MinusMonths("6-months");
+        override fun toString(): kotlin.String = value.toString()
     }
 
 }

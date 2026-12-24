@@ -35,6 +35,22 @@ export type DocumentCategory = (typeof documentCategories)[number];
 export const documentSharings = ["private", "family", "chosen"] as const;
 export type DocumentSharing = (typeof documentSharings)[number];
 
+/** docs/documents/spec.md, Reminders: how long before the date, the latest reminder first. */
+export const documentReminderChoices = [
+  "on-the-day",
+  "1-day",
+  "3-days",
+  "1-week",
+  "2-weeks",
+  "1-month",
+  "2-months",
+  "3-months",
+  "6-months",
+] as const;
+export type DocumentReminderChoice = (typeof documentReminderChoices)[number];
+/** docs/documents/spec.md, Reminders: how many a document has at most. */
+export const DOCUMENT_REMINDERS_MAX = 5;
+
 export const documentIdSchema = z.uuid().describe("The document's id.");
 const documentFileIdSchema = z.uuid().describe("The file's id.");
 const memberIdSchema = z.uuid();
@@ -42,11 +58,13 @@ const memberIdSchema = z.uuid();
 const categorySchema = z.enum(documentCategories);
 const sharingSchema = z.enum(documentSharings);
 
+const reminderChoiceSchema = z.enum(documentReminderChoices);
+
 const versionSchema = z
   .int()
   .min(1)
   .describe(
-    "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it leaves it.",
+    "The document's version, 1 when added and one higher with each edit or Renew; changing who sees it or its reminders leaves it.",
   );
 
 const baseVersionSchema = versionSchema.describe(
@@ -105,6 +123,9 @@ const documentActionsSchema = z
       .describe(
         "Change who sees it: its owner with edit, or any member with edit who sees it once its owner is removed.",
       ),
+    remind: z
+      .boolean()
+      .describe("Change when it reminds and who is reminded: whoever may share it."),
     makePrivate: z
       .boolean()
       .describe("Make it private: as `share`, but never for a document whose owner is removed."),
@@ -159,12 +180,22 @@ export const documentSchema = z
   .strictObject({
     ...summaryFields,
     note: z.string().describe("Plain text; empty when it has none."),
+    reminders: z
+      .array(reminderChoiceSchema)
+      .describe(
+        "How long before its date it reminds, the latest reminder first; empty for no reminders. Kept while it has no date.",
+      ),
+    remindedMemberIds: z
+      .array(memberIdSchema)
+      .describe(
+        "The members picked to be reminded besides its owner, in no particular order. One whose permission on Documents is none stays picked but gets nothing.",
+      ),
     files: z.array(documentFileSchema).describe("The files it has now, in their order."),
     history: z
       .array(earlierDocumentVersionSchema)
       .describe("Its earlier versions, the newest first; empty when it was never renewed."),
   })
-  .describe("A document with its files, who sees it and its history.");
+  .describe("A document with its files, who sees it, who is reminded and its history.");
 export type FamilyDocument = z.infer<typeof documentSchema>;
 
 const uploadedFileIdsSchema = z
@@ -228,6 +259,20 @@ const documentSharingChangeSchema = z
   .describe("Who sees the document from now.");
 export type DocumentSharingChange = z.input<typeof documentSharingChangeSchema>;
 
+const documentRemindersChangeSchema = z
+  .strictObject({
+    reminders: z
+      .array(reminderChoiceSchema)
+      .describe("How long before its date it reminds: up to 5 distinct choices, or none."),
+    remindedMemberIds: z
+      .array(memberIdSchema)
+      .describe(
+        "The members reminded besides its owner: each one who can see the document or is picked already, and never the owner.",
+      ),
+  })
+  .describe("When the document reminds from now, and whom besides its owner.");
+export type DocumentRemindersChange = z.input<typeof documentRemindersChangeSchema>;
+
 const documentParams = z.strictObject({ documentId: documentIdSchema });
 const fileParams = z.strictObject({ fileId: documentFileIdSchema });
 
@@ -268,11 +313,30 @@ export const documentsRoutes = {
         .describe("The documents the caller sees."),
     },
   }),
+  listDocumentsExpiringSoon: defineRoute({
+    method: "get",
+    path: "/api/v1/documents/expiring-soon",
+    operationId: "listDocumentsExpiringSoon",
+    description:
+      "Lists the documents the caller sees that expire within a month, today included, or expired within the last month, the earliest date first: at most 5, with how many there are in all. Today is the day in the caller's time zone.",
+    module: DOCUMENTS_MODULE_KEY,
+    access: "view",
+    responses: {
+      200: z
+        .strictObject({
+          documents: z
+            .array(documentSummarySchema)
+            .describe("The first 5, the earliest date first."),
+          total: z.int().min(0).describe("How many there are in all."),
+        })
+        .describe("The caller's documents that expire soon or expired lately."),
+    },
+  }),
   getDocument: defineRoute({
     method: "get",
     path: "/api/v1/documents/:documentId",
     operationId: "getDocument",
-    description: `Reads one document with its files, who sees it and its history. ${NOT_FOUND_DESCRIPTION}`,
+    description: `Reads one document with its files, who sees it, who is reminded and its history. ${NOT_FOUND_DESCRIPTION}`,
     module: DOCUMENTS_MODULE_KEY,
     access: "view",
     request: { params: documentParams },
@@ -312,10 +376,20 @@ export const documentsRoutes = {
     method: "put",
     path: "/api/v1/documents/:documentId/sharing",
     operationId: "shareDocument",
-    description: `Changes who sees the document: its owner alone, the whole family, or the members chosen. Members who lose sight of it lose its files and history at once. Its owner only, or any member with edit who sees it once the owner is removed; anyone else who sees it is \`forbidden\`. Refused with 422 as \`validation-failed\`: \`members-not-chosen\` for \`chosen\` with nobody, or members with another choice; \`member-not-allowed\` for one who can't be chosen; \`no-owner\` for making a removed member's document private. ${NOT_FOUND_DESCRIPTION}`,
+    description: `Changes who sees the document: its owner alone, the whole family, or the members chosen. Members who lose sight of it lose its files and history at once, and no longer are picked to be reminded. Its owner only, or any member with edit who sees it once the owner is removed; anyone else who sees it is \`forbidden\`. Refused with 422 as \`validation-failed\`: \`members-not-chosen\` for \`chosen\` with nobody, or members with another choice; \`member-not-allowed\` for one who can't be chosen; \`no-owner\` for making a removed member's document private. ${NOT_FOUND_DESCRIPTION}`,
     module: DOCUMENTS_MODULE_KEY,
     access: "edit",
     request: { params: documentParams, body: documentSharingChangeSchema },
+    responses: { 200: documentSchema },
+  }),
+  changeDocumentReminders: defineRoute({
+    method: "put",
+    path: "/api/v1/documents/:documentId/reminders",
+    operationId: "changeDocumentReminders",
+    description: `Changes when the document reminds, at 08:00 in the time zone of each member reminded, and whom besides its owner. Its owner only, or any member with edit who sees it once the owner is removed; anyone else who sees it is \`forbidden\`. Refused with 422 as \`validation-failed\`: \`reminder-choices-not-allowed\` for more than 5 choices or one given twice; \`member-not-allowed\` for the owner, or a member who can't see the document. ${NOT_FOUND_DESCRIPTION}`,
+    module: DOCUMENTS_MODULE_KEY,
+    access: "edit",
+    request: { params: documentParams, body: documentRemindersChangeSchema },
     responses: { 200: documentSchema },
   }),
   deleteDocument: defineRoute({

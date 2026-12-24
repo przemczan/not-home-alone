@@ -52,6 +52,7 @@ import com.nothomealone.api.models.ChangeCalendarEvent200Response
 import com.nothomealone.api.models.ChangeCalendarEventRequest
 import com.nothomealone.api.models.ChangeChecklistItem200Response
 import com.nothomealone.api.models.ChangeChecklistItemRequest
+import com.nothomealone.api.models.ChangeDocumentRemindersRequest
 import com.nothomealone.api.models.ChangeEmailSettings200Response
 import com.nothomealone.api.models.ChangeEmailSettingsRequest
 import com.nothomealone.api.models.ChangeFamilySettings200Response
@@ -188,6 +189,7 @@ import com.nothomealone.api.models.ListChatPins200Response
 import com.nothomealone.api.models.ListChatReadPositions200Response
 import com.nothomealone.api.models.ListChecklistItems200Response
 import com.nothomealone.api.models.ListDocuments200Response
+import com.nothomealone.api.models.ListDocumentsExpiringSoon200Response
 import com.nothomealone.api.models.ListEnabledSsoProviders200Response
 import com.nothomealone.api.models.ListFolderSuggestions200Response
 import com.nothomealone.api.models.ListInvitations200Response
@@ -1118,6 +1120,40 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PATCH,
             "/api/v1/notes/checklist-items/{itemId}".replace("{" + "itemId" + "}", "$itemId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Changes when the document reminds, at 08:00 in the time zone of each member reminded, and whom besides its owner. Its owner only, or any member with edit who sees it once the owner is removed; anyone else who sees it is &#x60;forbidden&#x60;. Refused with 422 as &#x60;validation-failed&#x60;: &#x60;reminder-choices-not-allowed&#x60; for more than 5 choices or one given twice; &#x60;member-not-allowed&#x60; for the owner, or a member who can&#39;t see the document. A document the caller may not see (Parents and admins included) is &#x60;not-found&#x60;, as an unknown one is.
+     * @param documentId The document&#39;s id.
+     * @param changeDocumentRemindersRequest When the document reminds from now, and whom besides its owner.
+     * @return GetDocument200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeDocumentReminders(documentId: kotlin.String, changeDocumentRemindersRequest: ChangeDocumentRemindersRequest): HttpResponse<GetDocument200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeDocumentRemindersRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/documents/{documentId}/reminders".replace("{" + "documentId" + "}", "$documentId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -3834,7 +3870,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Reads one document with its files, who sees it and its history. A document the caller may not see (Parents and admins included) is &#x60;not-found&#x60;, as an unknown one is.
+     * Reads one document with its files, who sees it, who is reminded and its history. A document the caller may not see (Parents and admins included) is &#x60;not-found&#x60;, as an unknown one is.
      * @param documentId The document&#39;s id.
      * @return GetDocument200Response
      */
@@ -6165,6 +6201,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/documents",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Lists the documents the caller sees that expire within a month, today included, or expired within the last month, the earliest date first: at most 5, with how many there are in all. Today is the day in the caller&#39;s time zone.
+     * @return ListDocumentsExpiringSoon200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listDocumentsExpiringSoon(): HttpResponse<ListDocumentsExpiringSoon200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/documents/expiring-soon",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -9170,7 +9238,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Changes who sees the document: its owner alone, the whole family, or the members chosen. Members who lose sight of it lose its files and history at once. Its owner only, or any member with edit who sees it once the owner is removed; anyone else who sees it is &#x60;forbidden&#x60;. Refused with 422 as &#x60;validation-failed&#x60;: &#x60;members-not-chosen&#x60; for &#x60;chosen&#x60; with nobody, or members with another choice; &#x60;member-not-allowed&#x60; for one who can&#39;t be chosen; &#x60;no-owner&#x60; for making a removed member&#39;s document private. A document the caller may not see (Parents and admins included) is &#x60;not-found&#x60;, as an unknown one is.
+     * Changes who sees the document: its owner alone, the whole family, or the members chosen. Members who lose sight of it lose its files and history at once, and no longer are picked to be reminded. Its owner only, or any member with edit who sees it once the owner is removed; anyone else who sees it is &#x60;forbidden&#x60;. Refused with 422 as &#x60;validation-failed&#x60;: &#x60;members-not-chosen&#x60; for &#x60;chosen&#x60; with nobody, or members with another choice; &#x60;member-not-allowed&#x60; for one who can&#39;t be chosen; &#x60;no-owner&#x60; for making a removed member&#39;s document private. A document the caller may not see (Parents and admins included) is &#x60;not-found&#x60;, as an unknown one is.
      * @param documentId The document&#39;s id.
      * @param shareDocumentRequest Who sees the document from now.
      * @return GetDocument200Response

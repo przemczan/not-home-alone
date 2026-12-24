@@ -1,3 +1,5 @@
+import type { DocumentReminders } from "./reminders.ts";
+
 /** docs/documents/spec.md, Categories: fixed, in the order the apps show them. */
 export const DOCUMENT_CATEGORIES = [
   "warranties",
@@ -70,7 +72,8 @@ export interface Document {
   /** Plain text; empty when it has none. */
   readonly note: string;
   readonly sharing: DocumentSharing;
-  /** 1 when added, one higher with each edit or Renew; sharing leaves it. */
+  readonly reminders: DocumentReminders;
+  /** 1 when added, one higher with each edit or Renew; sharing and reminders leave it. */
   readonly version: number;
   readonly createdAt: Date;
   /** When it was last edited or renewed. */

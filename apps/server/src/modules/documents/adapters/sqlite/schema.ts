@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { families, files } from "../../../../platform/database/schema.ts";
 import { DOCUMENT_CATEGORIES } from "../../domain/document.ts";
+import { REMINDER_CHOICES } from "../../domain/reminders.ts";
 
 /**
  * Accounts' `members` table by its name and key alone, for the foreign keys below, as in notes'
@@ -39,7 +40,7 @@ export const documents = sqliteTable(
     note: text("note").notNull(),
     /** Who sees it besides its owner; `chosen` has its members in `document_viewers`. */
     sharing: text("sharing", { enum: ["private", "family", "chosen"] }).notNull(),
-    /** 1 when added, one higher with each edit or Renew; sharing leaves it. */
+    /** 1 when added, one higher with each edit or Renew; sharing and reminders leave it. */
     version: integer("version").notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
@@ -145,5 +146,44 @@ export const documentViewers = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.documentId, table.memberId] }),
     index("document_viewers_family_document_idx").on(table.familyId, table.documentId),
+  ],
+);
+
+/** How long before its date a document reminds, a row per choice; no rows for no reminders. */
+export const documentReminders = sqliteTable(
+  "document_reminders",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    documentId: text("document_id")
+      .notNull()
+      .references(() => documents.id),
+    /** One of the domain's choices, which it checks, so adding one needs no table rebuild. */
+    choice: text("choice", { enum: REMINDER_CHOICES }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.documentId, table.choice] }),
+    index("document_reminders_family_document_idx").on(table.familyId, table.documentId),
+  ],
+);
+
+/** The members picked to be reminded besides the owner, each of whom the document is shown to. */
+export const documentRemindedMembers = sqliteTable(
+  "document_reminded_members",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    documentId: text("document_id")
+      .notNull()
+      .references(() => documents.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.documentId, table.memberId] }),
+    index("document_reminded_members_family_document_idx").on(table.familyId, table.documentId),
   ],
 );

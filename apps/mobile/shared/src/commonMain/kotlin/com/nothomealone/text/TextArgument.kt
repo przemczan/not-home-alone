@@ -22,7 +22,12 @@ sealed interface ArgumentFormat {
         val options: String,
     ) : ArgumentFormat {
         /** Whether the options name the weekday, as "Tuesday 15 December" does. */
-        val withWeekday: Boolean get() = options.split(';').any { it.substringBefore(':').trim() == "weekday" }
+        val withWeekday: Boolean get() = names("weekday")
+
+        /** Whether the options name the year, as "12 May 2027" does. */
+        val withYear: Boolean get() = names("year")
+
+        private fun names(option: String): Boolean = options.split(';').any { it.substringBefore(':').trim() == option }
     }
 }
 

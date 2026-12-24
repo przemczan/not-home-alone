@@ -11,10 +11,11 @@ export class DeleteDocument {
   }
 
   execute(actor: Actor, documentId: string): void {
-    const { seen, documents, members, files, transactions, changes } = this.#writing;
+    const { seen, documents, members, files, transactions, changes, reminders } = this.#writing;
     const { ownerId, sharing } = transactions.run(() => {
       const document = seen.findFor(actor, documentId, "delete");
       files.remove(actor.familyId, documents.delete(actor.familyId, documentId));
+      reminders.end(documentId);
       return document;
     });
     files.unlinkRemoved();

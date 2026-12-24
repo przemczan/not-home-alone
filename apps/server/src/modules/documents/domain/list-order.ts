@@ -12,6 +12,11 @@ export function expiredLongAgo(expiresOn: string, today: string): boolean {
   return expiresOn < today && monthsFrom(expiresOn, 1) < today;
 }
 
+/** Whether the Today card lists it: from a month before its date until a month after it. */
+export function expiresSoonOrJustExpired(expiresOn: string, today: string): boolean {
+  return monthsFrom(expiresOn, -1) <= today && !expiredLongAgo(expiresOn, today);
+}
+
 /**
  * The list by what expires next (docs/documents/spec.md, Finding a document): the documents still
  * valid or expired within the last month, the earliest date first; those without a date, by title;

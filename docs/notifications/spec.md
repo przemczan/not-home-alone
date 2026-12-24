@@ -403,6 +403,11 @@ module's own ([tasks](../tasks/spec.md#reminders),
   `nextReminders` gives the one after it, and their `itemVisibleTo` is the
   calendar's own view rule, a profile birthday always seen
   ([calendar 0011](../calendar/decisions/0011-reminders-as-built.md)).
+- **Documents' type.** `documents.document-expires` stores every moment still to
+  come of a document, for its owner and each member picked, so it needs no
+  `nextReminders`. Its params hold only the title, the date and how long is
+  left, and its `itemVisibleTo` is the documents' own view rule
+  ([documents](../documents/spec.md#reminders)).
 - **Chat's types.** `chat.room-message` (General and family rooms) and
   `chat.private-message` (private rooms and direct messages) are keyed by the
   conversation, one row per member and conversation, and `chat.mention` by the

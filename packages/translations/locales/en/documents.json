@@ -12,5 +12,20 @@
     "contracts": "Contracts",
     "school-and-work": "School and work",
     "other": "Other"
+  },
+  "notifications": {
+    "documentExpires": {
+      "title_on-the-day": "{{title}} expires today",
+      "title_1-day": "{{title}} expires tomorrow",
+      "title_3-days": "{{title}} expires in 3 days",
+      "title_1-week": "{{title}} expires in 1 week",
+      "title_2-weeks": "{{title}} expires in 2 weeks",
+      "title_1-month": "{{title}} expires in 1 month",
+      "title_2-months": "{{title}} expires in 2 months",
+      "title_3-months": "{{title}} expires in 3 months",
+      "title_6-months": "{{title}} expires in 6 months",
+      "body": "On {{date, datetime(day: numeric; month: long; year: numeric; timeZone: UTC)}}",
+      "settingsLabel": "A document expires soon"
+    }
   }
 }

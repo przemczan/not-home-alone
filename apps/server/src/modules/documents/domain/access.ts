@@ -17,6 +17,8 @@ export interface DocumentActions {
   readonly edit: boolean;
   /** Change who sees it: the owner, or whoever stands in for a removed one. */
   readonly share: boolean;
+  /** Change when it reminds and whom: as `share`. */
+  readonly remind: boolean;
   /** Make it private, which a document with no owner can't be. */
   readonly makePrivate: boolean;
   readonly delete: boolean;
@@ -52,6 +54,7 @@ export function actionsOf(
   return {
     edit,
     share,
+    remind: share,
     makePrivate: share && !ownerRemoved,
     delete: edit && (share || reader.role === "parent" || reader.isAdmin),
   };

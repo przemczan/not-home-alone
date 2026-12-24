@@ -36,6 +36,7 @@ export type DocumentRefusal =
   | "renewal-date-not-later"
   | "members-not-chosen"
   | "member-not-allowed"
+  | "reminder-choices-not-allowed"
   | "no-owner";
 
 /** What the caller sent breaks a rule; `reason` says which. */

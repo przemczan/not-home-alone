@@ -25,7 +25,8 @@ export class SaveDocument {
   }
 
   async execute(actor: Actor, documentId: string, edit: DocumentEdit): Promise<SeenDocument> {
-    const { seen, documents, members, files, transactions, changes, clock } = this.#writing;
+    const { seen, documents, members, files, transactions, changes, reminders, clock } =
+      this.#writing;
     checkFileIds(edit.fileIds);
     const editable = (): Document => {
       const document = seen.findFor(actor, documentId, "edit");
@@ -53,6 +54,7 @@ export class SaveDocument {
         },
       };
       files.remove(actor.familyId, documents.save(changed));
+      reminders.followContent(document, changed);
       return changed;
     });
     files.unlinkRemoved();

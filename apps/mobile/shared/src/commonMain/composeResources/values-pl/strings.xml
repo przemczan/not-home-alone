@@ -3190,6 +3190,17 @@
   <string name="documents_categories_school_and_work">Szkoła i praca</string>
   <string name="documents_categories_warranties">Gwarancje i paragony</string>
   <string name="documents_name">Dokumenty</string>
+  <string name="documents_notifications_document_expires_body">Dnia %1$s</string>
+  <string name="documents_notifications_document_expires_settings_label">Zbliża się termin dokumentu</string>
+  <string name="documents_notifications_document_expires_title_1_day">%1$s – termin mija jutro</string>
+  <string name="documents_notifications_document_expires_title_1_month">%1$s – termin mija za miesiąc</string>
+  <string name="documents_notifications_document_expires_title_1_week">%1$s – termin mija za tydzień</string>
+  <string name="documents_notifications_document_expires_title_2_months">%1$s – termin mija za 2 miesiące</string>
+  <string name="documents_notifications_document_expires_title_2_weeks">%1$s – termin mija za 2 tygodnie</string>
+  <string name="documents_notifications_document_expires_title_3_days">%1$s – termin mija za 3 dni</string>
+  <string name="documents_notifications_document_expires_title_3_months">%1$s – termin mija za 3 miesiące</string>
+  <string name="documents_notifications_document_expires_title_6_months">%1$s – termin mija za 6 miesięcy</string>
+  <string name="documents_notifications_document_expires_title_on_the_day">%1$s – termin mija dziś</string>
   <string name="documents_summary">Domowe dokumenty i terminy ich ważności.</string>
   <string name="email_email_confirmation_body">Otwórz link, aby potwierdzić, że to Twój adres e-mail. Dopóki tego nie zrobisz, NotHomeAlone niczego na niego nie wysyła.</string>
   <string name="email_email_confirmation_button">Potwierdź adres e-mail</string>
@@ -4253,6 +4264,7 @@
   <string name="mobile_newer_app_update_by">Zaktualizuj do %1$s</string>
   <string name="mobile_notifications_day_and_month">%1$s %2$s</string>
   <string name="mobile_notifications_day_and_time">%1$s %2$s</string>
+  <string name="mobile_notifications_day_month_and_year">%1$s %2$s %3$s</string>
   <string name="mobile_notifications_earlier">Wcześniej</string>
   <string name="mobile_notifications_empty_text">Tu pojawi się to, co wymaga Twojej uwagi. Co to ma być, wybierzesz w ustawieniach poniżej.</string>
   <string name="mobile_notifications_fallback_title">Nowe powiadomienie</string>
