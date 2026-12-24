@@ -247,7 +247,7 @@ function SignedInFrame({
             familyName={familyName}
             account={account}
             destinations={navigation.sideBar}
-            accountMenuDestinations={navigation.sideBarAccountMenu}
+            bottomDestinations={navigation.sideBarBottom}
             unreadCounts={unreadCounts}
           />
         )}

@@ -15,26 +15,27 @@ interface SideBarProps {
   readonly account: MemberAccount;
   /** Its destinations, in order. */
   readonly destinations: readonly Destination[];
-  /** The destinations its avatar menu leads to besides the member's own pages. */
-  readonly accountMenuDestinations: readonly Destination[];
+  /** The destinations kept at its bottom, just above the avatar menu. */
+  readonly bottomDestinations: readonly Destination[];
   readonly unreadCounts: UnreadCounts;
 }
 
 /**
  * The frame's side from 768px, where there is no top bar: the mark, the family name and the bell
- * on top, the destinations, and the member's avatar menu at the foot (spec.md › Header).
+ * on top, the destinations, those kept at the bottom, and the member's avatar menu at the foot
+ * (spec.md › Header).
  */
 export function SideBar({
   familyName,
   account,
   destinations,
-  accountMenuDestinations,
+  bottomDestinations,
   unreadCounts,
 }: SideBarProps) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const items = destinations.map((destination): SidebarItem => {
+  const sidebarItem = (destination: Destination): SidebarItem => {
     const count = unreadCounts.get(destination.id);
     return {
       id: destination.id,
@@ -53,9 +54,10 @@ export function SideBar({
             ),
           }),
     };
-  });
+  };
 
-  const active = activeDestination(destinations, pathname);
+  const allDestinations = [...destinations, ...bottomDestinations];
+  const active = activeDestination(allDestinations, pathname);
 
   return (
     <Sidebar
@@ -65,14 +67,13 @@ export function SideBar({
           <NotificationsBell />
         </div>
       }
-      footer={
-        <AccountMenu account={account} trigger="row" destinations={accountMenuDestinations} />
-      }
+      footer={<AccountMenu account={account} trigger="row" />}
       label={t("nav.label")}
-      sections={[{ items }]}
+      sections={[{ items: destinations.map(sidebarItem) }]}
+      bottomItems={bottomDestinations.map(sidebarItem)}
       {...(active === undefined ? {} : { activeId: active.id })}
       onSelect={(id, event) => {
-        const destination = destinations.find((candidate) => candidate.id === id);
+        const destination = allDestinations.find((candidate) => candidate.id === id);
         if (destination === undefined || !isPlainClick(event)) return;
         // The router navigates, so the page doesn't load again.
         event.preventDefault();

@@ -10,6 +10,8 @@ four or fewer modules are on.
   and three modules at most ([spec › Navigation](../spec.md#navigation)).
   Changed 2026-12-20: from 768px Settings left the side bar for the avatar
   menu at its foot, between the theme and Sign out.
+  Changed 2026-12-24: from 768px Settings is back in the side bar, at its
+  bottom, just above the avatar menu.
 
 ## Context
 

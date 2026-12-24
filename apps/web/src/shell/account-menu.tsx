@@ -16,7 +16,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOutboxCount } from "../api/offline/outbox.ts";
 import { useSignOut } from "../api/session.ts";
-import type { Destination } from "./navigation.ts";
 import { useLeaveSignedOut } from "./use-leave-signed-out.ts";
 
 /** The signed-in member's account, which the avatar menu is for. */
@@ -32,17 +31,12 @@ interface AccountMenuProps {
    * across the side bar's foot.
    */
   readonly trigger: "avatar" | "row";
-  /** The family's pages it also leads to, between the theme and Sign out (navigation.ts). */
-  readonly destinations?: readonly Destination[];
 }
 
 const THEME_PREFERENCES: readonly ThemePreference[] = ["auto", "light", "dark"];
 
-/**
- * The member's avatar menu: their own account's pages, the theme, the family's pages the
- * navigation puts here (Settings beside the side bar), and signing out.
- */
-export function AccountMenu({ account, trigger, destinations = [] }: AccountMenuProps) {
+/** The member's avatar menu: their own account's pages, the theme and signing out. */
+export function AccountMenu({ account, trigger }: AccountMenuProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const signOut = useSignOut();
@@ -117,14 +111,6 @@ export function AccountMenu({ account, trigger, destinations = [] }: AccountMenu
       },
     })),
     { divider: true },
-    ...destinations.map((destination): MenuItem => ({
-      label: t(destination.labelKey),
-      icon: <Icon name={destination.icon} size={14} />,
-      onSelect: () => {
-        void navigate({ to: destination.path });
-      },
-    })),
-    ...(destinations.length > 0 ? [{ divider: true }] : []),
     {
       label: t("signOut"),
       icon: <Icon name="log-out" size={14} />,
@@ -141,6 +127,7 @@ export function AccountMenu({ account, trigger, destinations = [] }: AccountMenu
       <Menu
         align={trigger === "row" ? "start" : "end"}
         width={220}
+        {...(trigger === "row" ? { className: "w-full" } : {})}
         trigger={
           trigger === "row" ? (
             <button

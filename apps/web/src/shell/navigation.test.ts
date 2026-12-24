@@ -54,11 +54,11 @@ describe("navigationFor", () => {
 
     expect(ids(navigation.moreSheet)).not.toContain("settings");
     expect(ids(navigation.sideBar)).not.toContain("settings");
-    expect(ids(navigation.sideBarAccountMenu)).toEqual([]);
+    expect(ids(navigation.sideBarBottom)).toEqual([]);
   });
 
-  it("puts Settings in the side bar's avatar menu rather than the side bar", () => {
-    expect(ids(navigationFor(allModules, true).sideBarAccountMenu)).toEqual(["settings"]);
+  it("puts Settings at the side bar's bottom", () => {
+    expect(ids(navigationFor(allModules, true).sideBarBottom)).toEqual(["settings"]);
   });
 
   it("puts Today, every module and Members in the side bar", () => {

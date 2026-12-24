@@ -243,34 +243,42 @@ describe("the bottom bar", () => {
 });
 
 describe("the side bar", () => {
-  it("replaces the bottom bar at desktop width, with Today, every module and Members", async () => {
+  it("replaces the bottom bar at desktop width, with Today, every module, Members and Settings", async () => {
     atDesktopWidth();
     signedInWith(fiveSurfaces);
     renderApp("/", fiveSurfaces);
 
     const nav = await screen.findByRole("navigation", { name: "Main" });
     await waitFor(() => {
-      expect(linkNames(nav)).toEqual(["Today", "One", "Two", "Three", "Four", "Five", "Members"]);
+      expect(linkNames(nav)).toEqual([
+        "Today",
+        "One",
+        "Two",
+        "Three",
+        "Four",
+        "Five",
+        "Members",
+        "Settings",
+      ]);
     });
     expect(within(nav).queryByRole("button", { name: "More" })).toBeNull();
     expect(screen.getAllByRole("navigation", { name: "Main" })).toHaveLength(1);
   });
 
-  it("puts Settings in the avatar menu, between the theme and Sign out", async () => {
+  it("opens Settings from the bottom of the side bar, not from the avatar menu", async () => {
     atDesktopWidth();
     signedInWith(fiveSurfaces);
     const { user } = renderApp("/", fiveSurfaces);
 
-    await user.click(await screen.findByRole("button", { name: "Account: Anna" }));
-    const menu = within(screen.getByRole("menu"));
-    const items = menu.getAllByRole("menuitem").map((item) => item.textContent.trim());
-    expect(items.slice(-2)).toEqual(["Settings", "Sign out"]);
-    const settings = menu.getByRole("menuitem", { name: "Settings" });
-    expect(
-      menu.getByRole("menuitemradio", { name: "Dark" }).compareDocumentPosition(settings),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    const settings = within(nav).getByRole("link", { name: "Settings" });
     await user.click(settings);
     expect(await screen.findByRole("list", { name: "Modules" })).toBeVisible();
+    expect(settings).toHaveAttribute("aria-current", "page");
+
+    await user.click(screen.getByRole("button", { name: "Account: Anna" }));
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
   });
 
   it("shows a module's unread count, 99+ above 99", async () => {

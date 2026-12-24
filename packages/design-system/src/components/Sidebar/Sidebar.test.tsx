@@ -32,6 +32,24 @@ describe("Sidebar", () => {
     expect(within(manage).getByText("1284")).toBeTruthy();
   });
 
+  it("keeps the bottom items in the navigation, after the sections", async () => {
+    const onSelect = vi.fn<(id: string, event: React.MouseEvent<HTMLElement>) => void>();
+    render(
+      <Sidebar
+        sections={[{ items: [{ id: "overview", label: "Overview" }] }]}
+        bottomItems={[{ id: "settings", label: "Settings" }]}
+        activeId="settings"
+        onSelect={onSelect}
+      />,
+    );
+    const items = within(screen.getByRole("navigation")).getAllByRole("button");
+    expect(items.map((item) => item.textContent)).toEqual(["Overview", "Settings"]);
+    const settings = screen.getByRole("button", { name: "Settings" });
+    expect(settings.getAttribute("aria-current")).toBe("page");
+    await userEvent.click(settings);
+    expect(onSelect).toHaveBeenCalledWith("settings", expect.objectContaining({ type: "click" }));
+  });
+
   it("renders items with href as links and the rest as buttons", () => {
     render(<Sidebar sections={sections} />);
     expect(screen.getByRole("link", { name: /Users/ }).getAttribute("href")).toBe("/users");

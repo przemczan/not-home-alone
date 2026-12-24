@@ -60,7 +60,7 @@ test("a phone gets the bottom bar, and no side bar", async ({ browser }) => {
   expect(await cspViolations()).toEqual([]);
 });
 
-test("from desktop width the side bar holds every destination, and its avatar menu Settings", async ({
+test("from desktop width the side bar holds every destination, Settings just above the avatar menu", async ({
   browser,
 }) => {
   const [page] = await signedInFamily(browser, [{ role: "parent", isAdmin: true }]);
@@ -81,16 +81,24 @@ test("from desktop width the side bar holds every destination, and its avatar me
     "Notatki",
     "Dokumenty",
     "Osoby",
+    "Ustawienia",
   ]) {
     await expect(nav.getByRole("link", { name })).toBeVisible();
   }
-  await expect(nav.getByRole("link", { name: "Ustawienia" })).toHaveCount(0);
   const sideBar = await nav.boundingBox();
   expect(sideBar?.x, "the side bar's left").toBe(0);
   expect(sideBar?.height, "the side bar's height").toBeGreaterThan(400);
 
-  await page.getByRole("button", { name: /^Konto: / }).click();
-  await page.getByRole("menuitem", { name: "Ustawienia" }).click();
+  const settings = nav.getByRole("link", { name: "Ustawienia" });
+  const settingsBox = await settings.boundingBox();
+  const accountBox = await page.getByRole("button", { name: /^Konto: / }).boundingBox();
+  if (settingsBox === null || accountBox === null) throw new Error("The side bar's foot is hidden");
+  const gap = accountBox.y - (settingsBox.y + settingsBox.height);
+  expect(gap, "the gap between Settings and the avatar menu").toBeGreaterThanOrEqual(0);
+  expect(gap, "the gap between Settings and the avatar menu").toBeLessThan(settingsBox.height);
+  expect(accountBox.width, "the avatar menu's width, as Settings'").toBe(settingsBox.width);
+
+  await settings.click();
   await expect(page.getByRole("heading", { name: "Ustawienia", level: 1 })).toBeVisible();
   expect(await cspViolations()).toEqual([]);
 });

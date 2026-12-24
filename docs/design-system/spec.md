@@ -350,12 +350,13 @@ One pattern for every form
   the first three modules on; More is always there, as Members (and Settings,
   for an admin) are only in its sheet on a phone.
 - The avatar menu holds the member's own pages (Profile, Sign-in methods,
-  Notifications, Sign-ins, Sessions), the theme and Sign out; never Members.
-  From 768px it also holds Settings, for an admin, between the theme and
-  Sign out; on a phone Settings stays in the More sheet.
+  Notifications, Sign-ins, Sessions), the theme and Sign out; never Members
+  or Settings.
 - Each tab has an icon and a label; the active tab is in Ember (`--nha-indicator`); unread
   counts show as a badge, "99+" above 99, as the bell's.
-- **From 768px:** a side bar with Today, every module and Members.
+- **From 768px:** a side bar with Today, every module and Members. Settings, for
+  an admin, stays at its bottom, just above the avatar menu, whose button is
+  as wide as the side bar's items.
 
 ## Header
 

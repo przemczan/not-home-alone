@@ -28,6 +28,11 @@ export interface SidebarProps {
   header?: React.ReactNode;
   /** The navigation, in groups. */
   sections?: SidebarSection[];
+  /**
+   * Navigation items that stay at the bottom, just above the footer, while the sections scroll:
+   * usually Settings.
+   */
+  bottomItems?: SidebarItem[];
   /** The id of the current page's item. */
   activeId?: string;
   /**
@@ -123,9 +128,33 @@ function SidebarNavItem({ item, active, collapsed, onSelect }: SidebarNavItemPro
   );
 }
 
+interface SidebarNavListProps extends Pick<SidebarProps, "activeId" | "onSelect"> {
+  readonly items: readonly SidebarItem[];
+  readonly label?: string | undefined;
+  readonly collapsed: boolean;
+}
+
+function SidebarNavList({ items, label, activeId, collapsed, onSelect }: SidebarNavListProps) {
+  return (
+    <ul aria-label={label} className="m-0 flex list-none flex-col gap-0.5 p-0">
+      {items.map((item) => (
+        <li key={item.id}>
+          <SidebarNavItem
+            item={item}
+            active={item.id === activeId}
+            collapsed={collapsed}
+            onSelect={onSelect}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
- * The app's navigation rail: a header with the logo, grouped items, a footer with the user. 240px
- * wide, 56px collapsed; the active item gets a tinted fill and an ember icon.
+ * The app's navigation rail: a header with the logo, grouped items, items kept at the bottom, a
+ * footer with the user. 240px wide, 56px collapsed; the active item gets a tinted fill and an
+ * ember icon.
  *
  * @example
  * <Sidebar
@@ -136,12 +165,14 @@ function SidebarNavItem({ item, active, collapsed, onSelect }: SidebarNavItemPro
  *     { items: [{ id: "overview", label: "Overview", icon: "layout-dashboard", href: "/" }] },
  *     { title: "Manage", items: [{ id: "users", label: "Users", icon: "users", badge: 1284, href: "/users" }] },
  *   ]}
+ *   bottomItems={[{ id: "settings", label: "Settings", icon: "settings", href: "/settings" }]}
  *   footer={<UserChip />}
  * />
  */
 export function Sidebar({
   header,
   sections = [],
+  bottomItems = [],
   activeId,
   onSelect,
   footer,
@@ -149,6 +180,13 @@ export function Sidebar({
   collapsed = false,
   className,
 }: SidebarProps) {
+  // Collapsed, 56px less 2 × 6px leaves each item the 44px touch target.
+  const navPadding = collapsed ? "px-1.5" : "px-2.5";
+  const listProps = {
+    collapsed,
+    ...(activeId === undefined ? {} : { activeId }),
+    ...(onSelect === undefined ? {} : { onSelect }),
+  };
   return (
     <div
       data-slot="sidebar"
@@ -169,38 +207,27 @@ export function Sidebar({
         </div>
       )}
       {/* Only the items are the navigation landmark: the header and footer aren't destinations. */}
-      <nav
-        aria-label={label}
-        className={cn(
-          "flex flex-1 flex-col gap-4 overflow-y-auto py-3",
-          // Collapsed, 56px less 2 × 6px leaves each item the 44px touch target.
-          collapsed ? "px-1.5" : "px-2.5",
-        )}
-      >
-        {sections.map((section, index) => (
-          <div key={index} className="flex flex-col">
-            {section.title && !collapsed && (
-              <div
-                aria-hidden="true"
-                className="px-2.5 pt-1 pb-1.5 type-overline text-subtle-foreground"
-              >
-                {section.title}
-              </div>
-            )}
-            <ul aria-label={section.title} className="m-0 flex list-none flex-col gap-0.5 p-0">
-              {section.items.map((item) => (
-                <li key={item.id}>
-                  <SidebarNavItem
-                    item={item}
-                    active={item.id === activeId}
-                    collapsed={collapsed}
-                    onSelect={onSelect}
-                  />
-                </li>
-              ))}
-            </ul>
+      <nav aria-label={label} className="flex min-h-0 flex-1 flex-col">
+        <div className={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto py-3", navPadding)}>
+          {sections.map((section, index) => (
+            <div key={index} className="flex flex-col">
+              {section.title && !collapsed && (
+                <div
+                  aria-hidden="true"
+                  className="px-2.5 pt-1 pb-1.5 type-overline text-subtle-foreground"
+                >
+                  {section.title}
+                </div>
+              )}
+              <SidebarNavList items={section.items} label={section.title} {...listProps} />
+            </div>
+          ))}
+        </div>
+        {bottomItems.length > 0 && (
+          <div className={cn("flex-none py-2.5", navPadding)}>
+            <SidebarNavList items={bottomItems} {...listProps} />
           </div>
-        ))}
+        )}
       </nav>
       {footer != null && (
         <div
