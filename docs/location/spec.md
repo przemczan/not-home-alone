@@ -155,8 +155,8 @@ The first version ([0008](decisions/0008-first-version-and-later.md#decision)):
 
 The Android app's screens follow the
 [UI guidelines](../mobile-app/ui-guidelines.md) and the Location section of the
-[design](../mobile-app/design/new-design.html). Nobody is shown as moving yet, and
-a saved place shows its radius only ([mobile spec](../mobile-app/spec.md)).
+[design](../mobile-app/design/new-design.html). A saved place shows its radius
+only ([mobile spec](../mobile-app/spec.md)).
 Smaller differences:
 
 - While no map is set up, the status line still says whether you share.
@@ -167,9 +167,14 @@ Smaller differences:
 The screens:
 
 - **The family map** fills the screen. The panel above the dock is folded, open
-  or away. Low batteries come first, then the newest position, and people at one
-  place share a marker. While offline, the status line says since when. The map
-  stays still while the panel moves. With the phone's location off, the status
+  or away. Low batteries come first, then who is moving, then the newest
+  position, and people at one place share a marker. Someone whose phone says it
+  moves has the word "moving" in their row and chip, until the position is 2
+  hours old; a phone that doesn't say, as with an older app, shows no state
+  ([0010](decisions/0010-who-is-moving.md)). With more than 5 people, the chips
+  "Moving" and "Low battery", each with its count, narrow the open list.
+  While offline, the status line says since when. The map stays still while the
+  panel moves. With the phone's location off, the status
   line says so and "Turn on Location" floats above the dock. A map whose style or
   tiles don't come within 20 seconds, or fail, says "The map didn't load", and
   "Try again" clears the saved tiles and draws it anew.

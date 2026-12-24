@@ -219,6 +219,16 @@ describe("POST /api/v1/location/positions", () => {
     expect(await historyOf(family, parent, child)).toEqual([older.recordedAt, newest.recordedAt]);
   });
 
+  it("says whether the phone was moving, and nothing for one that didn't say", async () => {
+    const family = await positionsFamily();
+    const { parent, child, childApp } = family;
+    await upload(family, childApp, [fix(family, 2, { mode: "live", moving: true })]);
+    expect((await memberOnMap(family, parent, child))?.latest?.moving).toBe(true);
+
+    await upload(family, childApp, [fix(family, 1, { mode: "moving" })]);
+    expect((await memberOnMap(family, parent, child))?.latest).not.toHaveProperty("moving");
+  });
+
   it("ignores a position sent again, and keeps the newest when an older one comes late", async () => {
     const family = await positionsFamily();
     const { parent, child, childApp } = family;

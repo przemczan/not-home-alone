@@ -35,6 +35,7 @@ the feature is live is under [Handed to the build](#handed-to-the-build).
 - [0007](decisions/0007-live-position-and-locate-now.md): Positions reach open maps as live events; "locate now" is a push the app acts on.
 - [0008](decisions/0008-first-version-and-later.md): The first version: map with battery, places, history, share for a while and check-ins; role defaults and contract parts.
 - [0009](decisions/0009-places-and-alerts.md): Places are the family's; each member picks their arrive and leave alerts.
+- [0010](decisions/0010-who-is-moving.md): The phone says whether it moves, beside the mode; the map never guesses it.
 
 ## Research
 

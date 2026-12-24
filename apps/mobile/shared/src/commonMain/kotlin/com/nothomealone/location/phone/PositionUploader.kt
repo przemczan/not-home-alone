@@ -36,11 +36,21 @@ sealed interface UploadAnswer {
     data object Retry : UploadAnswer
 }
 
-/** Sends one batch of the queue through `POST /api/v1/location/positions` and says what its answer means. */
+/**
+ * Sends one batch of the queue through `POST /api/v1/location/positions` and says what its answer means. A server
+ * older than `moving` refuses a batch that has it with 422, so that batch goes once more without it
+ * (docs/location/decisions/0010-who-is-moving.md).
+ */
 class PositionUploader(
     private val api: LocationPhoneApi,
 ) {
-    suspend fun upload(batch: List<QueuedPositionEntity>): UploadAnswer =
+    suspend fun upload(batch: List<QueuedPositionEntity>): UploadAnswer {
+        val answer = send(batch)
+        if (answer != UploadAnswer.Malformed || batch.all { it.moving == null }) return answer
+        return send(batch.map { it.copy(moving = null) })
+    }
+
+    private suspend fun send(batch: List<QueuedPositionEntity>): UploadAnswer =
         try {
             val answer = api.uploadPositions(UploadLocationPositionsRequest(batch.map { it.toRequest() }))
             UploadAnswer.Stored(
@@ -84,6 +94,7 @@ private fun QueuedPositionEntity.toRequest() =
         longitude = longitude,
         accuracyM = accuracyM,
         mode = UploadLocationPositionsRequestPositionsInner.Mode.entries.first { it.value == mode },
+        moving = moving,
         batteryPercent = batteryPercent,
     )
 

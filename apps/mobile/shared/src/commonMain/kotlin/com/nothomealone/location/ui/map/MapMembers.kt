@@ -10,10 +10,12 @@ import kotlin.time.Instant
 
 /** The map's list in its two groups (design 1.1 and 2.1), and the caller apart from both (design 1.5). */
 data class MapMembers(
-    /** Sharing with the caller, a Child's location off included: low on battery first, then newest position. */
+    /** Sharing with the caller, a Child's location off included: low on battery first, then moving, then newest position. */
     val sharing: List<MemberOnMap>,
     /** Paused or not sharing: listed by name under "Not on the map", with no marker. */
     val notOnMap: List<MemberOnMap>,
+    /** Those the "Moving" chip narrows the list to, as they were when it was sorted. */
+    val moving: List<MemberOnMap> = emptyList(),
     /** The caller, with their own state and newest position: their own dot, never a row nor a chip; null until the server says. */
     val you: MemberOnMap? = null,
 ) {
@@ -33,13 +35,21 @@ data class MapMembers(
     fun find(memberId: String): MemberOnMap? = (sharing + notOnMap).find { it.member.id == memberId }
 }
 
-/** Sorts the members on the map into the list's two groups, the caller apart. Unlike on the web, low batteries come first. */
-fun mapMembersOf(members: List<MemberOnMap>): MapMembers {
+/**
+ * Sorts the members on the map into the list's two groups, the caller apart, as they are at [now]. Unlike on the
+ * web, low batteries come first, then who is moving.
+ */
+fun mapMembersOf(
+    members: List<MemberOnMap>,
+    now: Instant,
+): MapMembers {
     val (yours, others) = members.partition { it.isYou }
     val (notOnMap, sharing) = others.partition { it.notOnMap }
+    val sorted = sharing.sortedWith(lowBatteryThenMovingThenNewest(now))
     return MapMembers(
-        sharing = sharing.sortedWith(lowBatteryThenNewest),
+        sharing = sorted,
         notOnMap = notOnMap.sortedBy { it.member.displayName },
+        moving = sorted.filter { it.isMoving(now) },
         you = yours.firstOrNull(),
     )
 }
@@ -54,9 +64,17 @@ fun isLowBattery(percent: Int): Boolean = percent < LOW_BATTERY_PERCENT
 val MemberOnMap.lowOnBattery: Boolean
     get() = onMap && latest?.batteryPercent?.let(::isLowBattery) == true
 
-/** Low on battery first, then newest position; one without a position yet after those with one, by name. */
-private val lowBatteryThenNewest: Comparator<MemberOnMap> =
+/**
+ * Whether the member's phone says it was moving at its newest position, while that is fresh enough to show at [now];
+ * never guessed for a phone that doesn't say.
+ */
+fun MemberOnMap.isMoving(now: Instant): Boolean =
+    sharing == SharingState.Sharing && latest?.let { it.moving == true && !isStale(it.recordedAt, now) } == true
+
+/** Low on battery first, then moving, then newest position; one without a position yet after those with one, by name. */
+private fun lowBatteryThenMovingThenNewest(now: Instant): Comparator<MemberOnMap> =
     compareByDescending<MemberOnMap> { it.lowOnBattery }
+        .thenByDescending { it.isMoving(now) }
         .thenByDescending(nullsFirst<Instant>()) { it.latest?.recordedAt }
         .thenBy { it.member.displayName }
 

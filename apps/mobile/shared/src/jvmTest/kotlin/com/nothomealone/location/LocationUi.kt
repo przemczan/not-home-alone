@@ -171,7 +171,7 @@ internal fun mapState(
     members: List<MemberOnMap> = LocationStates.sharing,
     phoneFix: LocationFix? = null,
 ): LocationMapUiState {
-    val loaded = mapMembersOf(members)
+    val loaded = mapMembersOf(members, LocationStates.NOW)
     return LocationMapUiState(
         members = LoadState.Content(loaded, LocationStates.LOADED_AT),
         yourDot = yourDotOf(loaded.you, phoneFix),

@@ -484,6 +484,13 @@
       "when": 1798101130878,
       "tag": "20261224044307_add_document_updated_by",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "6",
+      "when": 1798122458752,
+      "tag": "20261224142738_location_moving",
+      "breakpoints": true
     }
   ]
 }

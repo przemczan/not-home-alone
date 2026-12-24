@@ -122,12 +122,16 @@ class LocationScreenshotTest {
     private val family =
         LocationStates.sharing + MemberOnMap(LocationStates.ewa, SharingState.Paused, LocationStates.annasPause.pausedUntil, latest = null)
 
-    /** A big family: Ola and Hania at School together, Jan low on battery, three more on the move or not sharing. */
+    /** A big family: Ola and Hania at School together, Jan low on battery, he and Marek on the move. */
     private val busy =
-        family +
+        family.map { if (it.member.id == "m4") it.moving() else it } +
             LocationStates.sharing.filterNot { it.isYou }.mapIndexed { index, onMap ->
-                onMap.copy(member = onMap.member.copy(id = "more-$index", displayName = listOf("Hania", "Marek", "Zosia")[index % 3]))
+                onMap
+                    .copy(member = onMap.member.copy(id = "more-$index", displayName = listOf("Hania", "Marek", "Zosia")[index % 3]))
+                    .let { if (index == 1) it.moving() else it }
             }
+
+    private fun MemberOnMap.moving() = copy(latest = latest?.copy(moving = true))
 
     /** B.2: Jan's location off, last seen at 14:02. */
     private val janOff =

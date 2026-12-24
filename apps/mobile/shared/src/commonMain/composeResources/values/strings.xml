@@ -3858,6 +3858,8 @@
   <string name="location_phone_family_map_low_battery_icon">Low battery</string>
   <string name="location_phone_family_map_message">Message %1$s</string>
   <string name="location_phone_family_map_message_failed">%1$s's messages couldn't be opened. Try again.</string>
+  <string name="location_phone_family_map_moving">Moving %1$s</string>
+  <string name="location_phone_family_map_moving_now">Moving</string>
   <string name="location_phone_family_map_no_answer">No answer yet from %1$s's phone.</string>
   <string name="location_phone_family_map_not_sharing">You're not sharing</string>
   <string name="location_phone_family_map_on_map_of">%1$s of %2$s on the map</string>
@@ -3865,6 +3867,7 @@
   <string name="location_phone_family_map_out_of_date">position out of date</string>
   <string name="location_phone_family_map_parents_see">Your parents see where you are</string>
   <string name="location_phone_family_map_place_alerts">Arrives and leaves</string>
+  <string name="location_phone_family_map_place_and_moving">%1$s · moving</string>
   <string name="location_phone_family_map_places_and_alerts">Places and alerts</string>
   <string name="location_phone_family_map_save_as_place">Save this as a place</string>
   <string name="location_phone_family_map_see_what_to_fix">See what to fix</string>

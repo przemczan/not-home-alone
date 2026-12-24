@@ -22,6 +22,7 @@ function fix(recordedAt: Date, coordinates: Partial<Position> = {}): Position {
     longitude: 21.01,
     accuracyM: 12,
     mode: "moving",
+    moving: true,
     batteryPercent: 80,
     ...coordinates,
   };

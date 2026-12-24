@@ -106,6 +106,22 @@ class ModeSwitcherTest {
     }
 
     @Test
+    fun saysWhetherThePhoneMovesOnlyOnceSomethingToldAndUnderLiveToo() {
+        switcher.goLive()
+        fixNow()
+        assertNull(switcher.moving)
+
+        after(1.minutes)
+        fixNow(metresNorth = 150.0)
+        assertEquals(LocationMode.Live, switcher.mode.value)
+        assertEquals(true, switcher.moving)
+
+        switcher.onSignal(MovementSignal.Stopped)
+        assertEquals(LocationMode.Live, switcher.mode.value)
+        assertEquals(false, switcher.moving)
+    }
+
+    @Test
     fun aLiveRequestOlderThanLiveModeLastsChangesNothing() {
         switcher.goLive(at = START - LocationTuning.liveFor)
 

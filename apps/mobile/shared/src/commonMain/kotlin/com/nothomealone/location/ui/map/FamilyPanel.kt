@@ -31,6 +31,9 @@ import com.nothomealone.resources.location_phone_family_map_family
 import com.nothomealone.resources.location_phone_family_map_getting
 import com.nothomealone.resources.location_phone_family_map_low_battery
 import com.nothomealone.resources.location_phone_family_map_low_battery_icon
+import com.nothomealone.resources.location_phone_family_map_moving
+import com.nothomealone.resources.location_phone_family_map_moving_now
+import com.nothomealone.resources.location_phone_family_map_place_and_moving
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.ChipRow
@@ -50,8 +53,11 @@ import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
-/** With more people than this, the open list can be narrowed to those low on battery. */
+/** With more people than this, the open list can be narrowed to those moving or low on battery. */
 private const val PEOPLE_WITHOUT_FILTERS = 5
+
+/** Whom the open list shows. */
+private enum class PeopleFilter { Everyone, Moving, LowBattery }
 
 /**
  * The family over the map, in the dock's resting panel: folded, a line of people that scrolls sideways; open, everyone
@@ -111,11 +117,12 @@ private fun PeopleLine(
     onOpen: (memberId: String) -> Unit,
 ) {
     val lowBattery = stringResource(Res.string.location_phone_family_map_low_battery_icon)
+    val moving = stringResource(Res.string.location_phone_family_map_moving_now)
     ChipRow(modifier = Modifier.padding(bottom = NhaSpacing.space1).testTag("location-people-line")) {
         (members.sharing + members.notOnMap).forEach { onMap ->
             PersonChip(
                 name = onMap.member.displayName,
-                detail = whereaboutsText(onMap, now, timeZone),
+                detail = if (onMap.isMoving(now)) moving else whereaboutsText(onMap, now, timeZone),
                 onClick = { onOpen(onMap.member.id) },
                 avatar = { MemberAvatar(onMap.member, AvatarSize.Xs) },
                 icon = Res.drawable.ic_battery_low.takeIf { onMap.lowOnBattery },
@@ -133,27 +140,45 @@ private fun PeopleList(
     timeZone: TimeZone,
     onOpen: (memberId: String) -> Unit,
 ) {
+    val moving = members.moving
     val low = members.lowOnBattery
-    val narrows = members.sharing.size + members.notOnMap.size > PEOPLE_WITHOUT_FILTERS && low.isNotEmpty()
-    var onlyLow by rememberSaveable { mutableStateOf(false) }
+    val narrows = members.sharing.size + members.notOnMap.size > PEOPLE_WITHOUT_FILTERS && (moving.isNotEmpty() || low.isNotEmpty())
+    var picked by rememberSaveable { mutableStateOf(PeopleFilter.Everyone) }
+    // A filter whose chip is gone, as nobody is left in it, shows everyone again.
+    val narrowed =
+        when (picked) {
+            PeopleFilter.Everyone -> null
+            PeopleFilter.Moving -> moving
+            PeopleFilter.LowBattery -> low
+        }?.takeIf { narrows && it.isNotEmpty() }
     if (narrows) {
         ChipRow {
             ChoiceChip(
                 text = stringResource(Res.string.location_phone_family_map_everyone),
-                selected = !onlyLow,
-                onSelectedChange = { onlyLow = false },
+                selected = narrowed == null,
+                onSelectedChange = { picked = PeopleFilter.Everyone },
                 onlyOne = true,
             )
-            ChoiceChip(
-                text = stringResource(Res.string.location_phone_family_map_low_battery, low.size.toString()),
-                selected = onlyLow,
-                onSelectedChange = { onlyLow = true },
-                onlyOne = true,
-            )
+            if (moving.isNotEmpty()) {
+                ChoiceChip(
+                    text = stringResource(Res.string.location_phone_family_map_moving, moving.size.toString()),
+                    selected = narrowed != null && picked == PeopleFilter.Moving,
+                    onSelectedChange = { picked = PeopleFilter.Moving },
+                    onlyOne = true,
+                )
+            }
+            if (low.isNotEmpty()) {
+                ChoiceChip(
+                    text = stringResource(Res.string.location_phone_family_map_low_battery, low.size.toString()),
+                    selected = narrowed != null && picked == PeopleFilter.LowBattery,
+                    onSelectedChange = { picked = PeopleFilter.LowBattery },
+                    onlyOne = true,
+                )
+            }
         }
     }
-    if (narrows && onlyLow) {
-        low.forEach { PersonRow(it, now, timeZone, onOpen) }
+    if (narrowed != null) {
+        narrowed.forEach { PersonRow(it, now, timeZone, onOpen) }
         return
     }
     members.sharing.forEach { PersonRow(it, now, timeZone, onOpen) }
@@ -172,9 +197,13 @@ private fun PersonRow(
     onOpen: (memberId: String) -> Unit,
 ) {
     val latest = onMap.latest?.takeIf { onMap.onMap }
+    val line = memberLine(onMap, now, timeZone).text
+    val moving = onMap.isMoving(now)
     ScreenRow(
         title = onMap.member.displayName,
-        supporting = memberLine(onMap, now, timeZone).text,
+        supporting = if (moving) stringResource(Res.string.location_phone_family_map_place_and_moving, line) else line,
+        // The word comes last, so a long place name would cut it off.
+        wrap = moving,
         // The title already says the name.
         lead = { Box(modifier = Modifier.clearAndSetSemantics {}) { MemberAvatar(onMap.member, AvatarSize.Sm) } },
         trailing =

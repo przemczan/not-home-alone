@@ -27,7 +27,7 @@ class LocationTodayViewModel(
 ) : ViewModel() {
     val uiState: StateFlow<LocationTodayUiState> =
         combine(repository.membersOnMap, nowEachMinute(clock)) { members, now ->
-            LocationTodayUiState(members = members.mapContent(::todayMembersOf), now = now)
+            LocationTodayUiState(members = members.mapContent { todayMembersOf(it, now) }, now = now)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), LocationTodayUiState(now = clock.now()))
 
     /** "Try again" on Today. */
@@ -39,8 +39,11 @@ class LocationTodayViewModel(
 }
 
 /** Those Today shows, in the map's order: who shares with the caller, then who paused; never the caller. */
-private fun todayMembersOf(members: List<MemberOnMap>): List<MemberOnMap> {
-    val onMap = mapMembersOf(members)
+private fun todayMembersOf(
+    members: List<MemberOnMap>,
+    now: Instant,
+): List<MemberOnMap> {
+    val onMap = mapMembersOf(members, now)
     return onMap.sharing + onMap.notOnMap.filter { it.sharing == SharingState.Paused }
 }
 

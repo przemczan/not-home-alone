@@ -30,9 +30,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LocationMapViewModelTest {
@@ -49,10 +51,15 @@ class LocationMapViewModelTest {
     /** The phone's own position, as the map would read it; null while the app may not. */
     private val phone = MutableStateFlow<LocationFix?>(null)
 
+    private val clock =
+        object : Clock {
+            override fun now(): Instant = LocationStates.NOW
+        }
+
     /** Anna's map on [repository], with edit on Location, its watching sent in the test's own scope. */
     private fun TestScope.model(repository: FakeLocationRepository): LocationMapViewModel {
         val watching = MapWatching(repository, CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)))
-        val model = LocationMapViewModel(repository, watching, phone, flowOf(ModulePermission.Edit))
+        val model = LocationMapViewModel(repository, watching, phone, flowOf(ModulePermission.Edit), clock)
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model

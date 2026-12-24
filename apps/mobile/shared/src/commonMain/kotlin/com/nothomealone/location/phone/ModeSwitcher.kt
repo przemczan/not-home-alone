@@ -23,6 +23,8 @@ import kotlin.time.Instant
  *   when the phone moved, so the fix before that span counts for it as where the phone stayed; until a fix
  *   reaches that far back the span isn't covered and Moving stays. Without any fix for that long, nothing
  *   says the phone moves, and it falls back to Still too.
+ * - [moving] says which of the two it is, under live too, once a signal, a fix or time told: starting in Moving
+ *   says nothing of the phone.
  * - [goLive] keeps Live until [LocationTuning.liveFor] after the last call.
  *
  * Time-based changes happen on [check], which the service calls at [nextCheck].
@@ -31,6 +33,7 @@ class ModeSwitcher(
     private val clock: Clock,
 ) {
     private var below = LocationMode.Moving
+    private var knowsMovement = false
     private var movingSince: Instant = clock.now()
     private var liveUntil: Instant? = null
 
@@ -42,6 +45,9 @@ class ModeSwitcher(
 
     val mode: StateFlow<LocationMode> = modeState.asStateFlow()
 
+    /** Whether the phone moves, also while live; null until something told. */
+    val moving: Boolean? get() = if (knowsMovement) below == LocationMode.Moving else null
+
     /** When [check] may change the mode next by time alone; null while only a signal or a fix can. */
     val nextCheck: StateFlow<Instant?> = nextCheckState.asStateFlow()
 
@@ -50,6 +56,7 @@ class ModeSwitcher(
     }
 
     fun onSignal(signal: MovementSignal) {
+        knowsMovement = true
         when (signal) {
             MovementSignal.Started -> if (below == LocationMode.Still) startMoving()
             MovementSignal.Stopped -> below = LocationMode.Still
@@ -81,7 +88,10 @@ class ModeSwitcher(
         if (liveUntil?.let { now >= it } == true) liveUntil = null
         if (below == LocationMode.Moving) {
             dropBefore(now - LocationTuning.stillAfter)
-            if (stillAt() <= now) below = LocationMode.Still
+            if (stillAt() <= now) {
+                below = LocationMode.Still
+                knowsMovement = true
+            }
         }
         publish()
     }
@@ -94,7 +104,10 @@ class ModeSwitcher(
 
     /** Keeps [fix]; one farther than the radius from any kept says the phone moved, so the span starts again at it. */
     private fun remember(fix: LocationFix) {
-        if (recent.any { distanceM(it, fix) > LocationTuning.STILL_RADIUS_M }) recent.clear()
+        if (recent.any { distanceM(it, fix) > LocationTuning.STILL_RADIUS_M }) {
+            recent.clear()
+            knowsMovement = true
+        }
         recent.addLast(fix)
     }
 

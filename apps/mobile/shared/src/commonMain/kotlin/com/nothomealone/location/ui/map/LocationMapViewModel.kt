@@ -15,6 +15,7 @@ import com.nothomealone.location.data.isRateLimited
 import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.location.phone.LocationFix
 import com.nothomealone.modules.ModulePermission
+import com.nothomealone.time.nowEachMinute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -55,6 +57,7 @@ class LocationMapViewModel(
     phonePosition: Flow<LocationFix?>,
     /** The member's permission on Location; null until known. */
     permission: Flow<ModulePermission?>,
+    clock: Clock,
 ) : ViewModel() {
     private var renewing: Job? = null
     private val locates = MutableStateFlow<Map<String, MemberLocate>>(emptyMap())
@@ -80,8 +83,9 @@ class LocationMapViewModel(
             locates,
             phoneFix,
             placesAndAlerts,
-        ) { members, asked, fix, placed ->
-            val mapMembers = members.mapContent(::mapMembersOf)
+            nowEachMinute(clock),
+        ) { members, asked, fix, placed, now ->
+            val mapMembers = members.mapContent { mapMembersOf(it, now) }
             val loaded = (mapMembers as? LoadState.Content)?.data
             LocationMapUiState(
                 members = mapMembers,

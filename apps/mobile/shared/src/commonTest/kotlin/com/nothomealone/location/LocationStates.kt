@@ -180,6 +180,7 @@ object LocationStates {
         at: LatLng = LatLng(52.23, 21.01),
         sharing: SharingState = SharingState.Sharing,
         isYou: Boolean = false,
+        moving: Boolean? = null,
     ): MemberOnMap =
         MemberOnMap(
             member = member,
@@ -191,6 +192,7 @@ object LocationStates {
                     accuracyMeters = 20.0,
                     recordedAt = NOW - ago,
                     batteryPercent = battery,
+                    moving = moving,
                     placeName = place,
                 ),
             isYou = isYou,

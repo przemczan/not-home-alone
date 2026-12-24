@@ -128,6 +128,12 @@ export const uploadedPositionSchema = z
       .describe("Degrees, as the phone gave them; one out of range is refused on its own."),
     accuracyM: z.number().nonnegative().describe("The fix's accuracy radius, in metres."),
     mode: z.enum(positionModes).describe("The mode the phone took the fix in."),
+    moving: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether the phone was moving then, also in `live` mode; left out when it doesn't know, and by an older app.",
+      ),
     batteryPercent: z
       .number()
       .int()
@@ -228,6 +234,10 @@ export const latestPositionSchema = z
     accuracyM: z.number().describe("The accuracy radius, in metres."),
     recordedAt: z.iso.datetime().describe("When the phone took the fix."),
     batteryPercent: z.number().int().nullable().describe("The phone's battery level then."),
+    moving: z
+      .boolean()
+      .optional()
+      .describe("Whether the phone was moving then; left out when it didn't say."),
     placeName: positionPlaceNameSchema
       .nullable()
       .describe("The family place it lies in, or the road and area near it; null when neither."),

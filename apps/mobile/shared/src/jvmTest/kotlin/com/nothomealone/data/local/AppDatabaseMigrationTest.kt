@@ -67,9 +67,32 @@ class AppDatabaseMigrationTest {
             val database = buildAppDatabase(Room.databaseBuilder<AppDatabase>(name = path) { AppDatabaseConstructor.initialize() })
             try {
                 assertEquals(listOf("Weekly shop"), database.offlineCopyDao().lists().map { it.name })
-                val position = QueuedPositionEntity("p1", 52.2, 21.0, 10.0, 1_000, "moving", 80)
+                val position = QueuedPositionEntity("p1", 52.2, 21.0, 10.0, 1_000, "moving", true, 80)
                 database.locationQueueDao().add(listOf(position), cap = 10)
                 assertEquals(listOf(position), database.locationQueueDao().oldest(10))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun version3OpensWithItsQueueNotSayingWhetherThePhoneMoved() =
+        runTest {
+            val path = directory.resolve("nothomealone.db").absolutePath
+            createVersion(path, SCHEMA_3, version = 3)
+            BundledSQLiteDriver().open(path).use {
+                it.execSQL(
+                    "INSERT INTO location_queue (id, latitude, longitude, accuracyM, recordedAt, mode, batteryPercent) " +
+                        "VALUES ('p1', 52.2, 21.0, 10.0, 1000, 'live', 80)",
+                )
+            }
+
+            val database = buildAppDatabase(Room.databaseBuilder<AppDatabase>(name = path) { AppDatabaseConstructor.initialize() })
+            try {
+                assertEquals(
+                    listOf(QueuedPositionEntity("p1", 52.2, 21.0, 10.0, 1_000, "live", null, 80)),
+                    database.locationQueueDao().oldest(10),
+                )
             } finally {
                 database.close()
             }
@@ -112,5 +135,6 @@ class AppDatabaseMigrationTest {
         /** Relative to the shared module, where the tests run. */
         const val SCHEMA_1 = "schemas/com.nothomealone.data.local.AppDatabase/1.json"
         const val SCHEMA_2 = "schemas/com.nothomealone.data.local.AppDatabase/2.json"
+        const val SCHEMA_3 = "schemas/com.nothomealone.data.local.AppDatabase/3.json"
     }
 }

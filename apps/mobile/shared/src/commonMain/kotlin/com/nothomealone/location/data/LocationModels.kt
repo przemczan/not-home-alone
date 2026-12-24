@@ -42,6 +42,8 @@ data class LatestPosition(
     val recordedAt: Instant,
     /** The phone's battery level then; null when the phone didn't say. */
     val batteryPercent: Int?,
+    /** Whether the phone was moving then; null when the phone didn't say, as an older app doesn't. */
+    val moving: Boolean?,
     /** Null where nothing near has a name. */
     val placeName: PlaceName?,
 )

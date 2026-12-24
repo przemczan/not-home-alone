@@ -38,6 +38,7 @@ import kotlinx.serialization.encoding.*
  * @param accuracyM The fix's accuracy radius, in metres.
  * @param mode The mode the phone took the fix in.
  * @param batteryPercent The phone's battery level then; null when the phone can't tell.
+ * @param moving Whether the phone was moving then, also in `live` mode; left out when it doesn't know, and by an older app.
  */
 @Serializable
 
@@ -62,7 +63,10 @@ data class UploadLocationPositionsRequestPositionsInner (
     @SerialName(value = "mode") @Required val mode: UploadLocationPositionsRequestPositionsInner.Mode,
 
     /* The phone's battery level then; null when the phone can't tell. */
-    @SerialName(value = "batteryPercent") @Required val batteryPercent: kotlin.Int?
+    @SerialName(value = "batteryPercent") @Required val batteryPercent: kotlin.Int?,
+
+    /* Whether the phone was moving then, also in `live` mode; left out when it doesn't know, and by an older app. */
+    @SerialName(value = "moving") val moving: kotlin.Boolean? = null
 
 ) {
 

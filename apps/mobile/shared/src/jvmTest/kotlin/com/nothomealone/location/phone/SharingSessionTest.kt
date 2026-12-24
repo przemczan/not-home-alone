@@ -77,7 +77,7 @@ class SharingSessionTest {
             count: Int,
             at: Instant = START,
         ) = (1..count).map { index ->
-            QueuedPositionEntity("q$index", 52.0, 21.0, 10.0, at.toEpochMilliseconds() + index, LocationMode.Still.wire, null)
+            QueuedPositionEntity("q$index", 52.0, 21.0, 10.0, at.toEpochMilliseconds() + index, LocationMode.Still.wire, null, null)
         }
     }
 
@@ -126,6 +126,8 @@ class SharingSessionTest {
                     .positions
                     .first()
             assertEquals("moving", first.mode.value)
+            // Nothing told yet whether the phone moves.
+            assertEquals(null, first.moving)
             assertEquals(64, first.batteryPercent)
             assertEquals(START, first.recordedAt)
             assertEquals(0, rig.queue.count())

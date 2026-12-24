@@ -64,6 +64,7 @@ function familyWithLocationData(): Family {
     longitude: 21.0,
     accuracyM: 10,
     mode: "still" as const,
+    moving: false,
     batteryPercent: 80,
   });
   for (const memberId of [family.mum, family.dad, family.kid]) {

@@ -63878,6 +63878,10 @@
                           "enum": ["still", "moving", "live"],
                           "description": "The mode the phone took the fix in."
                         },
+                        "moving": {
+                          "description": "Whether the phone was moving then, also in `live` mode; left out when it doesn't know, and by an older app.",
+                          "type": "boolean"
+                        },
                         "batteryPercent": {
                           "anyOf": [
                             { "type": "integer", "minimum": 0, "maximum": 100 },
@@ -64142,6 +64146,10 @@
                                   { "type": "null" }
                                 ],
                                 "description": "The phone's battery level then."
+                              },
+                              "moving": {
+                                "description": "Whether the phone was moving then; left out when it didn't say.",
+                                "type": "boolean"
                               },
                               "placeName": {
                                 "anyOf": [

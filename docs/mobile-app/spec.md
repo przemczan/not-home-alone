@@ -229,12 +229,11 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   - **Location** (from More) → a person → a day's history; Places → a place
     → edit; adding a place, by a search in the dock or a pin. Your location, who
     sees you and the check-in open from the dock over the map
-    ([on the phone](../location/spec.md#on-the-phone)). It differs from its
-    design in two ways:
-    - Nobody is shown as moving: the phones don't send it yet. The "Moving"
-      chip, word and order come with
-      [Show who is moving on the family map](/tasks/f0390ccf-df13-44f4-888b-d4d2ee45e7aa).
-      Until then low batteries come first, then the newest position.
+    ([on the phone](../location/spec.md#on-the-phone)). Low batteries come
+    first, then who is moving, then the newest position; a phone with an older
+    app says nothing of moving, and nothing is shown for it
+    ([location 0010](../location/decisions/0010-who-is-moving.md)). It differs
+    from its design in one way:
     - A saved place shows its radius only, such as "150 m around", as no
       address is kept for it. Addresses show in the search while adding one,
       and finding in the list of places matches names only.

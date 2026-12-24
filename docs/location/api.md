@@ -32,7 +32,7 @@ unless the platform has them.
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
-| `POST /api/v1/location/positions` | edit, app only | `{ positions: [{ id, recordedAt, latitude, longitude, accuracyM, mode, batteryPercent }] }`, 1–100, oldest first → 200 `{ refused: [{ id, reason }], watched, sharing }` |
+| `POST /api/v1/location/positions` | edit, app only | `{ positions: [{ id, recordedAt, latitude, longitude, accuracyM, mode, moving?, batteryPercent }] }`, 1–100, oldest first → 200 `{ refused: [{ id, reason }], watched, sharing }` |
 | `PUT /api/v1/location/phone-state` | edit, app only | `{ state: "ok" \| "location-off" \| "permission-revoked" }` → 204 |
 
 - **Positions** ([0004](decisions/0004-sending-and-offline-queue.md#decision),
@@ -42,7 +42,10 @@ unless the platform has them.
   `longitude-out-of-range`, `too-old` (older than a history setting of 1 day
   or more, [data.md › History](data.md#history)) or `from-the-future` (more
   than 5 minutes ahead of the server's clock). While the member doesn't
-  share, every position is refused as `not-sharing`.
+  share, every position is refused as `not-sharing`. `moving` says whether
+  the phone was moving, also in `live` mode; it is left out while the phone
+  doesn't know, and by an older app
+  ([0010](decisions/0010-who-is-moving.md#decision)).
   `watched` is true when an open map shows the member
   ([Watching](#watching)). `sharing` is `on`, `paused` or `off`, so the phone
   stops its service when the member paused or stopped elsewhere. A malformed
@@ -68,8 +71,9 @@ unless the platform has them.
   `not-sharing` or `location-off`. `latest` holds `latitude`, `longitude`,
   `accuracyM`, `recordedAt`, `batteryPercent` and `placeName`: a family
   place's id and name, or the road and area it lies near, or none
-  ([maps.md](maps.md#place-names)). Only a member who shares with the caller
-  has `latest`.
+  ([maps.md](maps.md#place-names)). It also holds `moving`, left out when the
+  phone didn't say ([0010](decisions/0010-who-is-moving.md)). Only a member
+  who shares with the caller has `latest`.
 - **History:** `from` and `to` are instants; the client sends the bounds of
   the day it shows. Only positions inside the caller's sharing periods with
   that member, within the history setting

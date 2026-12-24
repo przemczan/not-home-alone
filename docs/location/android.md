@@ -82,6 +82,10 @@ tuned without a new ADR after the feature is live, in
 - Movement is detected with `TYPE_SIGNIFICANT_MOTION` in both builds; a phone
   without it stays on time-based fixes. In `play`, activity transitions only
   when the member granted "Physical activity".
+- **Moving or not** goes with each position as `moving`, from the mode under
+  live. It is left out until a movement signal, a fix over 100 m away or 5
+  minutes in one place told, as the service starts in moving mode without
+  knowing ([0010](decisions/0010-who-is-moving.md)).
 - `fdroid` below API 31 has no batching: still mode asks for one fix every 15
   minutes from a timer in the service.
 - With approximate location only, the app shares what it gets and says
@@ -121,7 +125,8 @@ From [0004](decisions/0004-sending-and-offline-queue.md#decision):
 
 - **`location_queue`** in the app's Room database in `shared`: the position's
   UUID made on the phone, latitude, longitude, accuracy, the time taken, the
-  mode, and the battery level. Every fix goes in first, connected or not.
+  mode, whether the phone was moving, and the battery level. Every fix goes in
+  first, connected or not.
 - **Cap:** 10,000 positions; past it the oldest are dropped.
 - **Sign-out** clears it with the rest of Room
   ([mobile-app 0006](../mobile-app/decisions/0006-secure-storage-cache-offline.md));

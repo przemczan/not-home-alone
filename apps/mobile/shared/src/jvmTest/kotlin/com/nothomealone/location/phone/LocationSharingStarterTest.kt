@@ -135,7 +135,7 @@ class LocationSharingStarterTest {
             val rig = Rig(this)
             started(rig)
             assertTrue(rig.running)
-            val queued = QueuedPositionEntity("q1", 52.0, 21.0, 10.0, START.toEpochMilliseconds(), LocationMode.Still.wire, null)
+            val queued = QueuedPositionEntity("q1", 52.0, 21.0, 10.0, START.toEpochMilliseconds(), LocationMode.Still.wire, false, null)
             rig.queue.add(listOf(queued), LocationTuning.QUEUE_CAP)
             // The server keeps the pause the member saved.
             rig.api.sharing = sharingJson(shareWith = listOf("m2"), pausedUntil = pauseEnd)

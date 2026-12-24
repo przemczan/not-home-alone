@@ -4058,6 +4058,8 @@
   <string name="location_phone_family_map_low_battery_icon">Słaba bateria</string>
   <string name="location_phone_family_map_message">Napisz: %1$s</string>
   <string name="location_phone_family_map_message_failed">Nie udało się otworzyć wiadomości (%1$s). Spróbuj ponownie.</string>
+  <string name="location_phone_family_map_moving">W ruchu %1$s</string>
+  <string name="location_phone_family_map_moving_now">W ruchu</string>
   <string name="location_phone_family_map_no_answer">%1$s: telefon jeszcze nie odpowiada.</string>
   <string name="location_phone_family_map_not_sharing">Nie udostępniasz lokalizacji</string>
   <string name="location_phone_family_map_on_map_of">Na mapie: %1$s z %2$s</string>
@@ -4065,6 +4067,7 @@
   <string name="location_phone_family_map_out_of_date">nieaktualna pozycja</string>
   <string name="location_phone_family_map_parents_see">Rodzice widzą, gdzie jesteś</string>
   <string name="location_phone_family_map_place_alerts">Przyjście i wyjście</string>
+  <string name="location_phone_family_map_place_and_moving">%1$s · w ruchu</string>
   <string name="location_phone_family_map_places_and_alerts">Miejsca i powiadomienia</string>
   <string name="location_phone_family_map_save_as_place">Zapisz jako miejsce</string>
   <string name="location_phone_family_map_see_what_to_fix">Zobacz, co naprawić</string>

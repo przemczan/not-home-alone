@@ -164,7 +164,13 @@ val locationModule: Module =
         single { MapWatching(get(), get<AppScope>()) }
         // Your own dot follows the phone's own position, read here and never sent (design 1.5).
         viewModel {
-            LocationMapViewModel(get(), get(), ownPosition(get(), get()), get<EnabledModules>().permissionOf(ModuleKeys.LOCATION))
+            LocationMapViewModel(
+                repository = get(),
+                watching = get(),
+                phonePosition = ownPosition(get(), get()),
+                permission = get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
+                clock = get(),
+            )
         }
         viewModel { LocationTodayViewModel(get(), get()) }
         // Check in, from the map or Today: posting to the family chat too is offered only with edit on it.

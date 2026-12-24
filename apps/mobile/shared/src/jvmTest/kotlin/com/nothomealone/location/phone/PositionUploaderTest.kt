@@ -35,6 +35,7 @@ class PositionUploaderTest {
             accuracyM = 12.5,
             recordedAt = START.toEpochMilliseconds(),
             mode = LocationMode.Moving.wire,
+            moving = true,
             batteryPercent = 80,
         )
 
@@ -53,11 +54,22 @@ class PositionUploaderTest {
             assertEquals(
                 Json.parseToJsonElement(
                     """{"positions":[{"id":"p1","recordedAt":"2026-12-16T10:00:00Z","latitude":52.2,"longitude":21.0,
-                      |"accuracyM":12.5,"mode":"moving","batteryPercent":80}]}
+                      |"accuracyM":12.5,"mode":"moving","moving":true,"batteryPercent":80}]}
                     """.trimMargin(),
                 ),
                 Json.parseToJsonElement(body),
             )
+        }
+
+    @Test
+    fun aServerOlderThanMovingGetsTheBatchWithoutIt() =
+        runTest {
+            answer = { if (sent.size == 1) respondProblem(422, "/problems/validation-failed") else respondJson(STORED) }
+
+            val result = uploader.upload(listOf(position))
+
+            assertEquals(UploadAnswer.Stored(emptyMap(), watched = false, sharing = OwnSharing.On), result)
+            assertEquals(listOf(true, false), sent.map { "\"moving\":" in it })
         }
 
     @Test

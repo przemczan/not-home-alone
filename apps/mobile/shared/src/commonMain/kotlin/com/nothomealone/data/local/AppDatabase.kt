@@ -25,7 +25,7 @@ import kotlinx.coroutines.IO
  * The data the phone keeps on disk (docs/mobile-app/decisions/0006): the shopping list's offline copy and
  * its outbox (live-updates 0007), and chat's uploads to resume (0005). It belongs to the signed-in member,
  * so signing out empties it ([AppDatabaseCleaner]). Version 2 added the uploads, version 3 the positions
- * waiting to be sent (docs/location/decisions/0004).
+ * waiting to be sent (docs/location/decisions/0004), version 4 whether the phone moved at each (0010).
  */
 @Database(
     entities = [
@@ -37,8 +37,8 @@ import kotlinx.coroutines.IO
         UploadResumeEntity::class,
         QueuedPositionEntity::class,
     ],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {

@@ -23,6 +23,8 @@ data class QueuedPositionEntity(
     val recordedAt: Long,
     /** [LocationMode.wire]. */
     val mode: String,
+    /** Whether the phone was moving then, as [ModeSwitcher.moving] says; null while it didn't know. */
+    val moving: Boolean?,
     val batteryPercent: Int?,
 )
 

@@ -14,7 +14,9 @@ and its migrations run at start whether the module is on or off
   so a resent position is ignored), `family_id`, `member_id`, `recorded_at`
   (when the phone took the fix), `received_at`, `latitude` and `longitude`
   (degrees, as the phone gave them), `accuracy_m`, `mode` (`still`, `moving`
-  or `live`) and `battery_percent`
+  or `live`), `moving` (whether the phone was moving, also in live mode; null
+  when it didn't say, [0010](decisions/0010-who-is-moving.md)) and
+  `battery_percent`
   ([0008](decisions/0008-first-version-and-later.md#decision)). Index on
   (`family_id`, `member_id`, `recorded_at`).
 - `location_latest`, one row per member: the same fields for their newest

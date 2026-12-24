@@ -136,6 +136,27 @@ class LocationMapScreenTest {
         }
 
     @Test
+    fun theMovingChipNarrowsTheListToThoseWhoMove() =
+        runComposeUiTest {
+            // Six people, one of them moving: enough for the chips.
+            val more = LocationStates.atSchool.last()
+            val tomek = LocationStates.sharing[1]
+            showMap(
+                LocationStates.sharing.filterNot { it.member.id == "m3" } +
+                    tomek.copy(latest = tomek.latest?.copy(moving = true)) +
+                    (1..3).map { more.copy(member = more.member.copy(id = "more-$it")) },
+            )
+
+            onNode(hasContentDescription("Open the panel")).performClick()
+            waitFor(hasText("Moving 1"))
+            onNode(hasText("near Chmielna · moving", substring = true, ignoreCase = true)).assertExists()
+            onNode(hasText("Moving 1")).performClick()
+            waitForIdle()
+            onNode(hasTestTag("location-member-m3")).assertExists()
+            onNode(hasTestTag("location-member-m2")).assertDoesNotExist()
+        }
+
+    @Test
     fun aMarkerOpensThePerson() =
         runComposeUiTest {
             showMap()

@@ -38,6 +38,7 @@ import kotlinx.serialization.encoding.*
  * @param recordedAt When the phone took the fix.
  * @param batteryPercent The phone's battery level then.
  * @param placeName
+ * @param moving Whether the phone was moving then; left out when it didn't say.
  */
 @Serializable
 
@@ -58,7 +59,10 @@ data class ListLocationMembers200ResponseMembersInnerLatest (
     /* The phone's battery level then. */
     @SerialName(value = "batteryPercent") @Required val batteryPercent: kotlin.Long?,
 
-    @SerialName(value = "placeName") @Required val placeName: ListLocationMembers200ResponseMembersInnerLatestPlaceName?
+    @SerialName(value = "placeName") @Required val placeName: ListLocationMembers200ResponseMembersInnerLatestPlaceName?,
+
+    /* Whether the phone was moving then; left out when it didn't say. */
+    @SerialName(value = "moving") val moving: kotlin.Boolean? = null
 
 ) {
 

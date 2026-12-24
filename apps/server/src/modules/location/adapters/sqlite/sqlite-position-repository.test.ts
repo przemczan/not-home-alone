@@ -59,6 +59,7 @@ function fix(memberId: string, recordedAt: Date): Position {
     longitude: 21.01,
     accuracyM: 12,
     mode: "moving",
+    moving: true,
     batteryPercent: 80,
   };
 }

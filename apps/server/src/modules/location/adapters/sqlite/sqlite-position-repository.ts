@@ -102,6 +102,7 @@ function positionOf(row: typeof locationPositions.$inferSelect): Position {
     longitude: row.longitude,
     accuracyM: row.accuracyM,
     mode: row.mode,
+    moving: row.moving,
     batteryPercent: row.batteryPercent,
   };
 }

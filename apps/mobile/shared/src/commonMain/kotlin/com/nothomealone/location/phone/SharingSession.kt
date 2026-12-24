@@ -170,6 +170,7 @@ class SharingSession(
     private suspend fun deliver(fixes: List<LocationFix>) {
         if (fixes.isEmpty()) return
         val mode = mode.value
+        val moving = switcher.moving
         val batteryPercent = battery.percent()
         journal.record(JournalEvent.FixesDelivered(clock.now(), mode, fixes, batteryPercent))
         val positions =
@@ -181,6 +182,7 @@ class SharingSession(
                     accuracyM = fix.accuracyM,
                     recordedAt = fix.recordedAt.toEpochMilliseconds(),
                     mode = mode.wire,
+                    moving = moving,
                     batteryPercent = batteryPercent,
                 )
             }

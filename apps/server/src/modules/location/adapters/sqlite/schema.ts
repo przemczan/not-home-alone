@@ -32,6 +32,8 @@ export const locationPositions = sqliteTable(
     longitude: real("longitude").notNull(),
     accuracyM: real("accuracy_m").notNull(),
     mode: text("mode", { enum: ["still", "moving", "live"] }).notNull(),
+    /** Whether the phone was moving then, also in live mode; null when it didn't say. */
+    moving: integer("moving", { mode: "boolean" }),
     batteryPercent: integer("battery_percent"),
   },
   (table) => [
@@ -61,6 +63,8 @@ export const locationLatest = sqliteTable(
     longitude: real("longitude").notNull(),
     accuracyM: real("accuracy_m").notNull(),
     mode: text("mode", { enum: ["still", "moving", "live"] }).notNull(),
+    /** Whether the phone was moving then, also in live mode; null when it didn't say. */
+    moving: integer("moving", { mode: "boolean" }),
     batteryPercent: integer("battery_percent"),
   },
   (table) => [primaryKey({ columns: [table.familyId, table.memberId] })],

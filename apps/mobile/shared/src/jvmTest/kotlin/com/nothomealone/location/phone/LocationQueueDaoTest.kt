@@ -19,7 +19,7 @@ class LocationQueueDaoTest {
     private fun position(
         id: String,
         recordedAt: Long,
-    ) = QueuedPositionEntity(id, 52.0, 21.0, 10.0, recordedAt, LocationMode.Moving.wire, 50)
+    ) = QueuedPositionEntity(id, 52.0, 21.0, 10.0, recordedAt, LocationMode.Moving.wire, true, 50)
 
     @Test
     fun givesTheOldestFirst() =

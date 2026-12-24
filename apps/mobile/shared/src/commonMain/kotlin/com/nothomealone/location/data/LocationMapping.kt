@@ -64,6 +64,7 @@ private fun ListLocationMembers200ResponseMembersInnerLatest.toLatestPosition():
         accuracyMeters = accuracyM,
         recordedAt = recordedAt,
         batteryPercent = batteryPercent?.toInt(),
+        moving = moving,
         placeName = placeName?.toPlaceName(),
     )
 

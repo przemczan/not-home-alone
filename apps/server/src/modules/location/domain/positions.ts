@@ -43,6 +43,8 @@ export interface Position {
   readonly longitude: number;
   readonly accuracyM: number;
   readonly mode: PositionMode;
+  /** Whether the phone was moving then, which `live` doesn't tell; null when it didn't say. */
+  readonly moving: boolean | null;
   readonly batteryPercent: number | null;
 }
 
