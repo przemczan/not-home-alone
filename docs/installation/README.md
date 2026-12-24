@@ -36,7 +36,7 @@ server: a signed install script with a helper service, or one container image.
 - [0023-bundled-ffmpeg.md](decisions/0023-bundled-ffmpeg.md): each release also ships a minimal ffmpeg, built from pinned source.
 - [0024-smtp-settings.md](decisions/0024-smtp-settings.md): SMTP is set in Admin Settings › Email, with the password sealed in the database.
 - [0025-one-release-for-both-apps.md](decisions/0025-one-release-for-both-apps.md): one manual release, tagged `web-<w>_mobile-<m>`, carries both apps' signed files; each app has its own version from its own folders' commits.
-- [0026-beta-releases.md](decisions/0026-beta-releases.md): Release's beta toggle publishes a beta of the server and web app from main's HEAD, as a pre-release that never becomes the latest; a beta, or the release after one, waits for approval in release-approval; servers offer betas only with Include beta versions on.
+- [0026-beta-releases.md](decisions/0026-beta-releases.md): Release's beta toggle publishes a beta of the server and web app from main's HEAD, and of the Android app when it changed, as a pre-release that never becomes the latest; a beta, or the release after one, waits for approval in release-approval; servers offer betas only with Include beta versions on.
 - [0027-git-mode-test-instances.md](decisions/0027-git-mode-test-instances.md): a test instance can follow one branch, building it on the server in two hardened units; a compromised app can at most build and install that branch's head, and push access to it amounts to root.
 
 ## Research

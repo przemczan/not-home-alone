@@ -17,9 +17,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_settings_mobile_versions
+import com.nothomealone.resources.common_settings_updates_betas_label
+import com.nothomealone.resources.common_settings_updates_mobile_updates
 import com.nothomealone.resources.ic_circle_alert
 import com.nothomealone.resources.ic_download
+import com.nothomealone.resources.ic_flask_conical
 import com.nothomealone.resources.ic_package
+import com.nothomealone.resources.mobile_app_updates_betas_hint
 import com.nothomealone.resources.mobile_app_updates_cancelled
 import com.nothomealone.resources.mobile_app_updates_confirm_next
 import com.nothomealone.resources.mobile_app_updates_downloading
@@ -65,6 +69,7 @@ import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionMoreRow
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SettingRow
+import com.nothomealone.ui.components.SettingSwitchRow
 import com.nothomealone.ui.components.StatusDot
 import com.nothomealone.ui.components.loadedStatus
 import com.nothomealone.ui.components.sectionRows
@@ -116,6 +121,7 @@ fun AppUpdatesScreen(
                 onStopDownload = viewModel::onStopDownload,
                 onOpenInstallSetting = viewModel::onOpenInstallSetting,
                 onDismissPermission = viewModel::onDismissPermission,
+                onIncludeBetas = viewModel::onIncludeBetas,
             ),
     )
 }
@@ -131,6 +137,7 @@ internal class AppUpdatesActions(
     val onStopDownload: () -> Unit = {},
     val onOpenInstallSetting: () -> Unit = {},
     val onDismissPermission: () -> Unit = {},
+    val onIncludeBetas: (Boolean) -> Unit = {},
 )
 
 /**
@@ -190,6 +197,7 @@ internal fun AppUpdatesContent(
                     } else {
                         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
                             InstallState(uiState)
+                            IncludeBetas(uiState, actions.onIncludeBetas)
                             Versions(versions, timeZone, onOpen = { opened = it.version.toString() })
                         }
                     }
@@ -309,6 +317,24 @@ private fun failureText(failure: InstallFailure): String =
                 ?: stringResource(Res.string.mobile_app_updates_failed_refused_no_reason)
         }
     }
+
+/** Whether this phone is offered betas; it waits while a version is being installed. */
+@Composable
+private fun IncludeBetas(
+    uiState: AppUpdatesUiState,
+    onIncludeBetas: (Boolean) -> Unit,
+) {
+    val on = uiState.includeBetas ?: return
+    SectionTitle(stringResource(Res.string.common_settings_updates_mobile_updates))
+    SettingSwitchRow(
+        text = stringResource(Res.string.common_settings_updates_betas_label),
+        icon = Res.drawable.ic_flask_conical,
+        checked = on,
+        onCheckedChange = onIncludeBetas,
+        supporting = stringResource(Res.string.mobile_app_updates_betas_hint),
+        enabled = uiState.step !is InstallStep.Downloading && uiState.step != InstallStep.Installing,
+    )
+}
 
 @Composable
 private fun Versions(

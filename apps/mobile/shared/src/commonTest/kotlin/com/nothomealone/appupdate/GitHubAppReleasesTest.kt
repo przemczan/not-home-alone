@@ -40,6 +40,7 @@ class GitHubAppReleasesTest {
                     gitHubRelease("web-1.4.2_mobile-0.3.0", publishedAt = "2027-03-01T10:00:00Z"),
                     gitHubRelease("mobile-v0.2.0", publishedAt = "2027-02-01T10:00:00Z"),
                 ),
+                includeBetas = true,
             )
 
         assertEquals(listOf("0.3.0", "0.2.0"), versionsOf(releases))
@@ -73,6 +74,7 @@ class GitHubAppReleasesTest {
                     ),
                     gitHubRelease("web-1.2.0_mobile-0.2.0"),
                 ),
+                includeBetas = true,
             )
 
         assertEquals(listOf("0.2.0"), versionsOf(releases))
@@ -86,9 +88,36 @@ class GitHubAppReleasesTest {
                     gitHubRelease("web-1.4.3_mobile-0.3.0", publishedAt = "2027-03-10T10:00:00Z"),
                     gitHubRelease("web-1.4.2_mobile-0.3.0", publishedAt = "2027-03-01T10:00:00Z", prerelease = true),
                 ),
+                includeBetas = true,
             )
 
         assertEquals(Instant.parse("2027-03-10T10:00:00Z"), releases.single().publishedAt)
+    }
+
+    @Test
+    fun betasAreListedOnlyForWhoeverIncludesThem() {
+        fun beta(
+            tag: String,
+            app: String,
+            publishedAt: String,
+        ) = gitHubRelease(tag, publishedAt, listOf("nothomealone-$app.apk", CHECKSUMS_NAME, CHECKSUMS_SIGNATURE_NAME), prerelease = true)
+        val releases =
+            listOf(
+                gitHubRelease("web-1.30.0_mobile-0.11.0", publishedAt = "2027-04-01T10:00:00Z"),
+                beta("v1.30.0-beta.3", app = "0.11.0-beta.2", publishedAt = "2027-03-20T10:00:00Z"),
+                beta("v1.30.0-beta.2", app = "0.11.0-beta.1", publishedAt = "2027-03-15T10:00:00Z"),
+                beta("v1.30.0-beta.1", app = "0.11.0-beta.1", publishedAt = "2027-03-10T10:00:00Z"),
+                // Only carries the stable app over: even published earlier, it doesn't stand in for the stable release.
+                beta("v1.29.0-beta.1", app = "0.10.0", publishedAt = "2027-02-01T10:00:00Z"),
+                gitHubRelease("web-1.29.0_mobile-0.10.0", publishedAt = "2027-03-01T10:00:00Z"),
+            )
+
+        val withBetas = appReleasesOf(releases, includeBetas = true)
+
+        assertEquals(listOf("0.11.0", "0.10.0"), versionsOf(appReleasesOf(releases, includeBetas = false)))
+        assertEquals(listOf("0.11.0", "0.11.0-beta.2", "0.11.0-beta.1", "0.10.0"), versionsOf(withBetas))
+        assertEquals(downloadUrl("v1.30.0-beta.1", "nothomealone-0.11.0-beta.1.apk"), withBetas[2].apk.url)
+        assertEquals("https://github.com/$testRepository/releases/tag/web-1.29.0_mobile-0.10.0", withBetas.last().pageUrl)
     }
 
     @Test
@@ -103,6 +132,7 @@ class GitHubAppReleasesTest {
                     gitHubRelease("mobile-v0.10.0", publishedAt = "2027-05-01T10:00:00Z"),
                     gitHubRelease("web-1.5.0_mobile-0.4.0", publishedAt = "2027-03-25T10:00:00Z"),
                 ),
+                includeBetas = true,
             )
 
         assertEquals(listOf("0.10.0", "0.4.0", "0.4.0-beta.1", "0.3.0", "0.2.1"), versionsOf(releases))
@@ -117,7 +147,7 @@ class GitHubAppReleasesTest {
                     HttpStatusCode.OK to releasesJson(if (page == 1) firstPage else listOf(gitHubRelease("mobile-v0.0.1")))
                 }
 
-            val versions = releases.versions()
+            val versions = releases.versions(includeBetas = false)
 
             assertEquals(101, versions.size)
             assertEquals("0.100.0", versions.first().version.toString())
@@ -139,7 +169,7 @@ class GitHubAppReleasesTest {
         runTest {
             val releases = gitHub { HttpStatusCode.OK to releasesJson(listOf(gitHubRelease("mobile-v0.2.0"))) }
 
-            assertEquals(listOf("0.2.0"), versionsOf(releases.versions()))
+            assertEquals(listOf("0.2.0"), versionsOf(releases.versions(includeBetas = false)))
             assertEquals(1, requests.size)
         }
 
@@ -149,7 +179,7 @@ class GitHubAppReleasesTest {
             val fullPage = releasesJson((1..100).map { gitHubRelease("web-v1.0.$it", files = emptyList()) })
             val releases = gitHub { HttpStatusCode.OK to fullPage }
 
-            assertEquals(emptyList(), releases.versions())
+            assertEquals(emptyList(), releases.versions(includeBetas = false))
             assertEquals(10, requests.size)
         }
 
@@ -171,7 +201,7 @@ class GitHubAppReleasesTest {
                         """.trimIndent()
                 }
 
-            val release = releases.versions().single()
+            val release = releases.versions(includeBetas = false).single()
 
             assertEquals("0.3.0", release.version.toString())
             assertEquals("https://x/apk", release.apk.url)
@@ -182,7 +212,7 @@ class GitHubAppReleasesTest {
         runTest {
             val releases = gitHub { HttpStatusCode.Forbidden to """{"message":"API rate limit exceeded"}""" }
 
-            val refused = assertFailsWith<GitHubRefusedException> { releases.versions() }
+            val refused = assertFailsWith<GitHubRefusedException> { releases.versions(includeBetas = false) }
 
             assertEquals(403, refused.status)
         }
@@ -194,6 +224,6 @@ class GitHubAppReleasesTest {
             val releases =
                 gitHub { page -> if (page == 1) HttpStatusCode.OK to firstPage else HttpStatusCode.TooManyRequests to "" }
 
-            assertEquals(429, assertFailsWith<GitHubRefusedException> { releases.versions() }.status)
+            assertEquals(429, assertFailsWith<GitHubRefusedException> { releases.versions(includeBetas = false) }.status)
         }
 }

@@ -5,7 +5,7 @@ app's versions on GitHub, checks the one the member picks against the release's
 signed `SHA256SUMS`, and hands it to Android's installer. Play and F-Droid
 installs keep updating through their stores.
 
-- **Status:** amended, 2026-12-23, in [Move Settings, Profile and sign-in to the new design](/tasks/20c6af63-465f-4681-b8b5-8af5204800a6): a version opens its notes and its install from the dock. Accepted, 2026-12-20, in [Update mobile app from app](/tasks/0ed7ca4a-e86f-4af3-8c5c-e4a34c313f10).
+- **Status:** amended, 2026-12-24, in [Beta releases build the Android app too, with its own beta version](/tasks/172b9978-4e12-42e0-b662-d421416ffdcd): betas, for a phone that includes them. Amended, 2026-12-23, in [Move Settings, Profile and sign-in to the new design](/tasks/20c6af63-465f-4681-b8b5-8af5204800a6): a version opens its notes and its install from the dock. Accepted, 2026-12-20, in [Update mobile app from app](/tasks/0ed7ca4a-e86f-4af3-8c5c-e4a34c313f10).
 
 ## Context
 
@@ -47,9 +47,17 @@ Google Play's policy forbids an app that updates itself from declaring
   - A release counts when it has `nothomealone-<m>.apk`, `SHA256SUMS` and
     `SHA256SUMS.sig`. `<m>` comes from the tag, `web-<w>_mobile-<m>` or the
     older `mobile-v<m>`.
-  - Drafts and prereleases are skipped. Versions compare as semver.
+  - Drafts are skipped. Versions compare as semver.
+  - A prerelease counts only while the phone includes betas and its APK is a
+    beta. `<m>` then comes from the APK's name, as the tag, `v<w>-beta.<N>`,
+    names the server's version only. One that carries the stable app over adds
+    nothing.
   - A version appears once, at the earliest release that holds its APK, as
     later combined releases carry the files over.
+- **Include beta versions:** a switch on App updates, off by default, kept on
+  the phone and apart from the server's setting. Only the `Download` build has
+  it. A phone on a beta with it off is offered no further beta, but still the
+  stable release after it.
 - **The repository:** the Gradle property `nha.releaseRepository`
   (`przemczan/not-home-alone`) in `apps/mobile/gradle.properties`, passed to
   the app as `BuildConfig.RELEASE_REPOSITORY` and read as

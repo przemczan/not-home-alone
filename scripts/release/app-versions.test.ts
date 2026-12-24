@@ -116,11 +116,13 @@ describe("planRelease", () => {
     expect(plan.tag).toBeNull();
     expect(plan.web).toEqual({
       version: v("1.0.0"),
+      beta: null,
       bumped: false,
       from: "web-1.0.0_mobile-0.2.0",
     });
     expect(plan.mobile).toEqual({
       version: v("0.2.0"),
+      beta: null,
       bumped: false,
       from: "web-1.0.0_mobile-0.2.0",
     });
@@ -131,9 +133,10 @@ describe("planRelease", () => {
     await commit("fix(web): keep the week", { "apps/web/src/week.ts": "export {};\n" });
 
     const plan = await planRelease(root);
-    expect(plan.web).toEqual({ version: v("1.0.1"), bumped: true, from: null });
+    expect(plan.web).toEqual({ version: v("1.0.1"), beta: null, bumped: true, from: null });
     expect(plan.mobile).toEqual({
       version: v("0.2.0"),
+      beta: null,
       bumped: false,
       from: "web-1.0.0_mobile-0.2.0",
     });
@@ -144,10 +147,11 @@ describe("planRelease", () => {
     const next = await planRelease(root);
     expect(next.web).toEqual({
       version: v("1.0.1"),
+      beta: null,
       bumped: false,
       from: "web-1.0.1_mobile-0.2.0",
     });
-    expect(next.mobile).toEqual({ version: v("0.3.0"), bumped: true, from: null });
+    expect(next.mobile).toEqual({ version: v("0.3.0"), beta: null, bumped: true, from: null });
   });
 
   it("bumps both apps for a shared package, and neither for the docs", async () => {
@@ -217,7 +221,43 @@ describe("planBeta", () => {
     await release();
     await commit("docs: the week", { "docs/week.md": "# Week\n" });
 
-    expect((await planBeta(root)).beta).toBe("1.0.1-beta.1");
+    expect((await planBeta(root)).tag).toBe("v1.0.1-beta.1");
+  });
+
+  it("makes a beta of the app too when its commits call for a release, moving no release's version", async () => {
+    await release();
+    await commit("feat(mobile): show the week", { "apps/mobile/shared/week.kt": "" });
+    git("tag", "mobile-beta-v0.3.0-beta.1");
+
+    const plan = await planBeta(root);
+    expect(outputLines(plan)).toEqual(
+      expect.arrayContaining([
+        "mobile_version=0.3.0-beta.2",
+        "mobile_bumped=true",
+        "mobile_from=",
+        "tag=v1.0.1-beta.1",
+      ]),
+    );
+    expect((await planRelease(root)).tag).toBe("web-1.0.0_mobile-0.3.0");
+  });
+
+  it("refuses an app beta below one already out, but not the stable release", async () => {
+    await release();
+    git("tag", "mobile-beta-v0.3.0-beta.1");
+    await commit("fix(mobile): keep the week", { "apps/mobile/shared/week.kt": "" });
+
+    await expect(planBeta(root)).rejects.toThrow(
+      /would be 0\.2\.1-beta\.1, below 0\.3\.0-beta\.1, which is already out/,
+    );
+    expect((await planRelease(root)).mobile.version).toEqual(v("0.2.1"));
+  });
+
+  it("refuses a 99th beta of one app version", async () => {
+    await release();
+    await commit("feat(mobile): show the week", { "apps/mobile/shared/week.kt": "" });
+    git("tag", "mobile-beta-v0.3.0-beta.98");
+
+    await expect(planBeta(root)).rejects.toThrow(/at most 98 betas/);
   });
 
   it("refuses a beta of a HEAD that already carries a beta's or a release's tag", async () => {
@@ -259,7 +299,14 @@ describe("nextBetaNumber", () => {
 
 describe("lastRelease", () => {
   it("takes the app's highest tag, leaving out prereleases and the other app's tags", () => {
-    const tags = ["v1.2.0", "v1.10.0", "v2.0.0-rc.1", "mobile-v3.0.0", "web-9.0.0_mobile-3.0.0"];
+    const tags = [
+      "v1.2.0",
+      "v1.10.0",
+      "v2.0.0-rc.1",
+      "mobile-v3.0.0",
+      "mobile-beta-v4.0.0-beta.1",
+      "web-9.0.0_mobile-3.0.0",
+    ];
     expect(lastRelease("web", tags)).toEqual({ tag: "v1.10.0", version: v("1.10.0") });
     expect(lastRelease("mobile", tags)).toEqual({ tag: "mobile-v3.0.0", version: v("3.0.0") });
     expect(lastRelease("mobile", ["v1.0.0"])).toBeNull();

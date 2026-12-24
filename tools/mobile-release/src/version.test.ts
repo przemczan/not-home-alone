@@ -6,6 +6,7 @@ import {
   tagOf,
   VersionError,
   versionCodeOf,
+  versionOfBetaTag,
   versionOfTag,
 } from "./version.ts";
 
@@ -14,33 +15,41 @@ describe("parseVersion", () => {
     expect(parseVersion("1.2.3")).toEqual({ major: 1, minor: 2, patch: 3 });
     expect(parseVersion("0.1.0")).toEqual({ major: 0, minor: 1, patch: 0 });
     expect(parseVersion("12.99.99")).toEqual({ major: 12, minor: 99, patch: 99 });
+    expect(parseVersion("1.2.3-beta.98")).toEqual({ major: 1, minor: 2, patch: 3, beta: 98 });
   });
 
-  it.each(["1.2", "1.100.0", "1.2.100", "1.2.3-rc.1", "01.2.3", "1.02.3", "1.2.03", "v1.2.3", ""])(
-    "refuses %j",
-    (text) => {
-      expect(() => parseVersion(text)).toThrow(VersionError);
-    },
-  );
+  it.each([
+    "1.2",
+    "1.100.0",
+    "1.2.100",
+    "1.2.3-rc.1",
+    "1.2.3-beta.0",
+    "01.2.3",
+    "1.02.3",
+    "1.2.03",
+    "v1.2.3",
+    "",
+  ])("refuses %j", (text) => {
+    expect(() => parseVersion(text)).toThrow(VersionError);
+  });
 
   it("refuses a major version whose code wouldn't fit an Android versionCode", () => {
-    expect(() => parseVersion("210000.0.0")).toThrow(VersionError);
+    expect(versionCodeOf(parseVersion("2099.99.99"))).toBeLessThan(2_100_000_000);
+    expect(() => parseVersion("2100.0.0")).toThrow(VersionError);
+  });
+
+  it("refuses beta 99, whose code is the stable release's", () => {
+    expect(() => parseVersion("1.2.3-beta.99")).toThrow(/at most 98 betas/);
   });
 });
 
 describe("versionCodeOf", () => {
-  it("is major × 10000 + minor × 100 + patch", () => {
-    expect(versionCodeOf(parseVersion("1.2.3"))).toBe(10203);
-    expect(versionCodeOf(parseVersion("0.1.0"))).toBe(100);
-    expect(versionCodeOf(parseVersion("2.0.0"))).toBe(20000);
-    expect(versionCodeOf(parseVersion("1.99.99"))).toBe(19999);
-  });
-
-  it("orders codes as the versions are ordered", () => {
-    const codes = ["0.9.99", "1.0.0", "1.0.1", "1.1.0", "2.0.0"].map((text) =>
-      versionCodeOf(parseVersion(text)),
+  it("puts each beta above every earlier build and below its stable release", () => {
+    // 0.10.0 went out as 1000, before betas had a place in the code.
+    const codes = ["0.10.1-beta.1", "0.10.1-beta.2", "0.10.1", "0.11.0-beta.1", "0.11.0"].map(
+      (text) => versionCodeOf(parseVersion(text)),
     );
-    expect(codes).toEqual(codes.toSorted((a, b) => a - b));
+    expect([1000, ...codes]).toEqual([1000, 100101, 100102, 100199, 110001, 110099]);
   });
 });
 
@@ -49,12 +58,20 @@ describe("tags", () => {
     const version = parseVersion("1.2.3");
     expect(formatVersion(version)).toBe("1.2.3");
     expect(tagOf(version)).toBe("mobile-v1.2.3");
+    expect(tagOf(parseVersion("1.2.3-beta.4"))).toBe("mobile-beta-v1.2.3-beta.4");
   });
 
   it("reads the version of a mobile tag, and null for any other tag", () => {
     expect(versionOfTag("mobile-v1.2.3")).toEqual({ major: 1, minor: 2, patch: 3 });
     expect(versionOfTag("v1.2.3")).toBeNull();
     expect(versionOfTag("mobile-v1.2")).toBeNull();
+    expect(versionOfTag("mobile-v1.2.3-beta.4")).toBeNull();
+  });
+
+  it("reads the version of a beta's tag, and null for any other tag", () => {
+    expect(versionOfBetaTag("mobile-beta-v1.2.3-beta.4")).toEqual(parseVersion("1.2.3-beta.4"));
+    expect(versionOfBetaTag("mobile-beta-v1.2.3")).toBeNull();
+    expect(versionOfBetaTag("v1.2.3-beta.4")).toBeNull();
   });
 });
 

@@ -3760,6 +3760,7 @@
   <string name="location_your_location_parent_decides">A parent decides this for you</string>
   <string name="location_your_location_title">Your location</string>
   <string name="location_your_location_who_sees">Who sees you</string>
+  <string name="mobile_app_updates_betas_hint">For this phone only. Betas are test versions and may have bugs.</string>
   <string name="mobile_app_updates_cancelled">The install was cancelled.</string>
   <string name="mobile_app_updates_confirm">Confirm in Android's window</string>
   <string name="mobile_app_updates_confirm_next">Android asks you to confirm the install next.</string>

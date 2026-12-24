@@ -13,9 +13,11 @@
 # everything, and stops before signing.
 #
 # A beta (docs/installation/decisions/0026-beta-releases.md), with the beta toggle on, builds the web
-# app from main's HEAD, as `<next version>-beta.<N>`, and carries the Android app's last release. It is
-# tagged `v<version>` on main's HEAD alone and published as a GitHub pre-release, never the latest: no
-# release's version, tag or image tag moves. The run summary opens with the latest release and the one
+# app from main's HEAD, as `<next version>-beta.<N>`, and the Android app the same way when its commits
+# call for a release, else it carries the app's last one. It is tagged `v<version>` on main's HEAD, the
+# app's beta `mobile-beta-v<version>` on its release commit, which F-Droid doesn't look for, and is
+# published as a GitHub pre-release, never the latest: no release's version, tag or image tag moves. The
+# app's beta then goes to Play's internal track. The run summary opens with the latest release and the one
 # being made; a beta, or the first release after one, waits for approval in release-approval first.
 # Every action is pinned to a commit, its version in a comment.
 name: Release
@@ -29,7 +31,7 @@ on:
         type: boolean
         default: true
       beta:
-        description: "Beta: a pre-release of main's server and web app, never the latest"
+        description: "Beta: a pre-release of main's server and web app, and of the Android app when it changed, never the latest"
         type: boolean
         default: false
       mobile_changelog_en:
@@ -120,7 +122,7 @@ jobs:
         if: steps.plan.outputs.mobile_bumped == 'true'
         run: node --conditions=@nothomealone/source tools/mobile-release/src/check-api-versions.ts
       # The release commit: the app's version literals and both store changelogs, on main's HEAD. The
-      # other jobs fetch it from the bundle; publish pushes it as the mobile-v tag alone.
+      # other jobs fetch it from the bundle; publish pushes it as the app's tag alone.
       - name: Make the release commit
         id: release-commit
         if: steps.plan.outputs.mobile_bumped == 'true'
@@ -749,7 +751,8 @@ jobs:
         run: node scripts/release/verify.ts dist/release
       # v<version> on main's HEAD and mobile-v<version> on the release commit, so the next release
       # finds each app's last version; the release's own tag on the release commit. A beta's own tag,
-      # v<version>-beta.<N> on main's HEAD, is its only one.
+      # v<version>-beta.<N>, stays on main's HEAD, and its app's is mobile-beta-v<version>-beta.<N>. The
+      # tags go before Play's upload, so a version code Play has taken is never handed out again.
       - name: Push the tags
         env:
           WEB_BUMPED: ${{ needs.versions.outputs.web_bumped }}
@@ -770,9 +773,14 @@ jobs:
               exit 1
             fi
           }
-          if [ "$WEB_BUMPED" = true ] && [ "$BETA" != true ]; then push_tag "v$WEB_VERSION" "$SOURCE_COMMIT"; fi
-          if [ "$MOBILE_BUMPED" = true ]; then push_tag "mobile-v$MOBILE_VERSION" "$COMMIT"; fi
-          push_tag "$TAG" "$COMMIT"
+          if [ "$BETA" = true ]; then
+            if [ "$MOBILE_BUMPED" = true ]; then push_tag "mobile-beta-v$MOBILE_VERSION" "$COMMIT"; fi
+            push_tag "$TAG" "$SOURCE_COMMIT"
+          else
+            if [ "$WEB_BUMPED" = true ]; then push_tag "v$WEB_VERSION" "$SOURCE_COMMIT"; fi
+            if [ "$MOBILE_BUMPED" = true ]; then push_tag "mobile-v$MOBILE_VERSION" "$COMMIT"; fi
+            push_tag "$TAG" "$COMMIT"
+          fi
       # --clobber, so re-running a failed publish replaces what it already uploaded.
       - name: Attach the files to a draft release
         run: |
@@ -804,3 +812,20 @@ jobs:
           else
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
           fi
+
+  # A beta of the app goes to Play's internal testers, never to another track nor with the store listing.
+  # A failed upload leaves the pre-release as it is: re-run this job, or run Publish to Play by hand.
+  play-beta:
+    name: Send the app's beta to Play's internal track
+    needs: [versions, publish]
+    if: >-
+      !cancelled() && needs.publish.result == 'success'
+      && needs.versions.outputs.beta == 'true' && needs.versions.outputs.mobile_bumped == 'true'
+    uses: ./.github/workflows/publish-to-play.yml
+    with:
+      release: ${{ needs.versions.outputs.tag }}
+      track: internal
+      mode: live
+      listing: false
+    secrets:
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}

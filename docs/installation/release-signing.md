@@ -207,8 +207,10 @@ release started from any other branch stops at once. The jobs:
    a draft, makes the image tags from the signed digest for a bumped server,
    and then makes the release public and GitHub's latest.
 
-   Release sends nothing to Play: run Publish to Play by hand
+   Release sends a stable release nowhere else: run Publish to Play by hand
    ([releasing the Android app](../mobile-app/releasing.md#5-release-you)).
+8. **For a beta of the Android app:** `play-beta` sends its bundle to Play's
+   internal track.
 
 The release commit is a child of `main`'s HEAD with the app's new
 `versionName` and `versionCode` and its store changelogs. It is pushed only
@@ -224,8 +226,8 @@ edit them on the Releases page once the release is public.
 
 Each app's release is `X.Y.Z`. A bumped server's image gets the tags
 `X.Y.Z`, `X.Y`, `X` and `latest`; a release that bumps only the app makes no
-image tags, and the server's stay as they were. Only the server and web app
-have betas, `X.Y.Z-beta.N` (see [A beta](#a-beta)).
+image tags, and the server's stay as they were. Each app's beta is
+`X.Y.Z-beta.N`, with its own N (see [A beta](#a-beta)).
 
 A server reads the server's version from the release's tag, the `<w>` of
 `web-<w>_mobile-<m>`. A release that bumps only the app keeps that version,
@@ -272,28 +274,34 @@ A container install updates as before, with `docker compose pull` and
 
 ### A beta
 
-A beta is a preview of the server and web app from `main`'s HEAD, for
-anyone willing to test it before the next release
+A beta is a preview of the server and web app from `main`'s HEAD, and of
+the Android app when it has changed since its last release, for anyone
+willing to test it before the next release
 ([0026](decisions/0026-beta-releases.md)). Open **Actions › Release › Run
 workflow** on `main`, as for a release, tick **Beta**, and untick **Dry
-run**. Leave the changelog fields empty: a beta doesn't build the Android
-app.
+run**. The changelog fields are the Android app's, as for a release.
 
 - **Its version** is the one the server's next release would have, worked
   out from `main`'s commits since the server's last release as above (a
   patch when none calls for one, such as only chores), with `-beta.<N>`
   after it: `1.4.0-beta.1`, then `1.4.0-beta.2` for the next beta of
   `1.4.0`.
+- **The Android app's version** is worked out the same way from its own
+  commits: `0.11.0-beta.1`. With no commit that calls for a release, the beta
+  carries its last release unchanged. A beta below one already out stops the
+  run ([the app's betas](../mobile-app/releasing.md#a-beta)).
 - **Nothing new, no beta:** when `main`'s HEAD already carries a `v` tag, a
   beta's or a release's, the run stops before anything is built ("main's
   HEAD is already v1.4.0-beta.1: nothing new to test"). Merge something
   first.
 - **The jobs** are a release's: `web-build` and `web-image` build and check
-  `main`'s HEAD, `carry-over` carries the Android app's last release
-  unchanged, `approve` waits for your approval in `release-approval`, `sign`
-  waits for it in `release-signing`, and `publish` publishes it. Every job
-  works on the commit `versions` planned.
-- **What it publishes:** one tag, `v<version>-beta.<N>`, on `main`'s HEAD; a
+  `main`'s HEAD, the `mobile-` jobs build the Android app's beta or
+  `carry-over` carries its last release, `approve` waits for your approval in
+  `release-approval`, `sign` waits for it in `release-signing`, `publish`
+  publishes it, and `play-beta` sends the app's beta to Play's internal
+  track. Every job works on the commit `versions` planned.
+- **What it publishes:** the tag `v<version>-beta.<N>` on `main`'s HEAD;
+  `mobile-beta-v<version>-beta.<N>` on the release commit for an app beta; a
   GitHub **pre-release**, never the latest release; and the image
   tagged with its exact version alone. No `v<w>`, `web-<w>_mobile-<m>`,
   `latest`, `X` or `X.Y` tag moves, and the next release's version doesn't

@@ -42,9 +42,9 @@ describe("readAppVersion", () => {
 describe("writeAppVersion", () => {
   it("sets both literals and changes nothing else", () => {
     const written = writeAppVersion(GRADLE_SNIPPET, parseVersion("1.2.3"));
-    expect(readAppVersion(written)).toEqual({ versionName: "1.2.3", versionCode: 10203 });
+    expect(readAppVersion(written)).toEqual({ versionName: "1.2.3", versionCode: 1020399 });
     expect(written).toBe(
-      GRADLE_SNIPPET.replace("versionCode = 1", "versionCode = 10203").replace(
+      GRADLE_SNIPPET.replace("versionCode = 1", "versionCode = 1020399").replace(
         '"0.1.0"',
         '"1.2.3"',
       ),

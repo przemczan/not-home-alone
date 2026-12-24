@@ -3962,6 +3962,7 @@
   <string name="location_your_location_parent_decides">Decyduje o tym za ciebie rodzic</string>
   <string name="location_your_location_title">Twoja lokalizacja</string>
   <string name="location_your_location_who_sees">Kto cię widzi</string>
+  <string name="mobile_app_updates_betas_hint">Tylko na tym telefonie. Wersje beta to wersje testowe i mogą zawierać błędy.</string>
   <string name="mobile_app_updates_cancelled">Instalacja została anulowana.</string>
   <string name="mobile_app_updates_confirm">Potwierdź w oknie Androida</string>
   <string name="mobile_app_updates_confirm_next">Potem Android poprosi o potwierdzenie instalacji.</string>

@@ -90,14 +90,30 @@ describe("releaseNotes", () => {
 
 describe("a beta's notes", () => {
   it("open with what a beta is: a preview of the next release, built from main", () => {
-    const notes = releaseNotes({ ...options, beta: true });
+    const notes = releaseNotes({
+      ...options,
+      mobile: { ...options.mobile, from: "web-1.2.2_mobile-0.4.0" },
+      beta: true,
+    });
     expect(
       notes.startsWith(
         "> **Beta** of the server and web app, built from `main`, a preview of the next release.",
       ),
     ).toBe(true);
     expect(notes).toContain("Include beta versions");
+    expect(notes).toContain("The Android app is its last release, unchanged.");
     expect(releaseNotes(options)).not.toContain("**Beta**");
+  });
+
+  it("name the app's beta version and its changes when the app has a beta too", () => {
+    const notes = releaseNotes({
+      ...options,
+      mobile: { ...options.mobile, version: "0.5.0-beta.1" },
+      beta: true,
+    });
+    expect(notes).toContain("> **Beta** of the server, the web app and the Android app, built");
+    expect(notes).toContain("## Android app 0.5.0-beta.1\n\nNew:\n• Show the week\n");
+    expect(notes.toLowerCase()).not.toContain("unchanged");
   });
 });
 

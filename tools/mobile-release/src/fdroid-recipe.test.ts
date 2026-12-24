@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readReleaseCertificate } from "./release-certificate.ts";
+import { parseVersion, tagOf } from "./version.ts";
 
 const root = join(import.meta.dirname, "../../..");
 const recipe = await readFile(
@@ -33,5 +34,11 @@ describe("the F-Droid recipe", () => {
   it("follows the app's tags and versions", () => {
     expect(field("UpdateCheckMode")).toBe("Tags ^mobile-v");
     expect(field("AutoUpdateMode")).toBe("Version");
+  });
+
+  it("finds a release's tag and never a beta's", () => {
+    const tags = new RegExp(field("UpdateCheckMode")?.replace(/^Tags /, "") ?? "");
+    expect(tagOf(parseVersion("0.11.0"))).toMatch(tags);
+    expect(tagOf(parseVersion("0.11.0-beta.1"))).not.toMatch(tags);
   });
 });

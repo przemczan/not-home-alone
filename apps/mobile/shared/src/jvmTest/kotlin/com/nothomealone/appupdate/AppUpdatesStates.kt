@@ -22,6 +22,19 @@ internal object AppUpdatesStates {
             installedVersion = "0.3.0",
             versions = LoadState.Content(versions, loadedAt),
             chosen = AppVersion(0, 4, 1),
+            includeBetas = false,
+        )
+
+    /** Betas included: the next version's beta is the newest. */
+    val withBetas =
+        list.copy(
+            versions =
+                LoadState.Content(
+                    listOf(appRelease("0.5.0-beta.1", loadedAt).toUpdateVersion(installed)) + versions,
+                    loadedAt,
+                ),
+            chosen = AppVersion(0, 5, 0, "beta.1"),
+            includeBetas = true,
         )
 
     val downloading =
@@ -33,6 +46,7 @@ internal object AppUpdatesStates {
             installedVersion = "0.4.1",
             versions = LoadState.Content(versions.take(1).map { it.copy(installed = true, choosable = false) }, loadedAt),
             chosen = null,
+            includeBetas = false,
         )
 
     private const val MEGABYTE = 1024 * 1024

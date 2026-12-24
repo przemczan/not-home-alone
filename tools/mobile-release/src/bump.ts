@@ -1,7 +1,8 @@
 // Writes the files of an app release's commit (docs/mobile-app/releasing.md): the version into
 // build.gradle.kts and the store changelogs of its version code, the ones Release gives or else drafts
 // from the app's commits. Release runs it on main's HEAD with the version scripts/release/app-versions.ts
-// works out, and tags the commit it makes mobile-v<version>; that commit never lands on main.
+// works out, and tags the commit it makes mobile-v<version>, or mobile-beta-v<version> for a beta; that
+// commit never lands on main.
 //
 //   node tools/mobile-release/src/bump.ts --version <version> [--changelog-en <text>] [--changelog-pl <text>]
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -24,17 +25,6 @@ const USAGE =
 
 export class BumpError extends Error {
   override readonly name = "BumpError";
-}
-
-/** Compares version names as versions, so 1.10.0 is above 1.9.0. */
-function isHigherName(next: string, current: string): boolean {
-  const a = next.split(".").map(Number);
-  const b = current.split(".").map(Number);
-  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
-    const difference = (a[index] ?? 0) - (b[index] ?? 0);
-    if (difference !== 0) return difference > 0;
-  }
-  return false;
 }
 
 /** A changelog given by hand, trimmed, or a BumpError when Play would refuse it. */
@@ -66,7 +56,12 @@ export async function bumpVersion(options: {
   const current = readAppVersion(text);
   const code = versionCodeOf(version);
   const name = formatVersion(version);
-  if (code <= current.versionCode || !isHigherName(name, current.versionName)) {
+  // The name's own code too: main's literals may hold a code from before betas had a place in it.
+  const currentCode = Math.max(
+    current.versionCode,
+    versionCodeOf(parseVersion(current.versionName)),
+  );
+  if (code <= currentCode) {
     throw new BumpError(
       `${name} (version code ${code}) must be above the current version ${current.versionName} ` +
         `(version code ${current.versionCode})`,

@@ -134,7 +134,9 @@ describe("the release workflow", () => {
     expect(workflow.match(/environment: /g)).toHaveLength(2);
     expect(sign).toMatch(/^ {4}environment: release-signing$/m);
     expect(rest).not.toContain("release-signing\n");
-    expect(secretNames(workflow)).toEqual(SIGNING_SECRETS);
+    expect(secretNames(workflow)).toEqual(
+      [...SIGNING_SECRETS, "PLAY_SERVICE_ACCOUNT_JSON"].toSorted(),
+    );
     expect(secretNames(sign)).toEqual(SIGNING_SECRETS);
     for (const secret of SIGNING_SECRETS) {
       expect(rest, secret).not.toContain(`secrets.${secret}`);
@@ -290,15 +292,32 @@ describe("the release workflow", () => {
   it("publishes a beta as a pre-release that never becomes the latest, under its own tag alone", () => {
     const publish = job("publish");
 
-    expect(publish).toContain('if [ "$WEB_BUMPED" = true ] && [ "$BETA" != true ]; then');
+    expect(publish).toContain(
+      'if [ "$MOBILE_BUMPED" = true ]; then push_tag "mobile-beta-v$MOBILE_VERSION" "$COMMIT"; fi\n' +
+        '            push_tag "$TAG" "$SOURCE_COMMIT"\n          else\n',
+    );
     expect(publish).toContain('if [ "$BETA" = true ]; then kind=(--prerelease); fi');
     expect(publish).toContain('--verify-tag --draft "${kind[@]}"');
     expect(publish).toContain("--draft=false --prerelease --latest=false");
     expect(publish.match(/--latest\b(?!=false)/g)).toHaveLength(1);
   });
 
+  it("sends only an app's beta to Play, to the internal track, once its tag and release are out", () => {
+    const play = job("play-beta");
+
+    expect(needsOf("play-beta")).toEqual(["versions", "publish"]);
+    expect(conditionOf("play-beta")).toBe(
+      "!cancelled() && needs.publish.result == 'success' && needs.versions.outputs.beta == 'true' && needs.versions.outputs.mobile_bumped == 'true'",
+    );
+    expect(play).toContain("uses: ./.github/workflows/publish-to-play.yml\n");
+    expect(play).toMatch(/^ {6}track: internal\n {6}mode: live\n {6}listing: false$/m);
+    expect(secretNames(play)).toEqual(["PLAY_SERVICE_ACCOUNT_JSON"]);
+    expect(workflow.match(/publish-to-play\.yml/g)).toHaveLength(1);
+  });
+
   it("pins every action to a commit", () => {
-    const uses = actionLines(workflow);
+    // This repository's own workflow runs at the commit Release itself runs at.
+    const uses = actionLines(workflow).filter((line) => !line.includes("uses: ./"));
 
     expect(uses.length).toBeGreaterThan(0);
     for (const line of uses) expect(line).toMatch(PINNED_ACTION);

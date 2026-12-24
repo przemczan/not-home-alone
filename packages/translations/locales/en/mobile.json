@@ -545,6 +545,7 @@
     "megabytesDone": "{{done}} MB",
     "ready": "is ready to install",
     "fromGithub": "You got the app straight from GitHub, so it updates here. From the Play Store or F-Droid it updates there.",
+    "betasHint": "For this phone only. Betas are test versions and may have bugs.",
     "confirmNext": "Android asks you to confirm the install next.",
     "installed": "Installed",
     "released": "Released {{date}}",

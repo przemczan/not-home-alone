@@ -7,7 +7,7 @@ folders, and the release always carries both apps' signed files.
 
 - **Status:** agreed, 2026-12-18. Supersedes the separate app release and
   the bump pull request of [mobile 0024](../../mobile-app/decisions/0024-app-releases.md). Amended by
-  [0026](0026-beta-releases.md): betas of the server and web app.
+  [0026](0026-beta-releases.md): betas of both apps, and a new version code.
 
 ## Context
 
@@ -78,7 +78,10 @@ and `main` is protected: no workflow pushes to it.
   and at most 500 characters each. Left empty, each is drafted from the
   app's commits; the Polish draft keeps the commits' English under Polish
   headings.
-- **The version code** stays `major × 10000 + minor × 100 + patch`.
+- **The version code** stayed `major × 10000 + minor × 100 + patch`. Changed
+  2026-12-24, to make room for betas: that × 100, plus the beta's number or
+  99 for a stable release. It can't be undone once a build is on Play
+  ([mobile 0024](../../mobile-app/decisions/0024-app-releases.md)).
 - **Play:** a bumped app's bundle goes to the internal track, live, with the
   store listing. Publish to Play moves a release to another track by hand,
   and production only ever gets a draft.

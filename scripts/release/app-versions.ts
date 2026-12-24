@@ -8,11 +8,13 @@
  * release commit that is a child of main's HEAD and is never pushed to main
  * (tools/mobile-release/src/bump.ts). The commits since a tag are those since where it meets main.
  *
- * With `--beta`, it works out a beta of the web app from main's HEAD instead
+ * With `--beta`, it works out a beta of main's HEAD instead
  * (docs/installation/decisions/0026-beta-releases.md): the version the web app's next release would
- * have, with `-beta.<N>` after it, N one above the last beta of that version. A beta is tagged
- * `v<version>-beta.<N>`, which {@link lastRelease} never counts, so it moves no release's version. It
- * carries the Android app's last release unchanged, and is refused when HEAD already carries a `v` tag.
+ * have, with `-beta.<N>` after it, N one above the last beta of that version. The mobile app gets its
+ * own beta the same way when its commits call for a release, and is carried over when none does. A beta
+ * is tagged `v<version>-beta.<N>`, and the app's `mobile-beta-v<version>-beta.<N>`, which
+ * {@link lastRelease} never counts, so it moves no release's version. It is refused when HEAD already
+ * carries a `v` tag.
  *
  * With `--dev`, it works out a development build of HEAD, on any branch: the same next version with
  * `-dev+<sha7>` after it, never tagged. It writes only `version`, `commit` (the full sha) and `branch`.
@@ -36,8 +38,11 @@ import { readDevVersion } from "@nothomealone/update-helper";
 import { APP_PATHS } from "../../tools/mobile-release/src/changelog.ts";
 import { GRADLE_FILE, readAppVersion } from "../../tools/mobile-release/src/gradle-version.ts";
 import {
+  formatVersion as formatMobileVersion,
   parseVersion as parseMobileVersion,
   TAG_PREFIX as MOBILE_TAG_PREFIX,
+  versionCodeOf,
+  versionOfBetaTag,
 } from "../../tools/mobile-release/src/version.ts";
 
 /** The two apps a release carries. */
@@ -174,6 +179,8 @@ export function releaseHolding(app: App, version: Version, tags: readonly string
 /** What the release does with one app. */
 export interface AppPlan {
   readonly version: Version;
+  /** The N of `-beta.<N>` for an app built as a beta, else null. */
+  readonly beta: number | null;
   readonly bumped: boolean;
   /** For an app that isn't bumped: the release whose files the release carries. */
   readonly from: string | null;
@@ -185,8 +192,8 @@ export interface ReleasePlan {
   readonly mobile: AppPlan;
   /** Null when neither app is bumped: there is nothing to release. */
   readonly tag: string | null;
-  /** A beta's version, the web app's with `-beta.<N>` after it; null for a release. */
-  readonly beta: string | null;
+  /** True for a beta of main's HEAD. */
+  readonly beta: boolean;
 }
 
 function git(root: string, args: readonly string[]): string {
@@ -247,12 +254,17 @@ async function planApp(root: string, app: App, tags: readonly string[]): Promise
         `The ${app} app has never been released, and none of its commits calls for a release`,
       );
     }
-    return { version: last.version, bumped: false, from: releaseHolding(app, last.version, tags) };
+    return {
+      version: last.version,
+      beta: null,
+      bumped: false,
+      from: releaseHolding(app, last.version, tags),
+    };
   }
   const version =
     last === null ? stream.firstVersion(root, type) : raiseVersion(last.version, type);
   stream.check(version);
-  return { version, bumped: true, from: null };
+  return { version, beta: null, bumped: true, from: null };
 }
 
 /** The release of main's HEAD, checked out with every tag in `root`. */
@@ -265,14 +277,14 @@ export async function planRelease(root: string): Promise<ReleasePlan> {
     web,
     mobile,
     tag: web.bumped || mobile.bumped ? releaseTagOf(web.version, mobile.version) : null,
-    beta: null,
+    beta: false,
   };
 }
 
 /** A beta's tag, `v<X.Y.Z>-beta.<N>`. */
 const BETA_TAG = /^v(\d+\.\d+\.\d+)-beta\.([1-9]\d*)$/;
 
-/** One above the highest N of the betas of `version` the tags name; 1 for its first beta. */
+/** One above the highest N of the web app's betas of `version` the tags name; 1 for its first beta. */
 export function nextBetaNumber(version: Version, tags: readonly string[]): number {
   const wanted = formatVersion(version);
   let highest = 0;
@@ -296,9 +308,37 @@ export async function nextWebVersion(root: string, tags: readonly string[]): Pro
 }
 
 /**
- * A beta of the web app from main's HEAD, checked out with every tag in `root`: the version its
- * commits since the web app's last release call for, a patch when none does, as a beta. Refused when
- * HEAD already carries a `v` tag, a beta's or a release's: that commit has nothing new to test.
+ * The mobile app's part of a beta: the next beta of the version its commits since its last release call
+ * for, or that release carried over when none does. Refused when a beta with a higher version code is
+ * already out, as after a revert that lowers the next version: testers' phones would refuse this one.
+ */
+async function planMobileBeta(root: string, tags: readonly string[]): Promise<AppPlan> {
+  const next = await planApp(root, "mobile", tags);
+  if (!next.bumped) return next;
+  const betas = tags.map(versionOfBetaTag).filter((version) => version !== null);
+  const wanted = formatVersion(next.version);
+  const numbers = betas
+    .filter((version) => formatVersion(version) === wanted)
+    .map((version) => version.beta);
+  const beta = Math.max(0, ...numbers) + 1;
+  // Parsed, so a beta number the version code has no place for is refused.
+  const version = parseMobileVersion(formatMobileVersion({ ...next.version, beta }));
+  const higher = betas.find((other) => versionCodeOf(other) > versionCodeOf(version));
+  if (higher !== undefined) {
+    throw new AppVersionsError(
+      `The app's next beta would be ${formatMobileVersion(version)}, below ` +
+        `${formatMobileVersion(higher)}, which is already out: phones that have it would refuse the ` +
+        "update. See docs/mobile-app/releasing.md#when-a-beta-is-refused",
+    );
+  }
+  return { ...next, beta };
+}
+
+/**
+ * A beta of main's HEAD, checked out with every tag in `root`: the web app at the version its commits
+ * since its last release call for, a patch when none does, and the mobile app as
+ * {@link planMobileBeta} says. Refused when HEAD already carries a `v` tag, a beta's or a release's:
+ * that commit has nothing new to test.
  */
 export async function planBeta(root: string): Promise<ReleasePlan> {
   const [headTag] = git(root, ["tag", "--points-at", "HEAD", "--list", "v*"])
@@ -310,24 +350,19 @@ export async function planBeta(root: string): Promise<ReleasePlan> {
   }
   const tags = readTags(root);
   const version = await nextWebVersion(root, tags);
-  const lastMobile = lastRelease("mobile", tags);
-  if (lastMobile === null) {
-    throw new AppVersionsError(
-      "A beta carries the Android app's last release, and the app has never been released",
-    );
-  }
-  const beta = `${formatVersion(version)}-beta.${String(nextBetaNumber(version, tags))}`;
+  const web: AppPlan = { version, beta: nextBetaNumber(version, tags), bumped: true, from: null };
   return {
     commit: git(root, ["rev-parse", "HEAD"]).trim(),
-    web: { version, bumped: true, from: null },
-    mobile: {
-      version: lastMobile.version,
-      bumped: false,
-      from: releaseHolding("mobile", lastMobile.version, tags),
-    },
-    tag: `${STREAMS.web.tagPrefix}${beta}`,
-    beta,
+    web,
+    mobile: await planMobileBeta(root, tags),
+    tag: `${STREAMS.web.tagPrefix}${versionNameOf(web)}`,
+    beta: true,
   };
+}
+
+/** The app's version as the release names it, with a beta's `-beta.<N>`. */
+function versionNameOf({ version, beta }: AppPlan): string {
+  return beta === null ? formatVersion(version) : `${formatVersion(version)}-beta.${String(beta)}`;
 }
 
 /** A build of the web app from a branch: neither a release nor a beta, and never tagged. */
@@ -365,17 +400,15 @@ export function devOutputLines(plan: DevPlan): string[] {
 
 /** The plan as the workflow's step outputs. */
 export function outputLines(plan: ReleasePlan): string[] {
-  const versionOf = (app: App): string =>
-    app === "web" && plan.beta !== null ? plan.beta : formatVersion(plan[app].version);
   const appLines = (app: App): string[] => [
-    `${app}_version=${versionOf(app)}`,
+    `${app}_version=${versionNameOf(plan[app])}`,
     `${app}_bumped=${String(plan[app].bumped)}`,
     `${app}_from=${plan[app].from ?? ""}`,
   ];
   return [
     `commit=${plan.commit}`,
     `release=${String(plan.tag !== null)}`,
-    `beta=${String(plan.beta !== null)}`,
+    `beta=${String(plan.beta)}`,
     ...appLines("web"),
     ...appLines("mobile"),
     `tag=${plan.tag ?? ""}`,

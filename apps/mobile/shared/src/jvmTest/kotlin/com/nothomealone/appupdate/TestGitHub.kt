@@ -152,7 +152,7 @@ internal class TestGitHub {
 
     /**
      * Publishes the app version [version] with [apk], its `SHA256SUMS` signed by [signer], in a release
-     * published at [publishedAt]; answers the release as the app reads it.
+     * published at [publishedAt], a pre-release when it is a beta; answers the release as the app reads it.
      */
     fun publish(
         version: String,
@@ -160,15 +160,17 @@ internal class TestGitHub {
         signer: TestSigner,
         publishedAt: String = "2027-03-01T10:00:00Z",
     ): AppRelease {
-        val tag = "web-1.0.0_mobile-$version"
-        val release = gitHubRelease(tag, publishedAt = publishedAt)
+        val appVersion = checkNotNull(AppVersion.parse(version))
+        val name = apkName(appVersion)
+        val tag = if (appVersion.isBeta) "v1.0.0-${appVersion.preRelease}" else "web-1.0.0_mobile-$version"
+        val files = listOf(name, CHECKSUMS_NAME, CHECKSUMS_SIGNATURE_NAME)
+        val release = gitHubRelease(tag, publishedAt, files, prerelease = appVersion.isBeta)
         releases += release
-        val name = apkName(checkNotNull(AppVersion.parse(version)))
         val checksums = "${sha256Hex(apk)}  $name\n".encodeToByteArray()
-        files[downloadUrl(tag, name)] = apk
-        files[downloadUrl(tag, CHECKSUMS_NAME)] = checksums
-        files[downloadUrl(tag, CHECKSUMS_SIGNATURE_NAME)] = signer.signatureLine(checksums).encodeToByteArray()
-        return appReleasesOf(listOf(release)).single()
+        this.files[downloadUrl(tag, name)] = apk
+        this.files[downloadUrl(tag, CHECKSUMS_NAME)] = checksums
+        this.files[downloadUrl(tag, CHECKSUMS_SIGNATURE_NAME)] = signer.signatureLine(checksums).encodeToByteArray()
+        return appReleasesOf(listOf(release), includeBetas = true).single()
     }
 
     private companion object {
