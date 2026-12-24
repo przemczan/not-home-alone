@@ -1,7 +1,6 @@
 package com.nothomealone.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.selected
@@ -37,8 +35,6 @@ import com.nothomealone.resources.mobile_catalogue_segmented_control_all
 import com.nothomealone.resources.mobile_catalogue_segmented_control_completed
 import com.nothomealone.resources.mobile_catalogue_segmented_control_my
 import com.nothomealone.ui.catalogue.ComponentPreview
-import com.nothomealone.ui.theme.MinimumTouchTarget
-import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
@@ -47,14 +43,13 @@ import com.nothomealone.ui.theme.nhaFocusRing
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A segmented control on Unstyled RadioGroup with our look: a full-width sunken bar of segments,
- * one per item of [options], labelled by [optionLabel]. The [selected] segment is a raised pill with
+ * A segmented control on Unstyled RadioGroup with our look: a full-width 56 dp bar in the grey fill,
+ * one per item of [options], labelled by [optionLabel]. The [selected] segment is a pill in ink with
  * a semibold label; tapping another calls [onSelectedChange].
  *
- * The bar is a selectable group. Each segment is the full height of the bar, at least 48 dp, and one
+ * The bar is a selectable group. Each segment is the full height of the bar, at least 56 dp, and one
  * node with the RadioButton role, its selected state, disabled and its label; the pill is drawn inside
- * it, 4 dp in from the bar's outer edge as the design's 1 dp border and 3 dp padding. Labels wrap and
- * the bar grows with the font scale. While not [enabled] it fades to the design's disabled opacity.
+ * it, 4 dp in from the bar's edge. Labels wrap and the bar grows with the font scale. While not [enabled] it fades to the design's disabled opacity.
  */
 @Composable
 fun <T> SegmentedControl(
@@ -66,36 +61,37 @@ fun <T> SegmentedControl(
     enabled: Boolean = true,
 ) {
     val colors = NhaTheme.colors
-    val barShape = RoundedCornerShape(NhaRadius.md)
-    // The design's segment radius is 9 dp; NhaRadius.sm (8 dp) is the nearest token.
-    val segmentShape = RoundedCornerShape(NhaRadius.sm)
+    val barShape = RoundedCornerShape(NhaRadius.xl + NhaSpacing.space1)
+    val segmentShape = RoundedCornerShape(NhaRadius.xl)
 
     UnstyledRadioGroup(
         value = selected,
         onValueChange = onSelectedChange,
-        modifier = if (enabled) modifier.fillMaxWidth() else modifier.fillMaxWidth().alpha(DisabledAlpha),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = DesignLook.sidePadding, vertical = NhaSpacing.space1)
+                .then(if (enabled) Modifier else Modifier.alpha(DisabledAlpha)),
     ) {
         SegmentRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = MinimumTouchTarget)
-                    .background(colors.muted, barShape)
-                    .border(NhaBorderWidth.borderWidth, colors.border, barShape)
+                    .heightIn(min = NhaSpacing.space14)
+                    .background(DesignLook.fill, barShape)
                     .padding(horizontal = NhaSpacing.space1),
         ) {
             options.forEach { option ->
                 key(option) {
                     val interactionSource = remember { MutableInteractionSource() }
                     val isSelected = option == selected
-                    val shadows = if (isSelected) NhaTheme.shadows.xs else emptyList()
                     RadioButton(
                         value = option,
                         enabled = enabled,
                         interactionSource = interactionSource,
                         modifier =
                             Modifier
-                                .heightIn(min = MinimumTouchTarget)
+                                .heightIn(min = NhaSpacing.space14)
                                 .semantics { this.selected = isSelected },
                     ) {
                         Box(
@@ -103,17 +99,16 @@ fun <T> SegmentedControl(
                                 Modifier
                                     .fillMaxSize()
                                     .padding(vertical = NhaSpacing.space1)
-                                    .then(shadows.fold<_, Modifier>(Modifier) { acc, shadow -> acc.dropShadow(segmentShape, shadow) })
                                     .nhaFocusRing(interactionSource, segmentShape)
-                                    .background(if (isSelected) colors.popover else Color.Transparent, segmentShape)
+                                    .background(if (isSelected) colors.primary else Color.Transparent, segmentShape)
                                     .padding(horizontal = NhaSpacing.space2, vertical = NhaSpacing.space1),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = optionLabel(option),
-                                style = NhaTheme.typography.label,
+                                style = DesignLook.status,
                                 fontWeight = if (isSelected) NhaFontWeight.weightSemibold else NhaFontWeight.weightMedium,
-                                color = if (isSelected) colors.foreground else colors.mutedForeground,
+                                color = if (isSelected) colors.primaryForeground else colors.foreground,
                                 textAlign = TextAlign.Center,
                             )
                         }

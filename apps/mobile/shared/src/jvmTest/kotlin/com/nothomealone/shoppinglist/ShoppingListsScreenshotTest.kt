@@ -4,17 +4,23 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
-import com.nothomealone.shell.LocalShellChrome
+import com.nothomealone.shell.LocalMainTabs
+import com.nothomealone.shell.mainTabs
+import com.nothomealone.shoppinglist.ui.OutboxStatus
 import com.nothomealone.shoppinglist.ui.ShoppingListsActions
 import com.nothomealone.shoppinglist.ui.ShoppingListsContent
 import com.nothomealone.shoppinglist.ui.ShoppingListsUiState
+import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -26,23 +32,58 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The lists (design 6.1) in light and dark, on a 360 × 780 dp phone, as
- * `screenshots/screens/<design number>-<name>-<light|dark>.png`: [ShoppingListsContent] with a fixed state.
+ * The lists in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/6.1-<name>-<light|dark>.png`:
+ * [ShoppingListsContent] with a fixed state, over the shell's tabs.
  */
 @OptIn(ExperimentalTestApi::class)
 class ShoppingListsScreenshotTest {
     private class Scene(
-        val uiState: ShoppingListsUiState,
+        val uiState: ShoppingListsUiState = ShoppingStates.listsState(),
+        val fontScale: Float = 1f,
         val act: ComposeUiTest.() -> Unit = {},
     )
 
+    private val tabs = mainTabs(selected = "Shopping")
+
+    private val manyLists =
+        listOf(
+            ShoppingStates.list("p1", "Big Christmas dinner and New Year", open = 64, bought = 38, pinned = true),
+            ShoppingStates.list("p2", "Weekly shop", open = 7, bought = 5, pinned = true),
+            ShoppingStates.list("p3", "Things for the new flat", open = 128, bought = 12, pinned = true),
+            ShoppingStates.list("o1", "Summer camp", bought = 18),
+            ShoppingStates.list("o2", "Pharmacy", open = 3),
+        ) + List(26) { ShoppingStates.list("m$it", "Garden ${it + 1}", open = it) }
+
     private val scenes: Map<String, Scene> =
         mapOf(
-            "6.1-lists" to Scene(ShoppingStates.listsState()),
-            "6.1-list-actions" to
-                Scene(ShoppingStates.listsState()) {
-                    onNode(hasText("Weekly shop") and hasRole(Role.Button)).performTouchInput { longClick() }
-                    waitFor(hasText("Weekly shop") and isHeading())
+            "lists" to Scene(),
+            "lists-text-200" to Scene(fontScale = 2f),
+            "lists-busy" to Scene(ShoppingStates.listsState(lists = manyLists)),
+            "lists-empty" to Scene(ShoppingStates.listsState(lists = emptyList())),
+            "lists-offline" to
+                Scene(ShoppingStates.listsState(offline = true, fromOfflineCopy = true).copy(outbox = OutboxStatus(waiting = 3))),
+            "lists-found" to
+                Scene {
+                    onNode(hasSetTextAction()).performTextInput("part")
+                    waitFor(hasText("Add “part” as a list"))
+                },
+            "lists-new" to
+                Scene {
+                    onNode(hasContentDescription("New list")).performClick()
+                    waitFor(hasText("Make the list"))
+                    onNode(hasSetTextAction()).performTextInput("Camping")
+                },
+            "lists-archived" to
+                Scene {
+                    onNode(hasContentDescription("More options")).performClick()
+                    waitFor(hasText("Category order"))
+                    onNode(hasText("Archived")).performClick()
+                    waitFor(hasText("Summer barbecue"))
+                },
+            "list-options" to
+                Scene {
+                    onNode(hasText("Christmas presents") and hasRole(Role.Button)).performTouchInput { longClick() }
+                    waitFor(hasText("Christmas presents") and isHeading())
                 },
         )
 
@@ -51,26 +92,9 @@ class ShoppingListsScreenshotTest {
         val failures = mutableListOf<String>()
         scenes.forEach { (key, scene) ->
             listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
-                val path = "screenshots/screens/$key-${mode.name.lowercase()}.png"
+                val path = "screenshots/screens/6.1-$key-${mode.name.lowercase()}.png"
                 try {
-                    runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-                        setContent {
-                            NhaTheme(mode) {
-                                CompositionLocalProvider(LocalShellChrome provides ShoppingStates.chrome) {
-                                    ShoppingListsContent(
-                                        uiState = scene.uiState,
-                                        actions = ShoppingListsActions(),
-                                        snackbar = rememberSnackbarHostState(),
-                                    )
-                                }
-                            }
-                        }
-                        waitForIdle()
-                        scene.act(this)
-                        waitForIdle()
-                        // A sheet is a popup, a root of its own over the screen's: the last root shows both.
-                        onAllNodes(isRoot()).onLast().captureRoboImage(path)
-                    }
+                    capture(scene, mode, path)
                 } catch (error: AssertionError) {
                     failures += "$path: ${error.message}"
                 } catch (error: Exception) {
@@ -79,6 +103,30 @@ class ShoppingListsScreenshotTest {
             }
         }
         assertTrue(failures.isEmpty(), "These screenshots differ from the recorded ones:\n${failures.joinToString("\n")}")
+    }
+
+    private fun capture(
+        scene: Scene,
+        mode: ThemeMode,
+        path: String,
+    ) = runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+        setContent {
+            NhaTheme(mode) {
+                WithFontScale(scene.fontScale) {
+                    CompositionLocalProvider(LocalMainTabs provides tabs) {
+                        ShoppingListsContent(
+                            uiState = scene.uiState,
+                            actions = ShoppingListsActions(),
+                            snackbar = rememberSnackbarHostState(),
+                        )
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        scene.act(this)
+        waitForIdle()
+        onRoot().captureRoboImage(path)
     }
 
     private companion object {

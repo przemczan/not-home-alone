@@ -14,7 +14,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-/** The full screen that stops the app when it and the server share no API version (design 12.1, 12.2). */
+/** The full screen that stops the app when it and the server share no API version. */
 sealed interface VersionPrompt {
     val server: ServerAddress
 
@@ -47,7 +47,7 @@ class VersionGate(
 
     private val lastMeta = MutableStateFlow<ApiMeta?>(null)
 
-    /** The last `/api/meta` a server answered, for its release on design 1.3. */
+    /** The last `/api/meta` a server answered, for its release on the sign-in screen. */
     val meta: StateFlow<ApiMeta?> = lastMeta.asStateFlow()
 
     private var lastServer: ServerAddress? = null

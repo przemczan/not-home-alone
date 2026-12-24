@@ -1,7 +1,5 @@
 package com.nothomealone.location.setup
 
-import kotlinx.coroutines.CompletableDeferred
-
 /**
  * A phone for the setup's tests: it reads as [readiness], and each request changes it as the member's answer
  * would ([grants]); what the app asked for is in [asked], by the port's names.
@@ -13,9 +11,6 @@ internal class FakePhoneSetup(
 ) : PhoneSetup {
     val asked = mutableListOf<String>()
 
-    /** While set, Android's location dialog stays open until it completes. */
-    var locationDialog: CompletableDeferred<Unit>? = null
-
     /** Whether the steps opened by themselves on this install. */
     var stepsOpened = false
 
@@ -25,7 +20,6 @@ internal class FakePhoneSetup(
 
     override suspend fun requestLocation() {
         asked += "location"
-        locationDialog?.await()
         if (grants) readiness = readiness.copy(location = true)
     }
 
@@ -76,7 +70,7 @@ internal class FakePhoneSetup(
     }
 }
 
-/** A phone that lacks everything design 6 asks for, on a Xiaomi in the `play` build. */
+/** A phone that lacks everything the set-up asks for, on a Xiaomi in the `play` build. */
 internal val bareXiaomi =
     PhoneReadiness(
         location = false,

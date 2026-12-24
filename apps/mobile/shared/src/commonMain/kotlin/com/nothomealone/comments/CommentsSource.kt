@@ -17,7 +17,7 @@ data class Comment(
 
 /**
  * What one thing's comments come from, as the web's `CommentsSection` takes them (apps/web/src/shell/comments):
- * each module that has comments, tasks and the calendar, gives its own, and [CommentsThread] draws it.
+ * each module that has comments, tasks and the calendar, gives its own, and [commentsPanel] draws it.
  */
 interface CommentsSource {
     /** The comments, oldest first. */

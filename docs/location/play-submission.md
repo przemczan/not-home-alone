@@ -15,7 +15,7 @@ with the first release that carries Location, after the one-time setup in
 
 | Play asks for | Where it is |
 | --- | --- |
-| A prominent in-app disclosure, shown before the background request | The "Keep sharing when the app is closed" step of the permission steps ([below](#the-disclosure-screen)) |
+| A prominent in-app disclosure, shown before the background request | The "When the app is closed" step of the permission steps ([below](#the-disclosure-screen)) |
 | The privacy policy, live, mentioning location | [notnullsoft.pl/nothomealone/privacy-policy/](https://notnullsoft.pl/nothomealone/privacy-policy/), with a "Location" section and the location permissions |
 | The privacy policy inside the app | About › Privacy policy, in the app's language (English or Polish) |
 | The store listing saying the app uses location in the background | The Location bullet in `apps/mobile/fastlane/metadata/android/{en-US,pl-PL}/full_description.txt`, sent with Publish to Play's **listing** |
@@ -69,7 +69,7 @@ task type **User-initiated location sharing**.
 - **Description:**
 
   ```text
-  The location foreground service runs while the member shares their location with their family. The member switches sharing on in Location › Sharing, and can pause or stop it there. While it runs, a notification says that they share and with whom.
+  The location foreground service runs while the member shares their location with their family. The member switches sharing on in Location, and can pause or stop it there. While it runs, a notification says that they share and with whom.
   ```
 
 - **Impact if the task is deferred or interrupted:**
@@ -100,7 +100,7 @@ button. When Play Console shows the form, answer:
   collected, not shared (it goes to the family's own server, and on to the
   members the user chose, at their own direction), optional, for **App
   functionality**, encrypted in transit, and the user can ask for it to be
-  deleted (Location › Sharing › Delete my history).
+  deleted (Location › Your history › options › Delete my history).
 - **Content rating:** answer yes to "shares the user's physical location with
   other users".
 - **Target audience:** 18 and over, and no to "could appeal to children".
@@ -139,11 +139,11 @@ unlisted. One video serves both declarations.
 
 | Time | What the screen shows |
 | --- | --- |
-| 0–4 s | Location › Map, then the Sharing tab. Tap the switch that turns sharing on. |
-| 4–8 s | The first step, "Share your location with your family". Tap Continue, then **Allow while using the app** in Android's prompt. |
-| 8–14 s | The disclosure screen, "Keep sharing when the app is closed". Hold it for 3 seconds so the words can be read, then tap Continue. |
+| 0–4 s | Location. Tap "Share my location". |
+| 4–8 s | The first step, "Share your location". Tap Continue, then **Allow while using the app** in Android's prompt. |
+| 8–14 s | The disclosure screen, "When the app is closed". Hold it for 3 seconds so the words can be read, then tap Continue. |
 | 14–19 s | Android's settings page for the app's location. Choose **Allow all the time**, then go back. |
-| 19–22 s | The remaining steps: tap Not now, Later or Skip through them. |
+| 19–22 s | The remaining steps: tap Later or Skip through them. |
 | 22–26 s | Press Home, then swipe the app away from Recents. Pull down the notification shade: "Sharing your location with …" is still there. |
 | 26–30 s | On a second device (or the web app), the family map shows the phone's member, "Just now". |
 

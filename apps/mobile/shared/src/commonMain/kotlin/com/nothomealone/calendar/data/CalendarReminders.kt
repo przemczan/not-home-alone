@@ -52,7 +52,7 @@ enum class ReminderSource {
     None,
 }
 
-/** The member's reminders on an event, at the occurrence shown (design 10.6). */
+/** The member's reminders on an event, at the occurrence shown. */
 data class MyEventReminders(
     /** Their own reminders on the event; empty when turned off, null when they use their default. */
     val own: List<ReminderChoice>?,
@@ -63,7 +63,7 @@ data class MyEventReminders(
     val effective: List<ReminderChoice>,
 )
 
-/** The member's default calendar reminders (design 5.2); each null for none. */
+/** The member's default calendar reminders; each null for none. */
 data class CalendarReminderSettings(
     /** For timed events they take part in. */
     val timed: ReminderChoice.Timed?,

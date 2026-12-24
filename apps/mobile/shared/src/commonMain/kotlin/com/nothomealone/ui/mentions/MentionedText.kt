@@ -9,8 +9,8 @@ import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaTheme
 
 /**
- * A stored text with each mention as `@Name` ([nameOf]) on the subtle accent, a mention of [viewerId]
- * filled with the accent and in bold (design-system 0014): how a message and a comment draw their text.
+ * A stored text with each mention as `@Name` ([nameOf]) in bold, a mention of [viewerId] filled with the
+ * accent too, as only what is meant for them is orange (docs/mobile-app/ui-guidelines.md, section 8): how a message and a comment draw their text.
  */
 @Composable
 fun mentionedText(
@@ -19,7 +19,7 @@ fun mentionedText(
     nameOf: (memberId: String) -> String,
 ): AnnotatedString {
     val colors = NhaTheme.colors
-    val mention = SpanStyle(color = colors.brandSubtleForeground, background = colors.brandSubtle, fontWeight = NhaFontWeight.weightMedium)
+    val mention = SpanStyle(fontWeight = NhaFontWeight.weightSemibold)
     val mentionOfViewer = SpanStyle(color = colors.brandForeground, background = colors.brand, fontWeight = NhaFontWeight.weightSemibold)
     val viewer = viewerId?.lowercase()
     return buildAnnotatedString {

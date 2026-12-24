@@ -4,6 +4,7 @@ import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.live.FakeNetworkMonitor
 import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.ui.StartedViewModels
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +62,8 @@ class AppUpdatesViewModelTest {
     private lateinit var newest: AppRelease
     private lateinit var newer: AppRelease
 
+    private val viewModels = StartedViewModels()
+
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -72,20 +75,23 @@ class AppUpdatesViewModelTest {
 
     @AfterTest
     fun reset() {
+        viewModels.end()
         Dispatchers.resetMain()
         directory.deleteRecursively()
     }
 
     private fun model() =
-        AppUpdatesViewModel(
-            releases = GitHubAppReleases(gitHub.client, testRepository),
-            downloader = AppUpdateDownloader(gitHub.client, listOf(signer.key), cache),
-            installer = installer,
-            cache = cache,
-            browserLauncher = browser,
-            networkMonitor = network,
-            clock = clock,
-            appInfo = testAppInfo,
+        viewModels.add(
+            AppUpdatesViewModel(
+                releases = GitHubAppReleases(gitHub.client, testRepository),
+                downloader = AppUpdateDownloader(gitHub.client, listOf(signer.key), cache),
+                installer = installer,
+                cache = cache,
+                browserLauncher = browser,
+                networkMonitor = network,
+                clock = clock,
+                appInfo = testAppInfo,
+            ),
         )
 
     /** The ViewModel once its first load ended. */
@@ -131,30 +137,49 @@ class AppUpdatesViewModelTest {
         }
 
     @Test
-    fun anotherNewerVersionCanBeChosenButNotThisOneOrAnOlderOne() =
+    fun onlyANewerVersionInstallsAndARefreshKeepsIt() =
         runTest {
             val model = loaded()
 
-            model.onChoose(newer.version)
-            assertEquals(newer.version, model.uiState.value.chosen)
+            model.onInstallVersion(AppVersion(0, 1, 0))
+            model.onInstallVersion(AppVersion(0, 0, 9))
+            model.onInstallVersion(AppVersion(9, 9, 9))
+            assertEquals(newest.version, model.uiState.value.chosen)
+            assertEquals(InstallStep.Idle, model.uiState.value.step)
 
-            model.onChoose(AppVersion(0, 1, 0))
-            model.onChoose(AppVersion(0, 0, 9))
-            model.onChoose(AppVersion(9, 9, 9))
-            assertEquals(newer.version, model.uiState.value.chosen)
-
-            // A refresh keeps the choice while it is listed.
+            model.onInstallVersion(newer.version)
+            installer.awaitApks(1)
+            installer.answer(InstallOutcome.Cancelled)
+            model.stepAfter { it == InstallStep.Cancelled }
             model.refresh()
             assertEquals(newer.version, model.uiState.value.chosen)
+        }
+
+    @Test
+    fun aStoppedDownloadInstallsNothingAndCanStartAgain() =
+        runTest {
+            gitHub.stuck += newest.apk.url
+            val model = loaded()
+            model.onInstall()
+            model.stepAfter { it is InstallStep.Downloading }
+
+            model.onStopDownload()
+            model.stepAfter { it == InstallStep.Idle }
+            assertEquals(emptyList(), cached())
+            assertEquals(emptyList(), installer.apks)
+
+            gitHub.stuck.clear()
+            model.onInstall()
+            installer.awaitApks(1)
+            installer.answer(InstallOutcome.Installed)
         }
 
     @Test
     fun installHandsTheVerifiedApkToAndroidThenEmptiesTheCache() =
         runTest {
             val model = loaded()
-            model.onChoose(newer.version)
 
-            model.onInstall()
+            model.onInstallVersion(newer.version)
             installer.awaitApks(1)
             assertEquals(InstallStep.Installing, model.uiState.value.step)
 

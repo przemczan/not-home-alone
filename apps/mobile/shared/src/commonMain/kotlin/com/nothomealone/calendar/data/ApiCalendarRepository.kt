@@ -40,6 +40,8 @@ class ApiCalendarRepository(
                 ?.toFeedLink()
         }
 
+    override suspend fun refreshReminderSettings() = queryCache.refresh(CalendarQueries.REMINDER_SETTINGS)
+
     override suspend fun refreshFeedLink() = queryCache.refresh(CalendarQueries.FEED_LINK)
 
     override fun occurrences(range: OccurrenceRange): Flow<LoadState<List<CalendarItem>>> {
@@ -160,6 +162,9 @@ class ApiCalendarRepository(
         occurrence: String?,
     ): MyEventReminders =
         remindersChanged(eventId, occurrence, api().resetMyEventReminders(eventId, occurrence).body().toMyEventReminders())
+
+    override suspend fun findEvents(query: String): FoundEvents =
+        api().searchCalendarEvents(query.trim().take(SEARCH_QUERY_MAX_LENGTH)).body().toFoundEvents()
 
     override fun comments(
         eventId: String,

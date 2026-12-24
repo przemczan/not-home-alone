@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarEvent, ChangedOccurrence, EventSeries, Repeat } from "./event.ts";
 import {
+  currentOccurrence,
   expandOccurrences,
   isOnSchedule,
   lastOccurrenceKey,
@@ -426,6 +427,49 @@ describe("toRRule", () => {
     expect(toRRule({ ...weeklyOnMonday, ends: { kind: "on", date: "2026-07-31" } }, timed)).toBe(
       "FREQ=WEEKLY;BYDAY=MO;WKST=MO;UNTIL=20260731T215900Z",
     );
+  });
+});
+
+const dailyUntil = (ends: Repeat["ends"]) => series({ repeat: { unit: "day", interval: 1, ends } });
+
+describe("currentOccurrence", () => {
+  const none = new Set<string>();
+  const shown = (of: EventSeries, now: string, leftOut: ReadonlySet<string> = none) =>
+    currentOccurrence(of, new Date(now), "Europe/Warsaw", leftOut)?.key;
+
+  it("gives the occurrence going on, then the next, past those left out", () => {
+    const weekly = series({ repeat: weeklyOnMonday });
+    expect(shown(weekly, "2026-03-09T16:30Z")).toBe("2026-03-09T17:00");
+    expect(shown(weekly, "2026-03-09T17:00Z")).toBe("2026-03-16T17:00");
+    expect(shown(weekly, "2026-03-09T17:00Z", new Set(["2026-03-16T17:00"]))).toBe(
+      "2026-03-23T17:00",
+    );
+  });
+
+  it("gives the last one of a series that has ended, however long and long ago", () => {
+    expect(shown(dailyUntil({ kind: "after", times: 1500 }), "2040-01-01T00:00Z")).toBe(
+      "2030-04-09T17:00",
+    );
+    const ended = dailyUntil({ kind: "on", date: "2026-03-20" });
+    expect(shown(ended, "2040-01-01T00:00Z")).toBe("2026-03-20T17:00");
+    expect(shown(ended, "2040-01-01T00:00Z", new Set(["2026-03-20T17:00"]))).toBe(
+      "2026-03-19T17:00",
+    );
+  });
+
+  it("gives a changed occurrence moved past the end of its series", () => {
+    const moved = series(
+      { repeat: { ...weeklyOnMonday, ends: { kind: "after", times: 2 } } },
+      {
+        changedOccurrences: [
+          changed("2026-03-02T17:00", {
+            startLocal: "2026-05-01T17:00",
+            endLocal: "2026-05-01T18:00",
+          }),
+        ],
+      },
+    );
+    expect(shown(moved, "2026-06-01T00:00Z")).toBe("2026-03-02T17:00");
   });
 });
 

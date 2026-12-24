@@ -15,7 +15,8 @@ import com.nothomealone.calendar.ui.event.EventViewModel
 import com.nothomealone.calendar.ui.feed.CalendarFeedViewModel
 import com.nothomealone.calendar.ui.reminders.CalendarNotificationSettings
 import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsViewModel
-import com.nothomealone.calendar.ui.today.CalendarTodayCard
+import com.nothomealone.calendar.ui.today.CalendarTodayAdding
+import com.nothomealone.calendar.ui.today.CalendarTodaySection
 import com.nothomealone.calendar.ui.today.CalendarTodayViewModel
 import com.nothomealone.calendar.view.FamilyTimeChoice
 import com.nothomealone.calendar.view.ViewTarget
@@ -27,7 +28,8 @@ import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.NotificationSettingsSection
 import com.nothomealone.modules.TabPlace
-import com.nothomealone.modules.TodayCard
+import com.nothomealone.modules.TodayAdding
+import com.nothomealone.modules.TodaySection
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_name
 import com.nothomealone.resources.ic_calendar
@@ -55,7 +57,7 @@ object CalendarEvents {
 }
 
 /**
- * The calendar in the shell (design 10): its tab, its screens, its Today card, its default reminders in Settings ›
+ * The calendar in the shell: its tab, its screens, its part of Today, its default reminders in Settings ›
  * Notifications, and what each live event loads again, as the web's calendar surface maps them. An event's change
  * can move any occurrence and any birthday, and change whether it is timed, so each one loads again every range,
  * birthday list, event and reminders shown; one nobody shows loads when next shown. A comment added or deleted
@@ -70,7 +72,9 @@ object CalendarModuleEntry : ModuleEntry {
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) = calendarGraph(navigator)
 
-    override val todayCard: TodayCard = CalendarTodayCard
+    override val todaySection: TodaySection = CalendarTodaySection
+
+    override val todayAdding: TodayAdding = CalendarTodayAdding
 
     override val notificationSettings: NotificationSettingsSection = CalendarNotificationSettings { koinViewModel() }
 
@@ -91,7 +95,7 @@ object CalendarModuleEntry : ModuleEntry {
 
     override val liveEvents: Set<String> = invalidations.keys - LiveProtocol.platformEvents.toSet()
 
-    /** `/calendar/events/<id>?at=<key>` opens the event's sheet; any other calendar page opens the calendar. */
+    /** `/calendar/events/<id>?at=<key>` opens the event's panel; any other calendar page opens the calendar. */
     override fun routeForLink(link: AppLink): Any? {
         val (events, eventId) = link.segmentsAfter(webPath).takeIf { it.size == 2 }?.let { it[0] to it[1] } ?: return null
         if (events != EVENTS_PATH) return null
@@ -113,14 +117,24 @@ val calendarModule: Module =
         // "Show family time", kept for every calendar screen while the app runs.
         single { FamilyTimeChoice() }
         viewModel {
-            CalendarViewModel(get(), get(), get<AuthRepository>().session, calendarPermissions(), get(), get(), get(), deviceTimeZone())
+            CalendarViewModel(
+                get(),
+                get(),
+                get<AuthRepository>().session,
+                calendarPermissions(),
+                get(),
+                get(),
+                get(),
+                deviceTimeZone(),
+                get(),
+            )
         }
         viewModel { CalendarTodayViewModel(get(), get(), calendarPermissions(), get(), deviceTimeZone()) }
         viewModelOf(::CalendarReminderSettingsViewModel)
-        viewModel { UpcomingBirthdaysViewModel(get(), get(), calendarPermissions(), get(), deviceTimeZone()) }
+        viewModel { UpcomingBirthdaysViewModel(get(), get(), calendarPermissions(), get(), deviceTimeZone(), get()) }
         viewModelOf(::CalendarFeedViewModel)
-        // One event at one occurrence, by the sheet's id and occurrence key (null when it doesn't repeat).
-        viewModel { params -> EventViewModel(params[0], params[1], get(), get(), calendarPermissions(), get()) }
+        // One event at one occurrence, by the panel's id and occurrence key (null when it doesn't repeat).
+        viewModel { params -> EventViewModel(params[0], params[1], get(), get(), calendarPermissions(), get(), get()) }
         // Its comments, by the same id and occurrence key.
         viewModel { params -> EventCommentsViewModel(params[0], params[1], get(), get(), calendarPermissions()) }
         // The form, by its request; a new event starts in the family's zone, the phone's while the family has none.

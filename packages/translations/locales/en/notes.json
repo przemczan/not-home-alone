@@ -20,8 +20,6 @@
     },
     "otherNotes": "Other notes",
     "search": "Search notes",
-    "closeSearch": "Close search",
-    "noMatches": "No notes match your search.",
     "savedAt": "{{name}}, {{time}}",
     "emptyViewOnly": "There are no notes to see yet.",
     "offline": "You're offline. Notes can be edited when you're back online."
@@ -221,5 +219,118 @@
     "description": "The last 20 versions. Restoring one adds a new version, so nothing is lost.",
     "isCurrent": "This is the note as it is now.",
     "nowAt": "The note is at version {{number}} now."
+  },
+  "today": {
+    "note": "Note",
+    "start": "Start a note"
+  },
+  "mobile": {
+    "list": {
+      "status": "{{notes}} · {{own}}",
+      "ownNotes": "{{count}} only yours",
+      "findOrAdd": "Find or add a note",
+      "find": "Find a note",
+      "nameFirst": "Name your note",
+      "addTyped": "Add “{{text}}” as a note",
+      "noMatch": "No note found",
+      "getting": "Getting the notes",
+      "offlineField": "Add when you're online",
+      "firstTitle": "Write your first note",
+      "firstText": "Type its title below. Only you see it, until you share it with the family.",
+      "current": "Current",
+      "archived": "Archived",
+      "thisWeek": "This week",
+      "thisMonth": "This month",
+      "earlier": "Earlier",
+      "notLoaded": "The notes didn't load"
+    },
+    "archive": {
+      "title": "Archived notes",
+      "status_one": "{{count}} note, out of your list",
+      "status_other": "{{count}} notes, out of your list",
+      "find": "Find an archived note",
+      "bringBack": "Bring it back"
+    },
+    "folder": {
+      "status": "{{notes}} · only you see this folder",
+      "findOrAdd": "Find or add in {{name}}",
+      "newNote": "New note here",
+      "newChecklist": "New checklist here",
+      "private": "Only you see this folder",
+      "save": "Save the folder",
+      "formHint": "Only you see your folders. Others keep the same note where they put it.",
+      "made": "{{name}} made",
+      "saved": "{{name}} saved",
+      "deleted": "{{name}} deleted",
+      "deleteTitle": "Delete the folder {{name}}?",
+      "deleteText": "Its notes stay, in no folder. You can’t bring the folder back."
+    },
+    "note": {
+      "title": "Note",
+      "sharedStatus": "{{name}}, {{when}} · everyone sees it",
+      "privateStatus": "Only you see it · {{when}}",
+      "getting": "Getting the note",
+      "edit": "Edit the note",
+      "done": "Done writing",
+      "tools": "Format",
+      "write": "Write something",
+      "offlineField": "Edit when you're online",
+      "onlyYou": "Only you see it",
+      "everyone": "Everyone sees it",
+      "everyoneCanChange": "Everyone can change it",
+      "goneTitle": "No longer shared with you",
+      "goneText": "The person who made it stopped sharing it or deleted it. Ask them if you still need it.",
+      "moveTo": "Move the note",
+      "foldersPrivate": "Only you see your folders",
+      "colourHint": "Everyone who sees the note sees it",
+      "noColour": "None",
+      "saveColour": "Save the colour",
+      "colourSaved": "Colour saved",
+      "deleted": "{{title}} deleted",
+      "deleteShared": "The note and its history are deleted for the whole family. You can’t undo this.",
+      "deletePrivate": "The note and its history are deleted. You can’t undo this.",
+      "savedNew": "Note saved",
+      "optionsNotSet": "The note is saved, but not with everything you chose. Try again.",
+      "notLoaded": "The note didn't load",
+      "checklistNotLoaded": "The checklist didn't load"
+    },
+    "checklist": {
+      "heading": "Checklist · {{done}}",
+      "addTyped": "Add the item",
+      "moveIn": "Move in",
+      "moveOut": "Move out",
+      "save": "Save the item",
+      "deleteItem": "Delete the item",
+      "deleted": "{{text}} deleted"
+    },
+    "link": {
+      "title": "Link",
+      "text": "Text",
+      "address": "Address",
+      "addressExample": "example.com",
+      "add": "Add the link",
+      "save": "Save the link"
+    },
+    "conflict": {
+      "title": "{{name}} saved this note too",
+      "text": "You both wrote in it at the same time",
+      "theirs": "{{name}}’s version",
+      "yours": "Yours",
+      "notSaved": "not saved",
+      "keepBoth": "Keep both",
+      "keptBoth": "Yours is saved as a new note"
+    },
+    "history": {
+      "kept": "The last 20 versions are kept",
+      "now": "{{name}} · as it is now",
+      "restored": "{{name}} · restored version {{number}}",
+      "first": "{{name}} · the first version",
+      "you": "You",
+      "open": "Open this version",
+      "openNote": "Open the note",
+      "savedBy": "{{title}} · saved by {{name}}",
+      "restoredNotice": "Version from {{when}} restored",
+      "versionNotLoaded": "This version didn't load"
+    }
   }
 }

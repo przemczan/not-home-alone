@@ -82,55 +82,31 @@ class LocationHistoryViewModelTest {
         }
 
     @Test
-    fun theDayBeforeLoadsThatDaysPathAndTheDayAfterComesBackToToday() =
+    fun aDayPickedLoadsItsPathAndTodayComesBack() =
         runTest {
             val repository = FakeLocationRepository()
             val model = model(repository)
 
-            model.showDayBefore()
-            assertEquals(LocalDate(2026, 12, 18), model.uiState.value.day)
-            assertTrue(model.uiState.value.canGoOn)
+            model.showDay(LocalDate(2026, 12, 16))
+            assertEquals(LocalDate(2026, 12, 16), model.uiState.value.day)
 
-            model.showDayAfter()
+            model.showToday()
             assertEquals(LocationStates.TODAY, model.uiState.value.day)
-            assertFalse(model.uiState.value.canGoOn)
-            assertEquals(listOf("history m2 2026-12-19", "history m2 2026-12-18", "history m2 2026-12-19"), repository.calls)
+            assertEquals(listOf("history m2 2026-12-19", "history m2 2026-12-16", "history m2 2026-12-19"), repository.calls)
         }
 
     @Test
-    fun aSecondQuickTapCountsWhileTheDayBeforeStillLoads() =
+    fun theDaysGoBackToTheOldestKept() =
         runTest {
-            val repository = FakeLocationRepository()
-            repository.unanswered += LocalDate(2026, 12, 18)
-            val model = model(repository)
+            val days = model(FakeLocationRepository(historyDays = 2)).uiState.value.days
 
-            model.showDayBefore()
-            assertEquals(LocationStates.TODAY, model.uiState.value.day)
-            model.showDayBefore()
-
-            assertEquals(LocalDate(2026, 12, 17), model.uiState.value.day)
-        }
-
-    @Test
-    fun theDayPickerStopsAtTheOldestDayKept() =
-        runTest {
-            val model = model(FakeLocationRepository(historyDays = 2))
-
-            model.showDayBefore()
-            assertTrue(model.uiState.value.canGoBack)
-            model.showDayBefore()
-
-            assertEquals(LocalDate(2026, 12, 17), model.uiState.value.day)
-            assertFalse(model.uiState.value.canGoBack)
+            assertEquals(listOf(LocationStates.TODAY, LocalDate(2026, 12, 18), LocalDate(2026, 12, 17)), days)
         }
 
     @Test
     fun keepingTheNewestOnlyLeavesTodayAlone() =
         runTest {
-            val state = model(FakeLocationRepository(historyDays = 0)).uiState.value
-
-            assertFalse(state.canGoBack)
-            assertFalse(state.canGoOn)
+            assertEquals(listOf(LocationStates.TODAY), model(FakeLocationRepository(historyDays = 0)).uiState.value.days)
         }
 
     @Test
@@ -138,7 +114,7 @@ class LocationHistoryViewModelTest {
         runTest {
             val repository = FakeLocationRepository()
             val model = model(repository)
-            model.showDayBefore()
+            model.showDay(LocalDate(2026, 12, 18))
 
             model.refresh()
 

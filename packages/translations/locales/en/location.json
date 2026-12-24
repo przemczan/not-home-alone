@@ -51,7 +51,7 @@
       "loadFailed": "The map couldn't be loaded."
     },
     "failed": {
-      "title": "The map couldn't load",
+      "title": "The map didn't load",
       "hosted": "{{provider}} didn't answer, or refused the key. The list still shows where everyone is.",
       "hostedNoKey": "{{provider}} didn't answer. The list still shows where everyone is.",
       "mapFile": "The family's map file didn't load. The list still shows where everyone is.",
@@ -217,27 +217,12 @@
   },
   "yourLocation": {
     "title": "Your location",
-    "open": "Open Your location",
-    "on": "Your location is on",
-    "off": "Your location is off",
-    "onBody_one": "This phone sends it. {{count}} person sees you.",
-    "onBody_other": "This phone sends it. {{count}} people see you.",
-    "onBodyNobody": "This phone sends it. Nobody sees you yet: turn someone on below.",
-    "pausedBody": "Nobody sees you until then. Sharing starts again by itself.",
-    "offBody": "Your family sees \"Not sharing\". This phone takes no positions.",
     "modeOn": "On",
     "modePaused": "Paused",
     "modeOff": "Off",
     "parentDecides": "A parent decides this for you",
-    "seenBy_one": "{{names}} sees you",
-    "seenBy_other": "{{names}} see you",
     "nobodySees": "Nobody sees you",
-    "familySeesNotSharing": "Family sees \"Not sharing\"",
     "whoSees": "Who sees you",
-    "seesYou": "Sees you",
-    "doesntSee": "Doesn't see you",
-    "always": "Always",
-    "shareForAWhile": "Share for a while…",
     "checkInsGoTo": "Check-ins go to",
     "checkInsNobody": "Nobody picked",
     "historyKept_one": "Kept {{count}} day",
@@ -412,6 +397,9 @@
     }
   },
   "today": {
+    "family": "Family",
+    "openMap": "Open map",
+    "checkIn": "Check-in",
     "title": "Who is where",
     "emptyTitle": "Nobody shares their location with you yet",
     "emptyBody": "Share yours, and ask your family to share theirs in the app.",
@@ -523,7 +511,7 @@
       "title": "You're sharing your location",
       "body": "{{names}}, your parents, can see where you are on the family map. While it shares, your phone shows a notification.",
       "parentDecides": "A parent decides this for you. Ask them if you'd like to talk about it.",
-      "ok": "OK"
+      "gotIt": "Got it"
     },
     "locate": {
       "channel": "Locate now",
@@ -536,7 +524,6 @@
     },
     "map": {
       "setUpOnWeb": "Pick the area it covers in the Location settings, on the web.",
-      "yourLocation": "Your location",
       "credits": "Map credits",
       "hideCredits": "Hide the map credits"
     },
@@ -546,14 +533,39 @@
       "dotNotSharing": "You, not sharing"
     },
     "history": {
-      "otherDay": "{{weekday}}, {{date}}"
+      "getting": "Getting the history",
+      "notLoaded": "The history didn't load",
+      "deleted": "Your location history is deleted",
+      "otherDay": "{{weekday}}, {{date}}",
+      "keptDays_one": "{{day}} · kept {{count}} day",
+      "keptDays_other": "{{day}} · kept {{count}} days",
+      "newestOnly": "Only the newest position is kept",
+      "noPositions": "{{day}} · no positions",
+      "nothingYet": "Nothing is kept yet. New positions show here from now on.",
+      "fromTo": "{{from}} to {{to}}",
+      "toNow": "{{from}} to now",
+      "onTheWay": "On the way",
+      "onePosition": "One position",
+      "notSharedWithYou": "Not shared with you",
+      "nothingKnown": "No positions"
     },
     "sharing": {
-      "sharedDevice": "This phone is signed in as a shared device, so it can't switch sharing on or add anyone."
+      "pauseText_one": "{{names}} sees “Paused until …” instead of where you are. Place alerts about you stop until then.",
+      "pauseText_other": "{{names}} see “Paused until …” instead of where you are. Place alerts about you stop until then.",
+      "pauseTextNobody": "Whoever sees you sees “Paused until …” instead of where you are. Place alerts about you stop until then.",
+      "parentsSee": "When you pause or stop, your parents see “Paused until …” or “Not sharing”, never nothing.",
+      "sharedDevice": "This phone is signed in as a shared device, so it can't switch sharing on or add anyone.",
+      "anotherTime": "Another time",
+      "chooseOthers": "You choose about the others",
+      "parentsAlwaysSee_one": "They always see where you are",
+      "parentsAlwaysSee_other": "They always see where you are",
+      "save": "Save",
+      "whoSeesWhere": "On the map, in your history and in place alerts",
+      "withSomeoneOff": "With someone who's off"
     },
     "setup": {
       "stepOf": "Step {{step}} of {{count}}",
-      "optional": "Optional",
+      "stepOfOptional": "Step {{step}} of {{count}} · optional",
       "continue": "Continue",
       "notNow": "Not now",
       "noThanks": "No thanks",
@@ -562,39 +574,38 @@
       "done": "Done",
       "open": "Open",
       "location": {
-        "title": "Share your location with your family",
-        "lead": "NotHomeAlone needs your location to show you on the family map. Android asks for it next.",
+        "title": "Share your location",
+        "lead": "The family map needs to know where this phone is. Android asks you next.",
         "chooseTitle": "Only the people you choose",
         "chooseBody": "Everyone is off until you turn them on.",
-        "pauseTitle": "Pause or stop at any time",
-        "pauseBody": "From the Sharing tab, on this phone or on the web.",
+        "pauseTitle": "Stop at any time",
+        "pauseBody": "Pause or turn it off in Location, behind the dots.",
         "inSightTitle": "Always in sight",
-        "inSightBody": "A notification shows while your location is shared.",
+        "inSightBody": "A notification shows while you're sharing.",
         "parentsTitle": "Your Parents see where you are",
         "parentsBody": "Your Parents decide this for now, and can let you decide later.",
         "childrenTitle": "Other Children only if you choose",
         "childrenBody": "Each is off until you turn them on."
       },
       "background": {
-        "title": "Keep sharing when the app is closed",
-        "disclosure": "NotHomeAlone collects location data to enable the family map, place alerts and \"locate now\" even when the app is closed or not in use.",
-        "choose": "On the next screen, choose \"{{option}}\".",
+        "title": "With the app closed",
+        "disclosure": "NotHomeAlone collects location data to enable the family map, place alerts and “locate now” even when the app is closed or not in use.",
+        "chooseTitle": "Choose “{{option}}”",
+        "chooseBody": "It's on the next screen, which Android shows.",
         "allowAllTheTime": "Allow all the time",
         "withoutTitle": "Without it",
-        "withoutBody": "Sharing stops when your phone restarts or Android closes the app, and \"locate now\" needs a tap on this phone."
+        "withoutBody": "Sharing stops when your phone restarts or Android closes the app, and “locate now” needs a tap on this phone."
       },
       "battery": {
-        "title": "Don't let Android stop sharing",
-        "lead": "To save battery, Android stops apps it thinks you don't use. These switches keep your sharing on.",
+        "title": "Battery",
+        "lead": "To save battery, Android closes apps it thinks you don't use. These switches keep your sharing on.",
         "optimisationTitle": "Battery optimisation off",
-        "optimisationHint": "Android asks next",
-        "unusedTitle": "Pause app activity if unused: off",
-        "unusedHint": "On the app's page in Settings",
-        "done": "Done"
+        "optimisationHint": "Android asks you next",
+        "unusedTitle": "Don't pause the app",
+        "unusedHint": "Turn off “Pause app activity if unused”"
       },
       "maker": {
-        "title_one": "{{count}} setting on your {{maker}}",
-        "title_other": "{{count}} settings on your {{maker}}",
+        "title": "{{maker}} settings",
         "lead": "{{maker}} phones close apps in the background unless you change these.",
         "autostart": {
           "title": "Autostart",
@@ -602,11 +613,11 @@
         },
         "xiaomiBatterySaver": {
           "title": "Battery saver",
-          "hint": "Choose \"No restrictions\""
+          "hint": "Choose “No restrictions”"
         },
         "huaweiAppLaunch": {
           "title": "App launch",
-          "hint": "Turn off \"Manage automatically\" for NotHomeAlone, then turn on all three switches"
+          "hint": "Turn off “Manage automatically” for NotHomeAlone, then turn on all three switches"
         },
         "samsungNeverSleeping": {
           "title": "Never sleeping apps",
@@ -614,7 +625,7 @@
         },
         "samsungAppBattery": {
           "title": "App battery: Unrestricted",
-          "hint": "On the app's page, choose Battery, then \"Unrestricted\""
+          "hint": "On the app's page, choose Battery, then “Unrestricted”"
         },
         "colorosBackground": {
           "title": "Background activity",
@@ -630,42 +641,100 @@
         }
       },
       "activity": {
-        "title": "Save battery while you're still",
-        "lead": "With \"Physical activity\", Android tells NotHomeAlone when you start walking or driving, so your phone checks your location less often while you're still.",
-        "notNeededTitle": "Not needed to share",
+        "title": "Physical activity",
+        "lead": "Your phone checks where it is less often while you're still, which saves battery. Android tells the app when you start moving.",
+        "notNeededTitle": "You can skip this",
         "notNeededBody": "Sharing works the same without it."
       }
     },
     "mayStop": {
       "title": "Sharing may stop",
-      "bannerTitle": "Sharing may stop.",
       "body": "You're sharing your location, but this phone may stop sending it.",
       "fix": "Fix",
       "locationPermission": {
         "title": "Location access",
-        "hint": "Allow NotHomeAlone to use your location",
-        "banner": "Location access is off."
+        "hint": "Allow NotHomeAlone to use your location"
       },
       "locationOff": {
         "title": "Location is off",
-        "hint": "Turn on Location",
-        "banner": "Location is off."
+        "hint": "Turn on Location"
       },
       "background": {
         "title": "Background location",
-        "hint": "Choose \"{{option}}\"",
-        "banner": "Background location is off."
+        "hint": "Choose “{{option}}”"
       },
       "batteryOptimisation": {
         "title": "Battery optimisation",
-        "hint": "Android may stop the app",
-        "banner": "Battery optimisation is on."
+        "hint": "Android may stop the app"
       },
       "batterySaver": {
         "title": "Battery Saver is on",
-        "hint": "It stops location while the screen is off",
-        "banner": "Battery Saver is on."
+        "hint": "It stops location while the screen is off"
       }
+    },
+    "familyMap": {
+      "getting": "Getting who's on the map",
+      "locating": "Locating",
+      "selected": "selected",
+      "outOfDate": "position out of date",
+      "sharingWith_one": "You're sharing with {{count}} person",
+      "sharingWith_other": "You're sharing with {{count}} people",
+      "notSharing": "You're not sharing",
+      "parentsSee": "Your parents see where you are",
+      "onMapOf": "{{count}} of {{total}} on the map",
+      "shareAgain": "Share again",
+      "showWhereIAm": "Show where I am",
+      "seeWhatToFix": "See what to fix",
+      "onlyMap": "Show only the map",
+      "family": "Family",
+      "everyone": "Everyone",
+      "lowBattery": "Low battery {{count}}",
+      "lowBatteryIcon": "Low battery",
+      "placesAndAlerts": "Places and alerts",
+      "yourHistory": "Your history",
+      "updated": "updated",
+      "battery": "battery",
+      "accuracy": "accuracy",
+      "timeAndBattery": "{{time}} · {{percent}}% battery",
+      "saveAsPlace": "Save this as a place",
+      "placeAlerts": "Arrives and leaves",
+      "historyOf": "{{name}}'s history",
+      "backWhenSharing": "{{name}} shows up again when sharing is back on.",
+      "noAnswer": "No answer yet from {{name}}'s phone.",
+      "message": "Message {{name}}",
+      "messageFailed": "{{name}}'s messages couldn't be opened. Try again."
+    },
+    "places": {
+      "getting": "Getting the places",
+      "count_one": "{{count}} place",
+      "count_other": "{{count}} places",
+      "noneYet": "None yet",
+      "inUse": "{{count}} in use now",
+      "someoneHere": "Someone's here",
+      "otherPlaces": "Other places",
+      "find": "Find a place",
+      "findOrAdd": "Find or add a place",
+      "addTyped": "Add “{{name}}” as a place",
+      "noMatch": "No place has that name.",
+      "emptyText": "Add home, school or training below, then pick whom you're told about when they arrive or leave.",
+      "emptyViewOnly": "The places your family adds show here.",
+      "alertsBoth": "You get arrive and leave alerts",
+      "alertsArrive": "You get arrive alerts",
+      "alertsLeave": "You get leave alerts",
+      "around": "{{radius}} around",
+      "onlyYou": "Only you get these alerts",
+      "edit": "Edit the place",
+      "openInMaps": "Open in maps",
+      "noMapsApp": "No app on this phone opens maps.",
+      "delete": "Delete the place",
+      "deleteText": "It goes from the map for the whole family, with everyone's alerts for it. You can't undo this.",
+      "pickTitle": "Pick the place",
+      "useSpot": "Use this spot",
+      "name": "Name the place",
+      "aroundIt": "Around it",
+      "movePin": "Move the pin",
+      "save": "Save the place",
+      "notLoaded": "The places didn't load"
     }
   },
   "places": {
@@ -747,24 +816,16 @@
       "nobodyHere": "Nobody's here"
     },
     "card": {
-      "radius": "Radius {{radius}}",
-      "more": "More",
-      "close": "Close",
       "tellMeWhen": "Tell me when",
-      "paused": "Paused",
-      "eachPicked": "You get a notification for each one you pick.",
-      "nothingOn": "Nothing is on until you pick it."
+      "paused": "Paused"
     },
     "search": {
       "title": "Add a place",
       "field": "Search an address or place",
-      "clear": "Clear",
-      "whereIAm": "Use where I am now",
-      "pickOnMap": "Pick on the map",
+      "whereIAm": "Where I am now",
+      "pickOnMap": "Pick it on the map",
       "pickOnMapHint": "Move the map under the pin",
-      "familyPlaces": "Your family's places",
       "alreadyAdded": "Already added",
-      "onTheMap": "On the map",
       "kinds": {
         "street": "Street",
         "area": "Area",
@@ -780,20 +841,14 @@
       "nothingBody": "The map knows streets, house numbers and many named places, but not every shop or surgery. Try the street and number, or put the pin there yourself.",
       "sourceMapFile": "Searched on your family's map. What you type stays on your server.",
       "sourceHosted": "Searched with {{provider}}. What you type is sent to {{provider}}.",
-      "failed": "Couldn't search right now.",
-      "retry": "Try again"
-    },
-    "pin": {
-      "dragHint": "Drag the map to move the pin",
-      "change": "Change",
-      "nameHint": "Grandma's, Football, Work"
+      "failed": "Couldn't search right now"
     }
   },
   "checkIn": {
     "open": "Check in",
     "title": "Check in",
-    "sentWithPosition": "Sent with your position",
-    "waitingForPosition": "Finding your position…",
+    "sentWithPosition": "Sent with where you are now",
+    "waitingForPosition": "Finding your position",
     "noPosition": "Your position isn't known yet. Check that location is on.",
     "texts": {
       "arrived": "I've arrived",
@@ -805,9 +860,10 @@
     "to": "To",
     "pickRecipients": "Pick at least one person.",
     "noOneToTell": "Nobody else sees the map yet.",
-    "postToChat": "Also post to the family chat",
+    "postToChat": "Also post in General",
     "postToChatHint": "Everyone in General reads it, not only the people picked.",
-    "send": "Send \"{{text}}\"",
+    "offline": "Check in when you're online",
+    "send": "Send “{{text}}”",
     "sent": "Check-in sent",
     "failed": "Couldn't send the check-in.",
     "chatOff": "The family chat is switched off, so the check-in wasn't sent. Send it without posting to chat.",
@@ -821,6 +877,7 @@
     "loadFailed": "Couldn't load the places.",
     "retry": "Try again",
     "empty": "No family places yet. Add one in Location.",
-    "unlisted": "A place no longer listed"
+    "unlisted": "A place no longer listed",
+    "family": "One of your family's places"
   }
 }

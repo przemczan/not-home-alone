@@ -6,13 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.Place
 import com.nothomealone.location.data.PlaceName
 import com.nothomealone.location.data.SharingState
 import com.nothomealone.location.places.drawable
+import com.nothomealone.location.ui.map.isLowBattery
 import com.nothomealone.location.ui.map.isStale
 import com.nothomealone.notifications.recentTime
 import com.nothomealone.notifications.shortWeekday
@@ -127,18 +127,14 @@ fun untilText(
     return stringResource(Res.string.mobile_notifications_day_and_time, stringResource(shortWeekday(day.dayOfWeek)), time)
 }
 
-/** How the line under a member's name reads: a Child's location off in the warning colour, a silent phone muted. */
-enum class LineTone { Default, Warning, Muted }
-
 /** The line under a member's name: where they are, or what the caller is shown instead, with an icon or none. */
 data class MemberLine(
     val icon: DrawableResource?,
     val text: String,
-    val tone: LineTone,
 )
 
 /**
- * What the map and a member's card say under a member's name (docs/location/spec.md#features): their place
+ * What the map and a member's screen say of a member (docs/location/spec.md#features): their place
  * name, with the icon of the family's place they are at among [places], "Last seen …" once their phone stopped
  * sending, "Paused until …", "Not sharing" or "Location off". A member who shares with the caller never just
  * disappears (design 2).
@@ -162,27 +158,25 @@ fun memberLine(
                     } else {
                         stringResource(Res.string.location_states_paused_until, untilText(until, now, timeZone))
                     },
-                tone = LineTone.Default,
             )
         }
 
         onMap.sharing == SharingState.NotSharing -> {
-            MemberLine(Res.drawable.ic_eye_off, stringResource(Res.string.location_states_not_sharing), LineTone.Default)
+            MemberLine(Res.drawable.ic_eye_off, stringResource(Res.string.location_states_not_sharing))
         }
 
         onMap.sharing == SharingState.LocationOff -> {
-            MemberLine(Res.drawable.ic_map_pin_off, stringResource(Res.string.location_states_location_off), LineTone.Warning)
+            MemberLine(Res.drawable.ic_map_pin_off, stringResource(Res.string.location_states_location_off))
         }
 
         latest == null -> {
-            MemberLine(Res.drawable.ic_map_pin, stringResource(Res.string.location_states_no_position_yet), LineTone.Muted)
+            MemberLine(Res.drawable.ic_map_pin, stringResource(Res.string.location_states_no_position_yet))
         }
 
         isStale(latest.recordedAt, now) -> {
             MemberLine(
                 icon = Res.drawable.ic_clock,
                 text = stringResource(Res.string.location_states_last_seen, agoText(latest.recordedAt, now, timeZone)),
-                tone = LineTone.Muted,
             )
         }
 
@@ -191,35 +185,44 @@ fun memberLine(
             MemberLine(
                 icon = places.find { it.id == placeId }?.icon?.drawable,
                 text = placeNameText(latest.placeName) ?: stringResource(Res.string.location_states_unnamed_place),
-                tone = LineTone.Default,
             )
         }
     }
 }
 
-/** The colour of a [MemberLine]'s [tone]. */
+/**
+ * A member in a word or two, as the map's chips say it under their name: how old the position on the map is, "Paused",
+ * else the whole [memberLine], such as "Not sharing".
+ */
 @Composable
-fun lineColour(tone: LineTone): Color =
-    when (tone) {
-        LineTone.Default -> NhaTheme.colors.mutedForeground
-        LineTone.Warning -> NhaTheme.colors.warningForeground
-        LineTone.Muted -> NhaTheme.colors.subtleForeground
+fun shortMemberText(
+    onMap: MemberOnMap,
+    now: Instant,
+    timeZone: TimeZone,
+): String {
+    val recordedAt = onMap.latest?.recordedAt?.takeIf { onMap.onMap }
+    return when {
+        recordedAt != null -> shortAgoText(recordedAt, now, timeZone)
+        onMap.sharing == SharingState.Paused -> stringResource(Res.string.location_states_paused)
+        else -> memberLine(onMap, now, timeZone).text
     }
+}
 
-/** A [MemberLine] drawn: its icon and text in its tone's colour, on one line. */
+/**
+ * Where a member is in a word or two, as Today says it: the family's place they are at, "School", unless their phone
+ * stopped sending since; "Location off"; else as the map's chips say it ([shortMemberText]).
+ */
 @Composable
-fun MemberLineText(
-    line: MemberLine,
-    modifier: Modifier = Modifier,
-) {
-    val colour = lineColour(line.tone)
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        line.icon?.let { Icon(icon = it, contentDescription = null, size = NhaSpacing.space4, tint = colour) }
-        Text(text = line.text, style = NhaTheme.typography.bodySm, color = colour, singleLine = true, overflow = TextOverflow.Ellipsis)
+fun whereaboutsText(
+    onMap: MemberOnMap,
+    now: Instant,
+    timeZone: TimeZone,
+): String {
+    val place = onMap.latest?.takeUnless { isStale(it.recordedAt, now) }?.placeName as? PlaceName.AtPlace
+    return when {
+        onMap.sharing == SharingState.LocationOff -> stringResource(Res.string.location_states_location_off)
+        place != null && onMap.onMap -> place.name
+        else -> shortMemberText(onMap, now, timeZone)
     }
 }
 
@@ -233,7 +236,7 @@ fun BatteryLevel(
     modifier: Modifier = Modifier,
     colour: Color = NhaTheme.colors.mutedForeground,
 ) {
-    val low = percent < LOW_BATTERY_PERCENT
+    val low = isLowBattery(percent)
     val tint = if (low) NhaTheme.colors.warningForeground else colour
     Row(
         modifier = modifier,
@@ -260,5 +263,4 @@ fun BatteryLevel(
     }
 }
 
-private const val LOW_BATTERY_PERCENT = 15
 private const val FULL_BATTERY_PERCENT = 80

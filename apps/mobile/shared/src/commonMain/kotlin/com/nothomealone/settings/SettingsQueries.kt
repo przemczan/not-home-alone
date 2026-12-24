@@ -4,21 +4,24 @@ package com.nothomealone.settings
 object SettingsQueries {
     const val ROOT = "settings"
 
-    /** The notification settings (design 5.2): quiet hours and the types the member may receive now. */
+    /** The notification settings: quiet hours and the types the member may receive now. */
     const val NOTIFICATIONS = "$ROOT/notifications"
 
-    /** The member's sessions (design 5.6); no live event says they changed, so pull to refresh reloads them. */
+    /** The member's sessions; no live event says they changed, so pull to refresh reloads them. */
     const val SESSIONS = "$ROOT/sessions"
 
-    /** The member's sign-in methods (design 13.1), in memory only; each write invalidates them. */
+    /** The member's sign-in methods, in memory only; each write invalidates them. */
     const val SIGN_IN_METHODS = "$ROOT/sign-in-methods"
 
-    /** The SSO providers the instance offers to link (13.4). */
+    /** The SSO providers the instance offers to link. */
     const val SSO_PROVIDERS = "$ROOT/sso-providers"
 
-    /** Settings › Backups (design 15.1); no live event says it changed, so pull to refresh and coming back reload it. */
+    /** Settings › Backups; no live event says it changed, so pull to refresh and coming back reload it. */
     const val BACKUPS = "$ROOT/backups"
 
-    /** Settings › Updates' overview (design 15.2), reloaded like [BACKUPS]; a run in progress is polled apart. */
+    /** Settings › Updates' overview, reloaded like [BACKUPS]; a run in progress is polled apart. */
     const val UPDATES = "$ROOT/updates"
+
+    /** Whether beta versions count as releases, reloaded with [UPDATES]. */
+    const val INCLUDE_BETAS = "$UPDATES/include-betas"
 }

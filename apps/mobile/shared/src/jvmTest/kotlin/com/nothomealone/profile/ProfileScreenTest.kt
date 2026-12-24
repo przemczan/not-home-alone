@@ -2,23 +2,31 @@ package com.nothomealone.profile
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
 import com.nothomealone.SystemBack
 import com.nothomealone.clickOnUiThread
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.shell.signout.SignOutQuestion
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -26,278 +34,300 @@ import com.nothomealone.waitFor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * The profile's own behaviour, on [ProfileContent] with a state that follows edits as the ViewModel's does:
- * typing or picking a colour makes the draft.
- */
+/** The profile's rows and what opens from its dock, on [ProfileContent] with fixed states. */
 @OptIn(ExperimentalTestApi::class)
 class ProfileScreenTest {
     private val systemBack = SystemBack()
     private val events = mutableListOf<String>()
+    private var uiState by mutableStateOf(ProfileContentStates.loaded(ProfileContentStates.anna))
 
-    private val saveChanges = hasText("Save changes") and hasRole(Role.Button)
-    private val nameInput = hasSetTextAction() and hasContentDescription("Display name")
+    private val actions =
+        ProfileActions(
+            onBack = { events += "back" },
+            onSaveName = { events += "name $it" },
+            onColourChosen = { events += "colour $it" },
+            onRemovePhoto = { events += "remove photo" },
+            onConfirmEmail = { events += "send link" },
+            onOpenOnWeb = { events += "web" },
+            onLanguageChosen = { events += "language $it" },
+            onTimeZoneChosen = { events += "zone $it" },
+            onSaveBirthday = { events += "birthday $it" },
+            onSignOut = { events += "sign out" },
+            onConfirmSignOut = { events += "confirm sign out" },
+            onDeleteAccount = { events += "delete" },
+        )
 
-    private fun ComposeUiTest.showProfile(
-        profile: Profile,
-        progress: ProfileProgress = ProfileProgress(),
-    ) {
+    private fun row(text: String) = hasText(text) and hasRole(Role.Button)
+
+    private fun ComposeUiTest.showProfile(shown: ProfileUiState = uiState) {
+        uiState = shown
         setContent {
             NhaTheme {
                 systemBack.Provide {
-                    var uiState by remember { mutableStateOf(ProfileContentStates.loaded(profile, progress)) }
-                    ProfileContent(
-                        uiState = uiState,
-                        snackbar = rememberSnackbarHostState(),
-                        actions =
-                            ProfileActions(
-                                onBack = { events += "back" },
-                                onDiscard = {
-                                    events += "discard"
-                                    uiState = uiState.copy(draft = null)
-                                },
-                                onDisplayNameChange = { uiState = uiState.copy(draft = NameAndColour(it, uiState.colour)) },
-                                onColourChange = { uiState = uiState.copy(draft = NameAndColour(uiState.displayName, it)) },
-                            ),
-                    )
+                    ProfileContent(uiState, actions, rememberSnackbarHostState(), clock = ProfileContentStates.clock)
                 }
             }
         }
         waitForIdle()
     }
 
-    @Test
-    fun saveChangesIsEnabledOnceTheNameChanged() =
-        runComposeUiTest {
-            showProfile(ProfileContentStates.anna)
-            onNode(saveChanges).assertIsNotEnabled()
-
-            onNode(nameInput).performTextReplacement("Anna Kowalska")
-            waitForIdle()
-
-            onNode(saveChanges).assertIsEnabled()
-        }
-
-    @Test
-    fun manageChildrenIsNotOnTheProfile() =
-        runComposeUiTest {
-            // A Parent manages their Children in Settings › Members, not from the profile.
-            showProfile(ProfileContentStates.anna)
-            onNode(hasText("Manage children")).assertDoesNotExist()
-            onNode(hasText("Delete account")).assertExists()
-        }
-
-    @Test
-    fun removePhotoShowsOnlyWithAPhoto() =
-        runComposeUiTest {
-            showProfile(ProfileContentStates.anna)
-            onNode(hasContentDescription("Change photo") and hasRole(Role.Button)).performClick()
-            waitFor(hasText("Choose from gallery"))
-            onNode(hasText("Take a photo")).assertExists()
-            onNode(hasText("Remove photo")).assertDoesNotExist()
-        }
-
-    @Test
-    fun removePhotoShowsWithAPhoto() =
-        runComposeUiTest {
-            // A photo on its way up counts as the photo, and it has no address for the test to download.
-            showProfile(ProfileContentStates.ola, ProfileProgress(pendingPhoto = PendingPhoto(byteArrayOf(1), null, uploading = true)))
-            onNode(hasContentDescription("Change photo") and hasRole(Role.Button)).performClick()
-            waitFor(hasText("Choose from gallery"))
-            onNode(hasText("Remove photo")).assertExists()
-        }
-
-    @Test
-    fun backWithUnsavedChangesAsksToDiscardThem() =
-        runComposeUiTest {
-            showProfile(ProfileContentStates.anna)
-            onNode(nameInput).performTextReplacement("Anna Kowalska")
-            waitForIdle()
-
-            runOnUiThread { systemBack.press() }
-            waitFor(hasText("Discard your changes?"))
-            assertEquals(emptyList(), events)
-
-            onNode(hasText("Discard") and hasRole(Role.Button)).performClick()
-            waitForIdle()
-
-            assertEquals(listOf("discard", "back"), events)
-            onNode(saveChanges).assertIsNotEnabled()
-        }
-
-    @Test
-    fun theBackArrowWithUnsavedChangesAsksAndKeepEditingStays() =
-        runComposeUiTest {
-            showProfile(ProfileContentStates.anna)
-            onNode(hasContentDescription("Green") and hasRole(Role.RadioButton)).performClick()
-            waitForIdle()
-
-            onNode(hasContentDescription("Back") and hasRole(Role.Button)).performClick()
-            waitFor(hasText("Discard your changes?"))
-            onNode(hasText("Keep editing") and hasRole(Role.Button)).performClick()
-            waitForIdle()
-
-            assertEquals(emptyList(), events)
-            onNode(hasText("Discard your changes?")).assertDoesNotExist()
-            onNode(saveChanges).assertIsEnabled()
-        }
-
-    private val customColour = hasContentDescription("Custom colour") and hasRole(Role.RadioButton)
-    private val colourCode = hasSetTextAction() and hasContentDescription("Colour code")
-    private val useThisColour = hasText("Use this colour") and hasRole(Role.Button)
-
-    @Test
-    fun aColourCodeTypedInThePickerBecomesTheColourInLowercase() =
-        runComposeUiTest {
-            val chosen = mutableListOf<String>()
-            setContent {
-                NhaTheme {
-                    ColourField(colour = "blue", onColourChange = { chosen += it })
-                }
-            }
-            waitForIdle()
-            onNode(customColour).assertIsNotSelected().performClick()
-            waitFor(hasText("Pick your colour"))
-
-            onNode(colourCode).performTextReplacement("#3A7B")
-            waitFor(hasText("Use #rrggbb, such as #3a7bd5."))
-            onNode(useThisColour).assertIsNotEnabled()
-
-            onNode(colourCode).performTextReplacement("#3A7BD5")
-            waitForIdle()
-            onNode(hasText("Use #rrggbb, such as #3a7bd5.")).assertDoesNotExist()
-            onNode(useThisColour).assertIsEnabled().performClick()
-            waitForIdle()
-
-            assertEquals(listOf("#3a7bd5"), chosen)
-        }
-
-    @Test
-    fun aPickedColourIsTheChosenCustomSwatch() =
-        runComposeUiTest {
-            showProfile(ProfileContentStates.anna)
-            onNode(customColour).assertIsNotSelected().performClick()
-            waitFor(useThisColour)
-
-            onNode(colourCode).performTextReplacement("#e0457b")
-            waitForIdle()
-            onNode(useThisColour).performClick()
-            waitForIdle()
-
-            onNode(customColour).assertIsSelected()
-            onNode(hasContentDescription("Teal") and hasRole(Role.RadioButton)).assertIsNotSelected()
-            onNode(saveChanges).assertIsEnabled()
-        }
-
-    @Test
-    fun backWithoutChangesGoesBack() =
-        runComposeUiTest {
-            showProfile(ProfileContentStates.anna)
-
-            onNode(hasContentDescription("Back") and hasRole(Role.Button)).performClick()
-            waitForIdle()
-
-            assertEquals(listOf("back"), events)
-            onNode(hasText("Discard your changes?")).assertDoesNotExist()
-        }
-
-    private val emailRow = hasText("Email address") and hasRole(Role.Button)
-    private val confirm = hasText("Confirm") and hasRole(Role.Button)
-    private val sendAgain = hasText("Send again") and hasRole(Role.Button)
-    private val onWeb = hasText("Change it, or use a linked account's email, on the web") and hasRole(Role.Button)
-
-    /** The profile with [profile]'s email, its dialog opened from the email row. */
-    private fun ComposeUiTest.showEmailDialog(
-        profile: Profile,
-        progress: ProfileProgress = ProfileProgress(),
+    /** Taps [row], then waits for what the panel it opens shows. */
+    private fun ComposeUiTest.open(
+        row: SemanticsMatcher,
+        shows: SemanticsMatcher,
     ) {
-        setContent {
-            NhaTheme {
-                ProfileContent(
-                    uiState = ProfileContentStates.loaded(profile, progress),
-                    snackbar = rememberSnackbarHostState(),
-                    actions =
-                        ProfileActions(
-                            onConfirmEmail = { events += "confirm" },
-                            onOpenEmailOnWeb = { events += "web" },
-                        ),
-                )
-            }
-        }
-        waitForIdle()
-        clickOnUiThread(emailRow)
-        waitFor(onWeb)
+        onNode(row).performScrollTo().performClick()
+        waitFor(shows)
     }
 
-    @Test
-    fun theEmailRowShowsTheAddressWaitingAsNotConfirmed() =
-        runComposeUiTest {
-            showProfile(ProfileContentStates.annaPending)
+    private fun ComposeUiTest.openOptions() {
+        onNode(hasContentDescription("More options")).performClick()
+        waitFor(row("Open on the web"))
+    }
 
-            onNode(
-                emailRow and hasText("anna@nowak.family") and hasText("anna.nowak@example.com") and hasText("Not confirmed"),
-            ).assertExists()
+    private fun ComposeUiTest.waitUntilGone(matcher: SemanticsMatcher) =
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
+
+    @Test
+    fun theRowsSayWhatTheProfileIsSetTo() =
+        runComposeUiTest {
+            showProfile()
+
+            onNode(hasText("Parent · admin")).assertExists()
+            listOf(
+                "Name" to "Anna Nowak",
+                "Username" to "anna",
+                "Birthday" to "3 May",
+                "Email" to "anna@nowak.family",
+                "Language" to "English",
+                "Time zone" to "Warsaw",
+            ).forEach { (title, value) -> onNode(hasText(title) and hasText(value)).assertExists() }
+
+            uiState = ProfileContentStates.loaded(ProfileContentStates.ola)
+            waitForIdle()
+            onNode(row("Birthday") and hasText("Not set")).assertExists()
+            onNode(row("Language") and hasText("The family's language")).assertExists()
+            onNode(row("Time zone") and hasText("The family's (Warsaw)")).assertExists()
+        }
+
+    private val saveName = row("Save the name")
+
+    @Test
+    fun aNameTypedIsSavedAndBackAsksBeforeItIsLost() =
+        runComposeUiTest {
+            showProfile()
+            open(row("Name"), saveName)
+            val input = hasSetTextAction() and hasContentDescription("Name")
+
+            onNode(input).performTextReplacement(" ")
+            waitForIdle()
+            onNode(saveName).assertIsNotEnabled()
+            onNode(input).performTextReplacement("Anna Kowalska")
+            waitForIdle()
+            onNode(saveName).performClick()
+            assertEquals(listOf("name Anna Kowalska"), events)
+
+            onNode(hasContentDescription("Close")).performClick()
+            waitFor(row("Discard the changes"))
+            onNode(row("Discard the changes")).performClick()
+            waitUntilGone(saveName)
         }
 
     @Test
-    fun aConfirmedEmailOnlyHandsOffToTheWeb() =
+    fun aColourPickedIsSavedAtOnceAndThePhotoCanGoOnlyWhenThereIsOne() =
         runComposeUiTest {
-            showEmailDialog(ProfileContentStates.anna)
+            // The photo loads through Coil, whose default loader would keep a later test from setting the app's own.
+            SingletonImageLoader.setUnsafe { context -> ImageLoader(context) }
+            showProfile()
+            open(row("Photo and colour"), row("Choose a photo"))
+            onNode(hasText("Teal") and hasRole(Role.RadioButton)).assertIsSelected()
+            onNode(row("Remove photo")).assertDoesNotExist()
 
-            onNode(hasText("anna@nowak.family") and hasRole(Role.Button).not()).assertExists()
-            onNode(confirm).assertDoesNotExist()
-            onNode(sendAgain).assertDoesNotExist()
+            onNode(hasText("Green") and hasRole(Role.RadioButton)).performClick()
+            uiState =
+                uiState.copy(progress = ProfileProgress(pendingPhoto = PendingPhoto(byteArrayOf(1), replacing = null, uploading = true)))
+            waitForIdle()
+            onNode(row("Remove photo")).performClick()
+            waitFor(hasText("Remove your photo?"))
+            assertEquals(listOf("colour green"), events)
+            onNode(row("Remove photo")).performClick()
+
+            assertEquals(listOf("colour green", "remove photo"), events)
         }
 
     @Test
-    fun anAddressWaitingCanBeConfirmed() =
+    fun aColourCodeTypedBecomesTheColourAndReturnsToThePhoto() =
         runComposeUiTest {
-            showEmailDialog(ProfileContentStates.annaPending)
+            showProfile()
+            open(row("Photo and colour"), row("Custom colour"))
+            val use = row("Use this colour")
+            open(row("Custom colour"), use)
+            val code = hasSetTextAction() and hasContentDescription("Colour code")
+
+            onNode(code).performTextReplacement("#3A7B")
+            waitFor(hasText("Use #rrggbb, such as #3a7bd5."))
+            onNode(use).assertIsNotEnabled()
+            onNode(code).performTextReplacement("#3A7BD5")
+            waitForIdle()
+            onNode(use).assertIsEnabled().performClick()
+
+            waitFor(row("Choose a photo"))
+            assertEquals(listOf("colour #3a7bd5"), events)
+        }
+
+    @Test
+    fun theBirthdayIsSetOnItsWheelsAndRemoved() =
+        runComposeUiTest {
+            showProfile()
+            open(row("Birthday"), row("Save the birthday"))
+            val month = onNode(hasContentDescription("Month")).fetchSemanticsNode().config
+
+            runOnUiThread { month.getOrNull(SemanticsActions.SetProgress)?.action?.invoke(1f) }
+            waitForIdle()
+            onNode(row("Save the birthday")).performClick()
+            onNode(row("Remove the birthday")).performClick()
+
+            assertEquals(listOf("birthday ${Birthday(day = 3, month = 2)}", "birthday null"), events)
+        }
+
+    @Test
+    fun aLanguagePickedIsSavedAndCloses() =
+        runComposeUiTest {
+            showProfile()
+            open(row("Language"), row("Polski"))
+            onNode(row("English") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).assertIsSelected()
+
+            onNode(row("The family's language")).performClick()
+
+            waitUntilGone(row("Polski"))
+            assertEquals(listOf("language null"), events)
+        }
+
+    @Test
+    fun aTimeZoneIsFoundByItsCityOrFollowsTheFamilys() =
+        runComposeUiTest {
+            showProfile()
+            val familys = row("The family's") and hasText("Warsaw · 09:41")
+            open(row("Time zone"), familys)
+            onNode(hasSetTextAction()).performTextInput("new york")
+            waitFor(row("New York"))
+            onNode(row("New York")).performClick()
+            waitUntilGone(row("New York"))
+
+            open(row("Time zone"), familys)
+            onNode(familys).performClick()
+
+            assertEquals(listOf("zone America/New_York", "zone null"), events)
+        }
+
+    @Test
+    fun anEmailWithNothingToConfirmOpensTheWeb() =
+        runComposeUiTest {
+            showProfile()
+
+            onNode(row("Email") and hasText("On the web")).performScrollTo().performClick()
+
+            assertEquals(listOf("web"), events)
+        }
+
+    @Test
+    fun anAddressWaitingIsConfirmedFromItsPanel() =
+        runComposeUiTest {
+            showProfile(ProfileContentStates.loaded(ProfileContentStates.annaPending))
+            open(row("Email") and hasText("Not confirmed: anna.nowak@example.com"), row("Send the link"))
+            onNode(hasText("anna@nowak.family")).assertExists()
             onNode(hasText("Waiting to be confirmed. Nothing is sent to it until then.")).assertExists()
 
-            onNode(confirm).assertIsEnabled().performClick()
+            onNode(row("Send the link")).performClick()
+            uiState = uiState.copy(progress = ProfileProgress(sendingConfirmation = true))
             waitForIdle()
+            onNode(row("Send the link")).assertIsNotEnabled()
+            uiState = ProfileContentStates.loaded(ProfileContentStates.annaLinkSent)
+            waitUntilGone(row("Send again"))
 
-            assertEquals(listOf("confirm"), events)
-        }
-
-    @Test
-    fun anAddressWithALinkSentSendsAgain() =
-        runComposeUiTest {
             // The link works until 21:10 in Warsaw, Anna's zone.
-            showEmailDialog(ProfileContentStates.annaLinkSent)
-
-            onNode(sendAgain).assertIsEnabled()
-            onNode(confirm).assertDoesNotExist()
+            open(row("Email"), row("Send again"))
             onNode(hasText("We sent a link to it. It works until 16 December, 21:10.")).assertExists()
+            onNode(row("Change it on the web")).performClick()
+            waitForIdle()
+            assertEquals(listOf("send link", "web"), events)
         }
 
     @Test
-    fun withoutAMailServerConfirmWaitsForAnAdmin() =
+    fun withoutAMailServerAnAddressWaitsForAnAdmin() =
         runComposeUiTest {
-            showEmailDialog(ProfileContentStates.annaPending.copy(emailConfirmationAvailable = false))
+            showProfile(ProfileContentStates.loaded(ProfileContentStates.annaPending.copy(emailConfirmationAvailable = false)))
+            open(row("Email"), row("Send the link"))
 
-            onNode(confirm).assertIsNotEnabled()
+            onNode(row("Send the link")).assertIsNotEnabled()
             onNode(hasText("An admin must set up email in Settings › Email before an address can be confirmed.")).assertExists()
         }
 
     @Test
-    fun confirmWaitsWhileTheLinkIsOnItsWay() =
+    fun signingOutAsksAndSaysWhatWouldBeLost() =
         runComposeUiTest {
-            showEmailDialog(ProfileContentStates.annaPending, ProfileProgress(sendingConfirmation = true))
+            showProfile()
+            clickOnUiThread(row("Sign out"))
+            uiState = uiState.copy(signOut = SignOutQuestion(unsentChanges = 0))
+            waitFor(hasText("Sign out on this phone?"))
+            uiState = uiState.copy(signOut = SignOutQuestion(unsentChanges = 3))
+            waitFor(hasText("Sign out and lose 3 changes?"))
 
-            onNode(confirm).assertIsNotEnabled()
+            onNode(row("Sign out anyway")).performClick()
+
+            assertEquals(listOf("sign out", "confirm sign out"), events)
         }
 
     @Test
-    fun changingTheEmailOpensTheWeb() =
+    fun aParentDeletesTheirAccountOnlyOnceAsked() =
         runComposeUiTest {
-            showEmailDialog(ProfileContentStates.annaPending)
+            showProfile()
+            openOptions()
+            onNode(row("Delete my account")).performClick()
+            waitFor(hasText("Delete your account?"))
+            assertEquals(emptyList(), events)
 
-            onNode(onWeb).performClick()
+            onNode(row("Delete my account")).performClick()
+
+            assertEquals(listOf("delete"), events)
+        }
+
+    @Test
+    fun aChildHasNoAccountToDelete() =
+        runComposeUiTest {
+            showProfile(ProfileContentStates.loaded(ProfileContentStates.ola))
+            openOptions()
+
+            onNode(row("Delete my account")).assertDoesNotExist()
+        }
+
+    @Test
+    fun aProfileThatCouldNotLoadStillSignsOut() =
+        runComposeUiTest {
+            showProfile(ProfileUiState(profile = LoadState.Error(IllegalStateException())))
+            onNode(row("Try again")).assertExists()
+            openOptions()
+
+            onNode(row("Sign out")).performClick()
             waitForIdle()
 
-            assertEquals(listOf("web"), events)
-            onNode(onWeb).assertDoesNotExist()
+            assertEquals(listOf("sign out"), events)
+        }
+
+    @Test
+    fun backClosesThePanelBeforeTheScreen() =
+        runComposeUiTest {
+            showProfile()
+            open(row("Photo and colour"), row("Custom colour"))
+            open(row("Custom colour"), row("Use this colour"))
+
+            runOnUiThread { systemBack.press() }
+            waitFor(row("Choose a photo"))
+            runOnUiThread { systemBack.press() }
+            waitUntilGone(row("Choose a photo"))
+            assertEquals(emptyList(), events)
+
+            onNode(hasContentDescription("Back")).performClick()
+            assertEquals(listOf("back"), events)
         }
 }

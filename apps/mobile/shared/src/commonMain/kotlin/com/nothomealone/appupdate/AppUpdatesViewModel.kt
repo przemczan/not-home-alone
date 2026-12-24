@@ -9,6 +9,7 @@ import com.nothomealone.platform.NetworkMonitor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -79,15 +80,16 @@ class AppUpdatesViewModel(
         }
     }
 
-    /** A tap on a version newer than this app's. */
-    fun onChoose(version: AppVersion) {
+    /** "Install <version>" of a version newer than this app's, in what a tap on its row opens. */
+    fun onInstallVersion(version: AppVersion) {
         if (installing) return
         val versions = (state.value.versions as? LoadState.Content)?.data ?: return
         if (versions.none { it.version == version && it.choosable }) return
         state.update { it.copy(chosen = version, step = InstallStep.Idle) }
+        onInstall()
     }
 
-    /** "Release notes" on a version's row: its release on GitHub. */
+    /** "Release notes" of a version: its release on GitHub. */
     fun onOpenReleaseNotes(version: UpdateVersion) {
         browserLauncher.openInTab(version.release.pageUrl)
     }
@@ -103,7 +105,17 @@ class AppUpdatesViewModel(
         installJob = viewModelScope.launch { install(release) }
     }
 
-    /** "Open settings" in the permission's explanation. */
+    /** The dock's cross while it downloads: nothing is installed, and what was downloaded goes. */
+    fun onStopDownload() {
+        val download = installJob?.takeIf { state.value.step is InstallStep.Downloading } ?: return
+        viewModelScope.launch {
+            // Ended first, so its last progress doesn't show after it stopped.
+            download.cancelAndJoin()
+            state.update { it.copy(step = InstallStep.Idle) }
+        }
+    }
+
+    /** "Open Android settings" in the permission's explanation. */
     fun onOpenInstallSetting() {
         installer.openInstallSetting()
     }
@@ -194,9 +206,9 @@ sealed interface InstallStep {
     /** The app may not install apps yet: the screen says why and offers the system setting. */
     data object AskingPermission : InstallStep
 
-    /** [progress] is the share downloaded, null while the size is unknown. */
+    /** [progress] is null until the APK itself starts to arrive. */
     data class Downloading(
-        val progress: Float?,
+        val progress: DownloadProgress?,
     ) : InstallStep
 
     /** Android has the APK and asks the member to confirm. */

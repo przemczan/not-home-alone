@@ -90,7 +90,7 @@ data class CalendarParticipant(
     val displayName: String,
 )
 
-/** An event, at one of its occurrences when it repeats (design 10.6). */
+/** An event, at one of its occurrences when it repeats. */
 data class CalendarEvent(
     val id: String,
     /** The occurrence shown, by its key; null for an event that doesn't repeat. */
@@ -119,7 +119,7 @@ data class CalendarEvent(
     val placeLink: ResolvedLink? = null,
 )
 
-/** Which occurrences of a repeating event a change or a delete takes (design 10.8). */
+/** Which occurrences of a repeating event a change or a delete takes. */
 enum class EventScope(
     val apiValue: String,
 ) {
@@ -172,7 +172,7 @@ data class CalendarEventChanges(
     val placeLink: FieldChange<StoredLink>? = null,
 )
 
-/** The form errors the server answers by code, each shown on its field (design 10.7). */
+/** The form errors the server answers by code, each shown on its field. */
 enum class EventFormError(
     val code: String,
 ) {

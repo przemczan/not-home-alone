@@ -40,7 +40,7 @@ class AddPlaceViewModelTest {
     }
 
     private fun TestScope.search(repository: FakeLocationRepository = FakeLocationRepository()): AddPlaceViewModel {
-        val model = AddPlaceViewModel("", repository)
+        val model = AddPlaceViewModel(repository)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
     }
@@ -75,9 +75,7 @@ class AddPlaceViewModelTest {
 
             val state = model.uiState.value
             assertEquals(listOf("p-babcia"), state.family.map { it.place.id })
-            assertEquals(listOf(8..12), state.family.single().matches)
-            val shown = assertIs<AddressResults.Shown>(state.results)
-            assertEquals(listOf(0..4), shown.results.single().matches)
+            assertIs<AddressResults.Shown>(state.results)
         }
 
     @Test
@@ -115,7 +113,7 @@ class AddPlaceViewModelTest {
         }
 
     @Test
-    fun nothingFoundSaysSoAndNowhereToSearchShowsOnlyTheWaysIn() =
+    fun nothingFoundSaysSoUnlessThereIsNowhereToSearch() =
         runTest {
             val repository = FakeLocationRepository()
             repository.searchAnswers["openfreemap"] = AddressSearchOutcome.Found(null, emptyList())
@@ -128,7 +126,6 @@ class AddPlaceViewModelTest {
             model.onQueryChange("openfreemap", "pl")
             advanceUntilIdle()
             assertEquals(AddressResults.NowhereToSearch, model.uiState.value.results)
-            assertTrue(model.uiState.value.showsWaysIn)
         }
 
     @Test
@@ -177,7 +174,6 @@ class AddPlaceViewModelTest {
             model.onQueryChange("school", "en")
             advanceUntilIdle()
             assertEquals(AddressResults.Failed, model.uiState.value.results)
-            assertTrue(model.uiState.value.showsWaysIn)
 
             repository.searchAnswers.remove("school")
             model.retry()
@@ -190,9 +186,8 @@ class AddPlaceViewModelTest {
         val school = AddressResult("Szkoła Podstawowa nr 12", "Śródmieście", AddressKind.School, LatLng(52.23, 21.01))
         val address = AddressResult("Puławska 12", "Śródmieście, Warszawa", AddressKind.Address, LatLng(52.21, 21.02))
 
-        assertEquals("Szkoła Podstawowa nr 12", newPlaceRouteFor(school, "szkola").name)
-        assertEquals("school", newPlaceRouteFor(school, "szkola").kind)
-        assertEquals("", newPlaceRouteFor(address, "pulawska 12").name)
-        assertEquals("pulawska 12", newPlaceRouteFor(address, "pulawska 12").query)
+        assertEquals("Szkoła Podstawowa nr 12", newPlaceRouteFor(school).name)
+        assertEquals("school", newPlaceRouteFor(school).kind)
+        assertEquals("", newPlaceRouteFor(address).name)
     }
 }

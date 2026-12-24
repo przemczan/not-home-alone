@@ -19,12 +19,7 @@
     "emptyDescription": "Utwórz pierwszą, aby robić zakupy razem.",
     "emptyViewOnly": "Tu pojawią się listy, które utworzy rodzina.",
     "noCurrent": "Wszystkie listy są zarchiwizowane.",
-    "boughtCount_one": "{{count}} kupiona",
-    "boughtCount_few": "{{count}} kupione",
-    "boughtCount_many": "{{count}} kupionych",
-    "boughtCount_other": "{{count}} kupionych",
-    "noArchived": "Nie ma zarchiwizowanych list",
-    "noArchivedDescription": "Tu pojawią się listy zarchiwizowane przez rodzinę, gotowe do przywrócenia."
+    "noArchived": "Nie ma zarchiwizowanych list"
   },
   "newList": {
     "title": "Nowa lista",
@@ -92,7 +87,6 @@
     "noUnit": "Bez jednostki",
     "category": "Kategoria",
     "note": "Notatka",
-    "edit": "Edytuj pozycję",
     "save": "Zapisz pozycję",
     "cancel": "Anuluj",
     "delete": "Usuń pozycję",
@@ -102,11 +96,7 @@
     "deleteCancel": "Zostaw",
     "needsName": "Podaj nazwę pozycji.",
     "newTitle": "Nowa pozycja",
-    "add": "Dodaj pozycję",
-    "discardTitle": "Odrzucić zmiany?",
-    "discardBody": "Zmiany w tej pozycji nie są jeszcze zapisane.",
-    "discard": "Odrzuć",
-    "keepEditing": "Edytuj dalej"
+    "add": "Dodaj pozycję"
   },
   "units": {
     "pieces": "sztuki",
@@ -172,8 +162,7 @@
     "tooMany_many": "To {{count}} pozycji; dodaj najwyżej {{max}} naraz.",
     "tooMany_other": "To {{count}} pozycji; dodaj najwyżej {{max}} naraz.",
     "tooLong": "Nazwa „{{name}}” jest za długa; może mieć najwyżej {{max}} znaków.",
-    "addAll": "Dodaj wszystkie",
-    "clear": "Wyczyść pole"
+    "addAll": "Dodaj wszystkie"
   },
   "clearBought": {
     "button": "Usuń kupione",
@@ -191,8 +180,7 @@
   },
   "shoppingMode": {
     "label": "Tryb zakupów",
-    "description": "Pozycje dodane od teraz przez innych wyróżniają się, dopóki ich nie otworzysz albo nie odhaczysz.",
-    "done": "Koniec zakupów"
+    "description": "Pozycje dodane od teraz przez innych wyróżniają się, dopóki ich nie otworzysz albo nie odhaczysz."
   },
   "categoryOrder": {
     "title": "Kolejność kategorii",
@@ -234,8 +222,7 @@
     "unstarNamed": "Usuń z ulubionych: {{name}}"
   },
   "suggestions": {
-    "favourite": "Ulubione",
-    "label": "Podpowiedzi"
+    "favourite": "Ulubione"
   },
   "errors": {
     "listArchived": "Ta lista jest zarchiwizowana. Przywróć ją, aby coś w niej zmienić.",
@@ -289,6 +276,148 @@
     "more_one": "Jeszcze {{count}} lista",
     "more_few": "Jeszcze {{count}} listy",
     "more_many": "Jeszcze {{count}} list",
-    "more_other": "Jeszcze {{count}} list"
+    "more_other": "Jeszcze {{count}} list",
+    "item": "Pozycja",
+    "itemIn": "Pozycja na liście {{list}}",
+    "addTo": "Dodaj do listy {{list}}",
+    "added": "Dodano {{name}} do listy {{list}}"
+  },
+  "screens": {
+    "title": "Zakupy",
+    "listCount_one": "{{count}} lista",
+    "listCount_few": "{{count}} listy",
+    "listCount_many": "{{count}} list",
+    "listCount_other": "{{count}} listy",
+    "toBuy_one": "{{count}} do kupienia",
+    "toBuy_few": "{{count}} do kupienia",
+    "toBuy_many": "{{count}} do kupienia",
+    "toBuy_other": "{{count}} do kupienia",
+    "bought_one": "{{count}} kupiona",
+    "bought_few": "{{count}} kupione",
+    "bought_many": "{{count}} kupionych",
+    "bought_other": "{{count}} kupione",
+    "gettingLists": "Wczytywanie list",
+    "gettingList": "Wczytywanie listy",
+    "noLists": "Nie ma jeszcze list",
+    "listsLoadFailed": "Nie udało się wczytać list",
+    "listLoadFailed": "Nie udało się wczytać listy",
+    "findOrAdd": "Znajdź lub dodaj listę",
+    "find": "Znajdź listę",
+    "nameYourList": "Nazwij swoją listę",
+    "addTyped": "Dodaj listę „{{name}}”",
+    "noMatch": "Żadna lista się tak nie nazywa",
+    "otherLists": "Pozostałe listy",
+    "boughtOf": "Kupione: {{done}} z {{all}}",
+    "everythingBought": "Wszystko kupione",
+    "nothingOnIt": "Jeszcze nic na niej nie ma",
+    "privateStatus": "Prywatna · {{status}}",
+    "emptyTitle": "Utwórz pierwszą listę",
+    "emptyText": "Wpisz jej nazwę poniżej. Zobaczy ją cała rodzina, chyba że będzie prywatna.",
+    "allArchivedTitle": "Wszystkie listy są zarchiwizowane",
+    "allArchivedText": "Wpisz nazwę poniżej, aby utworzyć nową. Zarchiwizowane znajdziesz w opcjach.",
+    "current": "Bieżące",
+    "archived": "Zarchiwizowane",
+    "archivedCount_one": "{{count}} zarchiwizowana lista",
+    "archivedCount_few": "{{count}} zarchiwizowane listy",
+    "archivedCount_many": "{{count}} zarchiwizowanych list",
+    "archivedCount_other": "{{count}} zarchiwizowane listy",
+    "archivedOn": "Zarchiwizowana {{date}}",
+    "findArchived": "Znajdź zarchiwizowaną listę",
+    "noArchivedText": "Tu czekają listy, które są już niepotrzebne. Zarchiwizujesz listę w jej opcjach.",
+    "dropped_one": "Nie udało się zapisać {{count}} zmiany",
+    "dropped_few": "Nie udało się zapisać {{count}} zmian",
+    "dropped_many": "Nie udało się zapisać {{count}} zmian",
+    "dropped_other": "Nie udało się zapisać {{count}} zmiany"
+  },
+  "newListPanel": {
+    "name": "Nazwa listy",
+    "whoSees": "Kto ją widzi",
+    "everyone": "Wszyscy",
+    "onlyMe": "Tylko ja"
+  },
+  "listOptions": {
+    "rename": "Zmień nazwę",
+    "history": "Historia",
+    "sharedWithFamily": "Udostępniona rodzinie",
+    "onlyYou": "Widzisz ją tylko ty",
+    "restoreList": "Przywróć listę",
+    "archivedHint": "Zarchiwizowanej listy nie można zmieniać, dopóki jej nie przywrócisz",
+    "pinned": "Przypięto listę {{name}}",
+    "unpinned": "Odpięto listę {{name}}",
+    "archived": "Zarchiwizowano listę {{name}}",
+    "restored": "Przywrócono listę {{name}}",
+    "deleted": "Usunięto listę {{name}}",
+    "renamed": "Zapisano nazwę",
+    "shared": "Udostępniono rodzinie listę {{name}}",
+    "deleteText": "Lista i wszystko, co na niej jest, zostaną usunięte. Tego nie da się cofnąć.",
+    "deleteTextFamily": "Lista i wszystko, co na niej jest, zostaną usunięte u całej rodziny. Tego nie da się cofnąć.",
+    "shareList": "Udostępnij listę",
+    "needsConnection": "Jesteś offline. Zmiany w listach wymagają połączenia."
+  },
+  "listScreen": {
+    "emptyTitle": "Na tej liście nic jeszcze nie ma",
+    "emptyText": "Wpisz pierwszą pozycję poniżej.",
+    "emptyViewOnlyText": "Tu pojawią się pozycje dodane przez rodzinę.",
+    "addWithDetails": "Dodaj ze szczegółami",
+    "findItem": "Znajdź pozycję",
+    "addTyped": "Dodaj „{{name}}”",
+    "alreadyOnList": "Już na liście",
+    "jumpToCategory": "Przejdź do kategorii",
+    "added": "Dodano {{name}} do listy {{list}}",
+    "saved": "Zapisano: {{name}}",
+    "deleted": "Usunięto {{name}} z listy {{list}}",
+    "markBought": "Oznacz jako kupione",
+    "markToBuy": "Przywróć do kupienia",
+    "noMatch": "Na liście nie ma nic o tej nazwie"
+  },
+  "itemPanel": {
+    "addNote": "Dodaj notatkę",
+    "addToFavourites": "Dodaj do ulubionych",
+    "addedByMember": "Dodane przez {{name}}",
+    "deleteOffline": "Jesteś offline. Usuwanie i ulubione wymagają połączenia.",
+    "gone": "Ktoś usunął tę pozycję"
+  },
+  "historyScreen": {
+    "favouriteCount_one": "{{count}} ulubiona",
+    "favouriteCount_few": "{{count}} ulubione",
+    "favouriteCount_many": "{{count}} ulubionych",
+    "favouriteCount_other": "{{count}} ulubione",
+    "itemCount_one": "{{count}} pozycja",
+    "itemCount_few": "{{count}} pozycje",
+    "itemCount_many": "{{count}} pozycji",
+    "itemCount_other": "{{count}} pozycje",
+    "nothingYet": "Jeszcze nic",
+    "getting": "Wczytywanie historii",
+    "boughtLately": "Ostatnio kupione",
+    "find": "Znajdź coś, co kupujesz",
+    "noMatch": "Nic, co kupujesz, się tak nie nazywa",
+    "emptyTitle": "Nic jeszcze nie kupiono",
+    "emptyText": "Tu pojawi się to, co odhaczysz na wspólnych listach. Dodasz to ponownie dwoma dotknięciami.",
+    "loadFailed": "Nie udało się wczytać historii",
+    "neverBought": "Jeszcze nie kupione",
+    "whichList": "Która lista",
+    "addToList": "Dodaj do listy",
+    "makeFavourite": "Dodaj do ulubionych",
+    "isFavourite": "Dodano do ulubionych: {{name}}",
+    "notFavourite": "Usunięto z ulubionych: {{name}}",
+    "removeFromHistory": "Usuń z historii",
+    "removed": "Usunięto z historii: {{name}}",
+    "noLists": "Najpierw utwórz listę, potem dodasz to stąd."
+  },
+  "orderScreen": {
+    "status": "Na każdej liście, dla całej rodziny",
+    "getting": "Wczytywanie kolejności",
+    "find": "Znajdź kategorię",
+    "noMatch": "Żadna kategoria się tak nie nazywa",
+    "loadFailed": "Nie udało się wczytać kolejności",
+    "position": "Numer {{position}} z {{count}}. Dopasuj do tego, jak chodzisz po sklepie.",
+    "positionOnly": "Numer {{position}} z {{count}}",
+    "moveUp": "W górę",
+    "moveDown": "W dół",
+    "first": "Na początek",
+    "last": "Na koniec",
+    "moved": "{{name}} ma teraz numer {{position}}",
+    "viewOnly": "Możesz zobaczyć kolejność, ale nie możesz jej zmieniać.",
+    "needsConnection": "Jesteś offline. Zmiana kolejności wymaga połączenia."
   }
 }

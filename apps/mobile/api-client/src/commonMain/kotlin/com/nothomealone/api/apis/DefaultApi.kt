@@ -179,6 +179,7 @@ import com.nothomealone.api.models.ListCalendarFeedLinks200Response
 import com.nothomealone.api.models.ListCalendarOccurrences200Response
 import com.nothomealone.api.models.ListCalendarParticipants200Response
 import com.nothomealone.api.models.ListChatConversations200Response
+import com.nothomealone.api.models.ListChatFiles200Response
 import com.nothomealone.api.models.ListChatMessages200Response
 import com.nothomealone.api.models.ListChatPins200Response
 import com.nothomealone.api.models.ListChatReadPositions200Response
@@ -234,6 +235,8 @@ import com.nothomealone.api.models.RenameShoppingListRequest
 import com.nothomealone.api.models.ReplaceOneTimePasswordRequest
 import com.nothomealone.api.models.SaveNote200Response
 import com.nothomealone.api.models.SaveNoteRequest
+import com.nothomealone.api.models.SearchCalendarEvents200Response
+import com.nothomealone.api.models.SearchChatMessages200Response
 import com.nothomealone.api.models.SearchLocationAddresses200Response
 import com.nothomealone.api.models.SendBackTaskRequest
 import com.nothomealone.api.models.SendLocationCheckInRequest
@@ -5655,6 +5658,61 @@ open class DefaultApi : ApiClient {
     }
 
 
+
+    /**
+     * enum for parameter group
+     */
+    @Serializable
+    enum class GroupListChatFiles(val value: kotlin.String) {
+        
+        @SerialName(value = "photos-and-videos")
+        photosMinusAndMinusVideos("photos-and-videos"),
+        
+        @SerialName(value = "other-files")
+        otherMinusFiles("other-files");
+        
+        override fun toString(): kotlin.String = value
+    }
+
+    /**
+     * 
+     * Lists a conversation&#39;s files, or finds them by name, the newest message&#39;s first, 50 a page.
+     * @param conversationId The conversation&#39;s id.
+     * @param query What to find in the files&#39; names, as in a search; every file without it. (optional)
+     * @param group Only this group; both when left out. (optional)
+     * @param cursor Where the page starts, from &#x60;nextCursor&#x60;. (optional)
+     * @return ListChatFiles200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listChatFiles(conversationId: kotlin.String, query: kotlin.String? = null, group: GroupListChatFiles? = null, cursor: kotlin.String? = null): HttpResponse<ListChatFiles200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        query?.apply { localVariableQuery["query"] = listOf("$query") }
+        group?.apply { localVariableQuery["group"] = listOf("${ group.value }") }
+        cursor?.apply { localVariableQuery["cursor"] = listOf("$cursor") }
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/chat/conversations/{conversationId}/files".replace("{" + "conversationId" + "}", "$conversationId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
     /**
      * 
      * Lists a conversation&#39;s messages, newest first, 50 a page.
@@ -7837,6 +7895,80 @@ open class DefaultApi : ApiClient {
         ).wrap()
     }
 
+
+
+    /**
+     * 
+     * Finds the events the caller sees, past and future, by title, description and place, 50 a page. An event that repeats is found once, at its current or next occurrence, or its last when it has ended; an occurrence renamed apart from its series is found by its own text. Events not over yet come first, the soonest first, then past ones, the latest first. Members&#39; profile birthdays aren&#39;t searched.
+     * @param query What to find, 1 to 100 characters once trimmed: each word is the start of a word of the text, without case or accents. One with no letter or digit finds nothing.
+     * @param cursor Where the page starts, from &#x60;nextCursor&#x60;. (optional)
+     * @return SearchCalendarEvents200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun searchCalendarEvents(query: kotlin.String, cursor: kotlin.String? = null): HttpResponse<SearchCalendarEvents200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        query?.apply { localVariableQuery["query"] = listOf("$query") }
+        cursor?.apply { localVariableQuery["cursor"] = listOf("$cursor") }
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/calendar/search",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Finds messages by their text, newest first, 50 a page: in one conversation, or in every one the caller sees. Deleted messages are never found. A conversation the caller doesn&#39;t see is &#x60;not-found&#x60;.
+     * @param query What to find, 1 to 100 characters once trimmed: each word is the start of a word of the text, without case or accents. One with no letter or digit finds nothing.
+     * @param conversationId The conversation to search; every one the caller sees when left out. (optional)
+     * @param cursor Where the page starts, from &#x60;nextCursor&#x60;. (optional)
+     * @return SearchChatMessages200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun searchChatMessages(query: kotlin.String, conversationId: kotlin.String? = null, cursor: kotlin.String? = null): HttpResponse<SearchChatMessages200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        query?.apply { localVariableQuery["query"] = listOf("$query") }
+        conversationId?.apply { localVariableQuery["conversationId"] = listOf("$conversationId") }
+        cursor?.apply { localVariableQuery["cursor"] = listOf("$cursor") }
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/chat/messages/search",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
 
 
     /**

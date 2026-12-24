@@ -1,13 +1,10 @@
 package com.nothomealone.tasks.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.nothomealone.auth.MemberRole
@@ -19,6 +16,7 @@ import com.nothomealone.resources.tasks_task_next_copy_kept
 import com.nothomealone.resources.tasks_task_next_copy_kept_body
 import com.nothomealone.resources.tasks_task_next_copy_made
 import com.nothomealone.resources.tasks_task_next_copy_made_due
+import com.nothomealone.resources.tasks_toast_added
 import com.nothomealone.resources.tasks_toast_approved_no_points
 import com.nothomealone.resources.tasks_toast_done_waiting
 import com.nothomealone.resources.tasks_toast_mobile_approved
@@ -53,7 +51,7 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.rememberResourceEnvironment
 
-/** A snackbar the task actions answer with (design 11.11). */
+/** A snackbar the task actions answer with. */
 sealed interface TaskNotice {
     /**
      * [task] was marked done, as the server answered it: Undo while [offersUndo]. A repeating task made its next
@@ -67,7 +65,7 @@ sealed interface TaskNotice {
     ) : TaskNotice
 
     /**
-     * A Child marked [task] done, one with points, while Rewards is on: the Done! sheet (design 9.7) says what they
+     * A Child marked [task] done, one with points, while Rewards is on: the Done! panel says what they
      * earned, or that the points wait for a Parent, with Undo while [offersUndo]. It shows instead of [Done]'s
      * snackbar.
      */
@@ -91,21 +89,31 @@ sealed interface TaskNotice {
         val task: Task,
     ) : TaskNotice
 
+    /** [task] was made with the form opened over Today. */
+    data class Added(
+        val task: Task,
+    ) : TaskNotice
+
     /** An undo kept the next copy, as someone had changed it: it stays on the list. */
     data object NextCopyKept : TaskNotice
 
-    /** An action failed: the server refused it or couldn't be reached. */
+    /**
+     * An action failed: the server refused it or couldn't be reached. An undo of [stillDone], which the open lists still
+     * showed, leaves it there as done until this notice goes.
+     */
     data class Failed(
         val cause: Exception,
+        val stillDone: Task? = null,
     ) : TaskNotice
 }
 
 /**
- * Marking a task done and opening it again, as the list, a task's sheet and Today's card all do (designs 9.1,
- * 9.2, 3.1), and a Parent's Approve and Send back (9.4), like the web's use-task-actions.tsx: the tick shows at
- * once, the server is asked in [scope], and the outcome comes back as a [TaskNotice] for the screen's snackbar, or
- * a Child's Done! sheet. A task marked done here stays in [justDone] while its snackbar or sheet shows, so the open
- * lists keep its row in place, struck through, until it goes (design 11.11). A task being marked done or opened
+ * Marking a task done and opening it again, as the list, a task's panel and Today all do, and a Parent's Approve and
+ * Send back, like the web's use-task-actions.tsx: the tick shows at once, the server is asked in [scope], and the
+ * outcome comes back as a [TaskNotice] for the screen's snackbar, or
+ * a Child's Done! panel. A task marked done here stays in [justTicked] while its snackbar or panel shows, so the open
+ * lists keep its row in place, struck through, until it goes. One opened again stays there too, as open, until they
+ * loaded again with it. A task being marked done or opened
  * again is in [marking] until the server answers, so its tick waits rather than race it, as the web's does. A
  * task being approved or sent back is in [deciding] until the server answers.
  */
@@ -115,14 +123,14 @@ class TaskActions(
     private val scope: CoroutineScope,
 ) {
     private val noticeChannel = Channel<TaskNotice>(Channel.BUFFERED)
-    private val justDoneState = MutableStateFlow<Map<String, Task>>(emptyMap())
+    private val justTickedState = MutableStateFlow<Map<String, Task>>(emptyMap())
     private val markingState = MutableStateFlow<Set<String>>(emptySet())
     private val decidingState = MutableStateFlow<Set<String>>(emptySet())
 
     val notices: Flow<TaskNotice> = noticeChannel.receiveAsFlow()
 
-    /** The tasks marked done here whose snackbar still shows, by id, as done. */
-    val justDone: StateFlow<Map<String, Task>> = justDoneState.asStateFlow()
+    /** The tasks ticked here that the open lists may lack, by id: done while their snackbar shows, or open until the lists have them. */
+    val justTicked: StateFlow<Map<String, Task>> = justTickedState.asStateFlow()
 
     /** The ids of the tasks being marked done or opened again here, while the server hasn't answered: their ticks wait. */
     val marking: StateFlow<Set<String>> = markingState.asStateFlow()
@@ -132,17 +140,17 @@ class TaskActions(
 
     /** Ticks [task] at once and marks it done; a failure unticks it and says why. */
     fun markDone(task: Task) {
-        if (task.id in justDoneState.value || !startMarking(task)) return
-        justDoneState.update { it + (task.id to task.copy(status = TaskStatus.Done, doneBy = viewer.value.memberId)) }
+        if (justTickedState.value[task.id].isDone() || !startMarking(task)) return
+        justTickedState.update { it + (task.id to task.copy(status = TaskStatus.Done, doneBy = viewer.value.memberId)) }
         scope.launch {
             try {
                 val outcome = whileMarking(task) { repository.markTaskDone(task.id) }
-                justDoneState.update { if (task.id in it) it + (task.id to outcome.task) else it }
+                justTickedState.update { if (task.id in it) it + (task.id to outcome.task) else it }
                 onMarkedDone(outcome)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                justDoneState.update { it - task.id }
+                justTickedState.update { it - task.id }
                 noticeChannel.send(TaskNotice.Failed(error))
             }
         }
@@ -150,7 +158,7 @@ class TaskActions(
 
     /**
      * What follows a task marked done: the snackbar with Undo while the member may undo it, saying a repeating
-     * task's next copy is on the list; for a Child's task with points while Rewards is on, the Done! sheet instead.
+     * task's next copy is on the list; for a Child's task with points while Rewards is on, the Done! panel instead.
      */
     private suspend fun onMarkedDone(outcome: MarkedDone) {
         val current = viewer.value
@@ -169,21 +177,49 @@ class TaskActions(
         )
     }
 
-    /** Opens [task] again, unless it is still being marked done or opened again; an undo that kept the next copy says so. */
+    /**
+     * Opens [task] again, unless it is still being marked done or opened again; an undo that kept the next copy says so.
+     * It shows open at once, and in [justTicked] until the open lists loaded again with it, so it never leaves them
+     * meanwhile. A failure shows it as it was and says why.
+     */
     fun undoDone(task: Task) {
         if (!startMarking(task)) return
-        justDoneState.update { it - task.id }
+        val before = justTickedState.value[task.id]
+        val opened = task.copy(status = TaskStatus.Open, doneBy = null, doneAt = null)
+        justTickedState.update { it + (task.id to opened) }
         scope.launch {
-            try {
-                val undone = whileMarking(task) { repository.undoTaskDone(task.id) }
-                if (undone.nextTask == NextTaskOutcome.Kept) noticeChannel.send(TaskNotice.NextCopyKept)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                noticeChannel.send(TaskNotice.Failed(error))
-            }
+            val undone =
+                try {
+                    whileMarking(task) { repository.undoTaskDone(task.id) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    replaceTicked(opened, before)
+                    noticeChannel.send(TaskNotice.Failed(error, stillDone = before))
+                    return@launch
+                }
+            replaceTicked(opened, undone.task)
+            if (undone.nextTask == NextTaskOutcome.Kept) noticeChannel.send(TaskNotice.NextCopyKept)
+            repository.refreshTasks(TaskView.All)
+            // After a failed load the list is still the one without it.
+            repository.tasks(TaskView.All).first { it is LoadState.Content && it.staleError == null }
+            replaceTicked(undone.task, null)
         }
     }
+
+    /** Shows [next] in the place of [shown], or nothing for null, unless the task was ticked again since. */
+    private fun replaceTicked(
+        shown: Task,
+        next: Task?,
+    ) = justTickedState.update {
+        when {
+            it[shown.id] != shown -> it
+            next == null -> it - shown.id
+            else -> it + (shown.id to next)
+        }
+    }
+
+    private fun Task?.isDone(): Boolean = this != null && status != TaskStatus.Open
 
     private fun startMarking(task: Task): Boolean {
         if (task.id in markingState.value) return false
@@ -202,12 +238,17 @@ class TaskActions(
             markingState.update { it - task.id }
         }
 
+    /** Says [task] was added, once the form that made it is gone. */
+    fun sayAdded(task: Task) {
+        noticeChannel.trySend(TaskNotice.Added(task))
+    }
+
     /** [notice]'s snackbar went: its task leaves the open lists. */
     fun settle(notice: TaskNotice.Done) = settle(notice.task)
 
-    /** [task]'s snackbar or Done! sheet went: it leaves the open lists. */
+    /** [task]'s snackbar or Done! panel went: it leaves the open lists, unless it was opened again. */
     fun settle(task: Task) {
-        justDoneState.update { it - task.id }
+        justTickedState.update { if (it[task.id].isDone()) it - task.id else it }
     }
 
     /**
@@ -234,16 +275,16 @@ class TaskActions(
     }
 
     /**
-     * Sends [task] back, open again with [reason] trimmed, and says so. It answers true once the Send back sheet
-     * may close: sent, or another Parent decided first, which is said, and the lists load again. Any other
-     * failure it answers false, with why in [SendBackOutcome.failure], for the sheet to say and stay open.
+     * Sends [task] back, open again with [reason] trimmed, and says so. It answers [SendBackOutcome.Done] once the
+     * Send back panel may close: sent, or another Parent decided first, which is said, and the lists load again. Any
+     * other failure it answers as [SendBackOutcome.Failed], with why, for the panel to say and stay open.
      */
     suspend fun sendBack(
         task: Task,
         reason: String,
     ): SendBackOutcome {
         if (!startDeciding(task)) return SendBackOutcome.Busy
-        // In the actions' own scope, so closing the sheet meanwhile doesn't stop it.
+        // In the actions' own scope, so closing the panel meanwhile doesn't stop it.
         return scope
             .async {
                 try {
@@ -305,25 +346,25 @@ class TaskActions(
     }
 }
 
-/** How a Send back went, for its sheet. */
+/** How a Send back went, for its panel. */
 sealed interface SendBackOutcome {
-    /** Sent, or decided elsewhere first: the sheet closes. */
+    /** Sent, or decided elsewhere first: the panel closes. */
     data object Done : SendBackOutcome
 
     /** Already being decided here: nothing is sent again. */
     data object Busy : SendBackOutcome
 
-    /** The server refused it or couldn't be reached: the sheet says why and stays open. */
+    /** The server refused it or couldn't be reached: the panel says why and stays open. */
     data class Failed(
         val cause: Exception,
     ) : SendBackOutcome
 }
 
 /**
- * The words of [notice]'s snackbar: "“Feed the cat” is done.", or that it waits for a Parent, then for a
+ * The words of [notice]'s snackbar: "“Feed the cat” is done", or that it waits for a Parent, then for a
  * repeating task "The next one is on the list. Due 24 Dec 2026."; an undo that kept the next copy, and why an
  * action failed, in the web's words. An approval says "Approved: 10 points for Ola" while
- * it [TaskNotice.Approved.showsPoints] and [memberName] knows whose they are; a Done! sheet's words are its own.
+ * it [TaskNotice.Approved.showsPoints] and [memberName] knows whose they are; a Done! panel's words are its own.
  */
 fun taskNoticeText(
     notice: TaskNotice,
@@ -332,8 +373,9 @@ fun taskNoticeText(
     when (notice) {
         is TaskNotice.Done -> {
             val title = ResourceText.Plain(notice.task.title)
+            val waits = notice.task.status == TaskStatus.WaitingForApproval
             val done =
-                if (notice.task.status == TaskStatus.WaitingForApproval) {
+                if (waits) {
                     ResourceText.Single(Res.string.tasks_toast_done_waiting, listOf(title))
                 } else {
                     ResourceText.Single(Res.string.tasks_task_mobile_done, listOf(title))
@@ -346,7 +388,8 @@ fun taskNoticeText(
                     } else {
                         ResourceText.Single(Res.string.tasks_task_next_copy_made_due, listOf(due))
                     }
-                ResourceText.Joined(listOf(done, next), " ")
+                // Alone in a snackbar "“Feed the cat” is done" has no full stop, unlike the words of one that waits.
+                ResourceText.Joined(listOf(done, next), if (waits) " " else ". ")
             } else {
                 done
             }
@@ -375,6 +418,10 @@ fun taskNoticeText(
             ResourceText.Single(Res.string.tasks_toast_sent_back, listOf(ResourceText.Plain(notice.task.title)))
         }
 
+        is TaskNotice.Added -> {
+            ResourceText.Single(Res.string.tasks_toast_added, listOf(ResourceText.Plain(notice.task.title)))
+        }
+
         TaskNotice.NextCopyKept -> {
             ResourceText.Joined(
                 listOf(
@@ -393,25 +440,25 @@ fun taskNoticeText(
 /**
  * Shows each of [actions]' notices on [snackbar], one after another: a task marked done, or approved, with Undo
  * while it may be undone, which opens it again. Once its snackbar goes, however it went, the task leaves the open
- * lists. A Child's task with points shows the Done! sheet instead (design 9.7), after a short haptic tick; the
- * task leaves the lists once the sheet closed. [members] name whose points an approval added, and the Child.
+ * lists. A Child's task with points opens the Done! panel instead ([wellDonePanel]), through [wellDone], after a short
+ * haptic tick. [members] name whose points an approval added.
  */
 @Composable
 fun TaskNotices(
     actions: TaskActions,
     snackbar: SnackbarHostState,
+    wellDone: WellDoneState,
     members: Map<String, Member> = emptyMap(),
 ) {
     val environment = rememberResourceEnvironment()
     val haptics = LocalHapticFeedback.current
     val currentMembers by rememberUpdatedState(members)
-    var wellDone by remember { mutableStateOf<TaskNotice.WellDone?>(null) }
     LaunchedEffect(actions, snackbar) {
         actions.notices.collect { notice ->
             if (notice is TaskNotice.WellDone) {
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                wellDone?.let { actions.settle(it.task) }
-                wellDone = notice
+                wellDone.shown?.let { actions.settle(it.task) }
+                wellDone.shown = notice
                 return@collect
             }
             launch {
@@ -428,25 +475,17 @@ fun TaskNotices(
                         actions.undoDone(undone)
                     }
                 } finally {
-                    if (notice is TaskNotice.Done) actions.settle(notice)
+                    when (notice) {
+                        is TaskNotice.Done -> actions.settle(notice)
+                        is TaskNotice.Failed -> notice.stillDone?.let(actions::settle)
+                        else -> Unit
+                    }
                 }
             }
         }
     }
-    wellDone?.let { notice ->
-        key(notice) {
-            WellDoneSheet(
-                task = notice.task,
-                name = notice.task.doneBy?.let { members[it]?.displayName },
-                offersUndo = notice.offersUndo,
-                onUndo = { actions.undoDone(notice.task) },
-                onDismiss = {
-                    actions.settle(notice.task)
-                    wellDone = null
-                },
-            )
-        }
-    }
+    // The screen is left with the panel open: its task may leave the lists.
+    DisposableEffect(actions, wellDone) { onDispose { wellDone.shown?.let { actions.settle(it.task) } } }
 }
 
 /**
@@ -459,19 +498,19 @@ fun TaskViewer.mayTick(
 ): Boolean = task.id !in marking && if (task.status == TaskStatus.Open) mayMarkDone(task) else mayUndoDone(task)
 
 /**
- * [tasks], an open view as the server listed it, with [justDone]'s tasks kept in it as done, those [belongs]
- * says are the view's: one still listed shows done in its place, one the list dropped goes back where the
+ * [tasks], an open view as the server listed it, with [justTicked]'s tasks kept in it as they stand there, those
+ * [belongs] says are the view's: one still listed shows so in its place, one the list lacks goes where the
  * server's order (due date, then priority, then when it was made) puts it.
  */
-fun withJustDone(
+fun withJustTicked(
     tasks: List<Task>,
-    justDone: Map<String, Task>,
+    justTicked: Map<String, Task>,
     belongs: (Task) -> Boolean = { true },
 ): List<Task> {
-    if (justDone.isEmpty()) return tasks
-    val listed = tasks.map { justDone[it.id] ?: it }
+    if (justTicked.isEmpty()) return tasks
+    val listed = tasks.map { justTicked[it.id] ?: it }
     val listedIds = listed.mapTo(HashSet()) { it.id }
-    return justDone.values
+    return justTicked.values
         .filter { it.id !in listedIds && belongs(it) }
         .sortedWith(OPEN_ORDER)
         .fold(listed) { shown, task ->

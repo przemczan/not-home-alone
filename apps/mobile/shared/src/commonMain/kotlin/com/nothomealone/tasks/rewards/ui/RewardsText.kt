@@ -1,85 +1,86 @@
 package com.nothomealone.tasks.rewards.ui
 
+import androidx.compose.runtime.Composable
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.common_server_unreachable
 import com.nothomealone.resources.rewards_errors_failed
 import com.nothomealone.resources.rewards_errors_forbidden
+import com.nothomealone.resources.rewards_mobile_said_added
+import com.nothomealone.resources.rewards_mobile_said_bought
+import com.nothomealone.resources.rewards_mobile_said_bought_given
+import com.nothomealone.resources.rewards_mobile_said_deleted
+import com.nothomealone.resources.rewards_mobile_said_given
+import com.nothomealone.resources.rewards_mobile_said_points_added
+import com.nothomealone.resources.rewards_mobile_said_points_back
+import com.nothomealone.resources.rewards_mobile_said_points_taken
+import com.nothomealone.resources.rewards_mobile_said_saved
 import com.nothomealone.resources.rewards_points_kinds_approval_undone
 import com.nothomealone.resources.rewards_points_kinds_by_hand
 import com.nothomealone.resources.rewards_points_kinds_reward_bought
 import com.nothomealone.resources.rewards_points_kinds_reward_refunded
 import com.nothomealone.resources.rewards_points_kinds_task_approved
-import com.nothomealone.resources.rewards_points_toast_added
-import com.nothomealone.resources.rewards_points_toast_taken
+import com.nothomealone.resources.rewards_points_total
 import com.nothomealone.resources.rewards_rewards_already_decided
 import com.nothomealone.resources.rewards_rewards_not_enough_points
 import com.nothomealone.resources.rewards_rewards_statuses_given
 import com.nothomealone.resources.rewards_rewards_statuses_turned_down
 import com.nothomealone.resources.rewards_rewards_statuses_waiting
 import com.nothomealone.resources.rewards_rewards_switched_off
-import com.nothomealone.resources.rewards_toast_added
-import com.nothomealone.resources.rewards_toast_bought
-import com.nothomealone.resources.rewards_toast_bought_given
-import com.nothomealone.resources.rewards_toast_deleted
-import com.nothomealone.resources.rewards_toast_given
-import com.nothomealone.resources.rewards_toast_saved
-import com.nothomealone.resources.rewards_toast_switched_off
-import com.nothomealone.resources.rewards_toast_switched_on
-import com.nothomealone.resources.rewards_toast_turned_down
 import com.nothomealone.tasks.rewards.data.PointsEntryKind
 import com.nothomealone.tasks.rewards.data.PurchaseStatus
 import com.nothomealone.text.ResourceText
+import com.nothomealone.today.greetingName
 import io.ktor.http.HttpStatusCode
+import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import kotlin.math.absoluteValue
 
-/** The words of [notice]'s snackbar, in the web's: "Ice-cream trip bought. A Parent hands it over soon." */
+/** The words of [notice]'s snackbar: "Cinema and popcorn given to Jan". */
 fun rewardsNoticeText(notice: RewardsNotice): ResourceText {
     fun single(
         resource: StringResource,
         vararg arguments: String,
     ) = ResourceText.Single(resource, arguments.map { ResourceText.Plain(it) })
+
+    fun counted(
+        resource: PluralStringResource,
+        count: Int,
+        vararg arguments: String,
+    ) = ResourceText.Plural(resource, count, arguments.map { ResourceText.Plain(it) })
     return when (notice) {
         is RewardsNotice.Bought -> {
-            single(if (notice.waiting) Res.string.rewards_toast_bought else Res.string.rewards_toast_bought_given, notice.reward)
+            val text = if (notice.waiting) Res.string.rewards_mobile_said_bought else Res.string.rewards_mobile_said_bought_given
+            single(text, notice.reward)
         }
 
         is RewardsNotice.Given -> {
-            single(Res.string.rewards_toast_given, notice.reward)
+            single(Res.string.rewards_mobile_said_given, notice.reward, greetingName(notice.buyer))
         }
 
         is RewardsNotice.TurnedDown -> {
-            ResourceText.Plural(
-                Res.plurals.rewards_toast_turned_down,
-                notice.points,
-                listOf(notice.reward, notice.points.toString(), notice.buyer).map { ResourceText.Plain(it) },
-            )
+            val points = notice.points
+            counted(Res.plurals.rewards_mobile_said_points_back, points, greetingName(notice.buyer), numberText(points))
         }
 
         is RewardsNotice.Added -> {
-            single(Res.string.rewards_toast_added, notice.reward)
+            single(Res.string.rewards_mobile_said_added, notice.reward)
         }
 
-        RewardsNotice.Saved -> {
-            single(Res.string.rewards_toast_saved)
-        }
-
-        is RewardsNotice.Switched -> {
-            single(if (notice.active) Res.string.rewards_toast_switched_on else Res.string.rewards_toast_switched_off, notice.reward)
+        is RewardsNotice.Saved -> {
+            single(Res.string.rewards_mobile_said_saved, notice.reward)
         }
 
         is RewardsNotice.Deleted -> {
-            single(Res.string.rewards_toast_deleted, notice.reward)
+            single(Res.string.rewards_mobile_said_deleted, notice.reward)
         }
 
-        is RewardsNotice.Adjusted -> {
-            val amount = notice.amount.absoluteValue
-            ResourceText.Plural(
-                if (notice.amount > 0) Res.plurals.rewards_points_toast_added else Res.plurals.rewards_points_toast_taken,
-                amount,
-                listOf(ResourceText.Plain(amount.toString()), ResourceText.Plain(notice.member)),
-            )
+        is RewardsNotice.PointsChanged -> {
+            val points = notice.amount.absoluteValue
+            val text =
+                if (notice.amount > 0) Res.plurals.rewards_mobile_said_points_added else Res.plurals.rewards_mobile_said_points_taken
+            counted(text, points, numberText(points), greetingName(notice.member))
         }
 
         is RewardsNotice.Failed -> {
@@ -103,7 +104,7 @@ fun rewardsErrorText(cause: Exception): StringResource {
     }
 }
 
-/** What made a change to the points, as the history names it: "Task approved". */
+/** What made a change to the points, when who did it isn't known: "Task approved". */
 fun pointsKindText(kind: PointsEntryKind): StringResource =
     when (kind) {
         PointsEntryKind.TaskApproved -> Res.string.rewards_points_kinds_task_approved
@@ -113,7 +114,7 @@ fun pointsKindText(kind: PointsEntryKind): StringResource =
         PointsEntryKind.RewardRefunded -> Res.string.rewards_points_kinds_reward_refunded
     }
 
-/** A purchase's status as its badge says it: "Waiting", "Given", "Turned down". */
+/** A purchase's status as a Child's row says it: "Waiting", "Given", "Turned down". */
 fun purchaseStatusText(status: PurchaseStatus): StringResource =
     when (status) {
         PurchaseStatus.Waiting -> Res.string.rewards_rewards_statuses_waiting
@@ -121,8 +122,23 @@ fun purchaseStatusText(status: PurchaseStatus): StringResource =
         PurchaseStatus.TurnedDown -> Res.string.rewards_rewards_statuses_turned_down
     }
 
-/** [amount] with its sign, "+10" or "-5", as the history shows what each change added or took away. */
-fun signedPoints(amount: Int): String = if (amount > 0) "+$amount" else amount.toString()
+/** [number] with a true minus sign below 0. */
+internal fun numberText(number: Int): String = number.toString().replace('-', '\u2212')
+
+/** [amount] with its sign, "+10" or "\u22125", as the history shows what each change added or took away. */
+fun signedPoints(amount: Int): String = if (amount > 0) "+$amount" else numberText(amount)
+
+/** "65 points". */
+@Composable
+internal fun pointsText(points: Int): String = counted(Res.plurals.rewards_points_total, points)
+
+/** [text] in the form for [points], its first argument unless some go [before] it. */
+@Composable
+internal fun counted(
+    text: PluralStringResource,
+    points: Int,
+    vararg before: String,
+): String = pluralStringResource(text, points.absoluteValue, *before, numberText(points))
 
 /** packages/contracts/src/problem.ts. */
 private const val NOT_ENOUGH_POINTS_PROBLEM = "/problems/not-enough-points"

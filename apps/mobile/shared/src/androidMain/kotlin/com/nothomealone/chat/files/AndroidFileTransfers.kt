@@ -93,7 +93,7 @@ class AndroidFileTransfers(
         // The chooser passes the grant on only through the clip.
         send.clipData = ClipData.newRawUri(file.name, uri)
         val chooser = Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        // The app takes shares itself (design 7.8), but not its own: the image is already in chat.
+        // The app takes shares itself, but not its own: the image is already in chat.
         context.packageManager.getLaunchIntentForPackage(context.packageName)?.component?.let {
             chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(it))
         }

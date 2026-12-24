@@ -3,13 +3,7 @@
     "title": "Components",
     "open": "Component catalogue",
     "button": {
-      "save": "Save",
-      "signIn": "Sign in in your browser",
-      "cancel": "Cancel",
-      "notNow": "Not now",
-      "delete": "Delete",
-      "send": "Send",
-      "add": "Add item"
+      "notNow": "Not now"
     },
     "iconButton": {
       "back": "Back",
@@ -17,57 +11,11 @@
       "more": "More options",
       "send": "Send"
     },
-    "fab": {
-      "newList": "New list"
-    },
-    "badge": {
-      "shared": "Shared",
-      "inFourDays": "In 4 days",
-      "approved": "Approved",
-      "waiting": "Waiting",
-      "overdue": "Overdue",
-      "thisDevice": "This device"
-    },
     "avatar": {
       "anna": "Anna Nowak",
       "tomek": "Tomek Nowak",
       "jan": "Jan Nowak",
       "ola": "Ola Nowak"
-    },
-    "card": {
-      "title": "This week",
-      "seeAll": "See all",
-      "body": "Three events and two tasks.",
-      "raised": "A raised card",
-      "tappable": "A card you can tap"
-    },
-    "listRow": {
-      "weeklyShop": "Weekly shop",
-      "toBuy": "7 to buy",
-      "theme": "Theme",
-      "auto": "Auto",
-      "lastSynced": "Last synced",
-      "time": "08:30",
-      "selected": "Family calendar",
-      "selectedSupporting": "Shown on the home screen"
-    },
-    "input": {
-      "search": "Search lists",
-      "prefix": "https://",
-      "address": "home.nowak.family",
-      "addressLabel": "Server address",
-      "invalidAddress": "home.nowak.fam",
-      "invalidAddressLabel": "Server address with an error",
-      "email": "anna@nowak.family",
-      "emailLabel": "Email",
-      "disabled": "Not available offline"
-    },
-    "field": {
-      "serverAddress": "Server address",
-      "address": "home.nowak.family",
-      "hint": "Ask whoever set up NotHomeAlone for your family.",
-      "invalidAddress": "home.nowak.fam",
-      "error": "Can't reach home.nowak.fam. Check the address and your connection."
     },
     "switch": {
       "notifications": "Notifications",
@@ -84,33 +32,10 @@
       "doneByJan": "Done by Jan",
       "unlabelled": "Apples"
     },
-    "radio": {
-      "repeat": "Repeat",
-      "never": "Never",
-      "daily": "Every day",
-      "weekly": "Every week",
-      "remindMe": "Remind me",
-      "atTime": "At the time",
-      "dayBefore": "A day before"
-    },
     "segmentedControl": {
       "my": "My",
       "all": "All",
       "completed": "Completed"
-    },
-    "chip": {
-      "dairy": "Dairy",
-      "bakery": "Bakery",
-      "ola": "Ola",
-      "fruit": "Fruit"
-    },
-    "topBar": {
-      "shopping": "Shopping",
-      "weeklyShop": "Weekly shop",
-      "shared": "Shared with the family",
-      "calendar": "Calendar",
-      "search": "Search",
-      "more": "More options"
     },
     "bottomBar": {
       "today": "Today",
@@ -119,38 +44,6 @@
       "chat": "Chat",
       "more": "More",
       "newMessages": "New messages"
-    },
-    "alert": {
-      "info": "Lists you share show up for everyone in the family.",
-      "success": "Saved. The family can see it now.",
-      "warningTitle": "Turned off in Android settings",
-      "warningText": "This phone doesn't show NotHomeAlone's notifications.",
-      "danger": "Couldn't save the list. Check your connection.",
-      "tryAgain": "Try again"
-    },
-    "offlineBanner": {
-      "text": "Offline · since 08:30"
-    },
-    "emptyState": {
-      "title": "No lists yet",
-      "text": "Make a list for the weekly shop and share it with the family.",
-      "newList": "New list"
-    },
-    "dialog": {
-      "deleteTitle": "Delete this list?",
-      "deleteText": "Weekly shop and its 7 items will be deleted for everyone.",
-      "cancel": "Cancel",
-      "delete": "Delete",
-      "signOutTitle": "Sign out?",
-      "signOutText": "2 changes aren't sent yet. They'll be lost.",
-      "stay": "Stay signed in",
-      "signOut": "Sign out"
-    },
-    "menu": {
-      "rename": "Rename",
-      "share": "Share",
-      "archive": "Archive",
-      "delete": "Delete"
     },
     "snackbar": {
       "done": "“Take the bins out” is done.",
@@ -169,44 +62,119 @@
       "from": "From",
       "to": "To"
     },
+    "design": {
+      "list": "Weekly shop",
+      "listStatus": "5 to buy · shared with the family",
+      "addItem": "Add an item",
+      "addItemForm": "Add an item with details",
+      "sendItem": "Add it to the list",
+      "typed": "mil",
+      "checkIn": "Check in",
+      "findMe": "Show where I am",
+      "deleteList": "Delete the list",
+      "deleteTitle": "Delete Weekly shop?",
+      "deleteText": "The list and its 7 items will be deleted for everyone.",
+      "offlineField": "Add when online",
+      "shop": "Shop",
+      "rename": "Rename",
+      "pin": "Pin",
+      "history": "History",
+      "sendToChat": "Send to chat",
+      "order": "Category order",
+      "orderValue": "By shop",
+      "produce": "Produce",
+      "dairy": "Dairy",
+      "bought": "Bought",
+      "clear": "Clear",
+      "tomatoes": "Tomatoes",
+      "tomatoesAmount": "1 kg",
+      "milk": "Milk",
+      "milkNote": "The 3.2% one",
+      "milkAmount": "2 l",
+      "eggs": "Eggs",
+      "swimming": "Swimming",
+      "swimmingPlace": "Sports centre",
+      "from": "16:00",
+      "to": "17:00",
+      "message": "See you at seven",
+      "messageTime": "08:12",
+      "everyone": "Everyone",
+      "ola": "Ola",
+      "unreadOnly": "Unread only",
+      "eventTitle": "Ice skating",
+      "eventName": "Name of the event",
+      "allDay": "All day",
+      "who": "Who takes part",
+      "addMore": "Add more",
+      "place": "Place",
+      "repeat": "Repeat",
+      "description": "Description",
+      "saveEvent": "Save the event",
+      "newMessages": "128 new",
+      "milkDeleted": "Milk deleted from Weekly shop",
+      "loadingStatus": "Getting your lists",
+      "emptyTitle": "Make your first list",
+      "emptyText": "Type its name below. Everyone in the family sees it, unless you make it private.",
+      "errorTitle": "Your chats didn't load",
+      "errorText": "The server didn't answer. Check that it's running, then try again.",
+      "time": "08:15",
+      "nextEventIn": "In 49 minutes",
+      "nextEventDetails": "16:00 · Sports centre",
+      "faceWork": "At work",
+      "faceOnTheWay": "On the way",
+      "quantity": "Quantity",
+      "family": "Everyone in the family",
+      "starts": "Starts",
+      "day": "Tue 22 Dec",
+      "openMonth": "Show the month",
+      "linkTitle": "Your private link",
+      "linkOnce": "It's shown only this once",
+      "linkAddress": "https://home.example/link/7Qm2vX9t",
+      "linkSaved": "I've saved the link",
+      "screenText": "Everyone in the family sees these lists. A private one shows only to you.",
+      "hint": "It shows under the name on the list."
+    },
     "sections": {
-      "button": "Button",
       "iconButton": "Icon button",
-      "fab": "Floating action button",
-      "input": "Input",
-      "field": "Field",
       "switch": "Switch",
       "checkbox": "Checkbox",
-      "radio": "Radio",
       "segmentedControl": "Segmented control",
-      "chip": "Chip",
       "badge": "Badge",
       "count": "Count",
       "dot": "Dot",
       "avatar": "Avatar",
       "avatarStack": "Avatar stack",
-      "card": "Card",
-      "listRow": "List row",
-      "topBar": "Top bar",
-      "bottomBar": "Bottom bar",
-      "alert": "Alert",
-      "offlineBanner": "Offline banner",
-      "emptyState": "Empty state",
-      "bottomSheet": "Bottom sheet",
-      "dialog": "Dialog",
-      "menu": "Menu",
       "snackbar": "Snackbar",
       "progressBar": "Progress bar",
       "spinner": "Spinner",
       "skeleton": "Skeleton",
       "pullToRefresh": "Pull to refresh",
-      "timeWheel": "Time wheel"
+      "timeWheel": "Time wheel",
+      "screenLayout": "Screen: header, list and dock",
+      "dock": "Dock",
+      "dockPanel": "Dock panel",
+      "screenRow": "Row",
+      "meter": "Meter",
+      "sectionTitle": "Section title",
+      "options": "Options",
+      "choices": "Choices",
+      "nextStep": "Next step and Undo",
+      "screenStates": "Loading, empty, offline, couldn't load",
+      "nextEventCard": "Next event",
+      "faceRow": "People",
+      "itemForm": "Quantity, longer text and a long set",
+      "pictureGrid": "Pictures",
+      "dateGrid": "Dates",
+      "settingRows": "Settings and one line to type"
     },
     "theme": {
       "label": "Theme",
       "auto": "Auto",
       "light": "Light",
       "dark": "Dark"
+    },
+    "badge": {
+      "new": "New"
     }
   },
   "components": {
@@ -225,10 +193,7 @@
       "back": "Back"
     },
     "bottomSheet": {
-      "close": "Close",
-      "handleLowest": "Sheet, lowest stop. Double-tap to expand.",
-      "handleMiddle": "Sheet, middle stop. Double-tap to expand.",
-      "handleTop": "Sheet, full height. Double-tap to go to the lowest stop."
+      "close": "Close"
     },
     "menu": {
       "more": "More options"
@@ -245,21 +210,83 @@
       "minute": "Minute",
       "labelledHour": "{{label}}, hour",
       "labelledMinute": "{{label}}, minute"
+    },
+    "dock": {
+      "clear": "Clear what you typed",
+      "discardTitle": "Discard your changes?",
+      "discardText": "What you changed here won't be saved.",
+      "discard": "Discard the changes",
+      "openPanel": "Open the panel",
+      "foldPanel": "Fold the panel"
+    },
+    "settingsDock": {
+      "find": "Find a setting",
+      "noMatch": "No setting matches"
+    },
+    "section": {
+      "more_one": "{{count}} more in {{section}}",
+      "more_other": "{{count}} more in {{section}}"
+    },
+    "filterChip": {
+      "remove": "Remove the filter {{filter}}"
+    },
+    "status": {
+      "offline": "Offline",
+      "offlineAsOf": "Offline · as of {{time}}",
+      "toSend_one": "Offline · {{count}} change to send",
+      "toSend_other": "Offline · {{count}} changes to send",
+      "couldNotLoad": "Couldn't load",
+      "couldNotRefresh": "Couldn't refresh · as of {{time}}"
+    },
+    "quantity": {
+      "less": "{{label}}, less",
+      "more": "{{label}}, more"
+    },
+    "row": {
+      "opensInBrowser": "Opens in the browser"
+    },
+    "date": {
+      "earlierMonth": "Earlier month",
+      "laterMonth": "Later month",
+      "pickYear": "Pick a year",
+      "time": "Time",
+      "anotherTime": "Another time",
+      "setDay": "Set {{day}}",
+      "setDayAt": "Set {{day}} at {{time}}",
+      "noTime": "No time"
+    },
+    "workStep": {
+      "done": "Done",
+      "now": "Running",
+      "next": "Not started",
+      "failed": "Didn't work"
+    },
+    "crop": {
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "moveUp": "Move up",
+      "moveDown": "Move down"
+    },
+    "command": {
+      "copy": "Copy the command",
+      "copied": "Command copied",
+      "copyFailed": "Copying didn't work. Select the command and copy it by hand."
     }
   },
   "signIn": {
-    "tryAgain": "Try again",
-    "changeServer": "Change server",
+    "changeServer": "Change the server",
     "server": {
-      "title": "Your family's server",
-      "intro": "Enter the address you open NotHomeAlone at in a browser.",
+      "title": "Your server",
+      "status": "The address you open in a browser",
       "label": "Server address",
-      "prefix": "https://",
       "hint": "Ask whoever set up NotHomeAlone for your family.",
       "continue": "Continue",
-      "checking": "Checking the server",
+      "checking": "Looking for the server",
+      "checkingField": "This takes a few seconds",
       "errors": {
-        "unreachable": "Can't reach {{address}}. Check the address and your connection.",
+        "unreachable": "This server doesn't answer. Check the address and your connection.",
         "notNotHomeAlone": "{{address}} isn't a NotHomeAlone server.",
         "needsHttps": "The address needs https. NotHomeAlone signs in only over a secure connection.",
         "untrustedCertificate": "This phone doesn't trust the server's certificate."
@@ -267,47 +294,62 @@
     },
     "start": {
       "title": "Sign in",
-      "intro": "Sign in to NotHomeAlone on your family's server.",
-      "release": "NotHomeAlone {{version}}",
-      "change": "Change",
+      "welcome": "Welcome back",
+      "intro": "Sign in with what you already use. Your browser can also use a saved password.",
+      "tapToChange": "Tap to change it",
       "continueWithGoogle": "Continue with Google",
       "passkey": "Sign in with a passkey",
       "openBrowser": "Sign in in your browser",
-      "browserHint": "Your browser opens the sign-in page, so your passkeys and saved passwords work as usual.",
-      "secondFactor": "Your account needs a second step. Finish signing in in your browser.",
-      "passkeyInBrowser": "Passkeys can't be used in the app with this server or phone, so your browser opened. Finish signing in there.",
+      "usePassword": "Use a password in the browser",
+      "finishInBrowser": "Finish in your browser",
+      "secondFactor": "Your account needs a second step, which your browser asks for.",
+      "passkeyInBrowser": "Passkeys can't be used in the app with this server or phone, so your browser opened.",
       "passkeyHandOff": {
         "title": "Passkey unavailable in the app",
         "text": "Your passkey couldn't be used in the app. Sign-in continues in your browser.",
-        "continue": "Continue in browser",
-        "cancel": "Cancel"
+        "continue": "Continue in browser"
       },
-      "noGoogleAccount": "There's no Google account on this phone. Add one in the phone's settings, or sign in in your browser."
+      "noGoogleAccount": {
+        "title": "No Google account on this phone",
+        "text": "Add one in the phone's settings, or sign in another way."
+      }
     },
     "finishing": {
-      "title": "Finishing sign-in…",
-      "text": "Linking this phone to {{address}}."
+      "signingIn": "Signing in",
+      "linking": "Linking this phone",
+      "getting": "Getting your family's things",
+      "signInStep": "Sign in",
+      "linkStep": "Link this phone",
+      "getStep": "Get your family's things",
+      "field": "Almost there"
     },
     "failed": {
-      "title": "Couldn't sign in",
-      "text": "Signing in took too long, or it was cancelled in the browser. Try again."
+      "status": "You're not signed in",
+      "title": "That didn't work",
+      "text": "It took too long, or it was closed in the browser. Nothing has changed."
     }
   },
   "version": {
     "thisApp": "This app",
     "server": "Server",
-    "versions": "{{version}} · API {{api}}",
+    "api": "API {{api}}",
+    "serverApi": "{{address}} · API {{api}}",
     "updateApp": {
       "title": "Update the app",
-      "text": "{{address}} runs a newer NotHomeAlone that this version of the app can't talk to. Update the app to go on.",
+      "status": "It's too old for your server",
+      "lead": "A quick update first",
+      "text": "Your family's server is newer than this app. Everything you have stays where it is.",
       "playStore": "Open the Play Store",
       "fdroid": "Open F-Droid",
       "download": "Download the update"
     },
     "updateServer": {
-      "title": "The server needs an update",
-      "text": "This app needs a newer NotHomeAlone on {{address}}. Ask whoever runs your family's server to update it.",
-      "openUpdates": "Open the server's updates page"
+      "title": "Update the server",
+      "status": "It's too old for this app",
+      "checking": "Checking the server again",
+      "lead": "The server needs an update",
+      "text": "Ask whoever runs it. An admin can also do it on the web.",
+      "openUpdates": "Update it on the web"
     }
   },
   "shell": {
@@ -315,15 +357,11 @@
       "shopping": "Shopping"
     },
     "more": {
-      "settingsSupporting": "Notifications, theme, language"
-    },
-    "account": {
-      "signedInTo": "Signed in to {{address}}"
-    },
-    "comingSoon": {
-      "title": "Coming to the app",
-      "text": "{{name}} isn't in the app yet. Open it on the web for now.",
-      "openOnWeb": "Open on the web"
+      "profile": "Profile and sign-out",
+      "profileInFamily": "{{family}} · profile and sign-out",
+      "nothingNew": "Nothing new",
+      "waiting_one": "{{count}} new",
+      "waiting_other": "{{count}} new"
     }
   },
   "dates": {
@@ -352,6 +390,11 @@
       "afternoon": "Good afternoon, {{name}}",
       "evening": "Good evening, {{name}}"
     },
+    "greetingShort": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
     "date": "{{weekday}} {{day}} {{month}}",
     "weekdays": {
       "monday": "Monday",
@@ -378,27 +421,53 @@
     },
     "empty": {
       "title": "Nothing for today",
-      "nothingNeedsAttention": "Nothing needs your attention.",
-      "openCalendar": "Open the calendar"
+      "nothingNeedsAttention": "Nothing needs your attention. Add something below when you think of it."
+    },
+    "loadFailed": {
+      "title": "Today didn't load"
+    },
+    "moreNotifications_one": "And {{count}} more notification",
+    "moreNotifications_other": "And {{count}} more notifications",
+    "add": {
+      "field": "Add anything",
+      "action": "Add",
+      "title": "Add",
+      "typed": "Add “{{text}}” as",
+      "send": "Add",
+      "failed": "Couldn't add “{{text}}”",
+      "offline": "You're offline. The rest can be added when you're back online.",
+      "offlineField": "Add when you're online"
     }
   },
   "states": {
     "tryAgain": "Try again",
     "serverError": "The server couldn't answer. Try again in a moment.",
-    "stale": "Couldn't refresh. Showing what was loaded at {{time}}.",
-    "offline": "Offline. Showing what was loaded at {{time}}.",
-    "notAvailable": "This isn't available to you. Ask a parent or an admin if you need it.",
-    "goBack": "Go back"
+    "notOpen": "Not open to you",
+    "onlyAdmins": "Only admins see this",
+    "onlyParents": "Only Parents see this",
+    "askNamed": "Ask {{name}} if you need it.",
+    "askAdmin": "Ask an admin if you need it.",
+    "askParent": "Ask a Parent if you need it.",
+    "switchedOff": "Switched off",
+    "switchedOffText": "An admin can switch it on again in Settings › Family.",
+    "checkConnection": "Check your connection, then try again."
   },
   "newerApp": {
-    "text": "A new version of the app is available.",
-    "updateBy": "Update the app by {{date}} to keep using it.",
+    "text": "A new version of the app is available",
+    "updateBy": "Update by {{date}}",
     "update": "Update",
     "dismiss": "Dismiss",
     "date": "{{day}} {{month}} {{year}}"
   },
   "notifications": {
+    "new": "New",
     "earlier": "Earlier",
+    "settings": "Notification settings",
+    "getting": "Getting the notifications",
+    "emptyText": "What needs your attention shows up here. Choose what that is in the settings below.",
+    "loadFailedTitle": "Your notifications didn't load",
+    "olderFailed": "The older notifications didn't load",
+    "offline": "Mark as read when you're online",
     "markRead": "Mark as read",
     "markAllReadFailed": "The notifications couldn't be marked read. Try again.",
     "fallbackTitle": "New notification",
@@ -417,60 +486,87 @@
   "push": {
     "ask": {
       "title": "Get notified when…",
-      "mention": "someone mentions you in chat",
-      "taskDue": "a task given to you is due",
-      "eventSoon": "an event you take part in is coming up",
-      "settingsHint": "You choose which, and set quiet hours, in Settings › Notifications.",
+      "mention": "Someone mentions you in chat",
+      "taskDue": "A task given to you is due",
+      "eventSoon": "An event is coming up",
+      "settingsHint": "You choose which ones, and quiet hours, in Settings.",
       "turnOn": "Turn on notifications",
       "notNow": "Not now"
     },
     "device": {
-      "on": "Push on this phone",
-      "onText": "Pushes reach this phone through {{distributor}}.",
       "distributor": "Distributor",
       "chooseDistributor": "Choose a distributor",
       "embeddedDistributor": "Google Play services",
-      "offTitle": "Notifications are off on this phone",
-      "offText": "Turn them on to get pushes here. Your choices below still apply in the app and on your other devices.",
-      "turnOn": "Turn on notifications",
+      "offTitle": "Turn on push here",
+      "offText": "Your choices below still apply in the app and on your other devices.",
       "blockedTitle": "Turned off in Android settings",
-      "blockedText": "This phone doesn't show NotHomeAlone's notifications. Your choices below still apply in the app and on your other devices.",
-      "openAndroidSettings": "Open Android settings",
+      "blockedText": "Open them to allow notifications here. Your choices below still apply in the app and on your other devices.",
       "noDistributorTitle": "No push on this phone yet",
       "noDistributorText": "Push needs a UnifiedPush distributor app, such as ntfy.",
       "sharedDeviceTitle": "Not on a shared device",
-      "sharedDeviceText": "This phone is signed in as a shared device, so it gets no pushes. Notifications still show in the app."
+      "sharedDeviceText": "This phone is signed in as a shared device, so it gets no pushes. Notifications still show in the app.",
+      "onSupporting": "Even when the app is closed"
     },
     "channel": {
       "other": "Other notifications"
+    },
+    "types": {
+      "mentions": "Mentions",
+      "privateMessages": "Messages to you",
+      "roomMessages": "Messages in rooms",
+      "commentMentions": "Mentions in comments",
+      "tasksGiven": "Tasks given to you",
+      "tasksDue": "Tasks due",
+      "tasksToApprove": "Waiting for your approval",
+      "tasksApproved": "Tasks approved",
+      "tasksSentBack": "Tasks sent back",
+      "events": "Events coming up",
+      "birthdays": "Birthdays",
+      "arrivals": "Arrivals",
+      "departures": "Departures",
+      "checkIns": "Check-ins",
+      "controlHandedOver": "Sharing left to a Child",
+      "controlTakenBack": "Sharing back with a Parent",
+      "rewardsWaiting": "Rewards to hand over",
+      "rewardsGiven": "Rewards given to you",
+      "rewardsTurnedDown": "Rewards turned down"
     }
   },
   "appUpdates": {
     "title": "App updates",
-    "installedVersion": "Installed version",
-    "githubVersions": "Versions on GitHub",
+    "getting": "Getting the versions",
+    "runs": "Runs {{version}}",
+    "out": "is out",
+    "newest": "is the latest",
+    "gettingReady": "is about to download",
+    "megabytes": "{{done}} of {{all}} MB",
+    "megabytesDone": "{{done}} MB",
+    "ready": "is ready to install",
+    "fromGithub": "You got the app straight from GitHub, so it updates here. From the Play Store or F-Droid it updates there.",
+    "confirmNext": "Android asks you to confirm the install next.",
     "installed": "Installed",
     "released": "Released {{date}}",
     "releaseNotes": "Release notes",
     "install": "Install {{version}}",
-    "upToDate": "You have the newest version.",
+    "installOffline": "Install when you're online",
     "olderVersions": "Android can't install an older version over a newer one. To go back, uninstall the app first, then install the older version from GitHub.",
-    "loadFailed": "Couldn't load the app versions",
+    "loadFailed": "The app versions didn't load",
     "githubUnreachable": "GitHub can't be reached. Check your connection and try again.",
     "githubRefused": "GitHub didn't send the list just now. Try again in a few minutes.",
     "empty": {
       "title": "No app versions yet",
       "text": "GitHub has no release of the app yet."
     },
-    "offline": "You're offline. Updates can be downloaded when you're back online.",
     "permission": {
       "title": "Let the app install its updates",
-      "text": "Android asks once before an app may install apps. Allow NotHomeAlone in the setting that opens, then come back here.",
-      "openSettings": "Open settings",
+      "text": "Android asks this once. Allow NotHomeAlone in the setting that opens, then come back here.",
+      "openSettings": "Open Android settings",
       "notNow": "Not now"
     },
-    "downloading": "Downloading {{version}}…",
-    "installing": "Confirm the install in Android's window.",
+    "downloading": "Downloading {{version}}",
+    "keepOpen": "Keep this screen open",
+    "installing": "Installing {{version}}",
+    "confirm": "Confirm in Android's window",
     "cancelled": "The install was cancelled.",
     "failed": {
       "title": "{{version}} wasn't installed",
@@ -482,5 +578,12 @@
       "refused": "Android refused the update: {{reason}}",
       "refusedNoReason": "Android refused the update."
     }
+  },
+  "placePanel": {
+    "title": "Place",
+    "find": "Find a place or write it",
+    "write": "Write the place",
+    "useTyped": "Use “{{text}}” as written",
+    "remove": "Remove the place"
   }
 }

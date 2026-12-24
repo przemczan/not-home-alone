@@ -4,7 +4,7 @@ On the phone every control and tappable row is at least 48 × 48 dp. Body
 text is 16 sp and no text is under 14 sp. Text follows the system font
 scale. Every other size is the web's value in pixels, read as dp.
 
-- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the [design](../design/mobile-app.html) approved at its Review Design gate.
+- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the design approved at its Review Design gate. That design page was retired and is in git history; [new-design.html](../design/new-design.html) draws the screens now. By [0027](0027-one-dock-on-every-screen.md), the header and the dock replace the top bar, the bottom bar and the floating action button, so their sizes no longer apply; the [UI guidelines](../ui-guidelines.md) have the new ones.
 - **Supersedes:** only the 44 × 44 dp line under Sizes in
   [0002](0002-compose-unstyled-components.md). The rest of 0002 stands.
 
@@ -34,7 +34,8 @@ Android 14.
     tile.
   - Buttons and fields are 48 dp. The floating action button is 56 dp.
   - Radii, spacing and shadows are the tokens' pixel values, read as dp.
-- **Font scale:** respected, never capped.
+- **Font scale:** respected, never capped. An avatar's initials are part of a
+  picture of fixed size, so in the new design they keep theirs.
   - Rows, buttons and bars grow with their text. No text sits in a fixed
     height.
   - Labels wrap rather than truncate where the meaning would be lost. Long

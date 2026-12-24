@@ -3,6 +3,7 @@ package com.nothomealone.ui.mentions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +42,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
@@ -54,6 +56,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -71,15 +74,20 @@ import com.composeunstyled.UnstyledButton
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_mentions_list_label
-import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
+import com.nothomealone.ui.components.DesignSurface
 import com.nothomealone.ui.components.DisabledAlpha
+import com.nothomealone.ui.components.DockFieldPadding
+import com.nothomealone.ui.components.LocalDesignSurface
+import com.nothomealone.ui.components.dockField
+import com.nothomealone.ui.components.largeText
 import com.nothomealone.ui.theme.NhaBorderWidth
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import com.nothomealone.ui.theme.nhaFocusRing
 import org.jetbrains.compose.resources.stringResource
 
@@ -93,7 +101,7 @@ fun mentionRowTag(memberId: String): String = "mention-row-$memberId"
 private const val MAX_LINES = 6
 
 /**
- * The composer's text field over a [MentionValue] (design 7.9): the text as shown, each mention `@Name`
+ * The composer's text field over a [MentionValue]: the text as shown, each mention `@Name`
  * drawn as in the bubbles, as one piece that Backspace removes whole ([MentionValue.edited]).
  *
  * Typing `@` at a word's start opens the members just above the field: those of [candidates] with a word of
@@ -176,7 +184,7 @@ fun MentionInput(
     }
 }
 
-/** The field itself: the design's round composer box, mentions styled by [mentionStyles]. */
+/** The field itself, mentions styled by [mentionStyles]: a [dockField] in the dock, else the design's round composer box. */
 @Composable
 private fun MentionField(
     value: TextFieldValue,
@@ -190,9 +198,25 @@ private fun MentionField(
     val colors = NhaTheme.colors
     val typography = NhaTheme.typography
     val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    val inDock = LocalDesignSurface.current == DesignSurface.Dock
     val shape = RoundedCornerShape(NhaRadius.xl)
-    val mentionStyle =
-        SpanStyle(color = colors.brandSubtleForeground, background = colors.brandSubtle, fontWeight = NhaFontWeight.weightMedium)
+    val look =
+        if (inDock) {
+            Modifier.dockField(focused)
+        } else {
+            Modifier
+                .heightIn(min = NhaSpacing.controlLg)
+                .background(if (enabled) colors.card else colors.muted, shape)
+                .border(NhaBorderWidth.borderWidth, colors.input, shape)
+        }
+    val padding =
+        if (inDock) {
+            DockFieldPadding
+        } else {
+            PaddingValues(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space2Point5 + NhaSpacing.spacePx)
+        }
+    val mentionStyle = SpanStyle(fontWeight = NhaFontWeight.weightSemibold)
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -206,18 +230,22 @@ private fun MentionField(
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = NhaSpacing.controlLg)
                 .semantics { if (contentDescription != null) this.contentDescription = contentDescription }
                 .then(if (enabled) Modifier else Modifier.alpha(DisabledAlpha))
-                .background(if (enabled) colors.card else colors.muted, shape)
-                .border(NhaBorderWidth.borderWidth, colors.input, shape),
+                .then(look),
         decorationBox = { inner ->
             Box(
-                modifier = Modifier.padding(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space2Point5 + NhaSpacing.spacePx),
+                modifier = Modifier.padding(padding),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (value.text.isEmpty() && placeholder != null) {
-                    Text(text = placeholder, style = typography.body, color = colors.subtleForeground, maxLines = 1)
+                    Text(
+                        text = placeholder,
+                        style = typography.body,
+                        color = if (inDock) colors.mutedForeground else colors.subtleForeground,
+                        maxLines = if (largeText) 2 else 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 inner()
             }
@@ -324,7 +352,13 @@ private fun MentionRow(
                 .testTag(mentionRowTag(member.id)),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(name = member.displayName, color = memberColor(member.colour), size = AvatarSize.Sm, photoUrl = member.avatarUrl)
+            Avatar(
+                name = member.displayName,
+                color = memberColor(member.colour),
+                size = AvatarSize.Sm,
+                photoUrl = member.avatarUrl,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
             Text(text = typedInBold(member.displayName, typed), style = NhaTheme.typography.body, color = colors.foreground)
         }
     }

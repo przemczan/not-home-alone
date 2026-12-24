@@ -8,12 +8,12 @@ sealed interface SessionState {
     /** The kept address and token are still being read. */
     data object Starting : SessionState
 
-    /** No server chosen yet: design 1.1, with [lastServer] filled in after "Change". */
+    /** No server chosen yet: the address screen, with [lastServer] filled in after "Change". */
     data class NoServer(
         val lastServer: ServerAddress? = null,
     ) : SessionState
 
-    /** A server, but no session on it: design 1.3. */
+    /** A server, but no session on it: the sign-in screen. */
     data class SignedOut(
         val server: ServerAddress,
     ) : SessionState
@@ -41,9 +41,9 @@ data class SignedInMember(
     val colour: String? = null,
     /** Where their avatar photo downloads, as `/api/v1/files/<id>`; null shows their initials. */
     val avatarUrl: String? = null,
-    /** An admin with no second step yet, who acts as a Parent until they add one (design 13.9). */
+    /** An admin with no second step yet, who acts as a Parent until they add one. */
     val secondFactorEnrolmentRequired: Boolean = false,
-    /** An admin with a second step but no recovery codes, who acts as a Parent until they save them (13.9). */
+    /** An admin with a second step but no recovery codes, who acts as a Parent until they save them. */
     val recoveryCodesRequired: Boolean = false,
 )
 

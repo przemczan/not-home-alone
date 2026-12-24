@@ -10,6 +10,7 @@ import com.nothomealone.data.api.testApiClient
 import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.platform.DeviceSettings
+import com.nothomealone.ui.StartedViewModels
 import com.nothomealone.version.VersionGate
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
@@ -21,7 +22,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -65,6 +68,8 @@ class SignInViewModelTest {
             override fun openExternally(url: String) = browserWorks
         }
 
+    private val viewModels = StartedViewModels()
+
     @BeforeTest
     fun setMain() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -72,6 +77,7 @@ class SignInViewModelTest {
 
     @AfterTest
     fun reset() {
+        viewModels.end()
         Dispatchers.resetMain()
         directory.toFile().deleteRecursively()
     }
@@ -154,6 +160,7 @@ class SignInViewModelTest {
             inbox,
             VersionGate(MetaCheck(client)),
         ).also { model ->
+            viewModels.add(model)
             // Whether to offer "Continue with Google" is asked of the server in the background, and its
             // answer comes back on the HTTP client's thread. Until it has, uiState is updated from that
             // thread too, so a step set meanwhile could be read before uiState had it: wait for the answer,
@@ -195,11 +202,17 @@ class SignInViewModelTest {
             val model = viewModel()
             model.onSignIn()
 
+            val works = mutableListOf<SignInWork>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                model.uiState.filterNotNull().collect { if (it.step == SignInStep.Finishing) works += it.work }
+            }
+
             inbox.deliver(returnUri(Url(opened.single()).state()))
 
             // Signed in, the view model has no sign-in left to show.
             model.uiState.first { it == null }
             assertEquals(mapOf("bearer_token" to "tok-1"), secure.secrets)
+            assertEquals(listOf(SignInWork.LinkingPhone, SignInWork.GettingSession), works.distinct())
         }
 
     @Test
@@ -449,9 +462,7 @@ class SignInViewModelTest {
 
             model.onContinueInBrowser()
 
-            val state = checkNotNull(model.uiState.value)
-            assertFalse(state.passkeyHandOff)
-            assertEquals(SignInNotice.PasskeyInBrowser, state.notice)
+            model.uiState.first { it?.passkeyHandOff == false && it.notice == SignInNotice.PasskeyInBrowser }
             assertEquals("/app-sign-in", Url(opened.single()).encodedPath)
             assertEquals(emptyMap(), secure.secrets)
         }
@@ -468,9 +479,8 @@ class SignInViewModelTest {
             model.onCancelHandOff()
             model.onContinueInBrowser()
 
-            val state = checkNotNull(model.uiState.value)
-            assertFalse(state.passkeyHandOff)
-            assertEquals(SignInStep.Ready, state.step)
+            val state = model.uiState.first { it?.passkeyHandOff == false }
+            assertEquals(SignInStep.Ready, state?.step)
             assertEquals(emptyList(), opened)
         }
 

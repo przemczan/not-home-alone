@@ -42,11 +42,13 @@ and the action goes while chat is switched off or out of the member's reach
   `moduleAccess` does. `access` and `accessOf(key)` read it; `keys`,
   `permissionOf` and `entries` read the same map, so a `module-switched` or
   `permissions-changed` event changes the menus and an open sheet at once.
-- **The sheet is a bottom sheet** that opens expanded, as it is a form. It
-  shows the item as an `ItemLink` with nothing to tap, the conversations the
-  member may post in (rooms, General first and chosen, then people, with the
-  rows of Send to, design 7.8, from `chat/ui/share/ConversationChoices.kt`)
-  and an optional message.
+- **The sheet is a panel in a dock of its own**, `PanelOverScreen`, in a
+  window over whatever the item's screen is: one with a dock, one not yet
+  moved to the new design, or a bottom sheet. So every module opens the same
+  panel, and none has to put it in its own dock. It shows the item as a row,
+  an optional message, and the conversations the member may post in, the one
+  used last first and picked, with the rows of Send to
+  (`chat/ui/share/ChatPickRow.kt`).
 - **Its state is a plain holder, not a ViewModel.** `SendToChatModel` lives
   as long as the sheet, in its composition's scope: the sheet isn't a
   destination, so there is no back stack entry to own a ViewModel. It posts
@@ -95,6 +97,8 @@ and the action goes while chat is switched off or out of the member's reach
 
 - **A ViewModel for the sheet:** it would need a back stack entry or a
   ViewModel store of its own for a sheet over another module's screen.
-- **A screen pushed for Send to chat:** the spec asks for a bottom sheet on
-  a phone, and the member stays on the item.
+- **A screen pushed for Send to chat:** the member stays on the item.
+- **The panel in the item's screen's own dock:** Notes, Tasks and Calendar
+  have no dock yet, a task and an event are themselves bottom sheets, and each
+  module would have to host it.
 - **Item modules reading chat's access themselves:** they would name chat.

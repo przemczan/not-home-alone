@@ -52,7 +52,7 @@ enum class ItemUnit(
 /** A new item's quantity when none is given. */
 const val DEFAULT_QUANTITY: Double = 1.0
 
-/** A list as the lists screen shows it (design 6.1). */
+/** A list as the lists screen shows it. */
 data class ShoppingList(
     val id: String,
     val name: String,
@@ -152,7 +152,7 @@ sealed interface FieldChange<out T> {
 /** The value of [this], or [current] when it is unchanged. */
 fun <T> FieldChange<T>.or(current: T): T = if (this is FieldChange.Set) value else current
 
-/** A name suggested while adding an item (design 6.3, shopping-list 0003): a favourite, a history entry, or both. */
+/** A name suggested while adding an item (shopping-list 0003): a favourite, a history entry, or both. */
 data class Suggestion(
     val name: String,
     val historyId: String?,
@@ -166,13 +166,13 @@ data class Suggestion(
     val favourite: Boolean get() = favouriteId != null
 }
 
-/** An offline change the server refused, or that was too old to send: named in the notice until dismissed (design 6.8). */
+/** An offline change the server refused, or that was too old to send: named in the notice until dismissed. */
 data class DroppedChange(
     val changeId: String,
     val itemName: String,
 )
 
-/** What the outbox's sending looks like to the screens (design 6.8). */
+/** What the outbox's sending looks like to the screens. */
 sealed interface OutboxSending {
     /** Nothing is being sent. */
     data object Idle : OutboxSending

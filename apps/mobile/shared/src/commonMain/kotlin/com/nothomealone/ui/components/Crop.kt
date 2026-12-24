@@ -30,17 +30,28 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.mobile_components_crop_move_down
+import com.nothomealone.resources.mobile_components_crop_move_left
+import com.nothomealone.resources.mobile_components_crop_move_right
+import com.nothomealone.resources.mobile_components_crop_move_up
+import com.nothomealone.resources.mobile_components_crop_zoom_in
+import com.nothomealone.resources.mobile_components_crop_zoom_out
 import com.nothomealone.ui.catalogue.ComponentPreview
 import com.nothomealone.ui.theme.DarkColors
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.ThemeMode
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.min
 
 /**
@@ -123,7 +134,7 @@ fun rememberCropState(
 ): CropState = rememberSaveable(imageWidth, imageHeight, saver = CropState.Saver) { CropState(imageWidth, imageHeight) }
 
 /**
- * The photo crop of the crop screen (4.3): a still circle over the photo, which the member drags and
+ * The photo crop of the crop screen: a still circle over the photo, which the member drags and
  * pinches under it. The photo can't be moved or zoomed out so far that it leaves any of the circle
  * uncovered, and zooms in up to [MAXIMUM_CROP_ZOOM] times past that. [CropState.rotate] turns it a
  * quarter turn left.
@@ -133,7 +144,7 @@ fun rememberCropState(
  * [CropState.cropRect]. The circle is centred and as wide as the smaller of the crop's width and
  * height less a margin each side; outside it the photo is dimmed, and a thin white line traces it.
  * The colours are the dark theme's, as the crop screen is dark in both themes. The crop fills the
- * size it is given and draws nothing outside it.
+ * size it is given and draws nothing outside it. Screen readers move and zoom it with actions of its own.
  */
 @Composable
 fun Crop(
@@ -142,6 +153,7 @@ fun Crop(
     contentDescription: String?,
     modifier: Modifier = Modifier,
 ) {
+    val moves = moveActions(state)
     Box(
         modifier =
             modifier
@@ -149,6 +161,7 @@ fun Crop(
                 .semantics {
                     if (contentDescription != null) this.contentDescription = contentDescription
                     role = Role.Image
+                    customActions = moves
                 }.pointerInput(state) {
                     detectTransformGestures { centroid, pan, zoom, _ ->
                         val viewport = Size(size.width.toFloat(), size.height.toFloat())
@@ -188,6 +201,35 @@ fun Crop(
                 },
     )
 }
+
+/** Moving and zooming the photo a step at a time, for who can't drag or pinch it. */
+@Composable
+private fun moveActions(state: CropState): List<CustomAccessibilityAction> {
+    @Composable
+    fun action(
+        label: StringResource,
+        pan: Offset = Offset.Zero,
+        zoom: Float = 1f,
+    ) = CustomAccessibilityAction(stringResource(label)) {
+        // In shares of the circle, so a step doesn't depend on the screen.
+        state.transform(circleDiameter = 1f, centroidFromCircleCentre = Offset.Zero, pan = pan, zoomChange = zoom)
+        true
+    }
+    return listOf(
+        action(Res.string.mobile_components_crop_zoom_in, zoom = ZOOM_STEP),
+        action(Res.string.mobile_components_crop_zoom_out, zoom = 1 / ZOOM_STEP),
+        action(Res.string.mobile_components_crop_move_left, pan = Offset(-MOVE_STEP, 0f)),
+        action(Res.string.mobile_components_crop_move_right, pan = Offset(MOVE_STEP, 0f)),
+        action(Res.string.mobile_components_crop_move_up, pan = Offset(0f, -MOVE_STEP)),
+        action(Res.string.mobile_components_crop_move_down, pan = Offset(0f, MOVE_STEP)),
+    )
+}
+
+/** How much closer or further one zoom action goes. */
+private const val ZOOM_STEP = 1.25f
+
+/** How far one move action takes the photo, as a share of the circle's width. */
+private const val MOVE_STEP = 0.1f
 
 private val CIRCLE_MARGIN = NhaSpacing.space10
 

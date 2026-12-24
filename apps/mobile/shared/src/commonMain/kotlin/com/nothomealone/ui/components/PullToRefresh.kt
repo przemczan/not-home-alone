@@ -246,20 +246,20 @@ private const val FULL_ARC = 360f
 internal fun PullToRefreshSamples() {
     PullToRefresh(refreshing = true, onRefresh = {}, modifier = Modifier.fillMaxWidth()) {
         Column {
-            ListRow(
+            ScreenRow(
                 title = stringResource(Res.string.mobile_catalogue_pull_to_refresh_general),
-                supportingText = stringResource(Res.string.mobile_catalogue_pull_to_refresh_general_message),
-                leading = { Icon(icon = Res.drawable.ic_users, contentDescription = null) },
+                supporting = stringResource(Res.string.mobile_catalogue_pull_to_refresh_general_message),
+                lead = { LeadTile(Res.drawable.ic_users) },
             )
-            ListRow(
+            ScreenRow(
                 title = stringResource(Res.string.mobile_catalogue_pull_to_refresh_tomek),
-                supportingText = stringResource(Res.string.mobile_catalogue_pull_to_refresh_tomek_message),
-                leading = { Icon(icon = Res.drawable.ic_user, contentDescription = null) },
+                supporting = stringResource(Res.string.mobile_catalogue_pull_to_refresh_tomek_message),
+                lead = { LeadTile(Res.drawable.ic_user) },
             )
-            ListRow(
+            ScreenRow(
                 title = stringResource(Res.string.mobile_catalogue_pull_to_refresh_holidays),
-                supportingText = stringResource(Res.string.mobile_catalogue_pull_to_refresh_holidays_message),
-                leading = { Icon(icon = Res.drawable.ic_message_circle, contentDescription = null) },
+                supporting = stringResource(Res.string.mobile_catalogue_pull_to_refresh_holidays_message),
+                lead = { LeadTile(Res.drawable.ic_message_circle) },
             )
         }
     }

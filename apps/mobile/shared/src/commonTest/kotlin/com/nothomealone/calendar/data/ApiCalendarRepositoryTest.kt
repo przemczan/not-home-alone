@@ -70,6 +70,19 @@ class ApiCalendarRepositoryTest {
         }
 
     @Test
+    fun findingEventsSendsWhatTheServerTakesAndMapsItsAnswer() =
+        runTest {
+            val found = repository.findEvents(" swim " + "x".repeat(SEARCH_QUERY_MAX_LENGTH))
+
+            assertEquals(2, found.total)
+            assertEquals(listOf("Swimming" to "2027-01-04T18:00"), found.events.map { it.title to it.occurrence })
+            assertEquals(
+                ("swim " + "x".repeat(SEARCH_QUERY_MAX_LENGTH)).take(SEARCH_QUERY_MAX_LENGTH),
+                server.lastRequest.url.parameters["query"],
+            )
+        }
+
+    @Test
     fun aRangeOfMoreThanTheMostDaysIsRefused() {
         val longest = range.copy(from = LocalDate(2026, 1, 1), to = LocalDate(2027, 2, 4))
         repository.occurrences(longest)

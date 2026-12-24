@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Design 6's steps, one at a time, each explained before Android asks: the steps the phone needed when the screen
+ * The steps of the permission set-up, one at a time, each explained before Android asks: the steps the phone needed when the screen
  * opened, in their order, each skipped once it is no longer needed. Sharing starts as soon as location is granted,
  * so it runs even if the member leaves before the last step; without location the steps end there, as none after
  * it can help, and "Sharing may stop" names what is missing.
@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 class LocationSetupViewModel(
     private val phone: PhoneSetup,
     private val startSharing: () -> Unit,
-    /** A Child without control can't say "Not now" to location, and is told their Parents see them (design 6.1). */
+    /** A Child without control can't say "Not now" to location, and is told their Parents see them. */
     childWithoutControl: Flow<Boolean>,
 ) : ViewModel() {
     private val plan: List<SetupStep>
@@ -44,7 +44,7 @@ class LocationSetupViewModel(
     /** Back in the app, such as from the maker's settings: the checklists tick what was changed. */
     fun recheck() = walk.update { it.copy(readiness = phone.read()) }
 
-    /** Continue, or Done on the maker's checklist: Android asks, or the checklist is finished. */
+    /** Continue: Android asks, or the maker's checklist is finished. */
     fun onContinue() =
         act {
             when (step) {
@@ -88,6 +88,12 @@ class LocationSetupViewModel(
             }
         }
 
+    /** Open on battery optimisation: Android asks, and the step stays. */
+    fun onOpenBatteryOptimisation() = act(moveOn = false) { phone.requestBatteryOptimisationOff() }
+
+    /** Open on "Pause app activity if unused": its page in Android's settings, and the step stays. */
+    fun onOpenUnusedAppRestrictions() = act(moveOn = false) { phone.openUnusedAppRestrictions() }
+
     /** Open on a setting of the maker's checklist. */
     fun onOpen(setting: MakerSetting) = phone.openMakerSetting(setting)
 
@@ -96,14 +102,17 @@ class LocationSetupViewModel(
         if (phone.read().location) startSharing() else walk.update { it.copy(index = plan.size) }
     }
 
-    /** Both switches of design 6.3 in turn, each only while it is still on. */
+    /** Both battery switches in turn, each only while it is still on. */
     private suspend fun askBattery() {
         if (phone.read().batteryOptimised) phone.requestBatteryOptimisationOff()
         if (phone.read().unusedAppRestrictions) phone.openUnusedAppRestrictions()
     }
 
-    /** Runs [work] while the buttons wait, then moves on to the next step still needed. */
-    private fun act(work: suspend () -> Unit) {
+    /** Runs [work] while the buttons wait, then, with [moveOn], goes to the next step still needed. */
+    private fun act(
+        moveOn: Boolean = true,
+        work: suspend () -> Unit,
+    ) {
         if (walk.value.busy || step == null) return
         walk.update { it.copy(busy = true) }
         viewModelScope.launch {
@@ -113,6 +122,7 @@ class LocationSetupViewModel(
                 val readiness = phone.read()
                 val due = dueSteps(readiness)
                 walk.update { now ->
+                    if (!moveOn) return@update Walk(now.index, readiness)
                     val next = (now.index + 1 until plan.size).firstOrNull { plan[it] in due } ?: plan.size
                     Walk(index = maxOf(next, now.index), readiness = readiness)
                 }
@@ -123,20 +133,17 @@ class LocationSetupViewModel(
     private fun uiStateOf(
         walk: Walk,
         childWithoutControl: Boolean,
-    ): LocationSetupUiState {
-        val step = plan.getOrNull(walk.index)
-        val numbered = plan.filter { it.numbered }
-        return LocationSetupUiState(
-            step = step,
-            number = step?.takeIf { it.numbered }?.let { numbered.indexOf(it) + 1 },
-            numberedCount = numbered.size,
+    ): LocationSetupUiState =
+        LocationSetupUiState(
+            step = plan.getOrNull(walk.index),
+            number = walk.index + 1,
+            count = plan.size,
             atStart = atStart,
             phone = walk.readiness,
             backgroundOption = phone.backgroundOptionLabel(),
             childWithoutControl = childWithoutControl,
             busy = walk.busy,
         )
-    }
 
     private data class Walk(
         /** Of the step shown in the plan; past its end once the steps are over. */
@@ -149,9 +156,9 @@ class LocationSetupViewModel(
 data class LocationSetupUiState(
     /** The step shown; null once the steps are over, when the screen goes back. */
     val step: SetupStep?,
-    /** Its number among the numbered steps, from 1; null for "Physical activity". */
-    val number: Int?,
-    val numberedCount: Int,
+    /** Its number among the [count] steps this phone needed when they began, from 1. */
+    val number: Int,
+    val count: Int,
     /** What the phone allowed when the steps began: the checklists list what was missing then. */
     val atStart: PhoneReadiness,
     /** What the phone allows now, which the checklists tick. */

@@ -2,7 +2,6 @@ package com.nothomealone.admin.member
 
 import app.cash.turbine.test
 import com.nothomealone.admin.IssuedLinkShown
-import com.nothomealone.admin.MemberTab
 import com.nothomealone.admin.data.AdminProblemTypes
 import com.nothomealone.admin.data.MemberProfileChange
 import com.nothomealone.admin.data.ModulePermission
@@ -13,8 +12,15 @@ import com.nothomealone.auth.ServerAddress
 import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.members.MemberState
+import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.profile.CropState
 import com.nothomealone.profile.FakePhotoProcessor
+import com.nothomealone.profile.ProfileNotice
+import com.nothomealone.profile.image.PickedPhoto
 import com.nothomealone.shell.confirm.RecentSignInResult
+import com.nothomealone.states.OfflineState
+import com.nothomealone.ui.components.CropRect
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -30,6 +37,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -72,68 +80,14 @@ class MemberViewModelTest {
                 refreshSession = { sessionRefreshes++ },
                 photoProcessor = FakePhotoProcessor(),
                 removals = removals,
+                offlineState = OfflineState(JvmNetworkMonitor()),
             )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
     }
 
-    /** The Permissions row of [moduleKey] as the page shows it. */
-    private fun MemberViewModel.row(moduleKey: String): PermissionRow = uiState.value.permissionRows.first { it.moduleKey == moduleKey }
-
-    // Tabs
-
-    @Test
-    fun anAdminOnAnotherParentHasEveryTab() =
-        runTest {
-            val state = model(FakeAdminRepository()).uiState.value
-
-            assertEquals(listOf(MemberTab.Profile, MemberTab.Permissions, MemberTab.SignIn, MemberTab.Access), state.tabs)
-            assertEquals(MemberTab.Profile, state.shownTab)
-            assertTrue(state.manages)
-            assertTrue(state.marksAdmin)
-            assertNull(state.pointer)
-            assertEquals(MembersStates.tomek, state.loadedMember)
-            assertEquals("https://home.example", state.serverOrigin)
-        }
-
-    @Test
-    fun anAdminOnTheirOwnRowHasAccessOnly() =
-        runTest {
-            val state = model(FakeAdminRepository(), memberId = "anna").uiState.value
-
-            assertTrue(state.isSelf)
-            assertEquals(listOf(MemberTab.Access), state.tabs)
-            assertFalse(state.manages)
-            assertTrue(state.marksAdmin)
-        }
-
-    @Test
-    fun aParentOnAChildManagesButDoesNotMarkAdmin() =
-        runTest {
-            val state = model(FakeAdminRepository(), memberId = "jan", viewer = MembersStates.tomekViewer).uiState.value
-
-            assertEquals(listOf(MemberTab.Profile, MemberTab.Permissions, MemberTab.SignIn, MemberTab.Access), state.tabs)
-            assertTrue(state.manages)
-            assertFalse(state.marksAdmin)
-        }
-
-    @Test
-    fun aParentOnAnotherParentHasNothingToChange() =
-        runTest {
-            val state = model(FakeAdminRepository(), memberId = "anna", viewer = MembersStates.tomekViewer).uiState.value
-
-            assertTrue(state.tabs.isEmpty())
-            assertEquals(MemberPointer.NothingToChange, state.pointer)
-        }
-
-    @Test
-    fun aChildOnTheirOwnRowIsPointedToTheirAccount() =
-        runTest {
-            val state = model(FakeAdminRepository(), memberId = "jan", viewer = MemberStates.janViewer).uiState.value
-
-            assertTrue(state.tabs.isEmpty())
-            assertEquals(MemberPointer.OwnAccount, state.pointer)
-        }
+    /** What the member of the page may do in the module of [moduleKey]. */
+    private fun MemberViewModel.permission(moduleKey: String): ModulePermission? = uiState.value.permissionOn(moduleKey)?.permission
 
     @Test
     fun aMissingOrRemovedMemberIsNotFound() =
@@ -143,42 +97,59 @@ class MemberViewModelTest {
             assertTrue(model(repository, memberId = "nobody").uiState.value.notFound)
             val removed = model(repository, memberId = "gone").uiState.value
             assertTrue(removed.notFound)
-            assertTrue(removed.tabs.isEmpty())
+            assertTrue(removed.sections.isEmpty())
             assertNull(removed.pointer)
+        }
+
+    @Test
+    fun aViewerWhoMayNotChangeTheMemberNeverAsksForWhatTheServerRefuses() =
+        runTest {
+            val repository = FakeAdminRepository()
+            val model = model(repository, memberId = "anna", viewer = MembersStates.tomekViewer)
+
+            assertEquals(MemberPointer.NothingToChange, model.uiState.value.pointer)
+            model.onEdit()
+            assertNull(model.uiState.value.profileForm)
+
+            model.refresh()
+            assertEquals(listOf("refresh members"), repository.calls)
         }
 
     // Profile
 
     @Test
-    fun aChangedDisplayNameIsUnsavedAndMayBeSaved() =
-        runTest {
-            val model = model(FakeAdminRepository())
-            assertFalse(model.uiState.value.hasUnsavedProfile)
-
-            model.onDisplayNameChange("Tomasz")
-
-            assertTrue(model.uiState.value.hasUnsavedProfile)
-            assertTrue(model.uiState.value.canSaveProfile)
-            assertTrue(model.uiState.value.hasUnsavedChanges)
-        }
-
-    @Test
-    fun saveChangesSendsOnlyTheChangedFields() =
+    fun savingSendsOnlyTheChangedFieldsAndClosesTheForm() =
         runTest {
             val repository = FakeAdminRepository()
             val model = model(repository)
 
             model.notices.test {
-                model.onDisplayNameChange(" Tomasz ")
+                model.onEdit()
+                model.onProfileChanged { it.copy(displayName = " Tomasz ") }
                 model.onSaveProfile()
 
                 assertEquals(listOf("profile tomek ${MemberProfileChange(displayName = "Tomasz")}"), repository.calls)
-                assertEquals(MemberNotice.ProfileSaved, awaitItem())
+                assertEquals(MemberNotice.ProfileSaved("Tomasz"), awaitItem())
             }
-            val state = model.uiState.value
-            assertNull(state.profileForm)
-            assertFalse(state.hasUnsavedProfile)
-            assertEquals("Tomasz", state.loadedMember?.displayName)
+            assertNull(model.uiState.value.profileForm)
+            assertEquals(
+                "Tomasz",
+                model.uiState.value.loadedMember
+                    ?.displayName,
+            )
+        }
+
+    @Test
+    fun savingWithNothingChangedOnlyClosesTheForm() =
+        runTest {
+            val repository = FakeAdminRepository()
+            val model = model(repository)
+
+            model.onEdit()
+            model.onSaveProfile()
+
+            assertNull(model.uiState.value.profileForm)
+            assertTrue(repository.calls.isEmpty())
         }
 
     @Test
@@ -189,155 +160,105 @@ class MemberViewModelTest {
             val model = model(repository)
 
             model.notices.test {
-                model.onUsernameChange("anna")
+                model.onEdit()
+                model.onProfileChanged { it.copy(username = "anna") }
                 model.onSaveProfile()
 
                 val form = assertNotNull(model.uiState.value.profileForm)
                 assertTrue(form.usernameTaken)
                 assertFalse(form.saving)
-                assertEquals("anna", form.username)
-                assertFalse(model.uiState.value.canSaveProfile)
+                assertFalse(form.valid)
                 expectNoEvents()
             }
 
-            model.onUsernameChange("tomasz")
+            model.onProfileChanged { it.copy(colour = "red") }
+            assertTrue(assertNotNull(model.uiState.value.profileForm).usernameTaken)
+            model.onProfileChanged { it.copy(username = "tomasz") }
             assertFalse(assertNotNull(model.uiState.value.profileForm).usernameTaken)
         }
 
     @Test
-    fun discardDropsTheProfileAndPermissionChanges() =
-        runTest {
-            val model = model(FakeAdminRepository())
-
-            model.onDisplayNameChange("Tomasz")
-            model.onPermissionPicked("chat", ModulePermission.None)
-            assertTrue(model.uiState.value.hasUnsavedChanges)
-
-            model.onDiscard()
-
-            val state = model.uiState.value
-            assertNull(state.profileForm)
-            assertTrue(state.permissionDraft.isEmpty())
-            assertFalse(state.hasUnsavedChanges)
-        }
-
-    // Permissions
-
-    @Test
-    fun aPickedPermissionIsUnsavedUntilTheSavedOneIsPickedAgain() =
-        runTest {
-            val model = model(FakeAdminRepository())
-
-            model.onPermissionPicked("calendar", ModulePermission.Edit)
-
-            assertEquals(1, model.uiState.value.unsavedPermissions)
-            val row = model.row("calendar")
-            assertEquals(ModulePermission.Edit, row.permission)
-            assertTrue(row.unsaved)
-
-            model.onPermissionPicked("calendar", ModulePermission.View)
-
-            assertEquals(0, model.uiState.value.unsavedPermissions)
-            assertFalse(model.row("calendar").unsaved)
-        }
-
-    @Test
-    fun resetToDefaultPicksTheRolesDefault() =
-        runTest {
-            val model = model(FakeAdminRepository())
-
-            model.onPermissionReset("calendar")
-
-            assertEquals(mapOf("calendar" to ModulePermission.Edit), model.uiState.value.permissionDraft)
-            assertFalse(model.row("calendar").differs)
-        }
-
-    @Test
-    fun savePermissionsSavesEveryChangeAtOnce() =
+    fun aCroppedPhotoIsUploadedAsTheMembers() =
         runTest {
             val repository = FakeAdminRepository()
             val model = model(repository)
 
             model.notices.test {
-                model.onPermissionPicked("calendar", ModulePermission.Edit)
-                model.onPermissionPicked("chat", ModulePermission.None)
-                model.onSavePermissions()
+                model.onPhotoPicked(PickedPhoto("content://photo", isCapture = false))
+                assertIs<CropState.Ready>(model.uiState.value.crop)
 
-                val changes = mapOf("calendar" to ModulePermission.Edit, "chat" to ModulePermission.None)
-                assertEquals(listOf("permissions tomek $changes"), repository.calls)
-                assertEquals(MemberNotice.PermissionsSaved, awaitItem())
+                model.onCropDone(CropRect(left = 0, top = 0, size = 100), quarterTurns = 0)
+
+                assertEquals(MemberNotice.Photo(ProfileNotice.PhotoSaved), awaitItem())
             }
-            val state = model.uiState.value
-            assertTrue(state.permissionDraft.isEmpty())
-            assertFalse(state.savingPermissions)
-            assertEquals(ModulePermission.None, model.row("chat").permission)
+            assertEquals(listOf("photo tomek"), repository.calls)
+            assertNull(model.uiState.value.crop)
+            assertTrue(model.uiState.value.hasPhoto)
+        }
+
+    // Permissions
+
+    @Test
+    fun aPermissionIsSavedAtOnceAndCanBeUndone() =
+        runTest {
+            val repository = FakeAdminRepository()
+            val model = model(repository)
+
+            model.notices.test {
+                model.onSavePermission("chat", ModulePermission.None)
+
+                val saved = awaitItem()
+                assertEquals(MemberNotice.PermissionSaved("Tomek", "chat", before = ModulePermission.Edit), saved)
+                assertEquals(ModulePermission.None, model.permission("chat"))
+
+                model.onUndo(saved)
+
+                assertEquals(MemberNotice.PermissionsUndone, awaitItem())
+                assertEquals(ModulePermission.Edit, model.permission("chat"))
+            }
         }
 
     @Test
-    fun permissionsNotConfirmedKeepTheDraft() =
+    fun theUsualPermissionsChangeOnlyThoseThatDifferAndUndoBringsThemBack() =
+        runTest {
+            val repository = FakeAdminRepository()
+            val model = model(repository)
+
+            model.notices.test {
+                model.onUsualPermissions()
+
+                assertEquals(listOf("permissions tomek ${mapOf("calendar" to ModulePermission.Edit)}"), repository.calls)
+                val back = awaitItem()
+                assertTrue(
+                    model.uiState.value.changesToUsual
+                        .isEmpty(),
+                )
+
+                model.onUndo(back)
+
+                assertEquals(MemberNotice.PermissionsUndone, awaitItem())
+                assertEquals(ModulePermission.View, model.permission("calendar"))
+            }
+        }
+
+    @Test
+    fun aChangeNotConfirmedLeavesEverythingAsItWas() =
         runTest {
             val repository = FakeAdminRepository()
             repository.outcome = RecentSignInResult.Cancelled
             val model = model(repository)
 
             model.notices.test {
-                model.onPermissionPicked("chat", ModulePermission.View)
-                model.onSavePermissions()
+                model.onSavePermission("chat", ModulePermission.View)
 
                 assertEquals(1, repository.calls.size)
                 expectNoEvents()
             }
-            assertEquals(mapOf("chat" to ModulePermission.View), model.uiState.value.permissionDraft)
-            assertFalse(model.uiState.value.savingPermissions)
-        }
-
-    @Test
-    fun picksTheReloadedPermissionsNoLongerNeedDoNotCountNorSave() =
-        runTest {
-            val repository = FakeAdminRepository()
-            val model = model(repository)
-            model.onPermissionPicked("calendar", ModulePermission.Edit)
-            model.onPermissionPicked("chat", ModulePermission.None)
-            model.onPermissionPicked("notes", ModulePermission.View)
-
-            // Meanwhile Calendar was given Edit on the web, and Chat was switched off.
-            repository.permissionsStates.getValue("tomek").value =
-                MembersStates.content(
-                    MembersStates.permissions
-                        .filter { it.moduleKey != "chat" }
-                        .map { if (it.moduleKey == "calendar") it.copy(permission = ModulePermission.Edit, overridden = false) else it },
-                )
-
-            val state = model.uiState.value
-            assertEquals(mapOf("notes" to ModulePermission.View), state.permissionChanges)
-            assertEquals(1, state.unsavedPermissions)
-            assertFalse(model.row("calendar").unsaved)
-            assertEquals(ModulePermission.Edit, model.row("calendar").permission)
-
-            model.onSavePermissions()
-
-            assertEquals(listOf("permissions tomek ${mapOf("notes" to ModulePermission.View)}"), repository.calls)
+            assertEquals(ModulePermission.Edit, model.permission("chat"))
             assertTrue(
-                model.uiState.value.permissionDraft
+                model.uiState.value.working
                     .isEmpty(),
             )
-            assertFalse(model.uiState.value.hasUnsavedChanges)
-        }
-
-    @Test
-    fun picksThatAllStoppedCountingLeaveNothingUnsaved() =
-        runTest {
-            val repository = FakeAdminRepository()
-            val model = model(repository)
-            model.onPermissionPicked("chat", ModulePermission.None)
-
-            // Chat was switched off meanwhile.
-            repository.permissionsStates.getValue("tomek").value =
-                MembersStates.content(MembersStates.permissions.filter { it.moduleKey != "chat" })
-
-            assertFalse(model.uiState.value.hasUnsavedChanges)
-            model.onSavePermissions()
-            assertTrue(repository.calls.isEmpty())
         }
 
     // Sign-in
@@ -354,7 +275,10 @@ class MemberViewModelTest {
             assertEquals(IssuedLinkShown.SetupLink("Tomek", MembersStates.link), model.uiState.value.issued)
             assertEquals(emptySet(), model.uiState.value.working)
 
-            model.onIssuedDone()
+            model.notices.test {
+                model.onIssuedClosed(sayCopied = true)
+                assertEquals(MemberNotice.LinkCopied, awaitItem())
+            }
             assertNull(model.uiState.value.issued)
         }
 
@@ -370,26 +294,45 @@ class MemberViewModelTest {
 
             val form = assertNotNull(model.uiState.value.oneTimePassword)
             assertTrue(form.checked)
-            assertFalse(form.set)
             assertTrue(form.shownRejections.isNotEmpty())
             assertTrue(repository.calls.isEmpty())
         }
 
     @Test
-    fun aOneTimePasswordSetShowsItOnceAndIsForgottenWhenTheSheetCloses() =
+    fun aOneTimePasswordSetClosesTheFormAndIsForgotten() =
         runTest {
             val repository = FakeAdminRepository()
             val model = model(repository)
 
+            model.notices.test {
+                model.onOneTimePassword()
+                model.onOneTimePasswordChange("correct horse battery")
+                model.onOneTimePasswordSubmitted()
+
+                assertEquals(listOf("one-time password tomek correct horse battery"), repository.calls)
+                assertEquals(MemberNotice.PasswordSet("Tomek"), awaitItem())
+            }
+            assertNull(model.uiState.value.oneTimePassword)
+        }
+
+    @Test
+    fun aOneTimePasswordBeingSetKeepsItsFormToSayWhyItWasRefused() =
+        runTest {
+            val repository = FakeAdminRepository()
+            val setting = CompletableDeferred<Unit>()
+            repository.settingPassword = setting
+            repository.failure = MembersStates.problem(AdminProblemTypes.USERNAME_TAKEN)
+            val model = model(repository)
             model.onOneTimePassword()
             model.onOneTimePasswordChange("correct horse battery")
             model.onOneTimePasswordSubmitted()
 
-            assertEquals(listOf("one-time password tomek correct horse battery"), repository.calls)
-            val form = assertNotNull(model.uiState.value.oneTimePassword)
-            assertTrue(form.set)
-            assertFalse(form.submitting)
+            model.onOneTimePasswordDismissed()
+            assertTrue(assertNotNull(model.uiState.value.oneTimePassword).submitting)
 
+            setting.complete(Unit)
+            runCurrent()
+            assertFalse(assertNotNull(model.uiState.value.oneTimePassword).submitting)
             model.onOneTimePasswordDismissed()
             assertNull(model.uiState.value.oneTimePassword)
         }
@@ -409,7 +352,7 @@ class MemberViewModelTest {
 
                 assertNull(model.uiState.value.confirming)
                 assertEquals(listOf("unlink tomek link-google"), repository.calls)
-                assertEquals(MemberNotice.Unlinked("Tomek", "Google"), awaitItem())
+                assertEquals(MemberNotice.Unlinked("Google"), awaitItem())
             }
         }
 
@@ -430,7 +373,7 @@ class MemberViewModelTest {
         }
 
     @Test
-    fun endAllSessionsAsksFirstThenSaysHowMany() =
+    fun signingOutEverywhereAsksFirstThenSaysItIsDone() =
         runTest {
             val repository = FakeAdminRepository()
             val model = model(repository)
@@ -442,7 +385,7 @@ class MemberViewModelTest {
                 model.onConfirmed()
 
                 assertEquals(listOf("end sessions tomek"), repository.calls)
-                assertEquals(MemberNotice.SessionsEnded(2), awaitItem())
+                assertEquals(MemberNotice.SessionsEnded("Tomek"), awaitItem())
             }
         }
 
@@ -507,7 +450,8 @@ class MemberViewModelTest {
                 assertEquals("Tomek", awaitItem())
             }
             model.left.first()
-            assertTrue(model.uiState.value.notFound)
+            // The page stays as it was while it closes.
+            assertEquals(false, model.uiState.value.notFound)
         }
 
     @Test

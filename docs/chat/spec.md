@@ -245,6 +245,26 @@ The [mockup](research/chat-redesign.html) shows every screen and state.
   ([architecture 0008](../architecture/decisions/0008-file-storage.md),
   [architecture 0009](../architecture/decisions/0009-backups-cover-files.md)).
 
+## Search
+
+The server finds messages the app hasn't loaded, and a conversation's files, 50
+a page with how many there are in all. Each word typed must be the start of a
+word of the text, without case, accents or punctuation: "lodz" finds "Łódź".
+
+- **Messages** are found by their text, newest first, in one conversation or in
+  every one the member sees. A deleted message is never found, nor a mention by
+  the name it shows, as the text holds only the member's id.
+- **Files** of one conversation are found by name, or all listed when nothing is
+  typed, the newest message's first. They come in two groups: photos and videos,
+  and other files, audio among them. A photo the server couldn't prepare is one
+  of the other files, as it shows in its message.
+
+Nobody finds anything in a private room or direct message they aren't in, a
+Parent or an admin included. Search needs only view.
+
+A search reads every message it looks through, with no index: 50,000 messages
+take about half a second.
+
 ## Clearing chat history
 
 An admin frees space in Settings › Files › Clear chat history, shown while chat
@@ -369,10 +389,14 @@ item, in a conversation the member picks.
   view on the item's own module. Each module's spec says where its action
   sits.
 - **The dialog** is shared by the five modules: a dialog from 768px, a bottom
-  sheet on a phone. It previews the item as a link chip and lists only
+  sheet on a narrow window, and in the app a panel in a dock of its own over
+  the item's screen. It previews the item as a link chip and lists only
   existing conversations where the member can post (`can.post`): the rooms,
   General first and preselected, then the people (direct messages), named as
-  the chat list names them. It never makes a new direct message.
+  the chat list names them. The app keeps rooms and people in one
+  list. The one the member opened or sent to last comes first and is picked,
+  or the one with the latest message when none was used since the app started.
+  It never makes a new direct message.
 - **Text:** optional, trimmed, up to the text limit of a message, with no
   mention picker. A repeating event's text starts with the opened
   occurrence's date and time, which the member may change or clear.
@@ -458,16 +482,28 @@ module, resolving a link through the platform
 ## On the phone
 
 The mobile app's chat behaves as the web's, with the same rules and
-permissions ([mobile-app design 7](../mobile-app/design/mobile-app.html#a-chat)).
+permissions, laid out by the [UI guidelines](../mobile-app/ui-guidelines.md) as
+[designed](../mobile-app/design/new-design.html).
 
+- **The chats** are one list, General first, then by the latest message. The
+  options filter it to unread chats, rooms or people, and the filter shows as
+  a chip under the title. Typing in the dock finds a chat, searches every
+  chat's messages on the server, or makes a room with that name. The plus
+  picks someone to write to, or makes a room.
+- **In a chat** the dock's field writes the message, and its plus attaches
+  files and turns into Send while writing. "128 new" jumps to the first unread
+  message. The status line says who is typing or what is being sent.
+- **A chat's options** hold Search, Pinned, Files and Members, each a screen
+  of its own, then what the member may change. A found message, a pin or a
+  picture opens the chat at its message. The server has no page around a
+  message, so the app loads older pages until it reaches it.
 - Conversations, messages and drafts stay in memory only
   ([mobile-app 0006](../mobile-app/decisions/0006-secure-storage-cache-offline.md)).
   Only uploads not yet sent are kept on the phone: each one's tus address
   and offset in Room and a copy of its file in the app's cache, so it can
   resume. Signing out deletes both.
-- **Long-press** on a message lifts it with a haptic tick and offers six
-  quick reactions and its actions; **swipe right** replies. Long-press on a
-  conversation opens its actions.
+- **Tap** a message, or hold it, for six quick reactions and its options;
+  **swipe right** replies. Holding a chat in the list opens its options.
 - **Copy** shows "Copied" only below Android 13, where the system doesn't
   confirm it.
 - The Chat tab's badge shows the member's unread messages over every
@@ -475,24 +511,27 @@ permissions ([mobile-app design 7](../mobile-app/design/mobile-app.html#a-chat))
 
 ### Files on the phone
 
-- **Attach** (design 7.4): the paperclip opens a sheet docked under the
-  composer with Camera (the system camera app, for a photo or a video),
-  Photos and videos (Android's photo picker, up to 10) and Files (the
-  system file picker). The app asks for no camera or storage permission.
-  Sharing from another app (design 7.8) is the fourth way in. It takes
-  images, videos, any file and plain text, and opens Send to: pick a
-  conversation, add a message, Send. Signed out, the app signs in first and
-  comes back to Send to. With chat off or view only, nothing can be sent.
-- **Uploads** (design 7.5, 7.6): a picked file is copied into the app's
-  cache, then sent through tus at once, two files at a time, into the tray
-  above the field. A lost signal pauses an upload; it goes on from the
+- **Attach**: the dock's plus opens a panel with Camera (the system camera
+  app, for a photo or a video), Photos and videos (Android's photo picker, up
+  to 10) and Files (the system file picker). The app asks for no camera or storage permission.
+  Sharing from another app is the fourth way in. It takes
+  images, videos, any file and plain text, and opens "Send to a chat": what
+  was shared, the conversations with the one used last picked, as in
+  [Send to chat](#send-to-chat), and a message to add. The cross and Back drop
+  the share. Signed out, the app signs in first and
+  comes back to it. With chat off or view only, nothing can be sent, and it
+  offers to go to Today.
+- **Uploads**: a picked file is copied into the app's cache, then sent
+  through tus at once, two files at a time, and shows under "Being sent" at
+  the end of the chat. A lost signal pauses an upload; it goes on from the
   server's offset when the signal returns, or when the app opens again
   after Android closed it, until the server's `Upload-Expires`. X cancels a
   running upload with tus `DELETE`. A 413 names the limit from
-  `Tus-Max-Size` and offers only Remove; a 507 says to ask an admin and
-  offers Retry, as does any other failure. Send stays off until every file
-  is uploaded, and the message posts its `fileIds` in the tray's order, up
-  to 10. A message shared in posts by itself once its files are uploaded.
+  `Tus-Max-Size` and can only be removed; a 507 says to ask an admin and
+  offers "Try again", as does any other failure. Once every file is uploaded,
+  one message posts them, up to 10, without a text; what the member writes
+  meanwhile goes as a message of its own. Files shared in carry the message
+  typed there, unless Android closes the app before they are sent.
 - **In bubbles**: images and video posters come from the server's
   thumbnails, through Coil with the bearer token. Other files are rows with
   their name and size. Tapping a video or a file saves its original to
@@ -500,8 +539,11 @@ permissions ([mobile-app design 7](../mobile-app/design/mobile-app.html#a-chat))
   save dialog on Android 8 and 9. The server stripped the metadata already
   ([0004](decisions/0004-image-copies-without-metadata.md)), so the phone
   strips nothing.
-- **Image viewer** (design 7.7): a message's images on a dark stage, with
-  pinch and double-tap zoom, pan, and a sideways swipe between images. A
-  swipe down or Back closes it. Share hands the display copy to Android's
-  share sheet; Download saves the original. The zoom is Telephoto's
+- **Image viewer**: a message's images on black, or a chat's from its Files,
+  with pinch and double-tap zoom, pan, and a sideways swipe between images. A
+  tap hides the header and the dock, and another brings them back. A swipe up
+  or down or Back closes it. Its wide button replies when it was opened from
+  the chat, and shows the message in the chat when opened from Files or
+  Pinned. Sharing hands the display copy to Android's share sheet; saving
+  takes the original. The zoom is Telephoto's
   `zoomable`, which is multiplatform, Apache-2.0 and holds no Google code.

@@ -23,8 +23,9 @@ interface ItemActionSlot {
     val needs: ModulePermission
 
     /**
-     * The action's bottom sheet, composed only while it is open: it shows itself when composed and calls
-     * [ItemActionSheetHost.onClose] once it is off screen, however it was closed.
+     * The action's form over the item's screen, whatever that is, as a
+     * [com.nothomealone.ui.components.PanelOverScreen] shows it. It is composed only while it is open: it shows
+     * itself when composed and calls [ItemActionSheetHost.onClose] once it is off screen, however it was closed.
      */
     @Composable
     fun Sheet(host: ItemActionSheetHost)

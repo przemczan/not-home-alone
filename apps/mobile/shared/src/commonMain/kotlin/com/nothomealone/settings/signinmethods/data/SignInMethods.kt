@@ -2,7 +2,7 @@ package com.nothomealone.settings.signinmethods.data
 
 import kotlin.time.Instant
 
-/** The member's own ways of signing in and second steps, as Account › Sign-in methods shows them (design 13.1). */
+/** The member's own ways of signing in and second steps, as Settings › Sign-in methods shows them. */
 data class SignInMethods(
     val hasPassword: Boolean,
     val passkeys: List<PasskeyItem>,
@@ -72,14 +72,14 @@ data class SsoLinkItem(
     val lastUsedAt: Instant?,
 )
 
-/** A provider the instance offers, which the member may link (design 13.4). */
+/** A provider the instance offers, which the member may link. */
 data class SsoProvider(
     val id: String,
     val kind: SsoProviderKind,
     val name: String,
 )
 
-/** The recovery codes card (13.1, 13.10): codes exist only once the member has a second step. */
+/** The recovery codes: they exist only once the member has a second step. */
 sealed interface RecoveryCodesState {
     /** Signing in asks for no second step, so there are no codes to keep. */
     data object NotNeeded : RecoveryCodesState
@@ -89,7 +89,7 @@ sealed interface RecoveryCodesState {
     ) : RecoveryCodesState
 }
 
-/** A started authenticator app setup (13.2), which ends at [expiresAt] if no code confirms it (13.13). */
+/** A started authenticator app setup, which ends at [expiresAt] if no code confirms it. */
 data class TotpEnrolment(
     val enrolmentToken: String,
     /** The QR code as an `image/svg+xml` data URL. */

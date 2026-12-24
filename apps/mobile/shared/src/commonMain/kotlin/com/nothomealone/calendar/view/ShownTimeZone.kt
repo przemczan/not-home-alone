@@ -9,7 +9,7 @@ import kotlinx.datetime.TimeZone
 
 /**
  * The zone the calendar's screens show times in, and why, as the web's shown-time-zone.tsx: the device's zone;
- * when that differs from the family's, the "Times in {{zone}} time" bar offers "Show family time", which switches
+ * when that differs from the family's, the options offer "Show family time", which switches
  * to the family's zone, and back (docs/calendar/spec.md › Time zones). The switch is a choice of the moment, kept
  * while the app runs ([FamilyTimeChoice]), never a setting the server keeps.
  */
@@ -20,7 +20,7 @@ data class ShownTimeZone(
     /** Whether the member switched to family time. */
     val familyTimeChosen: Boolean = false,
 ) {
-    /** Whether the device's zone differs from the family's, so the bar shows. */
+    /** Whether the device's zone differs from the family's, so family time is offered. */
     val differs: Boolean get() = family != null && family.id != device.id
 
     /** Whether family time is shown: chosen, while it differs. */
@@ -29,11 +29,8 @@ data class ShownTimeZone(
     /** The zone times are shown in: the family's once the member switched, else the device's. */
     val shown: TimeZone get() = family?.takeIf { familyTime } ?: device
 
-    /** The shown zone as the bar names it: "New York". */
+    /** The shown zone as the options name it: "New York". */
     val shownName: String get() = zoneName(shown.id)
-
-    /** Switches to family time, or back to the device's. */
-    fun withFamilyTime(chosen: Boolean): ShownTimeZone = copy(familyTimeChosen = chosen)
 }
 
 /** The shown zone for [session], the family's zone read from it, with the member's choice of family time. */
@@ -45,7 +42,7 @@ fun shownTimeZoneOf(
 
 /**
  * Whether the member switched to family time, one choice for the app's whole run: every calendar screen, the one
- * a link or Today's card opens too, shows the zone it was left in. Never saved, so the app starts on the phone's.
+ * a link or Today opens too, shows the zone it was left in. Never saved, so the app starts on the phone's.
  */
 class FamilyTimeChoice {
     private val state = MutableStateFlow(false)

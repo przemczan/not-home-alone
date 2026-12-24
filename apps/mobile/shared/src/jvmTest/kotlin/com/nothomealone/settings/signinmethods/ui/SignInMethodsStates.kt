@@ -1,6 +1,7 @@
 package com.nothomealone.settings.signinmethods.ui
 
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.settings.PhoneClock
 import com.nothomealone.settings.signinmethods.data.PasskeyItem
 import com.nothomealone.settings.signinmethods.data.RecoveryCodesState
 import com.nothomealone.settings.signinmethods.data.SignInMethods
@@ -8,16 +9,17 @@ import com.nothomealone.settings.signinmethods.data.SsoLinkItem
 import com.nothomealone.settings.signinmethods.data.SsoProvider
 import com.nothomealone.settings.signinmethods.data.SsoProviderKind
 import com.nothomealone.settings.signinmethods.data.TotpItem
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
 /**
- * Sign-in methods as the design draws them (13.1, 13.4, 13.9, 13.10), seen on 16 December 2026 at 11:00 in Warsaw,
+ * Sign-in methods, seen on 16 December 2026 at 11:00 in Warsaw,
  * on a server that trusts the app's passkeys unless a state says not.
  */
 internal object SignInMethodsStates {
     val now: Instant = Instant.parse("2026-12-16T10:00:00Z")
-    val timeZone = TimeZone.of("Europe/Warsaw")
+    val clock = PhoneClock(zone = TimeZone.of("Europe/Warsaw"), today = LocalDate(2026, 12, 16))
 
     val pixel =
         PasskeyItem(

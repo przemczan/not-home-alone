@@ -1,10 +1,6 @@
 {
   "name": "Tasks",
   "summary": "Chores and to-dos, and who does them.",
-  "mobile": {
-    "dueToday_one": "{{count}} due today",
-    "dueToday_other": "{{count}} due today"
-  },
   "views": {
     "label": "Which tasks",
     "mine": "My tasks",
@@ -41,8 +37,37 @@
     "mobile": {
       "thisWeek": "This week",
       "later": "Later",
-      "allDone": "All done",
-      "rewards": "Points and rewards"
+      "rewards": "Points and rewards",
+      "yours": "Yours",
+      "everyone": "Everyone",
+      "waiting": "Waiting",
+      "waitingForYou": "Waiting for you",
+      "waitingForApproval": "Waiting for your approval",
+      "waitingForParent": "Waiting for a Parent",
+      "sentBack": "Sent back",
+      "statusOverdue": "{{count}} overdue",
+      "statusToday": "{{count}} today",
+      "statusDueToday": "{{count}} due today",
+      "statusToApprove": "{{count}} to approve",
+      "statusWaiting": "{{count}} waiting for a Parent",
+      "statusOpen": "{{count}} open",
+      "newestFirst": "Newest first",
+      "nothingToApprove": "Nothing to approve",
+      "getting": "Getting the tasks",
+      "find": "Find a task",
+      "findOrAdd": "Find or add a task",
+      "findDone": "Find a finished task",
+      "add": "Add a task",
+      "offlineField": "Add when you're online",
+      "addTyped": "Add “{{title}}” to your tasks",
+      "noMatch": "No task of that name",
+      "steps": "{{ticked}} of {{total}} steps",
+      "doneBy": "{{name}} · done {{when}}",
+      "doneByYou": "Done by you, {{when}}",
+      "approvedBy": "Approved by {{name}}",
+      "emptyYoursTitle": "You're all done",
+      "emptyYours": "Tasks given to you show here. Type one below, or give one to someone.",
+      "loadFailed": "The tasks didn't load"
     }
   },
   "row": {
@@ -64,7 +89,13 @@
     "more_one": "{{count}} more",
     "more_other": "{{count}} more",
     "mobile": {
-      "title": "Due today"
+      "title": "To do",
+      "all": "All {{count}}",
+      "anyone": "Anyone can do it",
+      "label": "Task",
+      "typed": "Task for you",
+      "send": "Add a task for you",
+      "added": "{{title}} added to your tasks"
     }
   },
   "task": {
@@ -131,19 +162,53 @@
     "sendBackReasonRequired": "Say why the task goes back.",
     "sendBackConfirm": "Send back",
     "mobile": {
-      "done": "“{{title}}” is done.",
+      "done": "“{{title}}” is done",
       "priorities": {
         "low": "Low priority",
         "medium": "Medium priority",
         "high": "High priority"
       },
-      "doneByWaiting": "Done by {{name}}, waiting for a Parent's approval",
       "wellDone": "Well done, {{name}}!",
       "wellDoneNoName": "Well done!",
-      "youFinished": "You finished “{{title}}”.",
-      "pointsOnApproval": "Your points are added once a Parent approves.",
-      "pointsAdded_one": "{{points, number}} point added",
-      "pointsAdded_other": "{{points, number}} points added"
+      "markDone": "Mark as done",
+      "undoDone": "Mark as not done",
+      "steps": "{{ticked}} of {{total}}",
+      "overdueSince": "Overdue since {{when}}",
+      "doneByWhen": "Done by {{name}}, {{when}}",
+      "doneByYouWhen": "Done by you, {{when}}",
+      "approveHint_one": "{{name}} marked it done, {{when}}. Approving adds {{points, number}} point.",
+      "approveHint_other": "{{name}} marked it done, {{when}}. Approving adds {{points, number}} points.",
+      "doneHint": "{{name}} marked it done, {{when}}.",
+      "doneHintYou": "You marked it done, {{when}}.",
+      "givenToYou": "Given to you",
+      "givenToName": "Given to {{name}}",
+      "onlyYou": "Only you see it",
+      "gone": "Task not found",
+      "notLoaded": "The task didn't load",
+      "deleteTitle": "Delete {{title}}?",
+      "deleteText": "It's deleted for everyone, with its comments. You can't undo this.",
+      "deleteTextPrivate": "It's deleted with its comments. You can't undo this.",
+      "deleteSeriesText": "This task repeats. Delete only this one, or every open one and the repeat too? The ones already done stay. You can't undo this.",
+      "deleteThis": "Delete only this one",
+      "deleteSeries": "Delete the whole series",
+      "sendBackTitle": "Send back {{title}}",
+      "sendBackText": "It opens again for {{name}}, who sees your reason. No points are added.",
+      "sendBackTextNoPoints": "It opens again for {{name}}, who sees your reason.",
+      "sendBackLabel": "What is still to do?",
+      "sendBackExample": "Such as: put the clothes away",
+      "sendBackCount": "{{count}} of {{max}}",
+      "sendBackConfirm": "Send it back",
+      "saved": "{{title}} saved",
+      "deleted": "{{title}} deleted",
+      "wellDoneWaiting_one": "You finished “{{title}}”. A Parent takes a look, then you get {{points, number}} point.",
+      "wellDoneWaiting_other": "You finished “{{title}}”. A Parent takes a look, then you get {{points, number}} points.",
+      "wellDoneAdded_one": "You finished “{{title}}” and got {{points, number}} point.",
+      "wellDoneAdded_other": "You finished “{{title}}” and got {{points, number}} points.",
+      "pointsNow_one": "{{points, number}} point now",
+      "pointsNow_other": "{{points, number}} points now",
+      "pointsOnceApproved": "{{points}} once it's approved",
+      "backToYourTasks": "Back to your tasks",
+      "notDoneYet": "It isn't done yet"
     }
   },
   "form": {
@@ -181,16 +246,21 @@
     "pointsInvalid": "Enter a whole number from 0 to 100.",
     "pointsLocked": "The task is done, so its points can't change.",
     "mobile": {
-      "noDueDate": "No due date",
-      "noDueTime": "No time",
-      "removeDueDate": "Remove the date",
-      "removeDueTime": "Remove the time",
-      "remindersFollow": "Reminders follow {{name}}'s own setting.",
-      "remindersFollowYours": "Reminders follow your own setting.",
-      "discardTitle": "Discard your changes?",
-      "discardBody": "What you changed in this task isn't saved yet.",
-      "discard": "Discard",
-      "keepEditing": "Keep editing"
+      "name": "Name of the task",
+      "due": "Due",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "otherDay": "Other day",
+      "noDate": "No date",
+      "time": "Time",
+      "addMore": "Add more",
+      "addDescription": "Anything they should know",
+      "save": "Save the task",
+      "stepPosition": "Step {{number}} of {{count}}",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "changeStep": "Save the step",
+      "deleteStep": "Remove the step"
     }
   },
   "toast": {
@@ -224,8 +294,7 @@
   },
   "statuses": {
     "open": "Open",
-    "waiting-for-approval": "Waiting for approval",
-    "done": "Done"
+    "waiting-for-approval": "Waiting for approval"
   },
   "notifications": {
     "taskGiven": {
@@ -281,6 +350,13 @@
     "loadFailed": "Your reminder setting couldn't be loaded.",
     "timeZone": "The time follows your own time zone.",
     "timeZoneNamed": "The time follows your own time zone, {{zone}}.",
-    "changeTimeZone": "Change it on your profile"
+    "changeTimeZone": "Change it on your profile",
+    "mobile": {
+      "title": "When to remind you",
+      "about": "For every task given to you",
+      "save": "Save the reminders",
+      "rowOnlyDate": "Reminders: only a date",
+      "rowWithTime": "Reminders: with a time"
+    }
   }
 }

@@ -202,36 +202,51 @@ the departures in bold ([0005](decisions/0005-edit-and-delete.md)):
 ## On the phone
 
 The mobile app's notes behave as the web's, with the same rules and
-permissions ([mobile-app design 8](../mobile-app/design/mobile-app.html)).
+permissions ([mobile-app design](../mobile-app/design/new-design.html)).
 
-- **Notes** opens from More. A strip of the member's folders with their counts,
-  then No folder and Archive, sits above the pinned notes and the other notes.
-  Each folder, No folder and Archive opens on its own screen.
-- **A note's actions** open from a long-press on its card or the open note's
-  menu, as one sheet: pin, move to a folder, archive, colour, share, copy link,
-  history and delete, each shown as the member's permissions allow. Pin, move
-  and archive offer Undo on a snackbar. The open note's sheet also offers "Add
-  checklist" while the note has no items.
-- **Search** filters the notes already loaded, on the phone; the server has no
-  notes search.
+- **Notes** opens from More. The member's folders, as chips, sit above the
+  pinned notes and the other notes. Over 20 notes, the chips and the section
+  titles show counts, and the other notes split into This week, This month and
+  Earlier.
+- **The list's options** lead to a new checklist, a new folder, the notes in no
+  folder and the archived ones. A folder, No folder and the archive each open on
+  their own screen; a folder's options rename, recolour and delete it.
+- **A note's actions** open in the dock, from the open note's dots or by
+  holding its row: pin, move to a folder, archive, colour, share, send to chat,
+  copy link, history and delete, each shown as the member's permissions allow.
+  Pin, move, archive and colour offer Undo on a snackbar. Archiving or deleting
+  the open note goes back to the list, which says so.
+- **The dock's field** finds and adds: what matches shows first, and "Add … as
+  a note" last, which opens a new note with that title.
+- **Finding** filters the notes already loaded, on the phone, by their titles and
+  first characters; the server has no notes search.
 - **Online only:** there is no copy on the phone. Offline, the notes shown stay
-  readable and every change is off with a snackbar saying why.
-- **The editor** shows formatted text, never Markdown marks, with a toolbar on
-  the keyboard for bold, italic, heading, both kinds of list, quote and link,
+  readable, the field to add one is greyed and says why, and any other change is
+  off with a snackbar saying so.
+- **The editor** shows formatted text, never Markdown marks, with its tools
+  in the dock, in the field's place, for bold, italic, heading, both kinds of list, quote and link,
   then undo and redo. It writes the Markdown the web's editor writes, and keeps
   any other Markdown, such as a code block written on the web, as it is
   ([mobile-app README](../mobile-app/README.md#answered-questions)).
 - **Autosave instead of Save:** where the web has a Save footer, the phone
-  saves about a second after typing stops, and on Back, showing "Saving…" then
-  "Saved" (design 8.3). Every save still names the version it started from,
-  and a refused save opens the same choice as on the web, in a sheet that back
-  can't close (8.6).
-- **A new note or checklist** stays on the phone until it has a title, text or
-  an item; its first save makes the note, with its items, and the note opens in
-  its place. An empty draft makes nothing.
-- **History** lists the last 20 versions, newest first; a version opens
-  read-only in a sheet, with "Restore this version" for whoever may restore
-  (8.5).
+  saves an open note about a second after typing stops, and on Back, showing
+  "Saving…" then "Saved". Every save still names the version it started from,
+  and a refused save opens the same choice as on the web, in the dock, in a
+  panel that Back can't close.
+- **A checklist** takes a new item in the dock's field and is ticked by the
+  circle. A tap on an item opens it in the dock, to change its text, move it up,
+  down, in or out, or delete it. The checklist tool, while writing, adds one to
+  a note without.
+- **A new note or checklist** stays on the phone until the member is done with
+  it: the check, "Save the note" in its options, or Back makes the note with its
+  items, then sets the pin, folder, colour and sharing picked for it. When that
+  fails halfway, trying again sets what is left and never makes the note twice.
+  Going to another screen or app makes it too, and the note is open on return.
+  An empty draft makes nothing.
+- **History** lists the last 20 versions in the note's dock, newest first; a
+  version opens read-only on its own screen, what the note no longer has
+  marked. "Restore this version", for whoever may restore, does it at once,
+  with Undo.
 
 ## Later
 

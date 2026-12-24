@@ -1,46 +1,27 @@
 package com.nothomealone.appupdate
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composeunstyled.Text
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.common_offline
+import com.nothomealone.resources.accounts_settings_mobile_versions
 import com.nothomealone.resources.ic_circle_alert
 import com.nothomealone.resources.ic_download
-import com.nothomealone.resources.ic_external_link
-import com.nothomealone.resources.ic_shield
+import com.nothomealone.resources.ic_package
 import com.nothomealone.resources.mobile_app_updates_cancelled
+import com.nothomealone.resources.mobile_app_updates_confirm_next
 import com.nothomealone.resources.mobile_app_updates_downloading
 import com.nothomealone.resources.mobile_app_updates_empty_text
 import com.nothomealone.resources.mobile_app_updates_empty_title
@@ -52,79 +33,70 @@ import com.nothomealone.resources.mobile_app_updates_failed_refused
 import com.nothomealone.resources.mobile_app_updates_failed_refused_no_reason
 import com.nothomealone.resources.mobile_app_updates_failed_title
 import com.nothomealone.resources.mobile_app_updates_failed_unreachable
+import com.nothomealone.resources.mobile_app_updates_from_github
+import com.nothomealone.resources.mobile_app_updates_getting
+import com.nothomealone.resources.mobile_app_updates_getting_ready
 import com.nothomealone.resources.mobile_app_updates_github_refused
 import com.nothomealone.resources.mobile_app_updates_github_unreachable
-import com.nothomealone.resources.mobile_app_updates_github_versions
-import com.nothomealone.resources.mobile_app_updates_install
 import com.nothomealone.resources.mobile_app_updates_installed
-import com.nothomealone.resources.mobile_app_updates_installed_version
 import com.nothomealone.resources.mobile_app_updates_installing
 import com.nothomealone.resources.mobile_app_updates_load_failed
-import com.nothomealone.resources.mobile_app_updates_offline
-import com.nothomealone.resources.mobile_app_updates_older_versions
-import com.nothomealone.resources.mobile_app_updates_permission_not_now
-import com.nothomealone.resources.mobile_app_updates_permission_open_settings
-import com.nothomealone.resources.mobile_app_updates_permission_text
-import com.nothomealone.resources.mobile_app_updates_permission_title
-import com.nothomealone.resources.mobile_app_updates_release_notes
+import com.nothomealone.resources.mobile_app_updates_megabytes
+import com.nothomealone.resources.mobile_app_updates_megabytes_done
+import com.nothomealone.resources.mobile_app_updates_newest
+import com.nothomealone.resources.mobile_app_updates_out
+import com.nothomealone.resources.mobile_app_updates_ready
 import com.nothomealone.resources.mobile_app_updates_released
+import com.nothomealone.resources.mobile_app_updates_runs
 import com.nothomealone.resources.mobile_app_updates_title
-import com.nothomealone.resources.mobile_app_updates_up_to_date
 import com.nothomealone.resources.mobile_dates_date
-import com.nothomealone.resources.mobile_states_try_again
-import com.nothomealone.settings.RadioMark
-import com.nothomealone.settings.RowDivider
-import com.nothomealone.settings.SettingsCard
-import com.nothomealone.settings.SettingsSectionHeader
-import com.nothomealone.states.ScreenState
-import com.nothomealone.states.offlineDisabled
-import com.nothomealone.states.rememberOfflineGuard
-import com.nothomealone.today.monthName
-import com.nothomealone.ui.components.Alert
-import com.nothomealone.ui.components.AlertVariant
-import com.nothomealone.ui.components.Badge
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.ButtonVariant
-import com.nothomealone.ui.components.EmptyState
-import com.nothomealone.ui.components.IconButton
-import com.nothomealone.ui.components.OfflineBanner
-import com.nothomealone.ui.components.ProgressBar
-import com.nothomealone.ui.components.Skeleton
-import com.nothomealone.ui.components.SkeletonCircle
-import com.nothomealone.ui.components.SkeletonGroup
-import com.nothomealone.ui.components.SnackbarHost
-import com.nothomealone.ui.components.SnackbarHostState
-import com.nothomealone.ui.components.TopBar
-import com.nothomealone.ui.components.TopBarBackButton
-import com.nothomealone.ui.components.rememberSnackbarHostState
-import com.nothomealone.ui.theme.NhaSpacing
+import com.nothomealone.states.OfflineState
+import com.nothomealone.text.shortMonthName
+import com.nothomealone.ui.components.BigNumber
+import com.nothomealone.ui.components.CalloutRow
+import com.nothomealone.ui.components.Icon
+import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.Meter
+import com.nothomealone.ui.components.RefreshableLists
+import com.nothomealone.ui.components.ScreenHint
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
+import com.nothomealone.ui.components.ScreenStatus
+import com.nothomealone.ui.components.SectionMoreRow
+import com.nothomealone.ui.components.SectionTitle
+import com.nothomealone.ui.components.SettingRow
+import com.nothomealone.ui.components.StatusDot
+import com.nothomealone.ui.components.loadedStatus
+import com.nothomealone.ui.components.sectionRows
 import com.nothomealone.ui.theme.NhaTheme
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.math.roundToInt
 import kotlin.time.Instant
 
-/** App updates, pushed from About, the newer-app banner and its snackbar (docs/mobile-app/decisions/0026). */
+/** App updates, pushed from About and from Today's word of a newer app (docs/mobile-app/decisions/0026). */
 @Serializable
 data object AppUpdatesRoute
 
 /**
- * App updates: [AppUpdatesContent] wired to [viewModel]. Install waits while offline, saying why; back on
- * the screen, as from Android's setting, the install goes on once the member allowed it.
+ * App updates: [AppUpdatesContent] wired to [viewModel]. Back on the screen, as from Android's setting, the
+ * install goes on once the member allowed it.
  */
 @Composable
 fun AppUpdatesScreen(
     onBack: () -> Unit,
     viewModel: AppUpdatesViewModel = koinViewModel(),
+    offlineState: OfflineState = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbar = rememberSnackbarHostState()
-    val offlineGuard = rememberOfflineGuard(snackbar, stringResource(Res.string.mobile_app_updates_offline))
-    val offline by offlineGuard.isOffline.collectAsStateWithLifecycle()
+    val offline by remember(offlineState) { offlineState.offline.map { it != null } }
+        .collectAsStateWithLifecycle(offlineState.isOffline)
 
     LifecycleResumeEffect(viewModel) {
         viewModel.onResume()
@@ -134,14 +106,14 @@ fun AppUpdatesScreen(
     AppUpdatesContent(
         uiState = uiState,
         offline = offline,
-        snackbar = snackbar,
         actions =
             AppUpdatesActions(
                 onBack = onBack,
                 onRefresh = viewModel::refresh,
-                onChoose = viewModel::onChoose,
                 onOpenReleaseNotes = viewModel::onOpenReleaseNotes,
-                onInstall = { offlineGuard.guard(viewModel::onInstall) },
+                onInstall = viewModel::onInstall,
+                onInstallVersion = viewModel::onInstallVersion,
+                onStopDownload = viewModel::onStopDownload,
                 onOpenInstallSetting = viewModel::onOpenInstallSetting,
                 onDismissPermission = viewModel::onDismissPermission,
             ),
@@ -151,281 +123,167 @@ fun AppUpdatesScreen(
 /** What the screen's controls do: [AppUpdatesScreen] wires them to the ViewModel; tests pass only those they follow. */
 internal class AppUpdatesActions(
     val onBack: () -> Unit = {},
-    /** Pull to refresh and "Try again". */
+    /** Pull to refresh, "Try again" and "Check for updates". */
     val onRefresh: suspend () -> Unit = {},
-    val onChoose: (AppVersion) -> Unit = {},
     val onOpenReleaseNotes: (UpdateVersion) -> Unit = {},
     val onInstall: () -> Unit = {},
+    val onInstallVersion: (AppVersion) -> Unit = {},
+    val onStopDownload: () -> Unit = {},
     val onOpenInstallSetting: () -> Unit = {},
     val onDismissPermission: () -> Unit = {},
 )
 
 /**
- * App updates as drawn from [uiState]: the installed version, the versions on GitHub newest first with
- * their release notes, the line on going back when older ones are listed, where Install is, and Install.
+ * App updates as drawn from [uiState]: the version to install in large with where its install is, then every version on
+ * GitHub, newest first, each opening from the dock with its release notes.
  */
 @Composable
 internal fun AppUpdatesContent(
     uiState: AppUpdatesUiState,
     actions: AppUpdatesActions,
-    snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
     offline: Boolean = false,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
-    Column(modifier = modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-        TopBar(
-            title = stringResource(Res.string.mobile_app_updates_title),
-            navigation = { TopBarBackButton(onClick = actions.onBack) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (offline) OfflineBanner(text = stringResource(Res.string.common_offline), modifier = Modifier.fillMaxWidth())
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            ScreenState(
-                state = uiState.versions,
-                errorTitle = stringResource(Res.string.mobile_app_updates_load_failed),
-                onRetry = actions.onRefresh,
-                skeleton = { VersionsSkeleton(uiState.installedVersion) },
-                isEmpty = { it.isEmpty() },
-                empty = { NoVersions(actions.onRefresh) },
-                errorReason = ::loadFailureReason,
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    val versions = (uiState.versions as? LoadState.Content)?.data.orEmpty()
+    ScreenLayout(
+        title = stringResource(Res.string.mobile_app_updates_title),
+        status = statusOf(uiState, offline, timeZone),
+        onBack = actions.onBack,
+        dock = { dock ->
+            AppUpdatesDock(
+                state = dock,
+                uiState = uiState,
+                opened = versions.firstOrNull { it.version.toString() == opened },
+                offline = offline,
                 timeZone = timeZone,
-                modifier = Modifier.fillMaxSize(),
-            ) { versions ->
-                VersionsList(uiState = uiState, versions = versions, actions = actions, offline = offline, timeZone = timeZone)
-            }
-            SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
-        }
-    }
-}
+                actions = actions,
+                onClose = { opened = null },
+            )
+        },
+        modifier = modifier,
+    ) { padding ->
+        RefreshableLists(onRefresh = actions.onRefresh) {
+            when (val loaded = uiState.versions) {
+                LoadState.Loading -> {
+                    LoadingRows()
+                }
 
-@Composable
-private fun VersionsList(
-    uiState: AppUpdatesUiState,
-    versions: List<UpdateVersion>,
-    actions: AppUpdatesActions,
-    offline: Boolean,
-    timeZone: TimeZone,
-) {
-    val busy = uiState.step is InstallStep.Downloading || uiState.step == InstallStep.Installing
-    Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)) {
-        Column(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(NhaSpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-        ) {
-            InstalledVersionCard(uiState.installedVersion)
-            SettingsSectionHeader(title = stringResource(Res.string.mobile_app_updates_github_versions), top = NhaSpacing.space3)
-            SettingsCard(modifier = Modifier.selectableGroup()) {
-                versions.forEachIndexed { index, version ->
-                    if (index > 0) RowDivider()
-                    VersionRow(
-                        version = version,
-                        chosen = version.version == uiState.chosen,
-                        enabled = !busy,
-                        timeZone = timeZone,
-                        onChoose = { actions.onChoose(version.version) },
-                        onOpenReleaseNotes = { actions.onOpenReleaseNotes(version) },
+                is LoadState.Error -> {
+                    ScreenMessage(
+                        icon = Res.drawable.ic_download,
+                        title = stringResource(Res.string.mobile_app_updates_load_failed),
+                        text = stringResource(loadFailureReason(loaded.cause)),
+                        padding = padding,
                     )
                 }
-            }
-            if (versions.any { !it.choosable && !it.installed }) Hint(stringResource(Res.string.mobile_app_updates_older_versions))
-        }
-        InstallBar(uiState = uiState, busy = busy, offline = offline, actions = actions)
-    }
-}
 
-@Composable
-private fun InstalledVersionCard(version: String) {
-    SettingsCard {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = NhaSpacing.space14)
-                    .semantics(mergeDescendants = true) {}
-                    .padding(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space2),
-            horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space4),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(Res.string.mobile_app_updates_installed_version),
-                style = NhaTheme.typography.body,
-                color = NhaTheme.colors.foreground,
-                modifier = Modifier.weight(1f),
-            )
-            Text(text = version, style = NhaTheme.typography.mono, color = NhaTheme.colors.mutedForeground)
-        }
-    }
-}
-
-/**
- * One version: the radio, the version in mono with "Installed" on this app's, when it was released, and its
- * release notes. A version that can't be chosen shows faded, its release notes still open.
- */
-@Composable
-private fun VersionRow(
-    version: UpdateVersion,
-    chosen: Boolean,
-    enabled: Boolean,
-    timeZone: TimeZone,
-    onChoose: () -> Unit,
-    onOpenReleaseNotes: () -> Unit,
-) {
-    val colors = NhaTheme.colors
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = NhaSpacing.space18)
-                .background(
-                    when {
-                        pressed -> colors.accentPressed
-                        chosen -> colors.rowSelected
-                        else -> Color.Transparent
-                    },
-                ).padding(end = NhaSpacing.space2),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .selectable(
-                        selected = chosen,
-                        enabled = version.choosable && enabled,
-                        interactionSource = interactionSource,
-                        indication = null,
-                        role = Role.RadioButton,
-                        onClick = onChoose,
-                    ).alpha(if (version.choosable) 1f else DISABLED_ALPHA)
-                    .padding(start = NhaSpacing.space4, top = NhaSpacing.space2, bottom = NhaSpacing.space2),
-            horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space4),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioMark(selected = chosen)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NhaSpacing.space0Point5)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2), verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = version.version.toString(), style = NhaTheme.typography.mono, color = colors.foreground)
-                    if (version.installed) Badge(text = stringResource(Res.string.mobile_app_updates_installed))
-                }
-                Text(
-                    text = stringResource(Res.string.mobile_app_updates_released, releaseDate(version.release.publishedAt, timeZone)),
-                    style = NhaTheme.typography.caption,
-                    color = colors.mutedForeground,
-                )
-            }
-        }
-        // An icon, so the version and its date keep the row's width on a narrow phone.
-        IconButton(
-            icon = Res.drawable.ic_external_link,
-            contentDescription = stringResource(Res.string.mobile_app_updates_release_notes),
-            onClick = onOpenReleaseNotes,
-        )
-    }
-}
-
-/** The day [instant] was in [timeZone], as "3 March 2027". */
-@Composable
-private fun releaseDate(
-    instant: Instant,
-    timeZone: TimeZone,
-): String {
-    val date = instant.toLocalDateTime(timeZone).date
-    return stringResource(Res.string.mobile_dates_date, date.day.toString(), stringResource(monthName(date.month)), date.year.toString())
-}
-
-/** Under the list: where Install is, then Install itself, or the line that this app is the newest. */
-@Composable
-private fun InstallBar(
-    uiState: AppUpdatesUiState,
-    busy: Boolean,
-    offline: Boolean,
-    actions: AppUpdatesActions,
-) {
-    val chosen = uiState.chosen
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(NhaSpacing.space4),
-        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
-    ) {
-        StepNotice(step = uiState.step, chosen = chosen, actions = actions)
-        if (chosen == null) {
-            Hint(stringResource(Res.string.mobile_app_updates_up_to_date))
-        } else if (uiState.step != InstallStep.AskingPermission) {
-            Button(
-                text = stringResource(Res.string.mobile_app_updates_install, chosen.toString()),
-                onClick = actions.onInstall,
-                enabled = !busy,
-                loading = busy,
-                leadingIcon = Res.drawable.ic_download,
-                modifier = Modifier.fillMaxWidth().offlineDisabled(offline),
-            )
-        }
-    }
-}
-
-@Composable
-private fun StepNotice(
-    step: InstallStep,
-    chosen: AppVersion?,
-    actions: AppUpdatesActions,
-) {
-    val version = chosen?.toString().orEmpty()
-    when (step) {
-        InstallStep.Idle -> {}
-
-        InstallStep.AskingPermission -> {
-            Alert(
-                title = stringResource(Res.string.mobile_app_updates_permission_title),
-                text = stringResource(Res.string.mobile_app_updates_permission_text),
-                icon = Res.drawable.ic_shield,
-                variant = AlertVariant.Warning,
-                footer = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
-                        Button(
-                            text = stringResource(Res.string.mobile_app_updates_permission_open_settings),
-                            onClick = actions.onOpenInstallSetting,
+                is LoadState.Content -> {
+                    if (versions.isEmpty()) {
+                        ScreenMessage(
+                            icon = Res.drawable.ic_download,
+                            title = stringResource(Res.string.mobile_app_updates_empty_title),
+                            text = stringResource(Res.string.mobile_app_updates_empty_text),
+                            padding = padding,
                         )
-                        Button(
-                            text = stringResource(Res.string.mobile_app_updates_permission_not_now),
-                            onClick = actions.onDismissPermission,
-                            variant = ButtonVariant.Ghost,
-                        )
+                    } else {
+                        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
+                            InstallState(uiState)
+                            Versions(versions, timeZone, onOpen = { opened = it.version.toString() })
+                        }
                     }
-                },
-            )
-        }
-
-        is InstallStep.Downloading -> {
-            Column(verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
-                Hint(stringResource(Res.string.mobile_app_updates_downloading, version))
-                ProgressBar(progress = step.progress, modifier = Modifier.fillMaxWidth())
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun statusOf(
+    uiState: AppUpdatesUiState,
+    offline: Boolean,
+    timeZone: TimeZone,
+): ScreenStatus {
+    val version = uiState.chosen?.toString().orEmpty()
+    return when (uiState.step) {
+        is InstallStep.Downloading -> {
+            ScreenStatus(stringResource(Res.string.mobile_app_updates_downloading, version), StatusDot.Live)
         }
 
         InstallStep.Installing -> {
-            Hint(stringResource(Res.string.mobile_app_updates_installing))
+            ScreenStatus(stringResource(Res.string.mobile_app_updates_installing, version), StatusDot.Live)
         }
 
-        InstallStep.Cancelled -> {
-            Hint(stringResource(Res.string.mobile_app_updates_cancelled))
-        }
-
-        is InstallStep.Failed -> {
-            Alert(
-                title = stringResource(Res.string.mobile_app_updates_failed_title, version),
-                text = failureText(step.failure),
-                icon = Res.drawable.ic_circle_alert,
-                variant = AlertVariant.Danger,
-            )
+        else -> {
+            loadedStatus(uiState.versions, offline, timeZone, Res.string.mobile_app_updates_getting) {
+                ScreenStatus(stringResource(Res.string.mobile_app_updates_runs, uiState.installedVersion))
+            }
         }
     }
+}
+
+/** The version to install, or this app's when it is the newest, with how far the install is and what comes next. */
+@Composable
+private fun InstallState(uiState: AppUpdatesUiState) {
+    val step = uiState.step
+    val chosen = uiState.chosen?.toString()
+    if (step is InstallStep.Failed) FailedRow(version = chosen.orEmpty(), failure = step.failure)
+    when {
+        chosen == null -> {
+            BigNumber(uiState.installedVersion, stringResource(Res.string.mobile_app_updates_newest))
+        }
+
+        step is InstallStep.Downloading -> {
+            BigNumber(chosen, downloadedText(step.progress))
+            DownloadMeter(step.progress)
+        }
+
+        step == InstallStep.Installing -> {
+            BigNumber(chosen, stringResource(Res.string.mobile_app_updates_ready))
+        }
+
+        else -> {
+            BigNumber(chosen, stringResource(Res.string.mobile_app_updates_out))
+        }
+    }
+    ScreenHint(
+        stringResource(
+            when (step) {
+                is InstallStep.Downloading, InstallStep.Installing -> Res.string.mobile_app_updates_confirm_next
+                InstallStep.Cancelled -> Res.string.mobile_app_updates_cancelled
+                else -> Res.string.mobile_app_updates_from_github
+            },
+        ),
+    )
+}
+
+@Composable
+private fun downloadedText(progress: DownloadProgress?): String {
+    if (progress == null) return stringResource(Res.string.mobile_app_updates_getting_ready)
+    val done = progress.received.inMegabytes()
+    return if (progress.total == null) {
+        stringResource(Res.string.mobile_app_updates_megabytes_done, done)
+    } else {
+        stringResource(Res.string.mobile_app_updates_megabytes, done, progress.total.inMegabytes())
+    }
+}
+
+private fun Long.inMegabytes(): String = (this / BYTES_PER_MEGABYTE).roundToInt().toString()
+
+/** Nothing while the size isn't known. */
+@Composable
+private fun DownloadMeter(progress: DownloadProgress?) {
+    val total = progress?.total ?: return
+    Meter(part = (progress.received * METER_PARTS / total).toInt().coerceAtMost(METER_PARTS), all = METER_PARTS)
+}
+
+@Composable
+private fun FailedRow(
+    version: String,
+    failure: InstallFailure,
+) = CalloutRow(title = stringResource(Res.string.mobile_app_updates_failed_title, version), text = failureText(failure)) {
+    Icon(icon = Res.drawable.ic_circle_alert, contentDescription = null, tint = NhaTheme.colors.destructiveText)
 }
 
 @Composable
@@ -453,69 +311,47 @@ private fun failureText(failure: InstallFailure): String =
     }
 
 @Composable
-private fun Hint(text: String) {
-    Text(
-        text = text,
-        style = NhaTheme.typography.bodySm,
-        color = NhaTheme.colors.mutedForeground,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space1),
-    )
-}
-
-/** Design 11.2's empty state: GitHub lists no app version yet. */
-@Composable
-private fun NoVersions(onRefresh: suspend () -> Unit) {
-    val scope = rememberCoroutineScope()
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        EmptyState(
-            icon = Res.drawable.ic_download,
-            title = stringResource(Res.string.mobile_app_updates_empty_title),
-            text = stringResource(Res.string.mobile_app_updates_empty_text),
-            modifier = Modifier.fillMaxWidth(),
-            action = {
-                Button(
-                    text = stringResource(Res.string.mobile_states_try_again),
-                    onClick = { scope.launch { onRefresh() } },
-                    variant = ButtonVariant.Secondary,
-                )
-            },
+private fun Versions(
+    versions: List<UpdateVersion>,
+    timeZone: TimeZone,
+    onOpen: (UpdateVersion) -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val title = stringResource(Res.string.accounts_settings_mobile_versions)
+    val shown = versions.sectionRows(expanded)
+    SectionTitle(title)
+    shown.forEach { version ->
+        SettingRow(
+            text = version.version.toString(),
+            icon = Res.drawable.ic_package,
+            supporting = releasedText(version, timeZone),
+            value = if (version.installed) stringResource(Res.string.mobile_app_updates_installed) else null,
+            onClick = { onOpen(version) },
         )
     }
+    if (shown.size < versions.size) SectionMoreRow(versions.size - shown.size, title, onClick = { expanded = true })
 }
 
-/** Design 11.1: the installed version is known at once; the list's rows are shaped as they will be. */
+/** When [version] was released, as "Released 3 Mar 2027". */
 @Composable
-private fun VersionsSkeleton(installedVersion: String) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(NhaSpacing.space4),
-        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-    ) {
-        InstalledVersionCard(installedVersion)
-        SettingsSectionHeader(title = stringResource(Res.string.mobile_app_updates_github_versions), top = NhaSpacing.space3)
-        SkeletonGroup {
-            SettingsCard {
-                repeat(SKELETON_ROWS) { index ->
-                    if (index > 0) RowDivider()
-                    Row(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = NhaSpacing.space18).padding(horizontal = NhaSpacing.space4),
-                        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space4),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SkeletonCircle(size = NhaSpacing.space6)
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5)) {
-                            Skeleton(modifier = Modifier.width(NhaSpacing.space16).height(NhaSpacing.space4))
-                            Skeleton(modifier = Modifier.width(NhaSpacing.space24).height(NhaSpacing.space3))
-                        }
-                    }
-                }
-            }
-        }
-    }
+internal fun releasedText(
+    version: UpdateVersion,
+    timeZone: TimeZone,
+): String = stringResource(Res.string.mobile_app_updates_released, releaseDate(version.release.publishedAt, timeZone))
+
+@Composable
+private fun releaseDate(
+    instant: Instant,
+    timeZone: TimeZone,
+): String {
+    val date = instant.toLocalDateTime(timeZone).date
+    val month = stringResource(shortMonthName(date.month))
+    return stringResource(Res.string.mobile_dates_date, date.day.toString(), month, date.year.toString())
 }
 
 /** Why the versions couldn't load: GitHub out of reach, or GitHub refusing, as its rate limit does. */
 private fun loadFailureReason(cause: Exception): StringResource =
     if (cause is GitHubRefusedException) Res.string.mobile_app_updates_github_refused else Res.string.mobile_app_updates_github_unreachable
 
-private const val SKELETON_ROWS = 3
-private const val DISABLED_ALPHA = 0.5f
+private const val BYTES_PER_MEGABYTE = 1024.0 * 1024
+private const val METER_PARTS = 1000

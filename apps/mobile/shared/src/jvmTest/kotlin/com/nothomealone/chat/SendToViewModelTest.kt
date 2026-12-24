@@ -4,21 +4,22 @@ import com.nothomealone.chat.ChatStates.BIRTHDAY
 import com.nothomealone.chat.ChatStates.DM_TOMEK
 import com.nothomealone.chat.ChatStates.GENERAL
 import com.nothomealone.chat.ChatStates.GRANDMA
-import com.nothomealone.chat.data.ChatDrafts
-import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.data.ConversationKind
+import com.nothomealone.chat.data.LastUsedChat
 import com.nothomealone.chat.share.ShareInbox
 import com.nothomealone.chat.share.SharedContent
 import com.nothomealone.chat.ui.ChatNotice
 import com.nothomealone.chat.ui.share.ChatAccess
 import com.nothomealone.chat.ui.share.SendToViewModel
 import com.nothomealone.chat.ui.share.chatAccessOf
+import com.nothomealone.chat.upload.FileMessages
 import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
 import com.nothomealone.chat.upload.PickedFile
+import com.nothomealone.chat.upload.UploadState
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
-import com.nothomealone.ui.mentions.MentionValue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,10 +42,10 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class SendToViewModelTest {
     private val repository = FakeChatRepository()
-    private val drafts = ChatDrafts()
     private val queue = FakeUploadQueue()
     private val files = FakeUploadFileStore()
     private val inbox = ShareInbox()
+    private val lastUsedChat = LastUsedChat()
     private val access = MutableStateFlow(ChatAccess.Allowed)
 
     private val photo = PickedFile("content://photos/IMG_2077.jpg")
@@ -61,7 +62,8 @@ class SendToViewModelTest {
     }
 
     private fun TestScope.model(): SendToViewModel {
-        val model = SendToViewModel(inbox, repository, drafts, queue, files, access)
+        val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
+        val model = SendToViewModel(inbox, repository, FileMessages(repository, queue, scope), files, lastUsedChat, access)
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
@@ -92,7 +94,7 @@ class SendToViewModelTest {
         }
 
     @Test
-    fun theConversationsAreThoseTheMemberMayPostInGeneralFirstThenByLatestMessage() =
+    fun theConversationsAreThoseTheMemberMayPostInTheOneUsedLastFirst() =
         runTest {
             val readOnly =
                 ChatStates.conversation(
@@ -103,62 +105,57 @@ class SendToViewModelTest {
                 )
             val closed = ChatStates.directMessage("c-dm-grandma", GRANDMA, closed = true)
             repository.conversationsState.value = LoadState.Content(ChatStates.conversations + readOnly + closed, LOADED_AT)
+            lastUsedChat.onUsed(DM_TOMEK)
             inbox.deliver(SharedContent(listOf(photo), null))
             val model = model()
 
-            val shown = (model.uiState.value.conversations as LoadState.Content).data
-            assertEquals(ChatStates.listOrder, shown.map { it.id })
-            assertEquals(ChatStates.members, model.uiState.value.members)
-            assertEquals(ChatStates.ANNA, model.uiState.value.viewerId)
+            val chats = model.uiState.value.chats
+            assertEquals(listOf(DM_TOMEK) + (ChatStates.listOrder - DM_TOMEK), chats.loaded?.map { it.id })
+            assertEquals(ChatStates.members, chats.members)
+            assertEquals(ChatStates.ANNA, chats.viewerId)
         }
 
     @Test
-    fun sendIsOnOnceAConversationIsChosen() =
+    fun sendIsOnAtOnceAndANewShareStartsFromTheFirstAgain() =
         runTest {
+            lastUsedChat.onUsed(DM_TOMEK)
             inbox.deliver(SharedContent(listOf(photo), null))
             val model = model()
-            assertFalse(model.uiState.value.canSend(""))
-
-            model.onSelect(BIRTHDAY)
-
-            assertEquals(BIRTHDAY, model.uiState.value.selected)
+            assertEquals(
+                DM_TOMEK,
+                model.uiState.value.chosen
+                    ?.id,
+            )
             assertTrue(model.uiState.value.canSend(""))
+
+            model.onPick(BIRTHDAY)
+            inbox.deliver(SharedContent(listOf(video), null))
+
+            assertEquals(
+                DM_TOMEK,
+                model.uiState.value.chosen
+                    ?.id,
+            )
         }
 
     @Test
-    fun filesAreQueuedWithTheMessageAsADraftThatSendsItselfThenTheConversationOpens() =
+    fun filesGoWithTheMessageOnceUploadedApartFromTheDraftThereAndTheConversationOpensAtOnce() =
         runTest {
             inbox.deliver(SharedContent(listOf(photo, video), null))
             val model = model()
             val opened = opened(model)
 
-            model.onSelect(GENERAL)
+            model.onPick(GENERAL)
             model.onSend("  Pool photos  ")
 
             assertEquals(listOf("add $GENERAL ${photo.uri},${video.uri}"), queue.calls)
-            assertEquals(ComposerDraft(value = MentionValue("Pool photos"), sendWhenUploaded = true), drafts.draftOf(GENERAL))
             assertEquals(emptyList(), repository.calls)
             assertNull(inbox.pending.value)
             assertEquals(listOf(GENERAL), opened)
-        }
 
-    @Test
-    fun aConversationWithADraftOrFilesAlreadyWaitsForTheMembersOwnSend() =
-        runTest {
-            drafts.keep(BIRTHDAY, ComposerDraft(value = MentionValue("I'll bring the cake")))
-            queue.trays.value = listOf(FakeUploadQueue.upload(DM_TOMEK, "u0", "plan.pdf", mediaType = "application/pdf"))
-            inbox.deliver(SharedContent(listOf(photo), null))
-            val model = model()
-
-            model.onSelect(BIRTHDAY)
-            model.onSend("And this")
-            inbox.deliver(SharedContent(listOf(photo), null))
-            model.onSelect(DM_TOMEK)
-            model.onSend("")
-
-            assertEquals(ComposerDraft(value = MentionValue("I'll bring the cake\nAnd this")), drafts.draftOf(BIRTHDAY))
-            assertEquals(ComposerDraft(), drafts.draftOf(DM_TOMEK))
-            assertEquals(listOf("add $BIRTHDAY ${photo.uri}", "add $DM_TOMEK ${photo.uri}"), queue.calls)
+            queue.setState("u1", UploadState.Uploaded("f1"))
+            queue.setState("u2", UploadState.Uploaded("f2"))
+            assertEquals(listOf("postMessage $GENERAL Pool photos files=f1,f2"), repository.calls)
         }
 
     @Test
@@ -169,7 +166,7 @@ class SendToViewModelTest {
             val model = model()
             val notices = notices(model)
 
-            model.onSelect(GENERAL)
+            model.onPick(GENERAL)
             model.onSend("")
 
             assertEquals(listOf("add $GENERAL ${photo.uri}"), queue.calls)
@@ -185,7 +182,7 @@ class SendToViewModelTest {
             val opened = opened(model)
             val notices = notices(model)
 
-            model.onSelect(GENERAL)
+            model.onPick(GENERAL)
             model.onSend("")
 
             assertEquals(emptyList(), queue.calls)
@@ -207,7 +204,7 @@ class SendToViewModelTest {
                     ?.text,
             )
 
-            model.onSelect(DM_TOMEK)
+            model.onPick(DM_TOMEK)
             assertFalse(model.uiState.value.canSend("  "))
             model.onSend("For Sunday: https://family.example/recipe")
 
@@ -226,7 +223,7 @@ class SendToViewModelTest {
             val opened = opened(model)
             val notices = notices(model)
 
-            model.onSelect(GENERAL)
+            model.onPick(GENERAL)
             model.onSend("Hello")
 
             assertIs<ChatNotice.Failed>(notices.single())
@@ -270,12 +267,11 @@ class SendToViewModelTest {
             val opened = opened(model)
             val notices = notices(model)
 
-            model.onSelect(GENERAL)
+            model.onPick(GENERAL)
             model.onSend("Look")
 
             assertEquals(listOf(ChatNotice.SharedFilesNotUsable), notices)
             assertEquals(emptyList(), opened)
-            assertEquals(ComposerDraft(), drafts.draftOf(GENERAL))
             assertEquals(listOf(photo), inbox.pending.value?.files)
         }
 
@@ -286,7 +282,7 @@ class SendToViewModelTest {
             inbox.deliver(SharedContent(listOf(photo), null))
             val model = model()
 
-            model.onSelect(GENERAL)
+            model.onPick(GENERAL)
             model.onSend("")
 
             assertEquals(ChatAccess.Unavailable, model.uiState.value.access)
@@ -308,7 +304,7 @@ class SendToViewModelTest {
     }
 
     @Test
-    fun closeDropsTheShareAndLeaves() =
+    fun theCrossDropsTheShareAndLeavesButGoingToTodayStaysInTheApp() =
         runTest {
             inbox.deliver(SharedContent(listOf(photo), "Hi"))
             val model = model()
@@ -317,6 +313,10 @@ class SendToViewModelTest {
 
             model.onClose()
 
+            assertNull(inbox.pending.value)
+            assertEquals(1, leaves.size)
+            inbox.deliver(SharedContent(listOf(photo), "Hi"))
+            model.onGoToToday()
             assertNull(inbox.pending.value)
             assertEquals(1, leaves.size)
             assertEquals(emptyList(), queue.calls)

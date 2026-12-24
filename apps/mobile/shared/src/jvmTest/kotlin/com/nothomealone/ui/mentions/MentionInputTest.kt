@@ -25,7 +25,7 @@ import com.nothomealone.ui.theme.NhaTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Typing a mention in [MentionInput] (design 7.9). */
+/** Typing a mention in [MentionInput]. */
 @OptIn(ExperimentalTestApi::class)
 class MentionInputTest {
     private var value = MentionValue()

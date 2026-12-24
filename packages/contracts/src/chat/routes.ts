@@ -6,6 +6,7 @@ import {
 } from "../files.ts";
 import { resolvedLinkSchema, storedLinkSchema } from "../links.ts";
 import { defineRoute, noContent } from "../route.ts";
+import { searchCursorSchema, searchPageFields, searchQuerySchema } from "../search.ts";
 import { reactions } from "./reactions.ts";
 
 /** The module's key, which its routes, events and translation namespace carry. */
@@ -347,6 +348,27 @@ const messagesPageSchema = z
   })
   .describe("One page of a conversation's messages.");
 
+/** The two groups a conversation's files show in (docs/chat/spec.md#search). */
+export const chatFileGroups = ["photos-and-videos", "other-files"] as const;
+export type ChatFileGroup = (typeof chatFileGroups)[number];
+
+export const chatFileGroupSchema = z
+  .enum(chatFileGroups)
+  .describe(
+    "`photos-and-videos`, the files of kind `image` and `video`; `other-files`, those of kind `audio` and `file`.",
+  );
+
+export const chatFoundFileSchema = z
+  .strictObject({
+    file: chatMessageFileSchema.describe("The file."),
+    messageId: messageIdSchema.describe("The message it is attached to."),
+    authorId: memberIdSchema.describe("The member who posted it, removed or not."),
+    createdAt: z.iso.datetime().describe("When its message was posted."),
+  })
+  .describe("A file of a conversation, with the message it is attached to.");
+
+export type ChatFoundFile = z.infer<typeof chatFoundFileSchema>;
+
 /** How old a message must be, in days, before "Clear chat history" takes it or its files. */
 export const CHAT_HISTORY_CLEARING_AGE_DAYS = 30;
 
@@ -532,6 +554,67 @@ export const chatRoutes = {
       query: z.strictObject({ cursor: cursorSchema.optional() }).describe("Which page."),
     },
     responses: { 200: messagesPageSchema },
+  }),
+  searchMessages: defineRoute({
+    method: "get",
+    path: "/api/v1/chat/messages/search",
+    operationId: "searchChatMessages",
+    description:
+      "Finds messages by their text, newest first, 50 a page: in one conversation, or in every one the caller sees. Deleted messages are never found. A conversation the caller doesn't see is `not-found`.",
+    module: CHAT_MODULE_KEY,
+    access: "view",
+    request: {
+      query: z
+        .strictObject({
+          query: searchQuerySchema,
+          conversationId: conversationIdSchema
+            .optional()
+            .describe("The conversation to search; every one the caller sees when left out."),
+          cursor: searchCursorSchema.optional(),
+        })
+        .describe("What to find, where, and which page."),
+    },
+    responses: {
+      200: z
+        .strictObject({
+          messages: z
+            .array(chatMessageSchema)
+            .describe("Up to 50 messages found, newest first, each naming its conversation."),
+          ...searchPageFields,
+        })
+        .describe("One page of the messages found."),
+    },
+  }),
+  listFiles: defineRoute({
+    method: "get",
+    path: "/api/v1/chat/conversations/:conversationId/files",
+    operationId: "listChatFiles",
+    description:
+      "Lists a conversation's files, or finds them by name, the newest message's first, 50 a page.",
+    module: CHAT_MODULE_KEY,
+    access: "view",
+    request: {
+      params: conversationParams,
+      query: z
+        .strictObject({
+          query: searchQuerySchema
+            .optional()
+            .describe("What to find in the files' names, as in a search; every file without it."),
+          group: chatFileGroupSchema.optional().describe("Only this group; both when left out."),
+          cursor: searchCursorSchema.optional(),
+        })
+        .describe("Which files, and which page."),
+    },
+    responses: {
+      200: z
+        .strictObject({
+          files: z
+            .array(chatFoundFileSchema)
+            .describe("Up to 50 files, the newest message's first, in their order in a message."),
+          ...searchPageFields,
+        })
+        .describe("One page of a conversation's files."),
+    },
   }),
   postMessage: defineRoute({
     method: "post",

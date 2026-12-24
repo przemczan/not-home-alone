@@ -36,11 +36,7 @@
     "members": "Czyje wydarzenia",
     "mine": "Tylko wydarzenia, w których biorę udział",
     "title": "Filtry",
-    "everyone": "Wszyscy",
-    "mobile": {
-      "showAll": "Pokaż wszystkich",
-      "filterOn": "Filtr włączony"
-    }
+    "everyone": "Wszyscy"
   },
   "allDay": "Cały dzień",
   "more": "+{{count}} więcej",
@@ -112,15 +108,18 @@
       "who": "Kto"
     },
     "mobile": {
-      "discardTitle": "Odrzucić zmiany?",
-      "discardBody": "Zmiany w tym wydarzeniu nie są jeszcze zapisane.",
-      "discard": "Odrzuć",
-      "keepEditing": "Edytuj dalej",
       "starts": "Początek",
-      "ends": "Koniec",
-      "startTime": "Od godziny",
-      "endTime": "Do godziny",
-      "remindersDone": "Gotowe"
+      "ends": "Koniec"
+    },
+    "panel": {
+      "title": "Nazwa wydarzenia",
+      "save": "Zapisz wydarzenie",
+      "saved": "Zapisano: {{title}}",
+      "addMore": "Dodaj więcej",
+      "otherReminder": "Inne",
+      "setReminders": "Ustaw moje przypomnienia",
+      "addDescription": "Co warto wiedzieć",
+      "yearExample": "Na przykład 2016"
     }
   },
   "event": {
@@ -152,8 +151,23 @@
     "birthYear": "Rok urodzenia",
     "moreActions": "Więcej działań",
     "mobile": {
-      "ends": "Koniec: {{when}}",
       "noMapsApp": "Na tym telefonie nie ma aplikacji z mapami."
+    },
+    "panel": {
+      "openInMaps": "Otwórz w mapach",
+      "reminders_one": "Twoje przypomnienie",
+      "reminders_few": "Twoje przypomnienia",
+      "reminders_many": "Twoje przypomnienia",
+      "reminders_other": "Twoje przypomnienia",
+      "defaultReminder": "Twoje domyślne przypomnienie",
+      "birthdayReminder": "Twoje domyślne dla urodzin",
+      "noReminder": "Bez przypomnienia",
+      "deleteTitle": "Usunąć „{{title}}”?",
+      "deleteText": "Zniknie z kalendarza wszystkich. Nie da się tego cofnąć.",
+      "deleteTextPrivate": "Zniknie z twojego kalendarza. Nie da się tego cofnąć.",
+      "deleted": "Usunięto: {{title}}",
+      "notLoaded": "Nie udało się wczytać wydarzenia",
+      "gone": "Nie ma takiego wydarzenia"
     }
   },
   "scopes": {
@@ -163,7 +177,19 @@
     "saveTitle": "Zmienić powtarzające się wydarzenie?",
     "saveBody": "„{{title}}” się powtarza. Zmienić tylko to wydarzenie, to i następne, czy wszystkie?",
     "deleteTitle": "Usunąć powtarzające się wydarzenie?",
-    "deleteBody": "„{{title}}” się powtarza. Usunąć tylko to wydarzenie, to i następne, czy wszystkie?"
+    "deleteBody": "„{{title}}” się powtarza. Usunąć tylko to wydarzenie, to i następne, czy wszystkie?",
+    "panel": {
+      "deleteTitle": "Które usunąć?",
+      "saveTitle": "Które zmienić?",
+      "this": "Tylko to",
+      "following": "To i następne",
+      "followingFrom": "Od {{day}}",
+      "series": "Wszystkie",
+      "seriesHint": "Także minione",
+      "deleteText": "To, co usuniesz, zniknie z kalendarza wszystkich. Nie da się tego cofnąć.",
+      "deleteTextPrivate": "To, co usuniesz, zniknie z twojego kalendarza. Nie da się tego cofnąć.",
+      "save": "Zapisz zmianę"
+    }
   },
   "birthdays": {
     "upcoming": "Nadchodzące urodziny",
@@ -180,11 +206,30 @@
     "next": "{{name}}, {{when}}",
     "mobile": {
       "profile": "Urodziny: {{name}}",
+      "noneHint": "Tu widać urodziny z profili i wydarzenia z kategorii Urodziny."
+    },
+    "screen": {
+      "title": "Urodziny",
+      "getting": "Wczytywanie urodzin",
+      "next": "Najbliższe: {{birthday}}",
+      "nextToday": "Dziś: {{name}}",
+      "noneStatus": "Brak w najbliższych 12 miesiącach",
       "inDays_one": "Za {{count}} dzień",
       "inDays_few": "Za {{count}} dni",
       "inDays_many": "Za {{count}} dni",
       "inDays_other": "Za {{count}} dnia",
-      "noneHint": "Tu widać urodziny z profili i wydarzenia z kategorii Urodziny."
+      "sources": "Z profili członków rodziny i wydarzeń z kategorii Urodziny",
+      "remind": "Przypomnij mi",
+      "find": "Znajdź urodziny",
+      "findOrAdd": "Znajdź lub dodaj urodziny",
+      "addTyped": "Dodaj „{{name}}” jako urodziny",
+      "noMatch": "Brak pasujących urodzin",
+      "whose": "Czyje urodziny?",
+      "emptyTitle": "Nie ma jeszcze urodzin",
+      "emptyText": "Wpisz imię poniżej. Urodziny z profili członków rodziny też się tu pojawią.",
+      "loadFailed": "Nie udało się wczytać urodzin",
+      "date": "Data",
+      "save": "Dodaj urodziny"
     }
   },
   "reminders": {
@@ -252,7 +297,29 @@
       "cancel": "Anuluj",
       "close": "Zamknij",
       "loadFailed": "Nie udało się wczytać twoich przypomnień.",
-      "saveFailed": "Nie udało się zapisać twoich przypomnień. Spróbuj ponownie."
+      "saveFailed": "Nie udało się zapisać twoich przypomnień. Spróbuj ponownie.",
+      "panel": {
+        "picked": "Tylko dla ciebie · wybrano {{picked}} z {{max}}",
+        "another": "Inny czas",
+        "times": "O której godzinie",
+        "save": "Zapisz moje przypomnienia",
+        "noneHint": "Bez wybranego czasu to wydarzenie nie będzie ci o sobie przypominać."
+      }
+    },
+    "screen": {
+      "title": "Przypomnienia kalendarza",
+      "status": "Tylko dla ciebie · zapisuje się od razu",
+      "getting": "Wczytywanie ustawień",
+      "before": "Przypomnij mi przed",
+      "timed": "Wydarzenia o godzinie",
+      "allDay": "Wydarzenia całodniowe",
+      "birthdays": "Urodziny",
+      "hint": "Przy każdym wydarzeniu możesz wybrać inne pory. Godziny są liczone w strefie czasowej z twojego profilu.",
+      "time": "O której godzinie",
+      "loadFailed": "Nie udało się wczytać ustawień",
+      "rowTimed": "Przypomnienia: z godziną",
+      "rowAllDay": "Przypomnienia: całodniowe",
+      "rowBirthdays": "Przypomnienia: urodziny"
     }
   },
   "notifications": {
@@ -338,10 +405,33 @@
       "android": "W Kalendarzu Google na komputerze otwórz Inne kalendarze › + › Z adresu URL i wklej link. Pojawi się w telefonie po następnej synchronizacji."
     },
     "active": "Aktywny",
-    "mobile": {
-      "notActive": "Nieaktywny",
-      "noLink": "Żaden kalendarz nie dostaje Twoich wydarzeń, dopóki nie utworzysz linku.",
-      "noCalendarApp": "Żadna aplikacja na tym telefonie nie może go dodać. Skopiuj link i wykonaj kroki poniżej."
+    "screen": {
+      "lastRead": "Włączony · ostatnio odczytany {{day}} o {{time}}",
+      "neverRead": "Włączony · jeszcze nieodczytany",
+      "making": "Tworzenie linku",
+      "turningOff": "Wyłączanie",
+      "introOn": "Te wydarzenia pokazuje aplikacja kalendarza w twoim telefonie. Może je tylko odczytywać.",
+      "introOff": "Zobacz wydarzenia rodziny w aplikacji kalendarza w telefonie. Dostanie prywatny link i może tylko odczytywać.",
+      "private": "Nie udostępniaj linku",
+      "privateHint": "Każdy, kto go ma, widzi twoje wydarzenia.",
+      "make": "Utwórz link",
+      "renewHint": "Jeśli go zgubisz albo ma go ktoś inny",
+      "renewText": "Stary link przestanie działać, więc nowy trzeba znowu dodać do kalendarza w telefonie.",
+      "turnOff": "Wyłącz",
+      "turnOffHint": "Link przestanie działać",
+      "turnOffTitle": "Wyłączyć kalendarz w telefonie?",
+      "turnOffText": "Link przestanie działać, a kalendarz w telefonie przestanie się aktualizować. Później możesz utworzyć nowy link.",
+      "turnedOff": "Wyłączono kalendarz w telefonie",
+      "turnedOn": "Kalendarz w telefonie jest włączony",
+      "linkTitle": "Twój prywatny link",
+      "linkOnce": "Widać go tylko ten jeden raz",
+      "copy": "Kopiuj link",
+      "copied": "Skopiowano link",
+      "copyHint": "Kalendarz Google przyjmie go na komputerze",
+      "copyFailed": "Nie udało się skopiować linku. Przytrzymaj go, żeby go zaznaczyć.",
+      "add": "Dodaj go do kalendarza w tym telefonie",
+      "noApp": "Żadna aplikacja na tym telefonie nie może go dodać. Skopiuj link.",
+      "saved": "Mam już zapisany link"
     }
   },
   "loadFailedHint": "Sprawdź połączenie i spróbuj ponownie.",
@@ -360,6 +450,80 @@
     "title": "Dzisiejsze wydarzenia",
     "none": "Na dziś nic nie zaplanowano",
     "birthdays": "Urodziny w najbliższych 7 dniach",
-    "showAll": "Pokaż wszystkie urodziny"
+    "showAll": "Pokaż wszystkie urodziny",
+    "mobile": {
+      "later": "Później dzisiaj",
+      "now": "Teraz",
+      "inMinutes_one": "Za {{count}} minutę",
+      "inMinutes_few": "Za {{count}} minuty",
+      "inMinutes_many": "Za {{count}} minut",
+      "inMinutes_other": "Za {{count}} minuty",
+      "inHours_one": "Za {{count}} godzinę",
+      "inHours_few": "Za {{count}} godziny",
+      "inHours_many": "Za {{count}} godzin",
+      "inHours_other": "Za {{count}} godziny",
+      "birthdayTomorrow": "{{name}} jutro",
+      "birthdayInDays_one": "{{name}} za {{count}} dzień",
+      "birthdayInDays_few": "{{name}} za {{count}} dni",
+      "birthdayInDays_many": "{{name}} za {{count}} dni",
+      "birthdayInDays_other": "{{name}} za {{count}} dnia",
+      "event": "Wydarzenie",
+      "eventToday": "Wydarzenie na dziś",
+      "addEventToday": "Dodaj wydarzenie na dziś",
+      "added": "Dodano na dziś: {{title}}"
+    }
+  },
+  "screens": {
+    "agenda": "Plan",
+    "eventsToday_one": "{{count}} wydarzenie dziś",
+    "eventsToday_few": "{{count}} wydarzenia dziś",
+    "eventsToday_many": "{{count}} wydarzeń dziś",
+    "eventsToday_other": "{{count}} wydarzenia dziś",
+    "events_one": "{{count}} wydarzenie",
+    "events_few": "{{count}} wydarzenia",
+    "events_many": "{{count}} wydarzeń",
+    "events_other": "{{count}} wydarzenia",
+    "forYou_one": "{{count}} dla ciebie",
+    "forYou_few": "{{count}} dla ciebie",
+    "forYou_many": "{{count}} dla ciebie",
+    "forYou_other": "{{count}} dla ciebie",
+    "nothingPlanned": "Nic nie zaplanowano",
+    "getting": "Wczytywanie wydarzeń",
+    "loadFailed": "Nie udało się wczytać kalendarza",
+    "showMonth": "Pokaż miesiąc",
+    "showWeek": "Pokaż tydzień",
+    "goToDate": "Przejdź do daty",
+    "previousDay": "Poprzedni dzień",
+    "nextDay": "Następny dzień",
+    "previousWeek": "Poprzedni tydzień",
+    "nextWeek": "Następny tydzień",
+    "previousMonth": "Poprzedni miesiąc",
+    "nextMonth": "Następny miesiąc",
+    "today": "Dziś · {{day}}",
+    "addTo": "Dodaj na {{day}}",
+    "find": "Znajdź wydarzenie",
+    "offlineField": "Dodasz, gdy będziesz online",
+    "findOrAdd": "Znajdź lub dodaj wydarzenie",
+    "addTyped": "Dodaj „{{title}}” na {{day}}",
+    "added": "Dodano na {{day}}: {{title}}",
+    "noMatch": "Żadne wydarzenie nie pasuje",
+    "searching": "Przeszukiwanie wszystkich wydarzeń",
+    "searchFailed": "Serwer nie odpowiada, więc to tylko wydarzenia z tego telefonu.",
+    "mine": "Moje",
+    "familyTime": "Czas: {{zone}}",
+    "on": "Włączony",
+    "off": "Wyłączony",
+    "more_one": "Jeszcze {{count}}",
+    "more_few": "Jeszcze {{count}}",
+    "more_many": "Jeszcze {{count}}",
+    "more_other": "Jeszcze {{count}}",
+    "moreOn_one": "Jeszcze {{count}} · {{day}}",
+    "moreOn_few": "Jeszcze {{count}} · {{day}}",
+    "moreOn_many": "Jeszcze {{count}} · {{day}}",
+    "moreOn_other": "Jeszcze {{count}} · {{day}}",
+    "allDayOn_one": "{{count}} całodniowe wydarzenie, {{day}}",
+    "allDayOn_few": "{{count}} całodniowe wydarzenia, {{day}}",
+    "allDayOn_many": "{{count}} całodniowych wydarzeń, {{day}}",
+    "allDayOn_other": "{{count}} całodniowego wydarzenia, {{day}}"
   }
 }

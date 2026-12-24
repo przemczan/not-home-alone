@@ -1,6 +1,6 @@
 package com.nothomealone.settings.signinmethods.data
 
-/** At this many codes left or fewer, the recovery codes card warns the member (design 13.10). */
+/** At this many codes left or fewer, the screen warns the member. */
 const val LOW_RECOVERY_CODES = 3
 
 /** The longest name of a passkey or an authenticator app, as packages/contracts/src/sign-in-methods.ts sets it. */

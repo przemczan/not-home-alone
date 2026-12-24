@@ -8,7 +8,7 @@ import androidx.core.content.IntentCompat
 import com.nothomealone.chat.upload.PickedFile
 
 /**
- * What another app shares with [Intent.ACTION_SEND] or [Intent.ACTION_SEND_MULTIPLE] (design 7.8), null for
+ * What another app shares with [Intent.ACTION_SEND] or [Intent.ACTION_SEND_MULTIPLE], null for
  * any other intent or one with nothing usable: the files of `EXTRA_STREAM`, one or a list, and of the
  * intent's ClipData, which some apps fill instead, and the text of `EXTRA_TEXT`.
  *

@@ -20,6 +20,8 @@ import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrences
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOf1
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink
 import com.nothomealone.api.models.ListCalendarParticipants200ResponseParticipantsInner
+import com.nothomealone.api.models.SearchCalendarEvents200Response
+import com.nothomealone.api.models.SearchCalendarEvents200ResponseOccurrencesInner
 import com.nothomealone.api.models.ShareCalendarEvent200Response
 import com.nothomealone.links.toApiStoredLink
 import com.nothomealone.links.toResolvedLink
@@ -47,6 +49,30 @@ private fun ListCalendarOccurrences200ResponseOccurrencesInnerOneOf.toOccurrence
         private = `private`,
         ownerId = ownerId,
         participantIds = participantIds.filterNotNull(),
+        repeats = repeats,
+        allDay = allDay,
+        start = start,
+        end = end,
+        timeZone = timeZone,
+        startsAt = startsAt,
+        endsAt = endsAt,
+        turns = turns?.toInt(),
+        placeLink = placeLink?.toResolvedLink(),
+    )
+
+internal fun SearchCalendarEvents200Response.toFoundEvents(): FoundEvents =
+    FoundEvents(events = occurrences.map { it.toOccurrence() }, total = total.toInt())
+
+private fun SearchCalendarEvents200ResponseOccurrencesInner.toOccurrence(): CalendarItem.Occurrence =
+    CalendarItem.Occurrence(
+        eventId = eventId,
+        occurrence = occurrence,
+        title = title,
+        place = place,
+        category = EventCategory.of(category.value),
+        private = `private`,
+        ownerId = ownerId,
+        participantIds = participantIds,
         repeats = repeats,
         allDay = allDay,
         start = start,

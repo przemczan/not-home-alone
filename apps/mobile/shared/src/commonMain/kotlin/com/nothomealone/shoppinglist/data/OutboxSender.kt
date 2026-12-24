@@ -46,7 +46,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 enum class SendOutcome { Sent, Unreachable, Held }
 
-/** An online-only action asked for while the server can't be reached: it needs a connection (design 6.7). */
+/** An online-only action asked for while the server can't be reached: it needs a connection. */
 class NeedsConnectionException : IllegalStateException("The shopping list needs a connection for this")
 
 /**
@@ -76,9 +76,9 @@ class OutboxSender(
     private val sentFlow = MutableSharedFlow<Int>(extraBufferCapacity = 1)
 
     /**
-     * Whether changes may have waited for a connection, so the next pass that sends them says so (design
-     * 6.8): after a pass that found the phone offline, the server unreachable or the session held, and at
-     * start, for what waited from before. A change made online goes at once, unannounced. Read under [passLock].
+     * Whether changes may have waited for a connection, so the next pass that sends them says so: after a
+     * pass that found the phone offline, the server unreachable or the session held, and at start, for what
+     * waited from before. A change made online goes at once, unannounced. Read under [passLock].
      */
     private var catchingUp = true
 

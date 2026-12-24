@@ -13,21 +13,19 @@ import com.nothomealone.calendar.data.UpcomingBirthday
 import com.nothomealone.calendar.ui.CalendarUiState
 import com.nothomealone.calendar.ui.birthdays.UpcomingBirthdaysUiState
 import com.nothomealone.calendar.ui.feed.CalendarFeedUiState
-import com.nothomealone.calendar.ui.today.CalendarTodayUiState
 import com.nothomealone.calendar.view.CalendarView
 import com.nothomealone.calendar.view.MemberFilter
 import com.nothomealone.calendar.view.ShownTimeZone
-import com.nothomealone.calendar.view.birthdayWeekFrom
 import com.nothomealone.calendar.view.birthdaysByMonth
 import com.nothomealone.calendar.view.instantAt
 import com.nothomealone.calendar.view.memberColoursOf
-import com.nothomealone.calendar.view.nearestBirthdays
-import com.nothomealone.calendar.view.todayEventsOf
 import com.nothomealone.calendar.view.viewEventsOf
 import com.nothomealone.calendar.view.visibleRange
 import com.nothomealone.data.cache.LoadState
-import com.nothomealone.shell.LocalShellChrome
-import com.nothomealone.shell.ShellChrome
+import com.nothomealone.shell.LocalMainTabs
+import com.nothomealone.shell.LocalSignedInMember
+import com.nothomealone.shell.MainTabs
+import com.nothomealone.shell.noMainTabs
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
 import kotlinx.datetime.LocalDate
@@ -173,22 +171,6 @@ object CalendarStates {
             UpcomingBirthday.Profile("m2", "Tomek", LocalDate(2027, 5, 3), turns = 43),
         )
 
-    /** Today's card on Monday 21 December: Gym and Piano, then the week's birthdays, Babcia's and Ola's. */
-    fun todayCard(): CalendarTodayUiState {
-        val colours = memberColoursOf(CalendarFixture.members)
-        return CalendarTodayUiState(
-            today = today,
-            events = LoadState.Content(todayEventsOf(items, today, zone, colours), FakeCalendarRepository.LOADED_AT),
-            birthdays =
-                LoadState.Content(
-                    nearestBirthdays(birthdays.filter { it.date <= birthdayWeekFrom(today).to }),
-                    FakeCalendarRepository.LOADED_AT,
-                ),
-            members = CalendarFixture.members.associateBy { it.id },
-            memberId = CalendarFixture.editor.memberId,
-        )
-    }
-
     /** Upcoming birthdays on Monday 21 December, as a member with [permissions]. */
     fun upcomingBirthdays(
         permissions: CalendarPermissions = CalendarFixture.editor,
@@ -225,24 +207,22 @@ object CalendarStates {
                 },
         )
 
-    /** What the shell gives a tab root's top bar: Anna, a Parent. */
-    private val chrome =
-        ShellChrome(
-            member = SignedInMember("m1", "Anna", isAdmin = false, role = MemberRole.Parent, colour = "teal"),
-            avatarPhotoUrl = null,
-            unreadNotifications = 3,
-            onOpenNotifications = {},
-            onOpenAccount = {},
-        )
+    /** What the shell gives a tab root's header: Anna, a Parent. */
+    private val viewer = SignedInMember("m1", "Anna", isAdmin = false, role = MemberRole.Parent, colour = "teal")
 
-    /** Draws [content] in [mode]'s theme with the shell's chrome around a tab root. */
+    /** Draws [content] in [mode]'s theme with the shell's member, and [tabs] under a main screen. */
     @Composable
     fun Host(
         mode: ThemeMode = ThemeMode.Light,
+        tabs: MainTabs = noMainTabs,
         content: @Composable () -> Unit,
     ) {
         NhaTheme(mode) {
-            CompositionLocalProvider(LocalShellChrome provides chrome, content = content)
+            CompositionLocalProvider(
+                LocalSignedInMember provides viewer,
+                LocalMainTabs provides tabs,
+                content = content,
+            )
         }
     }
 }

@@ -32,7 +32,7 @@ import com.nothomealone.ui.theme.NhaTheme
 
 /**
  * How formatted note text looks, the same in [NoteEditor] and [MarkdownView]: the web's prose
- * (design-system MarkdownEditor/prose.ts) with design 8.3's quote and list spacing. Body text for
+ * (design-system MarkdownEditor/prose.ts) with the design's quote and list spacing. Body text for
  * paragraphs and list items, section titles for headings 1 and 2 and card titles for 3, links in the link
  * colour and underlined, quotes in the muted colour behind a bar.
  */
@@ -46,6 +46,8 @@ internal data class RichTextLook(
     val quoteForeground: Color,
     val quoteBar: Color,
     val link: Color,
+    /** Behind what a version has and another doesn't. */
+    val mark: Color,
     /** Each list level's indent; its marker sits at the end of it, before the text. */
     val listIndent: Dp = NhaSpacing.space6,
     val quoteIndent: Dp = NhaSpacing.space4,
@@ -76,6 +78,7 @@ internal fun rememberRichTextLook(): RichTextLook {
             quoteForeground = colors.mutedForeground,
             quoteBar = colors.borderStrong,
             link = colors.link,
+            mark = colors.accentPressed,
         )
     }
 }
@@ -132,13 +135,14 @@ internal fun rememberIndentWidth(
 
 /**
  * Lays out [document] in [look]. [linkAnnotation], for a read-only view, makes each link's text a link
- * that can be opened.
+ * that can be opened. The [marked] ranges of the document's text stand out, as where versions differ.
  */
 internal fun buildRichText(
     document: EditorDocument,
     look: RichTextLook,
     density: Density,
     indentWidth: Float,
+    marked: List<IntRange> = emptyList(),
     linkAnnotation: ((String) -> LinkAnnotation.Url?)? = null,
 ): RichText {
     val builder = AnnotatedString.Builder()
@@ -204,6 +208,14 @@ internal fun buildRichText(
                         linkAnnotation?.invoke(href)?.let { builder.addLink(it, from, to) }
                     }
                     run = runEnd
+                }
+            }
+            marked.forEach { range ->
+                val from = maxOf(range.first, lineStart)
+                val to = minOf(range.last + 1, lineEnd)
+                if (from < to) {
+                    val mark = SpanStyle(background = look.mark, fontWeight = NhaFontWeight.weightSemibold)
+                    builder.addStyle(mark, textStart + from - lineStart, textStart + to - lineStart)
                 }
             }
             drawn +=

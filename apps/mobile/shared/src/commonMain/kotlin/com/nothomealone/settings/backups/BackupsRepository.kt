@@ -8,7 +8,7 @@ import com.nothomealone.settings.SettingsQueries
 import io.ktor.util.reflect.typeInfo
 import kotlinx.coroutines.flow.Flow
 
-/** Settings › Backups' data (designs 15.1 and 15.5): whether backups work, and Back up now. Admins only. */
+/** Settings › Backups' data: whether backups work, and Back up now. Admins only. */
 interface BackupsRepository {
     val status: Flow<LoadState<BackupStatus>>
 

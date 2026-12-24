@@ -6,21 +6,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SignedInMember
+import com.nothomealone.notes.ui.CarriedNotices
 import com.nothomealone.notes.ui.NoteChanges
+import com.nothomealone.notes.ui.NoteOptions
+import com.nothomealone.notes.ui.NotesClockTime
+import com.nothomealone.notes.ui.NotesListUiState
 import com.nothomealone.notes.ui.NotesNotices
-import com.nothomealone.shell.LocalShellChrome
-import com.nothomealone.shell.ShellChrome
+import com.nothomealone.shell.LocalMainTabs
+import com.nothomealone.shell.LocalSignedInMember
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.itemactions.FakeSendToChat
 import com.nothomealone.shell.itemactions.ItemActionRouter
 import com.nothomealone.shell.itemactions.NoNavigation
 import com.nothomealone.shell.itemactions.fakeItemActionRouter
+import com.nothomealone.shell.mainTabs
 import com.nothomealone.states.OfflineGuard
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.datetime.TimeZone
 
 /**
  * What the notes' screens are drawn with in the tests, without Koin: their changes go to the fake repository, and
@@ -34,20 +40,35 @@ internal class NotesHostState(
     val itemActionRouter: ItemActionRouter,
 ) {
     val navigator: ShellNavigator = NoNavigation
+    val carriedNotices = CarriedNotices()
+
+    /** What a note held in the list of [uiState] needs for its options, as the list's screens give it. */
+    fun optionsOf(uiState: NotesListUiState) =
+        NoteOptions(
+            folders = uiState.loadedFolders,
+            permissions = uiState.permissions,
+            changes = changes,
+            guard = guard,
+            noteLink = { "" },
+            snackbar = snackbar,
+            navigator = navigator,
+            itemActionRouter = itemActionRouter,
+            onOpenVersion = { _, _ -> },
+            onDelete = { changes.delete(it) },
+        )
 }
 
-/** What the shell gives a tab root's top bar: Anna, a Parent. */
-internal val notesChrome =
-    ShellChrome(
-        member = SignedInMember("m1", "Anna Nowak", isAdmin = true, role = MemberRole.Parent, colour = "teal"),
-        avatarPhotoUrl = null,
-        unreadNotifications = 3,
-        onOpenNotifications = {},
-        onOpenAccount = {},
-    )
+/** [NotesStates.NOW], in UTC. */
+internal val notesTime = NotesClockTime(NotesStates.NOW, TimeZone.UTC)
+
+/** The shell's tabs under the dock of the notes, More being the one that leads to them. */
+private val notesTabs = mainTabs(selected = "More")
+
+/** What the shell gives a tab root's header: Anna, a Parent. */
+internal val notesViewer = SignedInMember("m1", "Anna Nowak", isAdmin = true, role = MemberRole.Parent, colour = "teal")
 
 /**
- * Draws [content] in the theme of [mode] and the shell's chrome, with [NoteChanges] on [repository], an
+ * Draws [content] in the theme of [mode] and the shell's member and tabs, with [NoteChanges] on [repository], an
  * [OfflineGuard] that is [offline] or not, chat on unless [chatOn] is false, and the notices shown on the host's
  * snackbar as the screens do.
  */
@@ -73,8 +94,8 @@ internal fun NotesHost(
             )
         }
     NhaTheme(mode) {
-        CompositionLocalProvider(LocalShellChrome provides notesChrome) {
-            NotesNotices(changes = host.changes, snackbar = host.snackbar)
+        CompositionLocalProvider(LocalSignedInMember provides notesViewer, LocalMainTabs provides notesTabs) {
+            NotesNotices(host.changes, host.snackbar, carried = host.carriedNotices, accepts = { true })
             content(host)
         }
     }

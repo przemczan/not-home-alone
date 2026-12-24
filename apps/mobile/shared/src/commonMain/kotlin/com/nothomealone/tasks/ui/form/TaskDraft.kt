@@ -13,11 +13,12 @@ import com.nothomealone.tasks.data.Task
 import com.nothomealone.tasks.data.TaskCategory
 import com.nothomealone.tasks.data.TaskChanges
 import com.nothomealone.tasks.data.TaskPriority
+import com.nothomealone.tasks.data.TasksRepository
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 /*
- * The task form's rules (design 9.3), as the web's task-form.tsx: a new task's defaults, a task as the form holds
+ * The task form's rules, as the web's task-form.tsx: a new task's defaults, a task as the form holds
  * it, the checks made before sending (docs/tasks/spec.md), and what is sent to make or change it.
  */
 
@@ -88,16 +89,32 @@ fun taskDraftOf(task: Task): TaskDraft =
 fun TaskDraft.withDueDate(date: LocalDate?): TaskDraft =
     if (date == null) copy(dueDate = null, dueTime = null, repeat = null) else copy(dueDate = date)
 
-/** Adds an empty step last, while another fits. */
-fun TaskDraft.withStepAdded(): TaskDraft {
+/** The repeat, which needs a date to start from: without one the task is due on [from]. */
+fun TaskDraft.withRepeat(
+    repeat: Repeat?,
+    from: LocalDate,
+): TaskDraft = copy(repeat = repeat, dueDate = dueDate ?: from.takeIf { repeat != null })
+
+/** Adds a step of [text] last, while another fits. */
+fun TaskDraft.withStepAdded(text: String = ""): TaskDraft {
     if (!canAddStep) return this
-    return copy(steps = steps + StepDraft(key = nextStepKey, id = null, text = ""))
+    return copy(steps = steps + StepDraft(key = nextStepKey, id = null, text = text))
 }
 
 fun TaskDraft.withStepText(
     key: Int,
     text: String,
 ): TaskDraft = copy(steps = steps.map { if (it.key == key) it.copy(text = text) else it })
+
+/** Moves the step to the place [to], counted from 0, the others closing up around it. */
+fun TaskDraft.withStepMoved(
+    key: Int,
+    to: Int,
+): TaskDraft {
+    val (moved, others) = steps.partition { it.key == key }
+    val place = to.coerceIn(0, others.size)
+    return copy(steps = others.take(place) + moved + others.drop(place))
+}
 
 fun TaskDraft.withoutStep(key: Int): TaskDraft = copy(steps = steps.filterNot { it.key == key })
 
@@ -166,6 +183,12 @@ fun newTaskOf(
         repeat = draft.repeat.takeIf { draft.dueDate != null },
         points = draft.pointsValue?.takeIf { withPoints && !draft.private && it > 0 },
     )
+
+/** Makes a task called [title] given to [memberId], the rest as the form starts it; it throws when it couldn't. */
+internal suspend fun TasksRepository.addTitled(
+    title: String,
+    memberId: String,
+): Task = createTask(newTaskOf(newTaskDraft().copy(title = title, assigneeId = memberId)))
 
 /**
  * What the member changed in [task], alone: a field left as it was isn't sent, so points a Parent set are never

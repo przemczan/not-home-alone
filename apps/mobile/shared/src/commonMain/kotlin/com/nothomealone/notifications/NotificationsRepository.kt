@@ -5,26 +5,47 @@ import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlin.time.Instant
 
 /**
- * The member's notifications (design 3.2) from `/api/v1/notifications`: the list a page at a time, the
- * unread count the bell shows, and marking them read. Both sit under [NotificationQueries.ROOT], so a
+ * The member's notifications from `/api/v1/notifications`: the list a page at a time, the
+ * unread count and the newest unread one, which Today and More show, and marking them read. All sit under [NotificationQueries.ROOT], so a
  * `notifications-changed` event, or a mark here, loads them again.
  */
 class NotificationsRepository(
     private val queryCache: QueryCache,
     private val signedInApi: SignedInApi,
 ) : UnreadNotificationCount {
-    // Made once, so the bell collecting it again on recomposition doesn't load again after an error.
+    // Made once, so a screen collecting it again on recomposition doesn't load again after an error.
     override val count: Flow<Int> =
         queryCache
             .observe(NotificationQueries.UNREAD_COUNT) { unreadCount() }
             .map { state -> (state as? LoadState.Content)?.data ?: 0 }
             .distinctUntilChanged()
+
+    /**
+     * The newest unread notification; null while there is none, or none known: before it has loaded, when it couldn't,
+     * and when everything on the list's first page is read. It has a key of its own, as the list's holds as many pages
+     * as its screen shows.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val newestUnread: Flow<Notification?> =
+        count
+            .map { it > 0 }
+            .distinctUntilChanged()
+            .flatMapLatest { waiting -> if (waiting) loadNewestUnread() else flowOf(null) }
+            .distinctUntilChanged()
+
+    private fun loadNewestUnread(): Flow<Notification?> =
+        queryCache
+            .observe(NotificationQueries.NEWEST_UNREAD) { page(null) }
+            .map { state -> (state as? LoadState.Content)?.data?.notifications?.firstOrNull { it.readAt == null } }
 
     /**
      * The list's first [pages] pages, loaded again whole on each invalidation, so a change keeps the list as

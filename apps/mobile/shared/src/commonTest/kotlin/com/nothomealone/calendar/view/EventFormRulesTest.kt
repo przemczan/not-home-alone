@@ -77,6 +77,17 @@ class EventFormRulesTest {
     }
 
     @Test
+    fun anEventUntilMidnightMadeAllDayIsOneDayAndTimedAgainLastsAnHour() {
+        val evening = newEventDraft(now, family, NewEventStart(LocalDateTime.parse("2026-12-18T23:00")))
+        assertEquals(day("2026-12-19"), evening.endDate)
+
+        val allDay = evening.withAllDay(true)
+
+        assertEquals(day("2026-12-18") to day("2026-12-18"), allDay.startDate to allDay.endDate)
+        assertEquals(evening, allDay.withAllDay(false))
+    }
+
+    @Test
     fun aNewBirthdayTakesItsWholeDayAndComesBackEveryYear() {
         val draft = newEventDraft(now, family, NewEventStart(LocalDateTime.parse("2026-12-18T14:00")), EventCategory.Birthday)
 

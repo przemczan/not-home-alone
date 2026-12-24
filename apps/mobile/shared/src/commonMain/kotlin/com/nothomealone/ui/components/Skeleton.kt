@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.mobile_components_progress_loading
 import com.nothomealone.ui.catalogue.ComponentPreview
@@ -99,15 +98,6 @@ fun Skeleton(
     )
 }
 
-/** A round [Skeleton] of [size], where a picture will be. */
-@Composable
-fun SkeletonCircle(
-    size: Dp,
-    modifier: Modifier = Modifier,
-) {
-    Skeleton(modifier = modifier.size(size), shape = CircleShape)
-}
-
 /**
  * The skeletons of one loading screen or list: screen readers read it as one item, [contentDescription]
  * ("Loading"), and its blocks shimmer together.
@@ -133,7 +123,7 @@ internal fun SkeletonSamples() {
             horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SkeletonCircle(size = NhaSpacing.space10)
+            Skeleton(modifier = Modifier.size(NhaSpacing.space10), shape = CircleShape)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
                 Skeleton(modifier = Modifier.fillMaxWidth(LINE_ONE).height(NhaSpacing.space3Point5))
                 Skeleton(modifier = Modifier.fillMaxWidth(LINE_TWO).height(NhaSpacing.space3Point5))

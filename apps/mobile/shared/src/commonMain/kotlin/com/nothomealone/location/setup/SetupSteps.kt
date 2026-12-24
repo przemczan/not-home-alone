@@ -1,6 +1,6 @@
 package com.nothomealone.location.setup
 
-/** The steps of design 6, in their order: four numbered, then "Physical activity" as optional. */
+/** The steps of the permission set-up, in their order. */
 enum class SetupStep {
     Location,
     Background,
@@ -8,11 +8,9 @@ enum class SetupStep {
     /** Battery optimisation off, and "Pause app activity if unused" off on Android 12 and newer. */
     Battery,
     Maker,
-    PhysicalActivity,
-    ;
 
-    /** The numbered ones count in "Step 1 of 4"; "Physical activity" says "Optional" instead. */
-    val numbered: Boolean get() = this != PhysicalActivity
+    /** Optional: sharing works the same without it. */
+    PhysicalActivity,
 }
 
 /** The steps [phone] still needs, in their order: none when sharing may start at once. */
@@ -25,7 +23,7 @@ fun dueSteps(phone: PhoneReadiness): List<SetupStep> =
         if (phone.physicalActivity == PhysicalActivity.NotAsked) add(SetupStep.PhysicalActivity)
     }
 
-/** What "Sharing may stop" names (design 6.5): what keeps the phone from sending while the member shares. */
+/** What "Sharing may stop" names: what keeps the phone from sending while the member shares. */
 enum class MissingSetting {
     /** No location at all: nothing is sent. */
     LocationPermission,
@@ -36,8 +34,8 @@ enum class MissingSetting {
 }
 
 /**
- * What [phone] lacks for sharing, the worst first, as the banner names only the first. Background location is
- * named only once location is granted, as it is asked after it.
+ * What [phone] lacks for sharing, the worst first. Background location is named only
+ * once location is granted, as it is asked after it.
  */
 fun missingSettings(phone: PhoneReadiness): List<MissingSetting> =
     buildList {

@@ -4,6 +4,8 @@ import app.cash.turbine.test
 import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.states.OfflineState
 import io.ktor.http.Headers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -90,7 +92,7 @@ class NotificationSettingsViewModelTest {
     }
 
     private fun TestScope.model(): NotificationSettingsViewModel {
-        val model = NotificationSettingsViewModel(repository)
+        val model = NotificationSettingsViewModel(repository, OfflineState(JvmNetworkMonitor()))
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model

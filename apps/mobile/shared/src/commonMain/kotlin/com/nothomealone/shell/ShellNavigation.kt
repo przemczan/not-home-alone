@@ -44,12 +44,22 @@ internal class ShellNavigation(
     /** The module key of each module destination, by destination id, filled as the graph is built. */
     private val moduleOfDestination = mutableMapOf<Int, String>()
 
+    /** The route each pushed screen was opened with, by its back stack entry's id, which [push] compares. */
+    private val pushedRoutes = mutableMapOf<String, Any>()
+
+    /** The first screen of Settings, a main screen in More, known as the graph is built. */
+    private var settingsRoute: Any? = null
+
+    /** The id of the screen the last change of tabs showed: the tab's root, or the screen it was left on. */
+    private var lastTabChangeTo: String? = null
+
     /** The graph: Today, Notifications, every registered module's and account screen's screens. */
     fun buildGraph(
         accountScreens: List<AccountScreenEntry>,
         debugTools: Boolean,
-    ): NavGraph =
-        navController.createGraph(startDestination = TodayRoute) {
+    ): NavGraph {
+        settingsRoute = accountScreens.firstOrNull { it.key == AccountScreenKeys.SETTINGS }?.route
+        return navController.createGraph(startDestination = TodayRoute) {
             val navigator = this@ShellNavigation
             composable<TodayRoute> { TodayScreen(navigator) }
             composable<NotificationsRoute> { NotificationsScreen(navigator) }
@@ -58,18 +68,27 @@ internal class ShellNavigation(
             accountScreens.forEach { with(it) { graph(navigator) } }
             if (debugTools) composable<ComponentCatalogue> { ComponentCatalogueScreen() }
         }
+    }
 
-    /** The module keys of [stack]'s screens. */
+    /** The module keys of [stack]'s screens; on Today, those of every module with a section there. */
     fun moduleKeysOf(stack: List<NavBackStackEntry>): Set<String> =
-        stack.mapNotNullTo(mutableSetOf()) { moduleOfDestination[it.destination.id] }
+        stack.flatMapTo(mutableSetOf()) { entry ->
+            if (entry.destination.hasRoute<TodayRoute>()) keysOnToday else listOfNotNull(moduleOfDestination[entry.destination.id])
+        }
+
+    private val keysOnToday: List<String> = modules.filter { it.todaySection != null }.map(ModuleEntry::key)
 
     /**
-     * Whether [screen] is a tab's root, which the bottom bar shows under: Today or the root of a module with a
+     * Whether [screen] is a tab's root, whose dock has the tabs: Today, Settings or the root of a module with a
      * tab. A module with no tab, such as Rewards, is always pushed over a tab, so its root isn't one.
      */
-    fun isTabRoot(screen: NavBackStackEntry): Boolean =
+    private fun isTabRoot(screen: NavBackStackEntry): Boolean =
         screen.destination.hasRoute<TodayRoute>() ||
+            settingsRoute?.let { screen.destination.hasRoute(it::class) } == true ||
             modules.any { it.tab != null && screen.destination.hasRoute(it.rootRoute::class) }
+
+    /** Whether going forward to [screen] changes tabs, to the tab's root or to where it was left, and isn't a push. */
+    fun isTabChange(screen: NavBackStackEntry): Boolean = isTabRoot(screen) || screen.id == lastTabChangeTo
 
     /**
      * Shows the tab whose root is [root] with its back stack as it was left; on the tab shown, pops to its
@@ -91,13 +110,29 @@ internal class ShellNavigation(
             launchSingleTop = true
             restoreState = true
         }
+        lastTabChangeTo = navController.currentBackStackEntry?.id
     }
 
-    override fun push(route: Any) = navController.navigate(route)
+    /**
+     * Opens [route] over the screen shown, unless that screen is it already, as after a second quick tap. The same screen
+     * with other arguments, such as another chat, does open, which `launchSingleTop` would replace instead.
+     */
+    override fun push(route: Any) {
+        if (pushedRoutes[navController.currentBackStackEntry?.id] == route) return
+        navController.navigate(route)
+        notePushed(route)
+    }
+
+    private fun notePushed(route: Any) {
+        navController.currentBackStackEntry?.let { pushedRoutes[it.id] = route }
+    }
+
+    override fun backTo(route: Any): Boolean = navController.popBackStack(route, inclusive = false)
 
     override fun replace(route: Any) {
         val current = navController.currentBackStackEntry?.destination?.id ?: return push(route)
         navController.navigate(route) { popUpTo(current) { inclusive = true } }
+        notePushed(route)
     }
 
     override fun back() {
@@ -136,6 +171,11 @@ internal class ShellNavigation(
                 }
             }
         }
+    }
+
+    /** Opens Settings from More, afresh, so nothing typed, opened or pushed there before is left. */
+    fun openSettings() {
+        settingsRoute?.let(::openTabAfresh)
     }
 
     override fun openNotifications() = push(NotificationsRoute)
@@ -195,7 +235,7 @@ internal class ShellNavigation(
     /** The tab root of the module of [moduleKey]; null for a module with no tab, whose screens go over Today. */
     private fun rootOf(moduleKey: String): Any? = modules.firstOrNull { it.key == moduleKey && it.tab != null }?.rootRoute
 
-    /** Design 11.13, titled with the module's name. */
+    /** Titled with the module's name. */
     @Composable
     private fun SwitchedOffModuleScreen(moduleKey: String) {
         val label = modules.firstOrNull { it.key == moduleKey }?.name
@@ -231,7 +271,7 @@ internal val shellLinkScreens: Map<String, PlatformScreen> =
         SignInMethodsWebPaths.SIGN_IN_METHODS to screenAt(SignInMethodsRoute),
     ) + AdminScreens.linkScreens
 
-/** Design 11.13 for the module of [moduleKey], which a link led into while it is switched off. */
+/** The module-off screen for the module of [moduleKey], which a link led into while it is switched off. */
 @Serializable
 internal data class SwitchedOffRoute(
     val moduleKey: String,

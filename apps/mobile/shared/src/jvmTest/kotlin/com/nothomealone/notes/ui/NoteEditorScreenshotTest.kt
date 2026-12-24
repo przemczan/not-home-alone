@@ -1,5 +1,6 @@
 package com.nothomealone.notes.ui
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -11,7 +12,7 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.notes.FakeNotesRepository
 import com.nothomealone.notes.NotesHost
 import com.nothomealone.notes.NotesHostState
-import com.nothomealone.notes.ui.checklist.DraftChecklist
+import com.nothomealone.notes.NotesStates
 import com.nothomealone.ui.theme.ThemeMode
 import com.nothomealone.waitFor
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -20,9 +21,10 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The open note and a new checklist (designs 8.3, 8.4 and 8.6) in light and dark, on a 360 × 780 dp phone, as
- * `screenshots/screens/<design number>-<name>-<light|dark>.png`: a note with formatted text, saved; a note with
- * its checklist part ticked; the conflict sheet over the member's draft; and a new checklist's draft.
+ * The open note and a new one in light and dark, on a 360 × 780 dp phone, as
+ * `screenshots/screens/<design number>-<name>-<light|dark>.png`: a note to read, written in and with its
+ * options open; a note with its checklist part ticked; the conflict panel over the member's draft; and a new note, its
+ * options, and a new checklist.
  */
 @OptIn(ExperimentalTestApi::class)
 class NoteEditorScreenshotTest {
@@ -42,48 +44,60 @@ class NoteEditorScreenshotTest {
 
     private val scenes: Map<String, Scene> =
         mapOf(
+            "8.3-note" to
+                Scene({ FakeNotesRepository(note = formattedNote) }, ready = "note-view") { host, repository ->
+                    NoteScene(host, repository, NotesStates.noteState(formattedNote))
+                },
             "8.3-note-editor" to
-                Scene({ FakeNotesRepository(note = formattedNote) }, ready = "note-save-status") { host, repository ->
-                    NoteScene(host, repository, formattedNote, editingState = NoteEditingState(saved = true))
+                Scene({ FakeNotesRepository(note = formattedNote) }, ready = "note-editor") { host, repository ->
+                    NoteScene(host, repository, NotesStates.noteState(formattedNote), mode = remember { NoteMode(writing = true) })
                 },
             "8.4-note-checklist" to
                 Scene({ FakeNotesRepository(note = packingNote, checklist = packingItems) }, ready = "checklist-done") { host, repository ->
-                    NoteScene(host, repository, packingNote, editingState = NoteEditingState(saved = true))
+                    NoteScene(host, repository, NotesStates.noteState(packingNote))
+                },
+            "8.7-note-options" to
+                Scene({ FakeNotesRepository(note = formattedNote) }, ready = "note-delete") { host, repository ->
+                    val mode = remember { NoteMode().apply { panels.openOptions(formattedNote) } }
+                    NoteScene(host, repository, NotesStates.noteState(formattedNote), mode = mode)
                 },
             "8.6-note-conflict" to
-                Scene({ FakeNotesRepository(note = theirs) }, ready = "conflict-discard-mine") { host, repository ->
-                    NoteScene(
-                        host,
-                        repository,
-                        theirs,
-                        editingState =
-                            NoteEditingState(
-                                draft =
-                                    NoteDraft(
-                                        title = formattedNote.title,
-                                        text = formattedNote.text,
-                                        baseVersion = formattedNote.version,
-                                    ),
-                                conflict = true,
-                            ),
-                    )
+                Scene({ FakeNotesRepository(note = theirs) }, ready = "conflict-theirs") { host, repository ->
+                    val draft = NoteDraft(formattedNote.title, formattedNote.text, baseVersion = formattedNote.version)
+                    NoteScene(host, repository, NotesStates.noteState(theirs), NoteEditingState(draft = draft, conflict = true))
+                },
+            "8.3-new-note" to
+                Scene({ FakeNotesRepository() }, ready = "note-editor") { host, repository -> NewNoteScene(host, repository) },
+            "8.3-new-note-options" to
+                Scene({ FakeNotesRepository() }, ready = "new-note-save") { host, repository ->
+                    val mode = remember { NoteMode(writing = true).apply { panels.show(NotePanel.Options) } }
+                    NewNoteScene(host, repository, mode = mode)
                 },
             "8.3-new-checklist" to
-                Scene({ FakeNotesRepository() }, ready = "checklist-draft-add") { host, repository ->
-                    val scope = rememberCoroutineScope()
-                    val draft =
-                        remember {
-                            NewNoteDraft(
-                                repository,
-                                folderId = null,
-                                checklistTitle = "Checklist",
-                                scope = scope,
-                                checklist = DraftChecklist(),
-                            )
-                        }
-                    NewNoteContent(draft = draft, guard = host.guard, snackbar = host.snackbar, onBack = {})
+                Scene({ FakeNotesRepository() }, ready = "checklist-item-draft-item-2") { host, repository ->
+                    NewNoteScene(host, repository, items = listOf("Sledge", "Warm gloves"), typed = "Hand warmers")
                 },
         )
+
+    /** A new note, or a new checklist with [items] in it and another [typed]. */
+    @Composable
+    private fun NewNoteScene(
+        host: NotesHostState,
+        repository: FakeNotesRepository,
+        items: List<String> = emptyList(),
+        typed: String = "",
+        mode: NoteMode = remember { NoteMode(writing = items.isEmpty()) },
+    ) {
+        val scope = rememberCoroutineScope()
+        val draft =
+            remember {
+                NewNoteDraft(repository, null, "Checklist", scope, isChecklist = items.isNotEmpty()).apply {
+                    items.forEach(checklist::add)
+                    checklist.typed.setTextAndPlaceCursorAtEnd(typed)
+                }
+            }
+        NewNoteContent(draft, NotesStates.folders, host.guard, host.snackbar, mode)
+    }
 
     @Test
     fun everyScreenLooksAsRecorded() {

@@ -1,9 +1,10 @@
 package com.nothomealone.chat
 
-import com.nothomealone.chat.ChatStates.BIRTHDAY
+import com.nothomealone.chat.ChatStates.DM_JAN
 import com.nothomealone.chat.ChatStates.DM_TOMEK
 import com.nothomealone.chat.ChatStates.GENERAL
 import com.nothomealone.chat.data.Conversation
+import com.nothomealone.chat.data.LastUsedChat
 import com.nothomealone.chat.ui.sendtochat.SendToChatBlock
 import com.nothomealone.chat.ui.sendtochat.SendToChatModel
 import com.nothomealone.chat.ui.sendtochat.SendToChatRefusal
@@ -11,6 +12,7 @@ import com.nothomealone.chat.ui.sendtochat.blockOf
 import com.nothomealone.chat.ui.sendtochat.refusalOf
 import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
+import com.nothomealone.data.cache.LoadState
 import com.nothomealone.links.StoredLink
 import com.nothomealone.modules.ModuleAccess
 import com.nothomealone.modules.ModuleKeys
@@ -37,10 +39,11 @@ class SendToChatModelTest {
     private val repository = FakeChatRepository()
     private val chatAccess = MutableStateFlow<ModuleAccess?>(ModuleAccess.Open(ModulePermission.Edit))
     private val online = MutableStateFlow(true)
+    private val lastUsedChat = LastUsedChat()
     private val link = StoredLink(ModuleKeys.NOTES, "n1")
 
     private fun TestScope.model(): SendToChatModel =
-        SendToChatModel(repository, link, chatAccess, online, backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        SendToChatModel(repository, link, chatAccess, online, lastUsedChat, backgroundScope + UnconfinedTestDispatcher(testScheduler))
 
     private fun TestScope.sent(model: SendToChatModel): List<Conversation> {
         val sent = mutableListOf<Conversation>()
@@ -49,15 +52,46 @@ class SendToChatModelTest {
     }
 
     @Test
-    fun theRoomsAndPeopleAreListedWithGeneralChosen() =
+    fun theChatUsedLastIsListedFirstAndChosen() =
+        runTest {
+            lastUsedChat.onUsed(DM_TOMEK)
+
+            val state = model().uiState.value
+
+            assertEquals(listOf(DM_TOMEK) + (ChatStates.listOrder - DM_TOMEK), state.chats.loaded?.map { it.id })
+            assertEquals(DM_TOMEK, state.chosen?.id)
+            assertTrue(state.canSend)
+        }
+
+    @Test
+    fun withNoneUsedYetTheOneWithTheLatestMessageStaysChosenWhateverComesMeanwhile() =
         runTest {
             val model = model()
+            val first =
+                model.uiState.value.chosen
+                    ?.id
+            assertEquals(ChatStates.conversations.maxBy { it.lastMessageAt!! }.id, first)
 
-            val state = model.uiState.value
-            assertEquals(listOf(GENERAL, BIRTHDAY, ChatStates.PARENTS), state.rooms.map { it.id })
-            assertEquals(listOf(DM_TOMEK, ChatStates.DM_OLA, ChatStates.DM_JAN), state.people.map { it.id })
-            assertEquals(GENERAL, state.chosen?.id)
-            assertTrue(state.canSend)
+            val later = ChatStates.conversations.map { if (it.id == DM_JAN) it.copy(lastMessageAt = ChatStates.NOW) else it }
+            repository.conversationsState.value = LoadState.Content(later, LOADED_AT)
+
+            assertEquals(
+                first,
+                model.uiState.value.chosen
+                    ?.id,
+            )
+        }
+
+    @Test
+    fun aPickedChatThatClosesLeavesNoneChosen() =
+        runTest {
+            val model = model()
+            model.onPick(DM_TOMEK)
+
+            repository.conversationsState.value =
+                LoadState.Content(ChatStates.conversations.map { if (it.id == DM_TOMEK) it.copy(closed = true) else it }, LOADED_AT)
+
+            assertFalse(model.uiState.value.canSend)
         }
 
     @Test
@@ -71,12 +105,14 @@ class SendToChatModelTest {
 
             assertEquals(listOf("postMessage $DM_TOMEK For Saturday link=notes/n1"), repository.calls)
             assertEquals(listOf(DM_TOMEK), sent.map { it.id })
+            assertEquals(DM_TOMEK, lastUsedChat.conversationId)
             assertFalse(model.uiState.value.sending)
         }
 
     @Test
     fun anEmptyMessageSendsTheLinkAlone() =
         runTest {
+            lastUsedChat.onUsed(GENERAL)
             val model = model()
 
             model.onSend("   ")

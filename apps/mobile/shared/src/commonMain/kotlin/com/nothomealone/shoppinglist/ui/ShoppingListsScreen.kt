@@ -1,81 +1,95 @@
 package com.nothomealone.shoppinglist.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composeunstyled.Text
+import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_archive
 import com.nothomealone.resources.ic_history
-import com.nothomealone.resources.ic_list_checks
 import com.nothomealone.resources.ic_list_ordered
 import com.nothomealone.resources.ic_plus
-import com.nothomealone.resources.shopping_list_lists_archived
+import com.nothomealone.resources.ic_shopping_basket
 import com.nothomealone.resources.shopping_list_lists_category_order
 import com.nothomealone.resources.shopping_list_lists_empty
-import com.nothomealone.resources.shopping_list_lists_empty_description
 import com.nothomealone.resources.shopping_list_lists_empty_view_only
 import com.nothomealone.resources.shopping_list_lists_history
-import com.nothomealone.resources.shopping_list_lists_load_failed
-import com.nothomealone.resources.shopping_list_lists_loading
 import com.nothomealone.resources.shopping_list_lists_new_list
-import com.nothomealone.resources.shopping_list_lists_no_current
-import com.nothomealone.resources.shopping_list_lists_title
-import com.nothomealone.resources.shopping_list_offline_needs_connection
-import com.nothomealone.settings.RowDivider
+import com.nothomealone.resources.shopping_list_lists_no_archived
+import com.nothomealone.resources.shopping_list_lists_pinned
+import com.nothomealone.resources.shopping_list_new_list_create
+import com.nothomealone.resources.shopping_list_screens_add_typed
+import com.nothomealone.resources.shopping_list_screens_all_archived_text
+import com.nothomealone.resources.shopping_list_screens_all_archived_title
+import com.nothomealone.resources.shopping_list_screens_archived
+import com.nothomealone.resources.shopping_list_screens_archived_count
+import com.nothomealone.resources.shopping_list_screens_current
+import com.nothomealone.resources.shopping_list_screens_empty_text
+import com.nothomealone.resources.shopping_list_screens_empty_title
+import com.nothomealone.resources.shopping_list_screens_find
+import com.nothomealone.resources.shopping_list_screens_find_archived
+import com.nothomealone.resources.shopping_list_screens_find_or_add
+import com.nothomealone.resources.shopping_list_screens_getting_lists
+import com.nothomealone.resources.shopping_list_screens_list_count
+import com.nothomealone.resources.shopping_list_screens_lists_load_failed
+import com.nothomealone.resources.shopping_list_screens_name_your_list
+import com.nothomealone.resources.shopping_list_screens_no_archived_text
+import com.nothomealone.resources.shopping_list_screens_no_lists
+import com.nothomealone.resources.shopping_list_screens_no_match
+import com.nothomealone.resources.shopping_list_screens_other_lists
+import com.nothomealone.resources.shopping_list_screens_title
+import com.nothomealone.resources.shopping_list_screens_to_buy
+import com.nothomealone.shell.MainScreenDock
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shell.TabRootTopBar
-import com.nothomealone.shoppinglist.ArchivedListsRoute
+import com.nothomealone.shell.itemactions.ItemActions
 import com.nothomealone.shoppinglist.CategoryOrderRoute
 import com.nothomealone.shoppinglist.ShoppingHistoryRoute
 import com.nothomealone.shoppinglist.ShoppingListRoute
-import com.nothomealone.shoppinglist.data.ListsScreenData
 import com.nothomealone.shoppinglist.data.ShoppingList
-import com.nothomealone.states.ScreenState
-import com.nothomealone.states.offlineDisabled
-import com.nothomealone.ui.components.Badge
-import com.nothomealone.ui.components.Card
-import com.nothomealone.ui.components.EmptyState
-import com.nothomealone.ui.components.Fab
-import com.nothomealone.ui.components.Icon
-import com.nothomealone.ui.components.ListRow
-import com.nothomealone.ui.components.ListRowChevron
-import com.nothomealone.ui.components.Skeleton
-import com.nothomealone.ui.components.SkeletonGroup
-import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.states.loadErrorReason
+import com.nothomealone.text.isFoundBy
+import com.nothomealone.ui.components.ActiveFilterChip
+import com.nothomealone.ui.components.ChipRow
+import com.nothomealone.ui.components.DockAction
+import com.nothomealone.ui.components.DockFieldRow
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.DockState
+import com.nothomealone.ui.components.FOUND_SHOWN
+import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.LocalDockState
+import com.nothomealone.ui.components.NoMatchText
+import com.nothomealone.ui.components.OptionRow
+import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.ROWS_WITHOUT_COUNTS
+import com.nothomealone.ui.components.RefreshableLists
+import com.nothomealone.ui.components.RowsSection
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
+import com.nothomealone.ui.components.SectionedList
+import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.SnackbarHostState
-import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.closeThen
+import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
-import com.nothomealone.ui.theme.NhaRadius
-import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
-import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.DrawableResource
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Design 6.1, the Shopping tab's root: [ShoppingListsContent] wired to [viewModel], its notices and the
- * outbox's "Back online" shown as snackbars, and a list made here opened at once.
+ * The Shopping tab's root: [ShoppingListsContent] wired to [viewModel], its notices and the outbox's "Back
+ * online" shown as snackbars, and a list made here opened at once.
  */
 @Composable
 internal fun ShoppingListsScreen(
@@ -84,7 +98,7 @@ internal fun ShoppingListsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
-    ShoppingNotices(notices = viewModel.notices, snackbar = snackbar, onUndoArchive = viewModel::onRestore)
+    ShoppingNotices(notices = viewModel.notices, snackbar = snackbar)
     SentNotices(sent = viewModel.sent, snackbar = snackbar)
     LaunchedEffect(viewModel) { viewModel.made.collect { listId -> navigator.push(ShoppingListRoute(listId)) } }
     ShoppingListsContent(
@@ -94,232 +108,408 @@ internal fun ShoppingListsScreen(
             ShoppingListsActions(
                 onRefresh = viewModel::refresh,
                 onOpenList = { navigator.push(ShoppingListRoute(it)) },
-                onOpenHistory = { navigator.push(ShoppingHistoryRoute) },
-                onOpenCategoryOrder = { navigator.push(CategoryOrderRoute) },
-                onOpenArchived = { navigator.push(ArchivedListsRoute) },
                 onCreate = viewModel::onCreate,
                 onDismissDropped = viewModel::onDismissDropped,
-                list = viewModel.listActions(),
+                list = viewModel.list,
+                links =
+                    ListLinks(
+                        onOpenHistory = { navigator.push(ShoppingHistoryRoute) },
+                        onOpenCategoryOrder = { navigator.push(CategoryOrderRoute) },
+                    ),
             ),
+        itemActionsOf = { rememberListItemActions(it, navigator, snackbar) },
     )
 }
-
-/** The list actions of [ShoppingListsViewModel], for the long-press sheet. */
-internal fun ShoppingListsViewModel.listActions() =
-    ListActions(
-        onRename = ::onRename,
-        onSetPinned = ::onSetPinned,
-        onShare = ::onShare,
-        onArchive = ::onArchive,
-        onRestore = ::onRestore,
-        onDelete = ::onDelete,
-    )
 
 /** What the lists screen's controls do: [ShoppingListsScreen] wires them; tests pass only those they follow. */
 internal class ShoppingListsActions(
     /** Pull to refresh and "Try again". */
     val onRefresh: suspend () -> Unit = {},
     val onOpenList: (String) -> Unit = {},
-    val onOpenHistory: () -> Unit = {},
-    val onOpenCategoryOrder: () -> Unit = {},
-    val onOpenArchived: () -> Unit = {},
     val onCreate: (name: String, isPrivate: Boolean) -> Unit = { _, _ -> },
     val onDismissDropped: () -> Unit = {},
     val list: ListActions = ListActions(),
+    val links: ListLinks = ListLinks(),
 )
 
+/** Which lists show. */
+private enum class ListsView { Current, Archived }
+
+private enum class ListsPanel { Options, New, Dropped }
+
+/** Which lists show, and which panel is open: one of the screen's, or one of a list's. */
+@Stable
+private class ListsScreenState(
+    view: ListsView,
+) {
+    var view by mutableStateOf(view)
+    var panel: ListsPanel? by mutableStateOf(null)
+
+    /** The list whose options were opened last, kept for the sheet they may lead to. */
+    var list: ShoppingList? by mutableStateOf(null)
+    var listPanel: ListPanel? by mutableStateOf(null)
+
+    fun openOptions(list: ShoppingList) {
+        this.list = list
+        panel = null
+        listPanel = ListPanel.Options
+    }
+}
+
 /**
- * The lists as drawn from [uiState] (design 6.1): the current lists, pinned first, each card opening its
- * list and its long-press opening its actions; under them History and favourites, Category order and
- * Archived; and the New list button for a member who may make one. Offline, or from the phone's copy, the
- * changes are off and say "Needs a connection". Offline changes the server dropped are named above the
- * lists until dismissed.
+ * The lists as drawn from [uiState]: the current ones, pinned first, or the archived ones, the last put away
+ * first. The dock's field finds a list or adds the one typed, and the plus opens the new list's form. Holding a
+ * row opens the list's options. Offline, or from the phone's copy, finding still works and the changes are away.
  */
 @Composable
 internal fun ShoppingListsContent(
     uiState: ShoppingListsUiState,
     actions: ShoppingListsActions,
     snackbar: SnackbarHostState,
-    modifier: Modifier = Modifier,
+    itemActionsOf: @Composable (ShoppingList) -> ItemActions? = { null },
 ) {
-    val scope = rememberCoroutineScope()
-    val newListSheet = rememberBottomSheetState()
-    val listActions = rememberListActionsState()
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-            TabRootTopBar(title = stringResource(Res.string.shopping_list_lists_title))
-            DroppedChangesNotice(
-                dropped = uiState.droppedChanges,
-                onDismiss = actions.onDismissDropped,
-                modifier = Modifier.fillMaxWidth().padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space4),
-            )
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                ScreenState(
-                    state = uiState.lists,
-                    errorTitle = stringResource(Res.string.shopping_list_lists_load_failed),
-                    onRetry = actions.onRefresh,
-                    skeleton = { ListsSkeleton() },
-                    isEmpty = { it.lists.isEmpty() },
-                    empty = { NoLists(mayCreateList = uiState.permissions.mayCreateList) },
-                ) { data ->
-                    RefreshableLists(onRefresh = actions.onRefresh) {
-                        Lists(
-                            data = data,
-                            uiState = uiState,
-                            actions = actions,
-                            onLongPress = listActions::open,
+    var savedView by rememberSaveable { mutableStateOf(ListsView.Current) }
+    val state = remember { ListsScreenState(savedView) }
+    LaunchedEffect(state.view) { savedView = state.view }
+    val find = rememberFindText()
+    val itemActions = state.list?.let { itemActionsOf(it) }
+    val archived = state.view == ListsView.Archived
+    ScreenLayout(
+        title = stringResource(Res.string.shopping_list_screens_title),
+        status =
+            shoppingStatus(
+                state = uiState.lists,
+                offline = uiState.offline,
+                fromOfflineCopy = uiState.fromOfflineCopy,
+                outbox = uiState.outbox,
+                loading = stringResource(Res.string.shopping_list_screens_getting_lists),
+                ready = { if (archived) archivedStatus(uiState.archivedCount) else currentStatus(uiState.current) },
+            ),
+        filters =
+            if (archived) {
+                {
+                    ChipRow {
+                        ActiveFilterChip(
+                            text = stringResource(Res.string.shopping_list_screens_archived),
+                            onRemove = { state.view = ListsView.Current },
                         )
                     }
                 }
-                if (uiState.permissions.mayCreateList) {
-                    val needsConnection = stringResource(Res.string.shopping_list_offline_needs_connection)
-                    Fab(
-                        icon = Res.drawable.ic_plus,
-                        contentDescription = stringResource(Res.string.shopping_list_lists_new_list),
-                        onClick = {
-                            scope.launch {
-                                if (uiState.needsConnection) snackbar.show(needsConnection) else newListSheet.show()
-                            }
-                        },
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(NhaSpacing.space4).offlineDisabled(uiState.needsConnection),
-                    )
-                }
-                SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
-            }
+            } else {
+                null
+            },
+        dock = { dock -> ListsDock(dock, state, find, uiState, actions, itemActions, snackbar) },
+    ) { padding ->
+        RefreshableLists(onRefresh = actions.onRefresh) {
+            ListsBody(uiState, state, onOpen = actions.onOpenList, padding = padding)
         }
-        NewListSheet(state = newListSheet, needsConnection = uiState.needsConnection, onCreate = actions.onCreate)
-        ListActionsLayer(
-            state = listActions,
-            permissions = uiState.permissions,
-            needsConnection = uiState.needsConnection,
-            actions = actions.list,
-        )
     }
+    itemActions?.OpenSheet()
 }
 
 @Composable
-private fun Lists(
-    data: ListsScreenData,
+private fun currentStatus(current: List<ShoppingList>): String {
+    if (current.isEmpty()) return stringResource(Res.string.shopping_list_screens_no_lists)
+    val toBuy = current.sumOf { it.openItemCount }
+    val lists = pluralStringResource(Res.plurals.shopping_list_screens_list_count, current.size, current.size)
+    return "$lists · ${pluralStringResource(Res.plurals.shopping_list_screens_to_buy, toBuy, toBuy)}"
+}
+
+@Composable
+private fun archivedStatus(count: Int): String =
+    if (count == 0) {
+        stringResource(Res.string.shopping_list_lists_no_archived)
+    } else {
+        pluralStringResource(Res.plurals.shopping_list_screens_archived_count, count, count)
+    }
+
+@Composable
+private fun ListsBody(
     uiState: ShoppingListsUiState,
-    actions: ShoppingListsActions,
-    onLongPress: (ShoppingList) -> Unit,
+    state: ListsScreenState,
+    onOpen: (String) -> Unit,
+    padding: PaddingValues,
 ) {
-    val current = currentLists(data.lists)
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space4, bottom = FAB_ROOM),
-        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-    ) {
-        items(current, key = { it.id }) { list ->
-            ListCard(
-                list = list,
-                onOpen = { actions.onOpenList(list.id) },
-                onLongPress = if (hasListActions(list, uiState.permissions)) ({ onLongPress(list) }) else null,
+    val archived = state.view == ListsView.Archived
+    val shown = if (archived) uiState.archived else uiState.current
+    when {
+        uiState.lists == LoadState.Loading -> {
+            LoadingRows()
+        }
+
+        uiState.lists is LoadState.Error -> {
+            ScreenMessage(
+                icon = Res.drawable.ic_shopping_basket,
+                title = stringResource(Res.string.shopping_list_screens_lists_load_failed),
+                text = stringResource(loadErrorReason(uiState.lists.cause)),
+                padding = padding,
             )
         }
-        if (current.isEmpty()) {
-            item(key = "no-current") {
-                Text(
-                    text = stringResource(Res.string.shopping_list_lists_no_current),
-                    style = NhaTheme.typography.body,
-                    color = NhaTheme.colors.mutedForeground,
-                    modifier = Modifier.padding(vertical = NhaSpacing.space4),
+
+        shown.isEmpty() && uiState.outbox.dropped.isEmpty() -> {
+            if (archived) {
+                ScreenMessage(
+                    icon = Res.drawable.ic_archive,
+                    title = stringResource(Res.string.shopping_list_lists_no_archived),
+                    text = stringResource(Res.string.shopping_list_screens_no_archived_text),
+                    padding = padding,
                 )
+            } else {
+                NoCurrentLists(uiState, padding)
             }
         }
-        item(key = "links") {
-            LinksCard(archivedCount = uiState.archivedCount, actions = actions, modifier = Modifier.padding(top = NhaSpacing.space2))
+
+        else -> {
+            val dropped = uiState.outbox.dropped
+            SectionedList(
+                sections = if (archived) archivedSections(uiState.archived) else currentSections(uiState.current),
+                keyOf = { it.id },
+                padding = padding,
+                before =
+                    if (dropped.isEmpty()) {
+                        null
+                    } else {
+                        { DroppedChangesRow(dropped, onOpen = { state.panel = ListsPanel.Dropped }) }
+                    },
+            ) { list ->
+                if (archived) {
+                    ArchivedListRow(list, onOpen = { onOpen(list.id) }, onOptions = { state.openOptions(list) })
+                } else {
+                    ListRow(list, onOpen = { onOpen(list.id) }, onOptions = { state.openOptions(list) })
+                }
+            }
         }
     }
 }
 
-/** History and favourites, Category order and Archived, as the web's header links and its Archived section. */
 @Composable
-private fun LinksCard(
-    archivedCount: Int,
-    actions: ShoppingListsActions,
-    modifier: Modifier = Modifier,
-) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        LinkRow(Res.drawable.ic_history, stringResource(Res.string.shopping_list_lists_history), onClick = actions.onOpenHistory)
-        RowDivider()
-        LinkRow(
-            Res.drawable.ic_list_ordered,
-            stringResource(Res.string.shopping_list_lists_category_order),
-            onClick = actions.onOpenCategoryOrder,
-        )
-        RowDivider()
-        LinkRow(
-            Res.drawable.ic_archive,
-            stringResource(Res.string.shopping_list_lists_archived),
-            onClick = actions.onOpenArchived,
-            count = archivedCount,
-        )
-    }
-}
-
-@Composable
-private fun LinkRow(
-    icon: DrawableResource,
-    title: String,
-    onClick: () -> Unit,
-    count: Int = 0,
-) {
-    ListRow(
-        title = title,
-        leading = { Icon(icon = icon, contentDescription = null) },
-        trailing = {
-            Row(horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2), verticalAlignment = Alignment.CenterVertically) {
-                if (count > 0) Badge(text = count.toString())
-                ListRowChevron()
-            }
-        },
-        onClick = onClick,
+private fun currentSections(lists: List<ShoppingList>): List<RowsSection<ShoppingList>> {
+    val (pinned, others) = lists.partition { it.pinned }
+    return listOf(
+        RowsSection("pinned", stringResource(Res.string.shopping_list_lists_pinned), pinned),
+        RowsSection("others", stringResource(Res.string.shopping_list_screens_other_lists), others),
     )
 }
 
-@Composable
-private fun NoLists(mayCreateList: Boolean) {
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        EmptyState(
-            icon = Res.drawable.ic_list_checks,
-            title = stringResource(Res.string.shopping_list_lists_empty),
-            text =
-                stringResource(
-                    if (mayCreateList) Res.string.shopping_list_lists_empty_description else Res.string.shopping_list_lists_empty_view_only,
-                ),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
+/** Many archived lists go under the years they were put away in. */
+private fun archivedSections(lists: List<ShoppingList>): List<RowsSection<ShoppingList>> {
+    if (lists.size <= ROWS_WITHOUT_COUNTS) return listOf(RowsSection("archived", null, lists))
+    val timeZone = TimeZone.currentSystemDefault()
+    return lists
+        .groupBy { it.archivedAt?.toLocalDateTime(timeZone)?.year }
+        .map { (year, some) -> RowsSection("archived-$year", year?.toString(), some) }
 }
 
-/** Cards shaped like the lists', while they first load (design 11.1). */
 @Composable
-internal fun ListsSkeleton(label: String = stringResource(Res.string.shopping_list_lists_loading)) {
-    SkeletonGroup(contentDescription = label) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(NhaSpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-        ) {
-            repeat(SKELETON_CARDS) {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space4, vertical = NhaSpacing.space3Point5),
-                        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-                    ) {
-                        Skeleton(modifier = Modifier.fillMaxWidth(TITLE_WIDTH).height(NhaSpacing.space4))
-                        Skeleton(modifier = Modifier.fillMaxWidth(DETAIL_WIDTH).height(NhaSpacing.space3))
-                        Skeleton(modifier = Modifier.fillMaxWidth().height(NhaSpacing.space1), shape = RoundedCornerShape(NhaRadius.full))
-                    }
-                }
+private fun NoCurrentLists(
+    uiState: ShoppingListsUiState,
+    padding: PaddingValues,
+) {
+    val mayCreate = uiState.permissions.mayCreateList
+    val (title, text) =
+        when {
+            !mayCreate -> {
+                Res.string.shopping_list_lists_empty to Res.string.shopping_list_lists_empty_view_only
             }
+
+            uiState.archivedCount > 0 -> {
+                Res.string.shopping_list_screens_all_archived_title to
+                    Res.string.shopping_list_screens_all_archived_text
+            }
+
+            else -> {
+                Res.string.shopping_list_screens_empty_title to Res.string.shopping_list_screens_empty_text
+            }
+        }
+    ScreenMessage(Res.drawable.ic_shopping_basket, stringResource(title), stringResource(text), padding)
+}
+
+@Composable
+private fun ListsDock(
+    dock: DockState,
+    state: ListsScreenState,
+    find: FindText,
+    uiState: ShoppingListsUiState,
+    actions: ShoppingListsActions,
+    itemActions: ItemActions?,
+    snackbar: SnackbarHostState,
+) {
+    val archived = state.view == ListsView.Archived
+    val mayAdd = !archived && uiState.permissions.mayCreateList && !uiState.needsConnection && uiState.data != null
+    val onAdd: (String) -> Unit = { name ->
+        find.clear()
+        actions.onCreate(name, false)
+    }
+    MainScreenDock(
+        state = dock,
+        snackbar = snackbar,
+        panel = openPanel(state, find, uiState, actions, itemActions, onAdd = onAdd.takeIf { mayAdd }),
+    ) {
+        val onOptions = { state.panel = ListsPanel.Options }
+        if (uiState.lists is LoadState.Error) {
+            TryAgainRow(actions.onRefresh, onOptions)
+        } else {
+            DockFieldRow(
+                state = find.input,
+                onFocus = find::reopen,
+                placeholder =
+                    stringResource(
+                        when {
+                            archived -> Res.string.shopping_list_screens_find_archived
+                            !mayAdd -> Res.string.shopping_list_screens_find
+                            uiState.current.isEmpty() -> Res.string.shopping_list_screens_name_your_list
+                            else -> Res.string.shopping_list_screens_find_or_add
+                        },
+                    ),
+                sendLabel = stringResource(Res.string.shopping_list_new_list_create),
+                onSend = onAdd.takeIf { mayAdd },
+                onOptions = onOptions,
+                fullForm =
+                    if (mayAdd) {
+                        DockAction(stringResource(Res.string.shopping_list_lists_new_list)) { state.panel = ListsPanel.New }
+                    } else {
+                        null
+                    },
+                maxLength = LIST_NAME_MAX_LENGTH,
+            )
         }
     }
 }
 
-/** Room under the last card, so the New list button covers none of it. */
-private val FAB_ROOM = NhaSpacing.space24
+@Composable
+private fun openPanel(
+    state: ListsScreenState,
+    find: FindText,
+    uiState: ShoppingListsUiState,
+    actions: ShoppingListsActions,
+    itemActions: ItemActions?,
+    onAdd: ((String) -> Unit)?,
+): DockPanel? {
+    val close = { state.panel = null }
+    val listPanel = state.listPanel
+    // As it is now: another member may have renamed or deleted it.
+    val list = state.list?.let { opened -> uiState.data?.lists?.firstOrNull { it.id == opened.id } }
+    return when {
+        listPanel != null && list != null -> {
+            listPanel(
+                panel = listPanel,
+                list = list,
+                permissions = uiState.permissions,
+                needsConnection = uiState.needsConnection,
+                actions = actions.list,
+                links = actions.links,
+                itemActions = itemActions,
+                onPanel = { state.listPanel = it },
+            )
+        }
 
-private const val SKELETON_CARDS = 3
-private const val TITLE_WIDTH = 0.5f
-private const val DETAIL_WIDTH = 0.35f
+        state.panel == ListsPanel.Options -> {
+            optionsPanel(
+                state = state,
+                links = actions.links,
+                changesAway = uiState.needsConnection && uiState.permissions.mayCreateList,
+                onClose = close,
+            )
+        }
+
+        state.panel == ListsPanel.New -> {
+            newListPanel(onCreate = actions.onCreate, onClose = close)
+        }
+
+        state.panel == ListsPanel.Dropped && uiState.outbox.dropped.isNotEmpty() -> {
+            droppedChangesPanel(uiState.outbox.dropped, onDismiss = actions.onDismissDropped, onClose = close)
+        }
+
+        find.open && uiState.data != null -> {
+            foundPanel(find, state, uiState, onOpen = actions.onOpenList, onAdd = onAdd)
+        }
+
+        else -> {
+            null
+        }
+    }
+}
+
+/** Which lists show, and the family's screens; with [changesAway], as making a list is offline, it says why. */
+@Composable
+private fun optionsPanel(
+    state: ListsScreenState,
+    links: ListLinks,
+    changesAway: Boolean,
+    onClose: () -> Unit,
+): DockPanel {
+    val title = stringResource(Res.string.shopping_list_screens_title)
+    val labels =
+        mapOf(
+            ListsView.Current to stringResource(Res.string.shopping_list_screens_current),
+            ListsView.Archived to stringResource(Res.string.shopping_list_screens_archived),
+        )
+    val view = state.view
+    return DockPanel(key = "lists-options", title = title, onClose = onClose) {
+        val dock = LocalDockState.current
+        PanelTitle(title)
+        SegmentedControl(
+            options = ListsView.entries,
+            selected = view,
+            onSelectedChange = { dock.closeThen { state.view = it } },
+            optionLabel = { labels.getValue(it) },
+        )
+        OptionRow(
+            text = stringResource(Res.string.shopping_list_lists_history),
+            icon = Res.drawable.ic_history,
+            onClick = closeThen(links.onOpenHistory),
+        )
+        OptionRow(
+            text = stringResource(Res.string.shopping_list_lists_category_order),
+            icon = Res.drawable.ic_list_ordered,
+            onClick = closeThen(links.onOpenCategoryOrder),
+        )
+        NeedsConnectionText(changesAway)
+    }
+}
+
+/** Over the field while the member types: the lists of that name, then adding one ([onAdd]) when they may. */
+@Composable
+private fun foundPanel(
+    find: FindText,
+    state: ListsScreenState,
+    uiState: ShoppingListsUiState,
+    onOpen: (String) -> Unit,
+    onAdd: ((String) -> Unit)?,
+): DockPanel {
+    val text = find.text
+    val archived = state.view == ListsView.Archived
+    val found = (if (archived) uiState.archived else uiState.current).filter { it.name.isFoundBy(text) }.take(FOUND_SHOWN)
+    val title =
+        stringResource(
+            when {
+                archived -> Res.string.shopping_list_screens_find_archived
+                onAdd == null -> Res.string.shopping_list_screens_find
+                else -> Res.string.shopping_list_screens_find_or_add
+            },
+        )
+    return DockPanel(key = "lists-found", title = title, onClose = find::close, keepsTyping = true) {
+        val dock = LocalDockState.current
+
+        fun pick(act: () -> Unit) {
+            find.clear()
+            dock.closeThen(act)
+        }
+        found.forEach { list ->
+            if (archived) {
+                ArchivedListRow(list, onOpen = { pick { onOpen(list.id) } }, onOptions = { pick { state.openOptions(list) } })
+            } else {
+                ListRow(list, onOpen = { pick { onOpen(list.id) } }, onOptions = { pick { state.openOptions(list) } })
+            }
+        }
+        if (onAdd != null) {
+            OptionRow(
+                text = stringResource(Res.string.shopping_list_screens_add_typed, text),
+                icon = Res.drawable.ic_plus,
+                onClick = { pick { onAdd(text) } },
+            )
+        } else if (found.isEmpty()) {
+            NoMatchText(stringResource(Res.string.shopping_list_screens_no_match))
+        }
+    }
+}

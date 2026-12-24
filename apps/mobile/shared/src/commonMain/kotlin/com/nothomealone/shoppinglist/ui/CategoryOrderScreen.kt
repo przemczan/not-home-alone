@@ -1,74 +1,69 @@
 package com.nothomealone.shoppinglist.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composeunstyled.Text
+import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_chevrons_up_down
-import com.nothomealone.resources.shopping_list_category_order_description
-import com.nothomealone.resources.shopping_list_category_order_load_failed
-import com.nothomealone.resources.shopping_list_category_order_loading
-import com.nothomealone.resources.shopping_list_category_order_move_down
-import com.nothomealone.resources.shopping_list_category_order_move_up
+import com.nothomealone.resources.ic_arrow_down
+import com.nothomealone.resources.ic_arrow_down_to_line
+import com.nothomealone.resources.ic_arrow_up
+import com.nothomealone.resources.ic_arrow_up_to_line
+import com.nothomealone.resources.ic_list_ordered
 import com.nothomealone.resources.shopping_list_category_order_title
-import com.nothomealone.resources.shopping_list_category_order_view_only
-import com.nothomealone.settings.RowDivider
+import com.nothomealone.resources.shopping_list_order_screen_find
+import com.nothomealone.resources.shopping_list_order_screen_first
+import com.nothomealone.resources.shopping_list_order_screen_getting
+import com.nothomealone.resources.shopping_list_order_screen_last
+import com.nothomealone.resources.shopping_list_order_screen_load_failed
+import com.nothomealone.resources.shopping_list_order_screen_move_down
+import com.nothomealone.resources.shopping_list_order_screen_move_up
+import com.nothomealone.resources.shopping_list_order_screen_needs_connection
+import com.nothomealone.resources.shopping_list_order_screen_no_match
+import com.nothomealone.resources.shopping_list_order_screen_position
+import com.nothomealone.resources.shopping_list_order_screen_position_only
+import com.nothomealone.resources.shopping_list_order_screen_status
+import com.nothomealone.resources.shopping_list_order_screen_view_only
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shoppinglist.data.Category
-import com.nothomealone.states.ScreenState
-import com.nothomealone.states.offlineDisabled
-import com.nothomealone.ui.components.Card
-import com.nothomealone.ui.components.Icon
-import com.nothomealone.ui.components.Skeleton
-import com.nothomealone.ui.components.SkeletonGroup
-import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.states.loadErrorReason
+import com.nothomealone.text.isFoundBy
+import com.nothomealone.ui.components.Dock
+import com.nothomealone.ui.components.DockFieldRow
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.FOUND_SHOWN
+import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.LeadTile
+import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.LocalDockState
+import com.nothomealone.ui.components.NoMatchText
+import com.nothomealone.ui.components.OptionTile
+import com.nothomealone.ui.components.OptionTiles
+import com.nothomealone.ui.components.PanelText
+import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.RefreshableLists
+import com.nothomealone.ui.components.ReorderableRows
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
+import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SnackbarHostState
-import com.nothomealone.ui.components.TopBar
-import com.nothomealone.ui.components.TopBarBackButton
+import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
-import com.nothomealone.ui.theme.MinimumTouchTarget
-import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Category order (design 6.5), pushed from the lists: [CategoryOrderContent] wired to [viewModel]. */
+/** Category order, pushed from the lists: [CategoryOrderContent] wired to [viewModel]. */
 @Composable
 internal fun CategoryOrderScreen(
     navigator: ShellNavigator,
@@ -84,7 +79,6 @@ internal fun CategoryOrderScreen(
             CategoryOrderActions(
                 onBack = navigator::back,
                 onRefresh = viewModel::refresh,
-                onReorder = viewModel::onReorder,
                 onMove = viewModel::onMove,
             ),
     )
@@ -94,144 +88,92 @@ internal fun CategoryOrderScreen(
 internal class CategoryOrderActions(
     val onBack: () -> Unit = {},
     val onRefresh: suspend () -> Unit = {},
-    val onReorder: (List<Category>) -> Unit = {},
     val onMove: (Category, by: Int) -> Unit = { _, _ -> },
 )
 
 /**
- * The categories in the family's order, as drawn from [uiState]. A member who may change it long-presses
- * a row's handle and drags the row to its place; screen readers offer "Move <name> up" and "down" on each
- * row instead. Offline the handles are off and the screen says "Needs a connection"; a member who may not
- * change it is told so.
+ * The categories in the family's order, as drawn from [uiState]. A member who may change it drags a row by its
+ * handle, or taps it to move it from the dock. Offline, and for a member who may not change it, there are no
+ * handles and the row's panel says why.
  */
 @Composable
 internal fun CategoryOrderContent(
     uiState: CategoryOrderUiState,
     actions: CategoryOrderActions,
     snackbar: SnackbarHostState,
-    modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-        TopBar(
-            title = stringResource(Res.string.shopping_list_category_order_title),
-            navigation = { TopBarBackButton(onClick = actions.onBack) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            ScreenState(
+    val find = rememberFindText()
+    var opened by remember { mutableStateOf<Category?>(null) }
+    ScreenLayout(
+        title = stringResource(Res.string.shopping_list_category_order_title),
+        status =
+            shoppingStatus(
                 state = uiState.order,
-                errorTitle = stringResource(Res.string.shopping_list_category_order_load_failed),
-                onRetry = actions.onRefresh,
-                skeleton = { CategoryOrderSkeleton() },
-            ) { order ->
-                val mayChange = uiState.permissions.mayChangeCategoryOrder
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(NhaSpacing.space4),
-                    verticalArrangement = Arrangement.spacedBy(NhaSpacing.space4),
-                ) {
-                    ScreenIntro(
-                        text = stringResource(Res.string.shopping_list_category_order_description),
-                        needsConnection = mayChange && uiState.offline,
-                    )
-                    if (!mayChange) {
-                        Text(
-                            text = stringResource(Res.string.shopping_list_category_order_view_only),
-                            style = NhaTheme.typography.bodySm,
-                            color = NhaTheme.colors.subtleForeground,
-                            modifier = Modifier.padding(horizontal = NhaSpacing.space1),
-                        )
-                    }
-                    ReorderableCategories(
-                        order = order,
-                        mayChange = mayChange,
-                        enabled = uiState.canChange,
-                        actions = actions,
+                offline = uiState.offline,
+                fromOfflineCopy = false,
+                outbox = uiState.outbox,
+                loading = stringResource(Res.string.shopping_list_order_screen_getting),
+                ready = { stringResource(Res.string.shopping_list_order_screen_status) },
+            ),
+        onBack = actions.onBack,
+        dock = { dock ->
+            val moving = opened
+            val panel =
+                when {
+                    moving != null -> movePanel(moving, uiState, actions.onMove, onClose = { opened = null })
+                    find.open && uiState.order is LoadState.Content -> foundPanel(find, uiState.categories, onOpen = { opened = it })
+                    else -> null
+                }
+            Dock(state = dock, snackbar = snackbar, panel = panel) {
+                if (uiState.order is LoadState.Error) {
+                    TryAgainRow(actions.onRefresh)
+                } else {
+                    DockFieldRow(
+                        state = find.input,
+                        onFocus = find::reopen,
+                        placeholder = stringResource(Res.string.shopping_list_order_screen_find),
                     )
                 }
             }
-            SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+        },
+    ) { padding ->
+        RefreshableLists(onRefresh = actions.onRefresh) {
+            OrderBody(uiState, onOpen = { opened = it }, onMove = actions.onMove, padding = padding)
         }
     }
 }
 
-/**
- * The categories in a card. While a row is dragged it follows the finger above the others, and passing
- * half a neighbour swaps the two; letting go saves the order shown, and a cancelled drag puts it back.
- */
 @Composable
-private fun ReorderableCategories(
-    order: List<Category>,
-    mayChange: Boolean,
-    enabled: Boolean,
-    actions: CategoryOrderActions,
+private fun OrderBody(
+    uiState: CategoryOrderUiState,
+    onOpen: (Category) -> Unit,
+    onMove: (Category, by: Int) -> Unit,
+    padding: PaddingValues,
 ) {
-    var shown by remember(order) { mutableStateOf(order) }
-    var dragged by remember { mutableStateOf<Category?>(null) }
-    var offset by remember { mutableFloatStateOf(0f) }
-    var rowHeight by remember { mutableIntStateOf(0) }
-    val currentOrder by rememberUpdatedState(order)
-    val onReorder by rememberUpdatedState(actions.onReorder)
+    when (val order = uiState.order) {
+        LoadState.Loading -> {
+            LoadingRows()
+        }
 
-    fun drag(
-        category: Category,
-        by: Float,
-    ) {
-        offset += by
-        val index = shown.indexOf(category)
-        val half = rowHeight / 2f
-        val to =
-            when {
-                offset > half && index < shown.lastIndex -> index + 1
-                offset < -half && index > 0 -> index - 1
-                else -> return
-            }
-        shown = shown.toMutableList().apply { add(to, removeAt(index)) }
-        offset -= (to - index) * rowHeight
-    }
+        is LoadState.Error -> {
+            ScreenMessage(
+                icon = Res.drawable.ic_list_ordered,
+                title = stringResource(Res.string.shopping_list_order_screen_load_failed),
+                text = stringResource(loadErrorReason(order.cause)),
+                padding = padding,
+            )
+        }
 
-    fun endDrag(save: Boolean) {
-        dragged = null
-        offset = 0f
-        if (save) onReorder(shown) else shown = currentOrder
-    }
-
-    Card(modifier = Modifier.fillMaxWidth()) {
-        shown.forEachIndexed { index, category ->
-            key(category) {
-                val lifted = dragged == category
-                Column(
-                    modifier =
-                        Modifier
-                            .onSizeChanged { rowHeight = it.height }
-                            .zIndex(if (lifted) 1f else 0f)
-                            .graphicsLayer { translationY = if (lifted) offset else 0f }
-                            .background(NhaTheme.colors.card),
-                ) {
-                    if (index > 0) RowDivider()
-                    CategoryRow(
-                        category = category,
-                        index = index,
-                        count = shown.size,
-                        mayChange = mayChange,
-                        enabled = enabled,
-                        onMove = actions.onMove,
-                        handle = {
-                            DragHandle(
-                                enabled = enabled,
-                                onStart = {
-                                    dragged = category
-                                    offset = 0f
-                                },
-                                onDrag = { drag(category, it) },
-                                onEnd = ::endDrag,
-                            )
-                        },
-                    )
+        is LoadState.Content -> {
+            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
+                if (uiState.canChange) {
+                    ReorderableRows(
+                        items = order.data,
+                        key = { it },
+                        onMove = { category, to -> onMove(category, to - order.data.indexOf(category)) },
+                    ) { category, handle -> CategoryRow(category, onOpen, handle) }
+                } else {
+                    order.data.forEach { CategoryRow(it, onOpen) }
                 }
             }
         }
@@ -241,101 +183,102 @@ private fun ReorderableCategories(
 @Composable
 private fun CategoryRow(
     category: Category,
-    index: Int,
-    count: Int,
-    mayChange: Boolean,
-    enabled: Boolean,
-    onMove: (Category, Int) -> Unit,
-    handle: @Composable () -> Unit,
+    onOpen: (Category) -> Unit,
+    handle: (@Composable () -> Unit)? = null,
 ) {
+    ScreenRow(
+        title = stringResource(categoryName(category)),
+        lead = { LeadTile(categoryIcon(category)) },
+        trailing = handle,
+        onClick = { onOpen(category) },
+    )
+}
+
+/** Where [category] is, and the moves from there; who can't move it now sees why. */
+@Composable
+private fun movePanel(
+    category: Category,
+    uiState: CategoryOrderUiState,
+    onMove: (Category, by: Int) -> Unit,
+    onClose: () -> Unit,
+): DockPanel {
     val name = stringResource(categoryName(category))
-    val moveUp = stringResource(Res.string.shopping_list_category_order_move_up, name)
-    val moveDown = stringResource(Res.string.shopping_list_category_order_move_down, name)
-    val moves =
-        if (enabled) {
-            listOfNotNull(
-                CustomAccessibilityAction(moveUp) { onMove(category, -1).let { true } }.takeIf { index > 0 },
-                CustomAccessibilityAction(moveDown) { onMove(category, 1).let { true } }.takeIf { index < count - 1 },
+    val index = uiState.categories.indexOf(category)
+    val last = uiState.categories.lastIndex
+    val position = (index + 1).toString()
+    val count = uiState.categories.size.toString()
+
+    fun move(by: Int): () -> Unit =
+        {
+            onClose()
+            onMove(category, by)
+        }
+    return DockPanel(key = "category-move", title = name, onClose = onClose) {
+        if (uiState.canChange) {
+            PanelTitle(name, supporting = stringResource(Res.string.shopping_list_order_screen_position, position, count))
+            OptionTiles(
+                listOfNotNull(
+                    OptionTile(
+                        label = stringResource(Res.string.shopping_list_order_screen_move_up),
+                        icon = Res.drawable.ic_arrow_up,
+                        onClick = move(-1),
+                    ).takeIf { index > 0 },
+                    OptionTile(
+                        label = stringResource(Res.string.shopping_list_order_screen_move_down),
+                        icon = Res.drawable.ic_arrow_down,
+                        onClick = move(1),
+                    ).takeIf { index < last },
+                    OptionTile(
+                        label = stringResource(Res.string.shopping_list_order_screen_first),
+                        icon = Res.drawable.ic_arrow_up_to_line,
+                        onClick = move(-index),
+                    ).takeIf { index > 0 },
+                    OptionTile(
+                        label = stringResource(Res.string.shopping_list_order_screen_last),
+                        icon = Res.drawable.ic_arrow_down_to_line,
+                        onClick = move(last - index),
+                    ).takeIf { index < last },
+                ),
             )
         } else {
-            emptyList()
-        }
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = NhaSpacing.space14)
-                .semantics(mergeDescendants = true) { customActions = moves }
-                .padding(start = NhaSpacing.space4, end = NhaSpacing.space1),
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = name, style = NhaTheme.typography.body, color = NhaTheme.colors.foreground, modifier = Modifier.weight(1f))
-        if (mayChange) handle()
-    }
-}
-
-/** The row's handle: a long-press lifts the row and a drag moves it; [onEnd] says whether to keep where it was let go. */
-@Composable
-private fun DragHandle(
-    enabled: Boolean,
-    onStart: () -> Unit,
-    onDrag: (Float) -> Unit,
-    onEnd: (save: Boolean) -> Unit,
-) {
-    val haptics = LocalHapticFeedback.current
-    val start by rememberUpdatedState(onStart)
-    val move by rememberUpdatedState(onDrag)
-    val end by rememberUpdatedState(onEnd)
-    Box(
-        modifier =
-            Modifier
-                .size(MinimumTouchTarget)
-                .offlineDisabled(!enabled)
-                .then(
-                    if (enabled) {
-                        Modifier.pointerInput(Unit) {
-                            detectDragGesturesAfterLongPress(
-                                onDragStart = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    start()
-                                },
-                                onDrag = { change, amount ->
-                                    change.consume()
-                                    move(amount.y)
-                                },
-                                onDragEnd = { end(true) },
-                                onDragCancel = { end(false) },
-                            )
-                        }
+            PanelTitle(name, supporting = stringResource(Res.string.shopping_list_order_screen_position_only, position, count))
+            PanelText(
+                stringResource(
+                    if (uiState.permissions.mayChangeCategoryOrder) {
+                        Res.string.shopping_list_order_screen_needs_connection
                     } else {
-                        Modifier
+                        Res.string.shopping_list_order_screen_view_only
                     },
                 ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            icon = Res.drawable.ic_chevrons_up_down,
-            contentDescription = null,
-            size = NhaSpacing.space5,
-            tint = NhaTheme.colors.subtleForeground,
-        )
-    }
-}
-
-/** A card of rows, while the order first loads (design 11.1). */
-@Composable
-private fun CategoryOrderSkeleton() {
-    SkeletonGroup(contentDescription = stringResource(Res.string.shopping_list_category_order_loading)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(NhaSpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space5),
-        ) {
-            Skeleton(modifier = Modifier.fillMaxWidth().height(NhaSpacing.space4))
-            repeat(SKELETON_ROWS) { Skeleton(modifier = Modifier.fillMaxWidth(ROW_WIDTH).height(NhaSpacing.space4)) }
+            )
         }
     }
 }
 
-private const val SKELETON_ROWS = 6
-private const val ROW_WIDTH = 0.5f
+/** Over the field while the member types: the categories of that name. */
+@Composable
+private fun foundPanel(
+    find: FindText,
+    order: List<Category>,
+    onOpen: (Category) -> Unit,
+): DockPanel {
+    val found = order.filter { stringResource(categoryName(it)).isFoundBy(find.text) }.take(FOUND_SHOWN)
+    return DockPanel(
+        key = "category-found",
+        title = stringResource(Res.string.shopping_list_order_screen_find),
+        onClose = find::close,
+        keepsTyping = true,
+    ) {
+        val dock = LocalDockState.current
+        found.forEach { category ->
+            CategoryRow(
+                category = category,
+                onOpen = {
+                    find.clear()
+                    dock.closeThen { onOpen(it) }
+                },
+            )
+        }
+        if (found.isEmpty()) NoMatchText(stringResource(Res.string.shopping_list_order_screen_no_match))
+    }
+}

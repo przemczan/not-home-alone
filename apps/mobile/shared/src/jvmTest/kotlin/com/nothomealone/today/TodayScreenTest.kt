@@ -1,81 +1,293 @@
 package com.nothomealone.today
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.navigation.NavGraphBuilder
 import com.composeunstyled.Text
+import com.nothomealone.SystemBack
 import com.nothomealone.calendar.CalendarStates
+import com.nothomealone.clickOnUiThread
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleTab
-import com.nothomealone.modules.TodayCard
+import com.nothomealone.modules.TodayAdding
+import com.nothomealone.modules.TodaySection
+import com.nothomealone.modules.TodaySectionContent
+import com.nothomealone.modules.TodaySectionState
+import com.nothomealone.modules.TodayTypedAdding
+import com.nothomealone.notifications.Notification
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.common_nav_today
+import com.nothomealone.resources.ic_sun
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.states.Offline
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.hasRole
+import com.nothomealone.version.NewerAppBanner
+import com.nothomealone.version.NewerAppNoticeState
 import com.nothomealone.waitFor
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.LocalDateTime
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
 
-/** Today draws the cards with something to show, and says so once none has anything. */
+/** Today draws its modules' sections, says so when there is nothing or it couldn't load, and adds what is typed. */
 @OptIn(ExperimentalTestApi::class)
 class TodayScreenTest {
-    private val nothingNeedsAttention = hasText("Nothing needs your attention.")
+    private val back = SystemBack()
+    private val nothingForToday = hasText("Nothing for today")
+    private val tryAgain = hasText("Try again") and hasRole(Role.Button)
 
     @Test
-    fun cardsWithNothingToShowArentDrawnAndTheEmptyStateWaitsForTheLoadingOnes() =
+    fun theEmptyMessageWaitsForEverySection() =
         runDesktopComposeUiTest {
-            val tasks = TestCard("Tasks card", hasContent = false)
-            val calendar = TestCard("Calendar card", hasContent = null)
-            val notes = TestCard("Notes card", hasContent = true)
-            showToday(tasks, calendar, notes)
+            val calendar = TestSection("Calendar rows", TodaySectionState.Loading)
+            val tasks = TestSection("Tasks rows", TodaySectionState.Shown)
+            showToday(listOf(TestModule("calendar", calendar), TestModule("tasks", tasks)))
 
-            waitFor(hasText("Notes card"))
-            // Still loading, the calendar's card is drawn with its skeleton.
-            onNode(hasText("Calendar card")).assertExists()
-            onNode(hasText("Tasks card")).assertDoesNotExist()
+            waitFor(hasText("Tasks rows"))
+            onNode(hasText("Tuesday 15 December")).assertExists()
 
-            notes.state.value = false
+            tasks.state = TodaySectionState.Empty
             waitForIdle()
-            onNode(nothingNeedsAttention).assertDoesNotExist()
+            onNode(nothingForToday).assertDoesNotExist()
 
-            calendar.state.value = false
-            waitFor(nothingNeedsAttention)
-            onNode(hasText("Nothing for today")).assertExists()
-            onNode(hasText("Calendar card")).assertDoesNotExist()
+            calendar.state = TodaySectionState.Empty
+            waitFor(nothingForToday)
         }
 
-    private fun ComposeUiTest.showToday(vararg cards: TestCard) {
+    @Test
+    fun aSectionThatCouldntLoadIsTriedAgainAloneOverTheOthers() =
+        runDesktopComposeUiTest {
+            val calendar = TestSection("Calendar rows", TodaySectionState.Failed)
+            val tasks = TestSection("Tasks rows", TodaySectionState.Shown)
+            showToday(listOf(TestModule("calendar", calendar), TestModule("tasks", tasks)))
+
+            waitFor(hasText("Couldn't load"))
+            onNode(hasText("Tasks rows")).assertExists()
+            clickOnUiThread(tryAgain)
+            waitForIdle()
+
+            assertEquals(1 to 0, calendar.retries to tasks.retries)
+        }
+
+    @Test
+    fun whatIsTypedIsAddedAndComesBackWhenItCouldntBe() =
+        runDesktopComposeUiTest {
+            val adding = TestAdding()
+            showToday(listOf(TestModule("tasks", todayAdding = adding)))
+            val field = hasSetTextAction()
+            waitFor(field)
+
+            onNode(field).performTextInput("Candles")
+            waitFor(hasText("Add “Candles” as"))
+            clickOnUiThread(hasText("Task for you"))
+            waitFor(hasText("Candles added"))
+            assertEquals(listOf("Candles"), adding.added)
+            onNode(field and hasText("Candles")).assertDoesNotExist()
+
+            adding.fails = true
+            onNode(field).performTextInput("Milk")
+            clickOnUiThread(hasContentDescription("Add a task"))
+            waitFor(field and hasText("Milk"))
+            assertEquals(listOf("Candles"), adding.added)
+        }
+
+    @Test
+    fun aLineThatCanBecomeNothingStaysInTheField() =
+        runDesktopComposeUiTest {
+            showToday(listOf(TestModule("tasks", todayAdding = TestAdding(takesText = false))))
+            val field = hasSetTextAction()
+            waitFor(field)
+
+            onNode(field).performTextInput("Milk")
+            onNode(field).performImeAction()
+            waitForIdle()
+
+            onNode(field and hasText("Milk")).assertExists()
+        }
+
+    @Test
+    fun aModulesFormOpensInTodaysDockAndClosesWithIt() =
+        runDesktopComposeUiTest {
+            showToday(listOf(TestModule("tasks", todayAdding = TestAdding())))
+            waitFor(hasContentDescription("Add"))
+            clickOnUiThread(hasContentDescription("Add"))
+            waitFor(hasText("Today") and hasRole(Role.Button))
+            clickOnUiThread(hasText("Today") and hasRole(Role.Button))
+            waitFor(hasText("The new task's form"))
+
+            clickOnUiThread(hasContentDescription("Close"))
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("The new task's form")).fetchSemanticsNodes().isEmpty() }
+        }
+
+    @Test
+    fun theTypedPanelTheMemberClosedOpensAgainForTheNextLine() =
+        runDesktopComposeUiTest {
+            showToday(listOf(TestModule("tasks", todayAdding = TestAdding())))
+            val field = hasSetTextAction()
+            val typedPanel = hasText("Add “Milk” as")
+            waitFor(field)
+            onNode(field).performTextInput("Milk")
+            waitFor(typedPanel)
+            // The first Back puts the keyboard away, the second closes the panel.
+            repeat(2) {
+                runOnUiThread { back.press() }
+                waitForIdle()
+            }
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(typedPanel).fetchSemanticsNodes().isEmpty() }
+            clickOnUiThread(hasContentDescription("Add a task"))
+            waitFor(hasText("Milk added"))
+
+            onNode(field).performTextInput("Milk")
+
+            waitFor(typedPanel)
+        }
+
+    @Test
+    fun offlineTheFieldSaysWhyNothingCanBeAddedAndNothingIsTriedAgain() =
+        runDesktopComposeUiTest {
+            val calendar = TestSection("Calendar rows", TodaySectionState.Failed)
+            val tasks = TestSection("Tasks rows", TodaySectionState.Shown)
+            showToday(
+                listOf(TestModule("calendar", calendar), TestModule("tasks", tasks, TestAdding())),
+                offline = Offline(since = null),
+            )
+
+            waitFor(hasContentDescription("Add when you're online"))
+            onNode(tryAgain).assertDoesNotExist()
+        }
+
+    @Test
+    fun theNewestNotificationIsNamedWithHowManyMoreThereAre() =
+        runDesktopComposeUiTest {
+            showToday(emptyList(), unreadNotifications = 3, newestNotification = mention)
+
+            waitFor(hasText("Jan mentioned you") and hasText("And 2 more notifications") and hasRole(Role.Button))
+        }
+
+    @Test
+    fun theDayToUpdateTheAppByIsTheNextStep() =
+        runDesktopComposeUiTest {
+            var updates = 0
+            val banner = NewerAppBanner.UpdateBy(Instant.parse("2027-01-15T12:00:00Z"))
+            showToday(emptyList(), newerApp = NewerAppNoticeState(banner, onUpdate = { updates++ }, onDismiss = {}))
+
+            waitFor(hasText("Update by 15 January"))
+            clickOnUiThread(hasText("Update by 15 January") and hasRole(Role.Button))
+            waitForIdle()
+
+            assertEquals(1, updates)
+        }
+
+    private val mention =
+        Notification(
+            id = "n1",
+            namespace = "chat",
+            titleKey = "notifications.mention.title",
+            bodyKey = "notifications.mention.body",
+            params = mapOf("author" to "Jan", "context" to "general"),
+            link = "/chat/general",
+            createdAt = Instant.parse("2026-12-15T09:15:00Z"),
+            readAt = null,
+        )
+
+    private fun ComposeUiTest.showToday(
+        modules: List<ModuleEntry>,
+        offline: Offline? = null,
+        unreadNotifications: Int = 0,
+        newestNotification: Notification? = null,
+        newerApp: NewerAppNoticeState? = null,
+    ) {
         setContent {
-            CalendarStates.Host {
-                TodayContent(
-                    familyName = "Nowakowie",
-                    memberName = "Anna",
-                    now = LocalDateTime(2026, 12, 15, 9, 30),
-                    enabled = cards.mapIndexed { index, card -> TestModule("module-$index", card) },
-                    navigator = NoNavigation,
-                )
+            back.Provide {
+                CalendarStates.Host {
+                    TodayContent(
+                        uiState =
+                            TodayUiState(
+                                memberName = "Anna",
+                                now = LocalDateTime(2026, 12, 15, 9, 30),
+                                enabled = modules,
+                                modules = TodaySectionState.Shown,
+                                mayAddTo = modules.filter { it.todayAdding != null }.map(ModuleEntry::key).toSet(),
+                                unreadNotifications = unreadNotifications,
+                                newestNotification = newestNotification,
+                                offline = offline,
+                                newerApp = newerApp,
+                            ),
+                        navigator = NoNavigation,
+                    )
+                }
             }
         }
     }
 
-    private class TestCard(
+    private class TestSection(
         val text: String,
-        hasContent: Boolean?,
-    ) : TodayCard {
-        val state = MutableStateFlow(hasContent)
+        state: TodaySectionState,
+    ) : TodaySection {
+        var state by mutableStateOf(state)
+        var retries = 0
+
+        override val order: Int = 1
 
         @Composable
-        override fun hasContent(): StateFlow<Boolean?> = state
+        override fun content(
+            navigator: ShellNavigator,
+            snackbar: SnackbarHostState,
+        ): TodaySectionContent =
+            TodaySectionContent(
+                state = state,
+                onRetry = { retries++ },
+                rows = if (state == TodaySectionState.Shown) ({ Text(text) }) else null,
+            )
+    }
+
+    private class TestAdding(
+        private val takesText: Boolean = true,
+    ) : TodayAdding {
+        val added = mutableListOf<String>()
+        var fails = false
+
+        override val order: Int = 1
+        override val label: StringResource = Res.string.common_nav_today
+        override val icon: DrawableResource = Res.drawable.ic_sun
 
         @Composable
-        override fun Content(navigator: ShellNavigator) = Text(text)
+        override fun form(
+            navigator: ShellNavigator,
+            snackbar: SnackbarHostState,
+            onClosed: () -> Unit,
+        ): DockPanel = DockPanel(key = "form", title = "New task", onClose = onClosed) { Text("The new task's form") }
+
+        @Composable
+        override fun typed(navigator: ShellNavigator): TodayTypedAdding? {
+            if (!takesText) return null
+            return TodayTypedAdding(label = "Task for you", sendLabel = "Add a task") { text ->
+                check(!fails)
+                added += text
+                "$text added"
+            }
+        }
     }
 
     private class TestModule(
         override val key: String,
-        override val todayCard: TodayCard,
+        override val todaySection: TodaySection? = null,
+        override val todayAdding: TodayAdding? = null,
     ) : ModuleEntry {
         override val tab: ModuleTab? = null
         override val rootRoute: Any = key

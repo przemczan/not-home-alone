@@ -52,6 +52,7 @@ class NoteViewModelTest {
                 liveEvents,
                 flowOf(NotesStates.owner),
                 AppScope(backgroundScope.coroutineContext),
+                CarriedNotices(),
             )
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
@@ -117,8 +118,22 @@ class NoteViewModelTest {
 
             model.onDelete(NotesStates.note(id = "n1"))
 
-            model.deleted.first()
+            model.closed.first()
             assertEquals(listOf("refreshNote n1", "deleteNote n1"), repository.calls)
+        }
+
+    @Test
+    fun archivingTheNoteHereSavesWhatWaitsThenLeaves() =
+        runTest {
+            val note = NotesStates.note(id = "n1", ownerId = "m1")
+            val repository = FakeNotesRepository(note = note)
+            val model = model(ownerId = "m1", repository = repository)
+            model.editing.change(note, note.title, "mine")
+
+            model.onArchive(note)
+
+            model.closed.first()
+            assertEquals(listOf("refreshNote", "saveNote", "archiveNote"), repository.calls.map { it.substringBefore(' ') })
         }
 
     @Test

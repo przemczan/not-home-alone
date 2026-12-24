@@ -1,9 +1,8 @@
 package com.nothomealone.shell
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraphBuilder
-import com.nothomealone.links.StoredLink
+import com.nothomealone.modules.FoundPlaces
 import com.nothomealone.modules.ModuleAccess
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModulePermission
@@ -60,13 +59,7 @@ class PlacePickerTest {
         override val needs: ModulePermission,
     ) : PlacePickerSlot {
         @Composable
-        override fun Picker(
-            label: String,
-            value: StoredLink?,
-            onChange: (StoredLink?) -> Unit,
-            modifier: Modifier,
-            error: String?,
-        ) = Unit
+        override fun found(query: String) = FoundPlaces(emptyList())
     }
 
     private class TestEntry(

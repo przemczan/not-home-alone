@@ -49,7 +49,14 @@ fun parseQuantity(text: String): Double? {
     return value.takeIf { it > 0 && it <= QUANTITY_MAX }
 }
 
-/** An item's fields as the item sheet holds them while typed (design 6.4): the quantity stays text until read. */
+/** The quantity [text] with [step] added, as [language] writes it; null where [text] isn't one, or nothing is left or allowed. */
+fun steppedQuantity(
+    text: String,
+    step: Double,
+    language: String,
+): String? = parseQuantity(text)?.let { formatQuantity(it + step, language) }?.takeIf { parseQuantity(it) != null }
+
+/** An item's fields as its form holds them while typed: the quantity stays text until read. */
 data class ItemDraft(
     val name: String,
     val quantity: String,
@@ -66,11 +73,9 @@ data class ItemDraft(
     }
 
     companion object {
-        /** A new item's fields: [name] as typed so far, and the server's defaults. */
-        fun new(
-            name: String,
-            language: String,
-        ) = ItemDraft(name.trim(), formatQuantity(DEFAULT_QUANTITY, language), unit = null, Category.Default, note = "")
+        /** A new item's fields: no name yet, and the server's defaults. */
+        fun new(language: String) =
+            ItemDraft(name = "", formatQuantity(DEFAULT_QUANTITY, language), unit = null, Category.Default, note = "")
 
         /** [item]'s fields as they are now. */
         fun of(
@@ -117,6 +122,6 @@ fun newItemOf(fields: ItemFields): NewItem =
         note = fields.note,
     )
 
-/** The item a tapped suggestion adds at once (design 6.3): its name, category and unit, and its last quantity. */
+/** The item a tapped suggestion adds at once: its name, category and unit, and its last quantity. */
 fun newItemOf(suggestion: Suggestion): NewItem =
     NewItem(name = suggestion.name, quantity = suggestion.lastQuantity, unit = suggestion.unit, category = suggestion.category)

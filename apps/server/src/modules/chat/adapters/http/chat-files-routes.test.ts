@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   CHAT_MODULE_KEY,
+  chatRoutes,
   MESSAGE_FILES_MAX,
   messagePostedEvent,
   notificationsRoutes,
@@ -49,8 +50,10 @@ import {
   uploadThroughTus,
   type UploadSource,
 } from "../../../../test-support/uploads.ts";
+import { ListFiles } from "../../application/list-files.ts";
 import { MESSAGE_FILES_MAX as SERVER_MESSAGE_FILES_MAX } from "../../domain/message-content.ts";
 import { chatModule } from "../../index.ts";
+import { SqliteChatRepository } from "../sqlite/sqlite-chat-repository.ts";
 
 interface Published {
   readonly event: LiveEventFields;
@@ -823,6 +826,99 @@ async function filesOnDisk(family: FilesFamily): Promise<string[]> {
 async function metadataOf(response: InjectResponse): Promise<Metadata> {
   return sharp(response.rawPayload).metadata();
 }
+
+async function listedFiles(
+  family: Family,
+  member: SignedInTestMember,
+  conversationId: string,
+  parameters: Readonly<Record<string, string>> = {},
+) {
+  const query = new URLSearchParams(parameters).toString();
+  return chatRoutes.listFiles.responses[200].parse(
+    await answered(
+      call(family, member, "GET", `${BASE}/conversations/${conversationId}/files?${query}`),
+    ),
+  );
+}
+
+describe("a conversation's files", () => {
+  it("lists them the newest message's first, by group or by name, without a deleted message's", async () => {
+    const family = await filesFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const { id } = await general(family, ann);
+    const older = await posted(family, ann, id, {
+      fileIds: await uploaded(
+        family,
+        ann,
+        await photo("Łazienki.jpg", 30, 20),
+        source("clip.mp4", "Video/MP4"),
+        source("voice.mp3", "audio/mpeg"),
+        // The server can't prepare it, so it shows as a file.
+        source("broken.png", "image/png"),
+      ),
+    });
+    family.clock.advance({ ms: 1 });
+    const newer = await posted(family, ann, id, { fileIds: await uploaded(family, ann, PDF) });
+    family.clock.advance({ ms: 1 });
+    const deleted = await posted(family, ann, id, { fileIds: await uploaded(family, ann, PDF) });
+    await expectStatus(call(family, ann, "DELETE", `${BASE}/messages/${deleted.id}`), 204);
+
+    const all = await listedFiles(family, ann, id);
+    expect(all.files).toEqual(
+      [newer, older].flatMap((message) =>
+        message.files.map((file) => ({
+          file,
+          messageId: message.id,
+          authorId: ann.member.id,
+          createdAt: message.createdAt,
+        })),
+      ),
+    );
+    expect(all).toMatchObject({ total: 5, nextCursor: null });
+
+    const photosAndVideos = await listedFiles(family, ann, id, { group: "photos-and-videos" });
+    expect(photosAndVideos.files.map(({ file }) => file.kind)).toEqual(["image", "video"]);
+    const otherFiles = await listedFiles(family, ann, id, { group: "other-files" });
+    expect(otherFiles.files.map(({ file }) => file.kind)).toEqual(["file", "audio", "file"]);
+
+    const named = await listedFiles(family, ann, id, { query: "lazienki" });
+    expect(named.files.map(({ file }) => file.name)).toEqual(["Łazienki.jpg"]);
+  });
+
+  it("pages them, also within one message", async () => {
+    const family = await filesFamily();
+    const ann = await family.makeSignedInMember({ role: "child" });
+    const { id } = await general(family, ann);
+    const { files } = await posted(family, ann, id, {
+      fileIds: await uploaded(
+        family,
+        ann,
+        source("a.txt", "text/plain"),
+        source("b.txt", "text/plain"),
+        source("c.txt", "text/plain"),
+      ),
+    });
+    const chats = new SqliteChatRepository(family.database.db);
+    const members = { find: () => undefined, list: () => [], permissionOf: () => "edit" as const };
+    const actor = { ...ann.member, memberId: ann.member.id, permission: "edit" as const };
+    const familyId = chats.findForMember(ann.member.id, id)?.familyId ?? "";
+    const inTwos = new ListFiles({ chats, members }, 2);
+
+    const first = inTwos.execute({ ...actor, familyId }, id, {});
+    const second = inTwos.execute({ ...actor, familyId }, id, { cursor: first.nextCursor ?? "" });
+
+    expect([first, second].map((page) => page.files.map(({ file }) => file.id))).toEqual([
+      files.slice(0, 2).map((file) => file.id),
+      files.slice(2).map((file) => file.id),
+    ]);
+    expect(second).toMatchObject({ total: 3, nextCursor: null });
+    expectProblem(
+      await call(family, ann, "GET", `${BASE}/conversations/${id}/files?cursor=not-a-cursor`),
+      422,
+      problemTypes.validationFailed,
+    );
+  });
+});
 
 describe("images and video", () => {
   it("makes a photo's copies, shown inline, and keeps its original upright with only its colour profile", async () => {

@@ -14,50 +14,116 @@ import com.nothomealone.resources.notes_filing_archived
 import com.nothomealone.resources.notes_filing_no_folder
 import com.nothomealone.resources.notes_filing_unarchived
 import com.nothomealone.resources.notes_filing_undo
+import com.nothomealone.resources.notes_mobile_conflict_kept_both
+import com.nothomealone.resources.notes_mobile_folder_deleted
+import com.nothomealone.resources.notes_mobile_folder_made
+import com.nothomealone.resources.notes_mobile_folder_saved
+import com.nothomealone.resources.notes_mobile_history_restored_notice
+import com.nothomealone.resources.notes_mobile_note_colour_saved
+import com.nothomealone.resources.notes_mobile_note_deleted
+import com.nothomealone.resources.notes_mobile_note_saved_new
 import com.nothomealone.resources.notes_untitled
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.SnackbarResult
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
 /**
- * Shows each of [changes]' notices on [snackbar] (design 8.7): "<title> pinned." or unpinned, "<title> moved
- * to <folder>.", "<title> archived." or back in the notes, each with Undo, which calls [NoteChanges.undo];
- * a failed change says the server refused it or couldn't be reached.
+ * Says each of [changes]' notices on [snackbar], with Undo for what can be undone ([NoteChanges.undo]); a failed change
+ * says the server refused it or couldn't be reached. It also says what a screen that closed left in [carried], those
+ * this screen [accepts].
  */
 @Composable
 internal fun NotesNotices(
     changes: NoteChanges,
     snackbar: SnackbarHostState,
+    carried: CarriedNotices,
+    accepts: (NotesNotice) -> Boolean,
 ) {
-    LaunchedEffect(changes, snackbar) {
-        changes.notices.collect { notice ->
+    LaunchedEffect(changes, snackbar, carried) {
+        merge(changes.notices, carried.taken(accepts)).collect { notice ->
             launch {
-                when (notice) {
-                    is NotesNotice.Failed -> {
-                        snackbar.show(getString(notesFailureText(notice.cause)))
-                    }
-
-                    is NotesNotice.Pinned -> {
-                        val text = if (notice.pinned) Res.string.notes_actions_pinned else Res.string.notes_actions_unpinned
-                        offerUndo(snackbar, getString(text, titleOf(notice.note)), changes, notice)
-                    }
-
-                    is NotesNotice.Moved -> {
-                        val folder = notice.folderName ?: getString(Res.string.notes_filing_no_folder)
-                        offerUndo(snackbar, getString(Res.string.notes_actions_moved, titleOf(notice.note), folder), changes, notice)
-                    }
-
-                    is NotesNotice.Archived -> {
-                        val text = if (notice.archived) Res.string.notes_filing_archived else Res.string.notes_filing_unarchived
-                        offerUndo(snackbar, getString(text, titleOf(notice.note)), changes, notice)
-                    }
-                }
+                val message = messageOf(notice)
+                if (notice.canUndo) offerUndo(snackbar, message, changes, notice) else snackbar.show(message)
             }
         }
     }
 }
+
+private val NotesNotice.canUndo: Boolean
+    get() =
+        when (this) {
+            is NotesNotice.Pinned, is NotesNotice.Moved, is NotesNotice.Archived, is NotesNotice.Recoloured, is NotesNotice.Restored -> {
+                true
+            }
+
+            is NotesNotice.Failed,
+            is NotesNotice.Deleted,
+            NotesNotice.Made,
+            is NotesNotice.KeptBoth,
+            is NotesNotice.FolderMade,
+            is NotesNotice.FolderSaved,
+            is NotesNotice.FolderDeleted,
+            -> {
+                false
+            }
+        }
+
+private suspend fun messageOf(notice: NotesNotice): String =
+    when (notice) {
+        is NotesNotice.Failed -> {
+            getString(notesFailureText(notice.cause))
+        }
+
+        is NotesNotice.Pinned -> {
+            val text = if (notice.pinned) Res.string.notes_actions_pinned else Res.string.notes_actions_unpinned
+            getString(text, titleOf(notice.note))
+        }
+
+        is NotesNotice.Moved -> {
+            val folder = notice.folderName ?: getString(Res.string.notes_filing_no_folder)
+            getString(Res.string.notes_actions_moved, titleOf(notice.note), folder)
+        }
+
+        is NotesNotice.Archived -> {
+            val text = if (notice.archived) Res.string.notes_filing_archived else Res.string.notes_filing_unarchived
+            getString(text, titleOf(notice.note))
+        }
+
+        is NotesNotice.Recoloured -> {
+            getString(Res.string.notes_mobile_note_colour_saved)
+        }
+
+        is NotesNotice.Deleted -> {
+            getString(Res.string.notes_mobile_note_deleted, titleOf(notice.note))
+        }
+
+        NotesNotice.Made -> {
+            getString(Res.string.notes_mobile_note_saved_new)
+        }
+
+        is NotesNotice.KeptBoth -> {
+            getString(Res.string.notes_mobile_conflict_kept_both)
+        }
+
+        is NotesNotice.Restored -> {
+            getString(Res.string.notes_mobile_history_restored_notice, notice.savedAt)
+        }
+
+        is NotesNotice.FolderMade -> {
+            getString(Res.string.notes_mobile_folder_made, notice.name)
+        }
+
+        is NotesNotice.FolderSaved -> {
+            getString(Res.string.notes_mobile_folder_saved, notice.name)
+        }
+
+        is NotesNotice.FolderDeleted -> {
+            getString(Res.string.notes_mobile_folder_deleted, notice.name)
+        }
+    }
 
 private suspend fun offerUndo(
     snackbar: SnackbarHostState,

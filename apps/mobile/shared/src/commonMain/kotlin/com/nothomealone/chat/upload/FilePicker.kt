@@ -3,7 +3,7 @@ package com.nothomealone.chat.upload
 import androidx.compose.runtime.Composable
 
 /**
- * Where the attach sheet's files come from (design 7.4): the system camera app, Android's photo picker
+ * Where the attach sheet's files come from: the system camera app, Android's photo picker
  * and the system file picker, so the app asks for neither the camera nor the storage permission. What the
  * member took or picked goes to [rememberFilePicker]'s `onPicked`; backing out calls nothing.
  */

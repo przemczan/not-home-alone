@@ -21,7 +21,7 @@ class SnackbarTest {
     private val margin = 300L
 
     @Test
-    fun queuedMessagesShowOneAtATimeInOrder() =
+    fun theNextOneTakesThePlaceOfTheOneShowing() =
         runComposeUiTest {
             mainClock.autoAdvance = false
             val state = SnackbarHostState()
@@ -29,25 +29,17 @@ class SnackbarTest {
             setContent {
                 NhaTheme {
                     LaunchedEffect(Unit) {
-                        launch { results += "First" to state.show("First") }
+                        launch { results += "First" to state.show("First", actionLabel = "Undo") }
                         launch { results += "Second" to state.show("Second") }
                     }
-                    SnackbarHost(state)
+                    AboveDock(snackbar = state, nextStep = null, hasNextStep = false, onNextStepHeight = {})
                 }
             }
-            mainClock.advanceTimeByFrame()
-            mainClock.advanceTimeByFrame()
+            mainClock.advanceTimeBy(margin)
 
-            onNodeWithText("First").assertExists()
-            onNodeWithText("Second").assertDoesNotExist()
-
-            mainClock.advanceTimeBy(SNACKBAR_DURATION_MILLIS - margin)
-            onNodeWithText("First").assertExists()
-            onNodeWithText("Second").assertDoesNotExist()
-
-            mainClock.advanceTimeBy(2 * margin)
             onNodeWithText("First").assertDoesNotExist()
             onNodeWithText("Second").assertExists()
+            assertEquals(listOf("First" to SnackbarResult.Dismissed), results)
 
             mainClock.advanceTimeBy(SNACKBAR_DURATION_MILLIS + margin)
             onNodeWithText("Second").assertDoesNotExist()
@@ -63,7 +55,7 @@ class SnackbarTest {
             setContent {
                 NhaTheme {
                     LaunchedEffect(Unit) { results += state.show("Item deleted", actionLabel = "Undo") }
-                    SnackbarHost(state)
+                    AboveDock(snackbar = state, nextStep = null, hasNextStep = false, onNextStepHeight = {})
                 }
             }
             mainClock.advanceTimeByFrame()
@@ -86,7 +78,7 @@ class SnackbarTest {
             setContent {
                 NhaTheme {
                     LaunchedEffect(Unit) { results += state.show("“Take the bins out” is done.", actionLabel = "Undo") }
-                    SnackbarHost(state)
+                    AboveDock(snackbar = state, nextStep = null, hasNextStep = false, onNextStepHeight = {})
                 }
             }
             mainClock.advanceTimeByFrame()
@@ -108,7 +100,7 @@ class SnackbarTest {
             setContent {
                 NhaTheme {
                     LaunchedEffect(Unit) { state.show("Quiet hours saved") }
-                    SnackbarHost(state)
+                    AboveDock(snackbar = state, nextStep = null, hasNextStep = false, onNextStepHeight = {})
                 }
             }
             mainClock.advanceTimeByFrame()

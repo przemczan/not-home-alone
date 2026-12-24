@@ -7,7 +7,9 @@ mobile app.
 
 - **Status:** accepted, 2026-12-17, in [Shopping list improvements](/tasks/40d13ba4-48fc-44b0-823e-68aeb95a1ce0).
   Mockup: [redesign-mockup.html](../redesign-mockup.html). Amended
-  2026-12-17: Bought starts open ([below](#amendment-2026-12-17-bought-starts-open)).
+  2026-12-17: Bought starts open ([below](#amendment-2026-12-17-bought-starts-open)). Amended 2026-12-22:
+  the mobile app has its own layout ([below](#amendment-2026-12-22-the-mobile-app-has-its-own-layout)). Amended 2026-12-23:
+  the mobile app has no shopping mode and starts with Bought folded ([below](#amendment-2026-12-23-no-shopping-mode-on-the-phone)).
 
 ## Context
 
@@ -71,3 +73,32 @@ it, and read it as ticking having failed. Bought now starts open on the web
 and on the phone. Closing it is remembered on the device as before (web
 `localStorage` `"false"`, app `"closed"`), and a member who opened it while it
 started closed keeps it open.
+
+## Amendment, 2026-12-22: the mobile app has its own layout
+
+The mobile app moved to its new design, where every action is in a dock at the
+bottom ([mobile-app 0027](../../mobile-app/decisions/0027-one-dock-on-every-screen.md)).
+This decision's header controls, quick add row and notices now apply on the web
+only. On the phone:
+
+- the dock's field finds and adds, and its dots open what the ⋯ menu held;
+- shopping mode starts from "Start shopping" above the dock, or the options;
+- offline and archived are said in the status line, and dropped changes in the
+  list's first row.
+
+Bought still folds into one group at the end, open by default, on both. What the
+phone shows now is in the [spec](../spec.md#on-the-phone).
+
+## Amendment, 2026-12-23: no shopping mode on the phone
+
+Decided by the user in [Found bugs and improvements](/tasks/16447a86-206e-42ed-a387-c155125b2274). On the phone only; the
+web keeps its shopping mode and starts with Bought open.
+
+- **Shopping mode is gone.** The normal list does the same job, and keeping
+  ticked items in place there made them jump twice when unticked. A ticked item
+  goes to Bought at once.
+- **Bought starts folded**, and the phone remembers it open. This takes back the
+  amendment of 2026-12-17 on the phone. The title's count goes up with each
+  tick, which shows that the tick was taken.
+- **Clear bought items** is in the list's options and asks first, instead of
+  Undo afterwards: it also removes what others added.

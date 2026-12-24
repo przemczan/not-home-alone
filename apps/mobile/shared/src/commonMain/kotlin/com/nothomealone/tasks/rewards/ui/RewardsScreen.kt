@@ -1,117 +1,78 @@
 package com.nothomealone.tasks.rewards.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_gift
 import com.nothomealone.resources.ic_history
 import com.nothomealone.resources.ic_trophy
+import com.nothomealone.resources.rewards_mobile_bought
+import com.nothomealone.resources.rewards_mobile_child_bought
+import com.nothomealone.resources.rewards_mobile_child_can_buy
+import com.nothomealone.resources.rewards_mobile_child_keep_collecting
+import com.nothomealone.resources.rewards_mobile_child_none_within_reach
+import com.nothomealone.resources.rewards_mobile_child_waiting
+import com.nothomealone.resources.rewards_mobile_child_within_reach
+import com.nothomealone.resources.rewards_mobile_empty_text
+import com.nothomealone.resources.rewards_mobile_empty_title
+import com.nothomealone.resources.rewards_mobile_find
+import com.nothomealone.resources.rewards_mobile_find_or_add
+import com.nothomealone.resources.rewards_mobile_getting
 import com.nothomealone.resources.rewards_mobile_history
-import com.nothomealone.resources.rewards_mobile_manage
+import com.nothomealone.resources.rewards_mobile_load_failed
+import com.nothomealone.resources.rewards_mobile_name_first
+import com.nothomealone.resources.rewards_mobile_offline_field
 import com.nothomealone.resources.rewards_mobile_to_buy
+import com.nothomealone.resources.rewards_mobile_to_hand_over
 import com.nothomealone.resources.rewards_name
-import com.nothomealone.resources.rewards_points_total
-import com.nothomealone.resources.rewards_points_totals
-import com.nothomealone.resources.rewards_rewards_bought_by
-import com.nothomealone.resources.rewards_rewards_buy
-import com.nothomealone.resources.rewards_rewards_buy_body
-import com.nothomealone.resources.rewards_rewards_buy_confirm
-import com.nothomealone.resources.rewards_rewards_buy_title
-import com.nothomealone.resources.rewards_rewards_cancel
-import com.nothomealone.resources.rewards_rewards_cost
-import com.nothomealone.resources.rewards_rewards_empty_manage
+import com.nothomealone.resources.rewards_points_unit
 import com.nothomealone.resources.rewards_rewards_empty_manage_title
-import com.nothomealone.resources.rewards_rewards_empty_purchases
-import com.nothomealone.resources.rewards_rewards_empty_purchases_title
 import com.nothomealone.resources.rewards_rewards_empty_shop
 import com.nothomealone.resources.rewards_rewards_empty_shop_title
-import com.nothomealone.resources.rewards_rewards_empty_waiting
 import com.nothomealone.resources.rewards_rewards_empty_waiting_title
-import com.nothomealone.resources.rewards_rewards_give_body
-import com.nothomealone.resources.rewards_rewards_give_title
-import com.nothomealone.resources.rewards_rewards_load_failed
-import com.nothomealone.resources.rewards_rewards_mark_given
-import com.nothomealone.resources.rewards_rewards_missing
-import com.nothomealone.resources.rewards_rewards_my_purchases
-import com.nothomealone.resources.rewards_rewards_off
-import com.nothomealone.resources.rewards_rewards_purchase_line
-import com.nothomealone.resources.rewards_rewards_purchase_refunded_line
-import com.nothomealone.resources.rewards_rewards_purchases_load_failed
-import com.nothomealone.resources.rewards_rewards_turn_down
-import com.nothomealone.resources.rewards_rewards_turn_down_body
-import com.nothomealone.resources.rewards_rewards_turn_down_title
-import com.nothomealone.resources.rewards_rewards_waiting
-import com.nothomealone.resources.rewards_unknown_member
+import com.nothomealone.resources.rewards_rewards_new
+import com.nothomealone.resources.rewards_tabs_points
+import com.nothomealone.shell.MainScreenDock
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shoppinglist.ui.RefreshableLists
-import com.nothomealone.states.ScreenState
 import com.nothomealone.states.SwitchedOffScreen
-import com.nothomealone.tasks.rewards.ManageRewardsRoute
+import com.nothomealone.states.loadErrorReason
+import com.nothomealone.tasks.EveryonesTasksRoute
 import com.nothomealone.tasks.rewards.PointsHistoryRoute
+import com.nothomealone.tasks.rewards.data.NewReward
 import com.nothomealone.tasks.rewards.data.PointsTotal
 import com.nothomealone.tasks.rewards.data.Purchase
-import com.nothomealone.tasks.rewards.data.PurchaseStatus
+import com.nothomealone.tasks.rewards.data.REWARD_NAME_MAX_LENGTH
 import com.nothomealone.tasks.rewards.data.Reward
+import com.nothomealone.tasks.rewards.data.RewardChanges
 import com.nothomealone.tasks.rewards.data.canAfford
-import com.nothomealone.tasks.rewards.data.pointsMissing
-import com.nothomealone.tasks.rewards.data.purchasesToAnswer
-import com.nothomealone.text.dateText
-import com.nothomealone.text.resolve
-import com.nothomealone.ui.components.Alert
-import com.nothomealone.ui.components.AlertVariant
-import com.nothomealone.ui.components.Badge
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.ButtonVariant
-import com.nothomealone.ui.components.Dialog
-import com.nothomealone.ui.components.DialogAction
-import com.nothomealone.ui.components.IconButton
-import com.nothomealone.ui.components.IconTile
-import com.nothomealone.ui.components.ListRow
-import com.nothomealone.ui.components.ListRowChevron
-import com.nothomealone.ui.components.MenuItem
-import com.nothomealone.ui.components.OverflowMenu
-import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.ui.components.BigNumber
+import com.nothomealone.ui.components.DockAction
+import com.nothomealone.ui.components.DockFieldRow
+import com.nothomealone.ui.components.EmptyMessage
+import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.RefreshableLists
+import com.nothomealone.ui.components.RowsSection
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
+import com.nothomealone.ui.components.ScreenStatus
+import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.SnackbarHostState
-import com.nothomealone.ui.components.Spinner
-import com.nothomealone.ui.components.TopBar
-import com.nothomealone.ui.components.TopBarBackButton
+import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.loadedStatus
+import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
-import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.time.Instant
+import kotlin.math.absoluteValue
 
-/**
- * Design 9.5, Points and rewards, pushed from the trophy on Tasks or by a `/rewards` link: [RewardsContent] wired to
- * [viewModel]. The history action opens the member's own points history; a Parent's total opens that member's,
- * and Manage rewards their list of every reward. Switched off while open, it shows design 11.13.
- */
+/** Rewards: [RewardsContent] wired to [viewModel]. */
 @Composable
 fun RewardsScreen(
     navigator: ShellNavigator,
@@ -119,429 +80,299 @@ fun RewardsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
-    RewardsNotices(notices = viewModel.notices, snackbar = snackbar)
+    val panels = remember { RewardsPanels() }
+    RewardsAnswers(viewModel.answers, snackbar, onDone = panels::done)
     RewardsContent(
         uiState = uiState,
         snackbar = snackbar,
+        panels = panels,
         actions =
             RewardsScreenActions(
                 onBack = navigator::back,
                 onGoToToday = { navigator.openLink("/") },
                 onRefresh = viewModel::refresh,
                 onOpenHistory = { memberId -> navigator.push(PointsHistoryRoute(memberId)) },
-                onManage = { navigator.push(ManageRewardsRoute) },
+                onTasksWithPoints = { navigator.push(EveryonesTasksRoute) },
+                onSeeTasks = { navigator.openModule(ModuleKeys.TASKS) },
                 onBuy = viewModel::buy,
                 onGive = viewModel::give,
                 onTurnDown = viewModel::turnDown,
+                onCreate = viewModel::create,
+                onChange = viewModel::change,
+                onDelete = viewModel::delete,
+                onChangePoints = viewModel::changePoints,
             ),
     )
 }
 
-/** What the Rewards screen's controls do: the screen wires them to the view model; tests pass those they follow. */
+/** What Rewards' controls do: the screen wires them to the view model; tests pass those they follow. */
 internal class RewardsScreenActions(
     val onBack: () -> Unit = {},
-    /** Design 11.13's Go to Today. */
+    /** From a screen of Rewards switched off. */
     val onGoToToday: () -> Unit = {},
     /** Pull to refresh and "Try again". */
     val onRefresh: suspend () -> Unit = {},
     /** A member's points history: null for the viewer's own. */
     val onOpenHistory: (memberId: String?) -> Unit = {},
-    val onManage: () -> Unit = {},
-    /** Buys the reward, once asked. */
+    /** Everyone's tasks, where a Parent gives them points. */
+    val onTasksWithPoints: () -> Unit = {},
+    /** The member's own tasks. */
+    val onSeeTasks: () -> Unit = {},
     val onBuy: (Reward) -> Unit = {},
-    /** Hands a waiting purchase over, once asked. */
-    val onGive: (Purchase) -> Unit = {},
-    /** Turns a waiting purchase down, giving the buyer, named, their points back, once asked. */
+    /** Hands a waiting purchase over to its buyer, named. */
+    val onGive: (Purchase, buyer: String) -> Unit = { _, _ -> },
+    /** Turns a waiting purchase down, once asked, giving its buyer, named, their points back. */
     val onTurnDown: (Purchase, buyer: String) -> Unit = { _, _ -> },
+    val onCreate: (NewReward) -> Unit = {},
+    val onChange: (Reward, RewardChanges) -> Unit = { _, _ -> },
+    /** Deletes a reward, once asked. */
+    val onDelete: (Reward) -> Unit = {},
+    /** Adds points to a member, or takes them away below 0. */
+    val onChangePoints: (PointsTotal, amount: Int, reason: String) -> Unit = { _, _, _ -> },
 )
 
 /**
- * The rewards as drawn from [uiState] (design 9.5). A Child sees their total with the points waiting for approval
- * beside it, the active rewards, each with Buy while they can afford it or how many more points it needs, and their
- * purchases. A Parent sees everyone's totals instead, "Waiting to hand over" with Mark given and Turn down, the
- * switched-off rewards too, marked as off, and Manage rewards in the overflow. Buying, giving and turning down each
- * ask first in a dialog; [snackbar]'s snackbars say how it went.
+ * Rewards as drawn from [uiState]. A Parent sees what to hand over first, then everyone's points, then the rewards,
+ * and does everything about them here; the dock's field finds a reward or starts a new one. A Child sees their own
+ * points and what they can buy, what to collect for, and what they bought; the field only finds.
  */
 @Composable
 internal fun RewardsContent(
     uiState: RewardsUiState,
-    snackbar: SnackbarHostState,
     actions: RewardsScreenActions,
-    modifier: Modifier = Modifier,
+    snackbar: SnackbarHostState = rememberSnackbarHostState(),
+    panels: RewardsPanels = remember { RewardsPanels() },
 ) {
-    val title = stringResource(Res.string.rewards_name)
-    if (uiState.switchedOff) {
-        SwitchedOffScreen(module = title, onGoToToday = actions.onGoToToday, onBack = actions.onBack, modifier = modifier)
+    if (uiState.around.switchedOff) {
+        SwitchedOffScreen(stringResource(Res.string.rewards_name), onGoToToday = actions.onGoToToday, onBack = actions.onBack)
         return
     }
-    var buying by remember { mutableStateOf<Reward?>(null) }
-    var giving by remember { mutableStateOf<Purchase?>(null) }
-    var turningDown by remember { mutableStateOf<Purchase?>(null) }
-    Column(modifier = modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-        TopBar(
-            title = title,
-            navigation = { TopBarBackButton(onClick = actions.onBack) },
-            actions = { TopBarActions(uiState, actions) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            ScreenState(
-                state = uiState.loaded,
-                errorTitle = stringResource(Res.string.rewards_rewards_load_failed),
-                onRetry = actions.onRefresh,
-                skeleton = { RewardsSkeleton() },
-                timeZone = uiState.zone,
-            ) { (rewards, totals) ->
-                RefreshableLists(onRefresh = actions.onRefresh) {
-                    Column(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .windowInsetsPadding(WindowInsets.navigationBars)
-                                .padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space2, bottom = BOTTOM_ROOM)
-                                .testTag("rewards-list"),
-                        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-                    ) {
-                        RewardsBody(
-                            uiState = uiState,
-                            rewards = rewards,
-                            totals = totals,
-                            actions = actions,
-                            onBuy = { buying = it },
-                            onGive = { giving = it },
-                            onTurnDown = { turningDown = it },
-                        )
-                    }
-                }
+    val find = rememberFindText()
+    ScreenLayout(
+        title = stringResource(Res.string.rewards_name),
+        status = rewardsStatus(uiState),
+        dock = { dock ->
+            MainScreenDock(state = dock, snackbar = snackbar, panel = rewardsPanel(panels, uiState, find, actions)) {
+                RewardsDockRow(uiState, find, panels, actions)
             }
-            SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
-        }
-    }
-    buying?.let { reward -> BuyDialog(reward, uiState.ownTotal ?: 0, onBuy = { actions.onBuy(reward) }, onClose = { buying = null }) }
-    giving?.let { purchase -> GiveDialog(purchase, buyerOf(uiState, purchase), actions.onGive, onClose = { giving = null }) }
-    turningDown?.let { purchase ->
-        TurnDownDialog(purchase, buyerOf(uiState, purchase), actions.onTurnDown, onClose = { turningDown = null })
+        },
+    ) { padding ->
+        RefreshableLists(onRefresh = actions.onRefresh) { RewardsBody(uiState, panels, actions, padding) }
     }
 }
 
-/** The history action, and for a Parent Manage rewards in the overflow. */
 @Composable
-private fun RowScope.TopBarActions(
+private fun rewardsStatus(uiState: RewardsUiState): ScreenStatus =
+    loadedStatus(uiState.loaded, uiState.around.offline, uiState.around.zone, Res.string.rewards_mobile_getting) {
+        ScreenStatus(if (uiState.managing) parentStatus(uiState) else childStatus(uiState))
+    }
+
+@Composable
+private fun parentStatus(uiState: RewardsUiState): String {
+    val waiting = uiState.toHandOver.size
+    return when {
+        waiting > 0 -> pluralStringResource(Res.plurals.rewards_mobile_to_hand_over, waiting, waiting)
+        uiState.rewards.isEmpty() -> stringResource(Res.string.rewards_rewards_empty_manage_title)
+        else -> stringResource(Res.string.rewards_rewards_empty_waiting_title)
+    }
+}
+
+@Composable
+private fun childStatus(uiState: RewardsUiState): String {
+    val toApprove = uiState.ownToApprove
+    val withinReach = uiState.rewards.count { canAfford(uiState.ownTotal, it.cost) }
+    return when {
+        toApprove > 0 -> counted(Res.plurals.rewards_mobile_child_waiting, toApprove)
+        uiState.rewards.isEmpty() -> stringResource(Res.string.rewards_rewards_empty_manage_title)
+        withinReach > 0 -> pluralStringResource(Res.plurals.rewards_mobile_child_within_reach, withinReach, withinReach)
+        else -> stringResource(Res.string.rewards_mobile_child_none_within_reach)
+    }
+}
+
+@Composable
+private fun RewardsDockRow(
     uiState: RewardsUiState,
+    find: FindText,
+    panels: RewardsPanels,
     actions: RewardsScreenActions,
 ) {
-    IconButton(
-        icon = Res.drawable.ic_history,
-        contentDescription = stringResource(Res.string.rewards_mobile_history),
-        onClick = { actions.onOpenHistory(null) },
-        modifier = Modifier.testTag("rewards-history"),
-    )
-    if (uiState.viewer.mayManageRewards) {
-        var expanded by remember { mutableStateOf(false) }
-        OverflowMenu(expanded = expanded, onExpandedChange = { expanded = it }, modifier = Modifier.testTag("rewards-menu")) {
-            MenuItem(text = stringResource(Res.string.rewards_mobile_manage), onClick = actions.onManage)
-        }
+    val onOptions = if (uiState.managing) ({ panels.open = RewardsPanel.Options }) else null
+    if (uiState.loaded is LoadState.Error) {
+        TryAgainRow(actions.onRefresh, onOptions)
+    } else if (uiState.managing) {
+        val offline = uiState.around.offline
+        val none = uiState.loaded is LoadState.Content && uiState.rewards.isEmpty()
+        DockFieldRow(
+            state = find.input,
+            onFocus = find::reopen,
+            placeholder =
+                stringResource(
+                    when {
+                        offline -> Res.string.rewards_mobile_offline_field
+                        none -> Res.string.rewards_mobile_name_first
+                        else -> Res.string.rewards_mobile_find_or_add
+                    },
+                ),
+            sendLabel = stringResource(Res.string.rewards_rewards_new),
+            onSend = panels::startNew,
+            onOptions = onOptions,
+            fullForm = DockAction(stringResource(Res.string.rewards_rewards_new)) { panels.startNew() },
+            enabled = !offline,
+            maxLength = REWARD_NAME_MAX_LENGTH,
+        )
+    } else {
+        DockFieldRow(
+            state = find.input,
+            onFocus = find::reopen,
+            placeholder = stringResource(Res.string.rewards_mobile_find),
+            secondary =
+                DockAction(stringResource(Res.string.rewards_mobile_history), Res.drawable.ic_history) { actions.onOpenHistory(null) },
+            maxLength = REWARD_NAME_MAX_LENGTH,
+        )
+    }
+}
+
+/** A row of the list, of whichever section. */
+private sealed interface RewardsItem {
+    val key: String
+
+    data class ToHandOver(
+        val purchase: Purchase,
+    ) : RewardsItem {
+        override val key = "waiting-${purchase.id}"
+    }
+
+    data class Points(
+        val total: PointsTotal,
+    ) : RewardsItem {
+        override val key = "points-${total.memberId}"
+    }
+
+    data class ToBuy(
+        val reward: Reward,
+    ) : RewardsItem {
+        override val key = "reward-${reward.id}"
+    }
+
+    data class Bought(
+        val purchase: Purchase,
+    ) : RewardsItem {
+        override val key = "bought-${purchase.id}"
     }
 }
 
 @Composable
 private fun RewardsBody(
     uiState: RewardsUiState,
-    rewards: List<Reward>,
-    totals: List<PointsTotal>,
+    panels: RewardsPanels,
     actions: RewardsScreenActions,
-    onBuy: (Reward) -> Unit,
-    onGive: (Purchase) -> Unit,
-    onTurnDown: (Purchase) -> Unit,
+    padding: PaddingValues,
 ) {
-    val managing = uiState.viewer.mayManageRewards
-    val total = uiState.ownTotal ?: 0
-    if (uiState.viewer.mayManagePoints) {
-        RewardsSectionTitle(stringResource(Res.string.rewards_points_totals))
-        Totals(totals = totals, onOpen = actions.onOpenHistory)
-    } else {
-        PointsTotalCard(total = total, waitingPoints = uiState.waitingPoints)
-    }
-    if (managing) {
-        RewardsSectionTitle(stringResource(Res.string.rewards_rewards_waiting))
-        Purchases(uiState.purchases) { purchases ->
-            WaitingPurchases(purchasesToAnswer(uiState.viewer.memberId, purchases), uiState, onGive, onTurnDown)
-        }
-    }
-    RewardsSectionTitle(stringResource(Res.string.rewards_mobile_to_buy))
-    // The server lists a Child the active ones alone; a Parent's switched-off ones go last.
-    val shown = if (managing) rewards.filter { it.active } + rewards.filterNot { it.active } else rewards.filter { it.active }
-    RowsCard(
-        rows = shown,
-        empty = {
-            if (managing) {
-                EmptyCardText(
-                    stringResource(Res.string.rewards_rewards_empty_manage_title),
-                    stringResource(Res.string.rewards_rewards_empty_manage),
-                )
-            } else {
-                EmptyCardText(
-                    stringResource(Res.string.rewards_rewards_empty_shop_title),
-                    stringResource(Res.string.rewards_rewards_empty_shop),
-                )
-            }
-        },
-    ) { reward ->
-        RewardRow(reward = reward, total = total, busy = reward.id in uiState.busy, onBuy = { onBuy(reward) })
-    }
-    val own = (uiState.purchases as? LoadState.Content)?.data?.filter { it.memberId == uiState.viewer.memberId }
-    // A Parent's own purchases show only once they made any, as on the web.
-    if (!managing || !own.isNullOrEmpty()) {
-        RewardsSectionTitle(stringResource(Res.string.rewards_rewards_my_purchases))
-        Purchases(uiState.purchases) { purchases ->
-            OwnPurchases(purchases.filter { it.memberId == uiState.viewer.memberId }, uiState.zone)
-        }
-    }
-}
-
-/** Every member's total, each opening that member's points history. */
-@Composable
-private fun Totals(
-    totals: List<PointsTotal>,
-    onOpen: (memberId: String?) -> Unit,
-) {
-    RowsCard(rows = totals, modifier = Modifier.testTag("rewards-totals")) { total ->
-        ListRow(
-            title = total.displayName,
-            meta = pluralStringResource(Res.plurals.rewards_points_total, total.points, total.points.toString()),
-            trailing = { ListRowChevron() },
-            onClick = { onOpen(total.memberId) },
-            modifier = Modifier.testTag("rewards-total-${total.memberId}"),
-        )
-    }
-}
-
-/** A reward: its cost, Buy while [total] affords it and it is on, or how many more points it needs; off, marked so. */
-@Composable
-private fun RewardRow(
-    reward: Reward,
-    total: Int,
-    busy: Boolean,
-    onBuy: () -> Unit,
-) {
-    val affordable = reward.active && canAfford(total, reward.cost)
-    val cost = pluralStringResource(Res.plurals.rewards_rewards_cost, reward.cost, reward.cost.toString())
-    val missing = pointsMissing(total, reward.cost)
-    val supporting =
-        if (reward.active && !affordable) {
-            "$cost · ${pluralStringResource(Res.plurals.rewards_rewards_missing, missing, missing.toString())}"
-        } else {
-            cost
-        }
-    ListRow(
-        title = reward.name,
-        supportingText = supporting,
-        leading = { IconTile(icon = Res.drawable.ic_gift, accent = affordable) },
-        supporting = if (reward.active) null else ({ Badge(text = stringResource(Res.string.rewards_rewards_off)) }),
-        trailing =
-            if (affordable) {
-                {
-                    Button(
-                        text = stringResource(Res.string.rewards_rewards_buy),
-                        onClick = onBuy,
-                        variant = ButtonVariant.Secondary,
-                        loading = busy,
-                        modifier = Modifier.testTag("reward-buy-${reward.id}"),
-                    )
-                }
-            } else {
-                null
-            },
-        modifier = Modifier.testTag("reward-${reward.id}"),
-    )
-}
-
-/** The purchases once loaded, a spinner meanwhile, or why they couldn't be. */
-@Composable
-private fun Purchases(
-    state: LoadState<List<Purchase>>,
-    content: @Composable (List<Purchase>) -> Unit,
-) {
-    when (state) {
-        is LoadState.Content -> {
-            content(state.data)
+    when (uiState.loaded) {
+        LoadState.Loading -> {
+            LoadingRows()
         }
 
         is LoadState.Error -> {
-            Alert(text = stringResource(Res.string.rewards_rewards_purchases_load_failed), variant = AlertVariant.Danger)
+            ScreenMessage(
+                icon = Res.drawable.ic_trophy,
+                title = stringResource(Res.string.rewards_mobile_load_failed),
+                text = stringResource(loadErrorReason(uiState.loaded.cause)),
+                padding = padding,
+            )
         }
 
-        LoadState.Loading -> {
-            Box(modifier = Modifier.fillMaxWidth().padding(NhaSpacing.space4), contentAlignment = Alignment.Center) { Spinner() }
-        }
-    }
-}
-
-/** A Parent's purchases waiting to be handed over: who bought each and when, with Turn down and Mark given. */
-@Composable
-private fun WaitingPurchases(
-    purchases: List<Purchase>,
-    uiState: RewardsUiState,
-    onGive: (Purchase) -> Unit,
-    onTurnDown: (Purchase) -> Unit,
-) {
-    RowsCard(
-        rows = purchases,
-        modifier = Modifier.testTag("rewards-waiting"),
-        empty = {
-            EmptyCardText(
-                stringResource(Res.string.rewards_rewards_empty_waiting_title),
-                stringResource(Res.string.rewards_rewards_empty_waiting),
-            )
-        },
-    ) { purchase ->
-        val busy = purchase.id in uiState.busy
-        ListRow(
-            title = purchase.rewardName,
-            supportingText =
-                stringResource(Res.string.rewards_rewards_bought_by, buyerOf(uiState, purchase), dayText(purchase.boughtAt, uiState.zone)),
-            leading = { IconTile(icon = Res.drawable.ic_trophy, accent = true) },
-            supporting = {
-                Row(
-                    modifier = Modifier.padding(top = NhaSpacing.space2),
-                    horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
-                ) {
-                    Button(
-                        text = stringResource(Res.string.rewards_rewards_turn_down),
-                        onClick = { onTurnDown(purchase) },
-                        variant = ButtonVariant.Ghost,
-                        enabled = !busy,
-                        modifier = Modifier.testTag("purchase-turn-down-${purchase.id}"),
-                    )
-                    Button(
-                        text = stringResource(Res.string.rewards_rewards_mark_given),
-                        onClick = { onGive(purchase) },
-                        variant = ButtonVariant.Secondary,
-                        loading = busy,
-                        modifier = Modifier.testTag("purchase-give-${purchase.id}"),
-                    )
-                }
-            },
-            modifier = Modifier.testTag("purchase-${purchase.id}"),
-        )
-    }
-}
-
-/** The member's own purchases, newest first: when each was bought, for how much, and where it stands. */
-@Composable
-private fun OwnPurchases(
-    purchases: List<Purchase>,
-    zone: TimeZone,
-) {
-    RowsCard(
-        rows = purchases,
-        empty = {
-            EmptyCardText(
-                stringResource(Res.string.rewards_rewards_empty_purchases_title),
-                stringResource(Res.string.rewards_rewards_empty_purchases),
-            )
-        },
-    ) { purchase ->
-        val line =
-            if (purchase.status == PurchaseStatus.TurnedDown) {
-                Res.plurals.rewards_rewards_purchase_refunded_line
+        is LoadState.Content -> {
+            if (uiState.managing && uiState.rewards.isEmpty() && uiState.toHandOver.isEmpty()) {
+                ScreenMessage(
+                    icon = Res.drawable.ic_trophy,
+                    title = stringResource(Res.string.rewards_mobile_empty_title),
+                    text = stringResource(Res.string.rewards_mobile_empty_text),
+                    padding = padding,
+                )
             } else {
-                Res.plurals.rewards_rewards_purchase_line
+                SectionedList(
+                    sections = if (uiState.managing) parentSections(uiState) else childSections(uiState),
+                    keyOf = RewardsItem::key,
+                    padding = padding,
+                    before = if (uiState.managing) null else ({ OwnPoints(uiState) }),
+                ) { item -> ItemRow(item, uiState, panels, actions) }
             }
-        ListRow(
-            title = purchase.rewardName,
-            supportingText = pluralStringResource(line, purchase.points, dayText(purchase.boughtAt, zone), purchase.points.toString()),
-            leading = { IconTile(icon = Res.drawable.ic_trophy, accent = false) },
-            trailing = { PurchaseStatusBadge(purchase.status) },
-            modifier = Modifier.testTag("purchase-${purchase.id}"),
-        )
+        }
     }
 }
 
-/** Asks before buying: what it costs and what is left after. */
 @Composable
-private fun BuyDialog(
-    reward: Reward,
-    total: Int,
-    onBuy: () -> Unit,
-    onClose: () -> Unit,
-) {
-    Dialog(
-        visible = true,
-        title = stringResource(Res.string.rewards_rewards_buy_title, reward.name),
-        text =
-            pluralStringResource(
-                Res.plurals.rewards_rewards_buy_body,
-                reward.cost,
-                reward.cost.toString(),
-                (total - reward.cost).coerceAtLeast(0).toString(),
-            ),
-        confirm =
-            DialogAction(pluralStringResource(Res.plurals.rewards_rewards_buy_confirm, reward.cost, reward.cost.toString())) {
-                onBuy()
-                onClose()
-            },
-        dismiss = DialogAction(stringResource(Res.string.rewards_rewards_cancel), onClose),
-    )
-}
-
-/** Asks before marking [purchase] given, which can't be changed later. */
-@Composable
-private fun GiveDialog(
-    purchase: Purchase,
-    buyer: String,
-    onGive: (Purchase) -> Unit,
-    onClose: () -> Unit,
-) {
-    Dialog(
-        visible = true,
-        title = stringResource(Res.string.rewards_rewards_give_title),
-        text = stringResource(Res.string.rewards_rewards_give_body, buyer),
-        confirm =
-            DialogAction(stringResource(Res.string.rewards_rewards_mark_given)) {
-                onGive(purchase)
-                onClose()
-            },
-        dismiss = DialogAction(stringResource(Res.string.rewards_rewards_cancel), onClose),
-    )
-}
-
-/** Asks before turning [purchase] down: the buyer gets its points back. */
-@Composable
-private fun TurnDownDialog(
-    purchase: Purchase,
-    buyer: String,
-    onTurnDown: (Purchase, String) -> Unit,
-    onClose: () -> Unit,
-) {
-    Dialog(
-        visible = true,
-        title = stringResource(Res.string.rewards_rewards_turn_down_title),
-        text = pluralStringResource(Res.plurals.rewards_rewards_turn_down_body, purchase.points, buyer, purchase.points.toString()),
-        confirm =
-            DialogAction(stringResource(Res.string.rewards_rewards_turn_down)) {
-                onTurnDown(purchase, buyer)
-                onClose()
-            },
-        dismiss = DialogAction(stringResource(Res.string.rewards_rewards_cancel), onClose),
-        destructive = true,
-    )
-}
-
-/** The buyer of [purchase] by name, as the totals list them; one no longer in the family says so. */
-@Composable
-private fun buyerOf(
+private fun ItemRow(
+    item: RewardsItem,
     uiState: RewardsUiState,
-    purchase: Purchase,
-): String = uiState.names[purchase.memberId] ?: stringResource(Res.string.rewards_unknown_member)
+    panels: RewardsPanels,
+    actions: RewardsScreenActions,
+) {
+    when (item) {
+        is RewardsItem.ToHandOver -> {
+            ToHandOverRow(item.purchase, uiState, onOpen = { panels.open = RewardsPanel.Handover(item.purchase.id) })
+        }
 
-/** The day of [instant] in [zone], as "12 Dec 2026". */
+        is RewardsItem.Points -> {
+            MemberPointsRow(item.total, uiState.people, onOpen = { actions.onOpenHistory(item.total.memberId) })
+        }
+
+        is RewardsItem.ToBuy -> {
+            RewardRow(item.reward, uiState, onOpen = { panels.open = rewardPanelOf(item.reward, uiState) })
+        }
+
+        is RewardsItem.Bought -> {
+            BoughtRow(item.purchase, uiState.around)
+        }
+    }
+}
+
 @Composable
-internal fun dayText(
-    instant: Instant,
-    zone: TimeZone,
-): String = dateText(instant.toLocalDateTime(zone).date).resolve()
+private fun parentSections(uiState: RewardsUiState): List<RowsSection<RewardsItem>> =
+    listOf(
+        RowsSection(
+            key = "waiting",
+            title = stringResource(Res.string.rewards_mobile_bought),
+            rows = uiState.toHandOver.map(RewardsItem::ToHandOver),
+            count = uiState.toHandOver.size,
+        ),
+        RowsSection(key = "points", title = stringResource(Res.string.rewards_tabs_points), rows = uiState.totals.map(RewardsItem::Points)),
+        RowsSection(
+            key = "to-buy",
+            title = stringResource(Res.string.rewards_mobile_to_buy),
+            rows = uiState.rewards.map(RewardsItem::ToBuy),
+            count = uiState.rewards.size,
+        ),
+    )
 
-/** Room under the last card, so it can scroll clear of a snackbar. */
-private val BOTTOM_ROOM = NhaSpacing.space18
+@Composable
+private fun childSections(uiState: RewardsUiState): List<RowsSection<RewardsItem>> {
+    val (affordable, others) = uiState.rewards.partition { canAfford(uiState.ownTotal, it.cost) }
+    return listOf(
+        RowsSection("can-buy", stringResource(Res.string.rewards_mobile_child_can_buy), affordable.map(RewardsItem::ToBuy)),
+        // The nearest first.
+        RowsSection(
+            key = "keep-collecting",
+            title = stringResource(Res.string.rewards_mobile_child_keep_collecting),
+            rows = others.sortedBy { it.cost }.map(RewardsItem::ToBuy),
+        ),
+        RowsSection("bought", stringResource(Res.string.rewards_mobile_child_bought), uiState.ownPurchases.map(RewardsItem::Bought)),
+    )
+}
+
+/** A Child's own points over what they can do with them, and why there is nothing to buy while there isn't. */
+@Composable
+private fun OwnPoints(uiState: RewardsUiState) {
+    val total = uiState.ownTotal
+    Column {
+        BigNumber(value = numberText(total), unit = pluralStringResource(Res.plurals.rewards_points_unit, total.absoluteValue))
+        if (uiState.rewards.isEmpty()) {
+            EmptyMessage(
+                icon = Res.drawable.ic_trophy,
+                title = stringResource(Res.string.rewards_rewards_empty_shop_title),
+                text = stringResource(Res.string.rewards_rewards_empty_shop),
+            )
+        }
+    }
+}

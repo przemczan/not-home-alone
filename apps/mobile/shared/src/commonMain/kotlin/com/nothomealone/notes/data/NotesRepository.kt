@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.Flow
  * changes, and the screens showing it load again.
  */
 interface NotesRepository {
-    /** The notes of [place], pinned ones among them, in the server's order ([noteSectionsOf] splits them). */
+    /** The notes of [place], pinned ones among them, in the server's order. */
     fun notes(place: NotesPlace): Flow<LoadState<List<NoteSummary>>>
 
     /** The member's own folders with their counts, in the server's order. */
@@ -155,6 +155,11 @@ interface NotesRepository {
         noteId: String,
         versionId: String,
     ): Flow<LoadState<NoteVersion>>
+
+    suspend fun refreshVersion(
+        noteId: String,
+        versionId: String,
+    )
 
     /** Restores a version, adding a new one; the note's checklist and history load again. */
     suspend fun restoreNoteVersion(
@@ -426,6 +431,11 @@ class ApiNotesRepository(
         queryCache.observe(NotesQueries.version(noteId, versionId)) {
             api().getNoteVersion(noteId, versionId).body().toNoteVersion()
         }
+
+    override suspend fun refreshVersion(
+        noteId: String,
+        versionId: String,
+    ) = queryCache.refresh(NotesQueries.version(noteId, versionId))
 
     override suspend fun restoreNoteVersion(
         noteId: String,

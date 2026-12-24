@@ -149,6 +149,11 @@ const calls = {
     method: "GET",
     url: `${BASE}/conversations/${id}/messages${cursor === undefined ? "" : `?cursor=${cursor}`}`,
   }),
+  searchMessages: (id: string, query = "hello"): Call => ({
+    method: "GET",
+    url: `${BASE}/messages/search?query=${query}&conversationId=${id}`,
+  }),
+  listFiles: (id: string): Call => ({ method: "GET", url: `${BASE}/conversations/${id}/files` }),
   postMessage: (id: string, text: string): Call => ({
     method: "POST",
     url: `${BASE}/conversations/${id}/messages`,
@@ -193,6 +198,8 @@ function namedRoutes(
     { name: "addMembers", call: calls.addMembers(conversationId, [memberId]) },
     { name: "leaveConversation", call: calls.leaveConversation(conversationId) },
     { name: "listMessages", call: calls.listMessages(conversationId) },
+    { name: "searchMessages", call: calls.searchMessages(conversationId) },
+    { name: "listFiles", call: calls.listFiles(conversationId) },
     { name: "postMessage", call: calls.postMessage(conversationId, "Hello") },
     { name: "editMessage", call: calls.editMessage(messageId, "Changed") },
     { name: "deleteMessage", call: calls.deleteMessage(messageId) },
@@ -212,7 +219,13 @@ function everyRoute(
   messageId: string,
   memberId: string,
 ): { readonly name: string; readonly call: Call; readonly writes: boolean }[] {
-  const reads = new Set(["getConversation", "listMessages", "listPins"]);
+  const reads = new Set([
+    "getConversation",
+    "listMessages",
+    "searchMessages",
+    "listFiles",
+    "listPins",
+  ]);
   return [
     { name: "listConversations", call: calls.listConversations(), writes: false },
     { name: "createRoom", call: calls.createRoom("New"), writes: true },

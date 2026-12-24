@@ -2,13 +2,17 @@ package com.nothomealone.settings
 
 import com.mikepenz.aboutlibraries.Libs
 
-/** A library the app ships, as About › Open-source licences lists it. */
+/** A library the app ships, as About › Licences lists it. */
 data class OpenSourceLibrary(
     val name: String,
     /** Its licences' names, such as `Apache License 2.0`. */
     val licences: List<String>,
-    /** Its licence's page, else its website; null when it names neither. */
-    val url: String?,
+    /** Its licence's page; null when it names none. */
+    val licenceUrl: String? = null,
+    /** Its website, else where its code is; null when it names neither. */
+    val website: String? = null,
+    /** Its licences' own words, where the build kept them. */
+    val licenceText: String? = null,
 )
 
 /**
@@ -63,8 +67,12 @@ fun openSourceLibrariesOf(json: String): List<OpenSourceLibrary> =
             OpenSourceLibrary(
                 name = name,
                 licences = licences.map { it.name },
-                url =
-                    licences.firstNotNullOfOrNull { it.url }
-                        ?: artifacts.firstNotNullOfOrNull { it.website ?: it.scm?.url },
+                licenceUrl = licences.firstNotNullOfOrNull { it.url },
+                website = artifacts.firstNotNullOfOrNull { it.website ?: it.scm?.url },
+                licenceText =
+                    licences
+                        .mapNotNull { it.licenseContent?.trim()?.ifEmpty { null } }
+                        .joinToString("\n\n")
+                        .ifEmpty { null },
             )
         }

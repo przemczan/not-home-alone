@@ -2,8 +2,6 @@ package com.nothomealone.version
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -13,6 +11,7 @@ import com.nothomealone.data.api.testAppInfo
 import com.nothomealone.platform.AppInfo
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.platform.DevicePreferences
+import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
@@ -21,14 +20,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.datetime.TimeZone
 import okio.Path.Companion.toOkioPath
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 @OptIn(ExperimentalTestApi::class)
 class NewerAppNoticeTest {
@@ -52,7 +49,7 @@ class NewerAppNoticeTest {
         directory.toFile().deleteRecursively()
     }
 
-    /** The banner of the build [appInfo] describes, on an API version the server deprecated; answers the App updates it opened. */
+    /** Updates from the notice of the build [appInfo] describes, on an API version the server deprecated; answers the App updates it opened. */
     private fun bannerUpdate(appInfo: AppInfo): Int {
         var appUpdatesOpened = 0
         runComposeUiTest {
@@ -66,14 +63,16 @@ class NewerAppNoticeTest {
                 )
             setContent {
                 NhaTheme {
-                    NewerAppBannerSlot(
-                        onOpenAppUpdates = { appUpdatesOpened++ },
-                        apiDeprecation = apiDeprecation,
-                        devicePreferences = preferences,
-                        appInfo = appInfo,
-                        browserLauncher = browser,
-                        clock = Clock.System,
-                    )
+                    val notice =
+                        newerAppNotice(
+                            onOpenAppUpdates = { appUpdatesOpened++ },
+                            apiDeprecation = apiDeprecation,
+                            devicePreferences = preferences,
+                            appInfo = appInfo,
+                            browserLauncher = browser,
+                            clock = Clock.System,
+                        )
+                    if (notice != null) DockButtonRow(text = "Update", onClick = notice.onUpdate)
                 }
             }
             waitFor(hasText("Update") and hasRole(Role.Button))
@@ -103,39 +102,4 @@ class NewerAppNoticeTest {
         )
         assertEquals(2, external.distinct().size)
     }
-
-    @Test
-    fun aNewerAppCanBeHidden() =
-        runComposeUiTest {
-            var updates = 0
-            var dismissals = 0
-            setContent {
-                NhaTheme { NewerAppNotice(NewerAppBanner.Available, onUpdate = { updates++ }, onDismiss = { dismissals++ }) }
-            }
-
-            onNode(hasText("A new version of the app is available.")).assertIsDisplayed()
-            onNode(hasText("Update") and hasRole(Role.Button)).performClick()
-            onNode(hasContentDescription("Dismiss") and hasRole(Role.Button)).performClick()
-            assertEquals(1, updates)
-            assertEquals(1, dismissals)
-        }
-
-    @Test
-    fun nearTheSunsetItNamesTheDateAndCantBeHidden() =
-        runComposeUiTest {
-            setContent {
-                NhaTheme {
-                    NewerAppNotice(
-                        NewerAppBanner.UpdateBy(Instant.parse("2027-06-30T12:00:00Z")),
-                        onUpdate = {},
-                        onDismiss = {},
-                        timeZone = TimeZone.UTC,
-                    )
-                }
-            }
-
-            onNode(hasText("Update the app by 30 June 2027 to keep using it.")).assertIsDisplayed()
-            onNode(hasText("Update") and hasRole(Role.Button)).assertIsDisplayed()
-            onNode(hasContentDescription("Dismiss")).assertDoesNotExist()
-        }
 }

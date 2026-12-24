@@ -12,16 +12,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.unit.TextUnit
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
 import com.nothomealone.ui.theme.MinimumTouchTarget
 import com.nothomealone.ui.theme.NhaFontSize
+import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.nhaFocusRing
 import org.jetbrains.compose.resources.stringResource
@@ -45,7 +48,7 @@ internal fun EmojiButton(
     val background =
         when {
             pressed -> colors.accentPressed
-            selected -> colors.brandSubtle
+            selected -> colors.primary
             else -> Color.Transparent
         }
     UnstyledButton(
@@ -69,7 +72,10 @@ internal fun EmojiButton(
                     }
                 },
     ) {
-        // The design's 26 px emoji; 24 sp is the nearest type step.
-        Text(text = emoji, fontSize = NhaFontSize.text2xl)
+        Text(text = emoji, fontSize = emojiSize())
     }
 }
+
+/** The design's 26 px emoji: 24 sp is the nearest type step. It stops growing while it still fits its round button. */
+@Composable
+private fun emojiSize(): TextUnit = with(LocalDensity.current) { minOf(NhaFontSize.text2xl.toDp(), NhaSpacing.space8).toSp() }

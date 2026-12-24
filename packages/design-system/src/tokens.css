@@ -59,6 +59,21 @@
     --nha-white
   ); /* Menus, popovers, dialogs and sheets: the card's colour, lifted by a border and a shadow. */
   --nha-muted: var(--nha-gray-50); /* Sunken insets and table headers. */
+  --nha-page: var(--nha-white); /* Phone only: the page, card in light and background in dark. */
+  --nha-fill: var(
+    --nha-gray-50
+  ); /* Phone only: fields, chips, tiles and grey buttons on the page. */
+  --nha-fill-dock: var(
+    --nha-gray-50
+  ); /* Phone only: the same as fill, on the dock and the panel that opens from it. */
+  --nha-dock: rgba(
+    255,
+    255,
+    255,
+    0.9
+  ); /* Phone only: the dock's surface over the list. Its open panel is popover. */
+  --nha-dock-border: rgba(15, 15, 14, 0.08); /* Phone only: the hairline around the dock. */
+  --nha-stage: #000000; /* Phone only: behind a picture that fills the screen, black in both themes. */
   --nha-row-hover: var(--nha-gray-25); /* Table row hover. */
   --nha-row-selected: var(
     --nha-ember-50
@@ -255,7 +270,7 @@
   --nha-space-10: 40px; /* 40px step. */
   --nha-space-12: 48px; /* 48px step: the phone's smallest touch target (mobile-app 0014). */
   --nha-space-13: 52px; /* 52px step: the phone's switch track. */
-  --nha-space-14: 56px; /* 56px step: the phone's list row and floating action button (mobile-app 0014). */
+  --nha-space-14: 56px; /* 56px step: the phone's list row (mobile-app 0014). */
   --nha-space-16: 64px; /* 64px step. */
   --nha-space-18: 72px; /* 72px step: the phone's two-line list row (mobile-app 0014). */
   --nha-space-24: 96px; /* 96px step: the phone's largest avatar. */
@@ -267,6 +282,9 @@
   --nha-sidebar-collapsed: 56px; /* Collapsed (icons-only) sidebar width. */
   --nha-topbar-height: 56px; /* Sticky topbar height. */
   --nha-bottom-bar-height: 64px; /* Phone bottom bar height, above the bottom safe area. */
+  --nha-dock-tab-height: 54px; /* Phone only: a tab under the dock's row, so the dock is 124px high with tabs. */
+  --nha-option-tile-height: 76px; /* Phone only: an option tile, four in a row. */
+  --nha-option-tile-height-tall: 88px; /* Phone only: an option tile, three in a row. */
   --nha-page-padding: 32px; /* Padding around page content from 768px; 16px (space-4) on phones. */
   --nha-card-padding: 20px; /* Card body padding. */
   --nha-field-xs: 112px; /* Field width: numbers. */
@@ -283,6 +301,8 @@
   --nha-radius-lg: 16px; /* Cards, menus and toasts. */
   --nha-radius-xl: 20px; /* Dialogs, and sheets on phones at the top. */
   --nha-radius-full: 999px; /* Pills (filter Tags, Switches, badges) and circles (avatars, status dots). */
+  --nha-dock-radius: 32px; /* Phone only: the dock. */
+  --nha-lead-radius: 14px; /* Phone only: the icon tile in a row's lead slot. */
   --nha-shadow-xs: 0 1px 2px rgba(16, 16, 15, 0.05); /* Buttons and fields. */
   --nha-shadow-sm:
     0 1px 2px rgba(16, 16, 15, 0.04), 0 2px 6px -2px rgba(16, 16, 15, 0.06); /* Cards. */
@@ -296,9 +316,11 @@
   --nha-weight-medium: 500; /* Labels, buttons, overlines. */
   --nha-weight-semibold: 600; /* Titles, metrics and the wordmark. */
   --nha-text-sm: 14px; /* The smallest text: labels, captions, overlines, small body, mono. */
+  --nha-text-status: 15px; /* Phone only: the header's status line, chips and segments. */
   --nha-text-md: 16px; /* Body and card titles. */
   --nha-text-lg: 18px; /* Section titles. */
   --nha-text-xl: 20px; /* 20px step. */
+  --nha-text-panel: 22px; /* Phone only: the title of a pushed screen and of the dock's panel. */
   --nha-text-2xl: 24px; /* Page titles, small metrics. */
   --nha-text-3xl: 30px; /* Metrics. */
   --nha-text-4xl: 36px; /* Largest step; no display sizes beyond it. */
@@ -355,6 +377,12 @@
   --nha-card: var(--nha-gray-900);
   --nha-popover: var(--nha-gray-900);
   --nha-muted: #0a0a09;
+  --nha-page: var(--nha-gray-950);
+  --nha-fill: #1c1c1a;
+  --nha-fill-dock: #2b2b28;
+  --nha-dock: rgba(30, 30, 28, 0.92);
+  --nha-dock-border: rgba(255, 255, 255, 0.1);
+  --nha-stage: #000000;
   --nha-row-hover: #1e1e1c;
   --nha-row-selected: #301f1a;
   --nha-inverse: var(--nha-gray-50);

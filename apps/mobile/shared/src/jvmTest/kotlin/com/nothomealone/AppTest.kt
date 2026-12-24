@@ -3,7 +3,6 @@ package com.nothomealone
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -86,7 +85,7 @@ class AppTest {
         runComposeUiTest {
             setContent { App() }
 
-            waitFor(hasText("Your family's server") and isHeading())
+            waitFor(hasText("Your server") and isHeading())
             onNode(hasText("Server address")).assertIsDisplayed()
         }
 
@@ -97,18 +96,26 @@ class AppTest {
             setContent { App() }
 
             waitFor(button("Sign in in your browser"))
-            onNode(hasText("home.nowak.family")).assertIsDisplayed()
+            onNode(hasText("home.nowak.family") and hasRole(Role.Button)).assertIsDisplayed()
         }
 
     @Test
-    fun signedInItOpensTodayAndSignsOutFromTheAccountSheet() =
+    fun signedInItOpensTodayAndSignsOutFromProfile() =
         runComposeUiTest {
             signIn()
             setContent { App() }
 
-            waitFor(hasText("Nowakowie") and isHeading())
-            onNode(hasText("Nothing for today") and isHeading()).assertIsDisplayed()
-            openTheAccountSheet()
+            waitFor(hasText(", Anna", substring = true) and isHeading())
+            // The server lists no modules here.
+            waitFor(hasText("Today didn't load"))
+            openMore()
+            clickOnUiThread(memberRow)
+            // The server has no profile to give here: Sign out can't depend on it, so the options have it.
+            waitFor(hasContentDescription("More options"))
+            clickOnUiThread(hasContentDescription("More options"))
+            waitFor(button("Sign out"))
+            clickOnUiThread(button("Sign out"))
+            waitFor(hasText("Sign out on this phone?"))
             clickOnUiThread(button("Sign out"))
 
             waitFor(button("Sign in in your browser"))
@@ -133,8 +140,14 @@ class AppTest {
             signIn(isAdmin = true)
             setContent { App() }
 
-            waitFor(hasText("The server needs an update") and isHeading())
-            onNode(button("Open the server's updates page")).assertIsDisplayed()
+            waitFor(hasText("Update the server") and isHeading())
+            onNode(button("Update it on the web")).assertIsDisplayed()
+
+            // Another server needs this one's session to end first, which asks as signing out does.
+            clickOnUiThread(button("Change the server"))
+            waitFor(hasText("Sign out on this phone?"))
+            clickOnUiThread(button("Sign out"))
+            waitFor(hasText("Your server") and isHeading())
         }
 
     @Test
@@ -143,8 +156,8 @@ class AppTest {
             signIn()
             setContent { App() }
 
-            openTheAccountSheet()
-            onNode(button("Profile")).assertIsDisplayed()
+            openMore()
+            onNode(memberRow).assertIsDisplayed()
             onNode(button("Component catalogue")).assertDoesNotExist()
         }
 
@@ -154,16 +167,18 @@ class AppTest {
             signIn()
             setContent { App(debugTools = true) }
 
-            openTheAccountSheet()
+            openMore()
             clickOnUiThread(button("Component catalogue"))
 
             onNode(hasText("Components") and isHeading()).assertIsDisplayed()
         }
 
-    private fun ComposeUiTest.openTheAccountSheet() {
-        val avatar = hasContentDescription("Account: Anna Nowak") and hasRole(Role.Button)
-        waitFor(avatar)
-        clickOnUiThread(avatar)
-        waitFor(button("Sign out"))
+    private val memberRow = button("Anna Nowak")
+
+    private fun ComposeUiTest.openMore() {
+        val more = hasText("More") and hasRole(Role.Tab)
+        waitFor(more)
+        clickOnUiThread(more)
+        waitFor(memberRow)
     }
 }

@@ -42,6 +42,9 @@ const phoneSizes = new Set([
   "row-relaxed",
   "topbar-height",
   "bottom-bar-height",
+  "dock-tab-height",
+  "option-tile-height",
+  "option-tile-height-tall",
   "card-padding",
 ]);
 
@@ -98,6 +101,13 @@ function spacingMapping(token: Token): KotlinMapping {
   return uncovered(token);
 }
 
+/** The scale's steps drop their prefix; a part's own corner is named after the part. */
+function radiusMapping(token: Token): KotlinMapping {
+  const part = /^([a-z]+)-radius$/.exec(unprefixed(token))?.[1];
+  if (part !== undefined) return property("NhaRadius", part);
+  return byPrefix("NhaRadius", "radius-", false)(token);
+}
+
 function shadowMapping(token: Token): KotlinMapping {
   const name = unprefixed(token);
   if (name === "shadow-halo") return notMapped("The focus ring draws ring-halo itself.");
@@ -118,7 +128,7 @@ function byPrefix(owner: string, prefix: string, keepPrefix = true) {
 const mappingByGroup: Readonly<Record<GroupKey, (token: Token) => KotlinMapping>> = {
   color: colorMapping,
   spacing: spacingMapping,
-  radius: byPrefix("NhaRadius", "radius-", false),
+  radius: radiusMapping,
   shadow: shadowMapping,
   blur: () =>
     notMapped(

@@ -4,6 +4,9 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.mobile_today_greeting_afternoon
 import com.nothomealone.resources.mobile_today_greeting_evening
 import com.nothomealone.resources.mobile_today_greeting_morning
+import com.nothomealone.resources.mobile_today_greeting_short_afternoon
+import com.nothomealone.resources.mobile_today_greeting_short_evening
+import com.nothomealone.resources.mobile_today_greeting_short_morning
 import com.nothomealone.resources.mobile_today_months_april
 import com.nothomealone.resources.mobile_today_months_august
 import com.nothomealone.resources.mobile_today_months_december
@@ -28,14 +31,16 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
 import org.jetbrains.compose.resources.StringResource
 
-/** Today's greeting by the time of day (design 3.1). */
+/** Today's greeting by the time of day. */
 enum class Greeting(
     /** "Good morning, {{name}}" and the like. */
     val text: StringResource,
+    /** The same without the name, for large text. */
+    val short: StringResource,
 ) {
-    Morning(Res.string.mobile_today_greeting_morning),
-    Afternoon(Res.string.mobile_today_greeting_afternoon),
-    Evening(Res.string.mobile_today_greeting_evening),
+    Morning(Res.string.mobile_today_greeting_morning, Res.string.mobile_today_greeting_short_morning),
+    Afternoon(Res.string.mobile_today_greeting_afternoon, Res.string.mobile_today_greeting_short_afternoon),
+    Evening(Res.string.mobile_today_greeting_evening, Res.string.mobile_today_greeting_short_evening),
 }
 
 /** Morning from 05:00, afternoon from 12:00, evening from 18:00 until 05:00. */

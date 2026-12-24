@@ -21,10 +21,11 @@ class PushRegistrarTest {
     private val api = FakePushApi()
     private val connector = FakePushConnector()
     private val permission = FakeNotificationPermission()
+    private val devicePreferences = devicePreferencesInMemory()
 
     private fun TestScope.startRegistrar(): PushRegistrar {
         connector.registrar = null
-        val registrar = PushRegistrar(session, api, connector, permission, backgroundScope)
+        val registrar = PushRegistrar(session, api, connector, permission, devicePreferences, backgroundScope)
         connector.registrar = registrar
         registrar.start(foreground)
         runCurrent()
@@ -147,7 +148,7 @@ class PushRegistrarTest {
             assertEquals(emptyList(), connector.registeredWith)
 
             permission.allowOnRequest = true
-            registrar.requestPermission()
+            registrar.turnOn()
             runCurrent()
 
             assertEquals(listOf(FIRST), api.saved)
@@ -236,5 +237,46 @@ class PushRegistrarTest {
             assertEquals(NEXTPUSH.packageName, connector.chosen)
             assertEquals(listOf(FIRST, SECOND), api.saved)
             assertEquals(PushState.Active(NEXTPUSH.packageName, listOf(NTFY, NEXTPUSH)), registrar.state.value)
+        }
+
+    @Test
+    fun turnedOffItStaysOffAcrossStartsUntilTurnedOnAgain() =
+        runTest {
+            session.value = signedIn
+            val registrar = startRegistrar()
+
+            registrar.turnOff()
+            runCurrent()
+
+            assertEquals(PushState.TurnedOff, registrar.state.value)
+            assertEquals(1, connector.unregistered)
+            assertEquals(null, api.serverEndpoint)
+
+            val restarted = startRegistrar()
+            assertEquals(PushState.TurnedOff, restarted.state.value)
+            assertEquals(1, connector.registeredWith.size)
+
+            restarted.turnOn()
+            runCurrent()
+
+            assertTrue(restarted.state.value is PushState.Active)
+            assertEquals(FIRST.endpoint, api.serverEndpoint)
+            assertEquals(0, permission.requests)
+        }
+
+    @Test
+    fun turnedOffOfflineTheServerForgetsThePhoneOnTheNextStart() =
+        runTest {
+            session.value = signedIn
+            val registrar = startRegistrar()
+            api.offline = true
+            registrar.turnOff()
+            runCurrent()
+            assertEquals(FIRST.endpoint, api.serverEndpoint)
+
+            api.offline = false
+            startRegistrar()
+
+            assertEquals(null, api.serverEndpoint)
         }
 }

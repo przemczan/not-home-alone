@@ -4,7 +4,7 @@ import com.nothomealone.location.data.MemberOnMap
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** Where "locate now" for a member stands, as their card and marker show it (design 1.3). */
+/** Where "locate now" for a member stands, as their screen and marker show it (design 1.3). */
 enum class LocateStep {
     /** Asked: "Locating…", the marker pulsing. */
     Locating,

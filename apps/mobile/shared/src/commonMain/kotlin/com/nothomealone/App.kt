@@ -33,14 +33,16 @@ import com.nothomealone.version.UpdateAppScreen
 import com.nothomealone.version.UpdateServerScreen
 import com.nothomealone.version.VersionGate
 import com.nothomealone.version.VersionPrompt
+import com.nothomealone.version.rememberServerChange
+import com.nothomealone.version.serverChangePanel
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /**
  * The app's root: the theme and language this phone chose (docs/mobile-app/decisions/0019), and the navigation graph every screen hangs from (docs/mobile-app/decisions/0009).
- * It reads the kept session at start and routes on it: design 1.1 with no server, 1.3 to 1.6 signed out,
- * the shell signed in. A version prompt (design 12.1, 12.2) covers everything while the app and the server share
+ * It reads the kept session at start and routes on it: the server's address with no server, sign-in when signed out,
+ * the shell signed in. A version prompt covers everything while the app and the server share
  * no API version (docs/mobile-app/decisions/0018); its system back calls [onLeaveApp], which closes the app.
  * [debugTools] adds the screens only the debug build has, such as the component catalogue.
  */
@@ -95,7 +97,7 @@ private fun AppContent(
             val covered = if (prompt != null) Modifier.clearAndSetSemantics {} else Modifier
             Box(modifier = covered) { AppShell(session = session, debugTools = debugTools) }
         }
-        prompt?.let { VersionPromptScreen(prompt = it, onLeaveApp = onLeaveApp) }
+        prompt?.let { VersionPromptScreen(it, authRepository, versionGate, onLeaveApp) }
     }
 }
 
@@ -115,14 +117,18 @@ private fun VersionRecheck(
 @Composable
 private fun VersionPromptScreen(
     prompt: VersionPrompt,
+    authRepository: AuthRepository,
+    versionGate: VersionGate,
     onLeaveApp: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
     // The keyboard of a field underneath goes down.
     LaunchedEffect(Unit) { focusManager.clearFocus(force = true) }
+    val serverChange = rememberServerChange(authRepository, versionGate)
+    val question = serverChangePanel(serverChange)
     when (prompt) {
-        is VersionPrompt.UpdateApp -> UpdateAppScreen(prompt = prompt, onLeaveApp = onLeaveApp)
-        is VersionPrompt.UpdateServer -> UpdateServerScreen(prompt = prompt, onLeaveApp = onLeaveApp)
+        is VersionPrompt.UpdateApp -> UpdateAppScreen(prompt, serverChange::start, onLeaveApp, question)
+        is VersionPrompt.UpdateServer -> UpdateServerScreen(prompt, serverChange::start, onLeaveApp, question)
     }
 }
 

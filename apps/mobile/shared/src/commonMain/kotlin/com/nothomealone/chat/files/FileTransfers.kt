@@ -1,7 +1,7 @@
 package com.nothomealone.chat.files
 
 /**
- * A message's files leaving the app (design 7.7): an original saved on the phone, or an image handed to
+ * A message's files leaving the app: an original saved on the phone, or an image handed to
  * another app. Each streams through the app's HTTP client with the bearer token, never through the
  * generated API (docs/mobile-app/decisions/0005); the platform module gives the phone's.
  */

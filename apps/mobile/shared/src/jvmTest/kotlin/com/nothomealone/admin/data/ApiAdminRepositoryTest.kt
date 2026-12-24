@@ -24,6 +24,7 @@ import com.nothomealone.profile.Birthday
 import com.nothomealone.profile.SignedInFixture
 import com.nothomealone.settings.signinmethods.data.SsoLinkItem
 import com.nothomealone.settings.signinmethods.data.SsoProviderKind
+import com.nothomealone.shell.confirm.ConfirmedAct
 import com.nothomealone.shell.confirm.RecentSignIn
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.shell.confirm.RecentSignInRunner
@@ -135,10 +136,11 @@ class ApiAdminRepositoryTest {
             object : RecentSignInRunner {
                 override suspend fun <T> run(
                     webPath: String,
+                    act: ConfirmedAct?,
                     write: suspend () -> T,
                 ): RecentSignInResult<T> {
                     webPaths += webPath
-                    return recentSignIn.run(webPath, write)
+                    return recentSignIn.run(webPath, act, write)
                 }
             }
         return ApiAdminRepository(
@@ -326,15 +328,6 @@ class ApiAdminRepositoryTest {
         }
 
     @Test
-    fun loadsAMembersProfile() =
-        runTest {
-            val repository = repository()
-            answer("GET /api/v1/members/m2/profile", profileJson())
-
-            assertEquals(MemberProfile(tomek(), "tomek@example.com"), repository.memberProfile("m2").loaded())
-        }
-
-    @Test
     fun aClearedBirthdayIsSentAsAnExplicitNull() =
         runTest {
             val repository = repository()
@@ -345,9 +338,7 @@ class ApiAdminRepositoryTest {
             val profile = repository.changeMemberProfile("m2", MemberProfileChange(displayName = "Tomasz", birthday = FieldChange(null)))
 
             assertBody("""{"displayName":"Tomasz","birthday":null}""", "PATCH /api/v1/members/m2/profile")
-            assertEquals(MemberProfile(tomek().copy(displayName = "Tomasz", birthday = null), "tomek@example.com"), profile)
-            // The answer is the whole profile: it is shown as it is, without loading it again.
-            assertEquals(profile, repository.memberProfile("m2").loaded())
+            assertEquals(tomek().copy(displayName = "Tomasz", birthday = null), profile)
             runCurrent()
             assertEquals(2, members.value)
             assertEquals(2, adminMembers.value)
@@ -382,7 +373,7 @@ class ApiAdminRepositoryTest {
             val profile = repository.changeMemberProfile("m2", MemberProfileChange(colour = "#3a7bd5"))
 
             assertBody("""{"customColour":"#3a7bd5"}""", "PATCH /api/v1/members/m2/profile")
-            assertEquals("#3a7bd5", profile.member.colour)
+            assertEquals("#3a7bd5", profile.colour)
         }
 
     @Test
@@ -394,15 +385,12 @@ class ApiAdminRepositoryTest {
             answer("DELETE /api/v1/members/m2/avatar", profileJson(avatarUrl = "null"))
             val members = loadsOf(MembersQueries.MEMBERS)
 
-            assertEquals(MemberProfile(tomek(), "tomek@example.com"), repository.setMemberPhoto("m2", byteArrayOf(1, 2, 3)))
+            assertEquals(tomek(), repository.setMemberPhoto("m2", byteArrayOf(1, 2, 3)))
             assertBody("""{"fileId":"file-9"}""", "PUT /api/v1/members/m2/avatar")
             // Each write's reload gets its turn before the next write: reloads queued together load once.
             runCurrent()
             members.first { it == 2 }
-            assertEquals(
-                MemberProfile(tomek().copy(avatarUrl = null), "tomek@example.com"),
-                repository.removeMemberPhoto("m2"),
-            )
+            assertEquals(tomek().copy(avatarUrl = null), repository.removeMemberPhoto("m2"))
             assertEquals(
                 listOf(
                     "POST /api/v1/uploads",
@@ -624,7 +612,7 @@ class ApiAdminRepositoryTest {
             assertEquals(RecentSignInResult.Done(FamilySettings(null, "Europe/London")), result)
             assertBody("""{"name":"","timeZone":"Europe/London"}""", "PUT /api/v1/settings/family")
             assertEquals(FamilySettings(null, "Europe/London"), repository.familySettings.loaded())
-            // The answer is the signed-in family from now on, so Today's top bar follows without reading the session.
+            // The answer is the signed-in family from now on, so Today's header follows without reading the session.
             assertEquals(Family(name = null, timeZone = "Europe/London"), signedInFamily())
             assertEquals(listOf("GET /api/v1/settings/family", "PUT /api/v1/settings/family"), seen())
             assertEquals(listOf(AdminWebPaths.FAMILY), webPaths)

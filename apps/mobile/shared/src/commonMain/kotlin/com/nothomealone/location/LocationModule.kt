@@ -1,7 +1,11 @@
 package com.nothomealone.location
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import com.nothomealone.auth.AuthRepository
+import com.nothomealone.data.cache.LoadState
 import com.nothomealone.di.AppScope
 import com.nothomealone.links.AppLink
 import com.nothomealone.live.LiveProtocol
@@ -29,13 +33,20 @@ import com.nothomealone.location.sharing.LocationSharingViewModel
 import com.nothomealone.location.sharing.SharingSwitchedOff
 import com.nothomealone.location.ui.history.LocationHistoryViewModel
 import com.nothomealone.location.ui.map.LocationMapViewModel
+import com.nothomealone.location.ui.today.CheckInTodayAdding
+import com.nothomealone.location.ui.today.LocationTodaySection
+import com.nothomealone.location.ui.today.LocationTodayViewModel
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.EnabledModules
+import com.nothomealone.modules.MemberMapSlot
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
+import com.nothomealone.modules.ModulePermission
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.PlacePickerSlot
 import com.nothomealone.modules.TabPlace
+import com.nothomealone.modules.TodayAdding
+import com.nothomealone.modules.TodaySection
 import com.nothomealone.notifications.push.PushRegistrar
 import com.nothomealone.notifications.push.PushState
 import com.nothomealone.resources.Res
@@ -47,6 +58,7 @@ import com.nothomealone.time.nowEachMinute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import org.koin.compose.koinInject
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.scope.Scope
@@ -64,27 +76,47 @@ object LocationEvents {
 }
 
 /**
- * Location in the shell (design 1): its More row, its screens, the picker of the family's places it offers other
- * modules' forms, and what each live event loads again, as the web's location-surface.tsx maps them. A member's
- * event is about one member, whose position or whose state shown to the caller changed: the map's list and every
- * history, as the app's invalidations are by event type. A place's event loads the places again, the caller's alerts
- * (a deleted place's go with it) and the map's list, whose lines name the places. The map's event, as an admin changes
- * its source or its map file is made, loads the map's description again, in every look.
+ * Location in the shell (design 1): its More row, its screens, who is where and Check in on Today, the picker of the
+ * family's places it offers other modules' forms, and what each live event loads again, as the web's
+ * location-surface.tsx maps them. A member's event is about one member, whose position or whose state shown to the
+ * caller changed: the map's list and every history, as the app's invalidations are by event type. A place's event
+ * loads the places again, the caller's alerts (a deleted place's go with it) and the map's list, whose lines name the
+ * places. The map's event, as an admin changes its source or its map file is made, loads the map's description again,
+ * in every look.
  */
 object LocationModuleEntry : ModuleEntry {
     override val key: String = ModuleKeys.LOCATION
 
     override val tab: ModuleTab = ModuleTab(Res.string.location_name, Res.drawable.ic_map_pin, TabPlace.More, order = 3)
 
-    override val rootRoute: Any = LocationRoute()
+    override val rootRoute: Any = LocationRoute
 
     /** From More, Today or a link to `/location`, Location always opens on its Map, whatever tab was left (design 2). */
     override val opensAfresh: Boolean = true
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) = locationGraph(navigator)
 
+    override val todaySection: TodaySection = LocationTodaySection
+
+    override val todayAdding: TodayAdding = CheckInTodayAdding
+
     /** The family's places, for another module's form, such as a Calendar event's place. */
     override val placePicker: PlacePickerSlot = LocationPlacePicker
+
+    /** Someone who may be seen on the family map, for another module's screen of them, such as an admin's. */
+    override val memberMap: MemberMapSlot =
+        object : MemberMapSlot {
+            override val needs: ModulePermission = ModulePermission.View
+
+            @Composable
+            override fun routeOf(memberId: String): Any? {
+                val repository = koinInject<LocationRepository>()
+                val members by repository.membersOnMap.collectAsStateWithLifecycle(LoadState.Loading)
+                val shown = (members as? LoadState.Content)?.data.orEmpty()
+                // Never the caller, who has a dot of their own and no screen.
+                return LocationMemberRoute(memberId).takeIf { shown.any { it.member.id == memberId && !it.isYou } }
+            }
+        }
 
     override val invalidations: Map<String, Set<String>> =
         listOf(
@@ -104,8 +136,8 @@ object LocationModuleEntry : ModuleEntry {
     override val liveEvents: Set<String> = invalidations.keys - LiveProtocol.platformEvents.toSet()
 
     /**
-     * `/location/members/<id>/history` opens the member's history; `/location/places/<id>` the map with the place's
-     * card, as an arrive or leave alert opens it, and `/location/sharing` the map with Your location open, as the
+     * `/location/members/<id>/history` opens the member's history; `/location/places/<id>` the place,
+     * as an arrive or leave alert opens it, and `/location/sharing` the map with Your location open, as the
      * ongoing notification opens it; `/location`, with or without a member, and the admins' settings open the map.
      */
     override fun routeForLink(link: AppLink): Any? {
@@ -134,7 +166,8 @@ val locationModule: Module =
         viewModel {
             LocationMapViewModel(get(), get(), ownPosition(get(), get()), get<EnabledModules>().permissionOf(ModuleKeys.LOCATION))
         }
-        // Check in, from the map: posting to the family chat too is offered only with edit on it.
+        viewModel { LocationTodayViewModel(get(), get()) }
+        // Check in, from the map or Today: posting to the family chat too is offered only with edit on it.
         viewModel {
             CheckInViewModel(
                 repository = get(),
@@ -176,8 +209,8 @@ val locationModule: Module =
                 from = params.getOrNull<NewPlaceFrom>() ?: NewPlaceFrom(),
             )
         }
-        // "Add a place", with the words the route brings back.
-        viewModel { params -> AddPlaceViewModel(params.getOrNull<String>().orEmpty(), get()) }
+        // The search for a place to add.
+        viewModel { AddPlaceViewModel(get()) }
         viewModel {
             LocationSharingViewModel(
                 repository = get(),
@@ -189,7 +222,7 @@ val locationModule: Module =
                 switchedOff = get(),
             )
         }
-        // Sharing went on from the Sharing tab: design 6's steps first while the phone needs any, else it starts at once.
+        // Sharing went on: the permission set-up first while the phone needs any step, else it starts at once.
         single<SharingSwitchedOn> { StepsBeforeSharing(get(), get<LocationSharingStarter>()::switchedOn) }
         // A pause or a stop saved there stops the phone's sharing at once, and a pause starts it again when it ends.
         single {
@@ -208,7 +241,7 @@ val locationModule: Module =
             SharingMayStopViewModel(
                 phone = get(),
                 shares = phoneShouldShareFrom(this),
-                startSharing = get<LocationSharingStarter>()::switchedOn,
+                phoneLocation = get(),
             )
         }
         single {

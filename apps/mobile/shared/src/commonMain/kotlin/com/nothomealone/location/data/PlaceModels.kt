@@ -32,10 +32,7 @@ data class PlaceAlert(
     val memberId: String,
     val onArrive: Boolean,
     val onLeave: Boolean,
-) {
-    /** How many of its two switches are on. */
-    val switchesOn: Int get() = (if (onArrive) 1 else 0) + (if (onLeave) 1 else 0)
-}
+)
 
 /** A place as the form sends it, new or changed whole. */
 data class PlaceDraft(

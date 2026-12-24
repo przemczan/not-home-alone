@@ -3,6 +3,7 @@ package com.nothomealone.admin
 import com.nothomealone.admin.data.AdminMember
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SignedInMember
+import com.nothomealone.members.MemberState
 
 /*
  * The web's rules of who manages whom (apps/web/src/surfaces/members/permissions.ts, member-sections.tsx and
@@ -12,7 +13,7 @@ import com.nothomealone.auth.SignedInMember
 
 /**
  * Whether [viewer] may act as an admin: marked admin, with a second step and their recovery codes saved. An
- * admin still needing either acts as a Parent until they finish it on Sign-in methods (design 13.9).
+ * admin still needing either acts as a Parent until they finish it on Sign-in methods.
  */
 fun actsAsAdmin(viewer: SignedInMember): Boolean =
     viewer.isAdmin &&
@@ -47,29 +48,28 @@ fun mayMarkAdmin(
 /** Only an admin invites, and sees the invitations. */
 fun mayInvite(viewer: SignedInMember): Boolean = viewer.role == MemberRole.Parent && actsAsAdmin(viewer)
 
-/** The tabs of a member's page (design 14.4), in the web's order. */
-enum class MemberTab { Profile, Permissions, SignIn, Access }
+/** What a member's page holds for whoever may act on it; [Access] is in its options: admin rights, disabling and removing. */
+enum class MemberSection { Profile, Permissions, SignIn, Access }
 
 /**
- * The tabs [viewer] sees on [member]'s page, in their order: each with a section the viewer may act in, as the
- * web's `memberSections` and `tabsFor`. Empty, the page says what there is instead: the viewer's own account
- * pages, or that there's nothing they can change.
+ * The sections [viewer] may act in on [member]'s page, in their order, as the web's `memberSections` and `tabsFor`.
+ * Empty, the page says what there is instead: the viewer's own account pages, or that there's nothing they can change.
  */
-fun memberTabs(
+fun memberSections(
     viewer: SignedInMember,
     member: AdminMember,
-): List<MemberTab> {
+): List<MemberSection> {
     val manages = mayManage(viewer, member)
     return buildList {
-        // The member's own profile, with their email and language, is on Account › Profile.
-        if (viewer.id != member.id && mayManageProfile(viewer, member)) add(MemberTab.Profile)
-        if (manages) add(MemberTab.Permissions)
-        if (manages) add(MemberTab.SignIn)
-        if (manages || mayMarkAdmin(viewer, member)) add(MemberTab.Access)
+        // The member's own profile, with their email and language, is in Settings.
+        if (viewer.id != member.id && mayManageProfile(viewer, member)) add(MemberSection.Profile)
+        if (manages) add(MemberSection.Permissions)
+        if (manages) add(MemberSection.SignIn)
+        if (manages || mayMarkAdmin(viewer, member)) add(MemberSection.Access)
     }
 }
 
-/** What "Add member" offers [viewer] (design 14.2); [none] for a Child. */
+/** What "Add member" offers [viewer]; [none] for a Child. */
 data class AddMemberChoices(
     /** "Invite with a link", an admin's only. */
     val invite: Boolean,
@@ -91,8 +91,8 @@ fun addMemberChoices(viewer: SignedInMember): AddMemberChoices =
         else -> AddMemberChoices.none
     }
 
-/** The rows of Settings' Family group (designs 5.1 and 5.8), in their order. */
-enum class FamilyRow { Members, Family, Modules, Backups, Updates, MoreOnWeb }
+/** The rows of Settings' Family group, in their order. */
+enum class FamilyRow { Members, Family, Backups, Updates, MoreOnWeb }
 
 /**
  * The Family group [viewer] sees: everything to an admin who acts as one; Members only to a Parent, or an admin
@@ -104,3 +104,9 @@ fun familyRows(viewer: SignedInMember): List<FamilyRow> =
         viewer.role == MemberRole.Parent -> listOf(FamilyRow.Members)
         else -> emptyList()
     }
+
+/** The admin [viewer] can ask for what only admins may do; null while none is known among [members]. */
+fun adminToAsk(
+    viewer: SignedInMember,
+    members: List<AdminMember>,
+): AdminMember? = members.firstOrNull { it.isAdmin && it.state == MemberState.Active && it.id != viewer.id }

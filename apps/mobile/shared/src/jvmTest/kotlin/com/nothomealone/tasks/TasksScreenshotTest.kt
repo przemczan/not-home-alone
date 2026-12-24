@@ -1,21 +1,17 @@
 package com.nothomealone.tasks
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.auth.Family
 import com.nothomealone.auth.MemberRole
@@ -25,36 +21,29 @@ import com.nothomealone.auth.SignedInMember
 import com.nothomealone.calendar.CalendarStates
 import com.nothomealone.calendar.FakeMembersRepository
 import com.nothomealone.comments.Comment
-import com.nothomealone.comments.CommentsScreen
 import com.nothomealone.comments.CommentsViewModel
 import com.nothomealone.comments.FakeCommentsSource
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
-import com.nothomealone.shell.itemactions.NoNavigation
 import com.nothomealone.shell.itemactions.fakeItemActionRouter
+import com.nothomealone.shell.mainTabs
+import com.nothomealone.tasks.data.Task
 import com.nothomealone.tasks.data.TaskStatus
-import com.nothomealone.tasks.data.TaskView
-import com.nothomealone.tasks.ui.SendBackOutcome
-import com.nothomealone.tasks.ui.SendBackSheetContent
+import com.nothomealone.tasks.ui.TaskNotice
 import com.nothomealone.tasks.ui.TasksContent
+import com.nothomealone.tasks.ui.TasksFilter
 import com.nothomealone.tasks.ui.TasksScreenActions
 import com.nothomealone.tasks.ui.TasksUiState
-import com.nothomealone.tasks.ui.WellDoneSheetContent
-import com.nothomealone.tasks.ui.sheet.TaskSheetActions
-import com.nothomealone.tasks.ui.sheet.TaskSheetContent
-import com.nothomealone.tasks.ui.sheet.TaskUiState
-import com.nothomealone.tasks.ui.sheet.rememberTaskItemActions
-import com.nothomealone.tasks.ui.today.TasksTodayCardContent
-import com.nothomealone.tasks.ui.today.TasksTodayUiState
-import com.nothomealone.ui.components.BottomSheetValue
-import com.nothomealone.ui.components.rememberBottomSheetState
+import com.nothomealone.tasks.ui.openedTask
+import com.nothomealone.tasks.ui.task.TaskSubPanel
+import com.nothomealone.tasks.ui.wellDonePanel
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.mentions.mentionToken
-import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
-import com.nothomealone.waitFor
 import io.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -62,6 +51,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -70,16 +61,16 @@ import kotlin.test.fail
 import kotlin.time.Instant
 
 /**
- * Tasks (designs 9.1, 9.2 with its overflow holding Send to chat, 9.6), a Parent's tasks waiting for approval and Send back (9.4), a Child's Done! sheet
- * (9.7), its empty My tasks (11.6), a task ticked with Undo (11.11) and its card on Today
- * (3.1) in light and dark, on a 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`,
- * with [TasksStates]' family on Monday 21 December 2026.
+ * Tasks as Anna, a Parent, and as Ola, a Child, with its filters and states and what
+ * opens from its dock: its options, what it finds, a task with its options, questions and comments,
+ * and the Done! panel. In light and dark, on a 360 × 780 dp phone, as
+ * `screenshots/screens/<design number>-<name>-<light|dark>.png`, with [TasksStates]' family.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class TasksScreenshotTest {
     @BeforeTest
     fun setMain() {
-        // The comments' view model loads at once on the test's thread, so the picture shows them as loaded.
+        // The panels' view models load at once on the test's thread, so the picture shows them as loaded.
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
 
@@ -88,148 +79,142 @@ class TasksScreenshotTest {
         Dispatchers.resetMain()
     }
 
-    @Composable
-    private fun list(uiState: TasksUiState) {
-        TasksContent(uiState = uiState, snackbar = rememberSnackbarHostState(), actions = TasksScreenActions())
-    }
+    private class Scene(
+        val fontScale: Float = 1f,
+        val act: ComposeUiTest.() -> Unit = {},
+        val content: @Composable () -> Unit,
+    )
 
-    private val ticked = TasksStates.all.first { it.id == "boiler" }.copy(status = TaskStatus.Done, doneBy = ME)
-
-    /** Anna's overdue task, the card's first. */
-    private val stairs = TasksStates.all.first { it.id == "stairs" }.copy(assigneeId = ME)
-
-    /** Ticked on the card a moment ago: it stays, struck through, while its snackbar shows. */
-    private val watered = ticked.copy(id = "plants", title = "Water the plants", dueTime = null)
-
-    /** The bins' sheet over the list, as a Parent sees it; with [sendToChat], chat offers Send to chat on it. */
-    @Composable
-    private fun taskScene(sendToChat: Boolean = false) {
-        list(TasksStates.state())
+    private fun tasks(
+        uiState: TasksUiState = TasksStates.state(),
+        fontScale: Float = 1f,
+        act: ComposeUiTest.() -> Unit = {},
+        panel: @Composable (SnackbarHostState) -> DockPanel? = { null },
+    ) = Scene(fontScale, act) {
         val snackbar = rememberSnackbarHostState()
-        val router = remember { fakeItemActionRouter(chatOn = sendToChat) }
-        TaskSheetContent(
-            state = rememberBottomSheetState(BottomSheetValue.Expanded),
-            uiState =
-                TaskUiState(
-                    task = LoadState.Content(TasksStates.bins, FakeTasksRepository.LOADED_AT),
-                    members = TasksStates.members.associateBy { it.id },
-                    commentCount = 3,
-                    viewer = TasksStates.parent,
-                ),
-            actions = TaskSheetActions(),
-            itemActions = rememberTaskItemActions(TasksStates.bins, NoNavigation, snackbar, router),
-            snackbar = snackbar,
-        )
+        TasksContent(uiState, TasksScreenActions(), snackbar, openPanel = panel(snackbar), reminderTime = { "08:00" })
     }
 
-    /** What a scene does once shown, as a tap that opens a menu. */
-    private val acts: Map<String, ComposeUiTest.() -> Unit> =
-        mapOf(
-            "9.2-task-menu" to {
-                onNode(hasTestTag("task-more")).performClick()
-                waitFor(hasText("Send to chat"))
-            },
-        )
+    private val family = TasksStates.all + TasksStates.finished
+    private val child = TasksStates.state(tasks = TasksStates.olas, viewer = TasksStates.ola)
 
-    private val scenes: Map<String, @Composable () -> Unit> =
-        mapOf(
-            "9.1-tasks" to { list(TasksStates.state()) },
-            "9.2-task" to { taskScene() },
-            // The overflow with Delete and, as chat is on, Send to chat.
-            "9.2-task-menu" to { taskScene(sendToChat = true) },
-            "9.4-tasks-waiting" to { list(TasksStates.state(waitingOnly = true)) },
-            "9.4-tasks-send-back" to {
-                list(TasksStates.state(waitingOnly = true))
-                SendBackSheetContent(
-                    state = rememberBottomSheetState(BottomSheetValue.Expanded),
-                    task = TasksStates.room,
-                    showsPoints = true,
-                    onSend = { SendBackOutcome.Done },
-                    onDismiss = {},
-                )
-            },
-            "9.6-comments" to { comments() },
-            "9.7-tasks-done" to {
-                val ticked = TasksStates.room
-                list(TasksStates.state(view = TaskView.Mine, tasks = TasksStates.olas, viewer = TasksStates.ola))
-                WellDoneSheetContent(
-                    state = rememberBottomSheetState(BottomSheetValue.Expanded),
-                    task = ticked,
-                    name = "Ola",
-                    offersUndo = true,
-                    onUndo = {},
-                    onDismiss = {},
-                )
-            },
-            "11.6-tasks-all-done" to { list(TasksStates.state(view = TaskView.Mine, tasks = emptyList())) },
-            "11.11-tasks-undo" to {
-                val mine = TasksStates.all.filter { it.assigneeId == ME }.map { if (it.id == ticked.id) ticked else it }
-                val snackbar = rememberSnackbarHostState()
-                LaunchedEffect(snackbar) { snackbar.show("“Book the boiler service” is done.", actionLabel = "Undo") }
-                TasksContent(
-                    uiState = TasksStates.state(view = TaskView.Mine, tasks = mine),
-                    snackbar = snackbar,
-                    actions = TasksScreenActions(),
-                )
-            },
-            "3.1-tasks-card" to {
-                Column(modifier = Modifier.fillMaxSize().padding(NhaSpacing.space4)) {
-                    TasksTodayCardContent(
-                        uiState =
-                            TasksTodayUiState(
-                                tasks =
-                                    LoadState.Content(
-                                        listOf(stairs) + TasksStates.all.filter { it.id in setOf("boiler", "cat") } + watered,
-                                        FakeTasksRepository.LOADED_AT,
-                                    ),
-                                today = TasksStates.today,
-                                members = TasksStates.members.associateBy { it.id },
-                                viewer = TasksStates.parent,
-                            ),
-                        onOpenTasks = {},
-                        onOpenTask = {},
-                        onTick = { _, _ -> },
-                        onRetry = {},
-                    )
-                }
-            },
-        )
+    /** A busy family's tasks: more than 20, long sections among them. */
+    private val many: List<Task> =
+        TasksStates.all +
+            listOf(
+                "Return the library books",
+                "Finish the history project about the Warsaw Uprising",
+                "Fix the bathroom tap",
+                "Post the parcel to Grandma",
+                "Pay for the school trip",
+                "Sweep the terrace",
+            ).mapIndexed { index, title -> numbered("late", index, title, LocalDate(2026, 12, 14 + index)) } +
+            listOf(
+                "Water the plants",
+                "Set the table",
+                "Vacuum the living room",
+                "Buy bread",
+                "Fold the washing",
+                "Sign the school diary",
+                "Clean the fish tank",
+            ).mapIndexed { index, title -> numbered("today", index, title, TasksStates.today) }
 
-    /** Design 9.6: three comments on the bins, one mentioning Jan and one Anna, as Anna. Mentions name members by their UUIDs. */
-    @Composable
-    private fun comments() {
-        val viewModel =
-            remember {
-                val source =
-                    FakeCommentsSource(
+    private fun numbered(
+        group: String,
+        index: Int,
+        title: String,
+        due: LocalDate,
+    ) = task(id = "$group-$index", title = title, assigneeId = TasksStates.members[index % TasksStates.members.size].id, dueDate = due)
+
+    private val bins: @Composable (SnackbarHostState) -> DockPanel? = {
+        openedTask(
+            TasksStates.bins,
+            it,
+            repository =
+                remember {
+                    FakeTasksRepository(
+                        listOf(TasksStates.bins),
                         comments =
-                            listOf(
-                                Comment(
-                                    "c1",
-                                    TOMEK_ID,
-                                    "The yellow bin is full again. ${mentionToken(JAN_ID)} can you squash the boxes first?",
-                                    Instant.parse("2026-12-20T18:02:00Z"),
-                                ),
-                                Comment("c2", JAN_ID, "OK, after football.", Instant.parse("2026-12-20T18:10:00Z")),
-                                Comment(
-                                    "c3",
-                                    TOMEK_ID,
-                                    "${mentionToken(ANNA_ID)} new bags are in the garage, top shelf.",
-                                    Instant.parse("2026-12-21T07:31:00Z"),
-                                ),
-                            ),
-                        viewerId = ANNA_ID,
+                            mapOf("bins" to thread),
                     )
-                CommentsViewModel(source, FakeMembersRepository(commenters), MutableStateFlow(signedIn))
-            }
-        CommentsScreen(
-            title = TasksStates.bins.title,
-            viewModel = viewModel,
-            onBack = {},
-            timeZone = TasksStates.zone,
-            clock = TasksStates.clock,
+                },
         )
     }
+
+    private fun wellDone(fontScale: Float = 1f) =
+        tasks(child, fontScale) {
+            wellDonePanel(
+                notice = TaskNotice.WellDone(TasksStates.room, offersUndo = true),
+                name = "Ola",
+                totalNow = 65,
+                onNotDone = {},
+                onClose = {},
+            )
+        }
+
+    /** Anna's own tasks as she ticks one of them. */
+    private val ticked =
+        Scene {
+            val snackbar = rememberSnackbarHostState()
+            LaunchedEffect(snackbar) { snackbar.show("“Book the boiler service” is done", actionLabel = "Undo") }
+            val state = remember { TasksStates.state() }
+            val open =
+                state.openTasks.map { if (it.id == "boiler") it.copy(status = TaskStatus.Done, doneBy = ME) else it }
+            val shown = (state.open as LoadState.Content).let { it.copy(data = it.data.copy(tasks = open)) }
+            TasksContent(state.copy(open = shown), TasksScreenActions(), snackbar)
+        }
+
+    private val scenes: Map<String, Scene> =
+        mapOf(
+            "9.1-tasks" to tasks(),
+            "9.1-tasks-text-200" to tasks(fontScale = 2f),
+            "9.1-tasks-everyone" to tasks(TasksStates.state(TasksFilter.Everyone, many)),
+            "9.1-tasks-finished" to tasks(TasksStates.state(TasksFilter.Done, family)),
+            "9.1-tasks-offline" to tasks(TasksStates.state().copy(offline = true)),
+            "9.1-tasks-could-not-load" to tasks(TasksStates.state().copy(open = LoadState.Error(IOException("No route")))),
+            "9.1-tasks-options" to tasks(act = { onNode(hasContentDescription("More options")).performClick() }),
+            "9.1-tasks-find" to tasks(act = { onNode(hasSetTextAction()).performTextInput("the") }),
+            "9.2-task" to tasks(panel = bins),
+            "9.2-task-text-200" to tasks(fontScale = 2f, panel = bins),
+            "9.2-task-options" to
+                tasks { openedTask(TasksStates.bins, it, TaskSubPanel.Options, router = remember { fakeItemActionRouter() }) },
+            "9.2-task-delete" to tasks { openedTask(TasksStates.bins, it, TaskSubPanel.Delete) },
+            "9.4-tasks-waiting" to tasks(TasksStates.state(TasksFilter.Waiting)),
+            "9.4-task-approve" to tasks { openedTask(TasksStates.room, it) },
+            "9.4-tasks-send-back" to
+                tasks(act = { onNode(hasTestTag("task-send-back-reason")).performTextInput("The clothes are on the chair") }) {
+                    openedTask(TasksStates.room, it, TaskSubPanel.SendBack)
+                },
+            "9.6-comments" to
+                tasks { openedTask(TasksStates.bins, it, TaskSubPanel.Comments, comments = { remember { commentsViewModel() } }) },
+            "9.7-tasks-child" to tasks(child),
+            "9.7-tasks-done" to wellDone(),
+            "9.7-tasks-done-text-200" to wellDone(fontScale = 2f),
+            "11.6-tasks-all-done" to tasks(TasksStates.state(tasks = emptyList())),
+            "11.11-tasks-undo" to ticked,
+        )
+
+    /** Three comments on the bins, one mentioning Jan and one Anna. Mentions name members by their UUIDs. */
+    private val thread: List<Comment>
+        get() =
+            listOf(
+                Comment(
+                    "c1",
+                    TOMEK_ID,
+                    "The yellow bin is full again. ${mentionToken(JAN_ID)} can you squash the boxes first?",
+                    Instant.parse("2026-12-20T18:02:00Z"),
+                ),
+                Comment("c2", JAN_ID, "OK, after football.", Instant.parse("2026-12-20T18:10:00Z")),
+                Comment(
+                    "c3",
+                    TOMEK_ID,
+                    "${mentionToken(ANNA_ID)} new bags are in the garage, top shelf.",
+                    Instant.parse("2026-12-21T07:31:00Z"),
+                ),
+            )
+
+    private fun commentsViewModel() =
+        CommentsViewModel(FakeCommentsSource(thread, viewerId = ANNA_ID), FakeMembersRepository(commenters), MutableStateFlow(signedIn))
 
     private val signedIn =
         SessionState.SignedIn(
@@ -247,14 +232,14 @@ class TasksScreenshotTest {
                 try {
                     runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
                         setContent {
-                            CalendarStates.Host(mode) {
-                                Box(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) { scene() }
-                            }
+                            CalendarStates.Host(
+                                mode,
+                                mainTabs(selected = "More"),
+                            ) { WithFontScale(scene.fontScale) { scene.content() } }
                         }
                         waitForIdle()
-                        acts[key]?.invoke(this)
+                        scene.act(this)
                         waitForIdle()
-                        // A sheet is a popup, a root of its own over the screen's: the last root shows both.
                         onAllNodes(isRoot()).onLast().captureRoboImage(path)
                     }
                 } catch (error: AssertionError) {

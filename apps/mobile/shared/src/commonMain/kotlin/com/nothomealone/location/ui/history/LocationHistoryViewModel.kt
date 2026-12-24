@@ -30,14 +30,12 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import kotlin.time.Clock
 
 /**
- * One member's history (design 1.4): their path on a day picked within what the family keeps, today first, on
+ * One member's history: their path on a day picked within what the family keeps, today first, on
  * the phone's clock in [timeZone]. Only times they shared with the member are there. On the member's own history,
- * "Delete my history" asks first, then deletes every position kept for them (redesign B.3 moves it here from Your
- * location); [notices] says it is done, or why not.
+ * "Delete my history" asks first, then deletes every position kept for them; [notices] says it is done, or why not.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LocationHistoryViewModel(
@@ -86,11 +84,15 @@ class LocationHistoryViewModel(
     /** The family's map in [look], the app's colours and language. */
     fun map(look: MapLook): Flow<LoadState<FamilyMapSpec>> = repository.mapSpec(look)
 
-    /** Day before: never before the oldest day the family keeps ([LocationHistoryUiState.canGoBack]). */
-    fun showDayBefore() = step { it.minus(1, DateTimeUnit.DAY) }
+    /** Shows [day], one of [LocationHistoryUiState.days]. */
+    fun showDay(day: LocalDate) {
+        // Today is the history without a day picked, so it moves on at midnight.
+        dayPicked.value = day.takeIf { it != uiState.value.today }
+    }
 
-    /** Day after: never past today ([LocationHistoryUiState.canGoOn]). */
-    fun showDayAfter() = step { it.plus(1, DateTimeUnit.DAY) }
+    fun showToday() {
+        dayPicked.value = null
+    }
 
     /** "Try again" and pull to refresh: the day shown. */
     suspend fun refresh() {
@@ -100,7 +102,7 @@ class LocationHistoryViewModel(
     /** "Try again" on the map. */
     suspend fun refreshMap(look: MapLook) = repository.refreshMapSpec(look)
 
-    /** "Delete my history", on the member's own history: asks first (design 3.5). */
+    /** "Delete my history", on the member's own history: asks first. */
     fun onDeleteHistory() = deleting.update { if (it == DeleteStep.None) DeleteStep.Asking else it }
 
     fun onDeleteHistoryDismissed() = deleting.update { if (it == DeleteStep.Asking) DeleteStep.None else it }
@@ -121,17 +123,6 @@ class LocationHistoryViewModel(
                 deleting.value = DeleteStep.None
             }
         }
-    }
-
-    // From the day picked rather than the one shown, which waits for the day's load: a quick second tap counts too.
-    private fun step(move: (LocalDate) -> LocalDate) {
-        val state = uiState.value
-        val today = state.today ?: return
-        val day = move(dayPicked.value ?: today)
-        val kept = state.historyDays
-        if (kept != null && day < today.minus(kept, DateTimeUnit.DAY)) return
-        // Today is the history without a day picked, so it moves on at midnight.
-        dayPicked.value = day.takeIf { it < today }
     }
 
     private enum class DeleteStep { None, Asking, Deleting }
@@ -160,27 +151,19 @@ data class LocationHistoryUiState(
     val canSetUpMap: Boolean = false,
     /** The member's own history, which they may delete. */
     val isYou: Boolean = false,
-    /** "Delete your location history?" is asked (design 3.5). */
+    /** "Delete your location history?" is asked. */
     val askingToDelete: Boolean = false,
     /** The delete is on its way. */
     val deleting: Boolean = false,
 ) {
-    /** Whether the day before is still kept: never before the oldest day the family keeps, once that is known. */
-    val canGoBack: Boolean
-        get() {
-            val shown = day ?: return false
-            val kept = historyDays ?: return true
-            val oldest = today?.minus(kept, DateTimeUnit.DAY) ?: return false
-            return shown.minus(1, DateTimeUnit.DAY) >= oldest
-        }
+    /** The days there may be positions of, newest first: today and as many before it as the family keeps. */
+    val days: List<LocalDate>
+        get() = today?.let { last -> (0..(historyDays ?: DAYS_UNTIL_KNOWN)).map { last.minus(it, DateTimeUnit.DAY) } }.orEmpty()
 
-    /** Whether there is a day after the one shown: never past today. */
-    val canGoOn: Boolean
-        get() {
-            val shown = day ?: return false
-            val current = today ?: return false
-            return shown < current
-        }
+    private companion object {
+        /** A week with today, while the family's setting isn't in. */
+        const val DAYS_UNTIL_KNOWN = 6
+    }
 }
 
 /** What the history tells the member once. */

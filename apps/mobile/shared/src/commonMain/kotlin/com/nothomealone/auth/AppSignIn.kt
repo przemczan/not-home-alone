@@ -29,7 +29,7 @@ sealed interface SignInReturn {
         val code: String,
     ) : SignInReturn
 
-    /** A wrong `state`, an `error` such as `access_denied`, or no code: design 1.6, whatever the cause. */
+    /** A wrong `state`, an `error` such as `access_denied`, or no code: sign-in failed, whatever the cause. */
     data object Failed : SignInReturn
 }
 

@@ -5,6 +5,9 @@ import kotlin.time.Instant
 
 // Chat as the screens see it (docs/chat/spec.md), mapped from the generated API's models in ChatMapping.kt.
 
+/** The contracts' `ROOM_NAME_MAX_LENGTH`. */
+const val ROOM_NAME_MAX_LENGTH: Int = 80
+
 /** What a conversation is (docs/chat/decisions/0001). */
 enum class ConversationKind {
     /** The family's room everyone is in; it can't be renamed, left or deleted. */
@@ -96,7 +99,7 @@ data class PinMark(
 )
 
 /**
- * A file sent with a message, which its bubble shows (design 7.2) and the image viewer opens (7.7). Its
+ * A file sent with a message, which its bubble shows and the image viewer opens. Its
  * addresses are whole URLs on the signed-in server.
  */
 data class MessageFile(
@@ -150,6 +153,33 @@ data class ConversationMessages(
     val messages: List<Message>,
     val hasOlder: Boolean,
 )
+
+/** One page of the messages found by their text, newest first, and how many there are in all. */
+data class FoundMessages(
+    val messages: List<Message>,
+    val total: Int,
+    /** Asks for the next page; null on the last one. */
+    val nextCursor: String?,
+)
+
+/** A file sent in a conversation, with the message it came with. */
+data class ConversationFile(
+    val file: MessageFile,
+    val messageId: String,
+    val authorId: String,
+    val sentAt: Instant,
+)
+
+/** One page of a conversation's files, the newest message's first, and how many there are in all. */
+data class ConversationFiles(
+    val files: List<ConversationFile>,
+    val total: Int,
+    /** Asks for the next page; null on the last one. */
+    val nextCursor: String?,
+)
+
+/** The two parts a conversation's files show in: pictures as a grid, the rest as rows. */
+enum class ConversationFileGroup { PhotosAndVideos, OtherFiles }
 
 /** A pinned message, the latest pinned first. */
 data class Pin(

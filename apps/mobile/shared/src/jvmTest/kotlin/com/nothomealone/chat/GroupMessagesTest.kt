@@ -23,7 +23,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** Grouping a conversation's messages, marking them read and "Seen by" (design 7.2). */
+/** Grouping a conversation's messages, marking them read and "Seen by". */
 class GroupMessagesTest {
     private val messages =
         listOf(

@@ -1,86 +1,77 @@
 package com.nothomealone.tasks.rewards.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composeunstyled.Text
+import com.nothomealone.data.cache.LoadState
+import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_circle_check
 import com.nothomealone.resources.ic_coins
+import com.nothomealone.resources.ic_gift
 import com.nothomealone.resources.ic_pencil
-import com.nothomealone.resources.ic_plus
-import com.nothomealone.resources.ic_rotate_ccw
-import com.nothomealone.resources.ic_shopping_cart
+import com.nothomealone.resources.ic_square_check
 import com.nothomealone.resources.ic_undo_2
+import com.nothomealone.resources.rewards_mobile_buy_see_tasks
 import com.nothomealone.resources.rewards_mobile_history
+import com.nothomealone.resources.rewards_mobile_points_added_by
+import com.nothomealone.resources.rewards_mobile_points_approved_by
+import com.nothomealone.resources.rewards_mobile_points_bought_at
+import com.nothomealone.resources.rewards_mobile_points_empty_text
+import com.nothomealone.resources.rewards_mobile_points_empty_title
+import com.nothomealone.resources.rewards_mobile_points_getting
+import com.nothomealone.resources.rewards_mobile_points_load_failed
+import com.nothomealone.resources.rewards_mobile_points_of
+import com.nothomealone.resources.rewards_mobile_points_taken_by
+import com.nothomealone.resources.rewards_mobile_points_turned_down_by
+import com.nothomealone.resources.rewards_mobile_points_undone_by
+import com.nothomealone.resources.rewards_mobile_points_yours
+import com.nothomealone.resources.rewards_mobile_to_approve
 import com.nothomealone.resources.rewards_name
 import com.nothomealone.resources.rewards_points_adjust
-import com.nothomealone.resources.rewards_points_amount
 import com.nothomealone.resources.rewards_points_by_at
-import com.nothomealone.resources.rewards_points_empty_history
-import com.nothomealone.resources.rewards_points_empty_history_title
-import com.nothomealone.resources.rewards_points_entry_line
-import com.nothomealone.resources.rewards_points_load_failed
-import com.nothomealone.resources.rewards_states_retry
-import com.nothomealone.settings.RowDivider
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shoppinglist.ui.RefreshableLists
 import com.nothomealone.states.NotAvailableScreen
-import com.nothomealone.states.ScreenState
 import com.nothomealone.states.SwitchedOffScreen
+import com.nothomealone.states.loadErrorReason
 import com.nothomealone.tasks.rewards.PointsHistoryRoute
 import com.nothomealone.tasks.rewards.data.PointsEntry
 import com.nothomealone.tasks.rewards.data.PointsEntryKind
 import com.nothomealone.tasks.rewards.data.PointsHistory
-import com.nothomealone.tasks.ui.LoadMore
-import com.nothomealone.ui.components.Alert
-import com.nothomealone.ui.components.AlertVariant
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.ButtonVariant
-import com.nothomealone.ui.components.EmptyState
-import com.nothomealone.ui.components.IconButton
-import com.nothomealone.ui.components.IconTile
-import com.nothomealone.ui.components.ListRow
-import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.tasks.rewards.data.PointsTotal
+import com.nothomealone.text.pastDayTitle
+import com.nothomealone.today.greetingName
+import com.nothomealone.ui.components.Dock
+import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.LeadTile
+import com.nothomealone.ui.components.ListPaging
+import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.RefreshableLists
+import com.nothomealone.ui.components.RowsSection
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
+import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.components.ScreenStatus
+import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.SnackbarHostState
-import com.nothomealone.ui.components.Spinner
-import com.nothomealone.ui.components.TopBar
-import com.nothomealone.ui.components.TopBarBackButton
+import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.clockText
+import com.nothomealone.ui.components.largeText
+import com.nothomealone.ui.components.loadedStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
-import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import kotlin.math.absoluteValue
 
 /** A member's points history, as [route] names it: [PointsHistoryContent] wired to [viewModel]. */
 @Composable
@@ -91,17 +82,22 @@ fun PointsHistoryScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
-    RewardsNotices(notices = viewModel.notices, snackbar = snackbar)
+    val panels = remember { PointsPanels() }
+    RewardsAnswers(viewModel.answers, snackbar, onDone = { panels.change = null })
     PointsHistoryContent(
         uiState = uiState,
         snackbar = snackbar,
+        panels = panels,
         actions =
             PointsHistoryActions(
                 onBack = navigator::back,
                 onGoToToday = { navigator.openLink("/") },
                 onRefresh = viewModel::refresh,
                 onLoadMore = viewModel::loadMore,
-                onAdjust = viewModel::adjust,
+                onChangePoints = viewModel::changePoints,
+                // In this one's place, so Back still leaves the histories.
+                onPickMember = { navigator.replace(PointsHistoryRoute(it)) },
+                onSeeTasks = { navigator.openModule(ModuleKeys.TASKS) },
             ),
     )
 }
@@ -114,81 +110,177 @@ internal class PointsHistoryActions(
     /** The next page, as the list nears its end. */
     val onLoadMore: () -> Unit = {},
     /** A Parent's change by hand: the signed amount and the reason. */
-    val onAdjust: (amount: Int, reason: String) -> Unit = { _, _ -> },
+    val onChangePoints: (PointsTotal, amount: Int, reason: String) -> Unit = { _, _, _ -> },
+    /** Another member's history. */
+    val onPickMember: (memberId: String) -> Unit = {},
+    /** The member's own tasks, which bring the points. */
+    val onSeeTasks: () -> Unit = {},
 )
 
+/** Which of the history's panels is open; the change's fields while it is. */
+@Stable
+internal class PointsPanels {
+    var whose by mutableStateOf(false)
+    var change: PointsFields? by mutableStateOf(null)
+
+    /** Also from the row under the other panel, which gives way. */
+    fun startChange(memberId: String) {
+        whose = false
+        change = PointsFields(memberId)
+    }
+}
+
 /**
- * A member's points history, newest first, as drawn from [uiState]: each change with what it was for (the task, the
- * reward or the reason), what made it and when, and the points it added or took away. Older entries load as the
- * list nears its end. A Parent sees anyone's, the member named under the title, and adds or takes away points from
- * the top bar; a Child opening another member's gets design 11.14.
+ * A member's points history as drawn from [uiState], by day, newest first; older entries load as the list nears its
+ * end. A Parent sees anyone's, picks whose from the dots, and adds or takes away points with the wide button. A
+ * Child's own leads to their tasks, as only those bring points, and another member's isn't theirs to see.
  */
 @Composable
 internal fun PointsHistoryContent(
     uiState: PointsHistoryUiState,
-    snackbar: SnackbarHostState,
     actions: PointsHistoryActions,
-    modifier: Modifier = Modifier,
+    snackbar: SnackbarHostState = rememberSnackbarHostState(),
+    panels: PointsPanels = remember { PointsPanels() },
 ) {
-    val title = stringResource(Res.string.rewards_mobile_history)
-    when {
-        uiState.switchedOff -> {
-            SwitchedOffScreen(
-                module = stringResource(Res.string.rewards_name),
-                onGoToToday = actions.onGoToToday,
-                onBack = actions.onBack,
-                modifier = modifier,
-            )
-            return
-        }
-
-        uiState.notAvailable -> {
-            NotAvailableScreen(title = title, onBack = actions.onBack, modifier = modifier)
-            return
-        }
+    if (uiState.around.switchedOff) {
+        SwitchedOffScreen(stringResource(Res.string.rewards_name), onGoToToday = actions.onGoToToday, onBack = actions.onBack)
+        return
     }
-    var adjusting by remember { mutableStateOf(false) }
-    Column(modifier = modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-        TopBar(
-            title = title,
-            subtitle = uiState.memberName,
-            navigation = { TopBarBackButton(onClick = actions.onBack) },
-            actions = { AdjustAction(mayAdjust = uiState.mayAdjust, onClick = { adjusting = true }) },
-            modifier = Modifier.fillMaxWidth(),
+    if (uiState.notAvailable) {
+        NotAvailableScreen(
+            title = stringResource(Res.string.rewards_mobile_history),
+            onGoToToday = actions.onGoToToday,
+            onBack = actions.onBack,
         )
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            ScreenState(
-                state = uiState.history,
-                errorTitle = stringResource(Res.string.rewards_points_load_failed),
-                onRetry = actions.onRefresh,
-                skeleton = { RewardsSkeleton() },
-                isEmpty = { it.entries.isEmpty() },
-                empty = { RefreshableLists(onRefresh = actions.onRefresh) { HistoryEmpty() } },
-                timeZone = uiState.zone,
-            ) { history ->
-                RefreshableLists(onRefresh = actions.onRefresh) { HistoryList(history, uiState, actions) }
-            }
-            SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
-        }
+        return
     }
-    if (adjusting) {
-        AdjustPointsSheet(memberName = uiState.memberName.orEmpty(), onAdjust = actions.onAdjust, onDismiss = { adjusting = false })
+    val member = uiState.member
+    ScreenLayout(
+        title =
+            when {
+                uiState.own -> stringResource(Res.string.rewards_mobile_points_yours)
+                member != null -> stringResource(Res.string.rewards_mobile_points_of, greetingName(member.displayName))
+                else -> stringResource(Res.string.rewards_mobile_history)
+            },
+        status = historyStatus(uiState),
+        onBack = actions.onBack,
+        // At large text the title needs the room.
+        trailing = member?.takeUnless { largeText }?.let { { MemberFace(it.memberId, it.displayName, uiState.people) } },
+        dock = { dock ->
+            Dock(state = dock, snackbar = snackbar, panel = historyPanel(uiState, panels, actions)) {
+                HistoryDockRow(uiState, panels, actions)
+            }
+        },
+    ) { padding ->
+        RefreshableLists(onRefresh = actions.onRefresh) { HistoryBody(uiState, actions, padding) }
     }
 }
 
-/** A Parent's "Add or take away points". */
 @Composable
-private fun RowScope.AdjustAction(
-    mayAdjust: Boolean,
-    onClick: () -> Unit,
+private fun historyStatus(uiState: PointsHistoryUiState): ScreenStatus =
+    loadedStatus(uiState.history, uiState.around.offline, uiState.around.zone, Res.string.rewards_mobile_points_getting) {
+        val parts =
+            listOfNotNull(
+                uiState.member?.let { pointsText(it.points) },
+                uiState.people.toApprove[uiState.memberId]?.let { counted(Res.plurals.rewards_mobile_to_approve, it) },
+            )
+        ScreenStatus(parts.joinToString(" · "))
+    }
+
+@Composable
+private fun historyPanel(
+    uiState: PointsHistoryUiState,
+    panels: PointsPanels,
+    actions: PointsHistoryActions,
+): DockPanel? {
+    val change = panels.change
+    return when {
+        !uiState.mayChange -> {
+            null
+        }
+
+        panels.whose -> {
+            whosePointsPanel(uiState, onPick = actions.onPickMember, onClose = { panels.whose = false })
+        }
+
+        change != null -> {
+            changePointsPanel(
+                fields = change,
+                members = uiState.totals,
+                people = uiState.people,
+                offline = uiState.around.offline,
+                saving = uiState.saving,
+                onSave = actions.onChangePoints,
+                onClose = { panels.change = null },
+                oneMember = true,
+            )
+        }
+
+        else -> {
+            null
+        }
+    }
+}
+
+@Composable
+private fun HistoryDockRow(
+    uiState: PointsHistoryUiState,
+    panels: PointsPanels,
+    actions: PointsHistoryActions,
 ) {
-    if (mayAdjust) {
-        IconButton(
-            icon = Res.drawable.ic_plus,
-            contentDescription = stringResource(Res.string.rewards_points_adjust),
-            onClick = onClick,
-            modifier = Modifier.testTag("rewards-adjust"),
+    val onOptions = if (uiState.mayChange) ({ panels.whose = true }) else null
+    if (uiState.history is LoadState.Error) {
+        TryAgainRow(actions.onRefresh, onOptions)
+    } else if (uiState.mayChange) {
+        val member = uiState.member
+        DockButtonRow(
+            text = stringResource(Res.string.rewards_points_adjust),
+            onClick = { member?.let { panels.startChange(it.memberId) } },
+            onOptions = onOptions,
+            enabled = member != null && !uiState.around.offline,
+            modifier = Modifier.testTag("points-change"),
         )
+    } else {
+        DockButtonRow(
+            text = stringResource(Res.string.rewards_mobile_buy_see_tasks),
+            icon = Res.drawable.ic_square_check,
+            onClick = actions.onSeeTasks,
+        )
+    }
+}
+
+@Composable
+private fun HistoryBody(
+    uiState: PointsHistoryUiState,
+    actions: PointsHistoryActions,
+    padding: PaddingValues,
+) {
+    when (val history = uiState.history) {
+        LoadState.Loading -> {
+            LoadingRows()
+        }
+
+        is LoadState.Error -> {
+            ScreenMessage(
+                icon = Res.drawable.ic_coins,
+                title = stringResource(Res.string.rewards_mobile_points_load_failed),
+                text = stringResource(loadErrorReason(history.cause)),
+                padding = padding,
+            )
+        }
+
+        is LoadState.Content -> {
+            if (history.data.entries.isEmpty()) {
+                ScreenMessage(
+                    icon = Res.drawable.ic_coins,
+                    title = stringResource(Res.string.rewards_mobile_points_empty_title),
+                    text = stringResource(Res.string.rewards_mobile_points_empty_text),
+                    padding = padding,
+                )
+            } else {
+                HistoryList(history.data, uiState, actions, padding)
+            }
+        }
     }
 }
 
@@ -197,117 +289,75 @@ private fun HistoryList(
     history: PointsHistory,
     uiState: PointsHistoryUiState,
     actions: PointsHistoryActions,
+    padding: PaddingValues,
 ) {
-    val listState = rememberLazyListState()
-    LoadMoreAtEnd(listState = listState, hasMore = history.hasMore && uiState.loadMore == LoadMore.Idle, onLoadMore = actions.onLoadMore)
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize().background(NhaTheme.colors.card).testTag("rewards-history-list"),
-        contentPadding = PaddingValues(bottom = NhaSpacing.space18),
-    ) {
-        itemsIndexed(history.entries, key = { _, entry -> entry.id }) { index, entry ->
-            if (index > 0) RowDivider()
-            HistoryEntry(entry = entry, by = uiState.nameOf(entry.byMemberId), zone = uiState.zone)
-        }
-        item(key = "load-more") { LoadMoreFooter(uiState.loadMore, history.hasMore, actions.onLoadMore) }
-    }
+    val zone = uiState.around.zone
+    val days = remember(history, zone) { history.entries.groupBy { it.createdAt.toLocalDateTime(zone).date } }
+    SectionedList(
+        sections = days.map { (day, entries) -> RowsSection(day.toString(), pastDayTitle(day, uiState.around.today), entries) },
+        keyOf = PointsEntry::id,
+        padding = padding,
+        paging =
+            ListPaging(
+                hasMore = history.hasMore,
+                loadMore = uiState.loadMore,
+                failed = stringResource(Res.string.rewards_mobile_points_load_failed),
+                onLoadMore = actions.onLoadMore,
+            ),
+        modifier = Modifier.testTag("points-history"),
+    ) { EntryRow(it, uiState) }
 }
 
 /**
- * One change: the task, reward or reason it was for, what made it, who made it when, and the points with their
- * sign, green when added. A change with nothing to name is titled by its kind.
+ * One change: the task, the reward or the reason, who did what when, and the points with their sign. It opens
+ * nothing, so all of it shows.
  */
 @Composable
-private fun HistoryEntry(
+private fun EntryRow(
     entry: PointsEntry,
-    by: String?,
-    zone: TimeZone,
+    uiState: PointsHistoryUiState,
 ) {
+    val time = clockText(entry.createdAt.toLocalDateTime(uiState.around.zone).time)
+    val by = uiState.people.members[entry.byMemberId]?.displayName ?: uiState.totals.find { it.memberId == entry.byMemberId }?.displayName
     val kind = stringResource(pointsKindText(entry.kind))
-    val what = entry.taskTitle ?: entry.rewardName ?: entry.reason
-    val date = dayText(entry.createdAt, zone)
-    val whenText = if (by == null) date else stringResource(Res.string.rewards_points_by_at, by, date)
-    val added = entry.amount > 0
-    ListRow(
-        title = what ?: kind,
-        supportingText = if (what == null) whenText else stringResource(Res.string.rewards_points_entry_line, kind, whenText),
-        leading = { IconTile(icon = kindIcon(entry.kind), accent = entry.kind == PointsEntryKind.TaskApproved) },
-        trailing = {
-            Text(
-                text = pluralStringResource(Res.plurals.rewards_points_amount, entry.amount.absoluteValue, signedPoints(entry.amount)),
-                style = NhaTheme.typography.label,
-                color = if (added) NhaTheme.colors.successForeground else NhaTheme.colors.destructiveText,
-            )
-        },
+    val (icon, text) = entry.iconAndWords()
+    ScreenRow(
+        title = entry.taskTitle ?: entry.rewardName ?: entry.reason ?: kind,
+        supporting =
+            when {
+                entry.kind == PointsEntryKind.RewardBought -> stringResource(Res.string.rewards_mobile_points_bought_at, time)
+                by != null -> stringResource(text, greetingName(by), time)
+                else -> stringResource(Res.string.rewards_points_by_at, kind, time)
+            },
+        value = signedPoints(entry.amount),
+        strongValue = true,
+        lead = { LeadTile(icon) },
+        wrap = true,
         modifier = Modifier.testTag("points-entry-${entry.id}"),
     )
 }
 
-private fun kindIcon(kind: PointsEntryKind): DrawableResource =
+/** A change's icon, and its line with who did it and when. */
+private fun PointsEntry.iconAndWords(): Pair<DrawableResource, StringResource> =
     when (kind) {
-        PointsEntryKind.TaskApproved -> Res.drawable.ic_circle_check
-        PointsEntryKind.ApprovalUndone -> Res.drawable.ic_undo_2
-        PointsEntryKind.ByHand -> Res.drawable.ic_pencil
-        PointsEntryKind.RewardBought -> Res.drawable.ic_shopping_cart
-        PointsEntryKind.RewardRefunded -> Res.drawable.ic_rotate_ccw
-    }
-
-@Composable
-private fun HistoryEmpty() {
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        EmptyState(
-            icon = Res.drawable.ic_coins,
-            title = stringResource(Res.string.rewards_points_empty_history_title),
-            text = stringResource(Res.string.rewards_points_empty_history),
-            modifier = Modifier.fillMaxWidth().testTag("rewards-history-empty"),
-        )
-    }
-}
-
-/** Calls [onLoadMore] once the list's last rows come into view while [hasMore]. */
-@Composable
-private fun LoadMoreAtEnd(
-    listState: LazyListState,
-    hasMore: Boolean,
-    onLoadMore: () -> Unit,
-) {
-    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
-    LaunchedEffect(listState, hasMore) {
-        if (!hasMore) return@LaunchedEffect
-        snapshotFlow {
-            val layout = listState.layoutInfo
-            val last = layout.visibleItemsInfo.lastOrNull()?.index ?: 0
-            layout.totalItemsCount > 0 && last >= layout.totalItemsCount - LOAD_MORE_AHEAD
-        }.distinctUntilChanged()
-            .filter { it }
-            .collect { currentOnLoadMore() }
-    }
-}
-
-/** The list's foot: a spinner while older entries load, or why they didn't with "Try again". */
-@Composable
-private fun LoadMoreFooter(
-    loadMore: LoadMore,
-    hasMore: Boolean,
-    onLoadMore: () -> Unit,
-) {
-    when {
-        loadMore == LoadMore.Failed -> {
-            Alert(
-                text = stringResource(Res.string.rewards_points_load_failed),
-                variant = AlertVariant.Danger,
-                modifier = Modifier.fillMaxWidth().padding(NhaSpacing.space4),
-                action = {
-                    Button(text = stringResource(Res.string.rewards_states_retry), onClick = onLoadMore, variant = ButtonVariant.Secondary)
-                },
-            )
+        PointsEntryKind.TaskApproved -> {
+            Res.drawable.ic_square_check to Res.string.rewards_mobile_points_approved_by
         }
 
-        hasMore -> {
-            Box(modifier = Modifier.fillMaxWidth().padding(NhaSpacing.space4), contentAlignment = Alignment.Center) { Spinner() }
+        PointsEntryKind.ApprovalUndone -> {
+            Res.drawable.ic_undo_2 to Res.string.rewards_mobile_points_undone_by
+        }
+
+        PointsEntryKind.ByHand -> {
+            Res.drawable.ic_pencil to
+                if (amount > 0) Res.string.rewards_mobile_points_added_by else Res.string.rewards_mobile_points_taken_by
+        }
+
+        PointsEntryKind.RewardBought -> {
+            Res.drawable.ic_gift to Res.string.rewards_mobile_points_bought_at
+        }
+
+        PointsEntryKind.RewardRefunded -> {
+            Res.drawable.ic_undo_2 to Res.string.rewards_mobile_points_turned_down_by
         }
     }
-}
-
-/** How many rows before the end the history asks for its next page. */
-private const val LOAD_MORE_AHEAD = 5

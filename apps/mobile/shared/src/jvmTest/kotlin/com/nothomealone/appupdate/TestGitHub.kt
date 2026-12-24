@@ -7,6 +7,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.awaitCancellation
 import java.io.File
 import java.io.IOException
 import java.security.KeyPairGenerator
@@ -93,12 +94,14 @@ internal object SignedFixture {
 
 /**
  * GitHub on a [MockEngine]: the API lists [releases], and each download URL serves its bytes in [files].
- * A URL in neither answers 404; [failing] URLs fail as an unreachable host does.
+ * A URL in neither answers 404; [failing] URLs fail as an unreachable host does, and [stuck] ones never answer.
  */
 internal class TestGitHub {
     val releases = CopyOnWriteArrayList<GitHubRelease>()
     val files = ConcurrentHashMap<String, ByteArray>()
     val failing: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    val stuck: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /** The API's status instead of the list, such as 403 for its rate limit; null lists the releases. */
     @Volatile
@@ -128,6 +131,10 @@ internal class TestGitHub {
 
                 url in failing -> {
                     throw IOException("$url can't be reached")
+                }
+
+                url in stuck -> {
+                    awaitCancellation()
                 }
 
                 else -> {

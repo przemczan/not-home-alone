@@ -1,7 +1,7 @@
 package com.nothomealone.location.setup
 
 /**
- * A phone maker whose own settings stop apps in the background on top of Android's (design 6.4), with the
+ * A phone maker whose own settings stop apps in the background on top of Android's, with the
  * [checklist] of what the member changes there, in order. Oppo, realme and OnePlus share ColorOS's screens.
  */
 enum class PhoneMaker(

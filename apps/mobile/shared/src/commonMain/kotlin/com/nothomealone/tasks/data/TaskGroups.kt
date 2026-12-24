@@ -3,7 +3,7 @@ package com.nothomealone.tasks.data
 import com.nothomealone.time.weekEnd
 import kotlinx.datetime.LocalDate
 
-/** The groups the open tasks are shown in by their due date, in this order (design 9.1). */
+/** The groups the open tasks are shown in by their due date, in this order. */
 enum class DueGroup {
     Overdue,
     Today,

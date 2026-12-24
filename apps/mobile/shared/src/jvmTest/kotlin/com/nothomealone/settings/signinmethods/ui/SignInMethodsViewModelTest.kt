@@ -5,6 +5,7 @@ import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.profile.SignedInFixture
 import com.nothomealone.settings.signinmethods.data.AddedAuthenticatorApp
 import com.nothomealone.settings.signinmethods.data.AddedPasskey
@@ -20,8 +21,11 @@ import com.nothomealone.settings.signinmethods.data.SsoProvider
 import com.nothomealone.settings.signinmethods.data.SsoProviderKind
 import com.nothomealone.settings.signinmethods.data.TotpEnrolment
 import com.nothomealone.settings.signinmethods.data.TotpItem
+import com.nothomealone.shell.confirm.ConfirmedAct
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.shell.confirm.RecentSignInRunner
+import com.nothomealone.states.OfflineState
+import com.nothomealone.ui.StartedViewModels
 import io.ktor.http.Headers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +76,9 @@ class FakeSignInMethodsRepository(
 
     /** While given and not complete, the prompt is open. */
     var passkeyPromptOpen: CompletableDeferred<Unit>? = null
+
+    /** While given and not complete, new recovery codes are being made. */
+    var makingCodes: CompletableDeferred<Unit>? = null
     private var enrolments = 0
 
     override val methods = state
@@ -126,6 +133,7 @@ class FakeSignInMethodsRepository(
     ) = write("rename $passkeyId $name")
 
     override suspend fun makeNewRecoveryCodes(): List<String> {
+        makingCodes?.await()
         write("new codes")
         return CODES
     }
@@ -164,6 +172,7 @@ class FakeRecentSignIn : RecentSignInRunner {
 
     override suspend fun <T> run(
         webPath: String,
+        act: ConfirmedAct?,
         write: suspend () -> T,
     ): RecentSignInResult<T> {
         webPaths += webPath
@@ -222,6 +231,8 @@ class SignInMethodsViewModelTest {
     private lateinit var fixture: SignedInFixture
     private val notices = mutableListOf<SignInMethodsNotice>()
 
+    private val viewModels = StartedViewModels()
+
     @BeforeTest
     fun setMain() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -229,6 +240,7 @@ class SignInMethodsViewModelTest {
 
     @AfterTest
     fun reset() {
+        viewModels.end()
         Dispatchers.resetMain()
         directory.toFile().deleteRecursively()
     }
@@ -248,7 +260,10 @@ class SignInMethodsViewModelTest {
             object : Clock {
                 override fun now(): Instant = FakeSignInMethodsRepository.LOADED_AT + scheduler.currentTime.milliseconds
             }
-        val model = SignInMethodsViewModel(repository, fixture.auth, recentSignIn, browser, clock)
+        val model =
+            viewModels.add(
+                SignInMethodsViewModel(repository, fixture.auth, recentSignIn, browser, clock, OfflineState(JvmNetworkMonitor())),
+            )
         // Keeps the state flow live, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.notices.collect { notices += it } }
@@ -276,14 +291,14 @@ class SignInMethodsViewModelTest {
     }
 
     @Test
-    fun addingAnAppOpensItsSheetAndTheFirstGoesOnToItsCodes() =
+    fun addingAnAppOpensItsPanelAndTheFirstGoesOnToItsCodes() =
         runTest {
             val model = model()
             repository.firstRecoveryCodes = FakeSignInMethodsRepository.CODES
 
             model.onAddAuthenticatorApp("Authenticator app")
-            val sheet = assertIs<SignInMethodsOverlay.AddAuthenticatorApp>(model.overlay)
-            assertEquals("Authenticator app", sheet.name)
+            val panel = assertIs<SignInMethodsOverlay.AddAuthenticatorApp>(model.overlay)
+            assertEquals("Authenticator app", panel.name)
             model.onAuthenticatorAppCodeChanged("12 3a45")
             assertFalse(assertIs<SignInMethodsOverlay.AddAuthenticatorApp>(model.overlay).canAdd)
             model.onAuthenticatorAppCodeChanged("1234567")
@@ -300,7 +315,7 @@ class SignInMethodsViewModelTest {
         }
 
     @Test
-    fun anotherAppClosesTheSheetWithASnackbarOnly() =
+    fun anotherAppClosesThePanelWithASnackbarOnly() =
         runTest {
             val model = model()
 
@@ -312,22 +327,65 @@ class SignInMethodsViewModelTest {
         }
 
     @Test
-    fun theRecoveryCodesCloseOnlyOnceTickedAsSaved() =
+    fun theRecoveryCodesCloseOnlyOnceSaved() =
         runTest {
             val model = model()
+            model.onOpenRecoveryCodes()
             model.onMakeNewRecoveryCodes()
-            assertEquals(SignInMethodsOverlay.Confirm(ConfirmTarget.NewRecoveryCodes), model.overlay)
-
-            model.onConfirmed()
-            val codes = assertIs<SignInMethodsOverlay.RecoveryCodes>(model.overlay)
-            assertFalse(codes.canDismiss)
-            assertFalse(model.onDismiss())
             assertIs<SignInMethodsOverlay.RecoveryCodes>(model.overlay)
 
-            model.onRecoveryCodesSavedChanged(true)
-            assertTrue(model.onDismiss())
+            model.onDismiss()
+            assertIs<SignInMethodsOverlay.RecoveryCodes>(model.overlay)
+
+            model.onRecoveryCodesSaved()
             assertNull(model.overlay)
             assertEquals(listOf("new codes"), repository.calls)
+        }
+
+    @Test
+    fun aChangeThatEndsLaterLeavesTheRecoveryCodesOpen() =
+        runTest {
+            val model = model(recoveryCodesRequired = true)
+            repository.inApp.value = true
+            val codes = CompletableDeferred<Unit>().also { repository.makingCodes = it }
+            val prompt = CompletableDeferred<Unit>().also { repository.passkeyPromptOpen = it }
+            model.onSaveRecoveryCodes()
+            model.onAddPasskey("Passkey")
+            model.onCreatePasskey()
+
+            codes.complete(Unit)
+            runCurrent()
+            assertIs<SignInMethodsOverlay.RecoveryCodes>(model.overlay)
+            prompt.complete(Unit)
+            runCurrent()
+
+            assertIs<SignInMethodsOverlay.RecoveryCodes>(model.overlay)
+            assertEquals(listOf("new codes", "add passkey Passkey"), repository.calls)
+            model.onRecoveryCodesSaved()
+            assertNull(model.overlay)
+        }
+
+    @Test
+    fun closingGoesBackOneLayerAtATime() =
+        runTest {
+            val model = model()
+            // The ways to add closed before it opened, and still are what it goes back to.
+            model.addApp()
+            model.onEnterAuthenticatorAppCode()
+
+            model.onDismiss()
+            val key = assertIs<SignInMethodsOverlay.AddAuthenticatorApp>(model.overlay)
+            assertFalse(key.enteringCode)
+            assertEquals("123456", key.code)
+            model.onDismiss()
+            assertEquals(SignInMethodsOverlay.AddMethod, model.overlay)
+            model.onDismiss()
+            assertNull(model.overlay)
+
+            model.onOpen(SignInMethod.Passkey(passkey))
+            model.onRemove(SignInMethod.Passkey(passkey))
+            model.onDismiss()
+            assertEquals(SignInMethodsOverlay.Method(SignInMethod.Passkey(passkey)), model.overlay)
         }
 
     @Test
@@ -339,10 +397,10 @@ class SignInMethodsViewModelTest {
 
             model.onAddAuthenticatorAppConfirmed()
 
-            val sheet = assertIs<SignInMethodsOverlay.AddAuthenticatorApp>(model.overlay)
-            assertTrue(sheet.wrongCode)
-            assertEquals("", sheet.code)
-            assertFalse(sheet.adding)
+            val panel = assertIs<SignInMethodsOverlay.AddAuthenticatorApp>(model.overlay)
+            assertTrue(panel.wrongCode)
+            assertEquals("", panel.code)
+            assertFalse(panel.adding)
             model.onAuthenticatorAppCodeChanged("1")
             assertFalse(assertIs<SignInMethodsOverlay.AddAuthenticatorApp>(model.overlay).wrongCode)
             assertTrue(notices.isEmpty())
@@ -381,9 +439,9 @@ class SignInMethodsViewModelTest {
             advanceTimeBy(2.seconds)
             runCurrent()
 
-            val sheet = assertIs<SignInMethodsOverlay.AddAuthenticatorApp>(model.overlay)
-            assertTrue(sheet.expired)
-            assertFalse(sheet.canAdd)
+            val panel = assertIs<SignInMethodsOverlay.AddAuthenticatorApp>(model.overlay)
+            assertTrue(panel.expired)
+            assertFalse(panel.canAdd)
         }
 
     @Test
@@ -413,9 +471,9 @@ class SignInMethodsViewModelTest {
 
             repository.failure = problem(SignInMethodsProblemTypes.PASSWORD_REJECTED, "breached")
             model.onSavePassword("correct horse battery")
-            val sheet = assertIs<SignInMethodsOverlay.Password>(model.overlay)
-            assertEquals(setOf(PasswordRejection.Breached), sheet.rejections)
-            assertFalse(sheet.saving)
+            val panel = assertIs<SignInMethodsOverlay.Password>(model.overlay)
+            assertEquals(setOf(PasswordRejection.Breached), panel.rejections)
+            assertFalse(panel.saving)
 
             model.onPasswordEdited()
             assertEquals(emptySet(), assertIs<SignInMethodsOverlay.Password>(model.overlay).rejections)
@@ -442,17 +500,17 @@ class SignInMethodsViewModelTest {
         runTest {
             val model = model(methods = anna.copy(passkeys = emptyList(), authenticatorApps = emptyList(), secondFactorRequired = false))
 
-            model.onRemovePassword()
+            model.onRemove(SignInMethod.Password)
 
             assertNull(model.overlay)
         }
 
     @Test
-    fun thePasswordIsRemovedAfterTheDialog() =
+    fun thePasswordIsRemovedAfterTheQuestion() =
         runTest {
             val model = model()
-            model.onRemovePassword()
-            assertEquals(SignInMethodsOverlay.Confirm(ConfirmTarget.Password), model.overlay)
+            model.onRemove(SignInMethod.Password)
+            assertEquals(SignInMethodsOverlay.Confirm(SignInMethod.Password), model.overlay)
 
             model.onConfirmed()
 
@@ -462,12 +520,12 @@ class SignInMethodsViewModelTest {
         }
 
     @Test
-    fun aPasskeyIsRenamedOnItsSheet() =
+    fun aPasskeyIsRenamed() =
         runTest {
             val model = model()
-            model.onOpenPasskey(passkey)
+            model.onRenamePasskey(passkey)
             model.onPasskeyNameChanged("  ")
-            assertFalse(assertIs<SignInMethodsOverlay.Passkey>(model.overlay).canSave)
+            assertFalse(assertIs<SignInMethodsOverlay.RenamePasskey>(model.overlay).canSave)
 
             model.onPasskeyNameChanged("Work phone ")
             model.onSavePasskeyName()
@@ -481,8 +539,8 @@ class SignInMethodsViewModelTest {
     fun anAdminsLastSecondFactorRefusedByTheServerSaysWhy() =
         runTest {
             val model = model()
-            model.onRemovePasskey(passkey)
-            assertEquals(SignInMethodsOverlay.Confirm(ConfirmTarget.Passkey(passkey)), model.overlay)
+            model.onRemove(SignInMethod.Passkey(passkey))
+            assertEquals(SignInMethodsOverlay.Confirm(SignInMethod.Passkey(passkey)), model.overlay)
             repository.failure = problem(SignInMethodsProblemTypes.LAST_SECOND_FACTOR)
 
             model.onConfirmed()
@@ -490,7 +548,7 @@ class SignInMethodsViewModelTest {
             assertNull(model.overlay)
             assertEquals(
                 listOf<SignInMethodsNotice>(
-                    SignInMethodsNotice.NotRemoved(ConfirmTarget.Passkey(passkey), SignInMethodsRefusal.LastSecondFactor),
+                    SignInMethodsNotice.NotRemoved(SignInMethod.Passkey(passkey), SignInMethodsRefusal.LastSecondFactor),
                 ),
                 notices,
             )
@@ -502,7 +560,7 @@ class SignInMethodsViewModelTest {
         runTest {
             val model = model(methods = anna.copy(passkeys = emptyList()))
 
-            model.onRemoveAuthenticatorApp(app)
+            model.onRemove(SignInMethod.AuthenticatorApp(app))
 
             assertNull(model.overlay)
         }
@@ -512,8 +570,8 @@ class SignInMethodsViewModelTest {
         runTest {
             val model = model(methods = anna.copy(passkeys = emptyList(), secondFactorRequired = false))
 
-            model.onRemoveAuthenticatorApp(app)
-            assertEquals(SignInMethodsOverlay.Confirm(ConfirmTarget.AuthenticatorApp(app, turnsSecondStepOff = true)), model.overlay)
+            model.onRemove(SignInMethod.AuthenticatorApp(app))
+            assertEquals(SignInMethodsOverlay.Confirm(SignInMethod.AuthenticatorApp(app), turnsSecondStepOff = true), model.overlay)
             model.onConfirmed()
 
             assertEquals(listOf("remove totp-1"), repository.calls)
@@ -524,38 +582,38 @@ class SignInMethodsViewModelTest {
     fun theLastSignInMethodRefusedByTheServerSaysWhy() =
         runTest {
             val model = model(methods = anna.copy(linkedSignIns = listOf(googleLink)))
-            model.onUnlink(googleLink)
+            model.onRemove(SignInMethod.LinkedAccount(googleLink))
             repository.failure = problem(SignInMethodsProblemTypes.LAST_SIGN_IN_METHOD)
 
             model.onConfirmed()
 
             assertEquals(
                 listOf<SignInMethodsNotice>(
-                    SignInMethodsNotice.NotRemoved(ConfirmTarget.LinkedSignIn(googleLink), SignInMethodsRefusal.LastSignInMethod),
+                    SignInMethodsNotice.NotRemoved(SignInMethod.LinkedAccount(googleLink), SignInMethodsRefusal.LastSignInMethod),
                 ),
                 notices,
             )
         }
 
     @Test
-    fun cancellingConfirmItsYouLeavesTheDialogAsItWas() =
+    fun cancellingConfirmItsYouLeavesTheQuestionAsItWas() =
         runTest {
             val model = model()
-            model.onRemovePasskey(laptop)
+            model.onRemove(SignInMethod.Passkey(laptop))
             recentSignIn.answer = RecentSignInResult.Cancelled
 
             model.onConfirmed()
 
-            assertEquals(SignInMethodsOverlay.Confirm(ConfirmTarget.Passkey(laptop)), model.overlay)
+            assertEquals(SignInMethodsOverlay.Confirm(SignInMethod.Passkey(laptop)), model.overlay)
             assertTrue(repository.calls.isEmpty())
             assertTrue(notices.isEmpty())
         }
 
     @Test
-    fun goingOnOnTheWebClosesTheSheetAndReloadsOnReturn() =
+    fun goingOnOnTheWebClosesThePanelAndReloadsOnReturn() =
         runTest {
             val model = model()
-            model.onOpenPasskey(passkey)
+            model.onRenamePasskey(passkey)
             model.onPasskeyNameChanged("Work phone")
             recentSignIn.answer = RecentSignInResult.HandedOff
 
@@ -570,7 +628,7 @@ class SignInMethodsViewModelTest {
         }
 
     @Test
-    fun aPasskeyIsMadeInTheAppAndNamedOnItsSheet() =
+    fun aPasskeyIsMadeInTheAppAndNamedInItsPanel() =
         runTest {
             val model = model()
             repository.inApp.value = true
@@ -605,7 +663,7 @@ class SignInMethodsViewModelTest {
         }
 
     @Test
-    fun closingThePasskeyPromptLeavesTheSheetAsItWas() =
+    fun closingThePasskeyPromptLeavesThePanelAsItWas() =
         runTest {
             val model = model()
             repository.inApp.value = true
@@ -618,11 +676,12 @@ class SignInMethodsViewModelTest {
             assertTrue(repository.calls.isEmpty())
             assertTrue(notices.isEmpty())
             assertTrue(opened.isEmpty())
-            assertTrue(model.onDismiss())
+            model.onDismiss()
+            assertNull(model.overlay)
         }
 
     @Test
-    fun theSheetStaysWhileThePasskeyIsMade() =
+    fun thePanelStaysWhileThePasskeyIsMade() =
         runTest {
             val model = model()
             repository.inApp.value = true
@@ -634,7 +693,8 @@ class SignInMethodsViewModelTest {
             val adding = assertIs<SignInMethodsOverlay.AddPasskey>(model.overlay)
             assertTrue(adding.adding)
             assertFalse(adding.canAdd)
-            assertFalse(model.onDismiss())
+            model.onDismiss()
+            assertEquals(adding, model.overlay)
 
             prompt.complete(Unit)
             runCurrent()
@@ -643,7 +703,7 @@ class SignInMethodsViewModelTest {
         }
 
     @Test
-    fun cancellingConfirmItsYouLeavesThePasskeySheetAsItWas() =
+    fun cancellingConfirmItsYouLeavesThePasskeyPanelAsItWas() =
         runTest {
             val model = model()
             repository.inApp.value = true
@@ -674,7 +734,7 @@ class SignInMethodsViewModelTest {
         }
 
     @Test
-    fun aPasskeyTheServerRefusesLeavesTheSheetWithASnackbar() =
+    fun aPasskeyTheServerRefusesLeavesThePanelWithASnackbar() =
         runTest {
             val model = model()
             repository.inApp.value = true
@@ -722,7 +782,7 @@ class SignInMethodsViewModelTest {
         }
 
     @Test
-    fun withNoProviderAndNothingLinkedTheCardSaysWhereTheyComeFrom() =
+    fun withNoProviderAndNothingLinkedItSaysWhereTheyComeFrom() =
         runTest {
             val model = model()
 
@@ -731,7 +791,7 @@ class SignInMethodsViewModelTest {
         }
 
     @Test
-    fun theSecondStepAlertGoesOnceTheSessionSaysSo() =
+    fun theSecondStepBannerGoesOnceTheSessionSaysSo() =
         runTest {
             val model = model(secondFactorEnrolmentRequired = true)
             assertEquals(SecondStepBanner.AddSecondStep, model.uiState.value.banner)
@@ -744,7 +804,7 @@ class SignInMethodsViewModelTest {
         }
 
     @Test
-    fun theRecoveryCodesAlertMakesThemAtOnce() =
+    fun theRecoveryCodesBannerMakesThemAtOnce() =
         runTest {
             val model = model(recoveryCodesRequired = true)
             assertEquals(SecondStepBanner.SaveRecoveryCodes, model.uiState.value.banner)

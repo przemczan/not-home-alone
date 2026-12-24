@@ -2,191 +2,171 @@ package com.nothomealone.notes.ui
 
 import com.nothomealone.notes.FakeNotesRepository
 import com.nothomealone.notes.FakeNotesRepository.Companion.MADE_NOTE_ID
-import com.nothomealone.notes.ui.checklist.DraftChecklist
+import com.nothomealone.notes.data.NoteColour
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NewNoteDraftTest {
     private val repository = FakeNotesRepository()
+    private val exits = mutableListOf<NewNoteExit>()
 
     private fun TestScope.draft(
-        checklist: Boolean = false,
+        title: String = "",
         folderId: String? = null,
-    ) = NewNoteDraft(
-        repository = repository,
-        folderId = folderId,
-        checklistTitle = "Checklist",
-        scope = backgroundScope,
-        checklist = if (checklist) DraftChecklist() else null,
-    )
+    ): NewNoteDraft {
+        val draft = NewNoteDraft(repository, folderId, checklistTitle = "Checklist", scope = backgroundScope, initialTitle = title)
+        backgroundScope.launch { draft.exits.collect { exits += it } }
+        return draft
+    }
 
     @Test
-    fun nothingIsMadeUntilTheDraftHasContent() =
+    fun aDraftWithNoContentMakesNothing() =
         runTest {
             val draft = draft()
-
             draft.change(" ", "")
-            settle()
+            draft.choose { it.copy(pinned = true) }
 
-            assertEquals(emptyList(), repository.calls)
-            assertFalse(draft.hasContent)
-        }
-
-    @Test
-    fun theFirstSaveMakesTheNoteASecondAfterTypingStopsAndOpensIt() =
-        runTest {
-            val draft = draft()
-
-            draft.change("Shopping", "")
-            advanceTimeBy(999)
-            runCurrent()
-            assertEquals(emptyList(), repository.calls)
-            advanceTimeBy(2)
+            draft.keep()
+            draft.leave()
             runCurrent()
 
-            assertEquals(listOf("createNote Shopping||"), repository.calls)
-            assertEquals(MADE_NOTE_ID, draft.opened.first())
-            assertTrue(draft.state.value.making)
-        }
-
-    @Test
-    fun aChecklistIsMadeWithItsItemsInOrderEmptyOnesDropped() =
-        runTest {
-            val draft = draft(checklist = true)
-            val checklist = draft.checklist!!
-            val milk = checklist.add()!!
-            checklist.changeText(milk, " Milk ")
-            checklist.add()
-            val bread = checklist.add(indent = 1)!!
-            checklist.changeText(bread, "Bread")
-
-            draft.changed()
-            settle()
-
-            assertEquals(listOf("createNote Checklist||0:Milk,1:Bread"), repository.calls)
-        }
-
-    @Test
-    fun aTitledChecklistKeepsItsTitle() =
-        runTest {
-            val draft = draft(checklist = true)
-            draft.checklist!!.let { it.changeText(it.add()!!, "Milk") }
-
-            draft.change("Saturday", "")
-            settle()
-
-            assertEquals(listOf("createNote Saturday||0:Milk"), repository.calls)
-        }
-
-    @Test
-    fun aNoteMadeFromAFolderIsFiledInIt() =
-        runTest {
-            val draft = draft(folderId = "f1")
-
-            draft.change("Shopping", "")
-            settle()
-
-            assertEquals(listOf("createNote Shopping||", "fileNote $MADE_NOTE_ID f1"), repository.calls)
-        }
-
-    @Test
-    fun backFromAnEmptyDraftMakesNothing() =
-        runTest {
-            val draft = draft(checklist = true)
-            draft.checklist!!.add()
-
-            assertTrue(draft.mayLeave())
             assertEquals(emptyList(), repository.calls)
+            assertEquals(listOf<NewNoteExit>(NewNoteExit.Back(made = false)), exits)
         }
 
     @Test
-    fun backMakesTheNoteThenLeavesWithoutOpeningIt() =
+    fun theNoteIsMadeThenGetsItsOptions() =
+        runTest {
+            val draft = draft(title = "Shopping", folderId = "f1")
+            draft.choose { it.copy(pinned = true, colour = NoteColour.entries.first(), shared = true) }
+
+            draft.done()
+            runCurrent()
+
+            assertEquals(
+                listOf(
+                    "createNote Shopping||",
+                    "pinNote $MADE_NOTE_ID",
+                    "recolourNote $MADE_NOTE_ID ${NoteColour.entries.first().apiValue}",
+                    "shareNote $MADE_NOTE_ID",
+                    "fileNote $MADE_NOTE_ID f1",
+                ),
+                repository.calls,
+            )
+            assertEquals(listOf<NewNoteExit>(NewNoteExit.Back(made = true)), exits)
+        }
+
+    @Test
+    fun aChecklistWithNoTitleGetsItsOwn() =
         runTest {
             val draft = draft()
-            val opened = mutableListOf<String>()
-            backgroundScope.launch { draft.opened.collect { opened += it } }
-            draft.change("Shopping", "")
+            draft.checklist.add("Milk")
 
-            assertTrue(draft.mayLeave())
-            settle()
+            draft.done()
+            runCurrent()
 
-            assertEquals(listOf("createNote Shopping||"), repository.calls)
-            assertEquals(emptyList(), opened)
+            assertEquals(listOf("createNote Checklist||0:Milk"), repository.calls)
         }
 
     @Test
-    fun backStaysOnceWhenMakingTheNoteFailsThenLeaves() =
-        runTest {
-            repository.failure = IllegalStateException("offline")
-            val draft = draft()
-            draft.change("Shopping", "")
-
-            assertFalse(draft.mayLeave())
-            assertTrue(draft.state.value.failed)
-            assertTrue(draft.mayLeave())
-        }
-
-    @Test
-    fun backAfterAFailedAutosaveMakesTheNote() =
-        runTest {
-            repository.failure = IllegalStateException("offline")
-            val draft = draft()
-            draft.change("Shopping", "")
-            settle()
-            assertTrue(draft.state.value.failed)
-            repository.failure = null
-
-            assertTrue(draft.mayLeave())
-            assertEquals(listOf("createNote Shopping||"), repository.calls)
-        }
-
-    @Test
-    fun backWhileAnotherBackStillMakesTheNoteIsLeftOut() =
+    fun aRetryAfterTheNoteWasMadeOnlySetsWhatIsLeft() =
         runTest {
             val gate = CompletableDeferred<Unit>()
             repository.createGate = gate
-            val draft = draft()
-            draft.change("Shopping", "")
-            val first = async { draft.mayLeave() }
+            val draft = draft(title = "Shopping")
+            draft.choose { it.copy(pinned = true) }
+            draft.done()
+            runCurrent()
+            repository.failure = IllegalStateException("offline")
+            gate.complete(Unit)
+            runCurrent()
+            assertEquals(NewNoteProblem.OptionsNotSet, draft.state.value.problem)
+            assertEquals(emptyList(), exits)
+
+            repository.failure = null
+            draft.done()
             runCurrent()
 
-            assertFalse(draft.mayLeave())
-            gate.complete(Unit)
-            assertTrue(first.await())
-            assertEquals(listOf("createNote Shopping||"), repository.calls)
+            assertEquals(listOf("createNote Shopping||", "pinNote $MADE_NOTE_ID"), repository.calls)
+            assertEquals(listOf<NewNoteExit>(NewNoteExit.Back(made = true)), exits)
         }
 
     @Test
-    fun theNoteIsMadeOnce() =
+    fun onlyASecondBackLeavesADraftThatCannotBeSaved() =
+        runTest {
+            repository.failure = IllegalStateException("offline")
+            val draft = draft(title = "Shopping")
+
+            draft.done()
+            runCurrent()
+            draft.leave()
+            runCurrent()
+            assertEquals(NewNoteProblem.NotMade, draft.state.value.problem)
+            draft.done()
+            runCurrent()
+            assertEquals(emptyList(), exits)
+
+            draft.leave()
+            runCurrent()
+            assertEquals(listOf<NewNoteExit>(NewNoteExit.Back(made = false)), exits)
+        }
+
+    @Test
+    fun twoQuickBacksMakeOneNoteAndGoBackOnce() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            repository.createGate = gate
+            val draft = draft(title = "Shopping")
+
+            draft.leave()
+            runCurrent()
+            draft.leave()
+            gate.complete(Unit)
+            runCurrent()
+
+            assertEquals(listOf("createNote Shopping||"), repository.calls)
+            assertEquals(listOf<NewNoteExit>(NewNoteExit.Back(made = true)), exits)
+        }
+
+    @Test
+    fun aDraftKeptWhileTheMemberIsElsewhereOpensAsItsNote() =
         runTest {
             val draft = draft()
             draft.change("Shopping", "")
-            settle()
 
-            draft.change("Shopping list", "")
-            settle()
+            draft.keep()
+            runCurrent()
+            draft.keep()
+            runCurrent()
 
-            assertEquals(1, repository.calls.count { it.startsWith("createNote") })
+            assertEquals(listOf("createNote Shopping||"), repository.calls)
+            assertEquals(listOf<NewNoteExit>(NewNoteExit.Open(MADE_NOTE_ID)), exits)
+        }
+
+    @Test
+    fun aNewFolderIsPickedOnceMadeAndSaysWhenItCannotBe() =
+        runTest {
+            val draft = draft()
+            val failures = mutableListOf<Exception>()
+            backgroundScope.launch { draft.failures.collect { failures += it } }
+
+            repository.failure = IllegalStateException("offline")
+            draft.makeFolder("Trips", NoteColour.entries.first())
+            runCurrent()
+            assertEquals(1, failures.size)
+            assertNull(draft.state.value.options.folderId)
+
+            repository.failure = null
+            draft.makeFolder("Trips", NoteColour.entries.first())
+            runCurrent()
+            assertEquals("new-folder", draft.state.value.options.folderId)
         }
 }
-
-/** Runs what the editing started in its background scope, which advanceUntilIdle leaves alone. */
-@OptIn(ExperimentalCoroutinesApi::class)
-private fun TestScope.settle() {
-    advanceTimeBy(SETTLE_MILLIS)
-    runCurrent()
-}
-
-private const val SETTLE_MILLIS = 10_000L

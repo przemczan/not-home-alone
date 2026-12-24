@@ -13,7 +13,9 @@ import com.nothomealone.auth.ServerAddress
 import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.shell.confirm.RecentSignInResult
+import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +27,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -63,7 +66,7 @@ class MembersViewModelTest {
         repository: FakeAdminRepository,
         viewer: SignedInMember = MembersStates.annaViewer,
     ): MembersViewModel {
-        val model = MembersViewModel(repository, session(viewer), flowOf("en"), removals)
+        val model = MembersViewModel(repository, session(viewer), flowOf("en"), removals, OfflineState(JvmNetworkMonitor()))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
     }
@@ -75,11 +78,10 @@ class MembersViewModelTest {
             val model = model(repository)
 
             val state = model.uiState.value
-            assertTrue(state.mayInvite)
-            assertTrue(state.showsChips)
-            assertTrue(state.showsFab)
-            assertEquals(2, state.openInvitations)
-            assertEquals(MembersStates.family, (state.members as LoadState.Content).data)
+            assertTrue(state.mayOpenFamily)
+            assertEquals("The Nowaks", state.familyName)
+            assertEquals(MembersStates.invitations, state.openInvitations)
+            assertEquals(MembersStates.family, state.family)
             assertEquals("en", state.familyLanguage)
         }
 
@@ -89,25 +91,44 @@ class MembersViewModelTest {
             val model = model(FakeAdminRepository(), MembersStates.tomekViewer)
 
             val state = model.uiState.value
-            assertFalse(state.mayInvite)
+            assertFalse(state.mayOpenFamily)
             assertNull(state.invitations)
-            assertFalse(state.showsChips)
-            assertTrue(state.showsFab)
 
             model.onAddMember()
             val form = assertNotNull(model.uiState.value.addForm)
             assertEquals(AddWay.Create, form.way)
-            assertFalse(form.choices.invite)
-            assertEquals(listOf(MemberRole.Child), form.choices.createRoles)
+            assertTrue(form.childOnly)
         }
 
     @Test
-    fun onlyYouHidesTheFab() =
+    fun aNameTypedInTheDockStartsAnAccountWhoseUsernameFollowsItUntilTyped() =
         runTest {
-            val model = model(FakeAdminRepository(members = listOf(MembersStates.anna)))
+            val model = model(FakeAdminRepository())
 
-            assertTrue(model.uiState.value.onlyYou)
-            assertFalse(model.uiState.value.showsFab)
+            model.onAddNamed("Łucja Nowak")
+            val form = assertNotNull(model.uiState.value.addForm)
+            assertEquals(AddWay.Create, form.way)
+            assertEquals("lucja.nowak", form.username)
+
+            model.onAddFormChanged { it.withUsername("lucy") }
+            model.onAddFormChanged { it.withDisplayName("Łucja") }
+            assertEquals(
+                "lucy",
+                model.uiState.value.addForm
+                    ?.username,
+            )
+        }
+
+    @Test
+    fun invitationsThatCouldntBeLoadedAgainAreSaidInTheStatusLine() =
+        runTest {
+            val repository = FakeAdminRepository()
+            val model = model(repository)
+            assertEquals(model.uiState.value.members, model.uiState.value.loaded)
+
+            val stale = LoadState.Content(MembersStates.invitations, MembersStates.loadedAt, staleError = IOException("offline"))
+            repository.invitationsState.value = stale
+            assertEquals(stale, model.uiState.value.loaded)
         }
 
     @Test
@@ -151,12 +172,13 @@ class MembersViewModelTest {
             assertNull(state.addForm)
             assertEquals(IssuedLinkShown.Invitation(MembersStates.issuedToEwa), state.issued)
 
-            model.onIssuedDone()
+            model.onIssuedClosed(sayCopied = true)
             assertNull(model.uiState.value.issued)
+            assertEquals(MembersNotice.LinkCopied, model.notices.first())
         }
 
     @Test
-    fun aWrongEmailStaysInTheSheetWithoutAsking() =
+    fun aWrongEmailStaysInTheFormWithoutAsking() =
         runTest {
             val repository = FakeAdminRepository()
             val model = model(repository)
@@ -175,7 +197,7 @@ class MembersViewModelTest {
             val repository = FakeAdminRepository()
             val model = model(repository)
 
-            model.onAddMember(AddWay.Invite)
+            model.onAddMember()
             model.onAddFormChanged { it.copy(way = AddWay.Create, displayName = " Jan ", username = "jan", createRole = MemberRole.Child) }
             model.onAddSubmitted()
 
@@ -196,7 +218,7 @@ class MembersViewModelTest {
             model.onAddSubmitted()
 
             val form = assertNotNull(model.uiState.value.addForm)
-            assertEquals(UsernameError.Taken, form.usernameError)
+            assertEquals(UsernameError.Taken(suggestion = "jan2"), form.usernameError)
             assertFalse(form.submitting)
             assertNull(model.uiState.value.issued)
 
@@ -205,7 +227,7 @@ class MembersViewModelTest {
         }
 
     @Test
-    fun aWriteNotConfirmedLeavesTheSheetAsItWas() =
+    fun aWriteNotConfirmedLeavesTheFormAsItWas() =
         runTest {
             val repository = FakeAdminRepository()
             repository.outcome = RecentSignInResult.Cancelled

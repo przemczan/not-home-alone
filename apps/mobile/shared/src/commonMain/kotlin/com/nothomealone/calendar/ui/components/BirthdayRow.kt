@@ -8,31 +8,22 @@ import com.nothomealone.calendar.view.BirthdayWhen
 import com.nothomealone.calendar.view.birthdayWhen
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.calendar_birthdays_mobile_in_days
+import com.nothomealone.resources.calendar_birthdays_screen_in_days
 import com.nothomealone.resources.calendar_birthdays_today
 import com.nothomealone.resources.calendar_birthdays_tomorrow
 import com.nothomealone.resources.calendar_birthdays_turns
+import com.nothomealone.resources.calendar_today_mobile_birthday_in_days
+import com.nothomealone.resources.calendar_today_mobile_birthday_tomorrow
 import com.nothomealone.resources.ic_cake
-import com.nothomealone.shell.memberColor
+import com.nothomealone.text.shortDayAndMonth
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
-import com.nothomealone.ui.components.Badge
-import com.nothomealone.ui.components.BadgeTone
-import com.nothomealone.ui.components.IconTile
-import com.nothomealone.ui.components.ListRow
-import com.nothomealone.ui.components.ListRowChevron
+import com.nothomealone.ui.components.LeadTile
+import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.theme.memberColor
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** How a [BirthdayRow] says when the birthday is. */
-enum class BirthdayRowStyle {
-    /** Today's card (design 3.1): how near it is as a badge, "In 4 days", and only the age under the name. */
-    Countdown,
-
-    /** Upcoming birthdays: "Today", "Tomorrow" or the day under the name, and a chevron. */
-    Dated,
-}
 
 /** Whose birthday it is: a member's display name, or a Birthday event's title. */
 fun birthdayName(birthday: UpcomingBirthday): String =
@@ -49,34 +40,27 @@ fun birthdayTag(birthday: UpcomingBirthday): String =
     }
 
 /**
- * A birthday as a list row: the member's avatar for a profile birthday, the cake for a Birthday event, the name,
- * then when it is and "Turns 12" when the year is known, as [style] says. Tapping it opens it.
+ * A birthday as a row: the member's avatar for a profile birthday, the cake for a Birthday event, the name, "Turns 12"
+ * when the year is known with its day, and how far off it is. Tapping it opens it.
  */
 @Composable
-fun BirthdayRow(
+internal fun BirthdayRow(
     birthday: UpcomingBirthday,
     today: LocalDate,
     member: Member?,
-    style: BirthdayRowStyle,
     onClick: (UpcomingBirthday) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val name = birthdayName(birthday)
-    val whenItIs = birthdayWhen(birthday.date, today)
-    val day =
-        when (style) {
-            BirthdayRowStyle.Countdown -> null
-            BirthdayRowStyle.Dated -> nearDay(whenItIs) ?: dayHeading(birthday.date)
-        }
     val turns = birthday.turns?.let { pluralStringResource(Res.plurals.calendar_birthdays_turns, it, it) }
-    ListRow(
-        title = name,
-        supportingText = listOfNotNull(day, turns).joinToString(" · ").ifEmpty { null },
-        leading = {
+    ScreenRow(
+        title = birthdayName(birthday),
+        supporting = listOfNotNull(turns, shortDayAndMonth(birthday.date, today)).joinToString(" · "),
+        value = farOff(birthdayWhen(birthday.date, today)),
+        lead = {
             when (birthday) {
                 is UpcomingBirthday.Profile -> {
                     Avatar(
-                        name = member?.displayName ?: name,
+                        name = member?.displayName ?: birthday.displayName,
                         color = memberColor(member?.colour),
                         size = AvatarSize.Md,
                         photoUrl = member?.avatarUrl,
@@ -84,14 +68,8 @@ fun BirthdayRow(
                 }
 
                 is UpcomingBirthday.Event -> {
-                    IconTile(icon = Res.drawable.ic_cake, accent = false)
+                    LeadTile(Res.drawable.ic_cake)
                 }
-            }
-        },
-        trailing = {
-            when (style) {
-                BirthdayRowStyle.Countdown -> Badge(text = countdown(whenItIs), tone = BadgeTone.Accent)
-                BirthdayRowStyle.Dated -> ListRowChevron()
             }
         },
         onClick = { onClick(birthday) },
@@ -99,19 +77,32 @@ fun BirthdayRow(
     )
 }
 
-/** "Today" or "Tomorrow"; null for a later day. */
 @Composable
-private fun nearDay(whenItIs: BirthdayWhen): String? =
+private fun farOff(whenItIs: BirthdayWhen): String =
     when (whenItIs) {
         BirthdayWhen.Today -> stringResource(Res.string.calendar_birthdays_today)
         BirthdayWhen.Tomorrow -> stringResource(Res.string.calendar_birthdays_tomorrow)
-        is BirthdayWhen.Later -> null
+        is BirthdayWhen.Later -> pluralStringResource(Res.plurals.calendar_birthdays_screen_in_days, whenItIs.inDays, whenItIs.inDays)
     }
 
-/** "Today", "Tomorrow" or "In 4 days". */
+/** "Ola in 4 days"; null on the day itself. */
 @Composable
-private fun countdown(whenItIs: BirthdayWhen): String =
-    when (whenItIs) {
-        is BirthdayWhen.Later -> pluralStringResource(Res.plurals.calendar_birthdays_mobile_in_days, whenItIs.inDays, whenItIs.inDays)
-        else -> nearDay(whenItIs).orEmpty()
+fun birthdayAhead(
+    birthday: UpcomingBirthday,
+    today: LocalDate,
+): String? {
+    val name = birthdayName(birthday)
+    return when (val whenItIs = birthdayWhen(birthday.date, today)) {
+        BirthdayWhen.Today -> {
+            null
+        }
+
+        BirthdayWhen.Tomorrow -> {
+            stringResource(Res.string.calendar_today_mobile_birthday_tomorrow, name)
+        }
+
+        is BirthdayWhen.Later -> {
+            pluralStringResource(Res.plurals.calendar_today_mobile_birthday_in_days, whenItIs.inDays, name, whenItIs.inDays)
+        }
     }
+}

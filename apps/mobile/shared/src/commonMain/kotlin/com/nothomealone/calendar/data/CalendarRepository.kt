@@ -76,6 +76,8 @@ interface CalendarRepository {
     /** The member's default calendar reminders. */
     val reminderSettings: Flow<LoadState<CalendarReminderSettings>>
 
+    suspend fun refreshReminderSettings()
+
     suspend fun setReminderSettings(settings: CalendarReminderSettings): CalendarReminderSettings
 
     /** The member's own reminders on an event, at [occurrence] when it repeats. */
@@ -99,6 +101,12 @@ interface CalendarRepository {
         eventId: String,
         occurrence: String?,
     ): MyEventReminders
+
+    /**
+     * Finds events, past and future, by the words of their title, description and place: the ones not over yet first.
+     * It answers the first page; members' profile birthdays aren't among them. [query] is cut to what the server takes.
+     */
+    suspend fun findEvents(query: String): FoundEvents
 
     /** An event's comments, at [occurrence] when it repeats, oldest first. */
     fun comments(
@@ -147,6 +155,15 @@ data class OccurrenceRange(
     val timeZone: String,
     val takingPart: Boolean,
 )
+
+/** The events a search found: its first page, and how many there are in all. */
+data class FoundEvents(
+    val events: List<CalendarItem.Occurrence>,
+    val total: Int,
+)
+
+/** The longest text the server searches for (packages/contracts/src/search.ts). */
+const val SEARCH_QUERY_MAX_LENGTH = 100
 
 /** The longest range one list of occurrences covers, in days (packages/contracts calendar routes). */
 const val OCCURRENCE_RANGE_MAX_DAYS = 400

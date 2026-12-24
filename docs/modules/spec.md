@@ -177,10 +177,11 @@ A module shows a summary of its own on the Today screen
   cards of the modules that are on and where the member's permission is not
   none, in navigation order. A module without a card keeps its link card
   below them. Today imports no module.
-- **Android:** a module's `TodayCard` says whether it has something to show
-  (`hasContent`, from its ViewModel). Today draws only the cards that have,
-  or are still loading, and shows "Nothing needs your attention." when none
-  has ([mobile app](../mobile-app/spec.md#navigation)).
+- **Android:** a module's `todaySection` gives Today its state, rows, options
+  and status line instead of a card, and its `todayAdding` what can be added
+  from Today's dock. Today draws the sections in their `order` and says
+  "Nothing for today" when all are empty
+  ([mobile app](../mobile-app/spec.md#navigation)).
 - **Access:** a card reads only its module's own routes, which the route gate
   already checks. It has no access rule of its own.
 - **Live:** a card stays current through the module's `liveQueries`, with no
@@ -246,7 +247,8 @@ From [0016](decisions/0016-required-modules.md), which supersedes
   `module-switched` event.
 - **Switching on never cascades:** switching a module on switches no other
   on. Turning Tasks back on leaves Rewards off until an admin switches it on.
-- **The cascade is never silent.** In Settings › Modules, switching off a
+- **The cascade is never silent.** In Settings › Modules (Settings › Family in
+  the mobile app), switching off a
   module others require opens a confirm dialog naming every module that will
   go off with it. While a required module is off, the switch of a module that
   needs it is disabled and says so, such as "Needs Tasks".

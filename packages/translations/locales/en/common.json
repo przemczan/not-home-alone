@@ -73,7 +73,7 @@
     "notAvailable": {
       "title": "Not available",
       "heading": "This isn't open to you",
-      "body": "Ask a parent or an admin if you need it."
+      "body": "Ask a Parent or an admin if you need it."
     }
   },
   "links": {
@@ -122,6 +122,15 @@
         "confirm": "Switch off",
         "cancel": "Cancel",
         "close": "Close"
+      },
+      "mobile": {
+        "hint": "Switching a module off hides it for everyone. Nothing is deleted.",
+        "switchOnFirst_one": "Switch on {{modules}} first",
+        "switchOnFirst_other": "Switch on {{modules}} first",
+        "switchOffText_one": "{{modules}} needs {{module}}, so it is switched off too. Nothing is deleted, and you can switch both on again.",
+        "switchOffText_other": "{{modules}} need {{module}}, so they are switched off too. Nothing is deleted, and you can switch them all on again.",
+        "switchOffAll_one": "Switch off both",
+        "switchOffAll_other": "Switch off all of them"
       }
     },
     "family": {
@@ -140,7 +149,19 @@
       "loadFailed": "Couldn't load the family settings.",
       "forbidden": "Only an admin can change the family settings.",
       "confirmNeeded": "Confirm your password to change the family settings.",
-      "invalid": "The server refused these values. Check them and try again."
+      "invalid": "The server refused these values. Check them and try again.",
+      "mobile": {
+        "getting": "Getting the family settings",
+        "notLoaded": "The family settings didn't load",
+        "status": "Everyone in {{family}} uses these",
+        "statusNoName": "Everyone in the family uses these",
+        "nameAndTime": "Name and time",
+        "noName": "Not set",
+        "nameHint": "It shows in the app and on invitations, never on the sign-in page. Left empty, it says NotHomeAlone.",
+        "nameSaved": "Family name saved",
+        "timeZoneAbout": "New events and due times use it",
+        "timeZoneSaved": "Time zone saved"
+      }
     },
     "files": {
       "group": "Upload limits",
@@ -428,6 +449,39 @@
         "free": "Free on the data volume",
         "reserve": "Free-space reserve",
         "belowReserve": "Free space is below the reserve: uploads are refused until more space is free."
+      },
+      "mobile": {
+        "getting": "Getting the backups",
+        "notLoaded": "The backups didn't load",
+        "lastNight": "Last night",
+        "firstAt": "None yet · first one at {{time}}",
+        "nextAt": "Next at {{time}}",
+        "failedLastNight": "Last night's backup failed",
+        "failedOn": "The backup of {{day}} failed",
+        "copyFailedLastNight": "Last night's copy failed",
+        "copyFailedOn": "The copy of {{day}} failed",
+        "notMade": "The backup wasn't made",
+        "backingUp": "Backing up the server",
+        "now": "Now",
+        "takeSnapshot": "Take a snapshot",
+        "canLeave": "You can leave this screen",
+        "offline": "Back up when you're online",
+        "emptyTitle": "No backups yet",
+        "emptyText": "The server makes one every night at {{time}}. You can also make the first one now.",
+        "emptyTextNow": "You can make the first one now.",
+        "setFolder": "Set a folder",
+        "setFolderText": "Without one, a broken disk takes the backups with it.",
+        "folderGone": "The folder isn't there",
+        "folderNotMounted": "The folder's disk isn't connected",
+        "folderNotWritable": "The folder can't be written",
+        "folderFull": "The folder is full",
+        "almostFull": "The server is almost full",
+        "lastCopyFailed": "The last copy failed",
+        "free": "{{size}} free",
+        "reserve": "Uploads stop below {{size}}",
+        "folderTitle": "Folder off the server",
+        "folderText": "Every daily backup is also copied there. Run this on the server to change it.",
+        "restoreText": "To put this backup back, run this on the server. Everything newer is lost."
       }
     },
     "updates": {
@@ -569,8 +623,8 @@
         "starting": "Starting…",
         "inProgress": "An update is already running.",
         "notNewer": "That release isn't newer than the one running.",
-        "notLatest": "A newer release has been found since. Check the release above and install again.",
-        "notLatestCommit": "A newer commit has been found since. Check the commit above and update again.",
+        "notLatest": "A newer release has been found since. Check the release and install again.",
+        "notLatestCommit": "A newer commit has been found since. Check the commit and update again.",
         "sameCommit": "The branch's latest commit is the one running: there is nothing new to install.",
         "unavailable": "Updates can't be installed from Settings on this server.",
         "confirmPassword": "Confirm your password to install the update."
@@ -593,8 +647,69 @@
       },
       "mobile": {
         "done": "Done",
-        "succeeded": "Version {{version}} is installed.",
-        "lost": "The server hasn't answered for 10 minutes. Check it on the server, then try again."
+        "lost": "The server hasn't answered for 10 minutes. Check it on the server, then try again.",
+        "getting": "Getting the updates",
+        "notLoaded": "The updates didn't load",
+        "runs": "Runs {{version}}",
+        "checked": "Checked {{moment}}",
+        "notChecked": "Not checked yet",
+        "checkFailed": "The last check didn't work",
+        "notCheckedNow": "Couldn't check for updates",
+        "switching": "Switching to {{branch}}",
+        "updated": "Updated {{moment}}",
+        "lastDidNotWork": "The last update didn't work",
+        "notAnswering": "The server doesn't answer",
+        "notFollowed": "The update can't be followed",
+        "isOut": "is out",
+        "isLatest": "is the latest",
+        "isRunning": "is running",
+        "isNewCommit": "is the new commit",
+        "isInstalling": "is installing",
+        "isInstalled": "is installed",
+        "isBack": "is back",
+        "stillRuns": "still runs",
+        "isComingBack": "is coming back",
+        "notFinished": "isn't finished",
+        "backedUpFirst": "The server backs itself up first. If the new version doesn't start, this one comes back.",
+        "stopsForMinute": "The app stops working for about a minute while the server restarts. You can leave this screen.",
+        "restarting": "The server is restarting. This screen waits for it to come back.",
+        "comesBack": "The app comes back by itself",
+        "putBack": "Version {{version}} didn't work, so the server put {{previous}} back. Nothing was lost.",
+        "tookMinutes_one": "It took {{count}} minute. The backup from before is kept on the server.",
+        "tookMinutes_other": "It took {{count}} minutes. The backup from before is kept on the server.",
+        "step": {
+          "download": "Download it",
+          "build": "Build it on the server",
+          "check": "Check the signature",
+          "backUp": "Back up the server",
+          "install": "Install it",
+          "restart": "Restart",
+          "putBack": "Put {{version}} back"
+        },
+        "whatsNew": "What's new",
+        "allNotes": "All notes",
+        "cameWith": "What came with {{version}}",
+        "updates": "Updates",
+        "betasHint": "They may have bugs",
+        "fromTo": "{{from}} to {{to}}",
+        "offline": "Update when you're online",
+        "offlineCheck": "Check when you're online",
+        "checksOff": "Release checks are off",
+        "onServer": "On the server",
+        "showCommand": "Show the command",
+        "switchOn": "Switch on updates",
+        "switchedOff": "They're switched off on the server",
+        "switchOnText": "Then you can install updates here. Run this on the server.",
+        "byHand": "Update on the server",
+        "byHandText": "This installs the latest release. Run it on the server.",
+        "newMajor": "{{version}} is a new major version",
+        "notStarted": "The update didn't start",
+        "notSwitched": "The branch wasn't switched",
+        "betasNotSaved": "The setting wasn't saved",
+        "backOnMain": "Back on main",
+        "branchNotChecked": "The branch couldn't be checked",
+        "buildWarned": "The last build gave a warning",
+        "branchHint": "The server fetches the branch you pick. Nothing is installed until you update."
       }
     },
     "signIn": {
@@ -881,7 +996,16 @@
     "mobile": {
       "noPasswordBody": "You have no password, so confirm it on the web and make the change there.",
       "continueOnWeb": "Continue on the web",
-      "confirmOnWeb": "Confirm on the web instead"
+      "confirmOnWeb": "Confirm on the web instead",
+      "doing": {
+        "signInMethods": "You're changing how you sign in",
+        "account": "You're deleting your account",
+        "server": "You're updating the server",
+        "updateBranch": "You're changing which updates the server gets",
+        "members": "You're managing the family's members",
+        "family": "You're changing the family's settings",
+        "modules": "You're turning a module on or off"
+      }
     }
   },
   "errors": {
@@ -931,13 +1055,11 @@
     "violet": "Violet",
     "pink": "Pink",
     "custom": "Custom colour",
-    "pickerTitle": "Pick your colour",
     "pickerHue": "Hue",
     "pickerShade": "Saturation and brightness",
     "hex": "Colour code",
     "hexInvalid": "Use #rrggbb, such as #3a7bd5.",
-    "pickerApply": "Use this colour",
-    "pickerCancel": "Cancel"
+    "pickerApply": "Use this colour"
   },
   "secondFactorPrompt": {
     "title": "Add a passkey or an authenticator app",
@@ -1007,9 +1129,11 @@
     "until": "{{rule}} until {{date}}",
     "times_one": "{{rule}}, once",
     "times_other": "{{rule}}, {{count}} times",
-    "fewer": "Fewer",
-    "more": "More",
-    "done": "Done"
+    "panel": {
+      "set": "Set the repeat",
+      "endsOn": "On {{date}}",
+      "times": "Times"
+    }
   },
   "comments": {
     "title": "Comments",
@@ -1031,6 +1155,16 @@
       "sendFailed": "The comment couldn't be sent. Try again.",
       "forbidden": "Only the comment's author, a Parent or an admin can delete it.",
       "deleteFailed": "The comment couldn't be deleted. Try again."
+    },
+    "panel": {
+      "write": "Write a comment",
+      "add": "Add the comment",
+      "noneYet": "none yet",
+      "hint": "Everyone who can open this reads what you write here.",
+      "yours": "Your comment",
+      "copy": "Copy the text",
+      "copied": "Text copied",
+      "notLoaded": "The comments didn't load"
     }
   }
 }

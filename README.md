@@ -16,8 +16,8 @@ arm64, or in Docker Compose.
 ## Features
 
 - **Today:** one page with what needs you now, from every module.
-- **Shopping list:** shared lists grouped by category, a shopping mode for the
-  shop, and offline changes sent once you are back online.
+- **Shopping list:** shared lists grouped by category, a shopping mode in the
+  web app, and offline changes sent once you are back online.
 - **Calendar:** month, week, day and list views, birthdays, reminders, and a
   feed for the calendar app on your phone.
 - **Chat:** a room for the whole family, other rooms and direct messages, with
@@ -32,7 +32,7 @@ arm64, or in Docker Compose.
 
 <p>
   <img src="docs/screenshots/web/shopping-list.png" alt="A shopping list, its items grouped by category" width="49%">
-  <img src="apps/mobile/fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="General, the family's room, in the Android app" width="23%">
+  <img src="apps/mobile/fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="General, the family's room, in the Android app" width="23%">
 </p>
 
 ## Buy me a coffee

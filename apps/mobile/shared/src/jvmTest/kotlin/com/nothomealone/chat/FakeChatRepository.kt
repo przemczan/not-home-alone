@@ -2,12 +2,17 @@ package com.nothomealone.chat
 
 import com.nothomealone.chat.data.ChatRepository
 import com.nothomealone.chat.data.Conversation
+import com.nothomealone.chat.data.ConversationFile
+import com.nothomealone.chat.data.ConversationFileGroup
+import com.nothomealone.chat.data.ConversationFiles
 import com.nothomealone.chat.data.ConversationKind
 import com.nothomealone.chat.data.ConversationMessages
+import com.nothomealone.chat.data.FoundMessages
 import com.nothomealone.chat.data.LastMessage
 import com.nothomealone.chat.data.MarkedRead
 import com.nothomealone.chat.data.MemberReloads
 import com.nothomealone.chat.data.Message
+import com.nothomealone.chat.data.MessageFileKind
 import com.nothomealone.chat.data.Pin
 import com.nothomealone.chat.data.PinMark
 import com.nothomealone.chat.data.Reaction
@@ -18,6 +23,7 @@ import com.nothomealone.links.StoredLink
 import com.nothomealone.members.Member
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlin.time.Instant
 
@@ -44,6 +50,7 @@ class FakeChatRepository(
 
     /** The page counts each conversation's messages were last asked for. */
     val pagesAsked = mutableMapOf<String, Int>()
+    private val pagesOf = mutableMapOf<String, () -> Int>()
 
     private val conversationStates = mutableMapOf<String, MutableStateFlow<LoadState<Conversation>>>()
     private val messageStates = mutableMapOf<String, MutableStateFlow<LoadState<ConversationMessages>>>()
@@ -83,6 +90,7 @@ class FakeChatRepository(
         conversationId: String,
         pages: () -> Int,
     ): Flow<LoadState<ConversationMessages>> {
+        pagesOf[conversationId] = pages
         pagesAsked[conversationId] = pages()
         return messagesState(conversationId)
     }
@@ -112,10 +120,74 @@ class FakeChatRepository(
         conversationState(conversationId).update { state -> if (state is LoadState.Content) state.copy(loadedAt = now) else state }
     }
 
+    /** What reading the messages again brings, such as an older page. */
+    var onRefreshMessages: (conversationId: String) -> Unit = {}
+
     override suspend fun refreshMessages(conversationId: String) {
         calls += "refreshMessages $conversationId"
-        pagesAsked[conversationId] = (pagesAsked[conversationId] ?: 1) + 1
+        pagesOf[conversationId]?.let { pagesAsked[conversationId] = it() }
+        onRefreshMessages(conversationId)
     }
+
+    override suspend fun refreshPins(conversationId: String) {
+        calls += "refreshPins $conversationId"
+    }
+
+    override suspend fun refreshMembers() {
+        calls += "refreshMembers"
+    }
+
+    /** How many messages a search finds a page at a time. */
+    var searchPageSize: Int = 50
+
+    /** How many files one page holds. */
+    var filesPageSize: Int = 50
+
+    /** The loaded messages holding [query], [searchPageSize] at a time: a cursor is how many came before. */
+    override suspend fun searchMessages(
+        query: String,
+        conversationId: String?,
+        cursor: String?,
+    ): FoundMessages {
+        change("searchMessages $query ${conversationId ?: "everywhere"}")
+        val found =
+            loadedMessages(conversationId)
+                .filter { !it.deleted && it.text.contains(query, ignoreCase = true) }
+                .sortedByDescending { it.createdAt }
+        val start = cursor?.toInt() ?: 0
+        val end = (start + searchPageSize).coerceAtMost(found.size)
+        return FoundMessages(found.subList(start, end), total = found.size, nextCursor = end.toString().takeIf { end < found.size })
+    }
+
+    /** The files of the loaded messages that match, [filesPageSize] at a time: a cursor is how many came before. */
+    override suspend fun files(
+        conversationId: String,
+        group: ConversationFileGroup?,
+        query: String?,
+        cursor: String?,
+    ): ConversationFiles {
+        change("files $conversationId ${group ?: "all"} ${query.orEmpty()}".trim())
+        val found =
+            loadedMessages(conversationId)
+                .filterNot { it.deleted }
+                .sortedByDescending { it.createdAt }
+                .flatMap { message -> message.files.map { ConversationFile(it, message.id, message.authorId, message.createdAt) } }
+                .filter { group == null || groupOf(it.file.kind) == group }
+                .filter { query == null || it.file.name.contains(query, ignoreCase = true) }
+        val start = cursor?.toInt() ?: 0
+        val end = (start + filesPageSize).coerceAtMost(found.size)
+        return ConversationFiles(found.subList(start, end), total = found.size, nextCursor = end.toString().takeIf { end < found.size })
+    }
+
+    private fun loadedMessages(conversationId: String?): List<Message> =
+        (conversationId?.let(::listOf) ?: listed().map { it.id })
+            .flatMap { (messagesState(it).value as? LoadState.Content)?.data?.messages.orEmpty() }
+
+    private fun groupOf(kind: MessageFileKind): ConversationFileGroup =
+        when (kind) {
+            MessageFileKind.Image, MessageFileKind.Video -> ConversationFileGroup.PhotosAndVideos
+            MessageFileKind.Audio, MessageFileKind.File -> ConversationFileGroup.OtherFiles
+        }
 
     override suspend fun createRoom(name: String): Conversation {
         change("createRoom $name")
@@ -306,9 +378,6 @@ class FakeChatRepository(
             if (state is LoadState.Content) state.copy(data = change(state.data)) else state
         }
     }
-
-    private fun loadedMessages(conversationId: String): List<Message> =
-        (messagesState(conversationId).value as? LoadState.Content)?.data?.messages.orEmpty()
 
     private fun updateMessages(
         conversationId: String,

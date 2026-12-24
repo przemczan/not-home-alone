@@ -21,7 +21,7 @@ class ViewDatesTest {
         assertEquals(day("2027-01-01"), stepDate(CalendarView.Day, day("2026-12-31"), 1))
         assertEquals(day("2026-12-07"), stepDate(CalendarView.Week, day("2026-12-14"), -1))
         assertEquals(day("2026-02-28"), stepDate(CalendarView.Month, day("2026-01-31"), 1))
-        assertEquals(day("2025-12-15"), stepDate(CalendarView.List, day("2026-03-15"), -3))
+        assertEquals(day("2026-02-22"), stepDate(CalendarView.Agenda, day("2026-03-15"), -3))
     }
 
     @Test
@@ -44,9 +44,9 @@ class ViewDatesTest {
     }
 
     @Test
-    fun theListShowsTheMonthsOwnDays() {
-        assertEquals(range("2026-12-01", "2026-12-31"), visibleRange(CalendarView.List, day("2026-12-16")))
-        assertEquals(range("2028-02-01", "2028-02-29"), visibleRange(CalendarView.List, day("2028-02-29")))
+    fun theAgendaCoversTheMonthsDaysSoTheMonthOpensWithoutALoad() {
+        val date = day("2026-12-16")
+        assertEquals(visibleRange(CalendarView.Month, date), visibleRange(CalendarView.Agenda, date))
     }
 
     @Test
@@ -66,7 +66,15 @@ class ViewDatesTest {
     }
 
     @Test
-    fun theCalendarOpensOnTheMonth() {
-        assertEquals(CalendarView.Month, CalendarView.Default)
+    fun aDayLoadsItsWeekForTheDotsOverIt() {
+        assertEquals(
+            OccurrenceRange(day("2026-12-14"), day("2026-12-20"), "Europe/Warsaw", takingPart = false),
+            occurrenceRangeOf(CalendarView.Day, day("2026-12-16"), WARSAW, takingPart = false),
+        )
+    }
+
+    @Test
+    fun theCalendarOpensOnTheAgenda() {
+        assertEquals(CalendarView.Agenda, CalendarView.Default)
     }
 }

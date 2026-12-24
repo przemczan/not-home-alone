@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.map
 import org.koin.compose.koinInject
 
 /**
- * Design 6 for a Child without control, who never switches sharing on themselves: the first time the app opens
+ * The permission set-up for a Child without control, who never switches sharing on themselves: the first time the app opens
  * while their sharing is set, the steps open by themselves (docs/location/android.md#the-location-service), once on
  * this install. After that, "Sharing may stop" names what is still missing.
  */

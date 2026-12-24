@@ -8,11 +8,14 @@ import com.nothomealone.auth.SignedInMember
 import com.nothomealone.data.api.testApiClient
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
+import com.nothomealone.platform.JvmNetworkMonitor
+import com.nothomealone.states.OfflineState
 import com.nothomealone.version.VersionGate
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -89,7 +92,16 @@ class UpdatesViewModelTest {
         repository: FakeUpdatesRepository,
         following: Boolean = true,
     ): Pair<UpdatesViewModel, Job?> {
-        val model = UpdatesViewModel(repository, queryCache, versionGate, session, testScheduler.timeSource, fixedClock)
+        val model =
+            UpdatesViewModel(
+                repository,
+                queryCache,
+                versionGate,
+                session,
+                OfflineState(JvmNetworkMonitor()),
+                testScheduler.timeSource,
+                fixedClock,
+            )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         val job = if (following) backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.followRuns() } else null
         return model to job
@@ -176,7 +188,7 @@ class UpdatesViewModelTest {
         }
 
     @Test
-    fun eachRefusalShowsTheWebsAlert() =
+    fun eachRefusalSaysWhy() =
         runTest {
             val refusals =
                 mapOf(
@@ -359,5 +371,55 @@ class UpdatesViewModelTest {
 
             assertEquals(UpdateCard.Result(UpdatesStates.rolledBack), model.card)
             assertEquals(0, repository.polls)
+        }
+
+    @Test
+    fun anInterruptedResultGoesOnceTheOverviewShowsItRecovered() =
+        runTest {
+            val repository = FakeUpdatesRepository().apply { installAnswer = UpdatesStates.interruptedRun }
+            val (model) = model(repository)
+            model.install()
+
+            // An overview from before the run ended says nothing new.
+            repository.overviewState.value =
+                UpdatesStates.content(UpdatesStates.newer.copy(run = UpdatesStates.running(UpdateRunStep.Installing)))
+            assertEquals(UpdateCard.Result(UpdatesStates.interruptedRun), model.card)
+
+            repository.overviewState.value = UpdatesStates.content(UpdatesStates.newer.copy(run = UpdatesStates.rolledBack))
+            assertNull(model.card)
+        }
+
+    @Test
+    fun betasSwitchedBackWhileTheySaveAreSavedNext() =
+        runTest {
+            val answer = CompletableDeferred<Unit>()
+            val repository = FakeUpdatesRepository().apply { betasAnswer = answer }
+            val (model) = model(repository)
+
+            model.setIncludeBetas(true)
+            model.setIncludeBetas(false)
+            assertEquals(false, model.uiState.value.includeBetas)
+            answer.complete(Unit)
+
+            assertEquals(listOf("betas true", "betas false"), repository.calls)
+            assertEquals(false, model.uiState.value.includeBetas)
+        }
+
+    @Test
+    fun includingBetasIsSavedAtOnceAndPutBackWhenItFails() =
+        runTest {
+            val repository = FakeUpdatesRepository()
+            val (model) = model(repository)
+
+            model.setIncludeBetas(true)
+            assertEquals(true, model.uiState.value.includeBetas)
+
+            val offline = IOException("offline")
+            repository.betasFailure = offline
+            model.setIncludeBetas(false)
+
+            assertEquals(listOf("betas true", "betas false"), repository.calls)
+            assertEquals(true, model.uiState.value.includeBetas)
+            assertEquals(offline, model.uiState.value.betasError)
         }
 }

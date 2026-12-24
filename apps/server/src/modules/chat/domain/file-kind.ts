@@ -4,6 +4,12 @@ import type { MessageFile } from "./message.ts";
 export type FileKind = "image" | "video" | "audio" | "file";
 
 /**
+ * The two groups a conversation's files show in, by their kind: `image` and `video`, or `audio` and
+ * `file`; the contracts' `ChatFileGroup`.
+ */
+export type FileGroup = "photos-and-videos" | "other-files";
+
+/**
  * How a file shows in a message (docs/chat/decisions/0002-any-file-type.md, 0004): video and audio
  * play in the page, by their media type, a video with a poster or without; an image shows its
  * copies, so it is `image` only when the server made them, from what the server made rather than

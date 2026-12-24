@@ -36,11 +36,7 @@
     "members": "Whose events",
     "mine": "Only events I take part in",
     "title": "Filters",
-    "everyone": "Everyone",
-    "mobile": {
-      "showAll": "Show all",
-      "filterOn": "Filter on"
-    }
+    "everyone": "Everyone"
   },
   "allDay": "All day",
   "more": "+{{count}} more",
@@ -112,15 +108,18 @@
       "who": "Who"
     },
     "mobile": {
-      "discardTitle": "Discard your changes?",
-      "discardBody": "What you changed in this event isn't saved yet.",
-      "discard": "Discard",
-      "keepEditing": "Keep editing",
       "starts": "Starts",
-      "ends": "Ends",
-      "startTime": "Start time",
-      "endTime": "End time",
-      "remindersDone": "Done"
+      "ends": "Ends"
+    },
+    "panel": {
+      "title": "Name of the event",
+      "save": "Save the event",
+      "saved": "{{title}} saved",
+      "addMore": "Add more",
+      "otherReminder": "Other",
+      "setReminders": "Set my reminders",
+      "addDescription": "Anything they should know",
+      "yearExample": "Such as 2016"
     }
   },
   "event": {
@@ -152,8 +151,21 @@
     "birthYear": "Year of birth",
     "moreActions": "More actions",
     "mobile": {
-      "ends": "Ends {{when}}",
       "noMapsApp": "No app on this phone opens maps."
+    },
+    "panel": {
+      "openInMaps": "Open in maps",
+      "reminders_one": "Your reminder",
+      "reminders_other": "Your reminders",
+      "defaultReminder": "Your default reminder",
+      "birthdayReminder": "Your default for birthdays",
+      "noReminder": "No reminder",
+      "deleteTitle": "Delete {{title}}?",
+      "deleteText": "It disappears from everyone's calendar. You can't undo this.",
+      "deleteTextPrivate": "It disappears from your calendar. You can't undo this.",
+      "deleted": "{{title}} deleted",
+      "notLoaded": "The event didn't load",
+      "gone": "Event not found"
     }
   },
   "scopes": {
@@ -163,7 +175,19 @@
     "saveTitle": "Change a repeating event?",
     "saveBody": "“{{title}}” repeats. Change this event only, this one and the ones after it, or all of them?",
     "deleteTitle": "Delete a repeating event?",
-    "deleteBody": "“{{title}}” repeats. Delete this event only, this one and the ones after it, or all of them?"
+    "deleteBody": "“{{title}}” repeats. Delete this event only, this one and the ones after it, or all of them?",
+    "panel": {
+      "deleteTitle": "Delete which ones?",
+      "saveTitle": "Change which ones?",
+      "this": "Only this one",
+      "following": "This one and the next ones",
+      "followingFrom": "From {{day}}",
+      "series": "All of them",
+      "seriesHint": "The past ones too",
+      "deleteText": "What you delete disappears from everyone's calendar. You can't undo this.",
+      "deleteTextPrivate": "What you delete disappears from your calendar. You can't undo this.",
+      "save": "Save the change"
+    }
   },
   "birthdays": {
     "upcoming": "Upcoming birthdays",
@@ -178,9 +202,28 @@
     "next": "{{name}}, {{when}}",
     "mobile": {
       "profile": "{{name}}'s birthday",
+      "noneHint": "Birthdays from profiles and Birthday events show here."
+    },
+    "screen": {
+      "title": "Birthdays",
+      "getting": "Getting the birthdays",
+      "next": "Next: {{birthday}}",
+      "nextToday": "Today: {{name}}",
+      "noneStatus": "None in the next 12 months",
       "inDays_one": "In {{count}} day",
       "inDays_other": "In {{count}} days",
-      "noneHint": "Birthdays from profiles and Birthday events show here."
+      "sources": "From members' profiles and birthday events",
+      "remind": "Remind me",
+      "find": "Find a birthday",
+      "findOrAdd": "Find or add a birthday",
+      "addTyped": "Add “{{name}}” as a birthday",
+      "noMatch": "No birthday matches",
+      "whose": "Whose birthday?",
+      "emptyTitle": "No birthdays yet",
+      "emptyText": "Type a name below. Birthdays from members' profiles show here too.",
+      "loadFailed": "The birthdays didn't load",
+      "date": "Date",
+      "save": "Add the birthday"
     }
   },
   "reminders": {
@@ -238,7 +281,29 @@
       "cancel": "Cancel",
       "close": "Close",
       "loadFailed": "Your reminders couldn't be loaded.",
-      "saveFailed": "Your reminders couldn't be saved. Try again."
+      "saveFailed": "Your reminders couldn't be saved. Try again.",
+      "panel": {
+        "picked": "Only for you · {{picked}} of {{max}} picked",
+        "another": "Another time",
+        "times": "At what time",
+        "save": "Save my reminders",
+        "noneHint": "With none picked, this event doesn't remind you."
+      }
+    },
+    "screen": {
+      "title": "Calendar reminders",
+      "status": "Only for you · saved as you change",
+      "getting": "Getting your settings",
+      "before": "Remind me before",
+      "timed": "Events with a time",
+      "allDay": "All-day events",
+      "birthdays": "Birthdays",
+      "hint": "You can pick other times on any event. The times follow the time zone in your profile.",
+      "time": "At what time",
+      "loadFailed": "Your settings didn't load",
+      "rowTimed": "Reminders: timed events",
+      "rowAllDay": "Reminders: all-day events",
+      "rowBirthdays": "Reminders: birthdays"
     }
   },
   "notifications": {
@@ -324,10 +389,33 @@
       "android": "In Google Calendar on a computer, open Other calendars › + › From URL and paste the link. It reaches your phone with the next sync."
     },
     "active": "Active",
-    "mobile": {
-      "notActive": "Not active",
-      "noLink": "No calendar gets your events until you make a link.",
-      "noCalendarApp": "No app on this phone can add it. Copy the link and follow the steps below."
+    "screen": {
+      "lastRead": "On · last read {{day}} at {{time}}",
+      "neverRead": "On · not read yet",
+      "making": "Making the link",
+      "turningOff": "Turning it off",
+      "introOn": "Your phone's own calendar app shows these events. It can only read them.",
+      "introOff": "See the family's events in your phone's own calendar app. It gets a private link, and it can only read.",
+      "private": "Keep the link private",
+      "privateHint": "Anyone who has it can see your events.",
+      "make": "Make a link",
+      "renewHint": "If you lost it or someone else has it",
+      "renewText": "The old link stops working, so the new one has to be added to your phone's calendar again.",
+      "turnOff": "Turn it off",
+      "turnOffHint": "The link stops working",
+      "turnOffTitle": "Turn off the phone calendar?",
+      "turnOffText": "The link stops working and your phone's calendar stops updating. You can make a new link later.",
+      "turnedOff": "Phone calendar turned off",
+      "turnedOn": "Phone calendar is on",
+      "linkTitle": "Your private link",
+      "linkOnce": "It's shown only this once",
+      "copy": "Copy the link",
+      "copied": "Link copied",
+      "copyHint": "Google Calendar takes it on a computer",
+      "copyFailed": "The link couldn't be copied. Hold it to select it.",
+      "add": "Add it to a calendar on this phone",
+      "noApp": "No app on this phone can add it. Copy the link instead.",
+      "saved": "I've saved the link"
     }
   },
   "loadFailedHint": "Check the connection and try again.",
@@ -346,6 +434,62 @@
     "title": "Today's events",
     "none": "Nothing on today",
     "birthdays": "Birthdays in the next 7 days",
-    "showAll": "Show all birthdays"
+    "showAll": "Show all birthdays",
+    "mobile": {
+      "later": "Later today",
+      "now": "Now",
+      "inMinutes_one": "In {{count}} minute",
+      "inMinutes_other": "In {{count}} minutes",
+      "inHours_one": "In {{count}} hour",
+      "inHours_other": "In {{count}} hours",
+      "birthdayTomorrow": "{{name}} tomorrow",
+      "birthdayInDays_one": "{{name}} in {{count}} day",
+      "birthdayInDays_other": "{{name}} in {{count}} days",
+      "event": "Event",
+      "eventToday": "Event today",
+      "addEventToday": "Add an event today",
+      "added": "{{title}} added to today"
+    }
+  },
+  "screens": {
+    "agenda": "Agenda",
+    "eventsToday_one": "{{count}} event today",
+    "eventsToday_other": "{{count}} events today",
+    "events_one": "{{count}} event",
+    "events_other": "{{count}} events",
+    "forYou_one": "{{count}} for you",
+    "forYou_other": "{{count}} for you",
+    "nothingPlanned": "Nothing planned",
+    "getting": "Getting the events",
+    "loadFailed": "The calendar didn't load",
+    "showMonth": "Show the month",
+    "showWeek": "Show the week",
+    "goToDate": "Go to a date",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today · {{day}}",
+    "addTo": "Add to {{day}}",
+    "find": "Find an event",
+    "offlineField": "Add when you're online",
+    "findOrAdd": "Find or add an event",
+    "addTyped": "Add “{{title}}” to {{day}}",
+    "added": "{{title}} added to {{day}}",
+    "noMatch": "No event matches",
+    "searching": "Looking through all events",
+    "searchFailed": "The server didn't answer, so these are only the events on this phone.",
+    "mine": "Mine",
+    "familyTime": "{{zone}} time",
+    "on": "On",
+    "off": "Off",
+    "more_one": "{{count}} more",
+    "more_other": "{{count}} more",
+    "moreOn_one": "{{count}} more on {{day}}",
+    "moreOn_other": "{{count}} more on {{day}}",
+    "allDayOn_one": "{{count}} all-day event on {{day}}",
+    "allDayOn_other": "{{count}} all-day events on {{day}}"
   }
 }

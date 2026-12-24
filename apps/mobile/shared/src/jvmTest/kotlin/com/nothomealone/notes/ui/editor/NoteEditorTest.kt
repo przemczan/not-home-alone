@@ -14,11 +14,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextRange
+import com.nothomealone.ui.components.DockAction
+import com.nothomealone.ui.components.DockToolRow
 import com.nothomealone.ui.theme.NhaTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The note editor and its toolbar together, as the note screen docks them (design 8.3). */
+/** The note editor and its tools together, as the note screen has them in its dock. */
 @OptIn(ExperimentalTestApi::class)
 class NoteEditorTest {
     private val changes = mutableListOf<String>()
@@ -32,7 +34,11 @@ class NoteEditorTest {
                 val state = rememberNoteEditorState(markdown)
                 Column {
                     NoteEditor(state, onChange = { changes += it })
-                    FormatToolbar(state)
+                    DockToolRow(
+                        tools = formatTools(state, onLink = {}, onChecklist = null),
+                        toolsLabel = "Format",
+                        main = DockAction("Done") {},
+                    )
                 }
             }
         }

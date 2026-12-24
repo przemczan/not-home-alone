@@ -107,6 +107,24 @@ The layout follows the [redesign mockup](redesign-mockup.html).
   link target
   ([modules 0017](../modules/decisions/0017-links-as-built.md)).
 
+## Search
+
+The server finds events, past and future, by title, description and place, 50 a
+page with how many there are in all. Each word typed must be the start of a word
+of these, without case, accents or punctuation: "lodz" finds "Łódź". A place
+that is a link is found by its title only by a member who may open it.
+
+- Events that aren't over come first, the soonest first; then past ones, the
+  latest first.
+- A repeating event is found once, at the occurrence going on or the next one,
+  or at its last once the series has ended.
+- An occurrence changed apart from its series is found by itself when its own
+  text matches and the series' doesn't, such as one renamed.
+- A private event is found by its owner only, as everywhere.
+- Members' profile birthdays aren't among them: the app has them already.
+
+Search needs only view.
+
 ## Birthdays
 
 From [0001](decisions/0001-birthdays.md) and
@@ -164,6 +182,9 @@ The card `today` on the Today screen ([modules](../modules/spec.md#today-cards))
   private event shows only to its owner, as on the calendar.
 - Kept current by the calendar's `liveQueries`; it moves to the next day at
   midnight. It has loading, empty and error states, in English and Polish.
+- **In the mobile app** a section takes the card's place: the next event as
+  a card, all-day events and today's birthdays, then "Later today". The other
+  birthdays open from "Upcoming birthdays" in Today's options.
 
 ## Reminders
 
@@ -336,45 +357,48 @@ admin may end another member's feed link
 ## On the phone
 
 The mobile app's calendar behaves as the web's, with the same rules and
-permissions ([mobile-app design 10](../mobile-app/design/mobile-app.html#a-calendar)).
+permissions, in the app's [new design](../mobile-app/design/new-design.html).
 
-- **The Calendar tab** offers Month, Week, Day and List in a segmented control,
-  with the range's title, Today and the arrows; a sideways swipe moves too, and
-  pulling down loads the range again. The view, the day and the member filter
-  are kept on the phone.
-- **Times** show in the phone's zone. When it differs from the family's, a bar
-  says so and offers "Show family time", which shows and loads the views in the
+- **The Calendar tab** opens on the picked day's week, with a dot per member who
+  has something on, over the agenda, which lists the picked day only and says when
+  nothing is planned. The handle under the dates opens the month; Month, Week and Day are
+  in the options too. A sideways swipe moves on, and pulling down loads the range
+  again. The view, the day and the member filter are kept on the phone.
+- **The dock's field** finds events, asking the server for those the phone
+  doesn't hold ([Search](#search)), and for those who may edit adds one, all day,
+  on the picked day. Offline it is greyed and says to add when online.
+- **Times** show in the phone's zone. When it differs from the family's, the
+  options offer "Show family time", which shows and loads the views in the
   family's zone ([Time zones](#time-zones)).
 - **Repeats** arrive worked out by the server
   ([0007](decisions/0007-recurrence-library.md)), so the phone holds no
-  repeat rules of its own; the repeat sheet it shares with Tasks only writes
-  one.
-- **An event** opens as a sheet; a place written as text opens the phone's
-  maps app, and a place link shows as a chip that opens the place on the app's
-  own map. The form has the same "Place given as" toggle as the web, shown only
-  while a place picker is available. A
-  profile birthday opens the member's profile instead. A link to
-  `/calendar/events/<id>?at=<occurrence>` opens the event's sheet over the
+  repeat rules of its own; the repeat panel only writes one.
+- **An event** opens in the dock's panel; a place written as text opens the
+  phone's maps app, and a place link opens the place on the app's own map. The
+  form's place is one of the family's, an address found on the map or the words
+  as written. A profile birthday opens the member's profile instead. A link to
+  `/calendar/events/<id>?at=<occurrence>` opens the event's panel over the
   calendar.
-- **New event and Edit** open a full-height form; a tapped empty hour starts it
-  there. Editing or deleting a repeating event asks which events it applies to,
-  as on the web.
+- **New event and Edit** open the form in the dock's panel; a tapped empty hour
+  starts it there. Editing or deleting a repeating event asks which events it
+  applies to, as on the web.
 - **Online only:** the occurrences stay in memory while the app runs, and
   changes others make arrive live.
-- **Today** shows today's events in the phone's zone and moves on at midnight.
-  Below them, a Birthdays section lists the next 7 days' birthdays, at most 3,
-  with "Show all birthdays".
-- **Upcoming birthdays** is its own screen, from Today and from the calendar's
-  menu: the next 12 months, by month. "Add birthday", for those who may edit,
-  opens the form as a yearly all-day Birthday.
-- **My reminders** on an event's sheet says what the member gets; Change picks
-  up to 3 of the choices for the event's kind, Turn off or Use my default, for
-  every repeat. The new event form sets only its creator's own reminders. The
-  defaults are a Calendar section in Settings › Notifications.
-- **Comments** open from the event's sheet on the comments thread the phone
-  shares with Tasks, with the same @mentions and delete rules; a profile
-  birthday has none.
-- **Phone calendar**, from the calendar's menu, shows whether a feed link is
-  active, never the link. A link just made shows once, in a sheet only Done
-  closes, with Copy and "Add to calendar" (`webcal:`); the phone forgets it
-  after Done ([0003](decisions/0003-feed-secret-link.md)).
+- **Today** shows today's events and birthdays in the phone's zone and moves on
+  at midnight ([Today card](#today-card)).
+- **Birthdays** is its own screen, from Today's and the calendar's options: the
+  next 12 months, by month. Its field finds one or, for those who may edit, adds
+  one: the form asks only the name, the date and the year of birth, and makes a
+  yearly all-day Birthday.
+- **My reminders** on an event's panel says what the member gets, and picks up to
+  3 of the choices for the event's kind, or none, or "Use my default", for every
+  repeat. The new event form sets only its creator's own reminders. The defaults
+  are on Calendar reminders, from the calendar's and the birthdays' options, and
+  in Settings › Notifications.
+- **Comments** open in a panel over the event's, with the same @mentions and
+  delete rules as on the web; a profile birthday has none.
+- **Phone calendar**, from the calendar's options, shows whether a feed link is
+  on and when it was last read, never the link. A link just made shows once, in a
+  panel only "I've saved the link" closes, to copy or to add to a calendar on the
+  phone (`webcal:`); the phone then forgets it
+  ([0003](decisions/0003-feed-secret-link.md)).

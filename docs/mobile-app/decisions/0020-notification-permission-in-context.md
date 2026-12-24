@@ -4,7 +4,7 @@ The app asks for notifications once, in a sheet over Today after the first
 sign-in, with real examples, before Android's own dialog. After that it asks
 only when the member asks, from Settings › Notifications.
 
-- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the [design](../design/mobile-app.html) approved at its Review Design gate.
+- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the design approved at its Review Design gate. That design page was retired and is in git history; [new-design.html](../design/new-design.html) draws the screens now.
 
 ## Context
 
@@ -18,21 +18,20 @@ flavor ([notifications 0008](../../notifications/decisions/0008-mobile-app-push.
 ## Decision
 
 - **When:** once, after the first sign-in on this phone, as a sheet over
-  Today ([1.7](../design/mobile-app.html#s-signin-notify-ask)). It is never
+  Today ([design](../design/new-design.html#settings)). It is never
   asked during sign-in or on the first screen.
 - **What the sheet says:** "Get notified when…" with three notification types
   the member can receive, and that they choose which and set quiet hours in
   Settings › Notifications. "Turn on notifications" (primary) and "Not now"
   (ghost).
-- **Turn on** opens Android's `POST_NOTIFICATIONS` dialog
-  ([1.8](../design/mobile-app.html#s-signin-notify-system)). "Allow" registers
-  the phone for push at once.
+- **Turn on** opens Android's `POST_NOTIFICATIONS` dialog. "Allow"
+  registers the phone for push at once.
 - **Not now**, a swipe down or back closes the sheet, and the app doesn't ask
   by itself again. Settings › Notifications offers "Turn on notifications"
   from then on.
 - **After "Don't allow"**, Settings › Notifications shows the "Turned off in
   Android settings" alert with "Open Android settings", which opens the app's
-  notification page there ([5.2](../design/mobile-app.html#s-settings-notifications)).
+  notification page there.
   The app checks again when it comes back to the front.
 - **The per-type switches** stay usable while Android blocks notifications:
   they are the member's settings for every device.

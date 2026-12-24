@@ -21,7 +21,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowBuild
 
-/** What design 6's steps and "Sharing may stop" read of the phone, and where the maker's checklist opens. */
+/** What the permission set-up and "Sharing may stop" read of the phone, and where the maker's checklist opens. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class AndroidPhoneSetupTest {

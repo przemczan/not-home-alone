@@ -40,8 +40,7 @@ ticks off and clears. Open questions are in the [README](README.md#open-question
 - **Links from other modules** reach a list the member sees, archived ones
   too, show its name and open `/shopping-list/<id>`
   ([modules 0017](../modules/decisions/0017-links-as-built.md)).
-- **Send to chat:** a list's ⋯ menu holds "Send to chat", after Pin. It
-  posts a link to the list in a conversation the member picks
+- **Send to chat:** a list's options hold "Send to chat". It posts a link to the list in a conversation the member picks
   ([chat](../chat/spec.md#send-to-chat)). It is hidden on a private list,
   while chat is switched off, and for a member without edit on chat. It needs
   a connection.
@@ -107,10 +106,13 @@ one departure ([0004](decisions/0004-ticking-off-and-clearing.md)):
 
 ## The list screen
 
+This section and the next are the web's. The mobile app has its own screens,
+in [On the phone](#on-the-phone).
+
 An open list shows one line of quick add and then the items; the rest sits
 behind two header controls or in the Bought group
 ([0005](decisions/0005-condensed-list-screen.md),
-[mockup](redesign-mockup.html)). The web and the phone match.
+[mockup](redesign-mockup.html)).
 
 - **Header:** the list's name and one caption, "N items to buy · Made by …",
   with "View only" for a member without edit. Two controls follow: the
@@ -136,27 +138,47 @@ behind two header controls or in the Bought group
 - Each list's row leads to the list. A member who may delete the list (see
   [Who may do what](#who-may-do-what)) also finds a **⋯ menu** on the row with
   Delete the list, which asks first in the same dialog as the list's own ⋯
-  menu. On the phone, a long-press on the list's card opens its actions, Delete
-  the list among them.
+  menu.
 
 ## On the phone
 
-The mobile app's shopping list behaves as the web's, with the same rules and
-permissions ([mobile-app design 6](../mobile-app/design/mobile-app.html)).
+The mobile app follows the same rules and permissions on its own screens. They
+are built to the [UI guidelines](../mobile-app/ui-guidelines.md) and drawn in
+the [new design](../mobile-app/design/new-design.html).
 
-- **Clearing** hides the bought items at once and offers Undo on a snackbar;
-  the clear is sent only once it goes, and names only the items it hid, so an
-  item ticked off while the snackbar shows stays. The web asks in a dialog
-  first ([mobile-app 0015](../mobile-app/decisions/0015-sheets-and-dialogs.md)).
+- **Lists:** pinned lists, then the others, each with a ring that says how many
+  items are left to buy. The dock's field finds a list or makes the one typed,
+  and the plus opens a new list's name and who sees it. Holding a list opens its
+  options. The archived lists are a filter on this screen, set in the dock's
+  options.
+- **One list:** the items to buy under their categories in the family's order,
+  then Bought, folded at first; the phone remembers it open. A ticked item goes
+  to Bought at once, and back to its category when unticked. A category folds
+  after five rows. The dock's field finds an item or adds the one typed, and the
+  plus opens the full form. An item found on the list shows before "Add …".
+- **Next step:** with more than 20 items to buy in several categories, "Jump to
+  a category" floats above the dock.
+- **An item** opens from the dock, ready to change, with Save on the wide button.
+  Its favourite and Delete are at the end, and also in the options that holding
+  its row opens.
+- **A list's options** hold Rename, Pin and History as tiles, then Share with
+  the family, Send to chat, Category order, Clear bought items while something is
+  bought, Archive and Delete the list. An
+  archived list has Restore on the wide button.
+- **Shopping mode** is on the web only.
+- **History and favourites:** a tap on an entry opens which list to add it to,
+  favourite, and Remove from the history.
+- **Category order:** drag a category by its handle, or tap it for Move up, Move
+  down, First and Last.
+- **Clearing** asks first, as on the web. It clears only the items that were
+  bought when the question opened, so one ticked off meanwhile stays.
 - **Offline**, the pinned lists and those opened before show from the phone's
-  copy. Adding, ticking, unticking and editing items wait in an outbox, marked
-  "Waiting to be sent"; the rest is off with "Needs a connection". On
-  reconnect the outbox is sent in order, and a change the server couldn't
-  apply is named until dismissed
+  copy. Adding, ticking, unticking and editing items wait in an outbox. The
+  status line says how many changes are to be sent, and their items say "Waiting
+  to be sent". What needs a connection isn't offered, and the options say why. On
+  reconnect the outbox is sent in order, and the changes the server couldn't
+  apply are named in the list's first row until dismissed
   ([live-updates](../live-updates/spec.md#offline-shopping-list)).
-- **Shopping mode** shows one list for a phone held in one hand: larger rows,
-  no quick add, the screen kept on. Items others add while it is open show
-  "New" until opened or ticked, as on the web.
 
 ## Today card
 
@@ -170,6 +192,8 @@ The card `to-buy` on the Today screen ([modules](../modules/spec.md#today-cards)
 - **Reads:** only `listShoppingLists` and `getShoppingList`.
 - Kept current by the shopping list's `liveQueries`. It has loading, empty and
   error states, in English and Polish.
+- **In the mobile app** Today has no shopping rows. Its status line says when
+  changes are being sent or wait to be sent, and its dock adds an item.
 
 ## Later
 

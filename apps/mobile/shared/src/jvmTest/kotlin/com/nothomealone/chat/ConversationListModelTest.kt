@@ -5,7 +5,9 @@ import com.nothomealone.chat.ChatStates.GRANDMA
 import com.nothomealone.chat.ChatStates.JAN
 import com.nothomealone.chat.ChatStates.OLA
 import com.nothomealone.chat.ChatStates.TOMEK
+import com.nothomealone.chat.data.ChatQueries
 import com.nothomealone.chat.data.ConversationKind
+import com.nothomealone.chat.data.LastUsedChat
 import com.nothomealone.chat.data.RowPreview
 import com.nothomealone.chat.data.conversationRowsOf
 import com.nothomealone.chat.data.orderConversations
@@ -19,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ConversationListModelTest {
     @Test
@@ -50,13 +53,23 @@ class ConversationListModelTest {
     fun theChatTabsBadgeIsTheRepositorysTotal() =
         runTest {
             val repository = FakeChatRepository()
-            val entry = ChatModuleEntry(repository, SendToChatAction(repository, flowOf(null), flowOf(true)))
+            val entry = ChatModuleEntry(repository, SendToChatAction(repository, flowOf(null), flowOf(true), LastUsedChat()))
             // The design's list: General's 1 and Jan's birthday's 2.
             assertEquals(3, entry.unreadCount.first())
 
             repository.unreadCountState.value = 150
             assertEquals("99+", unreadLabel(entry.unreadCount.first()))
         }
+
+    @Test
+    fun anEditedMessageLoadsThePinsAgainAsTheyShowItWhole() {
+        val repository = FakeChatRepository()
+        val entry = ChatModuleEntry(repository, SendToChatAction(repository, flowOf(null), flowOf(true), LastUsedChat()))
+
+        val loadedAgain = entry.invalidations.getValue(ChatEvents.MESSAGE_EDITED)
+
+        assertTrue(loadedAgain.containsAll(listOf(ChatQueries.MESSAGES, ChatQueries.PINS)), "$loadedAgain")
+    }
 
     @Test
     fun rowsNameTheAuthorTheViewerAsYouAndMentionsByName() {

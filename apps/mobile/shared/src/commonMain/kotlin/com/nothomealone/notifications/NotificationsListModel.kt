@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.update
 import kotlin.time.Instant
 
 /**
- * The Notifications list's state (design 3.2): how many pages it shows, and what the member marked read
+ * The Notifications list's state: how many pages it shows, and what the member marked read
  * here, shown read at once while the server is told and the list loads again.
  */
 internal class NotificationsListModel(
@@ -35,6 +35,19 @@ internal class NotificationsListModel(
 
     /** The unread notifications, then the earlier ones, each newest first. */
     fun sections(list: NotificationList): Pair<List<Notification>, List<Notification>> = list.notifications.partition { !isRead(it) }
+
+    /**
+     * How many notifications are new. While the [list] has pages not loaded yet, the server's own count ([onServer])
+     * says more than the rows do, unless everything up to the newest was just marked read.
+     */
+    fun newCount(
+        list: NotificationList,
+        onServer: Int,
+    ): Int {
+        val shown = list.notifications.count { !isRead(it) }
+        val allMarked = readUntil?.let { until -> list.notifications.all { it.createdAt <= until } } == true
+        return if (list.hasOlder && !allMarked) maxOf(shown, onServer) else shown
+    }
 
     suspend fun refresh() = repository.refreshList()
 

@@ -53,19 +53,16 @@ class UpdateAppScreenTest {
                         serverVersions = Versions("2.0.0", "v2"),
                         updateSource = AppUpdateSource.PlayStore,
                         onUpdate = {},
+                        onChangeServer = {},
                         onLeaveApp = {},
                     )
                 }
             }
 
             onNode(hasText("Update the app") and isHeading()).assertIsDisplayed()
-            onNode(
-                hasText(
-                    "home.nowak.family runs a newer NotHomeAlone that this version of the app can't talk to. Update the app to go on.",
-                ),
-            ).assertIsDisplayed()
-            onNode(hasText("This app") and hasText("1.0.0 · API v1")).assertIsDisplayed()
-            onNode(hasText("Server") and hasText("2.0.0 · API v2")).assertIsDisplayed()
+            onNode(hasText("Your family's server is newer than this app. Everything you have stays where it is.")).assertIsDisplayed()
+            onNode(hasText("This app") and hasText("1.0.0") and hasText("API v1")).assertIsDisplayed()
+            onNode(hasText("Server") and hasText("2.0.0") and hasText("home.nowak.family · API v2")).assertIsDisplayed()
         }
 
     @Test
@@ -74,6 +71,7 @@ class UpdateAppScreenTest {
             var source by mutableStateOf(AppUpdateSource.PlayStore)
             var updates = 0
             var leaves = 0
+            var changes = 0
             val back = SystemBack()
             setContent {
                 back.Provide {
@@ -84,6 +82,7 @@ class UpdateAppScreenTest {
                             serverVersions = null,
                             updateSource = source,
                             onUpdate = { updates++ },
+                            onChangeServer = { changes++ },
                             onLeaveApp = { leaves++ },
                         )
                     }
@@ -103,6 +102,8 @@ class UpdateAppScreenTest {
             }
             assertEquals(AppUpdateSource.entries.toSet(), labels.keys)
             assertEquals(3, updates)
+            onNode(hasText("Change the server") and hasRole(Role.Button)).performClick()
+            assertEquals(1, changes)
             // No check answered yet: only the app's own versions.
             onNode(hasText("Server")).assertDoesNotExist()
 
@@ -133,6 +134,7 @@ class UpdateAppScreenTest {
                 NhaTheme {
                     UpdateAppScreen(
                         prompt = VersionPrompt.UpdateApp(testServer, serverMeta = null),
+                        onChangeServer = {},
                         onLeaveApp = onLeaveApp,
                         appInfo = appInfo,
                         browserLauncher = browser,
@@ -194,13 +196,13 @@ class UpdateAppScreenTest {
                 waitFor(hasText("Install 0.2.0") and hasRole(Role.Button))
                 onNode(hasText("App updates")).assertIsDisplayed()
 
-                // System back returns to 12.1 rather than leaving the app.
+                // System back returns to the update prompt rather than leaving the app.
                 runOnUiThread { back.press() }
                 waitForIdle()
                 onNode(hasText("Update the app") and isHeading()).assertIsDisplayed()
                 assertEquals(0, leaves)
 
-                // So does the top bar's back.
+                // So does the header's back.
                 onNode(hasText("Download the update") and hasRole(Role.Button)).performClick()
                 waitFor(hasText("Install 0.2.0") and hasRole(Role.Button))
                 onNode(hasContentDescription("Back") and hasRole(Role.Button)).performClick()

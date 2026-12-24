@@ -2,6 +2,8 @@ package com.nothomealone.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nothomealone.admin.FamilyRow
+import com.nothomealone.admin.familyRows
 import com.nothomealone.auth.ApiMeta
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.MetaVerdict
@@ -21,9 +23,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * About (design 5.7): this build and where it updates from, and the server it talks to, from `/api/meta`
+ * About: this build and where it updates from, and the server it talks to, from `/api/meta`
  * as the version check last read it. The direct APK build checks for updates with the same check, which
- * opens design 12.1 itself when the server needs a newer app; its App updates installs one
+ * opens the version prompt itself when the server needs a newer app; its App updates installs one
  * (docs/mobile-app/decisions/0026).
  */
 class AboutViewModel(
@@ -39,9 +41,11 @@ class AboutViewModel(
 
     val uiState: StateFlow<AboutUiState> =
         combine(authRepository.session, versionGate.meta, checking) { session, meta, checking ->
+            val member = (session as? SessionState.SignedIn)?.member
             AboutUiState(
                 appVersion = appInfo.versionName,
                 updateSource = AppUpdateSource.of(appInfo),
+                maySeeServerUpdates = member != null && FamilyRow.Updates in familyRows(member),
                 server = (session as? SessionState.SignedIn)?.server?.host,
                 serverRelease = meta?.release,
                 apiVersion = meta?.let(::commonApiVersion),
@@ -69,7 +73,7 @@ class AboutViewModel(
                     when (val verdict = versionGate.check(server)) {
                         is MetaVerdict.Ok -> if (serverSpeaksNewer(verdict.meta)) AboutNotice.NewerApp else AboutNotice.UpToDate
 
-                        // The version gate shows 12.1 or 12.2 over the app.
+                        // The version gate shows its prompt over the app.
                         is MetaVerdict.AppTooOld, is MetaVerdict.ServerTooOld -> null
 
                         else -> AboutNotice.Unreachable
@@ -91,6 +95,8 @@ class AboutViewModel(
 data class AboutUiState(
     val appVersion: String = "",
     val updateSource: AppUpdateSource = AppUpdateSource.Download,
+    /** The member may open Server updates, as an admin. */
+    val maySeeServerUpdates: Boolean = false,
     /** The server's host, as the member typed it; null while signed out. */
     val server: String? = null,
     /** The server's release; null until a check has answered. */

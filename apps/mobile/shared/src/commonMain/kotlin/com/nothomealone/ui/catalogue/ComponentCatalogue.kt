@@ -18,66 +18,51 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.composeunstyled.Text
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.mobile_catalogue_sections_alert
 import com.nothomealone.resources.mobile_catalogue_sections_avatar
 import com.nothomealone.resources.mobile_catalogue_sections_avatar_stack
 import com.nothomealone.resources.mobile_catalogue_sections_badge
-import com.nothomealone.resources.mobile_catalogue_sections_bottom_bar
-import com.nothomealone.resources.mobile_catalogue_sections_bottom_sheet
-import com.nothomealone.resources.mobile_catalogue_sections_button
-import com.nothomealone.resources.mobile_catalogue_sections_card
 import com.nothomealone.resources.mobile_catalogue_sections_checkbox
-import com.nothomealone.resources.mobile_catalogue_sections_chip
+import com.nothomealone.resources.mobile_catalogue_sections_choices
 import com.nothomealone.resources.mobile_catalogue_sections_count
-import com.nothomealone.resources.mobile_catalogue_sections_dialog
+import com.nothomealone.resources.mobile_catalogue_sections_date_grid
+import com.nothomealone.resources.mobile_catalogue_sections_dock
+import com.nothomealone.resources.mobile_catalogue_sections_dock_panel
 import com.nothomealone.resources.mobile_catalogue_sections_dot
-import com.nothomealone.resources.mobile_catalogue_sections_empty_state
-import com.nothomealone.resources.mobile_catalogue_sections_fab
-import com.nothomealone.resources.mobile_catalogue_sections_field
+import com.nothomealone.resources.mobile_catalogue_sections_face_row
 import com.nothomealone.resources.mobile_catalogue_sections_icon_button
-import com.nothomealone.resources.mobile_catalogue_sections_input
-import com.nothomealone.resources.mobile_catalogue_sections_list_row
-import com.nothomealone.resources.mobile_catalogue_sections_menu
-import com.nothomealone.resources.mobile_catalogue_sections_offline_banner
+import com.nothomealone.resources.mobile_catalogue_sections_item_form
+import com.nothomealone.resources.mobile_catalogue_sections_meter
+import com.nothomealone.resources.mobile_catalogue_sections_next_event_card
+import com.nothomealone.resources.mobile_catalogue_sections_next_step
+import com.nothomealone.resources.mobile_catalogue_sections_options
+import com.nothomealone.resources.mobile_catalogue_sections_picture_grid
 import com.nothomealone.resources.mobile_catalogue_sections_progress_bar
 import com.nothomealone.resources.mobile_catalogue_sections_pull_to_refresh
-import com.nothomealone.resources.mobile_catalogue_sections_radio
+import com.nothomealone.resources.mobile_catalogue_sections_screen_layout
+import com.nothomealone.resources.mobile_catalogue_sections_screen_row
+import com.nothomealone.resources.mobile_catalogue_sections_screen_states
+import com.nothomealone.resources.mobile_catalogue_sections_section_title
 import com.nothomealone.resources.mobile_catalogue_sections_segmented_control
+import com.nothomealone.resources.mobile_catalogue_sections_setting_rows
 import com.nothomealone.resources.mobile_catalogue_sections_skeleton
 import com.nothomealone.resources.mobile_catalogue_sections_snackbar
 import com.nothomealone.resources.mobile_catalogue_sections_spinner
 import com.nothomealone.resources.mobile_catalogue_sections_switch
 import com.nothomealone.resources.mobile_catalogue_sections_time_wheel
-import com.nothomealone.resources.mobile_catalogue_sections_top_bar
 import com.nothomealone.resources.mobile_catalogue_theme_auto
 import com.nothomealone.resources.mobile_catalogue_theme_dark
 import com.nothomealone.resources.mobile_catalogue_theme_label
 import com.nothomealone.resources.mobile_catalogue_theme_light
 import com.nothomealone.resources.mobile_catalogue_title
-import com.nothomealone.ui.components.AlertSamples
 import com.nothomealone.ui.components.AvatarSamples
 import com.nothomealone.ui.components.AvatarStackSamples
 import com.nothomealone.ui.components.BadgeSamples
-import com.nothomealone.ui.components.BottomBarSamples
-import com.nothomealone.ui.components.BottomSheetSamples
-import com.nothomealone.ui.components.ButtonSamples
-import com.nothomealone.ui.components.CardSamples
 import com.nothomealone.ui.components.CheckboxSamples
-import com.nothomealone.ui.components.ChipSamples
 import com.nothomealone.ui.components.CountSamples
-import com.nothomealone.ui.components.DialogSamples
 import com.nothomealone.ui.components.DotSamples
-import com.nothomealone.ui.components.EmptyStateSamples
-import com.nothomealone.ui.components.FabSamples
-import com.nothomealone.ui.components.FieldSamples
 import com.nothomealone.ui.components.IconButtonSamples
-import com.nothomealone.ui.components.InputSamples
-import com.nothomealone.ui.components.ListRowSamples
-import com.nothomealone.ui.components.MenuSamples
-import com.nothomealone.ui.components.OfflineBannerSamples
 import com.nothomealone.ui.components.ProgressBarSamples
 import com.nothomealone.ui.components.PullToRefreshSamples
-import com.nothomealone.ui.components.RadioSamples
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.SegmentedControlSamples
 import com.nothomealone.ui.components.SkeletonSamples
@@ -85,7 +70,6 @@ import com.nothomealone.ui.components.SnackbarSamples
 import com.nothomealone.ui.components.SpinnerSamples
 import com.nothomealone.ui.components.SwitchSamples
 import com.nothomealone.ui.components.TimeWheelSamples
-import com.nothomealone.ui.components.TopBarSamples
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
@@ -104,42 +88,42 @@ internal class CatalogueEntry(
     val samples: @Composable () -> Unit,
 )
 
-/** Every component, in the design's component board order. */
+/** Every component: the single controls first, then the parts of a screen (docs/mobile-app/ui-guidelines.md). */
 internal val catalogueEntries: List<CatalogueEntry> =
     listOf(
-        CatalogueEntry("button", Res.string.mobile_catalogue_sections_button) { ButtonSamples() },
         CatalogueEntry("icon-button", Res.string.mobile_catalogue_sections_icon_button) { IconButtonSamples() },
-        CatalogueEntry("fab", Res.string.mobile_catalogue_sections_fab) { FabSamples() },
-        CatalogueEntry("input", Res.string.mobile_catalogue_sections_input) { InputSamples() },
-        CatalogueEntry("field", Res.string.mobile_catalogue_sections_field) { FieldSamples() },
         CatalogueEntry("switch", Res.string.mobile_catalogue_sections_switch) { SwitchSamples() },
         CatalogueEntry("checkbox", Res.string.mobile_catalogue_sections_checkbox) { CheckboxSamples() },
-        CatalogueEntry("radio", Res.string.mobile_catalogue_sections_radio) { RadioSamples() },
         CatalogueEntry("segmented-control", Res.string.mobile_catalogue_sections_segmented_control) {
             SegmentedControlSamples()
         },
-        CatalogueEntry("chip", Res.string.mobile_catalogue_sections_chip) { ChipSamples() },
         CatalogueEntry("badge", Res.string.mobile_catalogue_sections_badge) { BadgeSamples() },
         CatalogueEntry("count", Res.string.mobile_catalogue_sections_count) { CountSamples() },
         CatalogueEntry("dot", Res.string.mobile_catalogue_sections_dot) { DotSamples() },
         CatalogueEntry("avatar", Res.string.mobile_catalogue_sections_avatar) { AvatarSamples() },
         CatalogueEntry("avatar-stack", Res.string.mobile_catalogue_sections_avatar_stack) { AvatarStackSamples() },
-        CatalogueEntry("card", Res.string.mobile_catalogue_sections_card) { CardSamples() },
-        CatalogueEntry("list-row", Res.string.mobile_catalogue_sections_list_row) { ListRowSamples() },
-        CatalogueEntry("top-bar", Res.string.mobile_catalogue_sections_top_bar) { TopBarSamples() },
-        CatalogueEntry("bottom-bar", Res.string.mobile_catalogue_sections_bottom_bar) { BottomBarSamples() },
-        CatalogueEntry("alert", Res.string.mobile_catalogue_sections_alert) { AlertSamples() },
-        CatalogueEntry("offline-banner", Res.string.mobile_catalogue_sections_offline_banner) { OfflineBannerSamples() },
-        CatalogueEntry("empty-state", Res.string.mobile_catalogue_sections_empty_state) { EmptyStateSamples() },
-        CatalogueEntry("bottom-sheet", Res.string.mobile_catalogue_sections_bottom_sheet) { BottomSheetSamples() },
-        CatalogueEntry("dialog", Res.string.mobile_catalogue_sections_dialog) { DialogSamples() },
-        CatalogueEntry("menu", Res.string.mobile_catalogue_sections_menu) { MenuSamples() },
         CatalogueEntry("snackbar", Res.string.mobile_catalogue_sections_snackbar) { SnackbarSamples() },
         CatalogueEntry("progress-bar", Res.string.mobile_catalogue_sections_progress_bar) { ProgressBarSamples() },
         CatalogueEntry("spinner", Res.string.mobile_catalogue_sections_spinner) { SpinnerSamples() },
         CatalogueEntry("skeleton", Res.string.mobile_catalogue_sections_skeleton) { SkeletonSamples() },
         CatalogueEntry("pull-to-refresh", Res.string.mobile_catalogue_sections_pull_to_refresh) { PullToRefreshSamples() },
         CatalogueEntry("time-wheel", Res.string.mobile_catalogue_sections_time_wheel) { TimeWheelSamples() },
+        CatalogueEntry("screen-layout", Res.string.mobile_catalogue_sections_screen_layout) { ScreenLayoutSamples() },
+        CatalogueEntry("dock", Res.string.mobile_catalogue_sections_dock) { DockSamples() },
+        CatalogueEntry("dock-panel", Res.string.mobile_catalogue_sections_dock_panel) { DockPanelSamples() },
+        CatalogueEntry("next-step", Res.string.mobile_catalogue_sections_next_step) { NextStepSamples() },
+        CatalogueEntry("screen-row", Res.string.mobile_catalogue_sections_screen_row) { ScreenRowSamples() },
+        CatalogueEntry("setting-rows", Res.string.mobile_catalogue_sections_setting_rows) { SettingRowSamples() },
+        CatalogueEntry("meter", Res.string.mobile_catalogue_sections_meter) { MeterSamples() },
+        CatalogueEntry("date-grid", Res.string.mobile_catalogue_sections_date_grid) { DateGridSamples() },
+        CatalogueEntry("section-title", Res.string.mobile_catalogue_sections_section_title) { SectionTitleSamples() },
+        CatalogueEntry("picture-grid", Res.string.mobile_catalogue_sections_picture_grid) { PictureGridSamples() },
+        CatalogueEntry("next-event-card", Res.string.mobile_catalogue_sections_next_event_card) { NextEventCardSamples() },
+        CatalogueEntry("face-row", Res.string.mobile_catalogue_sections_face_row) { FaceRowSamples() },
+        CatalogueEntry("options", Res.string.mobile_catalogue_sections_options) { OptionsSamples() },
+        CatalogueEntry("choices", Res.string.mobile_catalogue_sections_choices) { ChoicesSamples() },
+        CatalogueEntry("item-form", Res.string.mobile_catalogue_sections_item_form) { ItemFormSamples() },
+        CatalogueEntry("screen-states", Res.string.mobile_catalogue_sections_screen_states) { ScreenStatesSamples() },
     )
 
 /**

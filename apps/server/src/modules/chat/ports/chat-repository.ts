@@ -1,4 +1,5 @@
 import type { Conversation } from "../domain/conversation.ts";
+import type { FileGroup } from "../domain/file-kind.ts";
 import type { Message, MessageFile } from "../domain/message.ts";
 import type { GivenReaction } from "../domain/reactions.ts";
 import type {
@@ -12,6 +13,34 @@ import type {
 export interface MessageCursor {
   readonly createdAt: Date;
   readonly id: string;
+}
+
+/** Where a page of files starts: the file just after the last one shown. */
+export interface FileCursor extends MessageCursor {
+  /** The last file's place in its message, from 0. */
+  readonly position: number;
+}
+
+/** Which messages a search finds: those with every word, normalised, at the start of one of theirs. */
+export interface MessagesSearched {
+  readonly conversationIds: readonly string[];
+  /** No words find nothing. */
+  readonly words: readonly string[];
+}
+
+/** Which files of a conversation: those whose name has every word, or all when `words` is null. */
+export interface FilesSearched {
+  readonly conversationId: string;
+  readonly words: readonly string[] | null;
+  /** Both groups when null. */
+  readonly group: FileGroup | null;
+}
+
+/** A file with who posted its message, and when. */
+export interface PostedFile {
+  readonly file: MessageFile;
+  readonly authorId: string;
+  readonly postedAt: Date;
 }
 
 /** Who pinned a message, and when. */
@@ -132,6 +161,26 @@ export interface ChatRepository {
     before: MessageCursor | null,
     limit: number,
   ): Message[];
+  /**
+   * The messages found, newest first, deleted ones left out: at most `limit` of those older than
+   * `before`, or the newest when it is null, and how many there are in all.
+   */
+  searchMessages(
+    familyId: string,
+    searched: MessagesSearched,
+    before: MessageCursor | null,
+    limit: number,
+  ): { readonly messages: readonly Message[]; readonly total: number };
+  /**
+   * The conversation's files, the newest message's first and in their order in it: at most `limit`
+   * of those after `after`, or the first when it is null, and how many there are in all.
+   */
+  listFiles(
+    familyId: string,
+    searched: FilesSearched,
+    after: FileCursor | null,
+    limit: number,
+  ): { readonly files: readonly PostedFile[]; readonly total: number };
   /** Any message of the family; whether the caller sees it is its conversation's rule. */
   findMessage(familyId: string, messageId: string): Message | undefined;
   /** Adds the message, which becomes its conversation's latest. */

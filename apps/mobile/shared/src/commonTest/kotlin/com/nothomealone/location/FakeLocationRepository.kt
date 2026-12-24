@@ -16,10 +16,8 @@ import com.nothomealone.location.data.SharingSettings
 import com.nothomealone.location.data.TemporaryShare
 import com.nothomealone.location.map.FamilyMapSpec
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
@@ -56,9 +54,6 @@ class FakeLocationRepository(
     /** Each day's history by day; a day not here loads none. */
     val histories = mutableMapOf<LocalDate, MutableStateFlow<LoadState<List<PathPoint>>>>()
 
-    /** Days whose history never answers, not even loading, as a slow first load: the screen stays on the day before. */
-    val unanswered = mutableSetOf<LocalDate>()
-
     val calls = mutableListOf<String>()
 
     override val membersOnMap: Flow<LoadState<List<MemberOnMap>>> = membersState
@@ -75,7 +70,7 @@ class FakeLocationRepository(
         timeZone: TimeZone,
     ): Flow<LoadState<List<PathPoint>>> {
         calls += "history $memberId $day"
-        return if (day in unanswered) flow<LoadState<List<PathPoint>>> { awaitCancellation() } else historyOf(day)
+        return historyOf(day)
     }
 
     /** The state [history] gives for [day], to set. */

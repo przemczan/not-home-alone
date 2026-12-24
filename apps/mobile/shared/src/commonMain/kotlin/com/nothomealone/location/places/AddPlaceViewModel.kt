@@ -27,18 +27,17 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * "Add a place" (docs/location/design/redesign.html B.5): the search adding a place starts with. From the third letter,
+ * The search adding a place starts with, over the places. From the third letter,
  * once the words rest for [DEBOUNCE_MILLIS], the server searches addresses and named places, a newer search cancelling
  * the one on its way; the family's own places whose names match come first, then the server's results nearest the
  * member's last known position (worked out here: the position never goes with the search), at most
- * [MAX_RESULTS], with the letters that match marked. Under the field, "Use where I am now" says where that is.
+ * [MAX_RESULTS]. "Where I am now" says where that is.
  */
 class AddPlaceViewModel(
-    initialQuery: String,
     private val repository: LocationRepository,
 ) : ViewModel() {
     /** The words as typed: the screen tells [onQueryChange] each change. */
-    val query = TextFieldState(initialQuery)
+    val query = TextFieldState()
 
     private val search = MutableStateFlow(Search())
     private var searching: Job? = null
@@ -53,7 +52,7 @@ class AddPlaceViewModel(
                 yourPosition = you?.position,
                 yourPlaceName = you?.placeName,
                 family = words?.let { familyMatches((places as? LoadState.Content)?.data.orEmpty(), located, it) }.orEmpty(),
-                results = if (words == null) AddressResults.NotYet else current.results(words, you?.position),
+                results = if (words == null) AddressResults.NotYet else current.results(you?.position),
                 source = current.found?.source,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), AddPlaceUiState())
@@ -100,7 +99,7 @@ class AddPlaceViewModel(
         search.update { current ->
             when {
                 current.words != words || current.language != language -> current
-                outcome is AddressSearchOutcome.Found -> current.copy(found = outcome, foundFor = words, waiting = false)
+                outcome is AddressSearchOutcome.Found -> current.copy(found = outcome, waiting = false)
                 else -> current.copy(waiting = false, failed = true)
             }
         }
@@ -112,20 +111,16 @@ class AddPlaceViewModel(
         val language: String = "",
         /** The newest answer, kept while the next is on its way so the list doesn't flicker. */
         val found: AddressSearchOutcome.Found? = null,
-        val foundFor: String = "",
         val waiting: Boolean = false,
         val failed: Boolean = false,
     ) {
-        fun results(
-            words: String,
-            from: LatLng?,
-        ): AddressResults {
+        fun results(from: LatLng?): AddressResults {
             val shown = found
             return when {
                 failed -> AddressResults.Failed
                 shown == null -> AddressResults.Waiting
                 shown.source == null -> AddressResults.NowhereToSearch
-                else -> AddressResults.Shown(shown.source, nearestFirst(shown.results, from, if (waiting) foundFor else words))
+                else -> AddressResults.Shown(shown.source, nearestFirst(shown.results, from))
             }
         }
     }
@@ -149,24 +144,20 @@ internal fun familyMatches(
 ): List<FamilyPlaceResult> =
     places
         .filter { matchesSearch(it.name, words) }
-        .map { FamilyPlaceResult(it, hereNow(it.id, located), matchedRanges(it.name, words)) }
+        .map { FamilyPlaceResult(it, hereNow(it.id, located)) }
 
 /** [results] nearest [from] first, the server's order without a position, at most [AddPlaceViewModel.MAX_RESULTS]. */
 internal fun nearestFirst(
     results: List<AddressResult>,
     from: LatLng?,
-    words: String,
 ): List<FoundAddress> {
-    val measured = results.map { FoundAddress(it, from?.let { here -> distanceMetres(here, it.position) }, matchedRanges(it.name, words)) }
+    val measured = results.map { FoundAddress(it, from?.let { here -> distanceMetres(here, it.position) }) }
     val ordered = if (from == null) measured else measured.sortedBy { it.distanceMetres }
     return ordered.take(AddPlaceViewModel.MAX_RESULTS)
 }
 
-/** B.6 for [result], found searching [query]: a named place starts with its name; an address, street or area without. */
-fun newPlaceRouteFor(
-    result: AddressResult,
-    query: String,
-): LocationNewPlaceRoute =
+/** The form for [result]: a named place starts with its name; an address, street or area without. */
+fun newPlaceRouteFor(result: AddressResult): LocationNewPlaceRoute =
     LocationNewPlaceRoute(
         latitude = result.position.latitude,
         longitude = result.position.longitude,
@@ -174,13 +165,12 @@ fun newPlaceRouteFor(
         address = result.name,
         area = result.area.orEmpty(),
         kind = result.kind.key,
-        query = query,
     )
 
 data class AddPlaceUiState(
     /** The words in the field, trimmed. */
     val words: String = "",
-    /** Where the member was last seen, for "Use where I am now" and the distances; null when unknown. */
+    /** Where the member was last seen, for "Where I am now" and the distances; null when unknown. */
     val yourPosition: LatLng? = null,
     /** What the map calls that spot: "near Marszałkowska, Śródmieście". */
     val yourPlaceName: PlaceName? = null,
@@ -190,14 +180,7 @@ data class AddPlaceUiState(
     /** Where the newest search ran, for the line under the results; null before one answered. */
     val source: AddressSearchSource? = null,
 ) {
-    /**
-     * Whether "Use where I am now" and "Pick on the map" show: until the third letter, when there's nowhere to search,
-     * and when the search failed, so a place can still be added by its pin.
-     */
-    val showsWaysIn: Boolean
-        get() = results == AddressResults.NotYet || results == AddressResults.NowhereToSearch || results == AddressResults.Failed
-
-    /** Whether "Use where I am now" is offered: only with a position the member shared, never at someone else's or 0,0. */
+    /** Whether "Where I am now" is offered: only with a position the member shared, never at someone else's or 0,0. */
     val canUseWhereIAm: Boolean get() = yourPosition != null
 
     /** Nothing matched: not the family's places, nor anything on the map. */
@@ -225,16 +208,14 @@ sealed interface AddressResults {
     ) : AddressResults
 }
 
-/** One of the family's places the words match, with who is there now and the letters that match. */
+/** One of the family's places the words match, with who is there now. */
 data class FamilyPlaceResult(
     val place: Place,
     val hereNow: List<Member>,
-    val matches: List<IntRange>,
 )
 
-/** A result on the map, with how far it is from the member, when known, and the letters that match. */
+/** A result on the map, with how far it is from the member, when known. */
 data class FoundAddress(
     val result: AddressResult,
     val distanceMetres: Double?,
-    val matches: List<IntRange>,
 )

@@ -61,6 +61,8 @@ class LocationSharingStarterTest {
                 override suspend fun pushInfo() = PushInfo(vapidPublicKey = "key", sharedDevice = false, endpoint = null)
 
                 override suspend fun saveSubscription(subscription: PushSubscription) = Unit
+
+                override suspend fun deleteSubscription() = Unit
             }
         private val modules =
             EnabledModules(QueryCache(), { emptyList() }) {

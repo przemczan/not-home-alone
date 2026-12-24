@@ -2,7 +2,6 @@ package com.nothomealone.links
 
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.notifications.NotificationsRoute
-import com.nothomealone.shell.Placeholder
 
 /** Where a link takes the member (docs/mobile-app/decisions/0013 and 0017). */
 sealed interface LinkTarget {
@@ -24,7 +23,7 @@ sealed interface LinkTarget {
         val moduleKey: String,
     ) : LinkTarget
 
-    /** Design 11.13: the module of [moduleKey] is switched off, so nothing of what the link points to shows. */
+    /** The module of [moduleKey] is switched off, so nothing of what the link points to shows. */
     data class SwitchedOff(
         val moduleKey: String,
     ) : LinkTarget
@@ -46,9 +45,9 @@ fun screenAt(route: Any): PlatformScreen = { segmentsAfter -> route.takeIf { seg
 
 /**
  * Turns a web path of the app, such as a notification's link, into where the app opens it: a module's
- * screen when the module is in the app ([ModuleEntry.webPath] and [ModuleEntry.routeForLink]), the 11.13
- * screen when that module is switched off, and the web, in a Custom Tab, for everything else: admin pages
- * and modules the app only has a placeholder for. A page a module moved ([ModuleEntry.movedTo]) opens where it
+ * screen when the module is in the app ([ModuleEntry.webPath] and [ModuleEntry.routeForLink]), the module-off
+ * screen when that module is switched off, and the web, in a Custom Tab, for everything else, such as a
+ * module the app has no screens for. A page a module moved ([ModuleEntry.movedTo]) opens where it
  * moved to.
  */
 class LinkRouter(
@@ -75,7 +74,6 @@ class LinkRouter(
         module.movedTo(parsed)?.let { return route(it, enabledKeys) }
         return when {
             enabledKeys != null && module.key !in enabledKeys -> LinkTarget.SwitchedOff(module.key)
-            module is Placeholder -> LinkTarget.Web(link)
             else -> module.routeForLink(parsed)?.let { LinkTarget.Screen(it, module.key) } ?: LinkTarget.ModuleRoot(module.key)
         }
     }

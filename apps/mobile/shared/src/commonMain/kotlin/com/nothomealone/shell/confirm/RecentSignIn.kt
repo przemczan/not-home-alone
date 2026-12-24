@@ -24,7 +24,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Confirm it's you (design 13.6 and 13.7): runs a write the server marks `recentSignIn` (`x-recent-sign-in`
+ * Confirm it's you: runs a write the server marks `recentSignIn` (`x-recent-sign-in`
  * in packages/contracts/openapi.json) and, when the member's last sign-in is too old, asks them to confirm
  * it's them, then makes the write again by itself. Every native write marked so goes through [run]: the
  * changes on Sign-in methods, and the admin changes on a member, invitations, Family and Modules, and
@@ -32,7 +32,7 @@ import kotlinx.coroutines.withContext
  *
  * ```kotlin
  * viewModelScope.launch {
- *     when (recentSignIn.run(webPath = "/admin/members/${member.id}") { repository.makeAdmin(member.id) }) {
+ *     when (recentSignIn.run("/members/${member.id}", ConfirmedAct.ManagingMembers) { repository.makeAdmin(member.id) }) {
  *         is RecentSignInResult.Done -> showMadeAdmin()
  *         RecentSignInResult.Cancelled -> Unit // The screen stays as it was.
  *         RecentSignInResult.HandedOff -> Unit // The member goes on on the web; the screen reloads when back.
@@ -43,7 +43,8 @@ import kotlinx.coroutines.withContext
  * The member confirms with their password, or with a passkey through the phone's prompt when the server
  * trusts the app's passkeys ([NativePasskeys]); otherwise the web confirms for them. [run]'s webPath is the
  * web page where the member makes the same change, which "Continue on the web" opens, as does a passkey
- * that can't work in the app. The write's other failures reach the caller as they were.
+ * that can't work in the app; its act is what the member is doing, which the question says. The write's
+ * other failures reach the caller as they were.
  *
  * The prompt is drawn once, by [ConfirmItsYouHost] in the signed-in shell, from [prompt]; writes waiting at
  * the same time share it, and each makes its write again once the member confirms.
@@ -79,6 +80,7 @@ class RecentSignIn(
      */
     override suspend fun <T> run(
         webPath: String,
+        act: ConfirmedAct?,
         write: suspend () -> T,
     ): RecentSignInResult<T> {
         try {
@@ -86,14 +88,17 @@ class RecentSignIn(
         } catch (problem: ApiProblemException) {
             if (problem.problem.type != ProblemTypes.RECENT_SIGN_IN_REQUIRED) throw problem
         }
-        return when (awaitAnswer(webPath)) {
+        return when (awaitAnswer(webPath, act)) {
             Answer.Confirmed -> RecentSignInResult.Done(write())
             Answer.Cancelled -> RecentSignInResult.Cancelled
             Answer.HandedOff -> RecentSignInResult.HandedOff
         }
     }
 
-    private suspend fun awaitAnswer(webPath: String): Answer {
+    private suspend fun awaitAnswer(
+        webPath: String,
+        act: ConfirmedAct?,
+    ): Answer {
         val (current, first) =
             lock.withLock {
                 val first = asking == null
@@ -105,7 +110,7 @@ class RecentSignIn(
             if (first) {
                 val ways = signInWays()
                 lock.withLock {
-                    if (asking === current) shown.value = ConfirmPrompt(ways.hasPassword, ways.otherWays, ways.passkey)
+                    if (asking === current) shown.value = ConfirmPrompt(ways.hasPassword, ways.otherWays, ways.passkey, act)
                 }
             }
             return current.answer.await()
@@ -260,7 +265,7 @@ class RecentSignIn(
     }
 
     /**
-     * Cancel, Back or a swipe down: the waiting writes are dropped. Only a prompt the member sees is
+     * The cross, Back or a swipe down: the waiting writes are dropped. Only a prompt the member sees is
      * cancelled, so the sheet closing after an earlier answer leaves a write whose prompt is still on its way.
      */
     suspend fun cancel() {
@@ -283,18 +288,20 @@ class RecentSignIn(
 }
 
 /**
- * The sheet's state: 13.6 asks for the password, 13.7 has a member without one use their passkey or sends
+ * The sheet's state: it asks for the password, or has a member without one use their passkey or sends
  * them to the web.
  */
 data class ConfirmPrompt(
     val hasPassword: Boolean,
     /**
      * A way the web can confirm and the app can't: a linked sign-in, or a passkey when [passkey] is false.
-     * 13.6 offers "Confirm on the web instead", and 13.7 with [passkey] "Continue on the web".
+     * The password sheet offers "Confirm on the web instead", and the other with [passkey] "Continue on the web".
      */
     val otherWays: Boolean,
     /** The member has a passkey and the server trusts the app's passkeys: the sheet offers "Use a passkey". */
     val passkey: Boolean = false,
+    /** What the member is doing, by the first of the writes that wait; null when it isn't known. */
+    val act: ConfirmedAct? = null,
     /** The way being checked, whose button shows it's busy while the others wait; null while none is. */
     val confirming: ConfirmWay? = null,
     val error: ConfirmError? = null,

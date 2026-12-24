@@ -39,7 +39,7 @@ object ProblemTypes {
     /** The API version the app speaks is retired: the app must be updated (docs/mobile-app/decisions/0018). */
     const val API_VERSION_RETIRED = "/problems/api-version-retired"
 
-    /** A write the server marks `recentSignIn` needs the member to confirm it's them first (design 13.6). */
+    /** A write the server marks `recentSignIn` needs the member to confirm it's them first. */
     const val RECENT_SIGN_IN_REQUIRED = "/problems/recent-sign-in-required"
 
     /** A password, or a second step, wasn't accepted; Confirm it's you answers a wrong password so, signed in still. */

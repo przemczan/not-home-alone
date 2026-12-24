@@ -79,6 +79,6 @@ class ComponentScreenshotTest {
     private companion object {
         const val PREVIEW_TAG = "component-preview"
         const val WINDOW_WIDTH = 1024
-        const val WINDOW_HEIGHT = 4000
+        const val WINDOW_HEIGHT = 6000
     }
 }

@@ -6,8 +6,9 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
 
-/** The member's own profile (design 4.1), as `GET /api/v1/account/profile` answers it. */
+/** The member's own profile, as `GET /api/v1/account/profile` answers it. */
 data class Profile(
+    val username: String,
     val displayName: String,
     /** The member colour: one of [memberColours] by name, or a `#rrggbb` they picked. */
     val colour: String,
@@ -26,6 +27,7 @@ data class Profile(
     val familyTimeZone: String,
     val birthday: Birthday?,
     val role: MemberRole,
+    val isAdmin: Boolean,
 )
 
 /** An address waiting to be confirmed, and until when its last link works; null when none was sent. */
@@ -54,11 +56,14 @@ internal fun JsonObjectBuilder.putMemberColour(colour: String) {
     if (custom == null) put("colour", colour) else put("customColour", custom.toHex())
 }
 
-/** One change to the profile, each saved on its own (design 4.1). */
+/** One change to the profile, each saved on its own. */
 sealed interface ProfileChange {
-    /** "Save changes". */
-    data class NameAndColour(
+    data class DisplayName(
         val displayName: String,
+    ) : ProfileChange
+
+    /** One of [memberColours] by name, or a `#rrggbb`. */
+    data class Colour(
         val colour: String,
     ) : ProfileChange
 

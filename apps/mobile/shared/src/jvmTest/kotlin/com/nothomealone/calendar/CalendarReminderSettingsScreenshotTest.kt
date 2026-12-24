@@ -9,7 +9,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsActions
-import com.nothomealone.calendar.ui.reminders.CalendarReminderSettingsSection
+import com.nothomealone.calendar.ui.reminders.calendarReminderSettings
 import com.nothomealone.clickOnUiThread
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.modules.ModuleKeys
@@ -22,6 +22,7 @@ import com.nothomealone.settings.notifications.NotificationSettingsStates
 import com.nothomealone.settings.notifications.NotificationTypeSetting
 import com.nothomealone.settings.notifications.NotificationsDeviceSection
 import com.nothomealone.settings.notifications.QuietHours
+import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -34,7 +35,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Notifications (design 5.2) with the default calendar reminders at the top of the Calendar group, and the sheet
+ * Notifications with the default calendar reminders at the top of the Calendar group, and the panel
  * of all-day events' default, in light and dark, on a 360 × 780 dp phone, as
  * `screenshots/screens/<design number>-<name>-<light|dark>.png`, for Anna with the server's defaults.
  */
@@ -43,20 +44,19 @@ class CalendarReminderSettingsScreenshotTest {
     private val reminders =
         object : NotificationSettingsSection {
             @Composable
-            override fun Content() {
-                CalendarReminderSettingsSection(
+            override fun part(snackbar: SnackbarHostState) =
+                calendarReminderSettings(
                     settings = LoadState.Content(FakeCalendarRepository.DEFAULT_SETTINGS, FakeCalendarRepository.LOADED_AT),
                     actions = CalendarReminderSettingsActions(),
                 )
-            }
         }
 
     private val scenes: Map<String, ComposeUiTest.() -> Unit> =
         mapOf(
             "5.2-calendar-reminders" to {},
             "5.2-calendar-reminders-all-day" to {
-                clickOnUiThread(hasText("All-day events: remind me") and hasRole(Role.Button))
-                waitFor(hasText("All-day events: at"))
+                clickOnUiThread(hasText("Reminders: all-day events") and hasRole(Role.Button))
+                waitFor(hasText("At what time"))
             },
         )
 
@@ -82,7 +82,6 @@ class CalendarReminderSettingsScreenshotTest {
                         waitForIdle()
                         act()
                         waitForIdle()
-                        // A sheet is a popup, a root of its own over the screen's: the last root shows both.
                         onAllNodes(isRoot()).onLast().captureRoboImage(path)
                     }
                 } catch (error: AssertionError) {

@@ -36,7 +36,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.time.Instant
 
-/** What [ChatMessage] shows of a message (design 7.2, design-system 0017). */
+/** What [ChatMessage] shows of a message (design-system 0017). */
 @OptIn(ExperimentalTestApi::class)
 class ChatMessageTest {
     private val events = mutableListOf<String>()
@@ -57,7 +57,7 @@ class ChatMessageTest {
                         position = position,
                         time = "09:15",
                         nameOf = ChatComponentFixture::nameOf,
-                        onLongPress = { events += "long press" },
+                        onOptions = { events += "options" },
                         onToggleReaction = { events += "toggle $it" },
                         onOpenQuote = { events += "open $it" },
                         onOpenLink = { events += "open link $it" },
@@ -104,8 +104,8 @@ class ChatMessageTest {
             }
             assertEquals(FontWeight.W600, styleOf("@Anna Kowalska").fontWeight)
             assertEquals(colors.brand, styleOf("@Anna Kowalska").background)
-            assertEquals(FontWeight.W500, styleOf("@Tomek").fontWeight)
-            assertEquals(colors.brandSubtle, styleOf("@Tomek").background)
+            assertEquals(FontWeight.W600, styleOf("@Tomek").fontWeight)
+            assertEquals(Color.Unspecified, styleOf("@Tomek").background)
 
             onNode(hasText("Jan", substring = false), useUnmergedTree = true).assertExists()
             onNode(hasText("Swimming is at 16:30", substring = true)).performClick()
@@ -139,21 +139,21 @@ class ChatMessageTest {
         }
 
     @Test
-    fun aLinkIntoASwitchedOffModuleSaysSoAndOpensNothing() =
+    fun aLinkIntoASwitchedOffModuleSaysSoAndOpensOnlyTheMessagesOptions() =
         runComposeUiTest {
             show(message("", authorId = JAN, link = MessageLinksFixture.switchedOff))
             onNode(hasText("Shopping is switched off"), useUnmergedTree = true).performClick()
 
-            assertEquals(emptyList(), events)
+            assertEquals(listOf("options"), events)
         }
 
     @Test
-    fun aLinkTheViewerCantOpenSaysNotAvailableAndOpensNothing() =
+    fun aLinkTheViewerCantOpenSaysNotAvailableAndOpensOnlyTheMessagesOptions() =
         runComposeUiTest {
             show(message("", authorId = JAN, link = MessageLinksFixture.notAvailable))
             onNode(hasText("Not available"), useUnmergedTree = true).performClick()
 
-            assertEquals(emptyList(), events)
+            assertEquals(listOf("options"), events)
         }
 
     @Test
@@ -166,13 +166,13 @@ class ChatMessageTest {
         }
 
     @Test
-    fun theViewersOwnMessageIsNamedInEmberAndOthersInTheTextColour() =
+    fun theViewersOwnNameAndTextAreInTheTextColour() =
         runComposeUiTest {
             show(message("On my way", authorId = ANNA))
 
             onNode(hasText("Anna Kowalska"), useUnmergedTree = true).assertExists()
             onNode(hasText("09:15"), useUnmergedTree = true).assertExists()
-            assertEquals(colors.brandSubtleForeground, colorOf("Anna Kowalska"))
+            assertEquals(colors.foreground, colorOf("Anna Kowalska"))
             assertEquals(colors.foreground, colorOf("On my way"))
         }
 

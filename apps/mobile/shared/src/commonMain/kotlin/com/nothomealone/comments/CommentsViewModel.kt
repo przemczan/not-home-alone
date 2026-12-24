@@ -21,14 +21,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** The longest comment the server takes (packages/contracts/src/mentions.ts). */
 const val COMMENT_BODY_MAX_LENGTH = 2000
 
 /**
- * One thing's comments, as the web's `CommentsSection` (design 9.6): [source]'s comments with their authors
- * named from [membersRepository], the composer's text, and the comment the member is asked to delete. A send
+ * One thing's comments, as the web's `CommentsSection`: [source]'s comments with their authors
+ * named from [membersRepository], and the text being written. A send
  * or a delete that fails is a [CommentsNotice], which the screen shows as a snackbar.
  */
 class CommentsViewModel(
@@ -37,6 +40,9 @@ class CommentsViewModel(
     session: StateFlow<SessionState>,
 ) : ViewModel() {
     private val composer = MutableStateFlow(ComposerState())
+
+    /** Comments sent one after another reach the server in that order. */
+    private val sends = Mutex()
     private val noticeChannel = Channel<CommentsNotice>(Channel.BUFFERED)
 
     /** What a send or a delete ran into, once each. */
@@ -55,44 +61,59 @@ class CommentsViewModel(
 
     fun onValueChange(value: MentionValue) = composer.update { it.copy(value = value) }
 
+    /** What is written and not sent yet, as it is now: [CommentsUiState.value] follows a moment later. */
+    val draft: MentionValue get() = composer.value.value
+
+    /** The dock's field now holds [text]; answers it with its mentions, one deleted into gone whole. */
+    fun onTextChange(text: String): MentionValue = composer.updateAndGet { it.copy(value = it.value.edited(text)) }.value
+
     /**
-     * Sends what the composer holds, its mentions as tokens, and empties it once the server took it, unless
-     * the member typed on meanwhile.
+     * Sends [text] from the dock's field, which empties at once. One that couldn't be sent comes back as
+     * [CommentsUiState.returned].
      */
-    fun send() {
-        val state = composer.value
-        if (state.sending || state.value.isBlank) return
-        val body = storedText(state.value)
-        if (body.length > COMMENT_BODY_MAX_LENGTH) {
-            noticeChannel.trySend(CommentsNotice.Invalid)
-            return
-        }
-        composer.update { it.copy(sending = true) }
+    fun sendText(text: String) {
+        val value = draft.edited(text)
+        composer.update { it.copy(value = MentionValue()) }
+        if (value.isBlank) return
         viewModelScope.launch {
-            try {
-                source.add(body)
-                composer.update { if (it.value == state.value) it.copy(value = MentionValue()) else it }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                noticeChannel.send(sendNotice(failure))
-            } finally {
-                composer.update { it.copy(sending = false) }
-            }
+            sends.withLock { if (!deliver(value)) composer.update { it.copy(returned = it.returned + value) } }
         }
     }
 
-    /** Long-press's "Delete comment": asks first, for a comment the member may delete. */
-    fun askDelete(comment: Comment) {
-        if (source.mayDelete(comment)) composer.update { it.copy(confirmingDelete = comment) }
+    /**
+     * Puts the first comment that couldn't be sent back as the draft and answers the draft. While another is being
+     * written it waits, so neither is lost.
+     */
+    fun takeReturned(): MentionValue =
+        composer
+            .updateAndGet {
+                if (it.value.isBlank && it.returned.isNotEmpty()) {
+                    it.copy(value = it.returned.first(), returned = it.returned.drop(1))
+                } else {
+                    it
+                }
+            }.value
+
+    /** Whether the server took [value]; a notice says why not. */
+    private suspend fun deliver(value: MentionValue): Boolean {
+        val body = storedText(value)
+        if (body.length > COMMENT_BODY_MAX_LENGTH) {
+            noticeChannel.send(CommentsNotice.Invalid)
+            return false
+        }
+        return try {
+            source.add(body)
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            noticeChannel.send(sendNotice(failure))
+            false
+        }
     }
 
-    fun cancelDelete() = composer.update { it.copy(confirmingDelete = null) }
-
-    /** The dialog's "Delete the comment". */
-    fun confirmDelete() {
-        val comment = composer.value.confirmingDelete ?: return
-        composer.update { it.copy(confirmingDelete = null) }
+    /** Deletes [comment], once the member said so. */
+    fun delete(comment: Comment) {
         viewModelScope.launch {
             try {
                 source.delete(comment.id)
@@ -117,14 +138,12 @@ class CommentsViewModel(
         candidates = candidates,
         viewerId = viewerId,
         value = state.value,
-        sending = state.sending,
-        confirmingDelete = state.confirmingDelete,
+        returned = state.returned.firstOrNull(),
     )
 
     private data class ComposerState(
         val value: MentionValue = MentionValue(),
-        val sending: Boolean = false,
-        val confirmingDelete: Comment? = null,
+        val returned: List<MentionValue> = emptyList(),
     )
 
     private companion object {
@@ -140,12 +159,9 @@ data class CommentsUiState(
     val candidates: List<Member> = emptyList(),
     val viewerId: String? = null,
     val value: MentionValue = MentionValue(),
-    val sending: Boolean = false,
-    /** The comment the delete dialog asks about; null while it is closed. */
-    val confirmingDelete: Comment? = null,
-) {
-    val canSend: Boolean get() = !sending && !value.isBlank
-}
+    /** A comment that couldn't be sent, for the dock's field to take back ([CommentsViewModel.takeReturned]). */
+    val returned: MentionValue? = null,
+)
 
 /** Why a send or a delete failed, as the web's comments section says it. */
 enum class CommentsNotice {

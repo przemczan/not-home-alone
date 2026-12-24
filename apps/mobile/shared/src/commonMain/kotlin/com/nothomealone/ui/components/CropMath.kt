@@ -137,13 +137,6 @@ internal fun minimumCropScale(
     circleDiameter: Float,
 ): Float = circleDiameter / min(width, height)
 
-/** The largest scale the crop zooms to; see [MAXIMUM_CROP_ZOOM]. */
-internal fun maximumCropScale(
-    width: Int,
-    height: Int,
-    circleDiameter: Float,
-): Float = minimumCropScale(width, height, circleDiameter) * MAXIMUM_CROP_ZOOM
-
 private fun turnedWidth(
     imageWidth: Int,
     imageHeight: Int,

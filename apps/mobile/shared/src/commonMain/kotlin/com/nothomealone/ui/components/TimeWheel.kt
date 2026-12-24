@@ -39,10 +39,14 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
@@ -51,6 +55,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.max
 import com.composeunstyled.Text
 import com.nothomealone.resources.Res
@@ -218,6 +223,7 @@ internal fun WheelColumn(
     width: Dp,
     valueStyle: TextStyle,
     label: (Int) -> String = ::twoDigits,
+    enabled: Boolean = true,
 ) {
     val colors = NhaTheme.colors
     val reducedMotion = NhaTheme.reducedMotion
@@ -251,7 +257,7 @@ internal fun WheelColumn(
 
     fun step(by: Int) {
         val target = (currentSelected + by).coerceIn(0, lastIndex)
-        if (target != currentSelected) currentOnSelect(target)
+        if (enabled && target != currentSelected) currentOnSelect(target)
     }
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -270,6 +276,7 @@ internal fun WheelColumn(
                 }.focusable(interactionSource = interactionSource)
                 .clearAndSetSemantics {
                     contentDescription = description
+                    if (!enabled) disabled()
                     stateDescription = label(values[selectedIndex])
                     progressBarRangeInfo =
                         ProgressBarRangeInfo(
@@ -279,16 +286,17 @@ internal fun WheelColumn(
                         )
                     setProgress { target ->
                         val index = target.roundToInt().coerceIn(0, lastIndex)
-                        if (index != currentSelected) currentOnSelect(index)
-                        true
+                        if (enabled && index != currentSelected) currentOnSelect(index)
+                        enabled
                     }
                 },
     ) {
         LazyColumn(
             state = state,
             flingBehavior = flingBehavior,
+            userScrollEnabled = enabled,
             contentPadding = PaddingValues(vertical = rowHeight),
-            modifier = Modifier.fillMaxWidth().height(rowHeight * VISIBLE_ROWS),
+            modifier = Modifier.nestedScroll(KeepsScroll).fillMaxWidth().height(rowHeight * VISIBLE_ROWS),
         ) {
             items(values.size) { index ->
                 val isCentred = index == centred
@@ -306,6 +314,21 @@ internal fun WheelColumn(
 }
 
 private const val VISIBLE_ROWS = 3
+
+/** Turning a wheel past its first or last value stops there, rather than pull down the panel or sheet it is in. */
+private val KeepsScroll =
+    object : NestedScrollConnection {
+        override fun onPostScroll(
+            consumed: Offset,
+            available: Offset,
+            source: NestedScrollSource,
+        ): Offset = available
+
+        override suspend fun onPostFling(
+            consumed: Velocity,
+            available: Velocity,
+        ): Velocity = available
+    }
 
 /**
  * The index of the item in the middle row. The content padding is one row, so the item at the top

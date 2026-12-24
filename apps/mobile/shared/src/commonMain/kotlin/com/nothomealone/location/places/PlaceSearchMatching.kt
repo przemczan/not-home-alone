@@ -1,56 +1,12 @@
 package com.nothomealone.location.places
 
 import com.nothomealone.location.map.LatLng
+import com.nothomealone.text.foldForSearch
 import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
-
-/**
- * [text] as a search compares it: lower-case, with accents removed letter by letter ("Puławska" as "pulawska"), so each
- * letter keeps its place and a match's range is the original's too.
- */
-fun foldForSearch(text: String): String = buildString(text.length) { text.forEach { append(foldLetter(it.lowercaseChar())) } }
-
-private fun foldLetter(letter: Char): Char = FOLDED[letter] ?: letter
-
-private val FOLDED: Map<Char, Char> =
-    listOf(
-        "ąàáâãäåā" to 'a',
-        "ćçčĉ" to 'c',
-        "ďđ" to 'd',
-        "ęèéêëěē" to 'e',
-        "ìíîïī" to 'i',
-        "ł" to 'l',
-        "ńñňņ" to 'n',
-        "óòôõöøō" to 'o',
-        "ř" to 'r',
-        "śšş" to 's',
-        "ťţ" to 't',
-        "ùúûüůū" to 'u',
-        "ýÿ" to 'y',
-        "źżž" to 'z',
-    ).flatMap { (letters, plain) -> letters.map { it to plain } }.toMap()
-
-/**
- * The letters of [text] that [query] matches, accents and case aside: the whole query where it appears, else each of its
- * words where it first appears; empty when nothing matches.
- */
-fun matchedRanges(
-    text: String,
-    query: String,
-): List<IntRange> {
-    val folded = foldForSearch(text)
-    val words = foldForSearch(query).trim()
-    if (words.isEmpty()) return emptyList()
-    folded.indexOf(words).takeIf { it >= 0 }?.let { return listOf(it until it + words.length) }
-    return words
-        .split(' ')
-        .filter { it.isNotEmpty() }
-        .mapNotNull { word -> folded.indexOf(word).takeIf { it >= 0 }?.let { it until it + word.length } }
-        .sortedBy { it.first }
-}
 
 /** Whether [text] holds [query], accents and case aside: "pulawska" finds "Puławska". */
 fun matchesSearch(

@@ -8,7 +8,6 @@ import com.nothomealone.location.FakeLocationRepository
 import com.nothomealone.location.LocationStates
 import com.nothomealone.location.data.PlaceAlert
 import com.nothomealone.members.Member
-import com.nothomealone.members.MemberState
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.ModulePermission
 import kotlinx.coroutines.Dispatchers
@@ -41,15 +40,15 @@ class PlacesViewModelTest {
         Dispatchers.resetMain()
     }
 
-    /** The tab as Anna sees it, with [family] as the family list. */
+    /** The list as Anna sees it. */
     private fun TestScope.tab(
         repository: FakeLocationRepository = FakeLocationRepository(),
         permission: ModulePermission = ModulePermission.Edit,
-        family: List<Member> = LocationStates.family,
     ): PlacesViewModel {
         val members =
             object : MembersRepository {
-                override val members: Flow<LoadState<List<Member>>> = flowOf(LoadState.Content(family, LocationStates.LOADED_AT))
+                override val members: Flow<LoadState<List<Member>>> =
+                    flowOf(LoadState.Content(LocationStates.family, LocationStates.LOADED_AT))
             }
         val session = MutableStateFlow<SessionState>(SessionState.SignedIn(testServer, LocationStates.annaSignedIn, Family("Nowakowie")))
         val model = PlacesViewModel(repository, members, session, flowOf(permission))
@@ -58,18 +57,25 @@ class PlacesViewModelTest {
     }
 
     @Test
-    fun listsThePlacesWithHowManyOfTheMembersSwitchesAreOn() =
+    fun listsThePlacesWithTheMembersAlerts() =
         runTest {
             val model = tab()
 
             val rows = (model.uiState.value.places as LoadState.Content).data
 
-            assertEquals(listOf("School" to 4, "Home" to 2, "Swimming pool" to 0), rows.map { it.place.name to it.alertsOn })
+            assertEquals(
+                listOf(
+                    "School" to PlaceAlertsOn(true, true),
+                    "Home" to PlaceAlertsOn(true, false),
+                    "Swimming pool" to PlaceAlertsOn(false, false),
+                ),
+                rows.map { it.place.name to it.alerts },
+            )
             assertTrue(model.uiState.value.canEdit)
         }
 
     @Test
-    fun withTheAlertsNotLoadedThePlacesShowWithoutACount() =
+    fun withTheAlertsNotLoadedThePlacesShowWithoutThem() =
         runTest {
             val repository = FakeLocationRepository()
             repository.alertsState.value = LoadState.Error(IllegalStateException("offline"))
@@ -77,7 +83,7 @@ class PlacesViewModelTest {
 
             val rows = (model.uiState.value.places as LoadState.Content).data
 
-            assertEquals(listOf(null, null, null), rows.map { it.alertsOn })
+            assertEquals(listOf(null, null, null), rows.map { it.alerts })
         }
 
     @Test
@@ -88,26 +94,17 @@ class PlacesViewModelTest {
             assertFalse(model.uiState.value.canEdit)
         }
 
-    /** As the place's screen has no row for them, an alert about a member removed or without Location access isn't counted. */
+    /** As the place's screen has no row for them, an alert about a member removed or without Location access doesn't show. */
     @Test
-    fun countsOnlyTheAlertsThePlacesScreenShows() =
+    fun mindsOnlyTheAlertsThePlacesScreenShows() =
         runTest {
             val repository = FakeLocationRepository()
             val aboutSomeoneGone = PlaceAlert(LocationStates.POOL_ID, "m9", onArrive = true, onLeave = true)
             repository.alertsState.value = LoadState.Content(LocationStates.annasAlerts + aboutSomeoneGone, LocationStates.LOADED_AT)
-            val removedJan = LocationStates.family.map { if (it.id == "m4") it.copy(state = MemberState.Removed) else it }
-            val model = tab(repository, family = removedJan)
+            val model = tab(repository)
 
             val rows = (model.uiState.value.places as LoadState.Content).data
 
-            assertEquals(listOf(3, 1, 0), rows.map { it.alertsOn })
+            assertEquals(PlaceAlertsOn(arrive = false, leave = false), rows.last().alerts)
         }
-
-    @Test
-    fun countsEverySwitchOnForThePlaceOnly() {
-        val everyone = setOf("m2", "m3", "m4", "m5")
-        assertEquals(4, alertsOn(LocationStates.SCHOOL_ID, LocationStates.annasAlerts, everyone))
-        assertEquals(0, alertsOn(LocationStates.POOL_ID, LocationStates.annasAlerts, everyone))
-        assertEquals(2, alertsOn(LocationStates.SCHOOL_ID, LocationStates.annasAlerts, setOf("m2")))
-    }
 }

@@ -21,15 +21,12 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -38,14 +35,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
@@ -78,12 +77,11 @@ import com.nothomealone.resources.chat_reply_go_to
 import com.nothomealone.resources.ic_pin
 import com.nothomealone.resources.ic_reply
 import com.nothomealone.resources.ic_trash_2
-import com.nothomealone.shell.memberColor
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.AvatarStack
 import com.nothomealone.ui.components.AvatarStackMember
-import com.nothomealone.ui.components.Chip
+import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.mentions.MessageSegment
 import com.nothomealone.ui.mentions.mentionedText
@@ -95,6 +93,7 @@ import com.nothomealone.ui.theme.NhaEasing
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import com.nothomealone.ui.theme.nhaFocusRing
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
@@ -105,9 +104,9 @@ import kotlin.math.roundToInt
  * One message of a conversation, in one column as the web's ChatMessage (design-system 0017, option A):
  * the author's avatar in the gutter, their name, the time and "Pinned" on the first of a group
  * ([position]), then the content as wide as the screen, with no bubble. The viewer's own looks the same,
- * their name in Ember text; the avatar carries the member's colour, the name and the text never do
+ * their name included; the avatar carries the member's colour, the name and the text never do
  * (decision 0007). A message mentioning the viewer, not their own, takes the soft Ember tint with a bar
- * at its edge. The following messages of a group leave the gutter empty; a tap shows their time there.
+ * at its edge. The following messages of a group leave the gutter empty.
  *
  * In order: the quote of the message it replies to (a tap calls [onOpenQuote] with its id, to jump to
  * it), the item it links to as a card (a tap on one the member may open calls [onOpenLink] with its path),
@@ -117,7 +116,7 @@ import kotlin.math.roundToInt
  * the message may be reacted to. Then, at the end of the line, the avatars of [seenBy], the members
  * whose newest read message this is.
  *
- * A long-press calls [onLongPress]: the screen lifts the message, ticks and opens its actions. Given
+ * A tap or a long-press calls [onOptions], which opens the message's options in the dock. Given
  * [onReply], swiping the row right past a threshold replies, the web's Reply; with reduced motion it
  * snaps back rather than springing. Screen readers hear the message as one node, "Anna, 08:10, text",
  * with Reply and Message actions as its actions. [highlighted] rings it, as after a jump to it. Given
@@ -131,7 +130,7 @@ fun ChatMessage(
     position: GroupPosition,
     time: String,
     nameOf: (memberId: String) -> String,
-    onLongPress: () -> Unit,
+    onOptions: () -> Unit,
     onToggleReaction: (emoji: String) -> Unit,
     onOpenQuote: (messageId: String) -> Unit,
     onOpenLink: (path: String) -> Unit,
@@ -155,14 +154,13 @@ fun ChatMessage(
             MessageRow(
                 message = message,
                 author = author,
-                own = own,
                 mentionsViewer = mentionsViewer,
                 position = position,
                 viewerId = viewerId,
                 time = time,
                 nameOf = nameOf,
                 highlighted = highlighted,
-                onLongPress = onLongPress,
+                onOptions = onOptions,
                 onReply = if (canReply) onReply else null,
                 onOpenAuthor = onOpenAuthor,
                 onToggleReaction = onToggleReaction,
@@ -191,14 +189,13 @@ private val ReplyThreshold = 64.dp
 private fun MessageRow(
     message: Message,
     author: Member?,
-    own: Boolean,
     mentionsViewer: Boolean,
     position: GroupPosition,
     viewerId: String?,
     time: String,
     nameOf: (memberId: String) -> String,
     highlighted: Boolean,
-    onLongPress: () -> Unit,
+    onOptions: () -> Unit,
     onReply: (() -> Unit)?,
     onOpenAuthor: (() -> Unit)?,
     onToggleReaction: (emoji: String) -> Unit,
@@ -208,19 +205,16 @@ private fun MessageRow(
 ) {
     val colors = NhaTheme.colors
     val heads = position == GroupPosition.Single || position == GroupPosition.First
-    val ends = position == GroupPosition.Single || position == GroupPosition.Last
     val name = nameOf(message.authorId)
     val replyLabel = stringResource(Res.string.chat_messages_reply)
     val menuLabel = stringResource(Res.string.chat_messages_menu)
-    // A tap shows a following message's time in the gutter, as a tap focuses the web's row.
-    var timeShown by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     val ring = colors.ring
     val bar = colors.indicator
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(top = if (heads) NhaSpacing.space1Point5 else NhaSpacing.space0)
                 .then(if (mentionsViewer) Modifier.background(colors.brandSubtle) else Modifier)
                 .drawBehind {
                     if (mentionsViewer) drawRect(bar, size = Size(BarWidth.toPx(), size.height))
@@ -237,17 +231,21 @@ private fun MessageRow(
                     if (message.deleted) {
                         Modifier
                     } else {
-                        Modifier.pointerInput(onLongPress, heads) {
+                        // Pointer input rather than a click: the row's own semantics below say what it does.
+                        Modifier.pointerInput(onOptions) {
                             detectTapGestures(
-                                onTap = if (heads) null else ({ timeShown = !timeShown }),
-                                onLongPress = { onLongPress() },
+                                onTap = { onOptions() },
+                                onLongPress = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onOptions()
+                                },
                             )
                         }
                     },
                 ).semantics(mergeDescendants = true) {
                     if (!message.deleted) {
-                        onLongClick(label = menuLabel) {
-                            onLongPress()
+                        onClick(label = menuLabel) {
+                            onOptions()
                             true
                         }
                         if (onReply != null) {
@@ -255,25 +253,24 @@ private fun MessageRow(
                         }
                     }
                 }.padding(
-                    start = NhaSpacing.space4,
-                    end = NhaSpacing.space4,
-                    top = if (heads) NhaSpacing.space2 else NhaSpacing.space0Point5,
-                    bottom = if (ends) NhaSpacing.space2 else NhaSpacing.space0Point5,
+                    start = NhaSpacing.space5,
+                    end = NhaSpacing.space5,
+                    top = if (heads) NhaSpacing.space2Point5 else NhaSpacing.space0Point5,
+                    bottom = NhaSpacing.space0Point5,
                 ),
-        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3Point5),
     ) {
         Gutter(
             author = author,
             name = name,
             heads = heads,
             time = time,
-            timeShown = timeShown,
             onOpen = onOpenAuthor,
-            onLongPress = onLongPress,
+            onOptions = onOptions,
         )
         Column(modifier = Modifier.weight(1f)) {
             if (heads) {
-                Header(name = name, own = own, time = time, pinned = message.pinned != null)
+                Header(name = name, time = time, pinned = message.pinned != null)
             } else {
                 // The name isn't shown on a following message; screen readers still hear who wrote it.
                 Box(modifier = Modifier.semantics { contentDescription = name })
@@ -283,13 +280,13 @@ private fun MessageRow(
                 Deleted()
             } else {
                 message.replyTo?.let { quote ->
-                    Quote(quote = quote, nameOf = nameOf, onOpen = { onOpenQuote(quote.messageId) }, onLongPress = onLongPress)
+                    Quote(quote = quote, nameOf = nameOf, onOpen = { onOpenQuote(quote.messageId) }, onOptions = onOptions)
                 }
                 message.link?.let { link ->
                     ModuleLink(
                         link = link,
                         onOpen = onOpenLink,
-                        onLongClick = onLongPress,
+                        onLongClick = onOptions,
                         // Spaced as the files' column, so a link over files sits as one more of them.
                         modifier =
                             Modifier
@@ -324,8 +321,8 @@ private fun MessageRow(
 }
 
 /**
- * The avatar on the first message of a group, a button calling [onOpen] when given; on the others, the time
- * once the message is tapped.
+ * The avatar in the row's 44 dp slot on the first message of a group, a button calling [onOpen] when given. On
+ * the others it is empty, with the time for screen readers alone: the message's options show it to all.
  */
 @Composable
 private fun Gutter(
@@ -333,37 +330,29 @@ private fun Gutter(
     name: String,
     heads: Boolean,
     time: String,
-    timeShown: Boolean,
     onOpen: (() -> Unit)?,
-    onLongPress: () -> Unit,
+    onOptions: () -> Unit,
 ) {
-    Box(modifier = Modifier.width(AvatarSize.Sm.diameter), contentAlignment = Alignment.TopEnd) {
+    Box(modifier = Modifier.width(NhaSpacing.controlMd), contentAlignment = Alignment.TopCenter) {
         if (heads) {
             Box(modifier = Modifier.padding(top = NhaSpacing.space0Point5)) {
                 if (onOpen == null) {
                     // The header names the author; the avatar adds nothing for a screen reader.
                     Box(modifier = Modifier.clearAndSetSemantics {}) {
-                        Avatar(name = name, color = memberColor(author?.colour), size = AvatarSize.Sm, photoUrl = author?.avatarUrl)
+                        Avatar(name = name, color = memberColor(author?.colour), size = AvatarSize.Md, photoUrl = author?.avatarUrl)
                     }
                 } else {
-                    AuthorButton(author = author, name = name, onOpen = onOpen, onLongPress = onLongPress)
+                    AuthorButton(author = author, name = name, onOpen = onOpen, onOptions = onOptions)
                 }
             }
         } else {
-            // Hidden rather than left out, so screen readers hear every message's time.
-            Text(
-                text = time,
-                style = NhaTheme.typography.mono,
-                color = NhaTheme.colors.subtleForeground,
-                maxLines = 1,
-                modifier = Modifier.wrapContentWidth(Alignment.End, unbounded = true).alpha(if (timeShown) 1f else 0f),
-            )
+            Box(modifier = Modifier.semantics { contentDescription = time })
         }
     }
 }
 
 /**
- * The author's avatar as a button, "Message Anna", dimmed while pressed. It keeps its 32 dp so the row
+ * The author's avatar as a button, "Message Anna", dimmed while pressed. It keeps its 40 dp so the row
  * doesn't move; Compose's touch bounds reach the 48 dp target around it where nothing nearer takes the
  * touch. It takes the row's long-press too, which its own click handling would otherwise swallow.
  */
@@ -372,7 +361,7 @@ private fun AuthorButton(
     author: Member?,
     name: String,
     onOpen: () -> Unit,
-    onLongPress: () -> Unit,
+    onOptions: () -> Unit,
 ) {
     val label = stringResource(Res.string.chat_direct_message, author?.displayName ?: name)
     val interactionSource = remember { MutableInteractionSource() }
@@ -386,14 +375,14 @@ private fun AuthorButton(
                     interactionSource = interactionSource,
                     indication = null,
                     role = Role.Button,
-                    onLongClick = onLongPress,
+                    onLongClick = onOptions,
                     onClick = onOpen,
                 ).semantics { contentDescription = label },
     ) {
         Avatar(
             name = name,
             color = memberColor(author?.colour),
-            size = AvatarSize.Sm,
+            size = AvatarSize.Md,
             photoUrl = author?.avatarUrl,
             modifier = Modifier.clearAndSetSemantics {},
         )
@@ -403,11 +392,10 @@ private fun AuthorButton(
 /** How far a pressed avatar dims, as the web's hover and pressed opacity. */
 private const val PRESSED_ALPHA = 0.7f
 
-/** The name, the viewer's own in Ember text, then the time and, on a pinned message, "Pinned". */
+/** The name, then the time and, on a pinned message, "Pinned". */
 @Composable
 private fun Header(
     name: String,
-    own: Boolean,
     time: String,
     pinned: Boolean,
 ) {
@@ -416,15 +404,15 @@ private fun Header(
         Text(
             text = name,
             style = NhaTheme.typography.body.copy(fontWeight = NhaFontWeight.weightSemibold),
-            color = if (own) colors.brandSubtleForeground else colors.foreground,
+            color = colors.foreground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
         )
         Text(
             text = time,
-            style = NhaTheme.typography.mono,
-            color = colors.subtleForeground,
+            style = NhaTheme.typography.bodySm,
+            color = colors.mutedForeground,
             maxLines = 1,
             modifier = Modifier.alignByBaseline(),
         )
@@ -432,7 +420,7 @@ private fun Header(
     }
 }
 
-/** A pin in the indicator colour and "Pinned". */
+/** A pin and "Pinned". */
 @Composable
 private fun PinMark(modifier: Modifier = Modifier) {
     Row(
@@ -440,7 +428,7 @@ private fun PinMark(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon = Res.drawable.ic_pin, contentDescription = null, size = 14.dp, tint = NhaTheme.colors.indicator)
+        Icon(icon = Res.drawable.ic_pin, contentDescription = null, size = 14.dp, tint = NhaTheme.colors.mutedForeground)
         Text(
             text = stringResource(Res.string.chat_messages_pinned),
             style = NhaTheme.typography.label,
@@ -489,7 +477,7 @@ private fun Quote(
     quote: ReplyQuote,
     nameOf: (memberId: String) -> String,
     onOpen: () -> Unit,
-    onLongPress: () -> Unit,
+    onOptions: () -> Unit,
 ) {
     val colors = NhaTheme.colors
     val name = nameOf(quote.authorId)
@@ -513,7 +501,7 @@ private fun Quote(
                     indication = null,
                     onClickLabel = stringResource(Res.string.chat_reply_go_to, name),
                     role = Role.Button,
-                    onLongClick = onLongPress,
+                    onLongClick = onOptions,
                     onClick = onOpen,
                 ).drawBehind { drawRect(bar, size = Size(BarWidth.toPx(), size.height)) }
                 .padding(
@@ -578,12 +566,12 @@ private fun ReactionChips(
             val who = reaction.memberIds.joinToString(", ") { if (it == viewerId) you else nameOf(it) }
             val name = reactionOf(reaction.emoji)?.let { stringResource(it.name) } ?: reaction.emoji
             val description = stringResource(Res.string.chat_reactions_chip, name, who)
-            Chip(
+            ChoiceChip(
                 text = reaction.memberIds.size.toString(),
                 selected = viewerId != null && viewerId in reaction.memberIds,
                 onSelectedChange = { onToggle(reaction.emoji) },
                 enabled = enabled,
-                leading = { Text(text = reaction.emoji, modifier = Modifier.clearAndSetSemantics {}) },
+                leading = { Text(text = reaction.emoji) },
                 modifier = Modifier.semantics { contentDescription = description },
             )
         }
@@ -601,7 +589,7 @@ private fun SeenBy(
         members = members.map { AvatarStackMember(name = it.displayName, color = memberColor(it.colour), photoUrl = it.avatarUrl) },
         modifier =
             modifier
-                .padding(start = NhaSpacing.space4, end = NhaSpacing.space4, top = NhaSpacing.space0Point5, bottom = NhaSpacing.space1)
+                .padding(start = NhaSpacing.space5, end = NhaSpacing.space5, top = NhaSpacing.space0Point5, bottom = NhaSpacing.space1)
                 .clearAndSetSemantics { contentDescription = description },
     )
 }
@@ -630,7 +618,7 @@ private fun SwipeToReply(
             contentDescription = null,
             size = NhaSpacing.space5,
             tint = NhaTheme.colors.mutedForeground,
-            modifier = Modifier.padding(start = NhaSpacing.space4).alpha((offset.value / threshold).coerceIn(0f, 1f)),
+            modifier = Modifier.padding(start = NhaSpacing.space5).alpha((offset.value / threshold).coerceIn(0f, 1f)),
         )
         Box(
             modifier =

@@ -10,7 +10,7 @@ import com.nothomealone.members.MemberState
 import kotlin.time.Instant
 
 /**
- * The member's own sharing as the Sharing tab shows it at [now] (docs/location/spec.md#who-sees-whom), as the
+ * The member's own sharing as Your location shows it at [now] (docs/location/spec.md#who-sees-whom), as the
  * web's Sharing page reads it: [settings] with the family's [others] and whether the member [canEdit] Location.
  * A pause or a temporary share that ended by [now] is over, though the settings still hold it until they load again.
  */
@@ -99,9 +99,9 @@ data class YourSharing(
     /** These settings once [share] starts. */
     fun with(share: TemporaryShare): YourSharing = copy(settings = settings.copy(temporaryShares = settings.temporaryShares + share))
 
-    /** These settings once the temporary share [shareId] ends. */
-    fun ending(shareId: String): YourSharing {
-        val left = settings.temporaryShares.filter { it.id != shareId }
+    /** These settings once [memberId] is in no temporary share. */
+    fun notForAWhile(memberId: String): YourSharing {
+        val left = settings.temporaryShares.map { it.copy(memberIds = it.memberIds - memberId) }
         return copy(settings = settings.copy(temporaryShares = left))
     }
 }

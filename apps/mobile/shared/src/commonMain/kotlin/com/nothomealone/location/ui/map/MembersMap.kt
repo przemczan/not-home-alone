@@ -3,12 +3,11 @@ package com.nothomealone.location.ui.map
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -18,146 +17,64 @@ import com.nothomealone.location.map.FamilyMap
 import com.nothomealone.location.map.FamilyMapRenderers
 import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.location.map.LatLng
+import com.nothomealone.location.map.MapFace
 import com.nothomealone.location.map.MapFocus
 import com.nothomealone.location.map.MapMarker
 import com.nothomealone.location.map.MapPlace
 import com.nothomealone.location.map.MapYou
+import com.nothomealone.location.phone.joinNames
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.location_phone_family_map_out_of_date
+import com.nothomealone.resources.location_phone_family_map_selected
+import com.nothomealone.resources.location_phone_names_and
 import com.nothomealone.resources.location_phone_you_dot
 import com.nothomealone.resources.location_phone_you_dot_not_sharing
 import com.nothomealone.resources.location_phone_you_dot_paused
-import com.nothomealone.shell.memberColor
-import com.nothomealone.ui.components.PersistentSheetState
-import com.nothomealone.ui.components.SheetStop
 import com.nothomealone.ui.components.initials
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.memberColor
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
 /**
- * A card opens at the middle stop and, as it closes, the sheet goes back to the stop it was at before (location-fixes
- * design 1.3). Another card opening over one leaves the sheet where it is, as does a card open already as the map comes
- * back, such as after rotation, where the sheet keeps its own stop.
- */
-@Composable
-internal fun CardStops(
-    sheet: PersistentSheetState,
-    cardOpen: Boolean,
-) {
-    var wasOpen by rememberSaveable { mutableStateOf(cardOpen) }
-    var before by rememberSaveable { mutableStateOf<SheetStop?>(null) }
-    LaunchedEffect(sheet, cardOpen) {
-        if (cardOpen == wasOpen) return@LaunchedEffect
-        wasOpen = cardOpen
-        if (cardOpen) {
-            before = sheet.currentStop
-            sheet.moveTo(SheetStop.Middle)
-        } else {
-            before?.let { stop ->
-                before = null
-                sheet.moveTo(stop)
-            }
-        }
-    }
-}
-
-/**
- * What the camera was asked to show last: everyone, as the map opens, a card closes or "Show everyone" is tapped; the
- * person whose card opened, or the place's circle whole; or the member's own dot, as "Your location" is tapped. Each
+ * What the camera of the family map was asked to show last: everyone, as the map opens, or the member's own dot. Each
  * tap frames again, though the member panned since.
  */
 @Stable
-internal class MapCamera {
-    private var asked by mutableStateOf<Asked>(Asked.Everyone(0))
+internal class FamilyCamera {
+    private var taps by mutableStateOf(0)
+
+    /** Whether the member's own dot was asked for last. */
+    var showsYou by mutableStateOf(false)
+        private set
 
     fun showEveryone() {
-        asked = Asked.Everyone(asked.taps + 1)
+        showsYou = false
+        taps++
     }
 
     fun showYou() {
-        asked = Asked.You(asked.taps + 1)
+        showsYou = true
+        taps++
     }
 
-    fun follow(
-        memberId: String?,
-        placeId: String?,
-    ) {
-        asked =
-            when {
-                memberId != null -> Asked.Member(memberId, asked.taps)
-                placeId != null -> Asked.Place(placeId, asked.taps)
-                else -> Asked.Everyone(asked.taps + 1)
-            }
-    }
-
-    /** The camera's focus in [uiState]: what was asked, or everyone while it isn't on the map. */
-    fun focus(uiState: LocationMapUiState): MapFocus =
-        when (val shown = asked) {
-            is Asked.Member -> {
-                // Keyed by the person, so the camera follows a pick, never their moves.
-                uiState.selected
-                    ?.takeIf { it.onMap }
-                    ?.latest
-                    ?.position
-                    ?.let { MapFocus.On(it, key = shown.memberId) } ?: MapFocus.Everything(shown.taps)
-            }
-
-            is Asked.Place -> {
-                uiState.openPlace?.let { place ->
-                    MapFocus.Area(place.centre, place.radiusMeters.toDouble(), key = "place-${place.id}")
-                } ?: MapFocus.Everything(shown.taps)
-            }
-
-            is Asked.You -> {
-                uiState.yourDot?.let { MapFocus.On(it.position, key = "you-${shown.taps}") } ?: MapFocus.Everything(shown.taps)
-            }
-
-            is Asked.Everyone -> {
-                MapFocus.Everything(shown.taps)
-            }
-        }
-
-    private sealed interface Asked {
-        /** How many times a button asked, so each tap frames again. */
-        val taps: Int
-
-        data class Everyone(
-            override val taps: Int,
-        ) : Asked
-
-        data class You(
-            override val taps: Int,
-        ) : Asked
-
-        data class Member(
-            val memberId: String,
-            override val taps: Int,
-        ) : Asked
-
-        data class Place(
-            val placeId: String,
-            override val taps: Int,
-        ) : Asked
-    }
+    /** The camera's focus: what was asked, with the member's own dot at [you]. */
+    fun focus(you: LatLng?): MapFocus = you?.takeIf { showsYou }?.let { MapFocus.On(it, key = "you-$taps") } ?: MapFocus.Everything(taps)
 }
 
-/**
- * A [MapCamera] that follows the person whose card opens, [selectedMemberId], or frames the place whose card opens,
- * [openPlaceId], and frames everyone again as either closes.
- */
+/** [position], or where it was last while there is none: a marker that vanishes for a while doesn't move the camera. */
 @Composable
-internal fun rememberMapCamera(
-    selectedMemberId: String?,
-    openPlaceId: String?,
-): MapCamera {
-    val camera = remember { MapCamera() }
-    LaunchedEffect(camera, selectedMemberId, openPlaceId) { camera.follow(selectedMemberId, openPlaceId) }
-    return camera
+internal fun rememberLastKnown(position: LatLng?): LatLng? {
+    var last by remember { mutableStateOf(position) }
+    SideEffect { if (position != null) last = position }
+    return position ?: last
 }
 
 /**
  * The map with the family's places, the member's own dot and a named marker for everyone else on it, its camera on
- * [focus] in the part [covered] leaves; a long-press tells [onLongPress] where, when given.
+ * [focus] in the part [covered] leaves. Those at one place share a marker, but never [selectedMemberId]. A tap on a
+ * marker names it to [onMarkerClick] ([MarkerGroup.id]), one beside them calls [onMapTap], and a long-press tells
+ * [onLongPress] where, when given.
  */
 @Composable
 internal fun MembersMap(
@@ -168,18 +85,21 @@ internal fun MembersMap(
     focus: MapFocus,
     covered: PaddingValues,
     onLoadFailed: () -> Unit,
-    onSelect: (memberId: String) -> Unit,
-    onLongPress: ((LatLng) -> Unit)?,
+    onMarkerClick: (markerId: String) -> Unit,
+    onMapTap: () -> Unit,
+    onLongPress: ((LatLng) -> Unit)? = null,
+    selectedMemberId: String? = null,
 ) {
     val members = (uiState.members as? LoadState.Content)?.data
-    val pins = members?.let { memberPins(it, uiState.selectedMemberId, now, uiState.locatingIds) }.orEmpty()
+    val pins = members?.let { memberPins(it, selectedMemberId, now, uiState.locatingIds) }.orEmpty()
     val placeColour = NhaTheme.colors.info
     FamilyMap(
         spec = spec,
-        markers = pins.map { it.toMarker() },
+        markers = markerGroups(pins).map { it.toMarker(uiState) },
         you = uiState.you?.let { you -> uiState.yourDot?.toMapYou(you.member.id, you.member.colour) },
         focus = focus,
-        onMarkerClick = onSelect,
+        onMarkerClick = onMarkerClick,
+        onMapTap = onMapTap,
         places = uiState.places.map { MapPlace(it.id, it.centre, it.radiusMeters.toDouble(), placeColour, it.name, it.icon) },
         onLongPress = onLongPress,
         contentPadding = covered,
@@ -189,19 +109,40 @@ internal fun MembersMap(
     )
 }
 
+/** One person's marker under their name, or everyone's at a place under the place's. */
 @Composable
-private fun MemberPin.toMarker(): MapMarker =
-    MapMarker(
-        id = memberId,
-        position = position,
-        accuracyMeters = accuracyMeters,
-        initials = initials(name),
-        colour = memberColor(colour).color,
-        name = name,
-        selected = selected,
-        stale = faded,
-        locating = locating,
+private fun MarkerGroup.toMarker(uiState: LocationMapUiState): MapMarker {
+    val first = pins.first()
+    val place = first.placeId?.let(uiState::place)?.name
+    return MapMarker(
+        id = id,
+        position = first.position,
+        accuracyMeters = first.accuracyMeters,
+        initials = initials(first.name),
+        colour = memberColor(first.colour).color,
+        label = markerLabel(pins.map { it.name }, place, first.selected, first.faded),
+        name = if (shared) place.orEmpty() else first.name,
+        selected = first.selected,
+        stale = first.faded,
+        locating = pins.any { it.locating },
+        others = pins.drop(1).map { MapFace(initials(it.name), memberColor(it.colour).color) },
     )
+}
+
+/** What screen readers say for a marker: the [names] there, the [place], and that it is [selected] or [stale]. */
+@Composable
+internal fun markerLabel(
+    names: List<String>,
+    place: String?,
+    selected: Boolean,
+    stale: Boolean = false,
+): String =
+    listOfNotNull(
+        joinNames(names) { rest, last -> stringResource(Res.string.location_phone_names_and, rest, last) },
+        place,
+        if (selected) stringResource(Res.string.location_phone_family_map_selected) else null,
+        if (stale) stringResource(Res.string.location_phone_family_map_out_of_date) else null,
+    ).joinToString()
 
 /** The member's own dot: in their colour while their family sees them, grey and named so otherwise (design 1.5). */
 @Composable

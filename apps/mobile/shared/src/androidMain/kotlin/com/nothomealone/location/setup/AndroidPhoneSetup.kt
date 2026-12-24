@@ -21,7 +21,7 @@ import com.nothomealone.location.phone.hasLocationPermission
 import com.nothomealone.platform.ShownActivity
 
 /**
- * Design 6 on Android (docs/location/android.md#permissions-in-steps). Android's dialogs and settings pages start
+ * The permission set-up on Android (docs/location/android.md#permissions-in-steps). Android's dialogs and settings pages start
  * from the activity on screen and are waited for, so the steps read the phone again once the member is back.
  *
  * Android says nothing of a permission dialog it no longer shows, so the app keeps whether it asked: after a

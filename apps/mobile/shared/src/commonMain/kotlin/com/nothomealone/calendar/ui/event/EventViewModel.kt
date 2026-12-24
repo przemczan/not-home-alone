@@ -5,16 +5,22 @@ import androidx.lifecycle.viewModelScope
 import com.nothomealone.calendar.data.CalendarEvent
 import com.nothomealone.calendar.data.CalendarPermissions
 import com.nothomealone.calendar.data.CalendarRepository
+import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.EventScope
 import com.nothomealone.calendar.data.MyEventReminders
 import com.nothomealone.calendar.data.ReminderChoice
+import com.nothomealone.calendar.data.ReminderKind
+import com.nothomealone.calendar.view.defaultRemindersFor
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.di.AppScope
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.platform.MapsLauncher
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,8 +31,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 
-/** What the event sheet says went wrong with an action, in its place of the sheet. */
+/** What the event panel says went wrong with an action, as a snackbar. */
 enum class EventNotice {
     /** Deleting or sharing failed for no reason of the calendar's own. */
     ActionFailed,
@@ -47,13 +54,13 @@ enum class EventNotice {
     RemindersFailed,
 }
 
-/** The actions the event sheet sends, one at a time. */
+/** The actions the event panel sends, one at a time. */
 enum class EventAction { Delete, Share, Reminders }
 
 /**
- * One event at [occurrence] (design 10.6): the event, the members who take part as the family draws them, the
+ * One event at [occurrence]: the event, the members who take part as the family draws them, the
  * member's permissions, their own reminders on it and how many comments it has, and Delete, Share, opening the
- * place and changing those reminders. A delete answers [deleted], which closes the sheet; a share loads the event
+ * place and changing those reminders. A delete answers [deleted], which closes the panel; a share loads the event
  * again, made shared, through the repository; a change of reminders answers them for the occurrence shown, and
  * applies to every repeat.
  */
@@ -64,12 +71,15 @@ class EventViewModel(
     membersRepository: MembersRepository,
     permissions: Flow<CalendarPermissions>,
     private val mapsLauncher: MapsLauncher,
+    appScope: AppScope,
 ) : ViewModel() {
+    // On the app's job, so closing the panel doesn't cancel a change on its way, but on the screen's thread.
+    private val writes: CoroutineScope = appScope + viewModelScope.coroutineContext.minusKey(Job)
     private val pending = MutableStateFlow<EventAction?>(null)
     private val notice = MutableStateFlow<EventNotice?>(null)
     private val deletedChannel = Channel<Unit>(Channel.CONFLATED)
 
-    /** The member deleted the event here: the sheet closes. */
+    /** The member deleted the event here: the panel closes. */
     val deleted: Flow<Unit> = deletedChannel.receiveAsFlow()
 
     val uiState: StateFlow<EventUiState> =
@@ -95,6 +105,19 @@ class EventViewModel(
                 notice = shownNotice,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), EventUiState())
+
+    /** The reminders "Use my default" goes back to; null until they load. */
+    val defaultReminders: StateFlow<List<ReminderChoice>?> =
+        combine(repository.event(eventId, occurrence), repository.reminderSettings, permissions) { event, settings, viewer ->
+            val shown = (event as? LoadState.Content)?.data ?: return@combine null
+            val defaults = (settings as? LoadState.Content)?.data ?: return@combine null
+            defaultRemindersFor(
+                settings = defaults,
+                kind = if (shown.allDay) ReminderKind.AllDay else ReminderKind.Timed,
+                birthday = shown.category == EventCategory.Birthday,
+                takingPart = shown.participants.any { it.memberId == viewer.memberId },
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     /** "Try again" on the event. */
     suspend fun refresh() = repository.refreshEvent(eventId, occurrence)
@@ -129,6 +152,11 @@ class EventViewModel(
         notice.value = if (mapsLauncher.openPlace(place)) null else EventNotice.NoMapsApp
     }
 
+    /** The panel said the notice, so the same one is said again the next time. */
+    fun onNoticeShown() {
+        notice.value = null
+    }
+
     private fun run(
         action: EventAction,
         failed: EventNotice = EventNotice.ActionFailed,
@@ -137,7 +165,7 @@ class EventViewModel(
         if (pending.value != null) return
         pending.value = action
         notice.value = null
-        viewModelScope.launch {
+        writes.launch {
             try {
                 send()
             } catch (cancelled: CancellationException) {

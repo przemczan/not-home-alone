@@ -2,7 +2,6 @@ package com.nothomealone.calendar.view
 
 import com.nothomealone.calendar.data.CalendarReminderSettings
 import com.nothomealone.calendar.data.DAY_REMINDER_DAYS_CHOICES
-import com.nothomealone.calendar.data.MyEventReminders
 import com.nothomealone.calendar.data.OWN_REMINDERS_MAX
 import com.nothomealone.calendar.data.ReminderChoice
 import com.nothomealone.calendar.data.ReminderKind
@@ -113,19 +112,6 @@ fun List<ReminderChoice>.withReminder(
 }
 
 /**
- * The reminders the editor opens with, as the web's my-reminders.tsx: the member's own, else the ones the
- * occurrence gives them, of its kind, at most [OWN_REMINDERS_MAX]; with none, the server's default for its kind.
- */
-fun startingReminderChoices(reminders: MyEventReminders): List<ReminderChoice> {
-    val shown = (reminders.own ?: reminders.effective).filter { reminders.kind.offers(it) }.take(OWN_REMINDERS_MAX)
-    if (shown.isNotEmpty()) return shown
-    return when (reminders.kind) {
-        ReminderKind.Timed -> listOf(ReminderChoice.Timed(DEFAULT_TIMED_REMINDER_MINUTES))
-        ReminderKind.AllDay -> listOf(ReminderChoice.Day(DEFAULT_DAY_REMINDER_DAYS, DEFAULT_DAY_REMINDER_TIME))
-    }
-}
-
-/**
  * The reminders the member's [settings] give them on a new event (calendar 0011, who is reminded): the birthday
  * default on a [birthday], else the default of its kind when they are [takingPart], else none.
  */
@@ -141,9 +127,6 @@ fun defaultRemindersFor(
         kind == ReminderKind.Timed -> listOfNotNull(settings.timed)
         else -> listOfNotNull(settings.allDay)
     }
-
-private const val DEFAULT_TIMED_REMINDER_MINUTES = 60
-private const val DEFAULT_DAY_REMINDER_DAYS = 1
 
 private const val MINUTES_PER_HOUR = 60
 private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR

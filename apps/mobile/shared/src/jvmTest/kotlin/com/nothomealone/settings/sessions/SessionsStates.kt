@@ -1,13 +1,16 @@
 package com.nothomealone.settings.sessions
 
+import com.nothomealone.calendar.ui.reminders.of
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.settings.PhoneClock
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
-/** Anna's sessions, as on the design's Sessions screen, seen on 16 December 2026 at 11:00 in Warsaw. */
+/** Anna's sessions, seen on 16 December 2026 at 11:00 in Warsaw. */
 internal object SessionsStates {
     val now: Instant = Instant.parse("2026-12-16T10:00:00Z")
-    val timeZone = TimeZone.of("Europe/Warsaw")
+    val clock = PhoneClock(zone = TimeZone.of("Europe/Warsaw"), today = LocalDate(2026, 12, 16))
 
     val thisPhone =
         OwnSession(
@@ -19,6 +22,7 @@ internal object SessionsStates {
             ip = "83.24.115.8",
             signedInAt = Instant.parse("2026-12-12T08:30:00Z"),
             lastUsedAt = now,
+            endsAt = Instant.parse("2027-01-15T10:00:00Z"),
         )
 
     val laptop =
@@ -31,6 +35,7 @@ internal object SessionsStates {
             ip = "212.77.98.9",
             signedInAt = Instant.parse("2026-11-02T18:00:00Z"),
             lastUsedAt = Instant.parse("2026-12-14T20:10:00Z"),
+            endsAt = Instant.parse("2027-01-13T20:10:00Z"),
         )
 
     val tablet =
@@ -43,6 +48,7 @@ internal object SessionsStates {
             ip = "83.24.115.9",
             signedInAt = Instant.parse("2026-10-20T07:00:00Z"),
             lastUsedAt = Instant.parse("2026-12-13T17:02:00Z"),
+            endsAt = Instant.parse("2027-01-12T17:02:00Z"),
         )
 
     /** A shared computer at the library, signed in on last year. */
@@ -57,10 +63,15 @@ internal object SessionsStates {
             ip = null,
             signedInAt = Instant.parse("2025-12-31T15:00:00Z"),
             lastUsedAt = Instant.parse("2025-12-31T15:40:00Z"),
+            endsAt = Instant.parse("2026-01-30T15:40:00Z"),
         )
 
     /** In the screen's order: this phone first, then by last use. */
     val anna = listOf(thisPhone, laptop, tablet)
+
+    /** Thirteen devices, the last one nothing is known of. */
+    val many =
+        anna + library + List(8) { laptop.copy(id = "laptop-$it") } + laptop.copy(id = "unknown", userAgent = null)
 
     fun loaded(sessions: List<OwnSession>) = SessionsUiState(sessions = LoadState.Content(sessions, now))
 }

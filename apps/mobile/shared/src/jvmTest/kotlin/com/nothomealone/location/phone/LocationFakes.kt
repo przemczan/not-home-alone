@@ -156,10 +156,6 @@ class FakeMovementDetector : MovementDetector {
     override fun signals(): Flow<MovementSignal> = signals
 }
 
-class FakePhoneLocationMonitor : PhoneLocationMonitor {
-    override val state = MutableStateFlow(PhoneLocationState.Ok)
-}
-
 /** The wake-up at a pause's end: [setAt] is when it wakes the app, null with none set. */
 class FakePauseEndAlarm : PauseEndAlarm {
     var setAt: Instant? = null

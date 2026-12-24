@@ -4,21 +4,25 @@ import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.settings.InstallMethod
+import com.nothomealone.settings.PhoneClock
 import io.ktor.http.Headers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
-/** The Nowaks' backups on 18 December 2026 in Warsaw, as designs 15.1 and 15.5 show them. */
+/** The Nowaks' backups on 18 December 2026 in Warsaw. */
 object BackupsStates {
     val timeZone = TimeZone.of("Europe/Warsaw")
+    internal val clock = PhoneClock(timeZone, LocalDate(2026, 12, 18))
     val loadedAt = Instant.parse("2026-12-18T09:00:00Z")
 
     private const val GB = 1024L * 1024 * 1024
     private const val MB = 1024L * 1024
+    private const val DAILY_KEPT = 7
 
     val daily =
         Snapshot(
@@ -38,7 +42,7 @@ object BackupsStates {
             bytes = 398 * MB,
         )
 
-    /** 15.1: every backup works, and copies to a USB disk. */
+    /** Every backup works, and copies to a USB disk. */
     val healthy =
         BackupStatus(
             installMethod = InstallMethod.Script,
@@ -51,11 +55,11 @@ object BackupsStates {
             dataVolume = DataVolume(freeBytes = 120 * GB, reserveBytes = 5 * GB),
         )
 
-    /** 15.5: last night's snapshot failed, no folder off the server is set, and the data volume is nearly full. */
+    /** Last night's snapshot failed, no folder off the server is set, and the data volume is nearly full. */
     val failing =
         BackupStatus(
             installMethod = InstallMethod.Container,
-            failing = BackupFailing(BackupFailedContext.SnapshotFailed, LocalDate(2026, 12, 17)),
+            failing = BackupFailing(BackupFailedContext.SnapshotFailed, LocalDate(2026, 12, 18)),
             lastSnapshot =
                 LastSnapshot(
                     at = Instant.parse("2026-12-18T02:00:00Z"),
@@ -71,13 +75,34 @@ object BackupsStates {
             dataVolume = DataVolume(freeBytes = 3 * GB, reserveBytes = 5 * GB),
         )
 
+    /** The disk with the folder was unplugged before last night's copy. */
+    val diskGone =
+        healthy.copy(
+            failing = BackupFailing(BackupFailedContext.NotMounted, LocalDate(2026, 12, 18)),
+            target = BackupTarget(folder = "/mnt/usb-backup", freeBytes = null),
+            lastArchive = LastArchive(Instant.parse("2026-12-18T02:04:00Z"), BackupOutcome.Skipped, reason = "not-mounted"),
+        )
+
+    /** A server set up today, with nothing backed up yet and no folder. */
+    val new = healthy.copy(lastSnapshot = null, snapshots = emptyList(), target = null, lastArchive = null)
+
+    /** As many snapshots as the server ever keeps of each kind. */
+    val many =
+        healthy.copy(
+            snapshots =
+                List(DAILY_KEPT) { index ->
+                    daily.copy(name = "daily-$index", takenAt = daily.takenAt - index.days, kind = SnapshotKind.entries[index % 2])
+                } + beforeUpdate,
+        )
+
     fun <T> content(data: T): LoadState<T> = LoadState.Content(data, loadedAt)
 
     fun loaded(
         status: BackupStatus = healthy,
         backingUp: Boolean = false,
         error: BackUpNowError? = null,
-    ) = BackupsUiState(status = content(status), backingUp = backingUp, backUpNowError = error)
+        offline: Boolean = false,
+    ) = BackupsUiState(status = content(status), backingUp = backingUp, backUpNowError = error, offline = offline)
 
     fun problem(type: String) = ApiProblemException(ApiProblem(type = type, title = "Refused", status = 409), Headers.Empty)
 }

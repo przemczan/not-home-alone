@@ -1,8 +1,8 @@
 package com.nothomealone.modules
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import com.nothomealone.links.StoredLink
+import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * A picker of places a module offers other modules' forms, such as Location's family places for a Calendar event's
@@ -15,15 +15,29 @@ interface PlacePickerSlot {
     val needs: ModulePermission
 
     /**
-     * The picker, drawn in the form in place of the place's text field, as a field with [label] and [error] under
-     * it. [value] is the place picked now, null for none; [onChange] gets the place picked, or null once cleared.
+     * What typing [query] in the dock's place panel finds ([com.nothomealone.shell.placepicker.placePanel]): the
+     * module's own places by name, all of them for an empty one, then others it can only name. The panel calls it on
+     * every composition, so it may keep its search here.
      */
     @Composable
-    fun Picker(
-        label: String,
-        value: StoredLink?,
-        onChange: (StoredLink?) -> Unit,
-        modifier: Modifier,
-        error: String?,
-    )
+    fun found(query: String): FoundPlaces
 }
+
+/** The [places] a [PlacePickerSlot] found, and what the member should know about them. */
+class FoundPlaces(
+    val places: List<FoundPlace>,
+    /** Under the places: that they load or couldn't, or where the words typed are sent; null for nothing. */
+    val note: String? = null,
+    /** "Try again" after they couldn't load. */
+    val onRetry: (suspend () -> Unit)? = null,
+)
+
+/** One place found: picked, it is kept as its [link], or as [text] when it is only a name, as an address is. */
+data class FoundPlace(
+    val name: String,
+    /** The second line, such as the street it is on. */
+    val supporting: String?,
+    val icon: DrawableResource,
+    val link: StoredLink?,
+    val text: String = name,
+)

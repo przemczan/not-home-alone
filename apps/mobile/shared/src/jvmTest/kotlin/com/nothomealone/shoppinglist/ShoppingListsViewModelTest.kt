@@ -7,9 +7,11 @@ import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.common_server_unreachable
 import com.nothomealone.resources.shopping_list_errors_list_archived
+import com.nothomealone.resources.shopping_list_list_options_archived
 import com.nothomealone.resources.shopping_list_offline_needs_connection
 import com.nothomealone.shoppinglist.data.ListsScreenData
 import com.nothomealone.shoppinglist.data.NeedsConnectionException
+import com.nothomealone.shoppinglist.ui.NoticeText
 import com.nothomealone.shoppinglist.ui.ShoppingListsViewModel
 import com.nothomealone.shoppinglist.ui.ShoppingNotice
 import com.nothomealone.shoppinglist.ui.archivedLists
@@ -34,6 +36,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ShoppingListsViewModelTest {
@@ -58,9 +61,12 @@ class ShoppingListsViewModelTest {
     }
 
     @Test
-    fun theCurrentListsShowPinnedFirstAndTheArchivedApart() {
+    fun theCurrentListsShowPinnedFirstAndTheArchivedTheLastPutAwayFirst() {
         assertEquals(listOf("l2", "l4", "l1", "l3"), currentLists(ShoppingStates.lists).map { it.id })
-        assertEquals(listOf("l5", "l6"), archivedLists(ShoppingStates.lists).map { it.id })
+
+        val easterPutAwayLast =
+            ShoppingStates.lists.map { if (it.id == "l6") it.copy(archivedAt = it.archivedAt!! + 1.days) else it }
+        assertEquals(listOf("l6", "l5"), archivedLists(easterPutAwayLast).map { it.id })
     }
 
     @Test
@@ -96,9 +102,9 @@ class ShoppingListsViewModelTest {
             val model = model()
             val list = ShoppingStates.lists[1]
 
-            model.onRename(list, " Weekly shop ")
-            model.onRename(list, "   ")
-            model.onRename(list, "Big shop ")
+            model.list.onRename(list, " Weekly shop ")
+            model.list.onRename(list, "   ")
+            model.list.onRename(list, "Big shop ")
 
             assertEquals(listOf("renameList l2 Big shop"), repository.calls)
         }
@@ -109,9 +115,9 @@ class ShoppingListsViewModelTest {
             val model = model()
             val lists = ShoppingStates.lists
 
-            model.onSetPinned(lists[0], pinned = true)
-            model.onShare(lists[2])
-            model.onDelete(lists[0])
+            model.list.onSetPinned(lists[0], true)
+            model.list.onShare(lists[2])
+            model.list.onDelete(lists[0])
 
             assertEquals(listOf("setPinned l1 true", "shareList l3", "deleteList l1"), repository.calls)
         }
@@ -122,9 +128,10 @@ class ShoppingListsViewModelTest {
             val model = model()
             val list = ShoppingStates.lists[0]
 
-            model.onArchive(list)
-            val notice = assertIs<ShoppingNotice.Archived>(model.notices.first())
-            model.onRestore(notice.list)
+            model.list.onArchive(list)
+            val notice = assertIs<ShoppingNotice.Done>(model.notices.first())
+            assertEquals(NoticeText.Words(Res.string.shopping_list_list_options_archived, "Pharmacy"), notice.text)
+            notice.onUndo!!()
 
             assertEquals(listOf("setArchived l1 true", "setArchived l1 false"), repository.calls)
         }
@@ -135,7 +142,7 @@ class ShoppingListsViewModelTest {
             val model = model()
             repository.failure = NeedsConnectionException()
 
-            model.onSetPinned(ShoppingStates.lists[0], pinned = true)
+            model.list.onSetPinned(ShoppingStates.lists[0], true)
 
             val notice = assertIs<ShoppingNotice.Failed>(model.notices.first())
             assertIs<NeedsConnectionException>(notice.cause)

@@ -3,14 +3,17 @@ package com.nothomealone.admin
 import com.nothomealone.admin.data.FamilySettings
 import com.nothomealone.admin.data.ModulePermission
 import com.nothomealone.admin.data.ModuleSwitch
+import com.nothomealone.admin.family.Family
 import com.nothomealone.admin.family.FamilySettingsUiState
+import com.nothomealone.admin.family.SwitchingOff
 import com.nothomealone.admin.members.MembersStates
-import com.nothomealone.admin.modules.ModulesSettingsUiState
-import com.nothomealone.admin.modules.SwitchingOff
-import com.nothomealone.data.cache.LoadState
+import com.nothomealone.profile.ProfileClock
+import kotlin.time.Instant
 
-/** The Nowaks' family settings and modules, as designs 14.7, 14.8 and 14.14 show them. */
+/** The Nowaks' name, time zone and modules, as an admin sees them on Family. */
 object SettingsStates {
+    internal val clock = ProfileClock(now = Instant.parse("2026-12-18T08:41:00Z"), zone = MembersStates.clock.zone)
+
     val nowaks = FamilySettings(name = "The Nowaks", timeZone = "Europe/Warsaw")
 
     private fun module(
@@ -19,31 +22,23 @@ object SettingsStates {
         requires: List<String> = emptyList(),
     ) = ModuleSwitch(key = key, on = on, requires = requires, permission = ModulePermission.Edit)
 
-    val shopping = module("shopping-list")
-    val calendar = module("calendar")
-    val chat = module("chat")
+    private val shopping = module("shopping-list")
+    private val calendar = module("calendar")
+    private val chat = module("chat")
     val tasks = module("tasks")
     val rewards = module("rewards", requires = listOf("tasks"))
     val notes = module("notes")
 
-    /** 14.14: every module on. */
     val allOn = listOf(shopping, calendar, chat, tasks, rewards, notes)
 
-    /** 14.8: Tasks off, so Rewards needs it. */
+    /** Tasks off, so Rewards can't go on. */
     val tasksOff = listOf(shopping, calendar, chat, tasks.copy(on = false), rewards.copy(on = false), notes)
 
-    fun family(settings: LoadState<FamilySettings> = MembersStates.content(nowaks)) =
-        FamilySettingsUiState(
-            settings = settings,
-            name = (settings as? LoadState.Content)?.data?.name.orEmpty(),
-            timeZone = (settings as? LoadState.Content)?.data?.timeZone.orEmpty(),
-        )
+    fun family(
+        settings: FamilySettings = nowaks,
+        modules: List<ModuleSwitch> = allOn,
+    ) = FamilySettingsUiState(family = MembersStates.content(Family(settings, modules)))
 
-    fun modules(
-        modules: LoadState<List<ModuleSwitch>> = MembersStates.content(tasksOff),
-        confirmingOff: SwitchingOff? = null,
-    ) = ModulesSettingsUiState(modules = modules, confirmingOff = confirmingOff)
-
-    /** 14.14: Anna switching Tasks off, with Rewards going off too. */
-    val switchingTasksOff = SwitchingOff(tasks, listOf(rewards))
+    /** Tasks about to go off, and Rewards with it. */
+    val switchingTasksOff = family().copy(confirmingOff = SwitchingOff(tasks, listOf(rewards)))
 }

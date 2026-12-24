@@ -2,7 +2,7 @@ package com.nothomealone.version
 
 import com.nothomealone.platform.AppInfo
 
-/** Where this build of the app gets its updates, which names design 12.1's button (docs/mobile-app/decisions/0011). */
+/** Where this build of the app gets its updates, which names the update prompt's button (docs/mobile-app/decisions/0011). */
 enum class AppUpdateSource {
     PlayStore,
     FDroid,

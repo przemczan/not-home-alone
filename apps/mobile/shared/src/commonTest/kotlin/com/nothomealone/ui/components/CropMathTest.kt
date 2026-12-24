@@ -16,7 +16,6 @@ class CropMathTest {
     @Test
     fun theSmallestScaleFitsTheShorterSideToTheCircle() {
         assertEquals(0.1f, minimumCropScale(4000, 3000, diameter))
-        assertEquals(0.4f, maximumCropScale(4000, 3000, diameter))
         assertEquals(0.1f, CropView(4000, 3000).scale(diameter))
     }
 

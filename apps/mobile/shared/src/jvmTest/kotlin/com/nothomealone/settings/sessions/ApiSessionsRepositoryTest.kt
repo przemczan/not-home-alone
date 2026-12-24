@@ -83,6 +83,7 @@ class ApiSessionsRepositoryTest {
                             ip = "83.24.115.8",
                             signedInAt = Instant.parse("2026-12-12T08:30:00Z"),
                             lastUsedAt = Instant.parse("2026-12-16T10:00:00Z"),
+                            endsAt = Instant.parse("2027-01-15T10:00:00Z"),
                         ),
                         OwnSession(
                             id = "s-laptop",
@@ -93,6 +94,7 @@ class ApiSessionsRepositoryTest {
                             ip = null,
                             signedInAt = Instant.parse("2026-11-02T18:00:00Z"),
                             lastUsedAt = Instant.parse("2026-12-14T20:10:00Z"),
+                            endsAt = Instant.parse("2026-12-14T21:10:00Z"),
                         ),
                     ),
                     sessions,

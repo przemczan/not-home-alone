@@ -35,6 +35,12 @@ class AppUpdateCache(
         }
 }
 
+/** How much of an APK is downloaded, in bytes; [total] is null while its size is unknown. */
+data class DownloadProgress(
+    val received: Long,
+    val total: Long?,
+)
+
 /**
  * Downloads a release's APK and proves it is the one the release signed (docs/mobile-app/decisions/0026):
  * `SHA256SUMS.sig` must verify against [pinnedKeys], then the APK's SHA-256 must be the one `SHA256SUMS`
@@ -45,10 +51,10 @@ class AppUpdateDownloader(
     private val pinnedKeys: List<ReleaseSigningKey>,
     private val cache: AppUpdateCache,
 ) {
-    /** The verified APK of [release], in [cache]; [onProgress] hears the share downloaded, null while its size is unknown. */
+    /** The verified APK of [release], in [cache]; [onProgress] hears how much is downloaded. */
     suspend fun download(
         release: AppRelease,
-        onProgress: (Float?) -> Unit = {},
+        onProgress: (DownloadProgress) -> Unit = {},
     ): Path {
         val checksums = bytesOf(release.checksums)
         verifyChecksumsSignature(checksums, bytesOf(release.checksumsSignature).decodeToString(), pinnedKeys)
@@ -82,7 +88,7 @@ class AppUpdateDownloader(
         response: HttpResponse,
         file: ReleaseFile,
         target: Path,
-        onProgress: (Float?) -> Unit,
+        onProgress: (DownloadProgress) -> Unit,
     ): String {
         requireFile(response, file)
         val total = response.contentLength()?.takeIf { it > 0 }
@@ -90,7 +96,7 @@ class AppUpdateDownloader(
         val hash = newSha256()
         val buffer = ByteArray(BUFFER_SIZE)
         var received = 0L
-        onProgress(total?.let { 0f })
+        onProgress(DownloadProgress(received, total))
         // Off the main thread: an APK is tens of megabytes to write and hash.
         withContext(Dispatchers.IO) {
             SystemFileSystem.sink(target).buffered().use { sink ->
@@ -100,7 +106,7 @@ class AppUpdateDownloader(
                     hash.update(buffer, 0, read)
                     sink.write(buffer, 0, read)
                     received += read
-                    onProgress(total?.let { (received.toDouble() / it).toFloat().coerceAtMost(1f) })
+                    onProgress(DownloadProgress(received, total))
                 }
             }
         }

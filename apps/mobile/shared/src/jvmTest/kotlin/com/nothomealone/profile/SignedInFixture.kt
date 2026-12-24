@@ -48,7 +48,7 @@ class SignedInFixture(
     val server: ServerAddress = checkNotNull(ServerAddress.fromSaved("home.example"))
     val requests = mutableListOf<SeenRequest>()
 
-    /** The session's 13.9 flags, which `GET /api/v1/session` answers with as they are now. */
+    /** The session's second-step flags, which `GET /api/v1/session` answers with as they are now. */
     var secondFactorEnrolmentRequired = false
     var recoveryCodesRequired = false
     var handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = { respond("", HttpStatusCode.NotFound) }

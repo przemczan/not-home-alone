@@ -204,6 +204,13 @@ class FakeNotesRepository(
         versionId: String,
     ): Flow<LoadState<NoteVersion>> = versionState
 
+    override suspend fun refreshVersion(
+        noteId: String,
+        versionId: String,
+    ) {
+        calls += "refreshVersion $noteId $versionId"
+    }
+
     override suspend fun restoreNoteVersion(
         noteId: String,
         versionId: String,

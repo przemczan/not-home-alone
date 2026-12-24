@@ -48,6 +48,9 @@ interface ProfileRepository {
      * `no-pending-email`, `email-not-set`, `email-sending-failed` and `rate-limited`.
      */
     suspend fun sendEmailConfirmation()
+
+    /** Deletes the member's own account, which signs them out everywhere. It needs a recent sign-in; the last admin is `last-admin`. */
+    suspend fun deleteAccount()
 }
 
 class ApiProfileRepository(
@@ -95,6 +98,10 @@ class ApiProfileRepository(
         changed()
     }
 
+    override suspend fun deleteAccount() {
+        signedInApi.api().deleteOwnAccount()
+    }
+
     private suspend fun load(): Profile {
         val profile = signedInApi.api().getOwnProfile().body()
         return profile.toProfile(familyTimeZone())
@@ -132,8 +139,11 @@ object ProfileQueries {
 internal fun ProfileChange.toJson(): JsonObject =
     buildJsonObject {
         when (val change = this@toJson) {
-            is ProfileChange.NameAndColour -> {
+            is ProfileChange.DisplayName -> {
                 put("displayName", change.displayName)
+            }
+
+            is ProfileChange.Colour -> {
                 putMemberColour(change.colour)
             }
 
@@ -165,6 +175,7 @@ internal fun ProfileChange.toJson(): JsonObject =
 
 private fun GetOwnProfile200Response.toProfile(familyTimeZone: String): Profile =
     Profile(
+        username = username,
         displayName = displayName,
         colour = customColour ?: colour.value,
         avatarUrl = avatarUrl,
@@ -176,4 +187,5 @@ private fun GetOwnProfile200Response.toProfile(familyTimeZone: String): Profile 
         familyTimeZone = familyTimeZone,
         birthday = birthday?.let { Birthday(day = it.day, month = it.month, year = it.year?.toInt()) },
         role = if (role == GetOwnProfile200Response.Role.parent) MemberRole.Parent else MemberRole.Child,
+        isAdmin = isAdmin,
     )

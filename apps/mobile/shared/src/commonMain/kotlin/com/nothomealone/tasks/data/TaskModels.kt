@@ -11,7 +11,7 @@ import kotlin.time.Instant
  * models in TaskMapping.kt. A task's due date and time are the family's wall clock (docs/tasks/spec.md).
  */
 
-/** The views of the Tasks screen (design 9.1). */
+/** The views of the Tasks screen. */
 enum class TaskView(
     val apiValue: String,
 ) {
@@ -220,7 +220,7 @@ data class TaskReminderSetting(
     val minutesBefore: Int,
 )
 
-/** The form errors the server answers by code, each shown on its field (design 9.3). */
+/** The form errors the server answers by code, each shown on its field. */
 enum class TaskFormError(
     val code: String,
 ) {

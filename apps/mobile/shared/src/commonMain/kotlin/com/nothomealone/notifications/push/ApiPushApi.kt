@@ -25,4 +25,8 @@ class ApiPushApi(
             ),
         )
     }
+
+    override suspend fun deleteSubscription() {
+        signedInApi.api().deletePushSubscription()
+    }
 }

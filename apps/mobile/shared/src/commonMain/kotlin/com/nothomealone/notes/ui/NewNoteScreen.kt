@@ -1,80 +1,93 @@
 package com.nothomealone.notes.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.nothomealone.notes.NewNoteRoute
 import com.nothomealone.notes.NoteRoute
-import com.nothomealone.notes.ui.checklist.DraftChecklistSection
-import com.nothomealone.notes.ui.editor.FormatToolbar
-import com.nothomealone.notes.ui.editor.NoteEditor
+import com.nothomealone.notes.data.CHECKLIST_ITEM_TEXT_MAX_LENGTH
+import com.nothomealone.notes.data.NOTE_TITLE_MAX_LENGTH
+import com.nothomealone.notes.data.NoteFolder
+import com.nothomealone.notes.ui.checklist.DraftChecklist
+import com.nothomealone.notes.ui.checklist.DraftChecklistItem
+import com.nothomealone.notes.ui.checklist.draftChecklistSection
+import com.nothomealone.notes.ui.checklist.draftItemPanel
+import com.nothomealone.notes.ui.editor.MarkdownView
+import com.nothomealone.notes.ui.editor.formatTools
+import com.nothomealone.notes.ui.editor.linkPanel
 import com.nothomealone.notes.ui.editor.rememberNoteEditorState
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_check
+import com.nothomealone.resources.ic_pencil
 import com.nothomealone.resources.notes_checklist_default_title
+import com.nothomealone.resources.notes_checklist_new_item
+import com.nothomealone.resources.notes_editor_saving
+import com.nothomealone.resources.notes_filing_undo
 import com.nothomealone.resources.notes_list_offline
-import com.nothomealone.resources.notes_new_note_create
-import com.nothomealone.resources.notes_new_note_create_checklist
+import com.nothomealone.resources.notes_mobile_checklist_add_typed
+import com.nothomealone.resources.notes_mobile_checklist_deleted
+import com.nothomealone.resources.notes_mobile_list_offline_field
+import com.nothomealone.resources.notes_mobile_note_done
+import com.nothomealone.resources.notes_mobile_note_edit
+import com.nothomealone.resources.notes_mobile_note_everyone
+import com.nothomealone.resources.notes_mobile_note_only_you
+import com.nothomealone.resources.notes_mobile_note_options_not_set
+import com.nothomealone.resources.notes_mobile_note_tools
+import com.nothomealone.resources.notes_new_note_not_saved
 import com.nothomealone.resources.notes_note_note_title
 import com.nothomealone.resources.notes_note_save_failed
-import com.nothomealone.resources.notes_note_text
+import com.nothomealone.resources.notes_note_unsaved
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.OfflineGuard
 import com.nothomealone.states.rememberOfflineGuard
-import com.nothomealone.ui.components.Alert
-import com.nothomealone.ui.components.AlertVariant
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.ui.components.DesignLook
+import com.nothomealone.ui.components.Dock
+import com.nothomealone.ui.components.DockAction
+import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.DockFieldRow
+import com.nothomealone.ui.components.DockToolRow
+import com.nothomealone.ui.components.DockTryAgainRow
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenStatus
+import com.nothomealone.ui.components.ScreenTitleField
 import com.nothomealone.ui.components.SnackbarHostState
-import com.nothomealone.ui.components.TopBar
-import com.nothomealone.ui.components.TopBarBackButton
+import com.nothomealone.ui.components.SnackbarResult
+import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.components.screenPanel
 import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * A new note or checklist (design 8.3): [NewNoteContent] wired to [viewModel]'s draft. Once the draft has
- * content its first save makes the note, which then opens in the draft's place; Back, from the system or the
- * top bar, makes it first ([NewNoteDraft.mayLeave]), and an empty draft makes nothing. Save makes it at once,
- * without waiting for the pause.
+ * A new note or checklist: [NewNoteContent] wired to [viewModel]'s draft. The member leaves it with the note made, and
+ * the screen underneath says so. It is made too as the app or another screen takes this one's place, and then the note
+ * itself is here when they return.
  */
 @Composable
 fun NewNoteScreen(
@@ -85,137 +98,249 @@ fun NewNoteScreen(
             val checklistTitle = stringResource(Res.string.notes_checklist_default_title)
             koinViewModel { parametersOf(route, checklistTitle) }
         },
+    carriedNotices: CarriedNotices = koinInject(),
 ) {
     val draft = viewModel.draft
-    val scope = rememberCoroutineScope()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
     val guard = rememberOfflineGuard(snackbar, stringResource(Res.string.notes_list_offline))
-    LaunchedEffect(draft) { draft.opened.collect { navigator.replace(NoteRoute(it)) } }
-    val leave: () -> Unit = { scope.launch { if (draft.mayLeave()) navigator.back() } }
-    NavigationEventHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = true,
-        onBackCompleted = leave,
-    )
-    NewNoteContent(draft = draft, guard = guard, snackbar = snackbar, onBack = leave)
+    LaunchedEffect(draft) {
+        draft.exits.collect { exit ->
+            when (exit) {
+                is NewNoteExit.Back -> {
+                    if (exit.made) carriedNotices.carry(NotesNotice.Made)
+                    navigator.back()
+                }
+
+                is NewNoteExit.Open -> {
+                    navigator.replace(NoteRoute(exit.noteId))
+                }
+            }
+        }
+    }
+    LifecycleStartEffect(draft) { onStopOrDispose { draft.keep() } }
+    NewNoteContent(draft = draft, folders = folders, guard = guard, snackbar = snackbar)
 }
 
 /**
- * The draft as drawn: the top bar with back and Save (a spinner while the note is being made); the title, the text
- * with the format toolbar on the keyboard, and for a checklist its items. A note starts in its title, a
- * checklist in its first item; the fields are off while the note is made, and offline.
+ * The [draft] as drawn. A note starts with writing its text, the format tools in the dock; a checklist with adding items,
+ * and the checklist tool and the pencil go from one to the other. Nothing can change offline or while the note is made.
  */
 @Composable
 internal fun NewNoteContent(
     draft: NewNoteDraft,
+    folders: List<NoteFolder>,
     guard: OfflineGuard,
     snackbar: SnackbarHostState,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
+    mode: NoteMode = rememberSaveable(saver = noteModeSaver) { NoteMode(writing = !draft.isChecklist) },
 ) {
     val state by draft.state.collectAsStateWithLifecycle()
     val offline by guard.isOffline.collectAsState()
     val checklist = draft.checklist
-    val editor = rememberNoteEditorState("")
-    val title = rememberTextFieldState()
-    val titleFocus = remember { FocusRequester() }
-    var editorFocused by remember { mutableStateOf(false) }
-    val enabled = !offline && !state.making
-    val focusManager = LocalFocusManager.current
-    // A checklist item's input would go on taking keys under the cover, typing what the note being made won't hold.
-    LaunchedEffect(state.making) { if (state.making) focusManager.clearFocus() }
+    val fields = rememberDraftFields(draft)
+    val listState = rememberLazyListState()
+    // Once the note is made only its options are left to set, so the draft no longer changes.
+    val locked = state.saving || state.problem == NewNoteProblem.OptionsNotSet
+    val enabled = !offline && !locked
 
-    LaunchedEffect(title, editor) {
-        snapshotFlow { title.text.toString() }.drop(1).collect { draft.change(it, editor.markdown) }
-    }
-    if (checklist != null) {
-        LaunchedEffect(checklist) { snapshotFlow { checklist.items }.drop(1).collect { draft.changed() } }
-    } else {
-        LaunchedEffect(Unit) { titleFocus.requestFocus() }
+    NavigationEventHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = true,
+        onBackCompleted = draft::leave,
+    )
+    LaunchedEffect(checklist) { snapshotFlow { checklist.itemsToCreate() }.drop(1).collect { draft.changed() } }
+    LaunchedEffect(draft, snackbar) {
+        draft.failures.collect { cause -> launch { snackbar.show(getString(notesFailureText(cause))) } }
     }
 
-    Column(modifier = modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-        TopBar(
-            title = "",
-            navigation = { TopBarBackButton(onClick = onBack) },
-            actions = {
-                Button(
-                    text =
-                        stringResource(
-                            if (checklist != null) Res.string.notes_new_note_create_checklist else Res.string.notes_new_note_create,
-                        ),
-                    onClick = draft::save,
-                    enabled = !offline && state.hasContent,
-                    loading = state.making,
-                    modifier = Modifier.padding(end = NhaSpacing.space2).testTag("new-note-save"),
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Box(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom)),
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                NoteColumn(modifier = Modifier.weight(1f)) {
-                    Box(modifier = TextInset) {
-                        Column(verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2Point5)) {
-                            TitleField(
-                                state = title,
-                                enabled = enabled,
-                                modifier = Modifier.focusRequester(titleFocus),
-                                // Left blank, a checklist is made as "Checklist" (the web's title hint).
-                                placeholder =
-                                    stringResource(
-                                        if (checklist !=
-                                            null
-                                        ) {
-                                            Res.string.notes_checklist_default_title
-                                        } else {
-                                            Res.string.notes_note_note_title
-                                        },
-                                    ),
-                            )
-                            NoteEditor(
-                                state = editor,
-                                onChange = { text -> draft.change(title.text.toString(), text) },
-                                enabled = enabled,
-                                placeholder = stringResource(Res.string.notes_note_text),
-                                modifier = Modifier.fillMaxWidth().onFocusChanged { editorFocused = it.hasFocus },
-                            )
-                        }
-                        if (offline) OfflineCover(guard = guard, modifier = Modifier.matchParentSize())
-                    }
-                    if (state.failed) {
-                        Alert(text = stringResource(Res.string.notes_note_save_failed), variant = AlertVariant.Danger, modifier = TextInset)
-                    }
-                    if (checklist != null) {
-                        Box {
-                            DraftChecklistSection(draft = checklist, focusFirstItem = true)
-                            if (!enabled) MakingCover(guard = guard, offline = offline, modifier = Modifier.matchParentSize())
-                        }
+    val sayDeleted = rememberSayDeleted(snackbar)
+    val savedAsChecklist = draft.isChecklist || checklist.items.isNotEmpty()
+    // Left blank, a checklist is made as "Checklist".
+    val titleHint = stringResource(if (savedAsChecklist) Res.string.notes_checklist_default_title else Res.string.notes_note_note_title)
+    ScreenLayout(
+        title = titleHint,
+        status = newNoteStatus(state, offline),
+        onBack = draft::leave,
+        titleField = {
+            ScreenTitleField(
+                state = fields.title,
+                placeholder = titleHint,
+                enabled = enabled,
+                maxLength = NOTE_TITLE_MAX_LENGTH,
+                modifier = Modifier.testTag("note-title"),
+            )
+        },
+        dock = { dock ->
+            val openItem = mode.openItemId
+            val panel =
+                screenPanel {
+                    when {
+                        locked -> null
+                        mode.linking && enabled -> linkPanel(fields.editor, onClose = { mode.linking = false })
+                        openItem != null -> draftItemPanel(checklist, openItem, sayDeleted) { mode.openItemId = null }
+                        else -> newNotePanel(mode.panels, draft, state, folders, offline)
                     }
                 }
-                if (editorFocused && enabled) FormatToolbar(state = editor, modifier = Modifier.fillMaxWidth())
+            Dock(state = dock, snackbar = snackbar, panel = panel) {
+                NewNoteDockRow(draft, state, offline, fields, mode, listState)
             }
-            SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+        },
+    ) { padding ->
+        DraftParts(draft, state.problem, fields, mode, enabled, listState, padding)
+    }
+}
+
+/** The title and text the member writes, starting from what [draft] has when they come back to it. */
+@Composable
+private fun rememberDraftFields(draft: NewNoteDraft): NoteFields {
+    val editor = rememberNoteEditorState(draft.text)
+    val title = rememberTextFieldState(draft.title)
+    LaunchedEffect(title, editor) {
+        snapshotFlow { title.text.toString() }.collect { draft.change(it, editor.markdown) }
+    }
+    return remember(title, editor) { NoteFields(title, editor) { text -> draft.change(title.text.toString(), text) } }
+}
+
+@Composable
+private fun newNoteStatus(
+    state: NewNoteState,
+    offline: Boolean,
+): ScreenStatus =
+    when {
+        state.saving -> ScreenStatus(stringResource(Res.string.notes_editor_saving))
+        offline -> offlineStatus()
+        state.problem == NewNoteProblem.NotMade -> ScreenStatus(stringResource(Res.string.notes_new_note_not_saved))
+        state.problem == NewNoteProblem.OptionsNotSet -> ScreenStatus(stringResource(Res.string.notes_note_unsaved))
+        state.options.shared -> ScreenStatus(stringResource(Res.string.notes_mobile_note_everyone))
+        else -> ScreenStatus(stringResource(Res.string.notes_mobile_note_only_you))
+    }
+
+/** Says on [snackbar] that an item was deleted, with Undo. The item's panel is closed by then, so the screen remembers it. */
+@Composable
+private fun rememberSayDeleted(snackbar: SnackbarHostState): (DraftChecklistItem, undo: () -> Unit) -> Unit {
+    val scope = rememberCoroutineScope()
+    return { item, undo ->
+        scope.launch {
+            val message = getString(Res.string.notes_mobile_checklist_deleted, item.text)
+            val result = snackbar.show(message, actionLabel = getString(Res.string.notes_filing_undo))
+            if (result == SnackbarResult.ActionPerformed) undo()
         }
     }
 }
 
-/** Over the draft checklist while it can't change: offline a tap says why, else it is taken and does nothing. */
+/** The text to write in, or while adding items as it will read, with the items under it. */
 @Composable
-private fun MakingCover(
-    guard: OfflineGuard,
-    offline: Boolean,
-    modifier: Modifier = Modifier,
+private fun DraftParts(
+    draft: NewNoteDraft,
+    problem: NewNoteProblem?,
+    fields: NoteFields,
+    mode: NoteMode,
+    enabled: Boolean,
+    listState: LazyListState,
+    padding: PaddingValues,
 ) {
-    if (offline) {
-        OfflineCover(guard = guard, modifier = modifier)
-    } else {
-        Box(modifier = modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {})
+    val textPadding = Modifier.padding(horizontal = DesignLook.sidePadding, vertical = NhaSpacing.space2)
+    LazyColumn(state = listState, contentPadding = padding, modifier = Modifier.fillMaxSize()) {
+        if (problem != null) {
+            item(key = "save-problem") {
+                SaveProblem(
+                    when (problem) {
+                        NewNoteProblem.NotMade -> Res.string.notes_note_save_failed
+                        NewNoteProblem.OptionsNotSet -> Res.string.notes_mobile_note_options_not_set
+                    },
+                )
+            }
+        }
+        item(key = "text") {
+            if (mode.writing) {
+                NoteTextField(fields, enabled = enabled, modifier = textPadding)
+            } else if (draft.text.isNotBlank()) {
+                MarkdownView(markdown = draft.text, modifier = textPadding.fillMaxWidth().testTag("note-view"))
+            }
+        }
+        if (!mode.writing) {
+            draftChecklistSection(draft.checklist.items, onOpen = if (enabled) ({ mode.openItemId = it }) else null)
+        }
     }
+}
+
+@Composable
+private fun NewNoteDockRow(
+    draft: NewNoteDraft,
+    state: NewNoteState,
+    offline: Boolean,
+    fields: NoteFields,
+    mode: NoteMode,
+    listState: LazyListState,
+) {
+    val checklist = draft.checklist
+    val onOptions = { mode.panels.show(NotePanel.Options) }
+    when {
+        state.problem == NewNoteProblem.OptionsNotSet -> {
+            DockTryAgainRow(onClick = draft::done)
+        }
+
+        state.saving || offline -> {
+            DockFieldRow(
+                state = rememberTextFieldState(),
+                placeholder =
+                    stringResource(
+                        if (state.saving) Res.string.notes_editor_saving else Res.string.notes_mobile_list_offline_field,
+                    ),
+                onOptions = onOptions.takeUnless { state.saving },
+                enabled = false,
+            )
+        }
+
+        mode.writing -> {
+            DockToolRow(
+                tools =
+                    formatTools(
+                        editor = fields.editor,
+                        onLink = { mode.linking = true },
+                        onChecklist = mode::addItems,
+                    ),
+                toolsLabel = stringResource(Res.string.notes_mobile_note_tools),
+                main = DockAction(stringResource(Res.string.notes_mobile_note_done), Res.drawable.ic_check, onClick = draft::done),
+                onOptions = onOptions,
+            )
+        }
+
+        checklist.canAdd -> {
+            AddItemRow(checklist, listState, onOptions, onWrite = mode::write)
+        }
+
+        else -> {
+            DockButtonRow(
+                text = stringResource(Res.string.notes_mobile_note_edit),
+                icon = Res.drawable.ic_pencil,
+                onClick = mode::write,
+                onOptions = onOptions,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AddItemRow(
+    checklist: DraftChecklist,
+    listState: LazyListState,
+    onOptions: () -> Unit,
+    onWrite: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    DockFieldRow(
+        state = checklist.typed,
+        placeholder = stringResource(Res.string.notes_checklist_new_item),
+        sendLabel = stringResource(Res.string.notes_mobile_checklist_add_typed),
+        onSend = { typed ->
+            checklist.add(typed)
+            // The text is the list's first row, so the last item's place is how many there are.
+            scope.launch { listState.animateScrollToItem(checklist.items.size) }
+        },
+        onOptions = onOptions,
+        secondary = DockAction(stringResource(Res.string.notes_mobile_note_edit), Res.drawable.ic_pencil, onClick = onWrite),
+        maxLength = CHECKLIST_ITEM_TEXT_MAX_LENGTH,
+        focusOnOpen = true,
+    )
 }

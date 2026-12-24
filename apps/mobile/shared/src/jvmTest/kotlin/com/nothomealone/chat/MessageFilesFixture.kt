@@ -13,7 +13,7 @@ import com.nothomealone.chat.ui.ConversationUiState
 import com.nothomealone.data.cache.LoadState
 
 /**
- * General with files in its messages, as design 7.5's pool photos once sent: Anna's three photos with her
+ * General with files in its messages: Anna's three photos with her
  * text, Tomek's video, and Jan's timetable, a PDF. Everything is read and nothing is pinned.
  */
 object MessageFilesFixture {

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -19,13 +20,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * The member's notification settings (designs 5.2 and 5.3): each switch shows its new state at once and
+ * The member's notification settings: each switch shows its new state at once and
  * saves it, going back with a snackbar when the save fails (email that can't be turned on now also loads
- * the settings again, to show why); quiet hours save from their sheet, which
+ * the settings again, to show why); quiet hours save from their panel, which
  * closes with "Quiet hours saved." or stays open to say From and To can't be the same time.
  */
 class NotificationSettingsViewModel(
     private val repository: NotificationSettingsRepository,
+    offlineState: OfflineState,
 ) : ViewModel() {
     /** The channels switched but not yet saved, by type, shown in place of the loaded ones. */
     private val switched = MutableStateFlow<Map<String, Channels>>(emptyMap())
@@ -35,15 +37,16 @@ class NotificationSettingsViewModel(
     // One save at a time, so the server keeps the last switch of a type the member flicked twice.
     private val typeSaves = Mutex()
 
-    /** What the screen tells the member once, as a snackbar; [NotificationSettingsNotice.QuietHoursSaved] also closes the sheet. */
+    /** What the screen tells the member once, as a snackbar; [NotificationSettingsNotice.QuietHoursSaved] also closes the panel. */
     val notices: Flow<NotificationSettingsNotice> = noticeChannel.receiveAsFlow()
 
     val uiState: StateFlow<NotificationSettingsUiState> =
-        combine(repository.settings, switched, quietHours) { settings, switched, quietHours ->
+        combine(repository.settings, switched, quietHours, offlineState.offline) { settings, switched, quietHours, offline ->
             NotificationSettingsUiState(
                 settings = settings.withChannels(switched),
                 savingQuietHours = quietHours.saving,
                 quietHoursSameTimes = quietHours.sameTimes,
+                offline = offline != null,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), NotificationSettingsUiState())
 
@@ -94,7 +97,7 @@ class NotificationSettingsViewModel(
         }
     }
 
-    /** The times on the sheet changed, or it closed: the same-times error goes until the next save. */
+    /** The times on the panel changed, or it closed: the same-times error goes until the next save. */
     fun onQuietHoursChanged() {
         quietHours.update { it.copy(sameTimes = false) }
     }
@@ -147,7 +150,7 @@ private data class Channels(
 
 private data class QuietHoursProgress(
     val saving: Boolean = false,
-    /** From and To are the same time: the error under the wheels. */
+    /** From and To are the same time: the error under them. */
     val sameTimes: Boolean = false,
 )
 
@@ -164,8 +167,9 @@ data class NotificationSettingsUiState(
     /** The settings, each switch as the member last switched it. */
     val settings: LoadState<NotificationSettings> = LoadState.Loading,
     val savingQuietHours: Boolean = false,
-    /** "From and To can't be the same time." under the wheels. */
+    /** "From and To can't be the same time." under them. */
     val quietHoursSameTimes: Boolean = false,
+    val offline: Boolean = false,
 )
 
 /** A snackbar on the notification settings. */
@@ -176,7 +180,7 @@ sealed interface NotificationSettingsNotice {
     /** The email switch went back, as email can't reach the member now; the settings load again. */
     data object TypeEmailUnavailable : NotificationSettingsNotice
 
-    /** "Quiet hours saved.", as the sheet closes. */
+    /** "Quiet hours saved.", as the panel closes. */
     data object QuietHoursSaved : NotificationSettingsNotice
 
     data object QuietHoursSaveFailed : NotificationSettingsNotice

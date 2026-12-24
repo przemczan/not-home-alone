@@ -9,13 +9,13 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.clickOnUiThread
+import com.nothomealone.settings.notifications.FixedPhonePush
 import com.nothomealone.settings.notifications.NotificationSettingsActions
 import com.nothomealone.settings.notifications.NotificationSettingsContent
 import com.nothomealone.settings.notifications.NotificationSettingsStates
-import com.nothomealone.settings.notifications.NotificationsDeviceSection
-import com.nothomealone.ui.components.BottomSheetValue
+import com.nothomealone.ui.components.PanelOverScreen
+import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.hasRole
-import com.nothomealone.ui.components.rememberBottomSheetState
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
@@ -26,64 +26,66 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Notifications (design 5.2) with this phone's section in each state push can be in, and the notification
- * ask (1.7) drawn on its own, in light and dark, on a 360 × 780 dp phone, as
- * `screenshots/screens/<design number>-<name>-<light|dark>.png`.
+ * Notifications with this phone's section in each state push can be in, and the notification ask, in light and dark, on a
+ * 360 × 780 dp phone, as `screenshots/screens/<design number>-<name>-<light|dark>.png`.
  */
 @OptIn(ExperimentalTestApi::class)
 class PushDeviceScreenshotTest {
     private class Scene(
-        val content: @Composable () -> Unit,
+        val fontScale: Float = 1f,
         val act: ComposeUiTest.() -> Unit = {},
+        val content: @Composable () -> Unit,
     )
 
-    private fun settings(state: PushState): @Composable () -> Unit =
-        {
-            NotificationSettingsContent(
-                uiState = NotificationSettingsStates.loaded(NotificationSettingsStates.anna),
-                actions = NotificationSettingsActions(),
-                snackbar = rememberSnackbarHostState(),
-                deviceSection = FixedSection(state),
-            )
+    private fun settings(
+        state: PushState,
+        fontScale: Float = 1f,
+        act: ComposeUiTest.() -> Unit = {},
+    ) = Scene(fontScale, act) {
+        NotificationSettingsContent(
+            uiState = NotificationSettingsStates.loaded(NotificationSettingsStates.anna),
+            actions = NotificationSettingsActions(),
+            snackbar = rememberSnackbarHostState(),
+            deviceSection = FixedPhonePush(state),
+        )
+    }
+
+    private fun ask(fontScale: Float = 1f) =
+        Scene(fontScale) {
+            PanelOverScreen(notificationAskPanel(onTurnOn = {}, onNotNow = {}), open = true, onGone = {})
         }
+
+    private val severalDistributors = PushState.Active(EMBEDDED.packageName, listOf(EMBEDDED, NTFY))
 
     private val scenes: Map<String, Scene> =
         mapOf(
-            "5.2-push-on" to Scene(settings(PushState.Active(NTFY.packageName, listOf(NTFY)))),
-            "5.2-push-on-distributors" to Scene(settings(PushState.Active(EMBEDDED.packageName, listOf(EMBEDDED, NTFY)))),
+            "5.2-push-on-distributors" to settings(severalDistributors),
             "5.2-push-distributor-picker" to
-                Scene(settings(PushState.Active(EMBEDDED.packageName, listOf(EMBEDDED, NTFY)))) {
+                settings(severalDistributors) {
                     clickOnUiThread(hasText("Distributor") and hasRole(Role.Button))
                     waitFor(hasText("Choose a distributor"))
                 },
-            "5.2-push-permission-needed" to Scene(settings(PushState.PermissionNeeded)),
-            "5.2-push-blocked" to Scene(settings(PushState.BlockedByAndroid)),
-            "5.2-push-no-distributor" to Scene(settings(PushState.NoDistributor)),
-            "5.2-push-shared-device" to Scene(settings(PushState.SharedDevice)),
-            "1.7-notification-ask" to
-                Scene({
-                    NotificationAskSheet(
-                        state = rememberBottomSheetState(initialValue = BottomSheetValue.Expanded),
-                        onTurnOn = {},
-                        onNotNow = {},
-                        onDismiss = {},
-                    )
-                }),
+            "5.2-push-off" to settings(PushState.TurnedOff),
+            "5.2-push-off-text-200" to settings(PushState.TurnedOff, fontScale = 2f),
+            "5.2-push-blocked" to settings(PushState.BlockedByAndroid),
+            "5.2-push-no-distributor" to settings(PushState.NoDistributor),
+            "5.2-push-shared-device" to settings(PushState.SharedDevice),
+            "1.7-notification-ask" to ask(),
+            "1.7-notification-ask-text-200" to ask(fontScale = 2f),
         )
 
     @Test
-    fun everyStateLooksAsRecorded() {
+    fun everyScreenLooksAsRecorded() {
         val failures = mutableListOf<String>()
         scenes.forEach { (key, scene) ->
             listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
                 val path = "screenshots/screens/$key-${mode.name.lowercase()}.png"
                 try {
                     runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-                        setContent { NhaTheme(mode) { scene.content() } }
+                        setContent { NhaTheme(mode) { WithFontScale(scene.fontScale) { scene.content() } } }
                         waitForIdle()
                         scene.act(this)
                         waitForIdle()
-                        // A sheet is a popup, a root of its own over the screen's: the last root shows both.
                         onAllNodes(isRoot()).onLast().captureRoboImage(path)
                     }
                 } catch (error: AssertionError) {
@@ -94,14 +96,6 @@ class PushDeviceScreenshotTest {
             }
         }
         assertTrue(failures.isEmpty(), "These screenshots differ from the recorded ones:\n${failures.joinToString("\n")}")
-    }
-
-    /** The section as push draws it, at a fixed [state]. */
-    private class FixedSection(
-        private val state: PushState,
-    ) : NotificationsDeviceSection {
-        @Composable
-        override fun Content() = PushDeviceContent(state = state, actions = PushDeviceActions())
     }
 
     private companion object {

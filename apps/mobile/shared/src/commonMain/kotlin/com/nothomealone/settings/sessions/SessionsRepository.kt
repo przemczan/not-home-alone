@@ -59,4 +59,5 @@ internal fun ListOwnSessions200ResponseSessionsInner.toOwnSession(): OwnSession 
         ip = ip,
         signedInAt = signedInAt,
         lastUsedAt = lastUsedAt,
+        endsAt = endsAt,
     )

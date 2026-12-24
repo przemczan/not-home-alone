@@ -2,13 +2,15 @@ package com.nothomealone.chat.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nothomealone.chat.data.AttachRequests
 import com.nothomealone.chat.data.ChatDrafts
 import com.nothomealone.chat.data.ChatRepository
 import com.nothomealone.chat.data.ComposerDraft
 import com.nothomealone.chat.data.Conversation
 import com.nothomealone.chat.data.ConversationMessages
+import com.nothomealone.chat.data.LastUsedChat
 import com.nothomealone.chat.data.Message
-import com.nothomealone.chat.data.MessageFile
+import com.nothomealone.chat.data.MessageJumps
 import com.nothomealone.chat.data.Pin
 import com.nothomealone.chat.data.ReadPosition
 import com.nothomealone.chat.data.StopTypingOnPost
@@ -16,20 +18,20 @@ import com.nothomealone.chat.data.TypingStore
 import com.nothomealone.chat.data.readsFurther
 import com.nothomealone.chat.data.unknownMemberIds
 import com.nothomealone.chat.files.FileTransfers
-import com.nothomealone.chat.files.SaveOutcome
+import com.nothomealone.chat.upload.FileMessages
+import com.nothomealone.chat.upload.FilesBeingSent
 import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
 import com.nothomealone.chat.upload.PickedFile
-import com.nothomealone.chat.upload.Upload
 import com.nothomealone.chat.upload.UploadQueue
-import com.nothomealone.chat.upload.UploadState
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.di.AppScope
 import com.nothomealone.members.Member
+import com.nothomealone.states.OfflineState
 import com.nothomealone.ui.mentions.MentionValue
 import com.nothomealone.ui.mentions.composerValue
 import com.nothomealone.ui.mentions.storedText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,25 +45,20 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * One conversation (design 7.2, 7.3): its messages, pins, read positions and who is typing, and the
+ * One conversation: its messages, pins, read positions and who is typing, and the
  * composer's draft, kept in [ChatDrafts] so it outlives the screen. "New messages" goes above the
  * conversation's first unread message as it first loaded, and stays there for the visit, however much is
  * read meanwhile. While the screen is in front ([onResumed]) it marks the newest message read, as the web's
  * use-marking-read.ts. A failed change comes back as a [ChatNotice.Failed].
  *
- * Files picked for the message go to the [UploadQueue] at once and show in the composer's tray (design 7.5,
- * 7.6), at most [MAX_FILES_PER_MESSAGE]; the message is posted with them once every one is uploaded, and
- * by itself when the draft asks for it ([ComposerDraft.sendWhenUploaded]).
+ * Picked files send themselves through [FileMessages], and what is typed goes on its own meanwhile.
  *
- * A message's file is saved on the phone, or an image shared to another app, through [FileTransfers]
- * (design 7.7); the snackbar says where it went, or that it couldn't be saved.
+ * A message's file is saved on the phone, or an image shared to another app, through [FileDownloads].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConversationViewModel(
@@ -70,63 +67,58 @@ class ConversationViewModel(
     private val drafts: ChatDrafts,
     private val typingStore: TypingStore,
     private val uploadQueue: UploadQueue,
-    private val fileTransfers: FileTransfers,
+    private val fileMessages: FileMessages,
+    fileTransfers: FileTransfers,
+    private val messageJumps: MessageJumps,
+    private val attachRequests: AttachRequests,
+    private val lastUsedChat: LastUsedChat,
+    appScope: AppScope,
+    offlineState: OfflineState,
     private val clock: Clock,
 ) : ViewModel() {
     private val noticeChannel = Channel<ChatNotice>(Channel.BUFFERED)
-    private val openedChannel = Channel<String>(Channel.BUFFERED)
+    private val goneChannel = Channel<Unit>(Channel.BUFFERED)
     private val draftState = MutableStateFlow(drafts.draftOf(conversationId))
     private val resumed = MutableStateFlow(false)
     private val loadingOlder = MutableStateFlow(false)
     private val stopTypingOnPost = StopTypingOnPost(conversationId, typingStore)
     private var pages = 1
 
-    // The draft as this view model last kept it, to tell a draft kept from elsewhere (share-in) from its own.
-    private var keptDraft = draftState.value
-
-    // Files picked whose copying into the cache hasn't finished: not in the tray yet, but they count, and
-    // Send waits for them.
-    private val adding = MutableStateFlow(0)
-
-    // The uploads of a message being posted: out of the tray meanwhile, back in it if the post fails.
-    private val posting = MutableStateFlow<Set<String>>(emptySet())
-
-    // The files whose original is being saved, so a second tap doesn't save it twice.
-    private val saving = MutableStateFlow<Set<String>>(emptySet())
-
     // Fixed once, from the conversation as first read after the screen opened (the web's
     // isFetchedAfterMount): a cached copy from an earlier visit may say everything was read. Null until
     // then and when everything was read.
     private val openedAt = clock.now()
-    private val newMessagesFrom = MutableStateFlow<String?>(null)
+    private val newMessages = MutableStateFlow<NewMessages?>(null)
     private var anchorFixed = false
 
     // The newest message marked read on this visit, which is sent once whatever the answer.
     private var markedId: String? = null
 
-    // Whether a direct message is being opened from an avatar, so a second tap waits for it.
-    private var openingDirectMessage = false
-
     /** What the screen tells the member once, as a snackbar. */
     val notices: Flow<ChatNotice> = noticeChannel.receiveAsFlow()
 
-    /** The id of each direct message opened from a message's avatar, which the screen pushes at once. */
-    val opened: Flow<String> = openedChannel.receiveAsFlow()
+    /** A message's files saved on the phone, from its bubble or the viewer, and shared from the viewer. */
+    val downloads = FileDownloads(fileTransfers, viewModelScope, noticeChannel::send)
+
+    /** Another member's avatar by their message opens their direct message. */
+    val directMessages = DirectMessageOpener(repository, viewModelScope, noticeChannel::send)
 
     /** The composer's text and its reply or edit. */
     val draft: StateFlow<ComposerDraft> = draftState.asStateFlow()
 
-    /** The upload tray, in the order the files were picked, without those of a message being posted. */
-    val uploads: StateFlow<List<Upload>> =
-        combine(uploadQueue.uploads(conversationId), posting) { uploads, posting -> uploads.filterNot { it.id in posting } }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** The member left or deleted the conversation, so the screen goes back. */
+    val gone: Flow<Unit> = goneChannel.receiveAsFlow()
+
+    /** What the chat's options change. */
+    val changes =
+        ConversationChanges(repository, appScope, onNotice = noticeChannel::send, onGone = { goneChannel.send(Unit) })
 
     private val conversation =
         repository.conversation(conversationId).onEach { state ->
             // A cached copy whose reading again failed is the best there is.
             if (!anchorFixed && state is LoadState.Content && (state.loadedAt >= openedAt || state.staleError != null)) {
                 anchorFixed = true
-                newMessagesFrom.value = state.data.firstUnreadMessageId
+                newMessages.value = state.data.firstUnreadMessageId?.let { NewMessages(it, state.data.unreadCount) }
             }
         }
 
@@ -150,17 +142,21 @@ class ConversationViewModel(
         combine(
             repository.pins(conversationId).map { (it as? LoadState.Content)?.data.orEmpty() },
             repository.readPositions(conversationId).map { (it as? LoadState.Content)?.data.orEmpty() },
-            newMessagesFrom,
+            newMessages,
             loadingOlder,
         ) { pins, readPositions, anchor, older -> Extras(pins, readPositions, anchor, older) }
 
-    private val files =
-        combine(uploads, adding, uploadQueue.maxFileSize, saving) { uploads, adding, maxFileSize, saving ->
-            Files(uploads, adding > 0, maxFileSize, saving)
-        }
+    private val surroundings =
+        combine(
+            fileMessages.beingSent(conversationId),
+            uploadQueue.maxFileSize,
+            downloads.saving,
+            offlineState.offline.map { it != null },
+            combine(messageJumps.requestedIn(conversationId), attachRequests.requestedIn(conversationId), ::Requested),
+        ) { beingSent, maxFileSize, saving, offline, requested -> Surroundings(beingSent, maxFileSize, saving, offline, requested) }
 
     val uiState: StateFlow<ConversationUiState> =
-        combine(conversation, messages, people, extras, files) { conversation, messages, people, extras, files ->
+        combine(conversation, messages, people, extras, surroundings) { conversation, messages, people, extras, around ->
             if (people.loaded) reloadUnknownMembers(conversation, messages, extras.readPositions, people.members)
             ConversationUiState(
                 conversation = conversation,
@@ -170,13 +166,16 @@ class ConversationViewModel(
                 members = people.members,
                 viewerId = people.viewerId,
                 typing = people.typing,
-                newMessagesFrom = extras.newMessagesFrom,
+                newMessagesFrom = extras.newMessages?.fromId,
+                newMessagesCount = extras.newMessages?.count ?: 0,
                 anchorFixed = anchorFixed,
                 loadingOlder = extras.loadingOlder,
-                uploads = files.uploads,
-                filesComing = files.coming,
-                maxFileSize = files.maxFileSize,
-                saving = files.saving,
+                beingSent = around.beingSent,
+                maxFileSize = around.maxFileSize,
+                saving = around.saving,
+                offline = around.offline,
+                requestedMessageId = around.requested.messageId,
+                attachRequested = around.requested.attach,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ConversationUiState())
 
@@ -187,16 +186,8 @@ class ConversationViewModel(
         viewModelScope.launch {
             resumed.flatMapLatest { inFront -> if (inFront) uiState else emptyFlow() }.collect(::markReadIfFurther)
         }
-        // A draft kept from elsewhere while the conversation is open, such as by share-in, is taken up.
-        viewModelScope.launch {
-            drafts.draftChanges(conversationId).collect { kept ->
-                if (kept != (if (keptDraft.isEmpty) ComposerDraft() else keptDraft)) {
-                    keptDraft = kept
-                    draftState.value = kept
-                }
-            }
-        }
-        viewModelScope.launch { combine(draftState, uploads, ::Pair).collect { (draft, uploads) -> sendOnceUploaded(draft, uploads) } }
+        // Files a killed app left are posted from here on.
+        viewModelScope.launch { fileMessages.watch(conversationId) }
     }
 
     /** Now, which the day separators are told against. */
@@ -204,6 +195,7 @@ class ConversationViewModel(
 
     /** The screen came to the front: what is shown is read from now on. */
     fun onResumed() {
+        lastUsedChat.onUsed(conversationId)
         resumed.value = true
     }
 
@@ -217,19 +209,23 @@ class ConversationViewModel(
         repository.refreshMessages(conversationId)
     }
 
-    /** The list reached its oldest message: one more page, while there are older ones and none is loading. */
-    fun loadOlder() {
+    /**
+     * The list reached its oldest message: one more page, while there are older ones and none is loading. On the
+     * way [far] back to one message it is twice as many each time, as every page is read again.
+     */
+    fun loadOlder(far: Boolean = false) {
         val loaded = (uiState.value.messages as? LoadState.Content)?.data ?: return
         if (!loaded.hasOlder || loadingOlder.value) return
         loadingOlder.value = true
-        pages++
+        val before = pages
+        pages = if (far) pages * 2 else pages + 1
         viewModelScope.launch {
             try {
                 repository.refreshMessages(conversationId)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
-                pages--
+                pages = before
                 noticeChannel.send(ChatNotice.Failed(exception))
             } finally {
                 loadingOlder.value = false
@@ -244,7 +240,7 @@ class ConversationViewModel(
         if (typed) quietly { repository.sendTyping(conversationId) }
     }
 
-    /** Reply, from the actions or a swipe: the reply strip over the text typed so far, an edit ending first. */
+    /** Reply, from the actions or a swipe: the message answered shows over the text typed so far, an edit ending first. */
     fun onReply(message: Message) {
         val typed = draftState.value.let { if (it.editing != null) it.afterEdit() else it }
         keep(typed.copy(replyTo = message))
@@ -253,7 +249,7 @@ class ConversationViewModel(
     fun onCancelReply() = keep(draftState.value.copy(replyTo = null))
 
     /**
-     * Edit: the message's text in the composer, each mention named by [nameOf], under the edit strip; what
+     * Edit: the message's text in the composer, each mention named by [nameOf]; what
      * was typed before waits until the edit ends.
      */
     fun onEdit(
@@ -261,34 +257,24 @@ class ConversationViewModel(
         nameOf: (memberId: String) -> String,
     ) = keep(draftState.value.editing(message, composerValue(message.text, nameOf)))
 
-    /** The edit strip's X: the message's text goes, as it was never the member's draft, and theirs comes back. */
+    /** The cross while editing: the message's text goes, as it was never the member's draft, and theirs comes back. */
     fun onCancelEdit() = keep(draftState.value.afterEdit())
 
-    /**
-     * Send: posts the text and the tray's files, in the tray's order, as a reply when there is one, or saves
-     * the edit, which carries no files. Only while [ComposerDraft.canSendWith] the tray. Once posted, the
-     * queue lets the files go; a failure gives the draft and the files back.
-     */
+    /** Send: posts the text, as a reply when there is one, or saves the edit. A failure gives the draft back. */
     fun onSend() {
         val sent = draftState.value
         val text = storedText(sent.value)
         val editing = sent.editing
-        val tray = if (editing != null) emptyList() else uploads.value
-        if (!sent.canSendWith(tray, filesComing = adding.value > 0) || (text.isEmpty() && tray.isEmpty())) return
-        val uploadIds = tray.map { it.id }
-        val fileIds = tray.mapNotNull { (it.state as? UploadState.Uploaded)?.fileId }
+        if (sent.value.isBlank || text.isEmpty()) return
         val after = if (editing != null) sent.afterEdit() else ComposerDraft()
         keep(after)
-        posting.update { it + uploadIds }
         viewModelScope.launch {
             uiState.value.viewerId?.let { typingStore.stopTyping(conversationId, it) }
             try {
                 if (editing != null) {
                     repository.editMessage(conversationId, editing.id, text)
                 } else {
-                    repository.postMessage(conversationId, text, sent.replyTo?.id, fileIds)
-                    // Even when the screen closes meanwhile, or the files would stay in the tray to be sent again.
-                    if (uploadIds.isNotEmpty()) withContext(NonCancellable) { uploadQueue.sent(conversationId, uploadIds) }
+                    repository.postMessage(conversationId, text, sent.replyTo?.id)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -296,80 +282,50 @@ class ConversationViewModel(
                 // Unless the member typed on meanwhile.
                 if (draftState.value == after) keep(sent)
                 noticeChannel.send(ChatNotice.Failed(exception))
-            } finally {
-                posting.update { it - uploadIds }
             }
         }
     }
 
     /**
-     * Files picked in the attach sheet, or shared in: queued in the tray after what is there. Those past
-     * [MAX_FILES_PER_MESSAGE] are left out, with a [ChatNotice.TooManyFiles]; files that can't be copied
-     * into the cache come back as a [ChatNotice.FilesNotUsable].
+     * Files picked in the attach panel send themselves, as the reply when one was started. Those past
+     * [MAX_FILES_PER_MESSAGE] are left out, with a [ChatNotice.TooManyFiles]; files that can't be copied into
+     * the cache come back as a [ChatNotice.FilesNotUsable].
      */
     fun onPicked(files: List<PickedFile>) {
         if (files.isEmpty()) return
-        val room = (MAX_FILES_PER_MESSAGE - uploads.value.size - adding.value).coerceAtLeast(0)
-        val taken = files.take(room)
-        if (taken.size < files.size) noticeChannel.trySend(ChatNotice.TooManyFiles(MAX_FILES_PER_MESSAGE))
-        if (taken.isEmpty()) return
-        adding.update { it + taken.size }
+        val replyTo = draftState.value.replyTo
         viewModelScope.launch {
             try {
-                uploadQueue.add(conversationId, taken)
+                val leftOut = fileMessages.send(conversationId, files, replyToId = replyTo?.id)
+                if (leftOut > 0) noticeChannel.send(ChatNotice.TooManyFiles(MAX_FILES_PER_MESSAGE))
+                if (leftOut < files.size && replyTo != null && draftState.value.replyTo == replyTo) onCancelReply()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 noticeChannel.send(ChatNotice.FilesNotUsable)
-            } finally {
-                adding.update { it - taken.size }
             }
         }
     }
 
-    /** The attach sheet's Camera found no camera app. */
+    /** The attach panel's Camera found no camera app. */
     fun onNoCameraApp() {
         noticeChannel.trySend(ChatNotice.NoCameraApp)
     }
 
-    /** A failed file's Retry. */
+    /** "Try again" on a file that failed. */
     fun onRetryUpload(uploadId: String) = uploadQueue.retry(uploadId)
 
-    /** A file's X: cancels its upload, or takes it out of the tray. */
+    /** "Try again" on the message with the files, once they are all uploaded and it couldn't be posted. */
+    fun onRetryFiles() = fileMessages.tryAgain(conversationId)
+
+    /** A file's cross: it isn't sent. */
     fun onRemoveUpload(uploadId: String) = uploadQueue.remove(uploadId)
 
-    /**
-     * A file's row or video in a bubble, or the viewer's "Download original": saves the original, then says
-     * where it went or that it couldn't be saved. A file already being saved isn't saved again.
-     */
-    fun onDownload(file: MessageFile) {
-        if (file.id in saving.value) return
-        saving.update { it + file.id }
-        viewModelScope.launch {
-            try {
-                when (fileTransfers.save(file.url, file.name, file.mediaType)) {
-                    SaveOutcome.Downloads -> {
-                        noticeChannel.send(ChatNotice.Saved(inDownloads = true))
-                    }
+    /** The list is on its way to the message another screen asked for. */
+    fun onRequestTaken(messageId: String) = messageJumps.taken(conversationId, messageId)
 
-                    SaveOutcome.ChosenPlace -> {
-                        noticeChannel.send(ChatNotice.Saved(inDownloads = false))
-                    }
-
-                    SaveOutcome.Cancelled -> {}
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                noticeChannel.send(ChatNotice.SaveFailed)
-            } finally {
-                saving.update { it - file.id }
-            }
-        }
-    }
-
-    /** The viewer's Share: hands the image's display copy, or the original when it has none, to the share sheet. */
-    fun onShare(file: MessageFile) = change { fileTransfers.share(file.displayUrl ?: file.url, file.name) }
+    /** The attach panel another screen asked for is open. */
+    fun onAttachRequestTaken() = attachRequests.taken(conversationId)
 
     /** A reaction chip or a quick reaction: gives [emoji], or takes the member's own back. */
     fun onToggleReaction(
@@ -387,56 +343,16 @@ class ConversationViewModel(
 
     fun onTogglePin(message: Message) = change { repository.setPinned(conversationId, message.id, pinned = message.pinned == null) }
 
-    /** The delete dialog's "Delete"; an edit of it in the composer goes too. */
+    /** Delete, once the member said yes; an edit of it in the composer goes too. */
     fun onDelete(message: Message) {
         if (draftState.value.editing?.id == message.id) keep(draftState.value.afterEdit())
         change { repository.deleteMessage(conversationId, message.id) }
     }
 
-    /**
-     * Another member's avatar by their message: their direct message, made when there is none yet, as the
-     * conversations' Direct message sheet opens it. Taps while one opens are ignored; a failure names them.
-     */
-    fun onOpenDirectMessage(member: Member) {
-        if (openingDirectMessage) return
-        openingDirectMessage = true
-        viewModelScope.launch {
-            try {
-                openedChannel.send(repository.openDirectMessage(member.id).id)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                noticeChannel.send(ChatNotice.DirectMessageFailed(member.displayName))
-            } finally {
-                openingDirectMessage = false
-            }
-        }
-    }
-
     // Kept in the store before the state, so whatever the new state sets off finds the store up to date.
     private fun keep(draft: ComposerDraft) {
-        keptDraft = draft
         drafts.keep(conversationId, draft)
         draftState.value = draft
-    }
-
-    /** [ComposerDraft.sendWhenUploaded]: sends once every file is uploaded, or leaves it to the member once one failed. */
-    private fun sendOnceUploaded(
-        draft: ComposerDraft,
-        uploads: List<Upload>,
-    ) {
-        // Files still being copied come into the tray later, which asks again then.
-        if (!draft.sendWhenUploaded || draft.editing != null || uploads.isEmpty() || adding.value > 0) return
-        when {
-            uploads.any { it.state is UploadState.Failed } -> {
-                keep(draft.copy(sendWhenUploaded = false))
-            }
-
-            uploads.all { it.state is UploadState.Uploaded } -> {
-                keep(draft.copy(sendWhenUploaded = false))
-                onSend()
-            }
-        }
     }
 
     private suspend fun markReadIfFurther(state: ConversationUiState) {
@@ -508,17 +424,30 @@ class ConversationViewModel(
         val typing: List<String>,
     )
 
-    private data class Files(
-        val uploads: List<Upload>,
-        val coming: Boolean,
+    /** Where "New messages" goes, and how many there were, as the conversation opened. */
+    private data class NewMessages(
+        val fromId: String,
+        val count: Int,
+    )
+
+    private data class Surroundings(
+        val beingSent: FilesBeingSent,
         val maxFileSize: Long?,
         val saving: Set<String>,
+        val offline: Boolean,
+        val requested: Requested,
+    )
+
+    /** What another screen asked the chat to open with. */
+    private data class Requested(
+        val messageId: String?,
+        val attach: Boolean,
     )
 
     private data class Extras(
         val pins: List<Pin>,
         val readPositions: List<ReadPosition>,
-        val newMessagesFrom: String?,
+        val newMessages: NewMessages?,
         val loadingOlder: Boolean,
     )
 
@@ -540,15 +469,20 @@ data class ConversationUiState(
     val typing: List<String> = emptyList(),
     /** The message "New messages" goes above, fixed for the visit; null when everything was read. */
     val newMessagesFrom: String? = null,
-    /** Whether [newMessagesFrom] is known yet, so the list opens at it. */
+    /** How many messages were unread as the conversation opened. */
+    val newMessagesCount: Int = 0,
+    /** Whether [newMessagesFrom] is known yet; the newest message is marked read only then. */
     val anchorFixed: Boolean = false,
     val loadingOlder: Boolean = false,
-    /** The composer's upload tray, in the order the files were picked. */
-    val uploads: List<Upload> = emptyList(),
-    /** Files picked are still being copied into the cache, before they join [uploads]: Send waits for them. */
-    val filesComing: Boolean = false,
+    /** The files on their way, at the list's end. */
+    val beingSent: FilesBeingSent = FilesBeingSent(),
     /** The largest file the server takes, in bytes, once it said; null until then. */
     val maxFileSize: Long? = null,
     /** The ids of the messages' files whose original is being saved. */
     val saving: Set<String> = emptySet(),
+    val offline: Boolean = false,
+    /** The message another screen asked to see here, such as a search result; null for none. */
+    val requestedMessageId: String? = null,
+    /** Another screen asked to send a file from here. */
+    val attachRequested: Boolean = false,
 )

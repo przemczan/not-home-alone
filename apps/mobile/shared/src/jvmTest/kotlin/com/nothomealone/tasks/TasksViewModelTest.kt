@@ -2,19 +2,28 @@ package com.nothomealone.tasks
 
 import com.nothomealone.calendar.FakeMembersRepository
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.live.FakeNetworkMonitor
+import com.nothomealone.states.OfflineState
+import com.nothomealone.tasks.FakeTasksRepository.Companion.LOADED_AT
 import com.nothomealone.tasks.data.DueGroup
+import com.nothomealone.tasks.data.Task
+import com.nothomealone.tasks.data.TaskList
 import com.nothomealone.tasks.data.TaskStatus
 import com.nothomealone.tasks.data.TaskView
-import com.nothomealone.tasks.ui.LoadMore
+import com.nothomealone.tasks.data.groupByDue
 import com.nothomealone.tasks.ui.TaskNotice
+import com.nothomealone.tasks.ui.TasksFilter
 import com.nothomealone.tasks.ui.TasksUiState
 import com.nothomealone.tasks.ui.TasksViewModel
 import com.nothomealone.tasks.ui.today.TasksTodayUiState
 import com.nothomealone.tasks.ui.today.TasksTodayViewModel
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -29,7 +38,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** The Tasks screen's and Today card's view models: today on the family's clock, and a ticked task kept in place. */
+/** The view models of the Tasks screen and of Tasks on Today: today on the family's clock, and a ticked task kept in place. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TasksViewModelTest {
     @BeforeTest
@@ -48,20 +57,28 @@ class TasksViewModelTest {
             override fun now(): Instant = Instant.parse("2026-12-21T23:30:00Z")
         }
 
+    private val online = OfflineState(FakeNetworkMonitor())
     private val tuesday = LocalDate(2026, 12, 22)
 
     private fun viewModel(
         repository: FakeTasksRepository,
         zone: String,
-    ) = TasksViewModel(repository, FakeMembersRepository(TasksStates.members), flowOf(taskViewer()), flowOf(TimeZone.of(zone)), clock)
+    ) = TasksViewModel(
+        repository,
+        FakeMembersRepository(TasksStates.members),
+        flowOf(taskViewer()),
+        flowOf(TimeZone.of(zone)),
+        clock,
+        online,
+    )
 
     private fun TasksViewModel.awaitState(test: (TasksUiState) -> Boolean): TasksUiState =
         runBlocking { withTimeout(5_000) { uiState.first(test) } }
 
-    private fun loaded(state: TasksUiState): Boolean = state.today != null && state.tasks is LoadState.Content
+    private fun loaded(state: TasksUiState): Boolean = state.today != null && state.open is LoadState.Content
 
     private fun TasksUiState.groups() =
-        groupsOf((tasks as LoadState.Content).data.tasks).associate { group -> group.group to group.tasks.map { it.id } }
+        groupByDue(openTasks, checkNotNull(today)).associate { group -> group.group to group.tasks.map { it.id } }
 
     private val tasks =
         listOf(
@@ -98,38 +115,68 @@ class TasksViewModelTest {
     fun aTaskTickedStaysInPlaceDoneUntilItsSnackbarGoes() {
         val repository = FakeTasksRepository(tasks)
         val viewModel = viewModel(repository, "Europe/London")
-        viewModel.awaitState { it.tasks is LoadState.Content }
+        viewModel.awaitState { it.open is LoadState.Content }
 
         viewModel.actions.markDone(tasks[1])
 
         val ticked =
-            viewModel.awaitState { state ->
-                (state.tasks as LoadState.Content).data.tasks.any { it.id == "tuesday" && it.status == TaskStatus.Done }
-            }
-        assertEquals(listOf("monday", "tuesday", "sunday", "later", "none"), (ticked.tasks as LoadState.Content).data.tasks.map { it.id })
+            viewModel.awaitState { state -> state.openTasks.any { it.id == "tuesday" && it.status == TaskStatus.Done } }
+        assertEquals(listOf("monday", "tuesday", "sunday", "later", "none"), ticked.openTasks.map { it.id })
 
         val notice = runBlocking { withTimeout(5_000) { viewModel.actions.notices.first() } }
         viewModel.actions.settle(notice as TaskNotice.Done)
 
-        viewModel.awaitState { state -> (state.tasks as LoadState.Content).data.tasks.none { it.id == "tuesday" } }
+        viewModel.awaitState { state -> state.openTasks.none { it.id == "tuesday" } }
     }
 
     @Test
-    fun completedLoadsItsNextPage() {
-        val repository =
-            FakeTasksRepository(
-                listOf(task(id = "done", status = TaskStatus.Done)),
-                moreCompleted = listOf(task(id = "older", status = TaskStatus.Done)),
-            )
+    fun theOnlyTaskOpenedAgainNeverLeavesTheListWhileItLoads() {
+        val only = tasks[1]
+        val repository = FakeTasksRepository(listOf(only))
         val viewModel = viewModel(repository, "Europe/London")
-        viewModel.onViewChange(TaskView.Completed)
-        viewModel.awaitState { (it.tasks as? LoadState.Content)?.data?.hasMore == true }
+        viewModel.awaitState { it.open is LoadState.Content }
+        viewModel.actions.markDone(only)
+        val done = viewModel.awaitState { state -> state.openTasks.any { it.status == TaskStatus.Done } }.openTasks.single()
+        val shown = mutableListOf<List<TaskStatus>>()
+        val watching =
+            CoroutineScope(
+                Dispatchers.Unconfined,
+            ).launch { viewModel.uiState.collect { shown += it.openTasks.map(Task::status) } }
 
-        viewModel.loadMore()
+        // The server answers the undo, but the list it loads with the task in it takes a while.
+        val loaded = CompletableDeferred<Unit>()
+        repository.refreshAnswer = loaded
+        repository.viewStates.value = mapOf(TaskView.All to LoadState.Content(TaskList(emptyList(), hasMore = false), LOADED_AT))
+        viewModel.actions.undoDone(done)
+        viewModel.awaitState { state -> state.marking.isEmpty() && state.openTasks.any { it.status == TaskStatus.Open } }
+        repository.viewStates.value = emptyMap()
+        loaded.complete(Unit)
+        runBlocking { withTimeout(5_000) { viewModel.actions.justTicked.first { it.isEmpty() } } }
+        watching.cancel()
 
-        val loaded = viewModel.awaitState { (it.tasks as? LoadState.Content)?.data?.tasks?.size == 2 }
-        assertEquals(LoadMore.Idle, loaded.loadMore)
-        assertEquals(listOf<FakeTasksRepository.Call>(FakeTasksRepository.Call.LoadMoreCompleted), repository.calls)
+        assertEquals(listOf(listOf(TaskStatus.Done), listOf(TaskStatus.Open)), shown.distinct())
+    }
+
+    @Test
+    fun yoursHoldsWhatTheMemberMayFinishAndWhatTheyDidThatWaits() {
+        val waiting = TaskStatus.WaitingForApproval
+        val state =
+            TasksStates.state(
+                filter = TasksFilter.Waiting,
+                tasks =
+                    listOf(
+                        task(id = "mine"),
+                        task(id = "anyone", assigneeId = null),
+                        task(id = "olas", assigneeId = OTHER),
+                        task(id = "iDidIt", assigneeId = null, status = waiting, doneBy = ME),
+                        task(id = "olaDidIt", assigneeId = null, status = waiting, doneBy = OTHER),
+                    ),
+                viewer = taskViewer(),
+            )
+
+        assertEquals(listOf("mine", "anyone", "iDidIt"), state.yours.map { it.id })
+        // What waits for approval is only a Parent's to pick.
+        assertEquals(TasksFilter.Yours, state.filter)
     }
 
     @Test

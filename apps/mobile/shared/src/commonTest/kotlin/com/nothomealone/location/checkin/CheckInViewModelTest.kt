@@ -235,6 +235,22 @@ class CheckInViewModelTest {
         }
 
     @Test
+    fun openedAgainWhileItSendsItIsntSentTwice() =
+        runTest {
+            val sheet = sheet()
+            val answer = CompletableDeferred<Unit>()
+            sheet.repository.checkInAnswer = answer
+            sheet.model.onSend()
+
+            sheet.model.onOpen()
+            sheet.model.onSend()
+            assertTrue(sheet.state.sending)
+
+            answer.complete(Unit)
+            assertEquals(1, sheet.repository.checkIns.size)
+        }
+
+    @Test
     fun saysWhyTheServerRefusedIt() =
         runTest {
             val refusals =

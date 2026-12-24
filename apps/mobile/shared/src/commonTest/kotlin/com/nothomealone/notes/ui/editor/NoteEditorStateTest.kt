@@ -177,6 +177,18 @@ class NoteEditorStateTest {
     }
 
     @Test
+    fun linkWithItsOwnText() {
+        val state = NoteEditorState("See here")
+        state.select(4, 8)
+        assertEquals("here", state.linkText)
+        state.setLink("example.invalid", "the plan")
+        assertEquals("See [the plan](https://example.invalid)", state.markdown)
+        state.select(6)
+        state.setLink("example.invalid/new", "our plan")
+        assertEquals("See [our plan](https://example.invalid/new)", state.markdown)
+    }
+
+    @Test
     fun undoAndRedo() {
         val state = NoteEditorState("Buy milk")
         state.select(8)

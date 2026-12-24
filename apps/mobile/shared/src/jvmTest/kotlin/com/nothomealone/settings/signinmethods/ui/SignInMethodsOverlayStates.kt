@@ -1,11 +1,10 @@
 package com.nothomealone.settings.signinmethods.ui
 
-import com.nothomealone.settings.signinmethods.data.PasskeyItem
 import com.nothomealone.settings.signinmethods.data.TotpEnrolment
 import java.util.Base64
 import kotlin.time.Instant
 
-/** Anna's sheets and dialogs on Sign-in methods, as the design draws them (13.2–13.13). */
+/** What Anna opens from the dock of Sign-in methods. */
 object SignInMethodsOverlayStates {
     val enrolment =
         TotpEnrolment(
@@ -16,7 +15,9 @@ object SignInMethodsOverlayStates {
             expiresAt = Instant.parse("2026-12-16T12:15:00Z"),
         )
 
-    val addApp = SignInMethodsOverlay.AddAuthenticatorApp(enrolment, name = "Authenticator app", code = "4821")
+    val addApp = SignInMethodsOverlay.AddAuthenticatorApp(enrolment, name = "Authenticator app")
+
+    val enteringCode = addApp.copy(enteringCode = true, code = "4821")
 
     val expired = SignInMethodsOverlay.AddAuthenticatorApp(enrolment, name = "Authenticator app", expired = true)
 
@@ -32,14 +33,6 @@ object SignInMethodsOverlayStates {
             "w4hsn-u9gdm",
             "z7tbk-c6xve",
             "p3rmy-j8nwl",
-        )
-
-    val pixel =
-        PasskeyItem(
-            id = "passkey-1",
-            name = "Pixel 8",
-            createdAt = Instant.parse("2026-12-12T09:00:00Z"),
-            lastUsedAt = Instant.parse("2026-12-16T08:00:00Z"),
         )
 
     /** A QR code's look, as the design's boards draw one: the three finders and made-up cells. */

@@ -51,11 +51,11 @@ internal val DisabledAlpha: Float = 0.45f
 
 /**
  * An on/off switch on Unstyled ToggleSwitch (`UnstyledSwitch`): a 52 × 32 dp track whose thumb grows
- * and slides to the end when [checked], in the indicator colour.
+ * and slides to the end when [checked], in ink.
  *
  * With [showLabel] the [label] (body text) sits at the start of a full-width row at least 48 dp high,
  * and the whole row is the switch: one node with the Switch role, its on/off state, disabled and the
- * label. With `showLabel = false`, for a [ListRow]'s trailing slot, only the track shows, in a
+ * label. With `showLabel = false`, for a [ScreenRow]'s trailing slot, only the track shows, in a
  * 48 × 48 dp target, and the [label] is its content description. While not [enabled] it fades to the
  * design's disabled opacity and screen readers announce it as disabled.
  */
@@ -104,11 +104,11 @@ fun Switch(
 // The track keeps a 2 dp inset inside its 2 dp border; the thumb's 24 dp slot slides across it and
 // centres the thumb, 16 dp while off (6 dp from the border, as the design) and 24 dp while on.
 @Composable
-private fun SwitchScope.SwitchTrack(interactionSource: MutableInteractionSource) {
+internal fun SwitchScope.SwitchTrack(interactionSource: MutableInteractionSource) {
     val colors = NhaTheme.colors
-    val trackColor by animateColorAsState(if (checked) colors.indicator else colors.card, switchMotion())
-    val borderColor by animateColorAsState(if (checked) colors.indicator else colors.input, switchMotion())
-    val thumbColor by animateColorAsState(if (checked) colors.brandForeground else colors.input, switchMotion())
+    val trackColor by animateColorAsState(if (checked) colors.primary else colors.card, switchMotion())
+    val borderColor by animateColorAsState(if (checked) colors.primary else colors.input, switchMotion())
+    val thumbColor by animateColorAsState(if (checked) colors.primaryForeground else colors.input, switchMotion())
     val thumbSize by animateDpAsState(if (checked) NhaSpacing.space6 else NhaSpacing.space4, switchMotion())
 
     Track(
@@ -159,19 +159,17 @@ internal fun SwitchSamples() {
             label = stringResource(Res.string.mobile_catalogue_switch_location),
             enabled = false,
         )
-        Card {
-            ListRow(
-                title = stringResource(Res.string.mobile_catalogue_switch_dark_theme),
-                trailing = {
-                    Switch(
-                        checked = darkTheme,
-                        onCheckedChange = { darkTheme = it },
-                        label = stringResource(Res.string.mobile_catalogue_switch_dark_theme),
-                        showLabel = false,
-                    )
-                },
-            )
-        }
+        ScreenRow(
+            title = stringResource(Res.string.mobile_catalogue_switch_dark_theme),
+            trailing = {
+                Switch(
+                    checked = darkTheme,
+                    onCheckedChange = { darkTheme = it },
+                    label = stringResource(Res.string.mobile_catalogue_switch_dark_theme),
+                    showLabel = false,
+                )
+            },
+        )
     }
 }
 

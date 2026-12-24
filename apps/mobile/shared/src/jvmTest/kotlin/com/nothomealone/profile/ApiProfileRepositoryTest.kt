@@ -152,6 +152,7 @@ class ApiProfileRepositoryTest {
                 val profile = assertIs<LoadState.Content<Profile>>(awaitItem()).data
                 assertEquals(
                     Profile(
+                        username = "anna",
                         displayName = "Anna",
                         colour = "blue",
                         avatarUrl = "/api/v1/files/f1",
@@ -163,6 +164,7 @@ class ApiProfileRepositoryTest {
                         familyTimeZone = "Europe/Warsaw",
                         birthday = Birthday(day = 3, month = 7, year = 1990),
                         role = MemberRole.Parent,
+                        isAdmin = true,
                     ),
                     profile,
                 )
@@ -240,14 +242,14 @@ class ApiProfileRepositoryTest {
         }
 
     @Test
-    fun nameAndColourAreSentTogether() =
+    fun aNewNameIsSentAlone() =
         runTest {
             val fixture = SignedInFixture(backgroundScope, directory)
             val repository = repository(fixture)
 
-            repository.change(ProfileChange.NameAndColour("Ania", "teal"))
+            repository.change(ProfileChange.DisplayName("Ania"))
 
-            assertJson("""{"displayName":"Ania","colour":"teal"}""", fixture.requests.single { it.method == "PATCH" }.body)
+            assertJson("""{"displayName":"Ania"}""", fixture.requests.single { it.method == "PATCH" }.body)
         }
 
     @Test
@@ -256,9 +258,9 @@ class ApiProfileRepositoryTest {
             val fixture = SignedInFixture(backgroundScope, directory)
             val repository = repository(fixture)
 
-            repository.change(ProfileChange.NameAndColour("Ania", "#3A7BD5"))
+            repository.change(ProfileChange.Colour("#3A7BD5"))
 
-            assertJson("""{"displayName":"Ania","customColour":"#3a7bd5"}""", fixture.requests.single { it.method == "PATCH" }.body)
+            assertJson("""{"customColour":"#3a7bd5"}""", fixture.requests.single { it.method == "PATCH" }.body)
         }
 
     @Test

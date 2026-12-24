@@ -36,7 +36,7 @@ enum class PhysicalActivity {
 }
 
 /**
- * The phone's side of design 6: reads what the phone allows and opens Android's dialogs and settings screens. Each
+ * The phone's side of the permission set-up: reads what the phone allows and opens Android's dialogs and settings screens. Each
  * `request…` and `open…` that suspends returns once the member is back in the app, so the caller can [read] again.
  */
 interface PhoneSetup {

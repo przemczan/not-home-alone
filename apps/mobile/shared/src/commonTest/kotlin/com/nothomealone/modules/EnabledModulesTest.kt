@@ -4,7 +4,6 @@ import app.cash.turbine.test
 import com.nothomealone.api.models.ListModules200ResponseModulesInner
 import com.nothomealone.api.models.ListModules200ResponseModulesInner.Permission
 import com.nothomealone.data.cache.QueryCache
-import com.nothomealone.live.ShoppingListEntry
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,24 +31,16 @@ class EnabledModulesTest {
     }
 
     @Test
-    fun aModulesOwnEntryReplacesItsPlaceholder() {
-        val enabled =
-            EnabledModules(QueryCache(), { listOf(ShoppingListComingSoon, CalendarComingSoon, ShoppingListEntry) }) { emptyList() }
-
-        assertEquals(listOf(ShoppingListEntry, CalendarComingSoon), enabled.registered)
-    }
-
-    @Test
     fun showsTheRegisteredEntriesOfTheEnabledModules() =
         runTest {
             val enabled =
-                EnabledModules(QueryCache(), { listOf(ShoppingListComingSoon, CalendarComingSoon, ChatComingSoon) }) {
+                EnabledModules(QueryCache(), { listOf(TestModules.shopping, TestModules.calendar, TestModules.chat) }) {
                     listOf(module(ModuleKeys.CHAT), module(ModuleKeys.SHOPPING_LIST), module(ModuleKeys.NOTES))
                 }
 
             enabled.entries.test {
                 assertEquals(emptyList(), awaitItem())
-                assertEquals(listOf(ShoppingListComingSoon, ChatComingSoon), awaitItem())
+                assertEquals(listOf(TestModules.shopping, TestModules.chat), awaitItem())
             }
         }
 
@@ -59,18 +50,18 @@ class EnabledModulesTest {
             val cache = QueryCache()
             var calendarOn = true
             val enabled =
-                EnabledModules(cache, { listOf(ShoppingListComingSoon, CalendarComingSoon) }) {
+                EnabledModules(cache, { listOf(TestModules.shopping, TestModules.calendar) }) {
                     listOf(module(ModuleKeys.SHOPPING_LIST), module(ModuleKeys.CALENDAR, on = calendarOn))
                 }
 
             enabled.entries.test {
                 skipItems(1)
-                assertEquals(listOf(ShoppingListComingSoon, CalendarComingSoon), awaitItem())
+                assertEquals(listOf(TestModules.shopping, TestModules.calendar), awaitItem())
 
                 calendarOn = false
                 cache.invalidate(ModuleQueries.ENABLED)
 
-                assertSame(ShoppingListComingSoon, awaitItem().single())
+                assertSame(TestModules.shopping, awaitItem().single())
             }
         }
 }

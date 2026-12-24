@@ -6,35 +6,35 @@ import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.data.SharingSettings
+import com.nothomealone.location.phone.PhoneLocationMonitor
+import com.nothomealone.location.phone.PhoneLocationState
 import com.nothomealone.location.sharing.YourSharing
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.modules.ModulePermission
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import kotlin.time.Instant
 
 /**
- * "Sharing may stop" (design 6.5): what the [phone] lacks for sharing, while the member [shares]; nothing otherwise.
- * The member changes these in Android's settings, so the screen reads the phone again each time the app comes back
- * ([recheck]), and after each Fix. Location granted by its Fix starts sharing ([startSharing]), as the steps do: the
- * app saw it revoked and sent nothing.
+ * "Sharing may stop": what the [phone] lacks for sharing, while the member [shares]; nothing otherwise. The member
+ * changes these in the set-up's steps or Android's settings, so the screen reads the phone again each time it comes back
+ * ([recheck]).
  */
 class SharingMayStopViewModel(
     private val phone: PhoneSetup,
     shares: Flow<Boolean>,
-    private val startSharing: () -> Unit,
+    phoneLocation: PhoneLocationMonitor,
 ) : ViewModel() {
     private val readiness = MutableStateFlow(phone.read())
     private val sharing = shares.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
-    private var fixing: Job? = null
 
     /** How Android names "Allow all the time", for the background row; null where the app names it itself. */
     val backgroundOption: String? = phone.backgroundOptionLabel()
@@ -44,25 +44,28 @@ class SharingMayStopViewModel(
         combine(sharing, readiness) { on, phone -> if (on) missingSettings(phone) else emptyList() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
+    /**
+     * Whether the phone's Location is off, whoever shares, as it is switched: also over the open map, where the app never
+     * went away. The phone is read again with it.
+     */
+    val locationOff: StateFlow<Boolean> =
+        phoneLocation.state
+            .onEach { recheck() }
+            .map { it == PhoneLocationState.LocationOff }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
+
     fun recheck() {
         readiness.value = phone.read()
     }
 
-    /** Fix on [setting]: Android's dialog or the settings screen that changes it; a second tap meanwhile does nothing. */
-    fun onFix(setting: MissingSetting) {
-        if (fixing?.isActive == true) return
-        fixing =
-            viewModelScope.launch {
-                when (setting) {
-                    MissingSetting.LocationPermission -> phone.requestLocation()
-                    MissingSetting.LocationOff -> phone.openLocationSettings()
-                    MissingSetting.Background -> phone.requestBackground()
-                    MissingSetting.BatteryOptimisation -> phone.requestBatteryOptimisationOff()
-                    MissingSetting.BatterySaver -> phone.openBatterySaverSettings()
-                }
-                recheck()
-                if (setting == MissingSetting.LocationPermission && readiness.value.location && sharing.value) startSharing()
-            }
+    /** Fix on [setting]: the set-up, which explains each step ([openSteps]), or Android's settings for what has no step. */
+    fun onFix(
+        setting: MissingSetting,
+        openSteps: () -> Unit,
+    ) = when (setting) {
+        MissingSetting.LocationPermission, MissingSetting.Background, MissingSetting.BatteryOptimisation -> openSteps()
+        MissingSetting.LocationOff -> phone.openLocationSettings()
+        MissingSetting.BatterySaver -> phone.openBatterySaverSettings()
     }
 
     private companion object {
@@ -72,7 +75,7 @@ class SharingMayStopViewModel(
 
 /**
  * Whether this phone should send the member's positions now: signed in with edit on Location, not as a
- * [sharedDevice], and sharing with someone active, as the Sharing tab tells it ([YourSharing.on]) at each [now].
+ * [sharedDevice], and sharing with someone active, as Your location tells it ([YourSharing.on]) at each [now].
  */
 fun phoneShouldShare(
     settings: Flow<LoadState<SharingSettings>>,

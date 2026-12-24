@@ -124,6 +124,19 @@ describe("tokens.json against spec.md", () => {
     expect(resolveValue(source, name, "light")).toBe(value);
   });
 
+  // docs/mobile-app/ui-guidelines.md, section 8.
+  it.each([
+    ["nha-fill", "#f4f4f2", "#1c1c1a"],
+    ["nha-fill-dock", "#f4f4f2", "#2b2b28"],
+    ["nha-stage", "#000000", "#000000"],
+    ["nha-dock-radius", "32px", "32px"],
+    ["nha-dock-tab-height", "54px", "54px"],
+    ["nha-text-panel", "22px", "22px"],
+  ])("Phone: --%s is %s in light and %s in dark", (name, light, dark) => {
+    expect(normalised(resolveValue(source, name, "light"))).toBe(light);
+    expect(normalised(resolveValue(source, name, "dark"))).toBe(dark);
+  });
+
   describe("Tokens › Corners", () => {
     it("has one radius scale: 6, 8, 12, 16, 20 and full", () => {
       expect(tokensOf("radius", /^nha-radius-/)).toEqual([

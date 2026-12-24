@@ -1,7 +1,9 @@
 package com.nothomealone.tasks.ui.reminders
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -11,7 +13,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import com.nothomealone.comments.Comment
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.modules.ModuleKeys
-import com.nothomealone.modules.NotificationSettingsSection
 import com.nothomealone.settings.notifications.NotificationSettingsActions
 import com.nothomealone.settings.notifications.NotificationSettingsContent
 import com.nothomealone.settings.notifications.NotificationSettingsStates
@@ -31,6 +32,7 @@ import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.waitFor
+import io.ktor.client.request.get
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -49,7 +51,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** The task reminder setting in Settings › Notifications (design 5.2), at the top of the Tasks group. */
+/** The task reminder setting in Settings › Notifications, at the top of the Tasks group. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class TaskReminderSettingTest {
     private val repository = FakeReminderRepository(TaskReminderSetting(dayTime = LocalTime(9, 30), minutesBefore = 60))
@@ -64,22 +66,16 @@ class TaskReminderSettingTest {
         Dispatchers.resetMain()
     }
 
-    /** The section wired to its ViewModel on [repository], as TasksNotificationSettings is, without Koin. */
-    private fun section(model: TaskReminderSettingViewModel) =
-        object : NotificationSettingsSection {
-            @Composable
-            override fun Content() = TaskReminderSettingSection(model)
-        }
-
     @Composable
-    private fun Screen(section: NotificationSettingsSection) {
+    private fun Screen() {
+        val model = remember { TaskReminderSettingViewModel(repository) }
         NhaTheme {
             NotificationSettingsContent(
                 uiState = NotificationSettingsStates.loaded(NotificationSettingsStates.short),
                 actions = NotificationSettingsActions(),
                 snackbar = rememberSnackbarHostState(),
                 deviceSection = NotificationsDeviceSection.None,
-                moduleSections = mapOf(ModuleKeys.TASKS to section),
+                moduleSections = mapOf(ModuleKeys.TASKS to TasksNotificationSettings { model }),
             )
         }
     }
@@ -92,27 +88,27 @@ class TaskReminderSettingTest {
     @Test
     fun theSectionShowsTheLoadedSettingAtTheTopOfTheTasksGroup() =
         runComposeUiTest {
-            setContent { Screen(section(TaskReminderSettingViewModel(repository))) }
+            setContent { Screen() }
             waitFor(hasText("09:30"))
 
             onNode(hasText("1 hour before")).assertExists()
-            val tasks = top(hasText("TASKS"))
-            val dayTime = top(hasText("Tasks with only a date: remind me at"))
-            val minutesBefore = top(hasText("Tasks with a time: remind me"))
-            val firstType = top(hasText("A task was given to you"))
+            val tasks = top(hasText("Tasks"))
+            val dayTime = top(hasText("Reminders: only a date"))
+            val minutesBefore = top(hasText("Reminders: with a time"))
+            val firstType = top(hasText("Tasks given to you"))
             assertTrue(tasks < dayTime && dayTime < minutesBefore && minutesBefore < firstType)
         }
 
     @Test
     fun choosingAnotherTimeBeforeSavesIt() =
         runComposeUiTest {
-            setContent { Screen(section(TaskReminderSettingViewModel(repository))) }
+            setContent { Screen() }
             waitFor(hasText("1 hour before"))
 
-            onNode(hasText("Tasks with a time: remind me") and hasRole(Role.Button)).performClick()
-            waitFor(hasText("15 minutes before") and hasRole(Role.RadioButton))
-            onNode(hasText("15 minutes before") and hasRole(Role.RadioButton)).performClick()
+            onNode(hasText("Reminders: with a time") and hasRole(Role.Button)).performClick()
             waitFor(hasText("15 minutes before"))
+            onNode(hasText("15 minutes before")).performClick()
+            waitFor(hasText("Reminders: with a time") and hasText("15 minutes before"))
 
             assertEquals(listOf(TaskReminderSetting(dayTime = LocalTime(9, 30), minutesBefore = 15)), repository.saved)
         }
@@ -131,6 +127,19 @@ class TaskReminderSettingTest {
             assertEquals(60, (model.setting.value as LoadState.Content).data.minutesBefore)
             notice.join()
             assertEquals(listOf<TaskReminderSettingNotice>(TaskReminderSettingNotice.SaveFailed), notices)
+        }
+
+    @Test
+    fun aSaveAnsweredAfterThePanelClosedDoesNotCloseItsNextOpening() =
+        runTest {
+            val model = TaskReminderSettingViewModel(repository)
+            model.onSave(TaskReminderSetting(dayTime = LocalTime(8, 0), minutesBefore = 5))
+
+            val saves = mutableListOf<Boolean>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.saves.collect { saves += it } }
+
+            assertEquals(1, repository.saved.size)
+            assertTrue(saves.isEmpty())
         }
 }
 

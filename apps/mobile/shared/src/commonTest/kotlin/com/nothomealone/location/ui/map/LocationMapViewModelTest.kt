@@ -59,47 +59,14 @@ class LocationMapViewModelTest {
     }
 
     @Test
-    fun showsWhoSharesNewestFirstWithThePlacesAndTheMembersAlerts() =
+    fun showsWhoSharesLowBatteryFirstWithThePlacesAndTheMembersAlerts() =
         runTest {
             val state = model(FakeLocationRepository()).uiState.value
 
-            assertEquals(listOf("m2", "m3", "m4"), (state.members as LoadState.Content).data.sharing.map { it.member.id })
+            assertEquals(listOf("m4", "m2", "m3"), (state.members as LoadState.Content).data.sharing.map { it.member.id })
             assertEquals(LocationStates.places, state.places)
             assertEquals(LocationStates.annasAlerts, state.alerts)
             assertTrue(state.canEdit)
-        }
-
-    @Test
-    fun aPersonsCardAndAPlacesCardOpenInEachOthersPlace() =
-        runTest {
-            val model = model(FakeLocationRepository())
-
-            model.select("m3")
-            assertEquals(
-                "Tomek",
-                model.uiState.value.selected
-                    ?.member
-                    ?.displayName,
-            )
-
-            model.openPlace(LocationStates.SCHOOL_ID)
-            assertNull(model.uiState.value.selected)
-            assertEquals(LocationStates.school, model.uiState.value.openPlace)
-
-            model.openPlace(null)
-            assertNull(model.uiState.value.openPlace)
-        }
-
-    @Test
-    fun theCardClosesWhenItsMemberLeavesTheList() =
-        runTest {
-            val repository = FakeLocationRepository()
-            val model = model(repository)
-            model.select("m3")
-
-            repository.membersState.value = LoadState.Content(LocationStates.sharing.take(1), LocationStates.LOADED_AT)
-
-            assertNull(model.uiState.value.selected)
         }
 
     @Test

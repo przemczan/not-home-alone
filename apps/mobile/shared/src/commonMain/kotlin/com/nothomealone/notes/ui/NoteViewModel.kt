@@ -10,6 +10,7 @@ import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.notes.NotesEvents
 import com.nothomealone.notes.data.Note
+import com.nothomealone.notes.data.NoteDetails
 import com.nothomealone.notes.data.NoteFolder
 import com.nothomealone.notes.data.NotesPermissions
 import com.nothomealone.notes.data.NotesRepository
@@ -21,7 +22,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -34,7 +34,7 @@ import kotlinx.serialization.json.intOrNull
 enum class NoteGone { NoLongerShared, Deleted }
 
 /**
- * One note, open (the note screen): the note, the member's folders for the Move to folder sheet, the members
+ * One note, open (the note screen): the note, the member's folders for the folder panel, the members
  * who save it, the note's actions in [changes], its title and text as the member edits them in [editing], and
  * its [checklist]. A `note-hidden` for a note the member doesn't own, or a `note-deleted`, makes it
  * [NoteGone], which the screen shows in place of the note; a `note-saved` goes to [editing], which reloads
@@ -48,6 +48,7 @@ class NoteViewModel(
     liveEvents: LiveEventStream,
     permissions: Flow<NotesPermissions>,
     appScope: AppScope,
+    private val carriedNotices: CarriedNotices,
 ) : ViewModel() {
     val changes: NoteChanges = NoteChanges(repository, viewModelScope)
 
@@ -57,10 +58,10 @@ class NoteViewModel(
     val checklist: SavedChecklist = SavedChecklist(noteId, repository, appScope + viewModelScope.coroutineContext.minusKey(Job))
 
     private val gone = MutableStateFlow<NoteGone?>(null)
-    private val deletedChannel = Channel<Unit>(Channel.CONFLATED)
+    private val closedChannel = Channel<Unit>(Channel.CONFLATED)
 
-    /** The member deleted the note here: the screen goes back to the list. */
-    val deleted: Flow<Unit> = deletedChannel.receiveAsFlow()
+    /** The member archived or deleted the note here: the screen goes back to the list. */
+    val closed: Flow<Unit> = closedChannel.receiveAsFlow()
 
     private val currentPermissions: StateFlow<NotesPermissions> =
         permissions.stateIn(viewModelScope, SharingStarted.Eagerly, NotesPermissions.None)
@@ -94,14 +95,24 @@ class NoteViewModel(
     suspend fun refresh() = repository.refreshNote(noteId)
 
     /**
-     * Back from the note, from the system, the top bar or "Back to notes": whether the screen may go. A note
+     * Back from the note, from the system, the header or "All notes": whether the screen may go. A note
      * gone while open goes at once, as its changes have nowhere to be saved; otherwise what waits is saved
      * first ([NoteEditing.mayLeave]).
      */
     suspend fun mayLeave(): Boolean = gone.value != null || editing.mayLeave()
 
-    /** The delete dialog's "Delete the note", from the open note. */
-    fun onDelete(note: Note) = changes.delete(note) { deletedChannel.send(Unit) }
+    /** Deletes the open note; the screen it goes back to says so. */
+    fun onDelete(note: NoteDetails) = changes.delete(note, onDeleted = ::closeWith)
+
+    /** Archives the open note once what waits is saved, as Back does; the screen it goes back to says so, with Undo. */
+    fun onArchive(note: NoteDetails) {
+        viewModelScope.launch { if (mayLeave()) changes.setArchived(note, archived = true, onDone = ::closeWith) }
+    }
+
+    private suspend fun closeWith(notice: NotesNotice) {
+        carriedNotices.carry(notice)
+        closedChannel.send(Unit)
+    }
 
     private fun onLiveEvent(event: LiveEvent) {
         if (event.noteId != noteId || gone.value != null) return
@@ -109,8 +120,7 @@ class NoteViewModel(
             NotesEvents.NOTE_SAVED -> {
                 val note = loadedNote() ?: return
                 val version = event.intField(VERSION_FIELD) ?: return
-                val savedBy = event.stringField(SAVED_BY_FIELD) ?: return
-                editing.onSaved(note, version, savedBy, currentPermissions.value.memberId)
+                editing.onSaved(note, version)
             }
 
             NotesEvents.NOTE_DELETED -> {
@@ -138,7 +148,7 @@ class NoteViewModel(
 data class NoteUiState(
     val note: LoadState<Note> = LoadState.Loading,
     val folders: List<NoteFolder> = emptyList(),
-    /** Every member, removed ones too, who the Saved by banner and the conflict sheet name. */
+    /** Every member, removed ones too, whom the status line, the checklist and the conflict panel name. */
     val members: List<Member> = emptyList(),
     val permissions: NotesPermissions = NotesPermissions.None,
     val gone: NoteGone? = null,
@@ -154,4 +164,3 @@ private fun LiveEvent.intField(name: String): Int? = (fields[name] as? JsonPrimi
 
 private const val NOTE_ID_FIELD = "noteId"
 private const val VERSION_FIELD = "version"
-private const val SAVED_BY_FIELD = "savedBy"

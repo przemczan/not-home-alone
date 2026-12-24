@@ -1,55 +1,101 @@
 package com.nothomealone.today
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composeunstyled.Text
+import com.nothomealone.appupdate.AppUpdatesRoute
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.SessionState
+import com.nothomealone.data.cache.LoadState
 import com.nothomealone.modules.EnabledModules
+import com.nothomealone.modules.ModuleAccess
 import com.nothomealone.modules.ModuleEntry
-import com.nothomealone.modules.ModuleKeys
-import com.nothomealone.modules.TodayCard
+import com.nothomealone.modules.TodayOption
+import com.nothomealone.modules.TodaySectionContent
+import com.nothomealone.modules.TodaySectionState
+import com.nothomealone.modules.covers
+import com.nothomealone.notifications.Notification
+import com.nothomealone.notifications.NotificationsRepository
+import com.nothomealone.notifications.UnreadNotificationCount
+import com.nothomealone.notifications.rememberNotificationText
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.common_app_name
-import com.nothomealone.resources.ic_calendar
+import com.nothomealone.resources.common_nav_today
+import com.nothomealone.resources.ic_bell
+import com.nothomealone.resources.ic_download
+import com.nothomealone.resources.ic_refresh_cw
 import com.nothomealone.resources.ic_sun
+import com.nothomealone.resources.ic_x
+import com.nothomealone.resources.mobile_newer_app_dismiss
+import com.nothomealone.resources.mobile_newer_app_text
+import com.nothomealone.resources.mobile_newer_app_update
+import com.nothomealone.resources.mobile_shell_more_nothing_new
+import com.nothomealone.resources.mobile_shell_more_waiting
+import com.nothomealone.resources.mobile_states_check_connection
+import com.nothomealone.resources.mobile_states_try_again
+import com.nothomealone.resources.mobile_today_add_action
+import com.nothomealone.resources.mobile_today_add_field
+import com.nothomealone.resources.mobile_today_add_offline_field
+import com.nothomealone.resources.mobile_today_add_send
 import com.nothomealone.resources.mobile_today_date
 import com.nothomealone.resources.mobile_today_empty_nothing_needs_attention
-import com.nothomealone.resources.mobile_today_empty_open_calendar
 import com.nothomealone.resources.mobile_today_empty_title
+import com.nothomealone.resources.mobile_today_load_failed_title
+import com.nothomealone.resources.mobile_today_more_notifications
+import com.nothomealone.resources.notifications_page_title
+import com.nothomealone.shell.MainScreenDock
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shell.TabRootTopBar
+import com.nothomealone.states.Offline
+import com.nothomealone.states.OfflineState
+import com.nothomealone.states.clockTime
 import com.nothomealone.time.nowEachMinute
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.ButtonVariant
-import com.nothomealone.ui.components.EmptyState
-import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.ui.components.Count
+import com.nothomealone.ui.components.DockAction
+import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.DockFieldRow
+import com.nothomealone.ui.components.DockNextStep
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.DockState
+import com.nothomealone.ui.components.DockTryAgainRow
+import com.nothomealone.ui.components.EmptyMessage
+import com.nothomealone.ui.components.LeadTile
+import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.OptionRow
+import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.closeThen
+import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.largeText
+import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
-import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.version.NewerAppBanner
+import com.nothomealone.version.NewerAppNoticeState
+import com.nothomealone.version.newerAppNotice
+import com.nothomealone.version.updateByStep
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import kotlin.time.Clock
@@ -58,15 +104,35 @@ import kotlin.time.Clock
 @Serializable
 data object TodayRoute
 
+/** What Today knows apart from its modules' sections. */
+internal class TodayUiState(
+    val memberName: String,
+    val now: LocalDateTime,
+    /** The modules the member may open; empty until they load. */
+    val enabled: List<ModuleEntry>,
+    /** How the list of modules itself loaded: without it there are no sections to show. */
+    val modules: TodaySectionState,
+    /** The modules whose [ModuleEntry.todayAdding] the member's permission allows. */
+    val mayAddTo: Set<String> = emptySet(),
+    val unreadNotifications: Int = 0,
+    /** The newest of the unread notifications; null while it isn't known. */
+    val newestNotification: Notification? = null,
+    val offline: Offline? = null,
+    val newerApp: NewerAppNoticeState? = null,
+)
+
 /**
- * Today (design 3.1): the logo and the family's name, the date and a greeting, then the Today card of each
- * enabled module that has something to show; with none, the empty state of design 11.2.
+ * Today: a greeting over the date, what is new, then each enabled module's section; and, from the dock, adding to any
+ * module that takes it.
  */
 @Composable
 fun TodayScreen(
     navigator: ShellNavigator,
     enabledModules: EnabledModules = koinInject(),
     authRepository: AuthRepository = koinInject(),
+    unreadNotificationCount: UnreadNotificationCount = koinInject(),
+    notificationsRepository: NotificationsRepository = koinInject(),
+    offlineState: OfflineState = koinInject(),
     clock: Clock = koinInject(),
 ) {
     val session by authRepository.session.collectAsStateWithLifecycle()
@@ -74,119 +140,350 @@ fun TodayScreen(
     val now by remember(clock) { nowEachMinute(clock) }.collectAsStateWithLifecycle(clock.now())
     val signedIn = session as? SessionState.SignedIn ?: return
     val enabled by enabledModules.entries.collectAsStateWithLifecycle(emptyList())
+    val keys by enabledModules.keys.collectAsStateWithLifecycle(LoadState.Loading)
+    val access by enabledModules.access.collectAsStateWithLifecycle(null)
+    val unread by unreadNotificationCount.count.collectAsStateWithLifecycle(0)
+    val newest by notificationsRepository.newestUnread.collectAsStateWithLifecycle(null)
+    val offline by remember(offlineState) { offlineState.offline }.collectAsStateWithLifecycle(null)
     TodayContent(
-        familyName = signedIn.family.name,
-        memberName = signedIn.member.displayName,
-        now = now.toLocalDateTime(TimeZone.currentSystemDefault()),
-        enabled = enabled,
+        uiState =
+            TodayUiState(
+                memberName = signedIn.member.displayName,
+                now = now.toLocalDateTime(TimeZone.currentSystemDefault()),
+                enabled = enabled,
+                modules =
+                    when (keys) {
+                        is LoadState.Content -> TodaySectionState.Shown
+                        is LoadState.Error -> TodaySectionState.Failed
+                        LoadState.Loading -> TodaySectionState.Loading
+                    },
+                mayAddTo =
+                    enabled
+                        .filter { entry ->
+                            val permission = (access?.get(entry.key) as? ModuleAccess.Open)?.permission
+                            val needs = entry.todayAdding?.needs
+                            permission != null && needs != null && permission.covers(needs)
+                        }.map(ModuleEntry::key)
+                        .toSet(),
+                unreadNotifications = unread,
+                newestNotification = newest,
+                offline = offline,
+                newerApp = newerAppNotice(onOpenAppUpdates = { navigator.push(AppUpdatesRoute) }),
+            ),
         navigator = navigator,
+        onRetryModules = enabledModules::refresh,
     )
 }
 
-/**
- * Today as drawn for [enabled]: the cards whose [TodayCard.hasContent] isn't false, a card still loading drawn
- * with its skeleton; once every card's is false, or with no card, "Nothing for today" instead.
- */
+/** Today as drawn from [uiState]: see [TodayScreen]. */
 @Composable
 internal fun TodayContent(
-    familyName: String?,
-    memberName: String,
-    now: LocalDateTime,
-    enabled: List<ModuleEntry>,
+    uiState: TodayUiState,
     navigator: ShellNavigator,
+    onRetryModules: suspend () -> Unit = {},
 ) {
-    val cards =
-        enabled.mapNotNull { it.todayCard }.filter { card ->
-            key(card) { card.hasContent().collectAsStateWithLifecycle().value != false }
-        }
     val snackbar = rememberSnackbarHostState()
-    Column(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-        TabRootTopBar(title = familyName ?: stringResource(Res.string.common_app_name), logo = true)
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(NhaSpacing.space4),
-                verticalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
-            ) {
-                TodayHeading(memberName = memberName, now = now)
-                if (cards.isEmpty()) {
-                    NothingForToday(onOpenCalendar = calendarOpener(enabled, navigator))
-                } else {
-                    CompositionLocalProvider(LocalTodaySnackbar provides snackbar) {
-                        cards.forEach { it.Content(navigator) }
-                    }
+    val sections =
+        uiState.enabled
+            .mapNotNull { entry -> entry.todaySection?.let { entry.key to it } }
+            .sortedBy { (_, section) -> section.order }
+            .map { (moduleKey, section) -> key(moduleKey) { section.content(navigator, snackbar) } }
+    val states = sections.map(TodaySectionContent::state) + uiState.modules
+    val failed = TodaySectionState.Failed in states
+    // The modules' own list counts as shown once loaded, but shows nothing by itself.
+    val nothingLoaded =
+        failed &&
+            sections.none { it.state == TodaySectionState.Shown || it.first != null || it.rows != null } &&
+            TodaySectionState.Loading !in states
+    val retry = rememberRetry(uiState.modules, sections, onRetryModules)
+    val openNotifications = navigator::openNotifications
+    val greeting = greetingAt(uiState.now.time)
+    ScreenLayout(
+        title = if (largeText) stringResource(greeting.short) else stringResource(greeting.text, greetingName(uiState.memberName)),
+        status = statusOf(uiState, sections, failed),
+        dock = { dock ->
+            TodayDock(
+                dock = dock,
+                uiState = uiState,
+                navigator = navigator,
+                snackbar = snackbar,
+                options = sections.flatMap(TodaySectionContent::options),
+                sectionPanel = sections.firstNotNullOfOrNull(TodaySectionContent::panel),
+                retry = retry.takeIf { failed },
+                nothingLoaded = nothingLoaded,
+            )
+        },
+    ) { padding ->
+        TodayList(uiState, sections, nothingLoaded, padding, onOpenNotifications = openNotifications)
+    }
+}
+
+/** "Try again": whatever failed loads again, once at a time. */
+internal class Retry(
+    val busy: Boolean,
+    val run: () -> Unit,
+)
+
+@Composable
+private fun rememberRetry(
+    modules: TodaySectionState,
+    sections: List<TodaySectionContent>,
+    onRetryModules: suspend () -> Unit,
+): Retry {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    return Retry(busy) {
+        if (busy) return@Retry
+        busy = true
+        scope.launch {
+            try {
+                coroutineScope {
+                    if (modules == TodaySectionState.Failed) launch { onRetryModules() }
+                    sections.filter { it.state == TodaySectionState.Failed }.forEach { launch { it.onRetry() } }
                 }
+            } finally {
+                busy = false
             }
-            SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
 }
 
-/**
- * Today's snackbar, above the bottom bar, for a card whose action can be undone, such as a task ticked on Tasks'
- * card (design 11.11); null outside Today.
- */
-val LocalTodaySnackbar = staticCompositionLocalOf<SnackbarHostState?> { null }
-
-/** "Tuesday 15 December" over "Good morning, Anna". */
+/** The status line: what a module sends or waits to send, offline, couldn't load, else the date. */
 @Composable
-private fun TodayHeading(
-    memberName: String,
-    now: LocalDateTime,
-) {
-    val date = now.date
-    Column(verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5)) {
-        Text(
-            text =
+private fun statusOf(
+    uiState: TodayUiState,
+    sections: List<TodaySectionContent>,
+    failed: Boolean,
+): ScreenStatus {
+    val date = uiState.now.date
+    return sections.firstNotNullOfOrNull(TodaySectionContent::status)
+        ?: uiState.offline?.let { offline ->
+            offlineStatus(asOf = offline.since?.let { clockTime(it, TimeZone.currentSystemDefault()) })
+        }
+        ?: if (failed) {
+            couldNotLoadStatus()
+        } else {
+            ScreenStatus(
                 stringResource(
                     Res.string.mobile_today_date,
                     stringResource(weekdayName(date.dayOfWeek)),
                     date.day.toString(),
                     stringResource(monthName(date.month)),
                 ),
-            style = NhaTheme.typography.overline,
-            color = NhaTheme.colors.subtleForeground,
-        )
-        Text(
-            text = stringResource(greetingAt(now.time).text, greetingName(memberName)),
-            style = NhaTheme.typography.pageTitle,
-            color = NhaTheme.colors.foreground,
-            modifier = Modifier.semantics { heading() },
-        )
+            )
+        }
+}
+
+@Composable
+private fun TodayList(
+    uiState: TodayUiState,
+    sections: List<TodaySectionContent>,
+    nothingLoaded: Boolean,
+    padding: PaddingValues,
+    onOpenNotifications: () -> Unit,
+) {
+    val newerApp = uiState.newerApp
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
+        sections.forEach { it.first?.invoke() }
+        if (newerApp?.banner == NewerAppBanner.Available) {
+            ScreenRow(
+                title = stringResource(Res.string.mobile_newer_app_text),
+                supporting = stringResource(Res.string.mobile_newer_app_update),
+                lead = { LeadTile(Res.drawable.ic_download, accent = true) },
+                onClick = newerApp.onUpdate,
+            )
+        }
+        if (uiState.unreadNotifications > 0) {
+            NotificationsRow(uiState.unreadNotifications, uiState.newestNotification, onClick = onOpenNotifications)
+        }
+        sections.forEach { section ->
+            if (section.state == TodaySectionState.Loading) LoadingRows(rows = ROWS_OF_A_LOADING_SECTION) else section.rows?.invoke()
+        }
+        when {
+            uiState.modules == TodaySectionState.Loading -> {
+                LoadingRows()
+            }
+
+            nothingLoaded -> {
+                EmptyMessage(
+                    icon = Res.drawable.ic_sun,
+                    title = stringResource(Res.string.mobile_today_load_failed_title),
+                    text = stringResource(Res.string.mobile_states_check_connection),
+                )
+            }
+
+            uiState.unreadNotifications == 0 && sections.all { it.state == TodaySectionState.Empty } -> {
+                EmptyMessage(
+                    icon = Res.drawable.ic_sun,
+                    title = stringResource(Res.string.mobile_today_empty_title),
+                    text = stringResource(Res.string.mobile_today_empty_nothing_needs_attention),
+                )
+            }
+        }
     }
 }
 
-/** Design 11.2: nothing needs your attention, with the way to the calendar while it is on. */
+/** What is new: the [newest] notification and how many more there are, or only how many while it isn't known. */
 @Composable
-private fun NothingForToday(onOpenCalendar: (() -> Unit)?) {
-    EmptyState(
-        icon = Res.drawable.ic_sun,
-        title = stringResource(Res.string.mobile_today_empty_title),
-        text = stringResource(Res.string.mobile_today_empty_nothing_needs_attention),
-        modifier = Modifier.fillMaxWidth(),
-        action =
-            onOpenCalendar?.let {
-                {
-                    Button(
-                        text = stringResource(Res.string.mobile_today_empty_open_calendar),
-                        onClick = it,
-                        variant = ButtonVariant.Secondary,
-                        leadingIcon = Res.drawable.ic_calendar,
-                    )
-                }
+private fun NotificationsRow(
+    unread: Int,
+    newest: Notification?,
+    onClick: () -> Unit,
+) {
+    val text = newest?.let { rememberNotificationText(it) }
+    val more = unread - 1
+    ScreenRow(
+        title = text?.title ?: stringResource(Res.string.notifications_page_title),
+        supporting =
+            when {
+                text == null -> pluralStringResource(Res.plurals.mobile_shell_more_waiting, unread, unread)
+                more > 0 -> pluralStringResource(Res.plurals.mobile_today_more_notifications, more, more)
+                else -> text.body
             },
+        lead = { LeadTile(Res.drawable.ic_bell, accent = true) },
+        // The words say how many there are already.
+        trailing = { Count(unread, Modifier.clearAndSetSemantics {}) },
+        onClick = onClick,
     )
 }
 
-private fun calendarOpener(
-    enabled: List<ModuleEntry>,
+private enum class OpenPanel { Options, Add }
+
+@Composable
+private fun TodayDock(
+    dock: DockState,
+    uiState: TodayUiState,
     navigator: ShellNavigator,
-): (() -> Unit)? =
-    if (enabled.any { it.key == ModuleKeys.CALENDAR }) {
-        { navigator.openModule(ModuleKeys.CALENDAR) }
-    } else {
-        null
+    snackbar: SnackbarHostState,
+    options: List<TodayOption>,
+    sectionPanel: DockPanel?,
+    retry: Retry?,
+    nothingLoaded: Boolean,
+) {
+    var openPanel by rememberSaveable { mutableStateOf<OpenPanel?>(null) }
+    var openForm by rememberSaveable { mutableStateOf<String?>(null) }
+    val offline = uiState.offline != null
+    val allowed = addingChoicesOf(uiState.enabled.filter { it.key in uiState.mayAddTo }, navigator)
+    val choices = allowed.filter { !offline || it.adding.worksOffline }
+    val typed = rememberTypedText(rememberTextFieldState(), snackbar)
+    val typedChoices = choices.filter { it.typed != null }
+    val form =
+        allowed.firstOrNull { it.moduleKey == openForm }?.let { choice ->
+            key(choice.moduleKey) { choice.adding.form(navigator, snackbar, onClosed = { openForm = null }) }
+        }
+    val panel: DockPanel? =
+        when {
+            form != null -> {
+                form
+            }
+
+            sectionPanel != null -> {
+                sectionPanel
+            }
+
+            openPanel == OpenPanel.Options -> {
+                optionsPanel(uiState, options, navigator, onClose = { openPanel = null })
+            }
+
+            openPanel == OpenPanel.Add -> {
+                addPanel(
+                    choices = choices,
+                    offline = offline && choices.size < allowed.size,
+                    onOpen = { openForm = it },
+                    onClose = { openPanel = null },
+                )
+            }
+
+            typed.text.isNotEmpty() && typed.closedFor != typed.text && typedChoices.isNotEmpty() -> {
+                typedPanel(typed, typedChoices)
+            }
+
+            else -> {
+                null
+            }
+        }
+    MainScreenDock(
+        state = dock,
+        panel = panel,
+        snackbar = snackbar,
+        nextStep =
+            retry?.takeIf { !nothingLoaded && !offline && !it.busy }?.let {
+                DockNextStep(stringResource(Res.string.mobile_states_try_again), Res.drawable.ic_refresh_cw, it.run)
+            } ?: uiState.newerApp?.let { updateByStep(it) },
+    ) {
+        val onOptions = { openPanel = OpenPanel.Options }
+        val main = typedChoices.firstOrNull()?.typed
+        when {
+            retry != null && nothingLoaded -> {
+                DockTryAgainRow(onClick = retry.run, onOptions = onOptions, busy = retry.busy)
+            }
+
+            // Nothing to add to: what is new is all there is to see.
+            allowed.isEmpty() -> {
+                DockButtonRow(
+                    text = stringResource(Res.string.notifications_page_title),
+                    icon = Res.drawable.ic_bell,
+                    onClick = navigator::openNotifications,
+                    onOptions = onOptions,
+                )
+            }
+
+            else -> {
+                DockFieldRow(
+                    state = typed.input,
+                    onFocus = { typed.closedFor = null },
+                    placeholder =
+                        stringResource(
+                            if (choices.isEmpty()) Res.string.mobile_today_add_offline_field else Res.string.mobile_today_add_field,
+                        ),
+                    sendLabel = main?.sendLabel ?: stringResource(Res.string.mobile_today_add_send),
+                    // Without anything a line can become, the text stays rather than being cleared and lost.
+                    onSend = main?.let { become -> { text: String -> typed.add(text, become) } },
+                    onOptions = onOptions,
+                    fullForm = DockAction(stringResource(Res.string.mobile_today_add_action)) { openPanel = OpenPanel.Add },
+                    enabled = choices.isNotEmpty(),
+                )
+            }
+        }
     }
+}
+
+/** Today's options: the notifications, then what the modules add, then hiding the newer app's row. */
+@Composable
+private fun optionsPanel(
+    uiState: TodayUiState,
+    options: List<TodayOption>,
+    navigator: ShellNavigator,
+    onClose: () -> Unit,
+): DockPanel {
+    val title = stringResource(Res.string.common_nav_today)
+    val unread = uiState.unreadNotifications
+    val dismiss = uiState.newerApp?.takeIf { it.banner == NewerAppBanner.Available }?.onDismiss
+    return DockPanel(key = "today-options", title = title, onClose = onClose) {
+        PanelTitle(title)
+        OptionRow(
+            text = stringResource(Res.string.notifications_page_title),
+            icon = Res.drawable.ic_bell,
+            value =
+                if (unread > 0) {
+                    pluralStringResource(Res.plurals.mobile_shell_more_waiting, unread, unread)
+                } else {
+                    stringResource(Res.string.mobile_shell_more_nothing_new)
+                },
+            onClick = closeThen(navigator::openNotifications),
+        )
+        options.forEach { option ->
+            OptionRow(text = option.text, icon = option.icon, value = option.value, onClick = closeThen(option.onClick))
+        }
+        if (dismiss != null) {
+            OptionRow(
+                text = stringResource(Res.string.mobile_newer_app_dismiss),
+                icon = Res.drawable.ic_x,
+                supporting = stringResource(Res.string.mobile_newer_app_text),
+                onClick = closeThen(dismiss),
+            )
+        }
+    }
+}
+
+private const val ROWS_OF_A_LOADING_SECTION = 2

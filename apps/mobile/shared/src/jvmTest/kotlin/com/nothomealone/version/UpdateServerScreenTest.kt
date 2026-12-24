@@ -48,17 +48,13 @@ class UpdateServerScreenTest {
         runComposeUiTest {
             show(isAdmin = false)
 
-            onNode(hasText("The server needs an update") and isHeading()).assertIsDisplayed()
-            onNode(
-                hasText(
-                    "This app needs a newer NotHomeAlone on home.nowak.family. Ask whoever runs your family's server to update it.",
-                ),
-            ).assertIsDisplayed()
-            onNode(hasText("This app") and hasText("2.0.0 · API v2")).assertIsDisplayed()
-            onNode(hasText("Server") and hasText("1.4.2 · API v1")).assertIsDisplayed()
+            onNode(hasText("Update the server") and isHeading()).assertIsDisplayed()
+            onNode(hasText("Ask whoever runs it. An admin can also do it on the web.")).assertIsDisplayed()
+            onNode(hasText("This app") and hasText("2.0.0") and hasText("API v2")).assertIsDisplayed()
+            onNode(hasText("Server") and hasText("1.4.2") and hasText("home.nowak.family · API v1")).assertIsDisplayed()
 
             onNode(button("Try again")).performClick()
-            onNode(button("Change server")).performClick()
+            onNode(button("Change the server")).performClick()
             assertEquals(1, tries)
             assertEquals(1, changes)
         }
@@ -68,7 +64,7 @@ class UpdateServerScreenTest {
         runComposeUiTest {
             show(isAdmin = false)
 
-            onNode(button("Open the server's updates page")).assertDoesNotExist()
+            onNode(button("Update it on the web")).assertDoesNotExist()
         }
 
     @Test
@@ -76,7 +72,7 @@ class UpdateServerScreenTest {
         runComposeUiTest {
             show(isAdmin = true)
 
-            onNode(button("Open the server's updates page")).performClick()
+            onNode(button("Update it on the web")).performClick()
             assertEquals(1, opens)
         }
 

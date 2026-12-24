@@ -60,6 +60,18 @@ data class NhaColors(
     val popover: Color,
     /** Sunken insets and table headers. */
     val muted: Color,
+    /** Phone only: the page, card in light and background in dark. */
+    val page: Color,
+    /** Phone only: fields, chips, tiles and grey buttons on the page. */
+    val fill: Color,
+    /** Phone only: the same as fill, on the dock and the panel that opens from it. */
+    val fillDock: Color,
+    /** Phone only: the dock's surface over the list. Its open panel is popover. */
+    val dock: Color,
+    /** Phone only: the hairline around the dock. */
+    val dockBorder: Color,
+    /** Phone only: behind a picture that fills the screen, black in both themes. */
+    val stage: Color,
     /** Table row hover. */
     val rowHover: Color,
     /** Selected table rows (ember-50 tint). Dark value is ember-500 mixed 12% into gray-900 in oklab. */
@@ -203,6 +215,12 @@ val LightColors: NhaColors =
         card = Color(0xFFFFFFFF),
         popover = Color(0xFFFFFFFF),
         muted = Color(0xFFF4F4F2),
+        page = Color(0xFFFFFFFF),
+        fill = Color(0xFFF4F4F2),
+        fillDock = Color(0xFFF4F4F2),
+        dock = Color(0xE6FFFFFF),
+        dockBorder = Color(0x140F0F0E),
+        stage = Color(0xFF000000),
         rowHover = Color(0xFFFAFAF9),
         rowSelected = Color(0xFFFFF2ED),
         inverse = Color(0xFF181817),
@@ -283,6 +301,12 @@ val DarkColors: NhaColors =
         card = Color(0xFF181817),
         popover = Color(0xFF181817),
         muted = Color(0xFF0A0A09),
+        page = Color(0xFF0F0F0E),
+        fill = Color(0xFF1C1C1A),
+        fillDock = Color(0xFF2B2B28),
+        dock = Color(0xEB1E1E1C),
+        dockBorder = Color(0x1AFFFFFF),
+        stage = Color(0xFF000000),
         rowHover = Color(0xFF1E1E1C),
         rowSelected = Color(0xFF301F1A),
         inverse = Color(0xFFF4F4F2),
@@ -464,7 +488,7 @@ object NhaSpacing {
     /** 52px step: the phone's switch track. */
     val space13: Dp = 52.dp
 
-    /** 56px step: the phone's list row and floating action button (mobile-app 0014). */
+    /** 56px step: the phone's list row (mobile-app 0014). */
     val space14: Dp = 56.dp
 
     /** 64px step. */
@@ -494,6 +518,15 @@ object NhaSpacing {
     /** Phone bottom bar height, above the bottom safe area. */
     val bottomBarHeight: Dp = 64.dp
 
+    /** Phone only: a tab under the dock's row, so the dock is 124px high with tabs. */
+    val dockTabHeight: Dp = 54.dp
+
+    /** Phone only: an option tile, four in a row. */
+    val optionTileHeight: Dp = 76.dp
+
+    /** Phone only: an option tile, three in a row. */
+    val optionTileHeightTall: Dp = 88.dp
+
     /** Card body padding. */
     val cardPadding: Dp = 20.dp
 }
@@ -516,6 +549,12 @@ object NhaRadius {
 
     /** Pills (filter Tags, Switches, badges) and circles (avatars, status dots). */
     val full: Dp = 999.dp
+
+    /** Phone only: the dock. */
+    val dock: Dp = 32.dp
+
+    /** Phone only: the icon tile in a row's lead slot. */
+    val lead: Dp = 14.dp
 }
 
 object NhaBorderWidth {
@@ -527,6 +566,9 @@ object NhaFontSize {
     /** The smallest text: labels, captions, overlines, small body, mono. */
     val textSm: TextUnit = 14.sp
 
+    /** Phone only: the header's status line, chips and segments. */
+    val textStatus: TextUnit = 15.sp
+
     /** Body and card titles. */
     val textMd: TextUnit = 16.sp
 
@@ -535,6 +577,9 @@ object NhaFontSize {
 
     /** 20px step. */
     val textXl: TextUnit = 20.sp
+
+    /** Phone only: the title of a pushed screen and of the dock's panel. */
+    val textPanel: TextUnit = 22.sp
 
     /** Page titles, small metrics. */
     val text2xl: TextUnit = 24.sp

@@ -156,22 +156,37 @@ Setting a task's points and approving are tasks' actions
 
 ## On the phone
 
-The mobile app's Rewards behave as the web's, with the same rules and
-permissions ([mobile-app design 9.5](../mobile-app/design/mobile-app.html#s-tasks-rewards)).
+The mobile app's Rewards follow the same rules and permissions as the web's, in
+the app's [new design](../mobile-app/design/new-design.html) and its
+[UI guidelines](../mobile-app/ui-guidelines.md).
 
-- **Rewards** has no tab or row of More: the trophy on Tasks opens it, and so
-  do `/rewards` links, such as a purchase's notifications.
-- **A Child** sees their total, with the points still waiting for approval
-  beside it, the active rewards and their own purchases. A reward they can
-  afford has Buy; one they can't says how many more points it needs.
-- **A Parent** sees everyone's totals, the purchases waiting to be handed
-  over with Mark given and Turn down, and the switched-off rewards marked as
-  off. Manage rewards, in the overflow, makes, edits, switches off and deletes
-  them.
-- **Buying, giving and turning down** each ask first in a dialog, and a
-  snackbar says how it went.
-- **Points history** opens from the top bar, for the member's own, or from a
-  total, for a Parent. It loads 30 at a time as it scrolls. A Parent adds or
-  takes away points there, with a reason.
-- **Changes by others** arrive live. While Rewards is off, its screens say it
-  is switched off; a Child opening a Parent's screen sees it isn't available.
+- **Rewards** opens from its tile in More, from Tasks and from `/rewards`
+  links, such as a purchase's notifications. `/rewards/points` opens the
+  member's own points history, `/rewards/points/<memberId>` a member's.
+- **A Parent** does everything on this one screen:
+  - What was bought and not handed over comes first, then everyone's points, the
+    Children's first, then the rewards, the switched-off ones last. Under a
+    member's name is how many more points wait for approval: those of the
+    waiting tasks whose points that member gets.
+  - A purchase opens with Mark as given, which is one tap, and Turn it down,
+    which asks first. Neither can be undone.
+  - A reward opens ready to change, with its switch for whether it can be
+    bought. Its options buy it for the Parent, once they see what it costs, or
+    delete it, once asked.
+  - The dock's field finds a reward or starts a new one of the name typed; the
+    plus opens the empty form. The options add or take away points, and open
+    the points history and everyone's tasks, where points are given.
+- **A Child** sees their points, then what they can buy, what to collect for,
+  the nearest first, and what they bought. The status line says how many points
+  wait for a Parent. A reward they can afford opens with Buy, which says what
+  is left after; any other says how many points are missing and leads to their
+  tasks. The field only finds.
+- **Points history** goes by day and loads 30 at a time as it scrolls. A
+  Parent picks whose from the options and adds or takes away points there,
+  with a reason. A Child's leads to their tasks.
+- **Undo** takes back a reward added or changed, and points added or taken away.
+  The history keeps every change, so undoing points is the opposite change,
+  with "Undone" and the reason.
+- **Offline**, what was loaded can be read, and nothing can be changed.
+- **Changes by others** arrive live. While Rewards is off, its open screens
+  say so; a Child opening another member's history sees it isn't available.

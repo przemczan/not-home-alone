@@ -1,95 +1,88 @@
 package com.nothomealone.calendar.ui.feed
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.composeunstyled.Text
 import com.nothomealone.calendar.data.CalendarFeedLink
+import com.nothomealone.calendar.view.wallClockIn
 import com.nothomealone.data.api.ApiProblemException
+import com.nothomealone.data.cache.LoadState
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.calendar_feed_active
-import com.nothomealone.resources.calendar_feed_address
-import com.nothomealone.resources.calendar_feed_cancel
-import com.nothomealone.resources.calendar_feed_intro
-import com.nothomealone.resources.calendar_feed_load_failed
-import com.nothomealone.resources.calendar_feed_made_fetched
-import com.nothomealone.resources.calendar_feed_made_never
-import com.nothomealone.resources.calendar_feed_make
-import com.nothomealone.resources.calendar_feed_mobile_no_link
-import com.nothomealone.resources.calendar_feed_mobile_not_active
 import com.nothomealone.resources.calendar_feed_only_taking_part
 import com.nothomealone.resources.calendar_feed_only_taking_part_hint
-import com.nothomealone.resources.calendar_feed_renew_confirm
-import com.nothomealone.resources.calendar_feed_renew_confirm_body
 import com.nothomealone.resources.calendar_feed_renew_confirm_title
-import com.nothomealone.resources.calendar_feed_renew_description
 import com.nothomealone.resources.calendar_feed_renew_title
+import com.nothomealone.resources.calendar_feed_screen_intro_off
+import com.nothomealone.resources.calendar_feed_screen_intro_on
+import com.nothomealone.resources.calendar_feed_screen_last_read
+import com.nothomealone.resources.calendar_feed_screen_make
+import com.nothomealone.resources.calendar_feed_screen_making
+import com.nothomealone.resources.calendar_feed_screen_never_read
+import com.nothomealone.resources.calendar_feed_screen_private
+import com.nothomealone.resources.calendar_feed_screen_private_hint
+import com.nothomealone.resources.calendar_feed_screen_renew_hint
+import com.nothomealone.resources.calendar_feed_screen_renew_text
+import com.nothomealone.resources.calendar_feed_screen_turn_off
+import com.nothomealone.resources.calendar_feed_screen_turn_off_hint
+import com.nothomealone.resources.calendar_feed_screen_turn_off_text
+import com.nothomealone.resources.calendar_feed_screen_turn_off_title
+import com.nothomealone.resources.calendar_feed_screen_turned_off
+import com.nothomealone.resources.calendar_feed_screen_turned_on
+import com.nothomealone.resources.calendar_feed_screen_turning_off
 import com.nothomealone.resources.calendar_feed_title
-import com.nothomealone.resources.calendar_feed_turn_off_confirm
-import com.nothomealone.resources.calendar_feed_turn_off_confirm_body
-import com.nothomealone.resources.calendar_feed_turn_off_confirm_title
-import com.nothomealone.resources.calendar_feed_turn_off_description
-import com.nothomealone.resources.calendar_feed_turn_off_done
-import com.nothomealone.resources.calendar_feed_turn_off_title
+import com.nothomealone.resources.calendar_reminders_screen_getting
+import com.nothomealone.resources.calendar_reminders_screen_load_failed
+import com.nothomealone.resources.calendar_screens_off
+import com.nothomealone.resources.calendar_screens_on
 import com.nothomealone.resources.common_errors_generic
 import com.nothomealone.resources.common_server_unreachable
-import com.nothomealone.resources.ic_circle_off
 import com.nothomealone.resources.ic_link
-import com.nothomealone.resources.ic_refresh_cw
-import com.nothomealone.settings.RowDivider
-import com.nothomealone.settings.SettingsCard
+import com.nothomealone.resources.ic_lock
+import com.nothomealone.resources.ic_power
+import com.nothomealone.resources.ic_smartphone
+import com.nothomealone.resources.ic_user
 import com.nothomealone.shell.ShellNavigator
-import com.nothomealone.shoppinglist.ui.RefreshableLists
-import com.nothomealone.states.ScreenState
-import com.nothomealone.states.clockTime
-import com.nothomealone.text.dateText
-import com.nothomealone.text.resolve
-import com.nothomealone.ui.components.Badge
-import com.nothomealone.ui.components.BadgeTone
-import com.nothomealone.ui.components.Button
-import com.nothomealone.ui.components.Dialog
-import com.nothomealone.ui.components.DialogAction
-import com.nothomealone.ui.components.Icon
-import com.nothomealone.ui.components.IconTile
-import com.nothomealone.ui.components.ListRow
-import com.nothomealone.ui.components.Skeleton
-import com.nothomealone.ui.components.SkeletonGroup
-import com.nothomealone.ui.components.SnackbarHost
+import com.nothomealone.states.loadErrorReason
+import com.nothomealone.text.shortDayAndMonth
+import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.FoundSetting
+import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.RefreshableLists
+import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenMessage
+import com.nothomealone.ui.components.ScreenStatus
+import com.nothomealone.ui.components.ScreenText
+import com.nothomealone.ui.components.SettingRow
+import com.nothomealone.ui.components.SettingSwitchRow
+import com.nothomealone.ui.components.SettingsDock
 import com.nothomealone.ui.components.SnackbarHostState
-import com.nothomealone.ui.components.Spinner
-import com.nothomealone.ui.components.SpinnerSize
-import com.nothomealone.ui.components.Switch
-import com.nothomealone.ui.components.TopBar
-import com.nothomealone.ui.components.TopBarBackButton
+import com.nothomealone.ui.components.StatusDot
+import com.nothomealone.ui.components.TryAgainRow
+import com.nothomealone.ui.components.clockText
+import com.nothomealone.ui.components.loadedStatus
+import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.components.rememberSnackbarHostState
-import com.nothomealone.ui.theme.NhaSpacing
-import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * The phone calendar link, pushed from the calendar's overflow: [CalendarFeedContent] wired to [viewModel], its
- * notices shown as snackbars, and the sheet of a link just made over it.
+ * The phone calendar link, pushed from the calendar's options: [CalendarFeedContent] wired to [viewModel], its
+ * notices shown as snackbars.
  */
 @Composable
 fun CalendarFeedScreen(
@@ -117,15 +110,19 @@ fun CalendarFeedScreen(
                 onConfirmed = viewModel::onConfirmed,
                 onConfirmDismissed = viewModel::onConfirmDismissed,
                 onAddToCalendar = viewModel::onAddToCalendar,
-                onMadeLinkDone = viewModel::onMadeLinkDone,
+                onLinkSaved = viewModel::onLinkSaved,
             ),
     )
 }
 
 private fun noticeText(notice: CalendarFeedNotice) =
     when (notice) {
+        CalendarFeedNotice.TurnedOn -> {
+            Res.string.calendar_feed_screen_turned_on
+        }
+
         CalendarFeedNotice.TurnedOff -> {
-            Res.string.calendar_feed_turn_off_done
+            Res.string.calendar_feed_screen_turned_off
         }
 
         is CalendarFeedNotice.WriteFailed -> {
@@ -145,65 +142,116 @@ internal class CalendarFeedActions(
     val onConfirmed: () -> Unit = {},
     val onConfirmDismissed: () -> Unit = {},
     val onAddToCalendar: () -> Unit = {},
-    /** Done on the made link's sheet, once it is off screen. */
-    val onMadeLinkDone: () -> Unit = {},
+    /** "I've saved the link", the only way its panel closes. */
+    val onLinkSaved: () -> Unit = {},
 )
 
 /**
- * The phone calendar link as drawn from [uiState]: what the feed is, then the link's state, "Active" with when it
- * was made and last fetched, or "Not active", never its address, and "Only events I take part in". With no link,
- * "Make link"; with one, "Make a new link" and "Turn off feed", each asked first. A link just made opens
- * [MadeFeedLinkSheet], the only place its address shows. Times are in [timeZone].
+ * The phone calendar link as drawn from [uiState]: on, with when a calendar last read it, or off, never its address,
+ * and "Only events I take part in". Off, the wide button makes a link; on, it can be made anew or turned off, each asked
+ * first. A link just made opens [feedLinkPanel], the only place its address shows. Times are in [timeZone].
  */
 @Composable
 internal fun CalendarFeedContent(
     uiState: CalendarFeedUiState,
     actions: CalendarFeedActions,
     snackbar: SnackbarHostState,
-    modifier: Modifier = Modifier,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    now: Instant = Clock.System.now(),
 ) {
-    Column(modifier = modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-        TopBar(
-            title = stringResource(Res.string.calendar_feed_title),
-            navigation = { TopBarBackButton(onClick = actions.onBack) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            ScreenState(
-                state = uiState.link,
-                errorTitle = stringResource(Res.string.calendar_feed_load_failed),
-                onRetry = actions.onRefresh,
-                skeleton = { FeedSkeleton() },
-                timeZone = timeZone,
-            ) { link ->
-                RefreshableLists(onRefresh = actions.onRefresh) {
-                    FeedSettings(link = link, uiState = uiState, actions = actions, timeZone = timeZone)
+    val loaded = uiState.link as? LoadState.Content
+    ScreenLayout(
+        title = stringResource(Res.string.calendar_feed_title),
+        status = feedStatus(uiState, timeZone, now),
+        onBack = actions.onBack,
+        dock = { dock ->
+            SettingsDock(
+                state = dock,
+                snackbar = snackbar,
+                settings = if (loaded?.data == null) emptyList() else foundSettings(uiState, actions),
+                panel = feedPanel(uiState, actions),
+                row =
+                    when {
+                        uiState.link is LoadState.Error -> ({ TryAgainRow(actions.onRefresh) })
+                        loaded != null && loaded.data == null -> ({ MakeRow(uiState.busy, actions.onMake) })
+                        else -> null
+                    },
+            )
+        },
+    ) { padding ->
+        RefreshableLists(onRefresh = actions.onRefresh) {
+            when (val link = uiState.link) {
+                LoadState.Loading -> {
+                    LoadingRows()
+                }
+
+                is LoadState.Error -> {
+                    ScreenMessage(
+                        icon = Res.drawable.ic_smartphone,
+                        title = stringResource(Res.string.calendar_reminders_screen_load_failed),
+                        text = stringResource(loadErrorReason(link.cause)),
+                        padding = padding,
+                    )
+                }
+
+                is LoadState.Content -> {
+                    FeedSettings(link.data, uiState, actions, padding)
                 }
             }
-            SnackbarHost(state = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
-    Dialog(
-        visible = uiState.confirming == FeedConfirm.Renew,
-        title = stringResource(Res.string.calendar_feed_renew_confirm_title),
-        text = stringResource(Res.string.calendar_feed_renew_confirm_body),
-        confirm = DialogAction(stringResource(Res.string.calendar_feed_renew_confirm), actions.onConfirmed),
-        dismiss = DialogAction(stringResource(Res.string.calendar_feed_cancel), actions.onConfirmDismissed),
-    )
-    Dialog(
-        visible = uiState.confirming == FeedConfirm.TurnOff,
-        title = stringResource(Res.string.calendar_feed_turn_off_confirm_title),
-        text = stringResource(Res.string.calendar_feed_turn_off_confirm_body),
-        confirm = DialogAction(stringResource(Res.string.calendar_feed_turn_off_confirm), actions.onConfirmed),
-        dismiss = DialogAction(stringResource(Res.string.calendar_feed_cancel), actions.onConfirmDismissed),
-        destructive = true,
-    )
-    MadeFeedLinkSheet(
-        made = uiState.made,
-        noCalendarApp = uiState.noCalendarApp,
-        onAddToCalendar = actions.onAddToCalendar,
-        onDone = actions.onMadeLinkDone,
+}
+
+@Composable
+private fun feedStatus(
+    uiState: CalendarFeedUiState,
+    timeZone: TimeZone,
+    now: Instant,
+): ScreenStatus =
+    when (uiState.busy) {
+        FeedBusy.Making -> {
+            ScreenStatus(stringResource(Res.string.calendar_feed_screen_making))
+        }
+
+        FeedBusy.TurningOff -> {
+            ScreenStatus(stringResource(Res.string.calendar_feed_screen_turning_off))
+        }
+
+        FeedBusy.Setting, null -> {
+            loadedStatus(uiState.link, uiState.offline, timeZone, Res.string.calendar_reminders_screen_getting) { link ->
+                val readAt = link?.lastFetchedAt?.let { wallClockIn(it, timeZone) }
+                when {
+                    link == null -> {
+                        ScreenStatus(stringResource(Res.string.calendar_screens_off))
+                    }
+
+                    readAt == null -> {
+                        ScreenStatus(stringResource(Res.string.calendar_feed_screen_never_read), StatusDot.Live)
+                    }
+
+                    else -> {
+                        val day = shortDayAndMonth(readAt.date, wallClockIn(now, timeZone).date)
+                        ScreenStatus(
+                            stringResource(Res.string.calendar_feed_screen_last_read, day, clockText(readAt.time)),
+                            StatusDot.Live,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+@Composable
+private fun MakeRow(
+    busy: FeedBusy?,
+    onMake: () -> Unit,
+) {
+    DockButtonRow(
+        text = stringResource(Res.string.calendar_feed_screen_make),
+        icon = Res.drawable.ic_link,
+        onClick = onMake,
+        busy = busy != null,
+        modifier = Modifier.testTag("feed-make"),
     )
 }
 
@@ -212,134 +260,95 @@ private fun FeedSettings(
     link: CalendarFeedLink?,
     uiState: CalendarFeedUiState,
     actions: CalendarFeedActions,
-    timeZone: TimeZone,
+    padding: PaddingValues,
 ) {
-    val colors = NhaTheme.colors
-    val busy = uiState.busy
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(NhaSpacing.space4),
-        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space4),
-    ) {
-        Text(
-            text = stringResource(Res.string.calendar_feed_intro),
-            style = NhaTheme.typography.bodySm,
-            color = colors.mutedForeground,
+    val free = uiState.busy == null
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
+        val intro = if (link == null) Res.string.calendar_feed_screen_intro_off else Res.string.calendar_feed_screen_intro_on
+        ScreenText(stringResource(intro))
+        SettingSwitchRow(
+            text = stringResource(Res.string.calendar_feed_only_taking_part),
+            icon = Res.drawable.ic_user,
+            checked = uiState.onlyTakingPart,
+            onCheckedChange = actions.onOnlyTakingPartChange,
+            supporting = stringResource(Res.string.calendar_feed_only_taking_part_hint),
+            enabled = free,
+            modifier = Modifier.testTag("feed-only-taking-part"),
         )
-        SettingsCard {
-            ListRow(
-                title = stringResource(Res.string.calendar_feed_address),
-                supportingText =
-                    if (link == null) stringResource(Res.string.calendar_feed_mobile_no_link) else linkMade(link, timeZone),
-                leading = { IconTile(icon = Res.drawable.ic_link, accent = link != null) },
-                trailing = {
-                    if (link == null) {
-                        Badge(text = stringResource(Res.string.calendar_feed_mobile_not_active))
-                    } else {
-                        Badge(text = stringResource(Res.string.calendar_feed_active), tone = BadgeTone.Success)
-                    }
-                },
-                modifier = Modifier.testTag("feed-status"),
-            )
-            RowDivider()
-            val onlyTakingPart = stringResource(Res.string.calendar_feed_only_taking_part)
-            ListRow(
-                title = onlyTakingPart,
-                supportingText = stringResource(Res.string.calendar_feed_only_taking_part_hint),
-                trailing = {
-                    Switch(
-                        checked = link?.onlyTakingPart ?: uiState.draftOnlyTakingPart,
-                        onCheckedChange = actions.onOnlyTakingPartChange,
-                        label = onlyTakingPart,
-                        enabled = busy == null,
-                        showLabel = false,
-                    )
-                },
-                modifier = Modifier.testTag("feed-only-taking-part"),
-            )
-        }
         if (link == null) {
-            Button(
-                text = stringResource(Res.string.calendar_feed_make),
-                onClick = actions.onMake,
-                leadingIcon = Res.drawable.ic_link,
-                loading = busy == FeedBusy.Making,
-                enabled = busy == null,
-                modifier = Modifier.fillMaxWidth().testTag("feed-make"),
+            SettingRow(
+                text = stringResource(Res.string.calendar_feed_screen_private),
+                icon = Res.drawable.ic_lock,
+                supporting = stringResource(Res.string.calendar_feed_screen_private_hint),
             )
         } else {
-            SettingsCard {
-                FeedActionRow(
-                    title = stringResource(Res.string.calendar_feed_renew_title),
-                    text = stringResource(Res.string.calendar_feed_renew_description),
-                    icon = Res.drawable.ic_refresh_cw,
-                    working = busy == FeedBusy.Making,
-                    onClick = actions.onRenew.takeIf { busy == null },
-                    tag = "feed-renew",
-                )
-                RowDivider()
-                FeedActionRow(
-                    title = stringResource(Res.string.calendar_feed_turn_off_title),
-                    text = stringResource(Res.string.calendar_feed_turn_off_description),
-                    icon = Res.drawable.ic_circle_off,
-                    working = busy == FeedBusy.TurningOff,
-                    onClick = actions.onTurnOff.takeIf { busy == null },
-                    tag = "feed-turn-off",
-                )
-            }
+            SettingRow(
+                text = stringResource(Res.string.calendar_feed_renew_title),
+                icon = Res.drawable.ic_link,
+                supporting = stringResource(Res.string.calendar_feed_screen_renew_hint),
+                onClick = actions.onRenew,
+                modifier = Modifier.testTag("feed-renew"),
+            )
+            SettingRow(
+                text = stringResource(Res.string.calendar_feed_screen_turn_off),
+                icon = Res.drawable.ic_power,
+                supporting = stringResource(Res.string.calendar_feed_screen_turn_off_hint),
+                onClick = actions.onTurnOff,
+                modifier = Modifier.testTag("feed-turn-off"),
+            )
         }
     }
 }
 
-/** A row that asks before it writes: its icon, what it does and why, and a spinner while it [working]. */
 @Composable
-private fun FeedActionRow(
-    title: String,
-    text: String,
-    icon: DrawableResource,
-    working: Boolean,
-    onClick: (() -> Unit)?,
-    tag: String,
-) {
-    ListRow(
-        title = title,
-        supportingText = text,
-        leading = { Icon(icon = icon, contentDescription = null) },
-        trailing = if (working) ({ Spinner(size = SpinnerSize.Small) }) else null,
-        onClick = onClick,
-        modifier = Modifier.testTag(tag),
+private fun foundSettings(
+    uiState: CalendarFeedUiState,
+    actions: CalendarFeedActions,
+): List<FoundSetting> =
+    listOf(
+        FoundSetting(
+            text = stringResource(Res.string.calendar_feed_only_taking_part),
+            icon = Res.drawable.ic_user,
+            value = stringResource(if (uiState.onlyTakingPart) Res.string.calendar_screens_on else Res.string.calendar_screens_off),
+            onOpen = { actions.onOnlyTakingPartChange(!uiState.onlyTakingPart) },
+        ),
+        FoundSetting(stringResource(Res.string.calendar_feed_renew_title), Res.drawable.ic_link, onOpen = actions.onRenew),
+        FoundSetting(stringResource(Res.string.calendar_feed_screen_turn_off), Res.drawable.ic_power, onOpen = actions.onTurnOff),
     )
-}
 
-/** "Made on 21 Dec 2026, 12:00, never fetched." or with when a calendar last fetched it. */
+/** The link just made, or the question asked before one ends. */
 @Composable
-private fun linkMade(
-    link: CalendarFeedLink,
-    timeZone: TimeZone,
-): String {
-    val createdAt = moment(link.createdAt, timeZone)
-    val lastFetchedAt = link.lastFetchedAt ?: return stringResource(Res.string.calendar_feed_made_never, createdAt)
-    return stringResource(Res.string.calendar_feed_made_fetched, createdAt, moment(lastFetchedAt, timeZone))
-}
+private fun feedPanel(
+    uiState: CalendarFeedUiState,
+    actions: CalendarFeedActions,
+): DockPanel? {
+    uiState.made?.let { return feedLinkPanel(it.url, uiState.noCalendarApp, actions.onAddToCalendar, actions.onLinkSaved) }
+    return when (uiState.confirming) {
+        FeedConfirm.Renew -> {
+            questionPanel(
+                key = "feed-renew",
+                title = stringResource(Res.string.calendar_feed_renew_confirm_title),
+                text = stringResource(Res.string.calendar_feed_screen_renew_text),
+                act = stringResource(Res.string.calendar_feed_renew_title),
+                onAct = actions.onConfirmed,
+                onClose = actions.onConfirmDismissed,
+                destructive = false,
+            )
+        }
 
-/** [instant] as the web's moment: "21 Dec 2026, 12:00". */
-@Composable
-private fun moment(
-    instant: Instant,
-    timeZone: TimeZone,
-): String = "${dateText(instant.toLocalDateTime(timeZone).date).resolve()}, ${clockTime(instant, timeZone)}"
+        FeedConfirm.TurnOff -> {
+            questionPanel(
+                key = "feed-turn-off",
+                title = stringResource(Res.string.calendar_feed_screen_turn_off_title),
+                text = stringResource(Res.string.calendar_feed_screen_turn_off_text),
+                act = stringResource(Res.string.calendar_feed_screen_turn_off),
+                onAct = actions.onConfirmed,
+                onClose = actions.onConfirmDismissed,
+            )
+        }
 
-@Composable
-private fun FeedSkeleton() {
-    SkeletonGroup {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(NhaSpacing.space4),
-            verticalArrangement = Arrangement.spacedBy(NhaSpacing.space3),
-        ) {
-            Skeleton(modifier = Modifier.fillMaxWidth().height(NhaSpacing.space4))
-            Skeleton(modifier = Modifier.fillMaxWidth(INTRO_END_WIDTH).height(NhaSpacing.space4))
-            Skeleton(modifier = Modifier.fillMaxWidth().height(NhaSpacing.space24))
+        null -> {
+            null
         }
     }
 }
-
-private const val INTRO_END_WIDTH = 0.6f

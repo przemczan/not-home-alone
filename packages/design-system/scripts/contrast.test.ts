@@ -48,6 +48,10 @@ const pairs = [
   { foreground: "nha-indicator", background: "nha-background", minimum: 3 },
   { foreground: "nha-indicator", background: "nha-sidebar", minimum: 3 },
   { foreground: "nha-indicator", background: "nha-muted", minimum: 3 },
+  // The phone's fields, chips and tiles, on the page and on the dock.
+  { foreground: "nha-foreground", background: "nha-fill", minimum: 4.5 },
+  { foreground: "nha-subtle-foreground", background: "nha-fill", minimum: 4.5 },
+  { foreground: "nha-muted-foreground", background: "nha-fill-dock", minimum: 4.5 },
 ] as const;
 
 /** The member colours (docs/design-system/decisions/0007): their text on their tint, their strong tone on the card. */

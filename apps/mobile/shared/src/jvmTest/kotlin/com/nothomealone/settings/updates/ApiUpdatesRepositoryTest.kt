@@ -13,6 +13,7 @@ import com.nothomealone.data.cache.QueryCache
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.profile.SignedInFixture
 import com.nothomealone.settings.InstallMethod
+import com.nothomealone.shell.confirm.ConfirmedAct
 import com.nothomealone.shell.confirm.RecentSignIn
 import com.nothomealone.shell.confirm.RecentSignInResult
 import com.nothomealone.shell.confirm.RecentSignInRunner
@@ -23,7 +24,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -110,10 +113,11 @@ class ApiUpdatesRepositoryTest {
             object : RecentSignInRunner {
                 override suspend fun <T> run(
                     webPath: String,
+                    act: ConfirmedAct?,
                     write: suspend () -> T,
                 ): RecentSignInResult<T> {
                     webPaths += webPath
-                    return recentSignIn.run(webPath, write)
+                    return recentSignIn.run(webPath, act, write)
                 }
             }
         return ApiUpdatesRepository(QueryCache(), signedInApi, recording)
@@ -372,6 +376,21 @@ class ApiUpdatesRepositoryTest {
 
             answer("GET /api/v1/updates/run", updatesJson("null"))
             assertNull(repository.run())
+        }
+
+    @Test
+    fun includingBetasIsSavedAndLoadsTheOverviewAgain() =
+        runTest {
+            val repository = repository()
+            answer("GET /api/v1/updates/settings", """{"includeBetas":false}""")
+            answer("PUT /api/v1/updates/settings", """{"includeBetas":true}""")
+
+            repository.includeBetas.filterIsInstance<LoadState.Content<Boolean>>().map { it.data }.test {
+                assertEquals(false, awaitItem())
+                repository.setIncludeBetas(true)
+                assertEquals(true, awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
         }
 
     private companion object {

@@ -1,11 +1,11 @@
 package com.nothomealone.notifications.push
 
 /**
- * Push on this phone, as Settings › Notifications shows it (design 5.2) and the permission sheet (1.7)
- * reads it. The checks run in this order: the session, a shared device, a distributor, Android's permission.
+ * Push on this phone, as Settings › Notifications shows it and the permission sheet
+ * reads it. The checks run in this order: the session, a shared device, turned off here, a distributor, Android's permission.
  */
 sealed interface PushState {
-    /** Not known yet, or the registration is on its way: Settings shows nothing for it. */
+    /** Not known yet, or the registration is on its way: Settings shows its switch waiting. */
     data object Checking : PushState
 
     /** Pushes reach this phone through [distributor], one of the [distributors] installed. */
@@ -19,6 +19,9 @@ sealed interface PushState {
 
     /** Android doesn't show the app's notifications, and only its settings can turn them on. */
     data object BlockedByAndroid : PushState
+
+    /** The member turned push off on this phone. */
+    data object TurnedOff : PushState
 
     /** No UnifiedPush distributor is installed, nor an embedded one usable: push needs one, such as ntfy. */
     data object NoDistributor : PushState

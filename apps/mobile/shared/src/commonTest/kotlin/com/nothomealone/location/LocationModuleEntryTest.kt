@@ -62,7 +62,7 @@ class LocationModuleEntryTest {
         assertEquals(LocationSharingRoute, route("/location/sharing"))
     }
 
-    /** An arrive or leave alert's link, and a place's link from another module, open the map with the place's card. */
+    /** An arrive or leave alert's link, and a place's link from another module, open the place's screen. */
     @Test
     fun aPlaceLinkOpensThePlace() {
         assertEquals(LocationPlaceRoute("p-school"), route("/location/places/p-school"))

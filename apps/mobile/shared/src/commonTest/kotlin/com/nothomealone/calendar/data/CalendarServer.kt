@@ -80,6 +80,13 @@ const val ADDED_COMMENT_JSON: String =
 /** The feed link as setting who it shows answers it. */
 const val SET_FEED_LINK_JSON: String = """{"onlyTakingPart":true,"createdAt":"2026-12-21T12:00:00Z","lastFetchedAt":null}"""
 
+/** One event found, which repeats and is at its next occurrence, of two in all. */
+const val FOUND_EVENTS_JSON: String =
+    """{"occurrences":[{"kind":"event","eventId":"e1","occurrence":"2027-01-04T18:00","title":"Swimming","place":"Aquapark",""" +
+        """"placeLink":null,"category":"sport","private":false,"ownerId":"m1","participantIds":["m2"],"repeats":true,""" +
+        """"allDay":false,"start":"2027-01-04T18:00","end":"2027-01-04T19:00","timeZone":"Europe/Warsaw",""" +
+        """"startsAt":"2027-01-04T17:00:00Z","endsAt":"2027-01-04T18:00:00Z","turns":null}],"total":2,"nextCursor":"next"}"""
+
 /** A calendar server on a MockEngine: every request in [requests] with its body; [problem] answers the writes. */
 class CalendarServer {
     val requests = mutableListOf<Pair<HttpRequestData, String>>()
@@ -127,6 +134,7 @@ class CalendarServer {
         return when {
             problem != null && request.method != HttpMethod.Get -> respond(problem, HttpStatusCode.BadRequest, problemJsonHeaders)
             path == "/api/v1/calendar/occurrences" -> json(OCCURRENCES_JSON)
+            path == "/api/v1/calendar/search" -> json(FOUND_EVENTS_JSON)
             path == "/api/v1/calendar/feed-link" && request.method == HttpMethod.Post -> json(MADE_FEED_LINK_JSON)
             path == "/api/v1/calendar/birthdays" -> json(BIRTHDAYS_JSON)
             path == "/api/v1/calendar/reminder-settings" -> json(REMINDER_SETTINGS_JSON)

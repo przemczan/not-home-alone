@@ -12,14 +12,16 @@ import com.nothomealone.repeat.Repeat
 import com.nothomealone.repeat.RepeatEnd
 import com.nothomealone.repeat.withFirstDate
 import com.nothomealone.time.familyTimeZoneOf
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlin.time.Instant
 
 /*
- * The event form's rules (design 10.7), as the web's event-form.tsx: a new event's defaults, an event as the form
+ * The event form's rules, as the web's event-form.tsx: a new event's defaults, an event as the form
  * holds it, the end following the start, the checks made before sending, and what is sent to make or change it.
  */
 
@@ -86,7 +88,7 @@ private fun LocalDate.atClock(time: LocalTime): LocalDateTime = LocalDateTime(th
 
 /**
  * Where a new event starts when it was picked on the calendar, on the family's wall clock: an empty hour of the
- * Week or Day grid, or the picked day at the next whole hour (design 10.1 to 10.3).
+ * Week or Day grid, or the picked day at the next whole hour.
  */
 data class NewEventStart(
     val clock: LocalDateTime,
@@ -196,45 +198,19 @@ private fun sameLink(
     current: ResolvedLink?,
 ): Boolean = if (picked == null || current == null) picked == null && current == null else picked == storedLinkOf(current)
 
-/** How the form shows the place (design 10.7, as the web's PlaceField). */
-sealed interface PlaceField {
-    /** The text field. */
-    data object Text : PlaceField
-
-    /** The picker another module offers. */
-    data object Picker : PlaceField
-
-    /** The event's own link as its chip, with Clear: one the member can't open, or with no picker to change it. */
-    data class Kept(
-        val link: ResolvedLink,
-    ) : PlaceField
-}
-
-/**
- * The place's field for the draft of an event whose place link is [eventLink], with or without a picker of places
- * another module offers ([hasPicker]): without one, a link the member cleared leaves the text to write.
- */
-fun EventDraft.placeField(
-    eventLink: ResolvedLink?,
-    hasPicker: Boolean,
-): PlaceField {
-    val kept = eventLink?.takeIf { keepsEventLink && placeKind == PlaceKind.Link }
-    return when {
-        kept != null && (!hasPicker || kept !is ResolvedLink.Available) -> PlaceField.Kept(kept)
-        placeKind == PlaceKind.Link && hasPicker -> PlaceField.Picker
-        else -> PlaceField.Text
-    }
-}
-
 /** The place given as [kind]; what was written or picked the other way stays, for when the member switches back. */
 fun EventDraft.withPlaceKind(kind: PlaceKind): EventDraft = copy(placeKind = kind)
 
+/** Whether a place is given: written, picked, or the event's own link kept. */
+val EventDraft.hasPlace: Boolean
+    get() = if (placeKind == PlaceKind.Link) placeLink != null || keepsEventLink else place.isNotBlank()
+
+/** The place written as [text], none when blank, in place of one picked. */
+fun EventDraft.withPlaceText(text: String): EventDraft =
+    copy(place = text, placeKind = PlaceKind.Text, placeLink = null, keepsEventLink = false)
+
 /** The place [link] picked, or none, in place of the event's own. */
 fun EventDraft.withPlaceLink(link: StoredLink?): EventDraft = copy(placeLink = link, keepsEventLink = false)
-
-/** Clear on the event's own link: none picked then, and the text to write when no picker can pick another. */
-fun EventDraft.withEventLinkCleared(hasPicker: Boolean): EventDraft =
-    copy(placeLink = null, keepsEventLink = false, placeKind = if (hasPicker) PlaceKind.Link else PlaceKind.Text)
 
 /**
  * Moves the start to [date] at [time], and the end with it, so the event keeps its length; a repeat stays on the
@@ -254,6 +230,22 @@ fun EventDraft.withStart(
         endTime = end.time,
         repeat = repeat?.withFirstDate(before.date, after.date),
     )
+}
+
+/**
+ * Makes the event last all day, or timed again. An end at midnight is the day before's, so 23:00 to 00:00 becomes one
+ * day, not two; made timed, an end that would then be before the start is an hour after it.
+ */
+fun EventDraft.withAllDay(allDay: Boolean): EventDraft {
+    if (allDay == this.allDay) return this
+    val next = copy(allDay = allDay)
+    if (allDay) {
+        val endsAtMidnight = endTime == LocalTime(0, 0) && endDate > startDate
+        return if (endsAtMidnight) next.copy(endDate = endDate.minus(1, DateTimeUnit.DAY)) else next
+    }
+    if (next.end >= next.start) return next
+    val end = wallClockPlus(next.start, NEW_EVENT_MINUTES)
+    return next.copy(endDate = end.date, endTime = end.time)
 }
 
 /** Makes the event private, or shared: nobody but [memberId], its owner, takes part in a private event. */

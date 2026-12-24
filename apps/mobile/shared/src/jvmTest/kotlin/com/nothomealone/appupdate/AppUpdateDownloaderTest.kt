@@ -53,15 +53,16 @@ class AppUpdateDownloaderTest {
     fun anApkIsDownloadedVerifiedAndReportsItsProgress() =
         runTest {
             val release = gitHub.publish("0.3.0", apk, signer)
-            val progress = mutableListOf<Float?>()
+            val progress = mutableListOf<DownloadProgress>()
 
             val saved = downloader().download(release) { progress += it }
 
             assertEquals(listOf("nothomealone-0.3.0.apk"), cached())
             assertContentEquals(apk, File(saved.toString()).readBytes())
-            assertEquals(0f, progress.first())
-            assertEquals(1f, progress.last())
-            assertEquals(progress.filterNotNull().sorted(), progress.filterNotNull(), "Progress only goes up")
+            val size = apk.size.toLong()
+            assertEquals(DownloadProgress(received = 0, total = size), progress.first())
+            assertEquals(DownloadProgress(received = size, total = size), progress.last())
+            assertEquals(progress.map { it.received }.sorted(), progress.map { it.received }, "Progress only goes up")
             // The signature is checked before the APK is asked for.
             assertEquals(listOf(release.checksums.url, release.checksumsSignature.url, release.apk.url), gitHub.requested)
         }

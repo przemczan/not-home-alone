@@ -2,7 +2,6 @@ package com.nothomealone.chat
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -38,7 +37,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * A share that comes while signed out (design 7.8): it waits in the [ShareInbox] through the sign-in, and
+ * A share that comes while signed out: it waits in the [ShareInbox] through the sign-in, and
  * the signed-in shell then shows Send to for it. On the desktop JVM with the app's real modules and the
  * server answered by a MockEngine, as in AppTest.
  */
@@ -89,9 +88,8 @@ class ShareSignInTest {
             val signedOut = auth.session.value as SessionState.SignedOut
             assertTrue(runBlocking { auth.completeSignIn(signedOut.server, "code-1", "verifier-1") })
 
-            waitFor(hasText("Share") and isHeading())
-            waitFor(hasText("SEND TO") and isHeading())
-            waitFor(hasSetTextAction() and hasText("https://family.example/recipe"))
+            waitFor(hasText("Send to a chat") and isHeading())
+            waitFor(hasText("Text") and hasText("https://family.example/recipe"))
             // Send to has it now; it leaves the inbox once sent or closed.
             assertEquals(share, inbox.pending.value)
         }

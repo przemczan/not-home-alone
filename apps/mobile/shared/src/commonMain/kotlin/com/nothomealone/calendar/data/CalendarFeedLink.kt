@@ -11,7 +11,7 @@ data class CalendarFeedLink(
     val lastFetchedAt: Instant?,
 )
 
-/** A link just made: the one time its address, with the secret, is given. Never kept past its sheet. */
+/** A link just made: the one time its address, with the secret, is given. Never kept past its panel. */
 data class MadeCalendarFeedLink(
     val url: String,
     /** The same address as `webcal://`, which opens the phone's calendar to add it. */

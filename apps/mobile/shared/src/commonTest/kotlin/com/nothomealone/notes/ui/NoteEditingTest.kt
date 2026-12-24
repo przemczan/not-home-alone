@@ -43,7 +43,6 @@ class NoteEditingTest {
             advanceTimeBy(2)
             runCurrent()
             assertEquals(listOf("saveNote n1 3 ${note.title}|ab"), saves)
-            assertTrue(editing.state.value.saved)
             assertNull(editing.state.value.draft)
         }
 
@@ -216,24 +215,34 @@ class NoteEditingTest {
         }
 
     @Test
-    fun historySavesWhatWaitsBeforeItOpens() =
+    fun aVersionOpensOnceWhatWaitsIsSaved() =
         runTest {
             val editing = editing()
             editing.change(note, note.title, "mine")
 
-            assertTrue(editing.mayOpenHistory())
+            assertTrue(editing.mayOpenVersion())
             assertEquals(listOf("saveNote n1 3 ${note.title}|mine"), saves)
         }
 
     @Test
-    fun historyWaitsForTheConflictsAnswer() =
+    fun noVersionOpensOverChangesThatWereNotSaved() =
         runTest {
             repository.saveFailure = savedSince()
             val editing = editing()
             editing.change(note, note.title, "mine")
 
-            assertFalse(editing.mayOpenHistory())
+            assertFalse(editing.mayOpenVersion())
             assertTrue(editing.state.value.conflict)
+        }
+
+    @Test
+    fun aVersionOpensOverANoteEmptied() =
+        runTest {
+            val editing = editing()
+            editing.change(note, title = "", text = "")
+
+            assertTrue(editing.mayOpenVersion())
+            assertEquals(emptyList(), saves)
         }
 
     @Test
@@ -246,15 +255,14 @@ class NoteEditingTest {
         }
 
     @Test
-    fun anotherMembersSaveReloadsTheNoteWithNothingWaitingAndShowsWhoSaved() =
+    fun anotherMembersSaveReloadsTheNoteWithNothingWaiting() =
         runTest {
             val editing = editing()
 
-            editing.onSaved(note, version = 4, savedBy = "m2", memberId = "m1")
+            editing.onSaved(note, version = 4)
             settle()
 
             assertTrue("refreshNote n1" in repository.calls)
-            assertEquals(OthersSave("m2", 4), editing.state.value.othersSave)
         }
 
     @Test
@@ -263,24 +271,22 @@ class NoteEditingTest {
             val editing = editing()
             editing.change(note, note.title, "mine")
 
-            editing.onSaved(note, version = 4, savedBy = "m2", memberId = "m1")
+            editing.onSaved(note, version = 4)
             runCurrent()
 
             assertFalse("refreshNote n1" in repository.calls)
             assertEquals(NoteDraft(note.title, "mine", baseVersion = 3), editing.state.value.draft)
-            assertEquals(OthersSave("m2", 4), editing.state.value.othersSave)
         }
 
     @Test
-    fun theirOwnSaveOrAnOlderOneShowsNoBanner() =
+    fun aSaveTheNoteAlreadyHasLoadsNothing() =
         runTest {
             val editing = editing()
 
-            editing.onSaved(note, version = 4, savedBy = "m1", memberId = "m1")
-            editing.onSaved(note, version = 3, savedBy = "m2", memberId = "m1")
+            editing.onSaved(note, version = 3)
             settle()
 
-            assertNull(editing.state.value.othersSave)
+            assertFalse("refreshNote n1" in repository.calls)
         }
 
     private val newer = note.copy(version = 5, text = "theirs", updatedBy = "m2")

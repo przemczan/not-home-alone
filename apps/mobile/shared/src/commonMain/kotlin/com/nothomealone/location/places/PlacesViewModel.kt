@@ -22,9 +22,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * The Places list in the map's sheet (docs/location/design/redesign.html B.4): the family's places, each with how many
- * of the member's own alerts are on for it, counting only the people a place's card has a row for, and whether the
- * member may add one, which needs edit on Location.
+ * The list of places: the family's places, each with which of the member's own alerts are on for it, minding only the
+ * people a place's screen has a row for, and whether the member may add one, which needs edit on Location.
  */
 class PlacesViewModel(
     private val repository: LocationRepository,
@@ -45,11 +44,19 @@ class PlacesViewModel(
             val family = (members as? LoadState.Content)?.data
             val located = (onMap as? LoadState.Content)?.data.orEmpty()
             val me = (signedIn as? SessionState.SignedIn)?.member?.id
-            // Counted once the alerts, the settings and the family list are all in.
+            // Known once the alerts, the settings and the family list are all in.
             val shown = if (settings != null && family != null) alerted(family, settings, me).mapTo(HashSet()) { it.id } else null
-            val count = { placeId: String -> if (loadedAlerts != null && shown != null) alertsOn(placeId, loadedAlerts, shown) else null }
+            val alertsOf = { placeId: String ->
+                if (loadedAlerts != null &&
+                    shown != null
+                ) {
+                    placeAlertsOf(placeId, loadedAlerts, shown)
+                } else {
+                    null
+                }
+            }
             PlacesUiState(
-                places = places.mapContent { list -> list.map { PlaceRow(it, count(it.id), hereNow(it.id, located)) } },
+                places = places.mapContent { list -> list.map { PlaceRow(it, alertsOf(it.id), hereNow(it.id, located)) } },
                 canEdit = modulePermission == ModulePermission.Edit,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PlacesUiState())
@@ -64,14 +71,20 @@ class PlacesViewModel(
 
 data class PlacesUiState(
     val places: LoadState<List<PlaceRow>> = LoadState.Loading,
-    /** Edit on Location: "Add place" shows. */
+    /** Edit on Location: places can be added. */
     val canEdit: Boolean = false,
 )
 
-/** A place in the list, with how many of the member's switches are on for it; null while their alerts or whom they are about don't load. */
+/** Which of the member's alerts are on for a place, about anyone. */
+data class PlaceAlertsOn(
+    val arrive: Boolean,
+    val leave: Boolean,
+)
+
+/** A place in the list, with the member's [alerts] for it; null while those or whom they are about don't load. */
 data class PlaceRow(
     val place: Place,
-    val alertsOn: Int?,
+    val alerts: PlaceAlertsOn?,
     /** Who the map has at the place now, the others only, in the map's order. */
     val hereNow: List<Member> = emptyList(),
 )
@@ -86,15 +99,17 @@ internal fun hereNow(
         .map { it.member }
 
 /**
- * How many of the member's switches, arrive and leave each, are on for [placeId]: "4 alerts on". Only alerts about
- * [memberIds] count, those the place's screen has a row for ([alerted]); one about a member removed or without
- * Location access is kept but shows nowhere.
+ * Which of the member's switches are on for [placeId]. Only alerts about [memberIds] matter, those the place's screen
+ * has a row for ([alerted]); one about a member removed or without Location access is kept but shows nowhere.
  */
-fun alertsOn(
+fun placeAlertsOf(
     placeId: String,
     alerts: List<PlaceAlert>,
     memberIds: Set<String>,
-): Int = alerts.filter { it.placeId == placeId && it.memberId in memberIds }.sumOf { it.switchesOn }
+): PlaceAlertsOn {
+    val about = alerts.filter { it.placeId == placeId && it.memberId in memberIds }
+    return PlaceAlertsOn(arrive = about.any { it.onArrive }, leave = about.any { it.onLeave })
+}
 
 /** Whom the member's alerts can be about, a row each on a place's screen: every other member, not removed, with Location access. */
 internal fun alerted(

@@ -23,7 +23,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The task form's rules (design 9.3, docs/tasks/spec.md), as the web's task-form.tsx. */
+/** The task form's rules (docs/tasks/spec.md), as the web's task-form.tsx. */
 class TaskDraftTest {
     private val weekly = Repeat.Weekly(interval = 1, weekdays = setOf(DayOfWeek.MONDAY), ends = RepeatEnd.Never)
     private val titled = newTaskDraft().copy(title = "Practise the piano")
@@ -79,6 +79,15 @@ class TaskDraftTest {
         assertFalse(full.canAddStep)
         assertEquals(full, full.withStepAdded())
         assertEquals(CHECKLIST_MAX_STEPS, full.steps.distinctBy { it.key }.size)
+    }
+
+    @Test
+    fun aStepMovesToItsNewPlace() {
+        val draft = listOf("Scales", "Etude", "Sight-reading").fold(titled) { draft, text -> draft.withStepAdded(text) }
+
+        assertEquals(listOf("Etude", "Sight-reading", "Scales"), draft.withStepMoved(key = 0, to = 2).steps.map { it.text })
+        assertEquals(listOf("Sight-reading", "Scales", "Etude"), draft.withStepMoved(key = 2, to = 0).steps.map { it.text })
+        assertEquals(draft, draft.withStepMoved(key = 0, to = -1))
     }
 
     @Test

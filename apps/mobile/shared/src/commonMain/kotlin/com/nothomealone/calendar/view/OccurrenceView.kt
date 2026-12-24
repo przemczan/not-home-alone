@@ -64,8 +64,8 @@ data class ViewEvent(
 ) {
     val key: String get() = target.key
 
-    /** Whether it falls on [day]: it starts before the day ends and ends after it starts. */
-    fun fallsOn(day: LocalDate): Boolean = start < startOf(dayAfter(day)) && end > startOf(day)
+    /** Whether it falls on [day]: it starts on it, though it may end as it starts, or before it and ends after it starts. */
+    fun fallsOn(day: LocalDate): Boolean = start.date == day || (start < startOf(day) && end > startOf(day))
 
     /** The days it covers; one that ends as it starts still covers its day. */
     fun days(): List<LocalDate> {
@@ -162,8 +162,8 @@ private val viewOrder: Comparator<ViewEvent> =
         .thenBy { it.title }
 
 /**
- * The items on [day], in the views' order: all-day first, then by start. With [birthdaysFirst], as the month's
- * picked-day list shows them, the birthdays come before the rest.
+ * The items on [day], in the views' order: all-day first, then by start. With [birthdaysFirst], as the agenda
+ * and the month list the picked day, the birthdays come before the rest.
  */
 fun eventsOn(
     events: List<ViewEvent>,
@@ -173,23 +173,6 @@ fun eventsOn(
     val order = if (birthdaysFirst) compareBy<ViewEvent> { !it.birthday }.then(viewOrder) else viewOrder
     return events.filter { it.fallsOn(day) }.sortedWith(order)
 }
-
-/** One day of the list view, with its items in the views' order. */
-data class ListDay(
-    val date: LocalDate,
-    val events: List<ViewEvent>,
-)
-
-/** The days of [range] that have something on, each with its items, for the list view (design 10.4). */
-fun listDaysOf(
-    events: List<ViewEvent>,
-    range: ViewRange,
-): List<ListDay> =
-    generateSequence(range.from, ::dayAfter)
-        .takeWhile { it <= range.to }
-        .map { ListDay(it, eventsOn(events, it)) }
-        .filter { it.events.isNotEmpty() }
-        .toList()
 
 private const val MINUTES_IN_DAY = 24 * 60
 
@@ -253,4 +236,55 @@ private fun blocksOf(group: List<DaySpan>): List<TimedBlock> {
             }
         }
     return group.zip(columns) { span, column -> TimedBlock(span.event, span.start, span.end, column, columnEnds.size) }
+}
+
+/** What stands in a day's column once no more than some blocks go side by side: an item, or those left out. */
+sealed interface DayBlock {
+    val startMinute: Int
+    val endMinute: Int
+    val column: Int
+    val columns: Int
+
+    data class Item(
+        val block: TimedBlock,
+    ) : DayBlock {
+        override val startMinute: Int get() = block.startMinute
+        override val endMinute: Int get() = block.endMinute
+        override val column: Int get() = block.column
+        override val columns: Int get() = block.columns
+    }
+
+    /** "2 more": [events] that overlap one another, with no room of their own. */
+    data class More(
+        val events: List<ViewEvent>,
+        override val startMinute: Int,
+        override val endMinute: Int,
+        override val column: Int,
+        override val columns: Int,
+    ) : DayBlock
+}
+
+/**
+ * [timedBlocksOn] with at most [maxColumns] side by side: where more overlap, the last column stands for those that
+ * don't fit, each run of overlapping ones as one [DayBlock.More].
+ */
+fun dayBlocksOn(
+    events: List<ViewEvent>,
+    day: LocalDate,
+    maxColumns: Int,
+): List<DayBlock> {
+    val (fitting, crowded) = timedBlocksOn(events, day).partition { it.columns <= maxColumns }
+    val last = maxColumns - 1
+    val (kept, rest) = crowded.map { it.copy(columns = maxColumns) }.partition { it.column < last }
+    val runs = mutableListOf<MutableList<TimedBlock>>()
+    for (block in rest.sortedBy { it.startMinute }) {
+        if (runs.isEmpty() || block.startMinute >= runs.last().maxOf { it.endMinute }) runs.add(mutableListOf())
+        runs.last().add(block)
+    }
+    val stacked =
+        runs.map { run ->
+            run.singleOrNull()?.let { DayBlock.Item(it.copy(column = last)) }
+                ?: DayBlock.More(run.map { it.event }, run.first().startMinute, run.maxOf { it.endMinute }, last, maxColumns)
+        }
+    return ((fitting + kept).map(DayBlock::Item) + stacked).sortedWith(compareBy({ it.startMinute }, { it.column }))
 }

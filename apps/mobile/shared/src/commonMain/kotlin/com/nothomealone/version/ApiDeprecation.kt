@@ -78,22 +78,22 @@ fun parseHeaderDate(value: String): Instant? {
     return runCatching { Instant.fromEpochMilliseconds(trimmed.fromHttpToGmtDate().timestamp) }.getOrNull()
 }
 
-/** How long before the sunset the banner can't be hidden (docs/mobile-app/decisions/0018). */
+/** How long before the sunset the notice can't be hidden (docs/mobile-app/decisions/0018). */
 val SunsetWarning = 30.days
 
-/** What the newer-app banner shows (design 12.3). */
+/** What Today says of a newer app: a row while it can wait, the next step above the dock once it can't. */
 sealed interface NewerAppBanner {
     /** "A new version of the app is available.", which the member can hide for this app version. */
     data object Available : NewerAppBanner
 
-    /** "Update the app by {{date}} to keep using it.", which can't be hidden. */
+    /** "Update by {{date}}", which can't be hidden. */
     data class UpdateBy(
         val sunset: Instant,
     ) : NewerAppBanner
 }
 
 /**
- * The banner for [notice] at [now]: none until the API version is deprecated, the final form within
+ * The notice to show for [notice] at [now]: none until the API version is deprecated, the final form within
  * [SunsetWarning] of its sunset, and otherwise the plain form unless hidden for [appVersion].
  */
 fun newerAppBanner(

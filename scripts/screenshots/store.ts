@@ -24,12 +24,13 @@ export const STORE_FOLDER = path.join(
 
 /** The references the store shows, in order, by their name in REFERENCES without `.png`. */
 export const STORE_SCREENS = [
+  "3.1-today-five-tabs-light",
   "6.2-one-list-light",
-  "6.6-shopping-mode-light",
-  "7.1-conversations-light",
-  "7.2-conversation-light",
-  "7.7-image-viewer-light",
-  "5.1-settings-light",
+  "10.1-month-light",
+  "7.1-chats-light",
+  "7.2-attachments-light",
+  "9.1-tasks-light",
+  "8.1-notes-light",
 ] as const;
 
 /** Play's limit: the long side at most twice the short side. */

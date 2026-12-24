@@ -14,8 +14,10 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.nothomealone.SystemBack
 import com.nothomealone.ui.components.hasError
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.theme.NhaTheme
@@ -30,13 +32,12 @@ class ServerAddressScreenTest {
     private fun button(text: String) = hasText(text) and hasRole(Role.Button)
 
     @Test
-    fun asksForTheAddressAfterAFixedHttps() =
+    fun asksForTheAddress() =
         runComposeUiTest {
             setContent { NhaTheme { ServerAddressContent(ServerAddressUiState(), onAddressChange = {}, onContinue = {}) } }
 
-            onNode(hasText("Your family's server") and isHeading()).assertIsDisplayed()
-            onNode(hasText("Enter the address you open NotHomeAlone at in a browser.")).assertIsDisplayed()
-            onNode(hasText("https://")).assertIsDisplayed()
+            onNode(hasText("Your server") and isHeading()).assertIsDisplayed()
+            onNode(hasText("The address you open in a browser")).assertIsDisplayed()
             onNode(hasText("Ask whoever set up NotHomeAlone for your family.")).assertIsDisplayed()
             onNode(button("Continue")).assertIsNotEnabled()
         }
@@ -65,7 +66,8 @@ class ServerAddressScreenTest {
             assertEquals("home.nowak.family", typed)
 
             onNode(button("Continue")).assertIsEnabled().performClick()
-            assertEquals(1, continued)
+            onNode(addressField).performImeAction()
+            assertEquals(2, continued)
         }
 
     @Test
@@ -79,24 +81,34 @@ class ServerAddressScreenTest {
         }
 
     @Test
-    fun whileCheckingTheButtonWaits() =
+    fun whileCheckingTheCrossAndBackStopIt() =
         runComposeUiTest {
+            val back = SystemBack()
+            var stops = 0
             setContent {
-                NhaTheme {
-                    ServerAddressContent(
-                        ServerAddressUiState(typed = "home.nowak.family", checking = true),
-                        onAddressChange = {},
-                        onContinue = {},
-                    )
+                back.Provide {
+                    NhaTheme {
+                        ServerAddressContent(
+                            ServerAddressUiState(typed = "home.nowak.family", checking = true),
+                            onAddressChange = {},
+                            onContinue = {},
+                            onStop = { stops++ },
+                        )
+                    }
                 }
             }
 
-            onNode(hasText("Checking the server")).assertIsDisplayed()
-            onNode(button("Continue")).assertIsNotEnabled()
+            onNode(hasText("Looking for the server")).assertIsDisplayed()
+            onNode(button("Continue")).assertDoesNotExist()
+            onNode(hasContentDescription("Close") and hasRole(Role.Button)).performClick()
+            runOnUiThread { back.press() }
+            waitForIdle()
+
+            assertEquals(2, stops)
         }
 
     @Test
-    fun eachErrorHasItsOwnWordsUnderTheFieldAndTryAgain() =
+    fun eachErrorHasItsOwnWordsUnderTheField() =
         runComposeUiTest {
             var error by mutableStateOf(ServerAddressError.Unreachable)
             var retries = 0
@@ -111,7 +123,7 @@ class ServerAddressScreenTest {
             }
             val messages =
                 mapOf(
-                    ServerAddressError.Unreachable to "Can't reach home.nowak.fam. Check the address and your connection.",
+                    ServerAddressError.Unreachable to "This server doesn't answer. Check the address and your connection.",
                     ServerAddressError.NotNotHomeAlone to "home.nowak.fam isn't a NotHomeAlone server.",
                     ServerAddressError.NeedsHttps to "The address needs https. NotHomeAlone signs in only over a secure connection.",
                     ServerAddressError.UntrustedCertificate to "This phone doesn't trust the server's certificate.",
@@ -126,7 +138,7 @@ class ServerAddressScreenTest {
             }
             assertEquals(ServerAddressError.entries.toSet(), messages.keys)
 
-            onNode(button("Try again")).performClick()
+            onNode(button("Continue")).performClick()
             assertEquals(1, retries)
         }
 }

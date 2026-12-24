@@ -17,8 +17,10 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.time.Clock
 
 /** A notification as `GET /api/v1/notifications` answers it. */
 fun notificationJson(
@@ -49,6 +51,7 @@ private fun String?.jsonOrNull(): String = this?.let { "\"$it\"" } ?: "null"
 class NotificationsServer(
     var pages: Map<String?, String>,
     var unreadCount: Int = 0,
+    clock: Clock = Clock.System,
 ) {
     // The client answers on its own thread while a test may be reading: each read takes a snapshot.
     private val asked = MutableStateFlow(emptyList<Pair<HttpRequestData, String>>())
@@ -57,10 +60,14 @@ class NotificationsServer(
 
     /** Whether marking read answers 500. */
     var marksFail = false
-    val queryCache = QueryCache()
+
+    /** Whether every request waits for an answer that never comes. */
+    var silent = false
+    val queryCache = QueryCache(clock)
     private val client =
         testApiClient { request ->
             asked.update { it + (request to request.body.toByteArray().decodeToString()) }
+            if (silent) awaitCancellation()
             answer(request)
         }
     val repository =

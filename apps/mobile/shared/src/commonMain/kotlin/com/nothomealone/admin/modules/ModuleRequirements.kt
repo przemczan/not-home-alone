@@ -4,7 +4,7 @@ import com.nothomealone.admin.data.ModuleSwitch
 
 /*
  * The web's rules of which modules need which (apps/web/src/surfaces/settings/module-requirements.ts, modules
- * 0016), so Settings › Modules says what a switch needs and what goes off with it before the server answers.
+ * 0016), so Family says what a switch needs and what goes off with it before the server answers.
  */
 
 /** The modules [module] requires that are off, which keep its switch from going on: "Needs {{modules}}". */

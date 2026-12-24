@@ -35,12 +35,49 @@ sealed interface NotesNotice {
         val note: NoteDetails,
         val archived: Boolean,
     ) : NotesNotice
+
+    /** [note] has another colour than it had: Undo gives that back. */
+    data class Recoloured(
+        val note: NoteDetails,
+    ) : NotesNotice
+
+    /** [note] was deleted for good. */
+    data class Deleted(
+        val note: NoteDetails,
+    ) : NotesNotice
+
+    /** A note written on its own screen was made. */
+    data object Made : NotesNotice
+
+    /** After a refused save, what the member wrote was kept as the new note [noteId], beside the other one. */
+    data class KeptBoth(
+        val noteId: String,
+    ) : NotesNotice
+
+    /** The version saved [savedAt], as the member reads it, was restored: Undo restores [undoVersionId], the one before. */
+    data class Restored(
+        val noteId: String,
+        val savedAt: String,
+        val undoVersionId: String,
+    ) : NotesNotice
+
+    data class FolderMade(
+        val name: String,
+    ) : NotesNotice
+
+    data class FolderSaved(
+        val name: String,
+    ) : NotesNotice
+
+    data class FolderDeleted(
+        val name: String,
+    ) : NotesNotice
 }
 
 /**
- * A note's actions (design 8.7) and the folders' changes, as the list and the open note both make them: each
- * sent at once in [scope], a failure coming back as a [NotesNotice.Failed], and pinning, filing and
- * archiving each followed by a notice whose Undo calls [undo].
+ * A note's actions and the folders' changes, as the list and the open note both make them: each sent at once in
+ * [scope], a failure coming back as a [NotesNotice.Failed], and what can be undone followed by a notice whose Undo
+ * calls [undo].
  */
 class NoteChanges(
     private val repository: NotesRepository,
@@ -70,12 +107,14 @@ class NoteChanges(
         }
     }
 
+    /** Archives [note] or brings it back; [onDone] gets the notice once the server did, for a screen that closes with it. */
     fun setArchived(
         note: NoteDetails,
         archived: Boolean,
+        onDone: suspend (NotesNotice) -> Unit = noticeChannel::send,
     ) = change {
         if (archived) repository.archiveNote(note.id) else repository.unarchiveNote(note.id)
-        noticeChannel.send(NotesNotice.Archived(note, archived))
+        onDone(NotesNotice.Archived(note, archived))
     }
 
     /** Undo on a notice: turns the change back, quietly. */
@@ -93,7 +132,22 @@ class NoteChanges(
                 change { if (notice.archived) repository.unarchiveNote(notice.note.id) else repository.archiveNote(notice.note.id) }
             }
 
-            is NotesNotice.Failed -> {
+            is NotesNotice.Recoloured -> {
+                change { repository.recolourNote(notice.note.id, notice.note.colour) }
+            }
+
+            is NotesNotice.Restored -> {
+                change { repository.restoreNoteVersion(notice.noteId, notice.undoVersionId) }
+            }
+
+            is NotesNotice.Failed,
+            is NotesNotice.Deleted,
+            NotesNotice.Made,
+            is NotesNotice.KeptBoth,
+            is NotesNotice.FolderMade,
+            is NotesNotice.FolderSaved,
+            is NotesNotice.FolderDeleted,
+            -> {
                 Unit
             }
         }
@@ -103,32 +157,38 @@ class NoteChanges(
         colour: NoteColour?,
     ) {
         if (colour == note.colour) return
-        change { repository.recolourNote(note.id, colour) }
+        change {
+            repository.recolourNote(note.id, colour)
+            noticeChannel.send(NotesNotice.Recoloured(note))
+        }
     }
 
-    /** The "Share with the family" switch: on shares the note, off makes it private again. */
+    /** The "Share with the family" switch: on shares the note, off makes it private again; [onFailed] turns it back. */
     fun setShared(
         note: NoteDetails,
         shared: Boolean,
-    ) = change { if (shared) repository.shareNote(note.id) else repository.makeNotePrivate(note.id) }
+        onFailed: () -> Unit = {},
+    ) = change(onFailed) { if (shared) repository.shareNote(note.id) else repository.makeNotePrivate(note.id) }
 
-    /** The delete dialog's "Delete the note"; [onDeleted] follows once the server deleted it. */
+    /** Deletes [note] for good; [onDeleted] gets the notice once the server did, for a screen that closes with it. */
     fun delete(
         note: NoteDetails,
-        onDeleted: suspend () -> Unit = {},
+        onDeleted: suspend (NotesNotice) -> Unit = noticeChannel::send,
     ) = change {
         repository.deleteNote(note.id)
-        onDeleted()
+        onDeleted(NotesNotice.Deleted(note))
     }
 
-    /** "Make the folder"; with [fileNote], the Move to folder sheet's New folder, the note is filed in it once made. */
+    /** "Make the folder"; with [fileNote], as from the folder panel, the note is filed in it once made. */
     fun makeFolder(
         name: String,
         colour: NoteColour,
         fileNote: NoteDetails? = null,
     ) = change {
         val folder = repository.makeFolder(name, colour)
-        if (fileNote != null) {
+        if (fileNote == null) {
+            noticeChannel.send(NotesNotice.FolderMade(folder.name))
+        } else {
             repository.fileNote(fileNote.id, folder.id)
             noticeChannel.send(NotesNotice.Moved(fileNote, folder.name))
         }
@@ -140,25 +200,32 @@ class NoteChanges(
         colour: NoteColour,
     ) {
         if (name == folder.name && colour == folder.colour) return
-        change { repository.changeFolder(folder.id, name, colour) }
+        change {
+            repository.changeFolder(folder.id, name, colour)
+            noticeChannel.send(NotesNotice.FolderSaved(name))
+        }
     }
 
-    /** The folder delete dialog's "Delete"; its notes move to No folder. [onDeleted] follows once deleted. */
+    /** Deletes [folder], whose notes stay in no folder; [onDeleted] gets the notice, as its screen closes with it. */
     fun deleteFolder(
         folder: NoteFolder,
-        onDeleted: suspend () -> Unit = {},
+        onDeleted: suspend (NotesNotice) -> Unit,
     ) = change {
         repository.deleteFolder(folder.id)
-        onDeleted()
+        onDeleted(NotesNotice.FolderDeleted(folder.name))
     }
 
-    private fun change(action: suspend () -> Unit) {
+    private fun change(
+        onFailed: () -> Unit = {},
+        action: suspend () -> Unit,
+    ) {
         scope.launch {
             try {
                 action()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
+                onFailed()
                 noticeChannel.send(NotesNotice.Failed(exception))
             }
         }

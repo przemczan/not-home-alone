@@ -66,12 +66,12 @@ sealed interface MetaVerdict {
         val meta: ApiMeta,
     ) : MetaVerdict
 
-    /** No version in common, and the server's are newer: the app must be updated (design 12.1). */
+    /** No version in common, and the server's are newer: the app must be updated. */
     data class AppTooOld(
         val meta: ApiMeta,
     ) : MetaVerdict
 
-    /** No version in common, and the server's are older: the server must be updated (design 12.2). */
+    /** No version in common, and the server's are older: the server must be updated. */
     data class ServerTooOld(
         val meta: ApiMeta,
     ) : MetaVerdict

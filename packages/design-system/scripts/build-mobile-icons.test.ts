@@ -3,9 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  designIcons,
   formatNumber,
-  iconResource,
   logoVector,
   lucideIcon,
   outputs,
@@ -13,6 +11,7 @@ import {
   renderVector,
   spacedArcFlags,
   staleOutputs,
+  usedIcons,
 } from "./build-mobile-icons.ts";
 
 function readOrEmpty(path: string): string {
@@ -36,9 +35,6 @@ function withoutDarkMark(path: string): string {
   return basename(path) === "logo_mark_dark.xml" ? "" : readOrEmpty(path);
 }
 
-const html = (table: string, body = "") =>
-  `<body>${body}</body>\n<script>\nconst ICONS = {\n${table}\n};\n</script>`;
-
 /** The drawable folder as it is, with two stale drawables of the script's and two files it doesn't own. */
 function withExtraFiles(folder: string): string[] {
   return [
@@ -55,13 +51,8 @@ describe("build-mobile-icons", () => {
     expect(await staleOutputs()).toEqual([]);
   });
 
-  it("writes an ic_ drawable for every icon the mobile design draws, and the four logos", async () => {
-    const design = readFileSync(
-      new URL("../../../docs/mobile-app/design/mobile-app.html", import.meta.url),
-      "utf8",
-    );
+  it("writes the four logos and NOTICE.md", async () => {
     const files = (await outputs()).map(({ path }) => basename(path));
-    for (const name of designIcons(design)) expect(files).toContain(`${iconResource(name)}.xml`);
     for (const logo of ["logo_mark_light", "logo_mark_dark", "logo_full_light", "logo_full_dark"])
       expect(files).toContain(`${logo}.xml`);
     expect(files).toContain("NOTICE.md");
@@ -84,13 +75,16 @@ describe("build-mobile-icons", () => {
     expect(stale.map((path) => basename(path))).toEqual(["ic_removed_icon.xml", "logo_old.xml"]);
   });
 
-  it("reads the design's icons from its ICONS table, sorted", () => {
-    const table = ['  "x": \'<path d="M18 6 6 18"/>\',', "  \"bell\": '<path/>',"].join("\n");
-    expect(designIcons(html(table, '<i data-i="bell"></i>'))).toEqual(["bell", "x"]);
+  it("reads the icons Kotlin imports or names, once each, sorted", () => {
+    const sources = [
+      "import com.nothomealone.resources.ic_square_check\nicon(Res.drawable.ic_square_check)",
+      "icon(Res.drawable.ic_columns_3) // R.drawable.ic_notification is Android's own",
+    ];
+    expect(usedIcons(sources)).toEqual(["columns-3", "square-check"]);
   });
 
-  it("fails loudly when the design uses an icon its ICONS table lacks", () => {
-    expect(() => designIcons(html("  \"x\": '',", '<i data-i="pizza"></i>'))).toThrow(/pizza/);
+  it("fails loudly when the code uses no icon, rather than removing them all", () => {
+    expect(() => usedIcons(["fun none() = Unit"])).toThrow(/no `ic_`/);
   });
 
   it("fails loudly on a name that isn't a Lucide icon", async () => {
