@@ -19,6 +19,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -37,7 +38,8 @@ fun taskJson(
 
 /** A tasks server on a MockEngine: every request in [requests] with its body; [problem] answers the writes. */
 class TasksServer {
-    val requests = mutableListOf<Pair<HttpRequestData, String>>()
+    private val asked = MutableStateFlow(emptyList<Pair<HttpRequestData, String>>())
+    val requests: List<Pair<HttpRequestData, String>> get() = asked.value
 
     /** A problem+json body answered 400 to every write instead of the task, when set. */
     var problem: String? = null
@@ -53,7 +55,8 @@ class TasksServer {
         )
     private val client =
         testApiClient { request ->
-            requests += request to request.body.toByteArray().decodeToString()
+            val body = request.body.toByteArray().decodeToString()
+            asked.update { it + (request to body) }
             answer(request)
         }
     val repository =

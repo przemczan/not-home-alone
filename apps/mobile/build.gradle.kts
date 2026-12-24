@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 plugins {
     // Loaded once here, so the modules share one classloader for each plugin.
     alias(libs.plugins.aboutLibrariesAndroid) apply false
@@ -13,6 +15,13 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.openapiGenerator) apply false
     alias(libs.plugins.roborazzi) apply false
+}
+
+// A failed test prints its message, causes and stack trace, so a CI log alone says what failed.
+subprojects {
+    tasks.withType<AbstractTestTask>().configureEach {
+        testLogging.exceptionFormat = TestExceptionFormat.FULL
+    }
 }
 
 // What `pnpm mobile:check` runs (docs/mobile-app/decisions/0010-testing.md).

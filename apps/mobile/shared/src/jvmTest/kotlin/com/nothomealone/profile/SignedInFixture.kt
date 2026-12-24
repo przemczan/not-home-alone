@@ -25,6 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import okio.Path.Companion.toPath
 import java.nio.file.Path
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** One request the fixture's server saw, with its body as text. */
 data class SeenRequest(
@@ -46,7 +47,9 @@ class SignedInFixture(
     isAdmin: Boolean = true,
 ) {
     val server: ServerAddress = checkNotNull(ServerAddress.fromSaved("home.example"))
-    val requests = mutableListOf<SeenRequest>()
+
+    // The mock server answers on parallel threads.
+    val requests = CopyOnWriteArrayList<SeenRequest>()
 
     /** The session's second-step flags, which `GET /api/v1/session` answers with as they are now. */
     var secondFactorEnrolmentRequired = false

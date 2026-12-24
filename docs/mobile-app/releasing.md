@@ -257,7 +257,9 @@ before signing:
   which the OpenAPI files must offer and not mark retired, the release
   commit, and the release's notes;
 - **Check the Android app** (`mobile-check`): the release tools' tests and
-  `pnpm mobile:check`, on the release commit;
+  `pnpm mobile:check`, on the release commit; when it fails, the run keeps
+  the test reports and any screenshot differences as the artifact
+  `mobile-check-reports-<attempt>`;
 - **Build** (`mobile-build`): the Play bundle and the F-Droid APK, unsigned,
   and `fdroid scanner` on the APK;
 - **Build again** (`mobile-rebuild`) and **compare** (`mobile-compare`): the

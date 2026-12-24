@@ -36,6 +36,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okio.Path.Companion.toPath
 import java.nio.file.Files
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,7 +49,7 @@ import kotlin.test.assertTrue
 class AuthRepositoryTest {
     private val directory = Files.createTempDirectory("auth-repository-test")
     private var storeCount = 0
-    private val requests = mutableListOf<String>()
+    private val requests = CopyOnWriteArrayList<String>()
     private val secure = FakeSecureStore()
     private val tokens = BearerTokenStore(secure)
     private var cleaned = 0

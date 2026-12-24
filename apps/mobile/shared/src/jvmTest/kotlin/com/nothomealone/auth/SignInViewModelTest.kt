@@ -32,6 +32,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import okio.Path.Companion.toPath
 import java.nio.file.Files
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -50,7 +51,7 @@ class SignInViewModelTest {
     private val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
     private val inbox = AppLinkInbox()
     private val secure = FakeSecureStore()
-    private val requested = mutableListOf<String>()
+    private val requested = CopyOnWriteArrayList<String>()
     private var phone = FakePhoneAccountSignIn()
     private var providers = """{"providers":[],"googleAccountSignIn":true}"""
     private var googleAnswer: Pair<HttpStatusCode, String>? = null
