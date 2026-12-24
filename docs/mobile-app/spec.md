@@ -23,7 +23,7 @@ and behaves.
 
 | Part             | Choice                                                                                              | ADR                                                    |
 | ---------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Layout           | `apps/mobile`: `shared` (KMP, Compose Multiplatform UI), `api-client`, `androidApp`; `iosApp` later | [0001](decisions/0001-kmp-project-layout.md)           |
+| Layout           | `apps/mobile`: `shared` (KMP, Compose Multiplatform UI), `api-client`, `androidApp`, `iosApp`       | [0001](decisions/0001-kmp-project-layout.md)           |
 | Toolchain        | Kotlin 2.4.x, Compose Multiplatform 1.12.x, AGP 9.5.x, Gradle 9.9.x wrapper, JDK 21                 | [0001](decisions/0001-kmp-project-layout.md)           |
 | Checks           | ktlint (kotlinter); `pnpm mobile:check` and `mobile:build`, outside `pnpm lint/test/build`          | [0001](decisions/0001-kmp-project-layout.md)           |
 | Components       | our own, on Compose Unstyled 2.11.x and Compose Foundation; no Material, no Composables UI as it is | [0002](decisions/0002-compose-unstyled-components.md)  |
@@ -32,7 +32,7 @@ and behaves.
 | Errors           | one `ApiProblem` for every problem+json answer                                                      | [0004](decisions/0004-generated-api-client.md)         |
 | Live updates     | Ktor WebSocket to `/api/v1/events`, bearer header, replay                                           | [0005](decisions/0005-live-updates-and-uploads.md)     |
 | Uploads          | our own tus 1.0.0 client on Ktor, resumable                                                         | [0005](decisions/0005-live-updates-and-uploads.md)     |
-| Token store      | `SecureStore`: Keystore key + Tink + DataStore; Keychain later                                      | [0006](decisions/0006-secure-storage-cache-offline.md) |
+| Token store      | `SecureStore`: Keystore key + Tink + DataStore; Keychain on iOS                                     | [0006](decisions/0006-secure-storage-cache-offline.md) |
 | Local data       | Room 3: shopping list offline copy and outbox, upload resume state                                  | [0006](decisions/0006-secure-storage-cache-offline.md) |
 | Images           | Coil 3 on the app's Ktor client, with the bearer token                                              | [0006](decisions/0006-secure-storage-cache-offline.md) |
 | Image viewer     | Telephoto's `zoomable` 0.19.x (Apache-2.0, multiplatform, no Google code) on Foundation's pager     | [chat › On the phone](../chat/spec.md#on-the-phone)    |
@@ -187,7 +187,8 @@ are the web's, used the Android way
 As the web on a phone ([0013](decisions/0013-navigation.md),
 [design-system 0008](../design-system/decisions/0008-phone-navigation.md)):
 
-- **Sign-in** (no tabs): server address → Sign in → Custom Tab →
+- **Sign-in** (no tabs): server address → Sign in → Custom Tab, or iOS's
+  browser sheet ([0034](decisions/0034-sign-in-and-live-updates-on-ios.md)) →
   Finishing → Today, with the notification ask over it the first time. An
   app or server too old stops at the version prompt. On the Play build, when
   the server reports `googleAccountSignIn`, the screen also offers "Continue

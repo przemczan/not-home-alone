@@ -132,7 +132,7 @@ class SignInViewModel(
         val started = appSignIn.start(server)
         pending = started.pending
         step.value = SignInStep.Ready
-        if (!browserLauncher.openInTab(started.browserUrl)) step.value = SignInStep.Failed
+        if (!browserLauncher.openSignIn(started.browserUrl)) step.value = SignInStep.Failed
     }
 
     /**

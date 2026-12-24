@@ -1,12 +1,13 @@
-# Builds the iPhone app unsigned, starts it in the Simulator and keeps the app and its screenshots with the run
-# (docs/mobile-app/decisions/0033-ios-app.md). Nothing is signed, released or sent anywhere.
+# Builds the iPhone app for the Simulator, starts it there, and runs its UI tests against a NotHomeAlone server started
+# in the same run (docs/mobile-app/decisions/0033-ios-app.md and 0034-sign-in-and-live-updates-on-ios.md). It keeps the
+# app, the screenshots and the logs with the run. Nothing is released or sent anywhere.
 # It runs by itself on the iOS Initiative's branch only: a workflow can't be started by hand until it is on main.
 # Every action is pinned to a commit, its version in a comment.
 name: iOS app
 
 on:
   push:
-    branches: [initiative/ios-app-for-nothomealone]
+    branches: [initiative/ios-app-for-nothomealone, proof/ios-sign-in]
     paths:
       - .github/workflows/ios-app.yml
       - apps/mobile/**
@@ -16,6 +17,12 @@ on:
       - "!apps/mobile/shared/src/android*/**"
       - "!apps/mobile/shared/src/jvm*/**"
       - "!apps/mobile/**/*.md"
+      # The server and the web's sign-in pages, which the UI tests use.
+      - apps/server/**
+      - apps/web/**
+      - packages/**
+      - e2e/support/totp.ts
+      - pnpm-lock.yaml
   workflow_dispatch:
 
 permissions:
@@ -27,7 +34,7 @@ concurrency:
 
 jobs:
   simulator:
-    name: Build and start in the Simulator
+    name: Build and test in the Simulator
     runs-on: macos-26
     timeout-minutes: 60
     env:
@@ -37,6 +44,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: pnpm
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -51,18 +63,23 @@ jobs:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('apps/mobile/gradle/libs.versions.toml') }}
           restore-keys: konan-${{ runner.os }}-
-      - name: Build the app
+      - name: Build the server and the web app
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      # Signed to run on this Mac only, with no certificate: the Keychain refuses an app with no signature at all.
+      - name: Build the app and its UI tests
         working-directory: apps/mobile/iosApp
         run: |
           set -o pipefail
           mkdir -p build/run
-          xcodebuild build \
+          xcodebuild build-for-testing \
             -project NotHomeAlone.xcodeproj \
             -scheme NotHomeAlone \
             -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/derived-data \
-            CODE_SIGNING_ALLOWED=NO | tee build/run/xcodebuild.log
+            CODE_SIGN_IDENTITY=- | tee build/run/xcodebuild.log
           # A zip keeps the app's executable bit, which an artifact on its own loses.
           ditto -c -k --keepParent \
             build/derived-data/Build/Products/Debug-iphonesimulator/NotHomeAlone.app \
@@ -70,6 +87,8 @@ jobs:
       - name: Start it in the Simulator
         working-directory: apps/mobile/iosApp
         run: ./start-in-simulator.sh build/derived-data/Build/Products/Debug-iphonesimulator/NotHomeAlone.app build/run
+      - name: Run the UI tests against a server
+        run: apps/mobile/iosApp/test-in-simulator.sh apps/mobile/iosApp/build/derived-data apps/mobile/iosApp/build/run
       - name: Keep the app, the screenshots and the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

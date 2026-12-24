@@ -2,7 +2,7 @@
 
 `shared` and `api-client` compile for the iPhone and its Simulator, a small
 Xcode project in `apps/mobile/iosApp` shows them, and a GitHub workflow on a
-macOS runner builds the app unsigned and starts it in the Simulator.
+macOS runner builds the app and starts it in the Simulator.
 `mobile:check` compiles the iOS code on Linux.
 
 - **Status:** agreed, 2026-12-24, in [iOS foundation](/tasks/1ab0fc51-a8c4-47ec-811b-8a05c9d9c212).
@@ -28,7 +28,8 @@ for. The Agents and the Project's checks run on Linux, where Xcode doesn't.
 
 - **Targets:** `iosArm64` and `iosSimulatorArm64`. No `iosX64`: the Simulator
   runs on Apple silicon only. `shared` makes one static framework, `Shared`.
-- **`iosApp/`:** one app target in Swift that starts Koin and shows Compose's
+- **`iosApp/`:** one app target, and its UI tests
+  ([0034](0034-sign-in-and-live-updates-on-ios.md)), in Swift that starts Koin and shows Compose's
   view controller. Xcode runs Gradle's `embedAndSignAppleFrameworkForXcode`
   before it compiles, so its script sandbox is off. Folders are synchronized,
   so a new Swift file needs no change to the project file.
@@ -58,11 +59,11 @@ and the UnifiedPush connector are in `androidMain` only.
 ### Stand-ins
 
 These compile and do nothing, or say no, until their Task gives them an iOS
-side:
+side. Secure storage, network and foreground state, the browser sheet and the
+system's language have theirs ([0034](0034-sign-in-and-live-updates-on-ios.md)).
 
 | What                                                                                              | Task                                                                                                       |
 | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Secure storage (in memory), network and foreground state, the in-app browser, the system's language | [Sign-in, secure storage and live updates](/tasks/d43868eb-5076-4506-8e00-7805ef844289)                    |
 | File and photo pickers, the camera, photo cropping, uploads, saving, opening and sharing           | [Files, photos, camera and sharing](/tasks/e0535b07-66cc-4e6e-ae7c-53cfb69a1571)                           |
 | Date and time pickers, hiding secrets from screenshots, white status bar icons                     | [iOS look and habits](/tasks/5235a164-f9c1-4977-b5b4-28d09af9ee91)                                         |
 | The family map (the plain one the tests draw)                                                     | [Family map](/tasks/3d305d68-6d8f-4dcf-b2e0-88066a06924a)                                                  |

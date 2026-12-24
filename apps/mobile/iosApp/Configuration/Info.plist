@@ -6,5 +6,11 @@
 	<!-- Compose refuses to start without it: it lets the app draw at 120 Hz. -->
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- The languages of packages/translations: the phone's Settings offer them for the app. -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>pl</string>
+	</array>
 </dict>
 </plist>

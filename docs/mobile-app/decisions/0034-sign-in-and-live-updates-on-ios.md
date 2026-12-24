@@ -1,0 +1,75 @@
+# 0034: Sign-in, secure storage and live updates on iOS
+
+The iPhone app signs in through the system's browser sheet and keeps the
+session's token in the Keychain. UI tests prove it in the Simulator, against a
+NotHomeAlone server started in the same run.
+
+- **Status:** agreed, 2026-12-24, in [Sign-in, secure storage and live updates on iOS](/tasks/d43868eb-5076-4506-8e00-7805ef844289).
+
+## Context
+
+[0033](0033-ios-app.md) left stand-ins on iOS for the token's storage, the
+browser, the network, the foreground and the system's language. The shared code
+already holds the rules: sign-in in the browser with a one-time code back
+([0016](0016-sign-in-from-the-server-address.md)) on the app's own scheme
+([0023](0023-sign-in-link-on-the-apps-own-scheme.md)), one socket with a bearer
+header ([0005](0005-live-updates-and-uploads.md)), and what is stored and
+cleared ([0006](0006-secure-storage-cache-offline.md)).
+
+## Decision
+
+- **Sign-in** opens in `ASWebAuthenticationSession`, which hands the return
+  link straight to the app, so the scheme isn't registered in `Info.plist`.
+  The sheet isn't ephemeral: it shares Safari's cookies, as the Custom Tab
+  shares the browser's. Passkeys work in it as in Safari.
+- **Other web pages** open in the phone's browser, not in
+  `SFSafariViewController`, whose cookies are its own.
+- **The token** is a Keychain password, `AfterFirstUnlockThisDeviceOnly`. The
+  Keychain outlives the app, so `AuthRepository.restore` clears a token that
+  has no server beside it, as after a new install.
+- **No `URLCache`:** the HTTP client keeps no answer on disk, where a sign-out
+  wouldn't clear it.
+- **Network** comes from Network's path monitor, **foreground** from UIKit's
+  notifications.
+- **Language:** iOS's setting for the app is `AppleLanguages` in its defaults,
+  the same key the app writes to show the profile's language. So the app keeps
+  the language it wrote last, and takes another one found at start as a choice
+  made in Settings.
+
+### The proof
+
+`iosApp/UITests` is one journey through the built app, run by the workflow
+`ios-app.yml` and by hand
+([README](../../../apps/mobile/README.md#the-iphone-app)). Later Tasks add their
+tests to it.
+
+- **`test-in-simulator.sh`** makes a Simulator, trusts a certificate authority
+  made for the run, starts the server, runs the tests, and keeps the
+  screenshots and logs.
+- **`scripts/ios-family-server.ts`** is the built server with a small family,
+  behind an HTTPS proxy. Its control port plays the rest of the family and the
+  network: it adds an item, cuts the connection, and says which sockets were
+  asked for and whether the token came in their header.
+- **`FamilyServer.swift`** calls that port, and **`AppRobot.swift`** finds,
+  taps and types by what the member reads on the screen.
+- **The build is signed to run locally** (`CODE_SIGN_IDENTITY=-`), which needs
+  no certificate: the Keychain refuses an app with no signature.
+
+## Reasons
+
+- The sheet is Apple's way to sign in on the web: it asks the member first,
+  and no other app can take the return link.
+- Shared cookies mean a page of the server opened from the app finds the
+  member signed in, as on Android.
+- A real server in the run tests what a stub can't: the certificate, the
+  browser's sign-in pages, and the socket's header as it reaches the server.
+
+## Alternatives rejected
+
+- **An ephemeral sheet:** the member would sign in again on every page the app
+  opens.
+- **Universal Links:** they need a paid membership and a domain, and every
+  family has its own server.
+- **A mocked server:** it can't answer whether iOS sends the header.
+- **Plain HTTP to the server in the tests:** the app speaks https only, and an
+  exception for the tests would ship in the app.

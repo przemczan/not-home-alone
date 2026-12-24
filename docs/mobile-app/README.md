@@ -43,7 +43,8 @@ app.
 - [0030-votes-and-controls-inside-a-row.md](decisions/0030-votes-and-controls-inside-a-row.md): a control inside a row has its own tap, and a vote is a set of tiles whose picked one is outlined in `primary`.
 - [0031-new-event-form-through-the-shell.md](decisions/0031-new-event-form-through-the-shell.md): Calendar offers its new event form to other modules' screens through a slot, opened in their dock.
 - [0032-outside-calendars-are-outlined.md](decisions/0032-outside-calendars-are-outlined.md): an outside calendar has one of the eight member colours, only as an outline, with the rss icon and its name.
-- [0033-ios-app.md](decisions/0033-ios-app.md): iOS targets and the `iosApp` Xcode project, iOS 16 and newer, an unsigned build started in the Simulator on GitHub's Macs, the iOS code compiled on Linux in `mobile:check`, and the stand-ins with the Tasks that replace them.
+- [0033-ios-app.md](decisions/0033-ios-app.md): iOS targets and the `iosApp` Xcode project, iOS 16 and newer, a build started in the Simulator on GitHub's Macs, the iOS code compiled on Linux in `mobile:check`, and the stand-ins with the Tasks that replace them.
+- [0034-sign-in-and-live-updates-on-ios.md](decisions/0034-sign-in-and-live-updates-on-ios.md): sign-in in the system's browser sheet, the token in the Keychain, iOS's own language setting for the app, and UI tests in the Simulator against a server started in the same run.
 
 ## Research
 
