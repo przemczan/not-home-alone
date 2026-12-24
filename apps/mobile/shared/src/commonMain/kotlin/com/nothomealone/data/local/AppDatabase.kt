@@ -7,8 +7,8 @@ import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.nothomealone.auth.SignOutCleaner
-import com.nothomealone.chat.upload.UploadResumeDao
-import com.nothomealone.chat.upload.UploadResumeEntity
+import com.nothomealone.files.upload.UploadResumeDao
+import com.nothomealone.files.upload.UploadResumeEntity
 import com.nothomealone.location.phone.LocationQueueDao
 import com.nothomealone.location.phone.QueuedPositionEntity
 import com.nothomealone.shoppinglist.offline.DroppedChangeEntity

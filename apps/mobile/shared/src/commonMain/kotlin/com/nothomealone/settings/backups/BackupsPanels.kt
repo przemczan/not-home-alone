@@ -2,7 +2,7 @@ package com.nothomealone.settings.backups
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.intl.Locale
-import com.nothomealone.chat.upload.formatBytes
+import com.nothomealone.files.formatBytes
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_settings_mobile_day_at_time
 import com.nothomealone.resources.common_settings_backups_archive_reason_not_mounted

@@ -297,7 +297,11 @@ private fun TodayList(
             NotificationsRow(uiState.unreadNotifications, uiState.newestNotification, onClick = onOpenNotifications)
         }
         sections.forEach { section ->
-            if (section.state == TodaySectionState.Loading) LoadingRows(rows = ROWS_OF_A_LOADING_SECTION) else section.rows?.invoke()
+            when {
+                section.state == TodaySectionState.Loading -> LoadingRows(rows = ROWS_OF_A_LOADING_SECTION)
+                section.rows != null -> section.rows.invoke()
+                section.state == TodaySectionState.Failed && !nothingLoaded && uiState.offline == null -> section.failure?.invoke()
+            }
         }
         when {
             uiState.modules == TodaySectionState.Loading -> {

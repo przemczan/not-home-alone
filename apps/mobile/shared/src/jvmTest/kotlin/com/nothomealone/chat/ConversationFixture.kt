@@ -14,6 +14,8 @@ import com.nothomealone.chat.ui.ConversationViewModel
 import com.nothomealone.chat.upload.FileMessages
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.di.AppScope
+import com.nothomealone.files.FakeFileTransfers
+import com.nothomealone.files.upload.FakeUploadQueue
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CoroutineScope

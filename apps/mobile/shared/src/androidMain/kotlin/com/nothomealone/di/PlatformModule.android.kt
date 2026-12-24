@@ -11,12 +11,12 @@ import com.nothomealone.auth.PhoneAccountSignIn
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.auth.passkeys.CredentialManagerPasskeyPrompt
 import com.nothomealone.auth.passkeys.PasskeyPrompt
-import com.nothomealone.chat.files.AndroidFileTransfers
-import com.nothomealone.chat.files.FileTransfers
-import com.nothomealone.chat.upload.AndroidUploadFileStore
-import com.nothomealone.chat.upload.UploadFileStore
 import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.data.local.buildAppDatabase
+import com.nothomealone.files.AndroidFileTransfers
+import com.nothomealone.files.FileTransfers
+import com.nothomealone.files.upload.AndroidUploadFileStore
+import com.nothomealone.files.upload.UploadFileStore
 import com.nothomealone.language.AndroidSystemAppLocales
 import com.nothomealone.language.SystemAppLocales
 import com.nothomealone.location.map.FamilyMapRenderers

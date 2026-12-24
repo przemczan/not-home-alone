@@ -190,13 +190,17 @@ private fun SectionAction(
     }
 }
 
-/** The last row of a section cut to its first rows, such as "9 more in Produce"; a tap shows them all. */
+/**
+ * The last row of a section cut to its first rows, such as "9 more in Produce"; a tap shows them all. A [section] whose
+ * name is too long to say again gives its own [text].
+ */
 @Composable
 fun SectionMoreRow(
     hidden: Int,
     section: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    text: String = pluralStringResource(Res.plurals.mobile_components_section_more, hidden, hidden, section),
 ) {
     RowBox(minHeight = NhaSpacing.space14, shape = RectangleShape, onClick = onClick, onOptions = null, modifier = modifier) {
         LeadSlot {
@@ -209,7 +213,7 @@ fun SectionMoreRow(
         }
         Box(modifier = Modifier.weight(1f)) {
             Text(
-                text = pluralStringResource(Res.plurals.mobile_components_section_more, hidden, hidden, section),
+                text = text,
                 style = DesignLook.rowTitle,
                 color = NhaTheme.colors.mutedForeground,
             )

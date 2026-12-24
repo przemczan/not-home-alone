@@ -45,7 +45,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * real with Undo on Today's snackbar. It shows the first five; "All N" opens Tasks for the rest.
  */
 object TasksTodaySection : TodaySection {
-    override val order: Int = 2
+    override val order: Int = 3
 
     @Composable
     override fun content(

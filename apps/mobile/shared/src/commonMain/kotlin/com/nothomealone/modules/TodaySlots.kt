@@ -33,6 +33,11 @@ class TodaySectionContent(
     val first: (@Composable () -> Unit)? = null,
     /** The section's titles and rows; null for none. Rows cached before a failed load may still show. */
     val rows: (@Composable () -> Unit)? = null,
+    /**
+     * Says that the section didn't load, in its place, after [TodaySectionState.Failed] with no [rows]; null leaves it to
+     * the status line. Today draws it only online and once another section shows, else its own message says so for all.
+     */
+    val failure: (@Composable () -> Unit)? = null,
     /** What waits or is being sent, for Today's status line in place of the date; null for nothing. */
     val status: ScreenStatus? = null,
     /** Rows of Today's options panel. */

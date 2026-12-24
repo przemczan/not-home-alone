@@ -26,7 +26,7 @@ import kotlin.time.Instant
 
 /** Location on Today: "Family", with a face for each member who shares with the caller or paused, and the way to the map. */
 object LocationTodaySection : TodaySection {
-    override val order: Int = 3
+    override val order: Int = 4
 
     @Composable
     override fun content(

@@ -19,6 +19,7 @@ import com.nothomealone.resources.ic_cake
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_database_backup
+import com.nothomealone.resources.ic_files
 import com.nothomealone.resources.ic_hard_drive
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_message_circle
@@ -126,6 +127,7 @@ private fun iconOf(notification: Notification): DrawableResource =
         ModuleKeys.TASKS -> Res.drawable.ic_square_check
         ModuleKeys.REWARDS -> Res.drawable.ic_trophy
         ModuleKeys.LOCATION -> Res.drawable.ic_map_pin
+        ModuleKeys.DOCUMENTS -> Res.drawable.ic_files
         else -> platformIconOf(notification.titleKey)
     }
 

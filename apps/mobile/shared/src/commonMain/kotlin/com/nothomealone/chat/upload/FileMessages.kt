@@ -2,6 +2,11 @@ package com.nothomealone.chat.upload
 
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.chat.data.ChatRepository
+import com.nothomealone.files.upload.PickedFile
+import com.nothomealone.files.upload.Upload
+import com.nothomealone.files.upload.UploadFailure
+import com.nothomealone.files.upload.UploadQueue
+import com.nothomealone.files.upload.UploadState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -16,6 +21,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+/** At most this many files go in one message (docs/chat/decisions/0013). */
+const val MAX_FILES_PER_MESSAGE: Int = 10
 
 /** The files on their way into one conversation, which its screen lists under "Being sent". */
 data class FilesBeingSent(

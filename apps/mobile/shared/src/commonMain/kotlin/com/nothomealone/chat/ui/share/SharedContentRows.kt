@@ -8,7 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.intl.Locale
 import com.nothomealone.chat.ui.components.fileKindIcon
-import com.nothomealone.chat.upload.formatBytes
+import com.nothomealone.files.formatBytes
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_files_count
 import com.nothomealone.resources.chat_screens_option_files

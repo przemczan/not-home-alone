@@ -10,9 +10,9 @@ import com.nothomealone.chat.ui.share.SendToContent
 import com.nothomealone.chat.ui.share.SendToUiState
 import com.nothomealone.chat.ui.share.SharedFile
 import com.nothomealone.chat.ui.share.SharedItems
-import com.nothomealone.chat.upload.FileDescription
-import com.nothomealone.chat.upload.PickedFile
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.files.upload.FileDescription
+import com.nothomealone.files.upload.PickedFile
 import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme

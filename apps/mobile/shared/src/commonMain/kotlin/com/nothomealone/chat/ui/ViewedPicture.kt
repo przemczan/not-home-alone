@@ -10,6 +10,8 @@ import com.nothomealone.chat.data.ConversationFile
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.MessageFile
 import com.nothomealone.chat.ui.components.viewerImages
+import com.nothomealone.files.ui.ImageViewer
+import com.nothomealone.files.ui.Picture
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_messages_reply
 import com.nothomealone.resources.chat_screens_save_to_phone
@@ -34,6 +36,8 @@ import kotlin.time.Instant
 /** The pictures of [message] the viewer pages through. */
 internal fun picturesOf(message: Message): List<ConversationFile> =
     viewerImages(message.files).map { ConversationFile(it, message.id, message.authorId, message.createdAt) }
+
+private fun MessageFile.toPicture() = Picture(id = id, name = name, thumbnailUrl = thumbnailUrl, displayUrl = displayUrl)
 
 /** What can be done with a picture in the viewer. */
 internal class ViewedPictureActions(
@@ -78,7 +82,7 @@ internal fun ViewedPicture(
             }
         }
     ImageViewer(
-        images = remember(pictures) { pictures.map { it.file } },
+        images = remember(pictures) { pictures.map { it.file.toPicture() } },
         initialIndex = index,
         title = nameOf(viewed.authorId).replaceFirstChar { it.titlecase() },
         status = pictureStatus(viewed, index, pictures.size, now, timeZone),

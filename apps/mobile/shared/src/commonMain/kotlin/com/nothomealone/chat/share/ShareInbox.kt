@@ -1,7 +1,7 @@
 package com.nothomealone.chat.share
 
 import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
-import com.nothomealone.chat.upload.PickedFile
+import com.nothomealone.files.upload.PickedFile
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

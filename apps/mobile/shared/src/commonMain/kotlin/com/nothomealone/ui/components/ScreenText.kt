@@ -8,16 +8,20 @@ import com.composeunstyled.Text
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 
-/** A sentence among a screen's rows, such as what a setting does or that a day has nothing planned. */
+/**
+ * A sentence among a screen's rows, such as what a setting does or that a day has nothing planned. [written] by a member,
+ * such as a document's note, it is as dark as the rows.
+ */
 @Composable
 fun ScreenText(
     text: String,
     modifier: Modifier = Modifier,
+    written: Boolean = false,
 ) {
     Text(
         text = text,
         style = NhaTheme.typography.body,
-        color = NhaTheme.colors.mutedForeground,
+        color = if (written) NhaTheme.colors.foreground else NhaTheme.colors.mutedForeground,
         modifier =
             modifier
                 .fillMaxWidth()

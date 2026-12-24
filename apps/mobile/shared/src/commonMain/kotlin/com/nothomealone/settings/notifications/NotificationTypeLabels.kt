@@ -14,6 +14,7 @@ import com.nothomealone.resources.ic_chart_bar_decreasing
 import com.nothomealone.resources.ic_circle_check
 import com.nothomealone.resources.ic_clock
 import com.nothomealone.resources.ic_database_backup
+import com.nothomealone.resources.ic_files
 import com.nothomealone.resources.ic_gift
 import com.nothomealone.resources.ic_hard_drive
 import com.nothomealone.resources.ic_log_out
@@ -101,6 +102,7 @@ private val looks: Map<String, NotificationTypeLook> =
         "rewards.reward-purchase-waiting" to NotificationTypeLook(Res.drawable.ic_trophy, Res.string.mobile_push_types_rewards_waiting),
         "rewards.purchase-given" to NotificationTypeLook(Res.drawable.ic_gift, Res.string.mobile_push_types_rewards_given),
         "rewards.purchase-turned-down" to NotificationTypeLook(Res.drawable.ic_ban, Res.string.mobile_push_types_rewards_turned_down),
+        "documents.document-expires" to NotificationTypeLook(Res.drawable.ic_files),
         "admin-reset" to NotificationTypeLook(Res.drawable.ic_shield_alert),
         "backup-failed" to NotificationTypeLook(Res.drawable.ic_database_backup),
         "backups-work-again" to NotificationTypeLook(Res.drawable.ic_database_backup),

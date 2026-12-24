@@ -14,9 +14,11 @@ import com.nothomealone.chat.ui.share.SendToViewModel
 import com.nothomealone.chat.ui.share.chatAccessOf
 import com.nothomealone.chat.upload.FileMessages
 import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
-import com.nothomealone.chat.upload.PickedFile
-import com.nothomealone.chat.upload.UploadState
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.files.upload.FakeUploadFileStore
+import com.nothomealone.files.upload.FakeUploadQueue
+import com.nothomealone.files.upload.PickedFile
+import com.nothomealone.files.upload.UploadState
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
 import kotlinx.coroutines.CoroutineScope

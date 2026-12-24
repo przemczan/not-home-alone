@@ -301,5 +301,154 @@
       "body": "Dnia {{date, datetime(day: numeric; month: long; year: numeric; timeZone: UTC)}}",
       "settingsLabel": "Zbliża się termin dokumentu"
     }
+  },
+  "mobile": {
+    "all": "Wszystkie",
+    "status": {
+      "expireSoon_one": "{{count}} wkrótce wygasa",
+      "expireSoon_few": "{{count}} wkrótce wygasają",
+      "expireSoon_many": "{{count}} wkrótce wygasa",
+      "expireSoon_other": "{{count}} wkrótce wygasa",
+      "expired_one": "{{count}} wygasł",
+      "expired_few": "{{count}} wygasły",
+      "expired_many": "{{count}} wygasło",
+      "expired_other": "{{count}} wygasło",
+      "documents_one": "{{count}} dokument",
+      "documents_few": "{{count}} dokumenty",
+      "documents_many": "{{count}} dokumentów",
+      "documents_other": "{{count}} dokumentu",
+      "shownOf": "{{shown}} z {{total}}",
+      "noneOf": "Żaden z {{total}}",
+      "getting": "Pobieranie dokumentów",
+      "none": "Nie ma jeszcze dokumentów",
+      "noneShared": "Nic Ci nie udostępniono",
+      "gettingOne": "Pobieranie dokumentu"
+    },
+    "list": {
+      "findOrAdd": "Znajdź lub dodaj dokument",
+      "find": "Znajdź dokument",
+      "nameFirst": "Nazwij swój dokument",
+      "addTyped": "Dodaj „{{text}}”",
+      "send": "Dodaj ten dokument",
+      "empty": "Wpisz jego nazwę poniżej, na przykład „Przegląd samochodu”. Widzisz go tylko Ty, dopóki go nie udostępnisz.",
+      "nothingIn": "Dodaj dokument poniżej albo dotknij krzyżyka, aby zobaczyć wszystkie kategorie.",
+      "nothingInView": "Dotknij krzyżyka, aby zobaczyć wszystkie kategorie.",
+      "offline": "Nie są przechowywane na tym telefonie. Pojawią się, gdy tylko wrócisz do sieci.",
+      "show": "Pokaż",
+      "searching": "Szukanie",
+      "searchFailed": "Nie udało się wyszukać na serwerze."
+    },
+    "document": {
+      "people_one": "{{count}} osoba",
+      "people_few": "{{count}} osoby",
+      "people_many": "{{count}} osób",
+      "people_other": "{{count}} osoby",
+      "onlyYouSee": "Widzisz go tylko Ty",
+      "familySees": "Widzi go cała rodzina",
+      "peopleSee": "Widzą go: {{names}}",
+      "onePersonSees": "Widzi go {{name}}",
+      "expires": "Wygasa {{date}}",
+      "expired": "Wygasł {{date}}",
+      "addedByYou": "Dodany przez Ciebie",
+      "addedBy": "Dodany przez: {{name}}",
+      "addedByRemoved": "Dodany przez: {{name}} · poza rodziną",
+      "noRemindersWithoutDate": "Bez daty nie ma przypomnień",
+      "noReminders": "Brak przypomnień",
+      "reminds": "Dostają je: {{names}}",
+      "times_one": "{{count}} raz",
+      "times_few": "{{count}} razy",
+      "times_many": "{{count}} razy",
+      "times_other": "{{count}} raza",
+      "options": "Opcje",
+      "saveAll": "Zapisz wszystkie pliki na tym telefonie",
+      "openFile": "Otwórz plik",
+      "editOnline": "Edytujesz, gdy będziesz online"
+    },
+    "version": {
+      "renewedByYou": "odnowione przez Ciebie",
+      "renewedBy": "odnowione przez: {{name}}",
+      "status": "Wcześniejsza wersja · wygasła {{date}}",
+      "statusNoDate": "Wcześniejsza wersja · bez daty",
+      "rowNoDate": "Bez daty",
+      "detailRenewedByYou": "Odnowione przez Ciebie",
+      "detailRenewedBy": "Odnowione przez: {{name}}",
+      "on": "Dnia {{date}}",
+      "openCurrent": "Otwórz obecną wersję",
+      "goneTitle": "Tej wersji już nie ma",
+      "gone": "Dokument już jej nie zawiera."
+    },
+    "files": {
+      "savePhoto": "Zapisz na tym telefonie",
+      "savedDownloads": "Zapisano w Pobranych",
+      "saved": "Zapisano",
+      "allSaved_one": "Zapisano {{count}} plik",
+      "allSaved_few": "Zapisano {{count}} pliki",
+      "allSaved_many": "Zapisano {{count}} plików",
+      "allSaved_other": "Zapisano {{count}} pliku",
+      "saveFailed": "Nie udało się zapisać pliku.",
+      "openFailed": "Nie udało się otworzyć pliku.",
+      "noApp": "Żadna aplikacja na tym telefonie nie otwiera PDF-ów. Nadal możesz zapisać plik.",
+      "camera": "Aparat",
+      "photos": "Zdjęcia",
+      "files": "Pliki",
+      "noCameraApp": "Na tym telefonie nie ma aplikacji aparatu.",
+      "unreadable": "Nie udało się odczytać plików, więc nie zostały dodane.",
+      "count": "{{count}} z {{max}}",
+      "atLeastOne": "co najmniej 1",
+      "sendingOf": "Wysyłanie {{number}} z {{total}}",
+      "stopSending": "Przerwij wysyłanie {{name}}",
+      "letGo": "Pomiń {{name}}",
+      "notAdded": "Nie dodano",
+      "notSupported": "{{name}}: tego pliku nie da się odczytać jako zdjęcia ani PDF-a. Reszta tego, co wpisujesz, zostaje.",
+      "deletedOnSave": "Zniknie po zapisaniu",
+      "deletedHint": "Usuniętego pliku nie da się odzyskać. Masz nowy dokument? Odnowienie zachowa stare pliki jako wcześniejszą wersję.",
+      "paused": "Czeka na połączenie",
+      "move": "Przesuń {{name}}"
+    },
+    "form": {
+      "none": "Brak",
+      "name": "Nazwa dokumentu",
+      "addMore": "Dodaj więcej",
+      "addNote": "Dodaj notatkę",
+      "setCategory": "Ustaw: {{category}}",
+      "setDate": "Ustaw {{date}}",
+      "saveFailed": "Nie udało się zapisać dokumentu. Wszystko, co wpisano, zostaje.",
+      "offline": "Zapiszesz, gdy będziesz online"
+    },
+    "conflict": {
+      "yourChanges": "Twoje zmiany, niezapisane"
+    },
+    "renewal": {
+      "until": "Teraz do {{date}}",
+      "noDate": "Teraz nie ma daty",
+      "pickDate": "Wybierz nową datę",
+      "submit": "Odnów",
+      "done": "Odnowiono do {{date}}",
+      "failed": "Nie udało się odnowić dokumentu. Twój wybór zostaje.",
+      "changedBy": "{{name}} w międzyczasie zmienił(a) ten dokument. Twój wybór zostaje: sprawdź go i odnów.",
+      "changed": "Ten dokument w międzyczasie się zmienił. Twój wybór zostaje: sprawdź go i odnów."
+    },
+    "sharing": {
+      "chosen": "Wybrane",
+      "onlyYouNow": "Teraz widzisz go tylko Ty",
+      "familyNow": "Teraz widzi go cała rodzina",
+      "chosenNow": "Te osoby już go widzą",
+      "shareWith": "Udostępnij: {{name}}",
+      "pickOne": "Wybierz co najmniej jedną osobę",
+      "privateText": "Widzisz go tylko Ty. Nie zobaczy go nawet rodzic ani administrator.",
+      "familyText": "Widzi go każdy w rodzinie, kto ma dostęp do Dokumentów, także osoby, które dołączą później.",
+      "failed": "Nie udało się zmienić, kto go widzi.",
+      "getting": "Pobieranie listy osób"
+    },
+    "reminders": {
+      "failed": "Nie udało się zapisać przypomnień."
+    },
+    "deletion": {
+      "failed": "Nie udało się usunąć dokumentu."
+    },
+    "today": {
+      "failed": "Nie udało się wczytać dokumentów",
+      "noAnswer": "Serwer nie odpowiedział"
+    }
   }
 }

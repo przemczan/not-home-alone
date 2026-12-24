@@ -5,7 +5,9 @@ import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_name
 import com.nothomealone.resources.chat_name
+import com.nothomealone.resources.documents_name
 import com.nothomealone.resources.ic_calendar
+import com.nothomealone.resources.ic_files
 import com.nothomealone.resources.ic_layout_dashboard
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_message_circle
@@ -41,6 +43,7 @@ internal fun moduleLabel(key: String): ModuleLabel =
         ModuleKeys.NOTES -> ModuleLabel(Res.string.notes_name, Res.drawable.ic_notebook_pen)
         ModuleKeys.REWARDS -> ModuleLabel(Res.string.rewards_name, Res.drawable.ic_trophy)
         ModuleKeys.LOCATION -> ModuleLabel(Res.string.location_name, Res.drawable.ic_map_pin)
+        ModuleKeys.DOCUMENTS -> ModuleLabel(Res.string.documents_name, Res.drawable.ic_files)
         else -> ModuleLabel(null, Res.drawable.ic_layout_dashboard)
     }
 

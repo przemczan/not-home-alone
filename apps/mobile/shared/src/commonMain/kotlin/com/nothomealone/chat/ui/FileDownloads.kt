@@ -1,8 +1,8 @@
 package com.nothomealone.chat.ui
 
 import com.nothomealone.chat.data.MessageFile
-import com.nothomealone.chat.files.FileTransfers
-import com.nothomealone.chat.files.SaveOutcome
+import com.nothomealone.files.FileTransfers
+import com.nothomealone.files.SaveOutcome
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow

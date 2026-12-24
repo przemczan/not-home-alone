@@ -110,17 +110,17 @@
         </provider>
 
         <!--
-            Hands the camera app a file to write a chat photo or video into, and another app an image shared
-            from chat's viewer; needs no camera or storage permission.
+            Hands the camera app a file to write a photo or video into, and another app an image shared from
+            chat's viewer or a document's PDF to open; needs no camera or storage permission.
         -->
         <provider
-            android:name="com.nothomealone.chat.upload.ChatCaptureFileProvider"
-            android:authorities="${applicationId}.chatcaptures"
+            android:name="com.nothomealone.files.SharedFileProvider"
+            android:authorities="${applicationId}.sharedfiles"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/chat_capture_paths" />
+                android:resource="@xml/shared_file_paths" />
         </provider>
 
         <!--

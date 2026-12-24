@@ -4,9 +4,10 @@ import com.nothomealone.chat.ChatStates.GENERAL
 import com.nothomealone.chat.upload.FileMessages
 import com.nothomealone.chat.upload.FilesBeingSent
 import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
-import com.nothomealone.chat.upload.PickedFile
-import com.nothomealone.chat.upload.UploadFailure
-import com.nothomealone.chat.upload.UploadState
+import com.nothomealone.files.upload.FakeUploadQueue
+import com.nothomealone.files.upload.PickedFile
+import com.nothomealone.files.upload.UploadFailure
+import com.nothomealone.files.upload.UploadState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi

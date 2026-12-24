@@ -8,13 +8,13 @@ import com.nothomealone.appupdate.AppUpdateCache
 import com.nothomealone.appupdate.InstallOutcome
 import com.nothomealone.auth.PhoneAccountSignIn
 import com.nothomealone.auth.passkeys.PasskeyPrompt
-import com.nothomealone.chat.files.FileTransfers
-import com.nothomealone.chat.files.JvmFileTransfers
-import com.nothomealone.chat.upload.JvmUploadFileStore
-import com.nothomealone.chat.upload.UploadFileStore
 import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.data.local.AppDatabaseConstructor
 import com.nothomealone.data.local.buildAppDatabase
+import com.nothomealone.files.FileTransfers
+import com.nothomealone.files.JvmFileTransfers
+import com.nothomealone.files.upload.JvmUploadFileStore
+import com.nothomealone.files.upload.UploadFileStore
 import com.nothomealone.language.SystemAppLocales
 import com.nothomealone.location.map.FamilyMapRenderers
 import com.nothomealone.location.map.PlainFamilyMap

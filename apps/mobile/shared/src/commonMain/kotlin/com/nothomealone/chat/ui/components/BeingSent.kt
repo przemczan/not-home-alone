@@ -1,30 +1,21 @@
 package com.nothomealone.chat.ui.components
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.intl.Locale
-import coil3.compose.AsyncImagePainter
-import coil3.compose.rememberAsyncImagePainter
 import com.nothomealone.chat.ui.DayLabel
 import com.nothomealone.chat.upload.FilesBeingSent
-import com.nothomealone.chat.upload.Upload
-import com.nothomealone.chat.upload.UploadFailure
-import com.nothomealone.chat.upload.UploadState
-import com.nothomealone.chat.upload.formatBytes
+import com.nothomealone.files.formatBytes
+import com.nothomealone.files.upload.Upload
+import com.nothomealone.files.upload.UploadFailure
+import com.nothomealone.files.upload.UploadState
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_files_storage_full
 import com.nothomealone.resources.chat_files_too_large
@@ -43,6 +34,7 @@ import com.nothomealone.resources.ic_circle_alert
 import com.nothomealone.resources.ic_x
 import com.nothomealone.ui.components.DesignLook
 import com.nothomealone.ui.components.IconButton
+import com.nothomealone.ui.components.LeadPicture
 import com.nothomealone.ui.components.LeadSlot
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.ProgressBar
@@ -50,7 +42,7 @@ import com.nothomealone.ui.components.RowBox
 import com.nothomealone.ui.components.RowWords
 import com.nothomealone.ui.components.Spinner
 import com.nothomealone.ui.components.TryAgainChip
-import com.nothomealone.ui.theme.NhaRadius
+import com.nothomealone.ui.components.underRowWords
 import com.nothomealone.ui.theme.NhaSpacing
 import org.jetbrains.compose.resources.stringResource
 
@@ -94,7 +86,7 @@ internal fun BeingSent(
             TryAgainChip(
                 description = stringResource(Res.string.chat_screens_try_again),
                 onClick = actions.onRetryFiles,
-                modifier = Modifier.underWords(),
+                modifier = Modifier.underRowWords(),
             )
         }
     }
@@ -110,7 +102,12 @@ private fun UploadRow(
     val state = upload.state
     val failure = (state as? UploadState.Failed)?.failure
     RowBox(minHeight = NhaSpacing.space16, shape = RectangleShape, onClick = null, onOptions = null) {
-        LeadSlot { UploadPicture(upload) }
+        LeadSlot {
+            LeadPicture(
+                model = upload.cachedPath.takeIf { upload.mediaType.lowercase().startsWith("image/") },
+                fallback = fileKindIcon(upload.mediaType),
+            )
+        }
         RowWords(title = upload.name, supporting = stateText(upload, maxFileSize, language), value = null, wrap = failure != null)
         IconButton(
             icon = Res.drawable.ic_x,
@@ -122,21 +119,17 @@ private fun UploadRow(
         ProgressBar(
             progress = if (upload.size > 0) (state.sentBytes.toFloat() / upload.size).coerceIn(0f, 1f) else 0f,
             contentDescription = stringResource(Res.string.chat_uploads_progress, upload.name),
-            modifier = Modifier.underWords().padding(end = DesignLook.sidePadding, bottom = NhaSpacing.space2),
+            modifier = Modifier.underRowWords().padding(end = DesignLook.sidePadding, bottom = NhaSpacing.space2),
         )
     }
     if (failure?.retryable == true) {
         TryAgainChip(
             description = stringResource(Res.string.chat_uploads_retry, upload.name),
             onClick = { actions.onRetryUpload(upload.id) },
-            modifier = Modifier.underWords(),
+            modifier = Modifier.underRowWords(),
         )
     }
 }
-
-/** In line with the words of the row above: past its side, its 44 dp slot and the gap. */
-@Composable
-private fun Modifier.underWords(): Modifier = padding(start = DesignLook.sidePadding + NhaSpacing.controlMd + NhaSpacing.space3Point5)
 
 /** How far the file is, or why it failed. */
 @Composable
@@ -196,20 +189,3 @@ private fun failureText(
             stringResource(Res.string.chat_screens_not_sent_title)
         }
     }
-
-/** An image from its cached copy, over its kind's tile, which shows while it loads and when it can't. */
-@Composable
-private fun UploadPicture(upload: Upload) {
-    LeadTile(icon = fileKindIcon(upload.mediaType))
-    if (!upload.mediaType.lowercase().startsWith("image/")) return
-    val painter = rememberAsyncImagePainter(model = upload.cachedPath, contentScale = ContentScale.Crop)
-    val state by painter.state.collectAsState()
-    if (state is AsyncImagePainter.State.Success) {
-        Image(
-            painter = painter,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(NhaSpacing.controlMd).clip(RoundedCornerShape(NhaRadius.lead)),
-        )
-    }
-}

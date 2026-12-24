@@ -51,7 +51,7 @@ internal class MorePanelActions(
 
 /**
  * More, opened from the tabs: who is signed in, which opens their profile with Sign out; the notifications; then a tile
- * for each of the [modules] without a tab, Members for a Parent, and Settings. Opening one closes the panel.
+ * for each of the [modules] without a tab and Members for a Parent; and Settings. Opening one closes the panel.
  */
 @Composable
 internal fun morePanel(
@@ -86,18 +86,10 @@ internal fun morePanel(
             actions.onOpenMembers?.takeIf { session.member.role == MemberRole.Parent }?.let {
                 OptionTile(label = stringResource(Res.string.accounts_members_title), icon = Res.drawable.ic_users, onClick = closeThen(it))
             }
-        val settingsTile =
-            actions.onOpenSettings?.let {
-                OptionTile(
-                    label = stringResource(Res.string.common_nav_settings),
-                    icon = Res.drawable.ic_settings,
-                    count = countOf(settings?.unreadCount),
-                    onClick = closeThen(it),
-                )
-            }
         MemberRow(session, onClick = actions.onOpenProfile?.let { closeThen(it) })
         NotificationsRow(unreadNotifications, newestNotification, onClick = closeThen(actions.onOpenNotifications))
-        OptionTiles(moduleTiles + listOfNotNull(members, settingsTile))
+        OptionTiles(moduleTiles + listOfNotNull(members))
+        actions.onOpenSettings?.let { SettingsRow(countOf(settings?.unreadCount), onClick = closeThen(it)) }
         actions.onOpenComponentCatalogue?.let {
             OptionRow(
                 text = stringResource(Res.string.mobile_catalogue_open),
@@ -107,6 +99,17 @@ internal fun morePanel(
         }
     }
 }
+
+@Composable
+private fun SettingsRow(
+    unread: Int,
+    onClick: () -> Unit,
+) = OptionRow(
+    text = stringResource(Res.string.common_nav_settings),
+    icon = Res.drawable.ic_settings,
+    onClick = onClick,
+    trailing = if (unread > 0) ({ Count(unread) }) else null,
+)
 
 /** The notifications: what the [newest] unread one says and how many there are, or only how many while it isn't known. */
 @Composable

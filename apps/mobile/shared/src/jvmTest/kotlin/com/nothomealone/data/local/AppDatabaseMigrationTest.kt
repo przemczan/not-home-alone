@@ -3,7 +3,7 @@ package com.nothomealone.data.local
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
-import com.nothomealone.chat.upload.UploadResumeEntity
+import com.nothomealone.files.upload.UploadResumeEntity
 import com.nothomealone.location.phone.QueuedPositionEntity
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -38,7 +38,7 @@ class AppDatabaseMigrationTest {
                 val upload =
                     UploadResumeEntity(
                         id = "u1",
-                        conversationId = "c1",
+                        tray = "c1",
                         position = 1,
                         name = "photo.jpg",
                         mediaType = "image/jpeg",

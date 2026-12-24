@@ -30,6 +30,7 @@ import com.nothomealone.chat.ui.ConversationScreenActions
 import com.nothomealone.chat.ui.ConversationUiState
 import com.nothomealone.chat.ui.conversationActionsOf
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.files.FakeFileTransfers
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState

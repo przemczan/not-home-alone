@@ -283,5 +283,142 @@
       "body": "On {{date, datetime(day: numeric; month: long; year: numeric; timeZone: UTC)}}",
       "settingsLabel": "A document expires soon"
     }
+  },
+  "mobile": {
+    "all": "All",
+    "status": {
+      "expireSoon_one": "{{count}} expires soon",
+      "expireSoon_other": "{{count}} expire soon",
+      "expired_one": "{{count}} expired",
+      "expired_other": "{{count}} expired",
+      "documents_one": "{{count}} document",
+      "documents_other": "{{count}} documents",
+      "shownOf": "{{shown}} of {{total}}",
+      "noneOf": "None of {{total}}",
+      "getting": "Getting your documents",
+      "none": "No documents yet",
+      "noneShared": "Nothing shared with you",
+      "gettingOne": "Getting the document"
+    },
+    "list": {
+      "findOrAdd": "Find or add a document",
+      "find": "Find a document",
+      "nameFirst": "Name your document",
+      "addTyped": "Add “{{text}}”",
+      "send": "Add this document",
+      "empty": "Type its name below, such as “Car inspection”. Only you see it until you share it.",
+      "nothingIn": "Add a document below, or tap the cross to see every category.",
+      "nothingInView": "Tap the cross to see every category.",
+      "offline": "They aren’t kept on this phone. They show again as soon as you’re back online.",
+      "show": "Show",
+      "searching": "Searching",
+      "searchFailed": "The search didn’t reach the server."
+    },
+    "document": {
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people",
+      "onlyYouSee": "Only you see it",
+      "familySees": "The family sees it",
+      "peopleSee": "{{names}} see it",
+      "onePersonSees": "{{name}} sees it",
+      "expires": "Expires {{date}}",
+      "expired": "Expired {{date}}",
+      "addedByYou": "Added by you",
+      "addedBy": "Added by {{name}}",
+      "addedByRemoved": "Added by {{name}} · removed",
+      "noRemindersWithoutDate": "No reminders without a date",
+      "noReminders": "No reminders",
+      "reminds": "Reminds {{names}}",
+      "times_one": "{{count}} time",
+      "times_other": "{{count}} times",
+      "options": "Options",
+      "saveAll": "Save every file to this phone",
+      "openFile": "Open the file",
+      "editOnline": "Edit when you’re online"
+    },
+    "version": {
+      "renewedByYou": "renewed by you",
+      "renewedBy": "renewed by {{name}}",
+      "status": "Earlier version · expired {{date}}",
+      "statusNoDate": "Earlier version · no date",
+      "rowNoDate": "It had no date",
+      "detailRenewedByYou": "Renewed by you",
+      "detailRenewedBy": "Renewed by {{name}}",
+      "on": "On {{date}}",
+      "openCurrent": "Open the current version",
+      "goneTitle": "This version is gone",
+      "gone": "The document doesn’t have it any more."
+    },
+    "files": {
+      "savePhoto": "Save to this phone",
+      "savedDownloads": "Saved to Downloads",
+      "saved": "Saved",
+      "allSaved_one": "{{count}} file saved",
+      "allSaved_other": "{{count}} files saved",
+      "saveFailed": "The file couldn’t be saved.",
+      "openFailed": "The file couldn’t be opened.",
+      "noApp": "No app on this phone opens PDFs. You can still save the file.",
+      "camera": "Camera",
+      "photos": "Photos",
+      "files": "Files",
+      "noCameraApp": "There’s no camera app on this phone.",
+      "unreadable": "The files couldn’t be read, so they weren’t added.",
+      "count": "{{count}} of {{max}}",
+      "atLeastOne": "at least 1",
+      "sendingOf": "Sending {{number}} of {{total}}",
+      "stopSending": "Stop sending {{name}}",
+      "letGo": "Let go of {{name}}",
+      "notAdded": "Not added",
+      "notSupported": "{{name}} isn’t a photo or PDF we can read. Everything else you typed is kept.",
+      "deletedOnSave": "Deleted once you save",
+      "deletedHint": "A deleted file is gone for good. Got a new paper? Renew keeps the old files as an earlier version.",
+      "paused": "Waiting for a connection",
+      "move": "Move {{name}}"
+    },
+    "form": {
+      "none": "None",
+      "name": "Name it",
+      "addMore": "Add more",
+      "addNote": "Add a note",
+      "setCategory": "Set {{category}}",
+      "setDate": "Set {{date}}",
+      "saveFailed": "The document couldn’t be saved. Everything you typed is kept.",
+      "offline": "Save when you’re online"
+    },
+    "conflict": {
+      "yourChanges": "Your changes, not saved"
+    },
+    "renewal": {
+      "until": "Now until {{date}}",
+      "noDate": "It has no date now",
+      "pickDate": "Pick the new date",
+      "submit": "Renew",
+      "done": "Renewed until {{date}}",
+      "failed": "The document couldn’t be renewed. What you picked is kept.",
+      "changedBy": "{{name}} changed this document meanwhile. What you picked is kept: check it, then renew.",
+      "changed": "This document was changed meanwhile. What you picked is kept: check it, then renew."
+    },
+    "sharing": {
+      "chosen": "Chosen",
+      "onlyYouNow": "Only you see it now",
+      "familyNow": "The family sees it now",
+      "chosenNow": "They see it now",
+      "shareWith": "Share with {{name}}",
+      "pickOne": "Pick at least one person",
+      "privateText": "Only you see it. Not even a Parent or an admin does.",
+      "familyText": "Everyone in the family who can open Documents sees it, those who join later too.",
+      "failed": "Who sees it couldn’t be changed.",
+      "getting": "Getting the members"
+    },
+    "reminders": {
+      "failed": "The reminders couldn’t be saved."
+    },
+    "deletion": {
+      "failed": "The document couldn’t be deleted."
+    },
+    "today": {
+      "failed": "Documents didn’t load",
+      "noAnswer": "The server didn’t answer"
+    }
   }
 }

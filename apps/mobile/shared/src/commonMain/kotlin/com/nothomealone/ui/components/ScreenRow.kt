@@ -89,6 +89,12 @@ enum class RowEmphasis {
 
     /** Out of use, such as a disabled account: quiet, and its second line says why. */
     Off,
+
+    /** Something is wrong with it, such as a file that wasn't sent: its second line says what, in red. */
+    Wrong,
+
+    /** About to go, such as a file deleted once the form is saved: struck through, and its second line says so in red. */
+    Leaving,
 }
 
 /** What swiping a row to the right does: the row's main action, which a tap on its circle does too. */
@@ -322,6 +328,10 @@ internal fun LeadSlot(content: @Composable () -> Unit) {
     ) { content() }
 }
 
+/** In line with the words of the row above, as its progress: past its side, its lead slot and the gap. */
+@Composable
+internal fun Modifier.underRowWords(): Modifier = padding(start = DesignLook.sidePadding + NhaSpacing.controlMd + NhaSpacing.space3Point5)
+
 /** A row's frame, shared by the list's rows and the panel's options: its height, its padding, tap and hold. */
 @Composable
 internal fun RowBox(
@@ -381,26 +391,31 @@ internal fun RowScope.RowWords(
     supportingMarks: List<IntRange> = emptyList(),
 ) {
     val colors = NhaTheme.colors
-    val done = emphasis == RowEmphasis.Done
+    val struck = emphasis == RowEmphasis.Done || emphasis == RowEmphasis.Leaving
     val weight: FontWeight =
         when (emphasis) {
-            RowEmphasis.Plain, RowEmphasis.Off -> NhaFontWeight.weightMedium
+            RowEmphasis.Plain, RowEmphasis.Off, RowEmphasis.Wrong, RowEmphasis.Leaving -> NhaFontWeight.weightMedium
             RowEmphasis.New -> NhaFontWeight.weightSemibold
             RowEmphasis.Done -> NhaFontWeight.weightRegular
         }
-    val lineColor = if (emphasis == RowEmphasis.New) colors.foreground else colors.mutedForeground
+    val lineColor =
+        when (emphasis) {
+            RowEmphasis.New -> colors.foreground
+            RowEmphasis.Wrong, RowEmphasis.Leaving -> colors.destructiveText
+            RowEmphasis.Plain, RowEmphasis.Done, RowEmphasis.Off -> colors.mutedForeground
+        }
     val lines = if (wrap) Int.MAX_VALUE else 1
     Column(modifier = Modifier.weight(1f).then(if (bar != null) Modifier.memberBar(bar) else Modifier)) {
         Text(
             text = marked(title, titleMarks),
             style =
-                DesignLook.rowTitle.copy(textDecoration = if (done) TextDecoration.LineThrough else null),
+                DesignLook.rowTitle.copy(textDecoration = if (struck) TextDecoration.LineThrough else null),
             fontWeight = weight,
             color =
                 when (emphasis) {
                     RowEmphasis.Done -> colors.subtleForeground
-                    RowEmphasis.Off -> colors.mutedForeground
-                    RowEmphasis.Plain, RowEmphasis.New -> color
+                    RowEmphasis.Off, RowEmphasis.Leaving -> colors.mutedForeground
+                    RowEmphasis.Plain, RowEmphasis.New, RowEmphasis.Wrong -> color
                 },
             maxLines = lines,
             overflow = TextOverflow.Ellipsis,

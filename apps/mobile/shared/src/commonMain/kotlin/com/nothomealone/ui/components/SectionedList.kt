@@ -27,6 +27,10 @@ internal class RowsSection<T>(
     val count: Int? = null,
     /** Given for a section whose title folds it away and back. */
     val folding: SectionFolding? = null,
+    /** False for one whose rows all wait for the member, such as what expires soon: it shows them however many. */
+    val foldsLong: Boolean = true,
+    /** What the row for those folded away says, given how many; null names the section. */
+    val moreText: (@Composable (hidden: Int) -> String)? = null,
 ) {
     val open: Boolean get() = folding?.open != false
 }
@@ -44,7 +48,7 @@ internal class SectionJump {
 
 /**
  * A screen's list in [sections], the empty ones left out, after the row [before] them all: a long section
- * folds, unless not [foldsLong] as when every row waits for the member, and once there are many rows each title says how many it holds
+ * folds, unless not [RowsSection.foldsLong], and once there are many rows each title says how many it holds
  * (docs/mobile-app/ui-guidelines.md, section 6). A [jump] scrolls to a section's title. A list with [paging] loads on
  * as its end nears; it neither folds nor counts, as not all of a section may have loaded.
  */
@@ -54,7 +58,6 @@ internal fun <T> SectionedList(
     keyOf: (T) -> String,
     padding: PaddingValues,
     before: (@Composable () -> Unit)? = null,
-    foldsLong: Boolean = true,
     jump: SectionJump = remember { SectionJump() },
     paging: ListPaging? = null,
     modifier: Modifier = Modifier,
@@ -66,7 +69,7 @@ internal fun <T> SectionedList(
     val state = rememberLazyListState()
     val reducedMotion = NhaTheme.reducedMotion
 
-    fun isWhole(section: RowsSection<T>): Boolean = !foldsLong || paging != null || section.key in unfolded
+    fun isWhole(section: RowsSection<T>): Boolean = !section.foldsLong || paging != null || section.key in unfolded
     LaunchedEffect(jump.to) {
         val target = shown.indexOfFirst { it.key == jump.to }
         if (target >= 0) {
@@ -128,7 +131,14 @@ private fun <T> LazyListScope.section(
     items(section.shownRows(whole), key = { "row-${keyOf(it)}" }) { row(it) }
     val hidden = section.foldedAway(whole)
     if (title != null && hidden > 0) {
-        item(key = "${section.key}-more") { SectionMoreRow(hidden, title, onClick = onUnfold) }
+        item(key = "${section.key}-more") {
+            val moreText = section.moreText
+            if (moreText == null) {
+                SectionMoreRow(hidden, title, onClick = onUnfold)
+            } else {
+                SectionMoreRow(hidden, title, onClick = onUnfold, text = moreText(hidden))
+            }
+        }
     }
 }
 

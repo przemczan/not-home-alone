@@ -3,7 +3,7 @@ package com.nothomealone.chat.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.intl.Locale
 import com.nothomealone.chat.data.MessageFile
-import com.nothomealone.chat.upload.formatBytes
+import com.nothomealone.files.formatBytes
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_screens_save_original
 import com.nothomealone.resources.chat_screens_share_outside

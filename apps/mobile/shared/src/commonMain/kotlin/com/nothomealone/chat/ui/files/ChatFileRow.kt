@@ -5,7 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.text.intl.Locale
 import com.nothomealone.chat.data.ConversationFile
 import com.nothomealone.chat.ui.components.fileKindIcon
-import com.nothomealone.chat.upload.formatBytes
+import com.nothomealone.files.formatBytes
 import com.nothomealone.text.wordStartRanges
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.ScreenRow

@@ -32,10 +32,10 @@ import com.nothomealone.chat.ui.poll.pollFormPanel
 import com.nothomealone.chat.ui.poll.rememberPollEvent
 import com.nothomealone.chat.upload.FilesBeingSent
 import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
-import com.nothomealone.chat.upload.PickedFile
-import com.nothomealone.chat.upload.UploadState
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.isNotFound
+import com.nothomealone.files.upload.PickedFile
+import com.nothomealone.files.upload.UploadState
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.resources.Res

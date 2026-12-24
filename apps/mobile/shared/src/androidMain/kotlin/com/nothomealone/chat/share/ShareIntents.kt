@@ -5,7 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.core.content.IntentCompat
-import com.nothomealone.chat.upload.PickedFile
+import com.nothomealone.files.upload.PickedFile
 
 /**
  * What another app shares with [Intent.ACTION_SEND] or [Intent.ACTION_SEND_MULTIPLE], null for

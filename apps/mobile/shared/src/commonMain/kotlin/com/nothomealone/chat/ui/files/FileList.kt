@@ -103,7 +103,7 @@ private fun gridPicture(
                 file.opensInViewer -> stringResource(Res.string.chat_files_open_image, file.name)
                 else -> file.name
             },
-        url = file.thumbnailUrl,
+        model = file.thumbnailUrl,
         fallback = fileKindIcon(file.mediaType),
         video = video,
         onClick = onClick,

@@ -99,7 +99,7 @@ class ShellScreenshotTest {
                     waitFor(hasText("Update by 10 January"))
                 },
             "2.1-more" to
-                Scene { _ ->
+                Scene(modulesOn = ALL_MODULES + MORE_MODULES) { _ ->
                     clickOnUiThread(hasText("More") and hasRole(Role.Tab))
                     waitFor(hasText("Settings") and hasRole(Role.Button))
                 },
@@ -157,7 +157,10 @@ class ShellScreenshotTest {
         scene: Scene,
         mode: ThemeMode,
     ): Koin {
-        val modules = ALL_MODULES.joinToString(",") { """{"key":"$it","on":${it in scene.modulesOn},"requires":[],"permission":"edit"}""" }
+        val modules =
+            (ALL_MODULES + MORE_MODULES).joinToString(",") {
+                """{"key":"$it","on":${it in scene.modulesOn},"requires":[],"permission":"edit"}"""
+            }
         val server =
             module {
                 single<HttpClientEngine> {
@@ -206,6 +209,9 @@ class ShellScreenshotTest {
 
         val ALL_MODULES =
             setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CALENDAR, ModuleKeys.CHAT, ModuleKeys.TASKS, ModuleKeys.NOTES, ModuleKeys.LOCATION)
+
+        /** On in More's own scene, which shows six tiles. */
+        val MORE_MODULES = setOf(ModuleKeys.DOCUMENTS, ModuleKeys.REWARDS)
 
         val MEMBERS_JSON: String =
             listOf("m1" to "Anna" to "teal", "m2" to "Tomek" to "orange", "m4" to "Ola" to "blue").joinToString(
@@ -289,6 +295,7 @@ class ShellScreenshotTest {
                 BIRTHDAYS to WEEKS_BIRTHDAYS_JSON,
                 TASKS to TODAYS_TASKS_JSON,
                 LOCATIONS to LOCATIONS_JSON,
+                "/api/v1/documents/expiring-soon" to """{"documents":[],"total":0}""",
             )
 
         val NOTHING_TODAY: Map<String, String?> =

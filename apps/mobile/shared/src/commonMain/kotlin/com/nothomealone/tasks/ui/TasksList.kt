@@ -117,7 +117,6 @@ private fun LoadedTasks(
         padding = padding,
         // Its rows stand right under the filter's chip, with no title to keep them apart.
         before = if (uiState.filter == TasksFilter.Waiting) ({ Spacer(Modifier.height(NhaSpacing.space3)) }) else null,
-        foldsLong = uiState.filter != TasksFilter.Waiting,
         paging =
             if (uiState.filter == TasksFilter.Done) {
                 ListPaging(list.hasMore, uiState.loadMore, stringResource(Res.string.tasks_list_mobile_load_failed), actions.onLoadMore)

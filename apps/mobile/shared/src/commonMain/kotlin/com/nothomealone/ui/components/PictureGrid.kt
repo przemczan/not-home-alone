@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -42,11 +43,11 @@ import org.jetbrains.compose.resources.DrawableResource
 /** How many pictures a row of the grid holds. */
 internal const val PICTURE_GRID_COLUMNS = 3
 
-/** One picture of a [pictureGrid]: its [label] says what a tap does and to which one. */
+/** One picture of a [pictureGrid] or of [LargePictures]: its [label] says what a tap does and to which one. */
 class GridPicture(
     val label: String,
-    /** Where its thumbnail loads from; null shows the [fallback] icon. */
-    val url: String?,
+    /** Where its thumbnail loads from, or the whole request for it; null shows the [fallback] icon. */
+    val model: Any?,
     val fallback: DrawableResource,
     val video: Boolean = false,
     val onClick: () -> Unit,
@@ -85,10 +86,39 @@ internal fun PictureGridRow(
                 .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)),
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
     ) {
-        pictures.forEach { PictureButton(it, Modifier.weight(1f)) }
+        pictures.forEach { PictureButton(it, Modifier.weight(1f).aspectRatio(1f)) }
         repeat(PICTURE_GRID_COLUMNS - pictures.size) { Spacer(Modifier.weight(1f)) }
     }
 }
+
+/**
+ * The few [pictures] a screen is about, such as a document's photos, larger than in a grid, in one block with round
+ * corners: two to a row, and one alone in its row as wide as the page.
+ */
+@Composable
+internal fun LargePictures(
+    pictures: List<GridPicture>,
+    modifier: Modifier = Modifier,
+) {
+    val height = if (pictures.size == 1) SinglePictureHeight else LargePictureHeight
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = DesignLook.sidePadding, vertical = NhaSpacing.space2)
+                .clip(RoundedCornerShape(NhaRadius.xl)),
+        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
+    ) {
+        pictures.chunked(2).forEach { row ->
+            Row(modifier = Modifier.height(height), horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1)) {
+                row.forEach { PictureButton(it, Modifier.weight(1f).fillMaxHeight()) }
+            }
+        }
+    }
+}
+
+private val LargePictureHeight = NhaSpacing.space16 * 2
+private val SinglePictureHeight = NhaSpacing.space24 * 2
 
 /**
  * [urls]' pictures side by side in one block with round corners, only to be seen, such as those about to be sent. At
@@ -112,7 +142,7 @@ internal fun PictureStrip(
                 .clearAndSetSemantics { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
     ) {
-        shown.forEach { url -> StripPlace { Thumbnail(url = url, fallback = Res.drawable.ic_file_image, video = false) } }
+        shown.forEach { url -> StripPlace { Thumbnail(model = url, fallback = Res.drawable.ic_file_image, video = false) } }
         if (more > 0) {
             StripPlace {
                 Text(
@@ -149,11 +179,10 @@ private fun PictureButton(
         contentPadding = PaddingValues(NhaSpacing.space0),
         modifier =
             modifier
-                .aspectRatio(1f)
                 .nhaFocusRing(interactionSource, RectangleShape)
                 .background(if (pressed) NhaTheme.colors.accentPressed else DesignLook.fill)
                 .semantics { contentDescription = picture.label },
     ) {
-        Thumbnail(url = picture.url, fallback = picture.fallback, video = picture.video)
+        Thumbnail(model = picture.model, fallback = picture.fallback, video = picture.video)
     }
 }

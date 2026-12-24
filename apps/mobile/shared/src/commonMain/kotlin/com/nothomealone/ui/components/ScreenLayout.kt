@@ -54,9 +54,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -89,10 +92,14 @@ enum class StatusDot {
     New,
 }
 
-/** The one line under a screen's title that says what state it is in, with an optional [dot]. */
+/**
+ * The one line under a screen's title that says what state it is in, with an optional [dot]. It starts in red with what
+ * is [wrong], such as "Expired 1 Dec 2026", before the [text].
+ */
 data class ScreenStatus(
     val text: String,
     val dot: StatusDot? = null,
+    val wrong: String? = null,
 )
 
 /**
@@ -343,7 +350,14 @@ private fun StatusLine(
             }
         }
         Text(
-            text = status.text,
+            text =
+                buildAnnotatedString {
+                    status.wrong?.let { wrong ->
+                        withStyle(SpanStyle(color = colors.destructiveText)) { append(wrong) }
+                        append(" · ")
+                    }
+                    append(status.text)
+                },
             style = style,
             color = colors.mutedForeground,
             maxLines = if (largeText) 2 else 1,

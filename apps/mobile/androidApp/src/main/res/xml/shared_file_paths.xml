@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Where the camera app may write a photo or video, and where an image shared from chat's viewer and a
+    document's PDF wait for the app they go to: only these cache folders, each file reached by a one-off URI.
+-->
+<paths>
+    <cache-path name="chat_captures" path="chat-captures/" />
+    <cache-path name="chat_shares" path="chat-shares/" />
+    <cache-path name="opened_files" path="opened-files/" />
+</paths>

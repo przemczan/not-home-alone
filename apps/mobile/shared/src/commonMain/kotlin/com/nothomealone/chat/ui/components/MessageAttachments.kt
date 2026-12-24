@@ -29,7 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.composeunstyled.Text
 import com.nothomealone.chat.data.MessageFile
 import com.nothomealone.chat.data.MessageFileKind
-import com.nothomealone.chat.upload.formatBytes
+import com.nothomealone.files.formatBytes
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_files_download
 import com.nothomealone.resources.chat_files_open_image
@@ -179,7 +179,7 @@ private fun Picture(
                     onClick = onClick,
                 ).semantics { contentDescription = description },
     ) {
-        Thumbnail(url = file.thumbnailUrl, fallback = fileKindIcon(file.mediaType), video = video)
+        Thumbnail(model = file.thumbnailUrl, fallback = fileKindIcon(file.mediaType), video = video)
     }
 }
 

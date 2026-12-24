@@ -24,6 +24,8 @@ import com.nothomealone.data.api.apiHttpClient
 import com.nothomealone.data.cache.QueryCache
 import com.nothomealone.data.local.AppDatabaseCleaner
 import com.nothomealone.data.upload.TusClient
+import com.nothomealone.documents.documentsModule
+import com.nothomealone.files.filesModule
 import com.nothomealone.language.AppLanguage
 import com.nothomealone.language.InstanceLanguage
 import com.nothomealone.live.KtorLiveTransport
@@ -75,9 +77,11 @@ val appModule: Module =
             settingsModule,
             adminModule,
             shoppingListModule,
+            filesModule,
             chatModule,
             notesModule,
             calendarModule,
+            documentsModule,
             tasksModule,
             rewardsModule,
             commentsModule,

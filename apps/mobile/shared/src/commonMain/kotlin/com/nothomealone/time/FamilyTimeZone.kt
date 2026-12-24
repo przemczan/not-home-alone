@@ -24,7 +24,8 @@ fun familyTimeZoneIn(session: SessionState): TimeZone? = knownTimeZoneOf((sessio
 /** The family's [timeZone], an IANA name, or the device's when it is null or unknown. */
 fun familyTimeZoneOf(timeZone: String?): TimeZone = knownTimeZoneOf(timeZone) ?: deviceTimeZone()
 
-private fun knownTimeZoneOf(timeZone: String?): TimeZone? =
+/** The zone named [timeZone]; null for none or one this phone doesn't know. */
+fun knownTimeZoneOf(timeZone: String?): TimeZone? =
     timeZone?.let {
         try {
             TimeZone.of(it)

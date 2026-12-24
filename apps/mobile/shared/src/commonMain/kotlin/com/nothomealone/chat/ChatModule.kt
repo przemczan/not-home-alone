@@ -29,9 +29,6 @@ import com.nothomealone.chat.ui.share.SendToViewModel
 import com.nothomealone.chat.ui.share.chatAccessOf
 import com.nothomealone.chat.ui.today.MessageTodayAdding
 import com.nothomealone.chat.upload.FileMessages
-import com.nothomealone.chat.upload.TusUploadQueue
-import com.nothomealone.chat.upload.UploadQueue
-import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.di.AppScope
 import com.nothomealone.links.AppLink
 import com.nothomealone.live.LiveEventStream
@@ -152,19 +149,6 @@ val chatModule: Module =
             }
         } bind SignOutCleaner::class
         single { TypingThrottle(get()) }
-        single { get<AppDatabase>().uploadResumeDao() }
-        // The app's root runs it (App.kt); signing out cancels the uploads and deletes their rows and copies.
-        single {
-            TusUploadQueue(
-                tusClient = get(),
-                fileStore = get(),
-                dao = get(),
-                networkMonitor = get(),
-                session = get<AuthRepository>().session,
-                scope = get<AppScope>(),
-                clock = get(),
-            )
-        } binds arrayOf(UploadQueue::class, SignOutCleaner::class)
         single { FileMessages(get(), get(), get<AppScope>()) } binds arrayOf(FileMessages::class, SignOutCleaner::class)
         single<ChatRepository> {
             ApiChatRepository(

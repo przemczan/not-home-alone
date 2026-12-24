@@ -19,7 +19,8 @@ import coil3.compose.setSingletonImageLoaderFactory
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.ServerAddress
 import com.nothomealone.auth.SessionState
-import com.nothomealone.chat.upload.TusUploadQueue
+import com.nothomealone.files.FileTransfers
+import com.nothomealone.files.upload.TusUploadQueue
 import com.nothomealone.language.ProvideAppLanguage
 import com.nothomealone.live.LiveUpdatesClient
 import com.nothomealone.location.phone.LocationSharingStarter
@@ -83,8 +84,11 @@ private fun AppContent(
     // For the app's life too: it sends the shopping list's changes made offline once it can.
     LaunchedEffect(Unit) { outboxSender.run() }
     val uploadQueue = koinInject<TusUploadQueue>()
-    // And chat's uploads: they pause offline, go on when back, and resume what a killed app left on sign-in.
+    // And the uploads of chat and documents: they pause offline, go on when back, and resume what a killed app left on sign-in.
     LaunchedEffect(Unit) { uploadQueue.run() }
+    val fileTransfers = koinInject<FileTransfers>()
+    // A copy opened in another app goes, should the app have been killed before the member came back from it.
+    LaunchedEffect(Unit) { fileTransfers.deleteOpened() }
     val locationSharingStarter = koinInject<LocationSharingStarter>()
     // And the location service: it runs while the member shares, and stops on sign-out or without edit.
     LaunchedEffect(Unit) { locationSharingStarter.run() }

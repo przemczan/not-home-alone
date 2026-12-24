@@ -21,6 +21,9 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_members_mobile_disabled
 import com.nothomealone.resources.common_colours_red
 import com.nothomealone.resources.common_colours_teal
+import com.nothomealone.resources.documents_files_failed
+import com.nothomealone.resources.documents_form_title_placeholder
+import com.nothomealone.resources.documents_mobile_files_deleted_on_save
 import com.nothomealone.resources.ic_battery_low
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_circle_alert
@@ -134,6 +137,7 @@ import com.nothomealone.ui.components.FaceRow
 import com.nothomealone.ui.components.Fact
 import com.nothomealone.ui.components.FactRow
 import com.nothomealone.ui.components.GridPicture
+import com.nothomealone.ui.components.LargePictures
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LeadTime
 import com.nothomealone.ui.components.LocalDesignSurface
@@ -280,6 +284,17 @@ internal fun ScreenRowSamples() {
             lead = { Avatar(name = ola, color = colors.members.violet) },
             onClick = {},
         )
+        mapOf(
+            RowEmphasis.Wrong to Res.string.documents_files_failed,
+            RowEmphasis.Leaving to Res.string.documents_mobile_files_deleted_on_save,
+        ).forEach { (emphasis, why) ->
+            ScreenRow(
+                title = stringResource(Res.string.documents_form_title_placeholder),
+                supporting = stringResource(why),
+                emphasis = emphasis,
+                lead = { LeadTile(Res.drawable.ic_file_text) },
+            )
+        }
         ScreenRow(
             title = stringResource(Res.string.mobile_catalogue_design_dairy),
             lead = { LeadTile(Res.drawable.ic_shopping_basket) },
@@ -421,11 +436,12 @@ internal fun SectionTitleSamples() {
 @Composable
 internal fun PictureGridSamples() {
     val label = stringResource(Res.string.mobile_catalogue_design_swimming)
-    val photo = GridPicture(label, url = null, fallback = Res.drawable.ic_file_image, onClick = {})
-    val video = GridPicture(label, url = null, fallback = Res.drawable.ic_file_video_camera, video = true, onClick = {})
+    val photo = GridPicture(label, model = null, fallback = Res.drawable.ic_file_image, onClick = {})
+    val video = GridPicture(label, model = null, fallback = Res.drawable.ic_file_video_camera, video = true, onClick = {})
     PageSample {
         PictureGridRow(listOf(photo, video, photo), first = true, last = false)
         PictureGridRow(listOf(photo, photo), first = false, last = true)
+        LargePictures(listOf(photo, photo, photo))
         PictureStrip(urls = List(2) { null }, label = label)
         PictureStrip(urls = List(7) { null }, label = label)
     }

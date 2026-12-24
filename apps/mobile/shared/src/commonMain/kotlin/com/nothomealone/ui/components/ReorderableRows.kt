@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -17,13 +16,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.zIndex
 import com.nothomealone.ui.theme.NhaTheme
-import kotlin.math.roundToInt
 
 /**
  * A short list people put in order, such as a task's steps, in a panel or on the page: each [row] places the handle it
  * is given at its end. While a row is dragged it follows the finger above the others, and passing half a neighbour
  * swaps the two; letting go answers its new place, counted from 0, through [onMove], and a cancelled drag puts it back.
- * The rows are all as high as each other. A tap on a row must offer Move up and Move down.
+ * The rows may differ in height. A tap on a row must offer Move up and Move down.
  */
 @Composable
 fun <T> ReorderableRows(
@@ -35,7 +33,7 @@ fun <T> ReorderableRows(
     var shown by remember(items) { mutableStateOf(items) }
     var dragged by remember { mutableStateOf<Any?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
-    var rowHeight by remember { mutableIntStateOf(0) }
+    val heights = remember { mutableMapOf<Any, Int>() }
     val currentItems by rememberUpdatedState(items)
 
     fun drag(
@@ -43,12 +41,14 @@ fun <T> ReorderableRows(
         by: Float,
     ) {
         offset += by
-        if (rowHeight == 0) return
-        val index = shown.indexOf(item)
-        val to = (index + (offset / rowHeight).roundToInt()).coerceIn(shown.indices)
-        if (to == index) return
-        shown = shown.toMutableList().apply { add(to, removeAt(index)) }
-        offset -= (to - index) * rowHeight
+        while (true) {
+            val index = shown.indexOf(item)
+            val step = if (offset > 0) 1 else -1
+            val passed = shown.getOrNull(index + step)?.let { heights[key(it)] } ?: return
+            if (offset * step <= passed / 2f) return
+            shown = shown.toMutableList().apply { add(index + step, removeAt(index)) }
+            offset -= step * passed
+        }
     }
 
     fun endDrag(
@@ -73,7 +73,7 @@ fun <T> ReorderableRows(
                 Box(
                     modifier =
                         Modifier
-                            .onSizeChanged { rowHeight = it.height }
+                            .onSizeChanged { heights[key(item)] = it.height }
                             .zIndex(if (lifted) 1f else 0f)
                             .graphicsLayer { translationY = if (lifted) offset else 0f }
                             .background(surface),

@@ -170,6 +170,7 @@ are the web's, used the Android way
 | [Chat](design/new-design.html#chat)                 | chats, one chat, message and chat options, attach, search, pins, files, members, a picture, Send to chat, share in; [family polls](../chat/research/polls-android.html)                                         |
 | [Location](design/new-design.html#location)         | the family map, a person, a day's history, check-in, your location, places, adding a place                                                                                                                      |
 | [Tasks](design/new-design.html#tasks)               | the list, a task, new task, date and repeat, approval, comments, reminders, "Well done"                                                                                                                         |
+| [Documents](../documents/design/documents.html)     | the list, finding, a document, a photo, adding and changing one, who sees it, reminders, Renew, an earlier version                                                                                              |
 | [Rewards](design/new-design.html#rewards)           | rewards, buying one, a purchase, adding and changing one, points and their history                                                                                                                              |
 | [Notes](design/new-design.html#notes)               | notes, folders, archived notes, a note, its editor and options, a new note, checklist, version history, save conflict                                                                                           |
 | [Members](design/new-design.html#members)           | Members, add a member, invitations, a member (profile, permissions, sign-in, access), remove, Family with Modules                                                                                               |
@@ -198,7 +199,7 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
 - **Tabs under the dock:** Today, Shopping, Calendar, Chat, More, on main
   screens only. Each tab keeps its own back stack.
   - **Today** shows the next event, the newest notification, then a section
-    per module: Later today, To do and Family. A row opens in its module. A
+    per module: Later today, Documents, To do and Family. A row opens in its module. A
     section with nothing to show isn't drawn, and one still loading shows
     grey rows. With nothing at all, Today says "Nothing for today". Typing in
     the dock, or its plus, adds an item, event, task, note, message or
@@ -218,7 +219,9 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     ([0031](decisions/0031-new-event-form-through-the-shell.md)).
   - **More** (a panel over the tabs) → the member's row → Profile, with Sign
     out. → Notifications, with how many are new. → Tasks → a task → edit;
-    New task. → Notes → folder → note → version history. → Location. →
+    New task. → Notes → folder → note → version history. → Documents → a
+    document → an earlier version; the form, who sees it, reminders and Renew
+    open from the dock ([documents](../documents/spec.md)). → Location. →
     Rewards. → Members, for a Parent. → Settings.
   - **Location** (from More) → a person → a day's history; Places → a place
     → edit; adding a place, by a search in the dock or a pin. Your location, who

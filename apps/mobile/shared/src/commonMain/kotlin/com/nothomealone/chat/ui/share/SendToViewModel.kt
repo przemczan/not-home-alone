@@ -8,12 +8,12 @@ import com.nothomealone.chat.data.LastUsedChat
 import com.nothomealone.chat.share.ShareInbox
 import com.nothomealone.chat.share.SharedContent
 import com.nothomealone.chat.ui.ChatNotice
-import com.nothomealone.chat.upload.FileDescription
 import com.nothomealone.chat.upload.FileMessages
 import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
-import com.nothomealone.chat.upload.PickedFile
-import com.nothomealone.chat.upload.UploadFileStore
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.files.upload.FileDescription
+import com.nothomealone.files.upload.PickedFile
+import com.nothomealone.files.upload.UploadFileStore
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
 import kotlinx.coroutines.CancellationException

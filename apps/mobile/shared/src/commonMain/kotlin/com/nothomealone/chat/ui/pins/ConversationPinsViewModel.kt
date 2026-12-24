@@ -6,12 +6,12 @@ import com.nothomealone.chat.data.ChatRepository
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.MessageJumps
 import com.nothomealone.chat.data.Pin
-import com.nothomealone.chat.files.FileTransfers
 import com.nothomealone.chat.ui.ChatAbout
 import com.nothomealone.chat.ui.ChatNotice
 import com.nothomealone.chat.ui.FileDownloads
 import com.nothomealone.chat.ui.chatAbout
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.files.FileTransfers
 import com.nothomealone.states.OfflineState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel

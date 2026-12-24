@@ -5,6 +5,8 @@ import androidx.lifecycle.SavedStateHandle
 import com.nothomealone.appupdate.ReleaseSigningKey
 import com.nothomealone.calendar.ui.event.EventFormRequest
 import com.nothomealone.comments.CommentsSource
+import com.nothomealone.documents.data.FamilyDocument
+import com.nothomealone.documents.ui.form.DocumentFormRequest
 import com.nothomealone.notes.NewNoteRoute
 import com.nothomealone.notes.data.NotesPlace
 import com.nothomealone.platform.AppInfo
@@ -61,6 +63,9 @@ class KoinTest {
                     // The task form's request, and the comments thread's source, parameters.
                     TaskFormRequest::class,
                     CommentsSource::class,
+                    // The document form's request and the document Renew is for, parameters.
+                    DocumentFormRequest::class,
+                    FamilyDocument::class,
                     // A points history's route, a parameter.
                     PointsHistoryRoute::class,
                     // App updates' cache folder, made inside its definition from the platform's cache, and the

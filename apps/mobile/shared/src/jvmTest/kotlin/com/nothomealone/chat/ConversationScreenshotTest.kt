@@ -30,9 +30,10 @@ import com.nothomealone.chat.ui.ConversationUiState
 import com.nothomealone.chat.ui.poll.PollEvent
 import com.nothomealone.chat.ui.poll.PollForm
 import com.nothomealone.chat.upload.FilesBeingSent
-import com.nothomealone.chat.upload.UploadFailure
-import com.nothomealone.chat.upload.UploadState
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.files.upload.FakeUploadQueue
+import com.nothomealone.files.upload.UploadFailure
+import com.nothomealone.files.upload.UploadState
 import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState

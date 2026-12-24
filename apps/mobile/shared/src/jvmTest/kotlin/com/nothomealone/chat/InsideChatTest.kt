@@ -48,6 +48,7 @@ import com.nothomealone.chat.ui.search.ConversationSearchScreen
 import com.nothomealone.chat.ui.search.ConversationSearchViewModel
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.di.AppScope
+import com.nothomealone.files.FakeFileTransfers
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.states.OfflineState
 import com.nothomealone.ui.components.hasRole
