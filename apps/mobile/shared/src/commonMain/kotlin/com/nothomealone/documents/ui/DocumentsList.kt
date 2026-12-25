@@ -28,8 +28,8 @@ import com.nothomealone.resources.documents_mobile_list_offline
 import com.nothomealone.resources.ic_cloud_off
 import com.nothomealone.resources.ic_files
 import com.nothomealone.resources.ic_wifi_off
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.RowsSection
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.SectionedList
 import kotlinx.datetime.LocalDate
@@ -65,7 +65,7 @@ internal fun DocumentsBody(
         }
 
         uiState.loaded == LoadState.Loading || today == null -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         uiState.shown.isEmpty() -> {

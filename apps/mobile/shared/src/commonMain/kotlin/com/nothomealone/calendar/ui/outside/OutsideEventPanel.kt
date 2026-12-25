@@ -36,9 +36,9 @@ import com.nothomealone.resources.ic_rss
 import com.nothomealone.shell.rememberOwnViewModelStoreOwner
 import com.nothomealone.ui.components.DetailRow
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OutsideMark
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.SnackbarHostState
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -134,7 +134,7 @@ internal fun openedOutsideEventPanel(
     val scope = LocalLifecycleOwner.current.lifecycleScope
     return when (val state = loaded) {
         LoadState.Loading -> {
-            DockPanel(PANEL_KEY, stringResource(Res.string.calendar_outside_event_unnamed), onClose) { LoadingRows(rows = LOADING_ROWS) }
+            DockPanel(PANEL_KEY, stringResource(Res.string.calendar_outside_event_unnamed), onClose) { PartLoading() }
         }
 
         is LoadState.Error -> {
@@ -194,4 +194,3 @@ private fun OutsideEventDetails(
 }
 
 private const val PANEL_KEY = "outside-event"
-private const val LOADING_ROWS = 3

@@ -17,6 +17,7 @@ import com.nothomealone.files.NoFileTransfers
 import com.nothomealone.files.NoTextSharer
 import com.nothomealone.files.NoUploadFileStore
 import com.nothomealone.files.upload.UploadFileStore
+import com.nothomealone.language.IosSystemAppLocales
 import com.nothomealone.language.SystemAppLocales
 import com.nothomealone.location.NoLocationService
 import com.nothomealone.location.NoLocationSource
@@ -37,18 +38,18 @@ import com.nothomealone.notifications.push.NoNotificationPermission
 import com.nothomealone.notifications.push.NoPushConnector
 import com.nothomealone.notifications.push.NotificationPermission
 import com.nothomealone.notifications.push.PushConnector
-import com.nothomealone.platform.AlwaysInForeground
-import com.nothomealone.platform.AlwaysOnline
 import com.nothomealone.platform.AppForeground
+import com.nothomealone.platform.AppInfo
 import com.nothomealone.platform.BrowserLauncher
 import com.nothomealone.platform.DevicePreferences
 import com.nothomealone.platform.DeviceSettings
-import com.nothomealone.platform.InMemorySecureStore
+import com.nothomealone.platform.IosAppForeground
 import com.nothomealone.platform.IosBrowserLauncher
 import com.nothomealone.platform.IosMapsLauncher
+import com.nothomealone.platform.IosNetworkMonitor
+import com.nothomealone.platform.IosSecureStore
 import com.nothomealone.platform.MapsLauncher
 import com.nothomealone.platform.NetworkMonitor
-import com.nothomealone.platform.NoSystemAppLocales
 import com.nothomealone.platform.SecureStore
 import com.nothomealone.platform.TextSharer
 import com.nothomealone.platform.appDataFolder
@@ -59,6 +60,7 @@ import io.ktor.client.engine.darwin.Darwin
 import kotlinx.io.files.Path
 import okio.Path.Companion.toPath
 import org.koin.core.module.Module
+import org.koin.dsl.bind
 import org.koin.dsl.module
 import platform.Foundation.NSTemporaryDirectory
 
@@ -67,14 +69,20 @@ import platform.Foundation.NSTemporaryDirectory
  */
 actual val platformModule: Module =
     module {
-        single<HttpClientEngine> { Darwin.create() }
+        // Nothing the server answers is kept on disk, where a sign-out wouldn't clear it.
+        single<HttpClientEngine> { Darwin.create { configureSession { setURLCache(null) } } }
+        single<SecureStore> { IosSecureStore() }
+        single<NetworkMonitor> { IosNetworkMonitor() }
+        single<AppForeground> { IosAppForeground() }
+        // Made at start, before the first screen writes the language it shows.
+        single(createdAtStart = true) { IosSystemAppLocales() } bind SystemAppLocales::class
         single<PlatformContext> { PlatformContext.INSTANCE }
         single { DeviceSettings(preferencesIn("device_settings")) }
         // Its own file, kept on sign-out (docs/mobile-app/decisions/0019).
         single { DevicePreferences(preferencesIn("device_preferences")) }
         single { buildAppDatabase(Room.databaseBuilder<AppDatabase>("$appDataFolder/nothomealone.db")) }
         single<MapsLauncher> { IosMapsLauncher }
-        single<BrowserLauncher> { IosBrowserLauncher }
+        single<BrowserLauncher> { IosBrowserLauncher(get<AppInfo>().appSignInRedirectUri.substringBefore(':'), get()) }
 
         // Not on iOS, or not in this Initiative.
         single<PushConnector> { NoPushConnector }
@@ -85,10 +93,6 @@ actual val platformModule: Module =
         single { AppUpdateCache(Path(NSTemporaryDirectory(), "app-updates")) }
 
         // Stand-ins.
-        single<SecureStore> { InMemorySecureStore() }
-        single<NetworkMonitor> { AlwaysOnline }
-        single<AppForeground> { AlwaysInForeground }
-        single<SystemAppLocales> { NoSystemAppLocales }
         single<FileTransfers> { NoFileTransfers }
         single<UploadFileStore> { NoUploadFileStore }
         single<TextSharer> { NoTextSharer }

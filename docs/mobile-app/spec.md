@@ -23,7 +23,7 @@ and behaves.
 
 | Part             | Choice                                                                                              | ADR                                                    |
 | ---------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Layout           | `apps/mobile`: `shared` (KMP, Compose Multiplatform UI), `api-client`, `androidApp`; `iosApp` later | [0001](decisions/0001-kmp-project-layout.md)           |
+| Layout           | `apps/mobile`: `shared` (KMP, Compose Multiplatform UI), `api-client`, `androidApp`, `iosApp`       | [0001](decisions/0001-kmp-project-layout.md)           |
 | Toolchain        | Kotlin 2.4.x, Compose Multiplatform 1.12.x, AGP 9.5.x, Gradle 9.9.x wrapper, JDK 21                 | [0001](decisions/0001-kmp-project-layout.md)           |
 | Checks           | ktlint (kotlinter); `pnpm mobile:check` and `mobile:build`, outside `pnpm lint/test/build`          | [0001](decisions/0001-kmp-project-layout.md)           |
 | Components       | our own, on Compose Unstyled 2.11.x and Compose Foundation; no Material, no Composables UI as it is | [0002](decisions/0002-compose-unstyled-components.md)  |
@@ -32,7 +32,7 @@ and behaves.
 | Errors           | one `ApiProblem` for every problem+json answer                                                      | [0004](decisions/0004-generated-api-client.md)         |
 | Live updates     | Ktor WebSocket to `/api/v1/events`, bearer header, replay                                           | [0005](decisions/0005-live-updates-and-uploads.md)     |
 | Uploads          | our own tus 1.0.0 client on Ktor, resumable                                                         | [0005](decisions/0005-live-updates-and-uploads.md)     |
-| Token store      | `SecureStore`: Keystore key + Tink + DataStore; Keychain later                                      | [0006](decisions/0006-secure-storage-cache-offline.md) |
+| Token store      | `SecureStore`: Keystore key + Tink + DataStore; Keychain on iOS                                     | [0006](decisions/0006-secure-storage-cache-offline.md) |
 | Local data       | Room 3: shopping list offline copy and outbox, upload resume state                                  | [0006](decisions/0006-secure-storage-cache-offline.md) |
 | Images           | Coil 3 on the app's Ktor client, with the bearer token                                              | [0006](decisions/0006-secure-storage-cache-offline.md) |
 | Image viewer     | Telephoto's `zoomable` 0.19.x (Apache-2.0, multiplatform, no Google code) on Foundation's pager     | [chat › On the phone](../chat/spec.md#on-the-phone)    |
@@ -187,7 +187,8 @@ are the web's, used the Android way
 As the web on a phone ([0013](decisions/0013-navigation.md),
 [design-system 0008](../design-system/decisions/0008-phone-navigation.md)):
 
-- **Sign-in** (no tabs): server address → Sign in → Custom Tab →
+- **Sign-in** (no tabs): server address → Sign in → Custom Tab, or iOS's
+  browser sheet ([0035](decisions/0035-sign-in-and-live-updates-on-ios.md)) →
   Finishing → Today, with the notification ask over it the first time. An
   app or server too old stops at the version prompt. On the Play build, when
   the server reports `googleAccountSignIn`, the screen also offers "Continue
@@ -202,10 +203,14 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   - **Today** shows the next event, the newest notification, then a section
     per module: Later today, Documents, To do and Family. Events of outside
     calendars are among the day's events. A row opens in its module. A
-    section with nothing to show isn't drawn, and one still loading shows
-    grey rows. With nothing at all, Today says "Nothing for today". Typing in
+    section with nothing to show isn't drawn. On the first load one spinner
+    stands for all of them, for at most a second once the modules are known;
+    a section that comes later fades in. With nothing at all, Today says
+    "Nothing for today". Typing in
     the dock, or its plus, adds an item, event, task, note, message or
-    check-in, whichever the member may add. The options hold Notifications
+    check-in, whichever the member may add. The dock shows its field and plus
+    while that isn't known yet, and the wide Notifications button only once it
+    is known that the member can add nothing. The options hold Notifications
     and Upcoming birthdays.
   - **Shopping** → lists → one list; history and favourites; category
     order. An item, a new list and the options open from the dock
@@ -262,11 +267,12 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   - **Signed-in devices** lists this phone, then the others by last use.
     Signing another one out is done at once; signing out this phone, or
     everywhere, asks first.
-  - **Members**, a main screen, lists the family and, for an admin, who is
-    invited. Above five members, Parents and Children are sections of their
-    own. The dock finds a member and adds one: an invitation, or an account
-    the Parent creates. A new link shows once, in a panel only its button
-    closes. The member's own row opens Profile.
+  - **Members**, a main screen in More, lists the family and, for an admin, who
+    is invited. Back goes to Today, as on every main screen; only when Settings
+    opened it does Back go to Settings. Above five members, Parents and
+    Children are sections of their own. The dock finds a member and adds one:
+    an invitation, or an account the Parent creates. A new link shows once, in
+    a panel only its button closes. The member's own row opens Profile.
   - **A member's page** is one list: profile, permissions, sign-in and
     access, each only with what the viewer may do. A `/members/<id>` link opens
     it too. Changing a permission, the admin role or disabling the account is
@@ -309,8 +315,9 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   while Settings is available, which is for every member, so a Child with few
   modules still reaches Settings from the tabs. More holds the modules that
   don't fit the tabs. Its dot says that something in it is new.
-- **Between screens:** a pushed screen slides in and back out. Changing tabs
-  cuts, and so does everything with reduced motion.
+- **Between screens:** every change is the same quick fade, for a tab, a pushed
+  screen, Back and signing in. With reduced motion screens cut
+  ([0034](decisions/0034-calm-motion-and-loading.md)).
 - **Back** closes the keyboard, then a panel, then a pushed screen;
   on a tab root it goes to Today, and on Today it leaves the app.
 - **A push notification** opens its item with the module's root under it.
@@ -361,8 +368,9 @@ The account security, member, family and server admin screens
 - **Passkeys in the app.** `auth/passkeys/NativePasskeys` is the one place
   that decides between Credential Manager and the browser
   ([0025](decisions/0025-native-passkeys-on-android.md)): only when the
-  server's `/api/meta` answers `appPasskeys: true` does it ask the system's
-  prompt (`CredentialManagerPasskeyPrompt`, `androidx.credentials` in both
+  server's `/api/meta` answers `appPasskeys: true`, and never on iOS
+  ([0035](decisions/0035-sign-in-and-live-updates-on-ios.md)), does it ask
+  the system's prompt (`CredentialManagerPasskeyPrompt`, `androidx.credentials` in both
   flavors; the Play build adds Play services' provider for Android 13 and
   older). The member closing the prompt changes nothing; any other failure
   (no provider, asset links not verified, no passkey on hand) hands off to
@@ -394,7 +402,7 @@ and [the controls](ui-guidelines.md#4-options-details-and-forms-open-from-the-do
 | PictureLayout                                                                  | Foundation                           | the same for a picture that fills the screen, on black                                         |
 | Dock, DockTab                                                                  | Foundation, Unstyled `Button`        | one row, the tabs on main screens, the panel, what floats above                                |
 | DockFieldRow, DockWritingRow, DockMessageRow                                   | Unstyled `TextField` and `Button`    | the dock's row with a field: to find and add, to write a message, to send something            |
-| DockButtonRow, DockTryAgainRow, DockWorkingRow                                 | Unstyled `Button`                    | the dock's row with nothing to type: the main action, try again, work in progress              |
+| DockButtonRow, DockTryAgainRow, DockWorkingRow, DockGettingRow                 | Unstyled `Button`                    | the dock's row with nothing to type: the main action, try again, work in progress, loading     |
 | DockToolRow                                                                    | Unstyled `Button`                    | format tools in the field's place while writing a longer text                                  |
 | DockNextStep                                                                   | Unstyled `Button`                    | floats above the dock; a snackbar takes its place                                              |
 | DockPanel, questionPanel, discardPanel                                         | Foundation                           | options, details, forms and questions; asks before losing changes                              |
@@ -431,7 +439,7 @@ and [the controls](ui-guidelines.md#4-options-details-and-forms-open-from-the-do
 | QrCode, commandPanel, CodeBox, CopyRow                                         | Foundation                           | a code to scan; a command for the server; a text to copy                                       |
 | Meter, ProgressRing                                                            | Foundation                           | how far through a set of steps, or a list, you are                                             |
 | ProgressBar, Spinner                                                           | Unstyled `Progress`                  | how far work has got; work with no known end                                                   |
-| LoadingRows, Skeleton                                                          | Foundation                           | grey rows the size of the real ones                                                            |
+| ScreenLoading, PartLoading                                                     | Foundation                           | a spinner in the middle of a screen or a panel, once loading takes over 300 ms                 |
 | EmptyMessage, ScreenMessage                                                    | Foundation                           | an icon, a title and a sentence; `offlineStatus` and `couldNotLoadStatus` make the status line |
 | PullToRefresh, RefreshableLists                                                | Foundation                           | nested scroll and our own handle                                                               |
 | Snackbar                                                                       | Foundation, Unstyled `Button`        | our own host and queue, above the dock                                                         |
@@ -447,6 +455,8 @@ chat's `ChatMessage` and `ImageViewer`, and the notes' `NoteEditor`.
   tap outside close the panel too.
 - **While a panel is open,** screen readers find only the dock, and the list
   behind stays where it was.
+- **The dock never jumps:** the row or the tabs that a panel replaces trade
+  places with it as it rises and sinks.
 - **Reduced motion:** the panel and what floats above the dock appear and go
   at once.
 

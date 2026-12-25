@@ -38,13 +38,13 @@ import com.nothomealone.resources.location_your_location_title
 import com.nothomealone.resources.location_your_location_who_sees
 import com.nothomealone.resources.mobile_states_try_again
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.closeThen
@@ -110,7 +110,7 @@ internal fun yourLocationPanel(
             }
 
             else -> {
-                LoadingRows()
+                PartLoading()
             }
         }
         if (sharing != null) {

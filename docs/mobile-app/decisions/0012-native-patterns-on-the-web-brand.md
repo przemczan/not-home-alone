@@ -4,7 +4,7 @@ The app looks like NotHomeAlone and behaves like an Android app: the web's
 tokens, type, icons and words, on edge-to-edge screens with a bottom bar,
 system back, bottom sheets and pull to refresh.
 
-- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the design approved at its Review Design gate. That design page was retired and is in git history; [new-design.html](../design/new-design.html) draws the screens now. By [0027](0027-one-dock-on-every-screen.md), the bottom bar's tabs sit in the dock and there is no floating action button.
+- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the design approved at its Review Design gate. That design page was retired and is in git history; [new-design.html](../design/new-design.html) draws the screens now. By [0027](0027-one-dock-on-every-screen.md), the bottom bar's tabs sit in the dock and there is no floating action button. By [0034](0034-calm-motion-and-loading.md), the active tab has an orange icon and no pill.
 
 ## Context
 

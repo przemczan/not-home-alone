@@ -7,14 +7,22 @@ package com.nothomealone.auth.passkeys
  * JSON forms the server speaks, passed through as they are. [NativePasskeys] decides when to use it.
  */
 interface PasskeyPrompt {
+    /** Whether this app has a prompt at all; false, every passkey goes through the browser. */
+    val isSupported: Boolean get() = true
+
     /** Makes a new passkey for [optionsJson], `PublicKeyCredentialCreationOptionsJSON`. */
     suspend fun create(optionsJson: String): PasskeyPromptResult
 
     /** Offers the member's passkeys for [optionsJson], `PublicKeyCredentialRequestOptionsJSON`. */
     suspend fun get(optionsJson: String): PasskeyPromptResult
 
-    /** No prompt at all: the desktop JVM the tests run on. */
+    /**
+     * No prompt at all: iOS (docs/mobile-app/decisions/0035-sign-in-and-live-updates-on-ios.md) and the
+     * desktop JVM the tests run on.
+     */
     object Unavailable : PasskeyPrompt {
+        override val isSupported: Boolean = false
+
         override suspend fun create(optionsJson: String): PasskeyPromptResult = PasskeyPromptResult.Unavailable
 
         override suspend fun get(optionsJson: String): PasskeyPromptResult = PasskeyPromptResult.Unavailable

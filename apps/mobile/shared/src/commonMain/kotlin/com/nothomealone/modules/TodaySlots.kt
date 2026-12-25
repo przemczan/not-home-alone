@@ -47,7 +47,7 @@ class TodaySectionContent(
 )
 
 enum class TodaySectionState {
-    /** Nothing to show yet: Today draws grey rows in the section's place. */
+    /** Nothing to show yet: Today waits for it a moment, then shows it once it is there. */
     Loading,
 
     /** Loaded, with nothing for today. */

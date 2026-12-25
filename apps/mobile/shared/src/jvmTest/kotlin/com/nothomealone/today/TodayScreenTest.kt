@@ -49,6 +49,7 @@ import kotlin.time.Instant
 class TodayScreenTest {
     private val back = SystemBack()
     private val nothingForToday = hasText("Nothing for today")
+    private val notificationsButton = hasText("Notifications") and hasRole(Role.Button)
     private val tryAgain = hasText("Try again") and hasRole(Role.Button)
 
     @Test
@@ -118,6 +119,36 @@ class TodayScreenTest {
             waitForIdle()
 
             onNode(field and hasText("Milk")).assertExists()
+        }
+
+    @Test
+    fun whatIsTypedBeforeThePermissionsAreKnownWaitsForThem() =
+        runDesktopComposeUiTest {
+            val adding = TestAdding()
+            var loaded by mutableStateOf(TodaySectionState.Loading)
+            showToday(listOf(TestModule("tasks", todayAdding = adding)), modulesLoaded = { loaded })
+            val field = hasSetTextAction()
+            waitFor(field)
+            onNode(notificationsButton).assertDoesNotExist()
+            onNode(hasContentDescription("Add")).assertExists()
+            onNode(field).performTextInput("Milk")
+            onNode(field).performImeAction()
+
+            loaded = TodaySectionState.Shown
+            waitForIdle()
+            onNode(field and hasText("Milk")).assertExists()
+            onNode(field).performImeAction()
+            waitForIdle()
+            assertEquals(listOf("Milk"), adding.added)
+        }
+
+    @Test
+    fun whoIsKnownToAddNothingGetsTheNotifications() =
+        runDesktopComposeUiTest {
+            showToday(listOf(TestModule("tasks")))
+
+            waitFor(notificationsButton)
+            onNode(hasSetTextAction()).assertDoesNotExist()
         }
 
     @Test
@@ -211,17 +242,19 @@ class TodayScreenTest {
         unreadNotifications: Int = 0,
         newestNotification: Notification? = null,
         newerApp: NewerAppNoticeState? = null,
+        modulesLoaded: () -> TodaySectionState = { TodaySectionState.Shown },
     ) {
         setContent {
             back.Provide {
                 CalendarStates.Host {
+                    val known = modulesLoaded() != TodaySectionState.Loading
                     TodayContent(
                         uiState =
                             TodayUiState(
                                 memberName = "Anna",
                                 now = LocalDateTime(2026, 12, 15, 9, 30),
-                                enabled = modules,
-                                modules = TodaySectionState.Shown,
+                                enabled = if (known) modules else emptyList(),
+                                modules = modulesLoaded(),
                                 mayAddTo = modules.filter { it.todayAdding != null }.map(ModuleEntry::key).toSet(),
                                 unreadNotifications = unreadNotifications,
                                 newestNotification = newestNotification,

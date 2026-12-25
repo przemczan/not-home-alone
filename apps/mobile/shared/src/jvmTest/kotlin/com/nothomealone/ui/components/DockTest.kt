@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +68,8 @@ class DockTest {
     private var locked by mutableStateOf(false)
     private var nextStep by mutableStateOf<DockNextStep?>(null)
     private var ownRow by mutableStateOf(true)
+    private var standsOnTabs by mutableStateOf(false)
+    private lateinit var dock: DockState
     private var acted by mutableStateOf(false)
 
     private fun ComposeUiTest.showScreen(
@@ -82,8 +85,10 @@ class DockTest {
                             title = "Weekly shop",
                             modifier = Modifier.size(360.dp, 640.dp),
                             dock = { state ->
+                                dock = state
                                 Dock(
                                     state = state,
+                                    modifier = Modifier.testTag("dock"),
                                     panel = panel?.let(::formPanel),
                                     resting = resting?.let(::familyPanel),
                                     tabs = tabs,
@@ -126,6 +131,7 @@ class DockTest {
             row = if (ownRow) ({ DockButtonRow(text = "Save the event", onClick = { panel = null }) }) else null,
             hasUnsavedChanges = changed,
             locked = locked,
+            standsOnTabs = standsOnTabs,
         ) {
             PanelTitle(name)
             PanelNameField(state = eventName, placeholder = "Name")
@@ -522,6 +528,97 @@ class DockTest {
         }
 
     @Test
+    fun theDockOnlyGrowsAsAPanelThatStandsOnTheTabsOpensAndOnlyShrinksAsItCloses() =
+        runComposeUiTest {
+            ownRow = false
+            standsOnTabs = true
+            showScreen(tabs = listOf(DockTab("Today", Res.drawable.ic_house, selected = true, onClick = {})))
+
+            assertDockTradesPlaces()
+        }
+
+    @Test
+    fun theDockOnlyGrowsAsAPanelWithAButtonOfItsOwnOpensAndOnlyShrinksAsItCloses() =
+        runComposeUiTest {
+            showScreen(tabs = listOf(DockTab("Today", Res.drawable.ic_house, selected = true, onClick = {})))
+
+            assertDockTradesPlaces()
+        }
+
+    @Test
+    fun theDockOnlyShrinksAsAFormTypedInIsDraggedAway() =
+        runComposeUiTest {
+            showScreen(tabs = listOf(DockTab("Today", Res.drawable.ic_house, selected = true, onClick = {})))
+            val resting = dock.dockHeight
+            panel = "Event"
+            waitForIdle()
+            onNode(hasSetTextAction()).performClick()
+            waitForIdle()
+            mainClock.autoAdvance = false
+
+            onNodeWithText("Event").performTouchInput { down(center) }
+            val dragged =
+                List(DRAG_STEPS) {
+                    onRoot().performTouchInput { moveBy(Offset(0f, 20f)) }
+                    mainClock.advanceTimeByFrame()
+                    dockHeight()
+                }
+            onRoot().performTouchInput { up() }
+            val closing = dragged + dockHeights()
+
+            assertEquals(closing.sortedDescending(), closing)
+            assertEquals(resting, closing.last())
+        }
+
+    @Test
+    fun aSavedFormsButtonStaysBusyAsItsPanelSinks() =
+        runComposeUiTest {
+            var saving by mutableStateOf(true)
+            var closes by mutableStateOf(false)
+            setContent {
+                NhaTheme {
+                    CompositionLocalProvider(LocalDockPanelCloses provides closes) {
+                        DockButtonRow(text = "Save the event", onClick = {}, busy = saving)
+                    }
+                }
+            }
+            waitForIdle()
+
+            saving = false
+            closes = true
+            onNodeWithText("Save the event").assertIsNotEnabled()
+
+            closes = false
+            onNodeWithText("Save the event").assertIsEnabled()
+        }
+
+    private fun ComposeUiTest.assertDockTradesPlaces() {
+        mainClock.autoAdvance = false
+        val resting = dock.dockHeight
+        panel = "Event"
+        val opening = dockHeights()
+        panel = null
+        val closing = dockHeights()
+
+        assertEquals(opening.sorted(), opening)
+        assertEquals(closing.sortedDescending(), closing)
+        assertEquals(listOf(resting, resting), listOf(opening.first(), closing.last()))
+        // Gradually: no frame makes up for most of the way.
+        val way = opening.last() - resting
+        assertTrue(opening.zipWithNext { before, after -> after - before }.max() < way / 2, "Opens as $opening")
+        assertTrue(closing.zipWithNext { before, after -> before - after }.max() < way / 2, "Closes as $closing")
+    }
+
+    /** The dock's height, frame by frame, until its panel has settled. */
+    private fun ComposeUiTest.dockHeights(): List<Int> =
+        List(FRAMES_TO_SETTLE) {
+            mainClock.advanceTimeByFrame()
+            dockHeight()
+        }
+
+    private fun ComposeUiTest.dockHeight(): Int = onNodeWithTag("dock").fetchSemanticsNode().size.height
+
+    @Test
     fun aRestingPanelOpensOnHalfTheScreenAtMostAndBackFoldsIt() =
         runComposeUiTest {
             resting = PanelView.Folded
@@ -555,3 +652,9 @@ class DockTest {
 
 /** More rows than half the screen holds. */
 private const val FAMILY_ROWS = 12
+
+/** More frames than a panel takes to open. */
+private const val FRAMES_TO_SETTLE = 24
+
+/** Drags the form in [DockTest] about half way down. */
+private const val DRAG_STEPS = 8

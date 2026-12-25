@@ -30,10 +30,10 @@ import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockTryAgainRow
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.ValueRow
 import com.nothomealone.ui.components.clockText
@@ -41,9 +41,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-
-/** As many grey rows as the panel has fields. */
-private const val LOADING_FIELDS = 2
 
 /**
  * When the member is reminded of the tasks given to them (tasks 0012), in Tasks' dock: the time of day for a task with
@@ -92,7 +89,7 @@ internal fun taskRemindersPanel(
     ) {
         PanelTitle(title, supporting = stringResource(Res.string.tasks_reminder_setting_mobile_about))
         when (state) {
-            LoadState.Loading -> LoadingRows(rows = LOADING_FIELDS)
+            LoadState.Loading -> PartLoading()
             is LoadState.Error -> PanelText(stringResource(Res.string.tasks_reminder_setting_load_failed))
             is LoadState.Content -> ReminderFields(chosen ?: state.data, onChange = { chosen = it })
         }

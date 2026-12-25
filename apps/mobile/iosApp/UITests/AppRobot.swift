@@ -1,0 +1,147 @@
+import XCTest
+
+/// Finds and uses the app's controls by the words a member sees or VoiceOver reads. Compose draws every screen, so
+/// its controls are told apart by their label, not by their kind.
+@MainActor
+struct AppRobot {
+    let app: XCUIApplication
+    private let test: XCTestCase
+    /// Long enough for a slow runner and for a screen that loads from the server.
+    private let patience: TimeInterval = 60
+
+    init(_ test: XCTestCase) {
+        app = XCUIApplication()
+        self.test = test
+    }
+
+    func start() {
+        app.terminate()
+        app.launch()
+    }
+
+    func tap(_ label: String) throws {
+        try find(label)
+        topmost("label == %@", label).tap()
+    }
+
+    func tap(containing words: String) throws {
+        try find(containing: words)
+        topmost("label CONTAINS %@", words).tap()
+    }
+
+    /// For what is low on its page: words hidden behind the dock aren't found, and a tap on what is there misses it.
+    func scrollDown() {
+        // Slowly, as a page still moving takes the next tap as a stop.
+        app.swipeUp(velocity: .slow)
+    }
+
+    /// Writes over what the field has and sends it with Return, once the field shows all of it.
+    func submit(_ text: String, in label: String) throws {
+        // By its kind, as the title over a field has the same label. While it is empty, its hint follows its label.
+        let fields = app.textViews.matching(NSPredicate(format: "label BEGINSWITH %@", label))
+        let field = try shown(fields.firstMatch, "The field “\(label)”")
+        // At its end, so that what it has is before the cursor.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        let written = (field.value as? String) ?? ""
+        app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: written.count) + text)
+        let shows = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", text), object: field)
+        guard XCTWaiter.wait(for: [shows], timeout: patience) == .completed else {
+            throw missing("“\(text)” in “\(label)”, which has “\(field.value ?? "")”,")
+        }
+        app.typeText("\n")
+    }
+
+    @discardableResult
+    func find(_ label: String) throws -> XCUIElement {
+        try shown(elements("label == %@", label).firstMatch, "“\(label)”")
+    }
+
+    @discardableResult
+    func find(containing words: String) throws -> XCUIElement {
+        try shown(elements("label CONTAINS %@", words).firstMatch, "“…\(words)…”")
+    }
+
+    func isShown(_ label: String) -> Bool {
+        elements("label == %@", label).firstMatch.exists
+    }
+
+    /// Signs in on the server's page in the system's browser sheet, up to the app being signed in.
+    func signInInBrowser(username: String, password: String) throws {
+        // iOS asks first whether the app may use the server's site to sign in.
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        try shown(system.alerts.buttons["Continue"].firstMatch, "The system's sign-in question").tap()
+
+        let page = app.webViews
+        let usernameField = try shown(page.textFields["Username"].firstMatch, "The page's username field")
+        try focus(usernameField, "The page's username field")
+        usernameField.typeText(username)
+        let passwordField = try shown(page.secureTextFields["Password"].firstMatch, "The page's password field")
+        try focus(passwordField, "The page's password field")
+        // Return sends the form, wherever the keyboard leaves its button.
+        passwordField.typeText(password + "\n")
+
+        // iOS then asks to save the password, some seconds later and over the page. It is answered before the page's
+        // Continue is touched, as it can come between finding that button and tapping it.
+        let notNow = app.buttons["Not Now"].firstMatch
+        if notNow.waitForExistence(timeout: patience / 2) {
+            notNow.tap()
+            let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: notNow)
+            guard XCTWaiter.wait(for: [closed], timeout: patience) == .completed else {
+                throw missing("The page, without the question to save the password,")
+            }
+        }
+        let goOn = try shown(page.buttons["Continue"].firstMatch, "The page's Continue")
+        keepScreenshot("browser-sheet")
+        // Once: the sheet closes now, and looking at a button in a closing sheet can fail the test.
+        goOn.tap()
+        try find("Shopping")
+    }
+
+    func keepScreenshot(_ name: String) {
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        test.add(screenshot)
+    }
+
+    private func elements(_ format: String, _ words: String) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(format: format, words))
+    }
+
+    /// The last match, as a panel comes after the screen it covers, which can have the same words.
+    private func topmost(_ format: String, _ words: String) -> XCUIElement {
+        let matches = elements(format, words)
+        return matches.element(boundBy: max(matches.count - 1, 0))
+    }
+
+    /// Taps a field of a web page until it has the keyboard, which a slow runner gives it well after the tap.
+    private func focus(_ field: XCUIElement, _ name: String) throws {
+        let deadline = Date(timeIntervalSinceNow: patience)
+        while Date() < deadline {
+            field.tap()
+            let focused = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "hasKeyboardFocus == true"),
+                object: field
+            )
+            if XCTWaiter.wait(for: [focused], timeout: 10) == .completed { return }
+        }
+        throw missing("The keyboard on “\(name)”")
+    }
+
+    private func shown(_ element: XCUIElement, _ name: String) throws -> XCUIElement {
+        guard element.waitForExistence(timeout: patience) else { throw missing(name) }
+        return element
+    }
+
+    /// Thrown rather than asserted, as a failed assertion doesn't stop an async test.
+    private func missing(_ name: String) -> NotShown {
+        keepScreenshot("missing")
+        // What the screen had instead, for the run's log.
+        print(app.debugDescription)
+        return NotShown(description: "\(name) didn't show")
+    }
+
+    private struct NotShown: Error, CustomStringConvertible {
+        let description: String
+    }
+}

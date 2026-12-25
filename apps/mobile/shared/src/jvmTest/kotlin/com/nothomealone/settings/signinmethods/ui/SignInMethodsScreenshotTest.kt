@@ -101,6 +101,8 @@ class SignInMethodsScreenshotTest {
                             }
                         }
                         waitForIdle()
+                        // The spinner shows only once loading takes a moment.
+                        if ("-loading-" in path) mainClock.advanceTimeBy(400)
                         // Coil decodes off the UI thread; the QR code is in its memory cache, so it comes at once.
                         if (scene.overlay == SignInMethodsOverlayStates.addApp) Thread.sleep(QR_SETTLE_MILLIS)
                         waitForIdle()

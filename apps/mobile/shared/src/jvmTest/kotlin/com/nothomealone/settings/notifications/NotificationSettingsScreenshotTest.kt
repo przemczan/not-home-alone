@@ -83,6 +83,8 @@ class NotificationSettingsScreenshotTest {
                     runDesktopComposeUiTest(width = WIDTH, height = scene.height) {
                         setContent { NhaTheme(mode) { WithFontScale(scene.fontScale) { Settings(scene) } } }
                         waitForIdle()
+                        // The spinner shows only once loading takes a moment.
+                        if ("-loading-" in path) mainClock.advanceTimeBy(400)
                         scene.act(this)
                         waitForIdle()
                         onAllNodes(isRoot()).onLast().captureRoboImage(path)

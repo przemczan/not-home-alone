@@ -68,6 +68,9 @@ class ConversationScreenshotTest {
 
     private val quiet = ConversationFixture.uiState(typing = emptyList())
 
+    /** The spinner comes late. */
+    private val lateSpinner: ComposeUiTest.() -> Unit = { mainClock.advanceTimeBy(400) }
+
     private val messageOptions: ComposeUiTest.() -> Unit = {
         onNode(hasText("Sure, after 16:00")).performTouchInput { click(percentOffset(0.5f, 0.9f)) }
         waitFor(hasText("Copy") and hasRole(Role.Button))
@@ -143,7 +146,7 @@ class ConversationScreenshotTest {
             "7.2-conversation-busy" to Scene(busy),
             "7.2-conversation-empty" to
                 Scene(quiet.copy(messages = LoadState.Content(ConversationMessages(emptyList(), hasOlder = false), LOADED_AT))),
-            "7.2-conversation-loading" to Scene(ConversationUiState()),
+            "7.2-conversation-loading" to Scene(ConversationUiState(), act = lateSpinner),
             "7.2-conversation-could-not-load" to Scene(quiet.copy(messages = LoadState.Error(IOException("No route")))),
             "7.2-conversation-offline" to Scene(quiet.copy(offline = true)),
             "7.2-conversation-options" to

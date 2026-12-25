@@ -21,6 +21,7 @@ import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockChoice
 import com.nothomealone.ui.components.DockCopyCommandRow
+import com.nothomealone.ui.components.DockGettingRow
 import com.nothomealone.ui.components.DockTryAgainRow
 import com.nothomealone.ui.components.DockWorkingRow
 import com.nothomealone.ui.components.TryAgainRow
@@ -52,7 +53,7 @@ internal fun UpdatesDockRow(
     }
     when {
         uiState.overview == LoadState.Loading -> {
-            DockWorkingRow(stringResource(Res.string.common_settings_updates_mobile_getting))
+            DockGettingRow(Res.string.common_settings_updates_mobile_getting)
         }
 
         overview == null || page == null -> {

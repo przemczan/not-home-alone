@@ -42,10 +42,10 @@ import com.nothomealone.states.RefreshOnReturn
 import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FoundSetting
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenHint
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionTitle
@@ -79,7 +79,7 @@ internal fun NotificationSettingsScreen(
     enabledModules: EnabledModules = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val enabled by enabledModules.entries.collectAsStateWithLifecycle(emptyList())
+    val enabled by enabledModules.entries.collectAsStateWithLifecycle(enabledModules.currentEntries)
     val snackbar = rememberSnackbarHostState()
     val quietHoursOpen = rememberSaveable { mutableStateOf(openQuietHours) }
     val typeOpen = rememberSaveable { mutableStateOf(openType) }
@@ -205,7 +205,7 @@ internal fun NotificationSettingsContent(
         RefreshableLists(onRefresh = actions.onRefresh) {
             when (val settings = uiState.settings) {
                 LoadState.Loading -> {
-                    LoadingRows()
+                    ScreenLoading(padding)
                 }
 
                 is LoadState.Error -> {

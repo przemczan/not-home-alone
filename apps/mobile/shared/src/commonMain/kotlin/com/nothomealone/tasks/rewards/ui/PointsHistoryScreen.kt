@@ -52,10 +52,10 @@ import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.ListPaging
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
@@ -245,6 +245,8 @@ private fun HistoryDockRow(
             text = stringResource(Res.string.rewards_mobile_buy_see_tasks),
             icon = Res.drawable.ic_square_check,
             onClick = actions.onSeeTasks,
+            // Until the viewer is known it could be a Parent's, who adjusts points here.
+            enabled = uiState.around.viewer.memberId != null,
         )
     }
 }
@@ -257,7 +259,7 @@ private fun HistoryBody(
 ) {
     when (val history = uiState.history) {
         LoadState.Loading -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         is LoadState.Error -> {

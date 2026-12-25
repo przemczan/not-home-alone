@@ -3,7 +3,9 @@ package com.nothomealone.modules
 import app.cash.turbine.test
 import com.nothomealone.api.models.ListModules200ResponseModulesInner
 import com.nothomealone.api.models.ListModules200ResponseModulesInner.Permission
+import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,5 +65,28 @@ class EnabledModulesTest {
 
                 assertSame(TestModules.shopping, awaitItem().single())
             }
+        }
+
+    @Test
+    fun theLastLoadedModulesAreThereAtOnceUntilSigningOutClearsThem() =
+        runTest {
+            val cache = QueryCache()
+            val enabled = EnabledModules(cache, { listOf(TestModules.shopping) }) { listOf(module(ModuleKeys.SHOPPING_LIST)) }
+            assertEquals(LoadState.Loading, enabled.currentLoaded)
+
+            enabled.entries.first { it.isNotEmpty() }
+            assertEquals(listOf(TestModules.shopping), enabled.currentEntries)
+
+            cache.clear()
+            assertEquals(LoadState.Loading, enabled.currentLoaded)
+            assertEquals(emptyList(), enabled.currentEntries)
+        }
+
+    @Test
+    fun aPermissionOnceKnownIsNeverNoneWhileTheModulesLoad() =
+        runTest {
+            val enabled = EnabledModules(QueryCache(), { emptyList() }) { listOf(module(ModuleKeys.NOTES)) }
+
+            assertEquals(ModulePermission.Edit, enabled.permissionOnceKnown(ModuleKeys.NOTES).first())
         }
 }

@@ -43,8 +43,8 @@ import com.nothomealone.resources.ic_log_out
 import com.nothomealone.resources.ic_shield
 import com.nothomealone.resources.ic_user_x
 import com.nothomealone.ui.components.Icon
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.PanelText
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SettingRow
@@ -125,7 +125,7 @@ private fun PermissionRows(
     SectionTitle(stringResource(Res.string.accounts_member_mobile_may_do, member.displayName))
     when (permissions) {
         LoadState.Loading -> {
-            LoadingRows(rows = LOADING_ROWS)
+            PartLoading()
         }
 
         is LoadState.Error -> {
@@ -221,5 +221,3 @@ private fun NotLoadedRow(
         onClick = { scope.launch { actions.onRefresh() } },
     )
 }
-
-private const val LOADING_ROWS = 4

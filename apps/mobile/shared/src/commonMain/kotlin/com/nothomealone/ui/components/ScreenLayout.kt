@@ -140,10 +140,14 @@ fun ScreenLayout(
     val density = LocalDensity.current
     val state = remember { DockState() }
     val contentPadding = remember(state, density) { DockClearance(state, density) }
+    val entrance = rememberLoadedEntrance()
+    val loaded: @Composable () -> Unit = {
+        CompositionLocalProvider(LocalLoadedEntrance provides entrance) { content(contentPadding) }
+    }
     val hidden = if (state.panelShown) Modifier.clearAndSetSemantics {} else Modifier
     CompositionLocalProvider(LocalDesignSurface provides DesignSurface.Page) {
         Box(modifier = modifier.fillMaxSize().background(colors.page)) {
-            if (fullScreen) Box(modifier = Modifier.fillMaxSize().then(hidden)) { content(contentPadding) }
+            if (fullScreen) Box(modifier = Modifier.fillMaxSize().then(hidden)) { loaded() }
             Column(modifier = (if (fullScreen) Modifier else Modifier.fillMaxSize()).then(hidden).windowInsetsPadding(SideInsets)) {
                 Column(
                     modifier =
@@ -157,7 +161,7 @@ fun ScreenLayout(
                     filters?.invoke()
                     dates?.invoke()
                 }
-                if (!fullScreen) Box(modifier = Modifier.weight(1f).fillMaxWidth()) { content(contentPadding) }
+                if (!fullScreen) Box(modifier = with(entrance) { Modifier.weight(1f).fillMaxWidth().fadesIn() }) { loaded() }
             }
             if (!fullScreen) Box(modifier = Modifier.fillMaxSize().fadeBehindDock(state, colors.page))
             if (state.panelShown) Scrim(state)

@@ -46,10 +46,10 @@ import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.SaidRow
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SnackbarHostState
@@ -202,7 +202,7 @@ private fun threadPanel(
         when (val loaded = uiState.comments) {
             LoadState.Loading -> {
                 PanelTitle(title, supporting = name)
-                LoadingRows(rows = LOADING_ROWS)
+                PartLoading()
             }
 
             is LoadState.Error -> {
@@ -386,5 +386,3 @@ private fun MentionRow(
     onClick = onPick,
     modifier = Modifier.testTag(mentionRowTag(member.id)),
 )
-
-private const val LOADING_ROWS = 3

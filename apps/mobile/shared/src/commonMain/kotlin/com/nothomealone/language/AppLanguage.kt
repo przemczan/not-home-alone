@@ -18,8 +18,8 @@ fun resolveAppLanguage(
 ): String? = listOf(phoneLanguage, memberLanguage, instanceLanguage).firstOrNull { it in appLanguages }
 
 /**
- * Android's per-app language, which the system's app-language screen shows and changes too. Android 13
- * and later have it in `LocaleManager`; below, [supported] is false and the app keeps the choice alone.
+ * The system's per-app language, which its own app-language screen shows and changes too. iOS has it, and
+ * Android 13 and later in `LocaleManager`; below, [supported] is false and the app keeps the choice alone.
  */
 interface SystemAppLocales {
     val supported: Boolean
@@ -32,8 +32,8 @@ interface SystemAppLocales {
 
 /**
  * The phone's language choice, for Settings: [followProfile] or [use] one of [appLanguages].
- * The choice is kept in [DevicePreferences], so it survives signing out, and given to Android's per-app
- * language where there is one.
+ * The choice is kept in [DevicePreferences], so it survives signing out, and given to the system's
+ * per-app language where there is one.
  *
  * Below Android 13 the choice lives in [DevicePreferences] only: `AppCompatDelegate` would need appcompat
  * and an AppCompatActivity for an effect the app already gets by resolving the language itself.

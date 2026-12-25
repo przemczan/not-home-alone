@@ -1,7 +1,7 @@
 # 0006: The token in Keystore-protected storage, a Room cache, and the web's offline rules
 
 The bearer token is kept encrypted by a key in the Android Keystore, behind a
-`SecureStore` interface that iOS later backs with the Keychain. Data the app
+`SecureStore` interface that iOS backs with the Keychain. Data the app
 keeps offline lives in a Room database. The phone works offline exactly where
 the web app does: the shopping list, with its outbox.
 
@@ -30,8 +30,8 @@ ticks and edits sent in order on reconnect, both cleared on sign-out
   where the phone has one, created non-exportable. It encrypts the values
   through Tink, stored in DataStore. The data is excluded from cloud backup
   and device transfer, so a restored phone signs in again.
-- **On iOS, later:** the Keychain, with `AfterFirstUnlockThisDeviceOnly`, as
-  the `iosMain` `actual`.
+- **On iOS:** the Keychain, with `AfterFirstUnlockThisDeviceOnly`
+  ([0035](0035-sign-in-and-live-updates-on-ios.md)).
 - **Settings:** the server's address, the theme choice and the language
   override in DataStore, unencrypted.
 - **Local database:** Room 3 (`androidx.room3`) in `shared`, holding:

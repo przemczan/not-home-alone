@@ -57,7 +57,6 @@ import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
@@ -68,6 +67,7 @@ import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionedList
@@ -160,7 +160,7 @@ internal fun ShoppingHistoryContent(
                 offline = uiState.offline,
                 fromOfflineCopy = uiState.fromOfflineCopy,
                 outbox = uiState.outbox,
-                loading = stringResource(Res.string.shopping_list_history_screen_getting),
+                loading = Res.string.shopping_list_history_screen_getting,
                 ready = { historyStatus(uiState) },
             ),
         onBack = actions.onBack,
@@ -188,7 +188,7 @@ private fun HistoryBody(
 ) {
     when {
         uiState.suggestions == LoadState.Loading -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         uiState.suggestions is LoadState.Error -> {

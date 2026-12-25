@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +75,7 @@ import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.nhaFocusRing
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** How many lines a field that takes several grows to before it scrolls. */
@@ -293,18 +295,19 @@ fun DockButtonRow(
     onCancel: (() -> Unit)? = null,
     announced: Boolean = false,
 ) {
+    val waiting = staysBusyAsPanelCloses(busy)
     choices.forEach { choice ->
         WideButton(
             text = choice.label,
             onClick = choice.onClick,
-            enabled = !busy,
+            enabled = !waiting,
             modifier = Modifier.padding(start = NhaSpacing.space2, top = NhaSpacing.space2, end = NhaSpacing.space2),
         )
     }
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val active = enabled && !busy
+    val active = enabled && !waiting
     // A greyed button says why it can't be used, so its words stay readable.
     val content = if (active) colors.brandForeground else colors.mutedForeground
     DockRowLayout(modifier) {
@@ -332,7 +335,7 @@ fun DockButtonRow(
                 horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (busy) {
+                if (waiting) {
                     Spinner()
                 } else if (icon != null) {
                     Icon(icon = icon, contentDescription = null, size = NhaSpacing.space5, tint = content)
@@ -400,6 +403,16 @@ fun DockWorkingRow(
     }
 }
 
+/**
+ * The dock's row while what decides it loads and it isn't known which row that will be: grey, and once that is slow with
+ * [getting] in it. Never an orange button that loading then takes away (docs/mobile-app/ui-guidelines.md, section 7).
+ */
+@Composable
+internal fun DockGettingRow(
+    getting: StringResource,
+    modifier: Modifier = Modifier,
+) = DockWorkingRow(text = if (loadIsSlow()) stringResource(getting) else "", modifier = modifier)
+
 /** The corners of the dock's controls: concentric with the dock's own, 8 dp in. */
 internal val ControlShape = RoundedCornerShape(NhaRadius.dock - NhaSpacing.space2)
 
@@ -430,6 +443,18 @@ internal fun DockRowLayout(
 
 /** Whether the row is the open panel's own, whose options are the panel's rather than the screen's. */
 internal val LocalDockPanelRow = compositionLocalOf { false }
+
+/** Whether the row is a panel's that is on its way out. */
+internal val LocalDockPanelCloses = compositionLocalOf { false }
+
+/** A save that ends closes its panel: the button stays [busy] as it sinks, rather than turn orange again for a moment. */
+@Composable
+private fun staysBusyAsPanelCloses(busy: Boolean): Boolean {
+    val closes = LocalDockPanelCloses.current
+    var busyWhileOpen by remember { mutableStateOf(busy) }
+    SideEffect { if (!closes) busyWhileOpen = busy }
+    return busy || (closes && busyWhileOpen)
+}
 
 /** The left place: a cross while a panel is open, unless its own row has options; else the options, or nothing on a screen with none. */
 @Composable

@@ -132,8 +132,9 @@ class MembersViewModelTest {
         }
 
     @Test
-    fun aMemberRemovedOnTheirPageIsSaidOnceBackOnMembers() =
+    fun aMemberRemovedOnTheirPageIsSaidByTheMembersShownNotOneLeftOpenElsewhere() =
         runTest {
+            model(FakeAdminRepository())
             val model = model(FakeAdminRepository())
 
             removals.removed("Jan")

@@ -69,7 +69,7 @@ class RewardsScreenshotTest {
             "rewards-parent-text-200" to rewards(parent, fontScale = 2f),
             "rewards-busy" to rewards(RewardsStates.busyState()),
             "rewards-empty" to rewards(RewardsStates.parentState(rewards = emptyList(), purchases = emptyList())),
-            "rewards-loading" to rewards(parent.copy(loaded = LoadState.Loading)),
+            "rewards-loading" to rewards(parent.copy(loaded = LoadState.Loading), act = { mainClock.advanceTimeBy(400) }),
             "rewards-offline" to rewards(parent.copy(around = parent.around.copy(offline = true))),
             "rewards-could-not-load" to rewards(parent.copy(loaded = LoadState.Error(IOException("No route")))),
             "rewards-options" to rewards(parent, act = { onNode(hasContentDescription("More options")).performClick() }),

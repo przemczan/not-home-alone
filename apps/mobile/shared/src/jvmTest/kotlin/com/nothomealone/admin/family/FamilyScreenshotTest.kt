@@ -85,6 +85,8 @@ class FamilyScreenshotTest {
             }
         }
         waitForIdle()
+        // The spinner shows only once loading takes a moment.
+        if ("-loading-" in path) mainClock.advanceTimeBy(400)
         scene.tapped?.let { clickOnUiThread(hasText(it) and hasClickAction()) }
         waitForIdle()
         onAllNodes(isRoot()).onFirst().captureRoboImage(path)

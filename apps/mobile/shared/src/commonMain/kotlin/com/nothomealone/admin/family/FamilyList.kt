@@ -32,8 +32,8 @@ import com.nothomealone.resources.ic_globe
 import com.nothomealone.resources.ic_house
 import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.FoundSetting
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.ScreenHint
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SettingRow
@@ -56,7 +56,7 @@ internal fun FamilyList(
 ) {
     when (val family = uiState.family) {
         LoadState.Loading -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         is LoadState.Error -> {

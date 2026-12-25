@@ -20,8 +20,10 @@ import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.StatusDot
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.gettingStatus
 import com.nothomealone.ui.components.offlineStatus
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -36,7 +38,7 @@ internal fun shoppingStatus(
     offline: Boolean,
     fromOfflineCopy: Boolean,
     outbox: OutboxStatus,
-    loading: String,
+    loading: StringResource,
     ready: @Composable () -> String,
 ): ScreenStatus {
     val sending = outbox.sending
@@ -56,7 +58,7 @@ internal fun shoppingStatus(
         }
 
         content == null -> {
-            ScreenStatus(loading)
+            gettingStatus(loading)
         }
 
         content.staleError != null -> {

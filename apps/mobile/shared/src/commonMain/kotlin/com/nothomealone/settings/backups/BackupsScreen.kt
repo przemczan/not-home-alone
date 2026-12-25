@@ -36,10 +36,11 @@ import com.nothomealone.states.loadErrorReason
 import com.nothomealone.today.monthName
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.DockGettingRow
 import com.nothomealone.ui.components.DockWorkingRow
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
@@ -135,7 +136,7 @@ internal fun BackupsContent(
         RefreshableLists(onRefresh = actions.onRefresh) {
             when (val loaded = uiState.status) {
                 LoadState.Loading -> {
-                    LoadingRows()
+                    ScreenLoading(padding)
                 }
 
                 is LoadState.Error -> {
@@ -166,7 +167,7 @@ private fun BackupsDockRow(
         }
 
         uiState.status == LoadState.Loading -> {
-            DockWorkingRow(stringResource(Res.string.common_settings_backups_mobile_getting))
+            DockGettingRow(Res.string.common_settings_backups_mobile_getting)
         }
 
         uiState.status is LoadState.Error -> {

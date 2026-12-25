@@ -22,9 +22,9 @@ import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.RefreshOnReturn
 import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.Dock
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.rememberCopying
 import org.jetbrains.compose.resources.stringResource
@@ -136,7 +136,7 @@ internal fun UpdatesContent(
         RefreshableLists(onRefresh = actions.onRefresh) {
             when (val loaded = uiState.overview) {
                 LoadState.Loading -> {
-                    LoadingRows()
+                    ScreenLoading(padding)
                 }
 
                 is LoadState.Error -> {

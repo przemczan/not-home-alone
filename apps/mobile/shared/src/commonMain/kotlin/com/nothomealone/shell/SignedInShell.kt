@@ -89,7 +89,7 @@ internal fun SignedInShell(
     val profile = accountScreens.profile
 
     val navController = rememberNavController()
-    val enabledKeys = enabledModules.keys.collectAsStateWithLifecycle(LoadState.Loading)
+    val enabledKeys = enabledModules.keys.collectAsStateWithLifecycle(enabledModules.currentKeys)
     val navigation =
         remember(navController) {
             ShellNavigation(
@@ -106,7 +106,7 @@ internal fun SignedInShell(
     val onTabRoot = screens.size == 1
     val onToday = root?.destination?.hasRoute<TodayRoute>() == true
 
-    val enabled by enabledModules.entries.collectAsStateWithLifecycle(emptyList())
+    val enabled by enabledModules.entries.collectAsStateWithLifecycle(enabledModules.currentEntries)
     val tabs = shellTabs(enabled, hasSettings = settings != null)
     val unread by unreadNotificationCount.count.collectAsStateWithLifecycle(0)
     val newestNotification by notificationsRepository.newestUnread.collectAsStateWithLifecycle(null)
@@ -162,7 +162,7 @@ internal fun SignedInShell(
                                 onOpenProfile = profile?.let { { navigation.push(it.route) } },
                                 onOpenNotifications = navigation::openNotifications,
                                 onOpenModule = navigation::openModule,
-                                onOpenMembers = { navigation.push(MembersRoute) },
+                                onOpenMembers = navigation::openMembers,
                                 onOpenSettings = settings?.let { navigation::openSettings },
                                 onOpenComponentCatalogue = if (debugTools) ({ navigation.push(ComponentCatalogue) }) else null,
                             ),
@@ -178,7 +178,7 @@ internal fun SignedInShell(
         LocalMainTabs provides mainTabs,
         LocalLinkedModules provides linkedModules,
     ) {
-        val transitions = rememberPushTransitions(isTabChange = remember(navigation) { navigation::isTabChange })
+        val transitions = rememberScreenTransitions()
         NavHost(
             navController = navController,
             graph = graph,
@@ -270,7 +270,7 @@ private fun ShowTappedNotification(
     }
 }
 
-/** Today, the modules with a tab and More, which is active while Settings or a More module's root is the tab shown. */
+/** Today, the modules with a tab and More, which is active while Settings, Members or a More module's root is the tab shown. */
 @Composable
 private fun dockTabs(
     tabs: ShellTabs,
@@ -307,7 +307,10 @@ private fun dockTabs(
         DockTab(
             label = stringResource(Res.string.common_nav_more),
             icon = Res.drawable.ic_layout_grid,
-            selected = tabs.more.any(::isRoot) || settings?.let { root?.destination?.hasRoute(it.route::class) } == true,
+            selected =
+                tabs.more.any(::isRoot) ||
+                    root?.destination?.hasRoute<MembersRoute>() == true ||
+                    settings?.let { root?.destination?.hasRoute(it.route::class) } == true,
             news = if (waiting > 0) stringResource(Res.string.common_nav_unread, waiting.toString()) else null,
             onClick = onToggleMore,
         )

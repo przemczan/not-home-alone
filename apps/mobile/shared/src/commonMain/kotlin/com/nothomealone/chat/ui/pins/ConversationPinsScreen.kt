@@ -43,8 +43,8 @@ import com.nothomealone.states.loadErrorReason
 import com.nothomealone.text.foldForSearch
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockFieldRow
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
@@ -157,7 +157,7 @@ internal fun ConversationPinsContent(
                 }
 
                 pins == null || shown == null -> {
-                    LoadingRows()
+                    ScreenLoading(padding)
                 }
 
                 pins.isEmpty() -> {

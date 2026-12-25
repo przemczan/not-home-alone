@@ -60,14 +60,15 @@ import com.nothomealone.ui.components.AvatarStackMember
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockNextStep
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.gettingStatus
 import com.nothomealone.ui.components.largeText
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
@@ -447,7 +448,7 @@ private fun conversationStatus(
         }
 
         content == null -> {
-            ScreenStatus(stringResource(Res.string.chat_screens_getting_chat))
+            gettingStatus(Res.string.chat_screens_getting_chat)
         }
 
         messages?.staleError != null -> {
@@ -654,7 +655,7 @@ private fun Messages(
         }
 
         conversation == null || loaded == null -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         loaded.messages.isEmpty() && !uiState.beingSent.isShown -> {

@@ -106,7 +106,7 @@ class DocumentsScreenshotTest {
             "list-category-none" to list(category = DocumentCategory.Money),
             "list-found" to list(found = listOf(0, 1, 3).map { DocumentsStates.family[it] }, act = typing("in")),
             "list-nothing-found" to list(act = typing("Dishwasher")),
-            "list-loading" to list(state = LoadState.Loading),
+            "list-loading" to list(state = LoadState.Loading, act = { mainClock.advanceTimeBy(400) }),
             "list-empty" to list(emptyList()),
             "list-not-loaded" to list(state = LoadState.Error(problem(500))),
             "list-offline" to list(viewer = documentsViewer.copy(offline = true)),

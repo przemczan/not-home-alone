@@ -28,7 +28,6 @@ import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
@@ -36,12 +35,14 @@ import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionMoreRow
 import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.gettingStatus
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.screenPanel
 import org.jetbrains.compose.resources.pluralStringResource
@@ -79,7 +80,7 @@ internal fun LicencesScreen(
 }
 
 /**
- * Each library with its licences, by letter, grey rows while the list is read, and a message when it is
+ * Each library with its licences, by letter, a spinner while the list is read, and a message when it is
  * [unavailable]. The dock finds one by name, and one opens from it with its licence.
  */
 @Composable
@@ -131,7 +132,7 @@ internal fun LicencesContent(
             }
 
             libraries == null -> {
-                LoadingRows()
+                ScreenLoading(padding)
             }
 
             else -> {
@@ -152,7 +153,7 @@ private fun licencesStatus(
 ): ScreenStatus =
     when {
         unavailable -> couldNotLoadStatus()
-        libraries == null -> ScreenStatus(stringResource(Res.string.accounts_settings_mobile_getting_licences))
+        libraries == null -> gettingStatus(Res.string.accounts_settings_mobile_getting_licences)
         else -> ScreenStatus(pluralStringResource(Res.plurals.accounts_settings_mobile_libraries, libraries.size, libraries.size))
     }
 

@@ -15,18 +15,18 @@ app.
 - [0003-one-token-source.md](decisions/0003-one-token-source.md): `tokens.json` makes both `tokens.css` and the Kotlin theme, and `tokens:check` fails on drift.
 - [0004-generated-api-client.md](decisions/0004-generated-api-client.md): openapi-generator 7.28.0 on a fixed-up copy of the OpenAPI file, committed, with a stale check, bearer auth, `ApiProblem` and `GET /api/meta` at start.
 - [0005-live-updates-and-uploads.md](decisions/0005-live-updates-and-uploads.md): a Ktor WebSocket with the bearer header and replay, and our own resumable tus client.
-- [0006-secure-storage-cache-offline.md](decisions/0006-secure-storage-cache-offline.md): the token behind a Keystore key, Room 3 for the shopping list's offline copy and outbox, everything cleared on sign-out.
+- [0006-secure-storage-cache-offline.md](decisions/0006-secure-storage-cache-offline.md): the token behind a Keystore key on Android and in the Keychain on iOS, Room 3 for the shopping list's offline copy and outbox, everything cleared on sign-out.
 - [0007-translations-on-mobile.md](decisions/0007-translations-on-mobile.md): the translations JSON converted to committed Compose string resources, checked in `pnpm test`.
 - [0008-minimum-android-version.md](decisions/0008-minimum-android-version.md): Android 8.0 (API 26) and newer, targeting API 37.
 - [0009-di-and-navigation.md](decisions/0009-di-and-navigation.md): Koin with its compiler plugin, and Navigation Compose with type-safe routes.
 - [0010-testing.md](decisions/0010-testing.md): unit, Compose UI and Roborazzi screenshot tests on the JVM, all in `mobile:check`.
 - [0011-play-and-fdroid-flavors.md](decisions/0011-play-and-fdroid-flavors.md): `play` and `fdroid` flavors; the F-Droid build contains no Google libraries, and a check enforces it.
-- [0012-native-patterns-on-the-web-brand.md](decisions/0012-native-patterns-on-the-web-brand.md): the web's tokens, type, icons and words, laid out with Android's patterns: edge-to-edge, system back, bottom sheets, pull to refresh.
-- [0013-navigation.md](decisions/0013-navigation.md): the web's five phone tabs with the rest in More, a back stack per tab, system and predictive back; its top bar's actions, bell and avatar and its floating button are superseded by 0027.
-- [0014-sizes-in-dp-and-sp.md](decisions/0014-sizes-in-dp-and-sp.md): 48 dp touch targets, 16 sp body text, nothing under 14 sp, the font scale never capped; supersedes 0002's 44 dp line.
+- [0012-native-patterns-on-the-web-brand.md](decisions/0012-native-patterns-on-the-web-brand.md): the web's tokens, type, icons and words, laid out with Android's patterns: edge-to-edge, system back, bottom sheets, pull to refresh; the active tab's pill is superseded by 0034.
+- [0013-navigation.md](decisions/0013-navigation.md): the web's five phone tabs with the rest in More, a back stack per tab, system and predictive back; its top bar's actions, bell and avatar and its floating button are superseded by 0027, and the active tab's pill by 0034.
+- [0014-sizes-in-dp-and-sp.md](decisions/0014-sizes-in-dp-and-sp.md): 48 dp touch targets, 16 sp body text, nothing under 14 sp, the font scale never capped; supersedes 0002's 44 dp line; the tabs' labels are 12 sp by 0034.
 - [0015-sheets-and-dialogs.md](decisions/0015-sheets-and-dialogs.md): actions, pickers, details and forms open from the bottom, and Undo is in a snackbar; its centred dialog, Save and close in a sheet's header and the top bar's menu are superseded by 0027.
 - [0016-sign-in-from-the-server-address.md](decisions/0016-sign-in-from-the-server-address.md): the server address first, checked against `/api/meta`, then sign-in in a Custom Tab and the token swap.
-- [0017-loading-empty-error-offline.md](decisions/0017-loading-empty-error-offline.md): skeletons, empty states, errors with and without a cache, and offline with only the shopping list editable; its banners, the empty state's button and the floating button are superseded by 0027.
+- [0017-loading-empty-error-offline.md](decisions/0017-loading-empty-error-offline.md): loading, empty states, errors with and without a cache, and offline with only the shopping list editable; its banners, the empty state's button and the floating button are superseded by 0027, and its skeletons by 0034.
 - [0018-version-prompt.md](decisions/0018-version-prompt.md): a full-screen stop when the app or the server is too old, a row on Today when a newer app is out, and in the last 30 days "Update by" the date as the next step above Today's dock.
 - [0019-theme-and-language-per-device.md](decisions/0019-theme-and-language-per-device.md): theme per phone; language follows the profile with a per-phone override through Android's per-app language; push keeps the profile's.
 - [0020-notification-permission-in-context.md](decisions/0020-notification-permission-in-context.md): one sheet over Today after the first sign-in, then Android's dialog; after that only from Settings.
@@ -43,7 +43,9 @@ app.
 - [0030-votes-and-controls-inside-a-row.md](decisions/0030-votes-and-controls-inside-a-row.md): a control inside a row has its own tap, and a vote is a set of tiles whose picked one is outlined in `primary`.
 - [0031-new-event-form-through-the-shell.md](decisions/0031-new-event-form-through-the-shell.md): Calendar offers its new event form to other modules' screens through a slot, opened in their dock.
 - [0032-outside-calendars-are-outlined.md](decisions/0032-outside-calendars-are-outlined.md): an outside calendar has one of the eight member colours, only as an outline, with the rss icon and its name.
-- [0033-ios-app.md](decisions/0033-ios-app.md): iOS targets and the `iosApp` Xcode project, iOS 16 and newer, an unsigned build started in the Simulator on GitHub's Macs, the iOS code compiled on Linux in `mobile:check`, and the stand-ins with the Tasks that replace them.
+- [0033-ios-app.md](decisions/0033-ios-app.md): iOS targets and the `iosApp` Xcode project, iOS 16 and newer, a build started in the Simulator on GitHub's Macs, the iOS code compiled on Linux in `mobile:check`, and the stand-ins with the Tasks that replace them.
+- [0034-calm-motion-and-loading.md](decisions/0034-calm-motion-and-loading.md): one 200 ms fade between all screens, a spinner only once a load takes over 300 ms, a dock that never changes its kind while loading, and an orange icon with no pill for the selected tab; supersedes parts of 0012, 0013, 0014 and 0017.
+- [0035-sign-in-and-live-updates-on-ios.md](decisions/0035-sign-in-and-live-updates-on-ios.md): sign-in in the system's browser sheet, the token in the Keychain, iOS's own language setting for the app, and UI tests in the Simulator against a server started in the same run.
 
 ## Research
 
@@ -66,7 +68,6 @@ app.
 ## Open questions
 
 - Does ogen give sealed unions on our OpenAPI file, enough to replace openapi-generator by a later ADR? (Prototype)
-- Does iOS's URLSession send a hand-set `Authorization` header on the socket's upgrade? Answer before the iOS target ships. (Prototype)
 - Do Compose Unstyled's components work with VoiceOver on iOS? Answer before the iOS target ships. (Prototype)
 - Bought items clear with an Undo snackbar, where the web asks in a dialog first. Should the web follow? (Grilling)
 
@@ -80,3 +81,6 @@ app.
   Tiptap editor writes ([design-system 0012](../design-system/decisions/0012-tiptap-markdown-editor.md)),
   so a note saved on the phone diffs cleanly on the web, and Markdown the editor doesn't make is kept as
   it is.
+- Does iOS's URLSession send a hand-set `Authorization` header on the socket's upgrade? (Prototype)
+  **Answered:** yes. In the iOS 26 Simulator the app's socket reached a real server with the header, was
+  accepted, and brought live updates ([0035](decisions/0035-sign-in-and-live-updates-on-ios.md)).

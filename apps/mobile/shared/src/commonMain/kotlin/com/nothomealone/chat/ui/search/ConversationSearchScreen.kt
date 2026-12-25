@@ -39,13 +39,14 @@ import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockTryAgainRow
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.SECTION_ROWS_SHOWN
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionMoreRow
 import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.gettingStatus
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.sectionRows
 import kotlinx.datetime.TimeZone
@@ -128,7 +129,7 @@ internal fun ConversationSearchContent(
         when {
             uiState.nothingTyped -> SearchStart(padding)
             failure != null -> SearchFailed(failure, padding)
-            found == null -> LoadingRows()
+            found == null -> ScreenLoading(padding)
             found.nothing -> NothingFound(found.query, padding)
             else -> ResultList(found, chat.members, now, timeZone, actions, padding)
         }
@@ -142,7 +143,7 @@ private fun searchStatus(uiState: ConversationSearchUiState): ScreenStatus? {
         uiState.chat.offline -> offlineStatus()
         uiState.failure != null -> couldNotLoadStatus()
         uiState.nothingTyped -> null
-        found == null -> ScreenStatus(stringResource(Res.string.chat_screens_getting_messages))
+        found == null -> gettingStatus(Res.string.chat_screens_getting_messages)
         found.nothing -> ScreenStatus(stringResource(Res.string.chat_screens_nothing_found))
         else -> ScreenStatus(foundCounts(found))
     }

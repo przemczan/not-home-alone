@@ -30,20 +30,17 @@ import com.nothomealone.resources.ic_send
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.PanelError
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTextField
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.theme.NhaSpacing
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** How many grey rows stand for the conversations while they load. */
-private const val LOADING_CHATS = 3
 
 /**
  * Send to chat (docs/chat/spec.md › Send to chat): the item as it will show, a message to go with it, and the
@@ -97,7 +94,7 @@ private fun Conversations(
 ) {
     when (val conversations = uiState.chats.conversations) {
         LoadState.Loading -> {
-            LoadingRows(rows = LOADING_CHATS)
+            PartLoading()
         }
 
         is LoadState.Error -> {

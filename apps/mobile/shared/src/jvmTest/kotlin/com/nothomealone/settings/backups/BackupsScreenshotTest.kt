@@ -82,6 +82,8 @@ class BackupsScreenshotTest {
             }
         }
         waitForIdle()
+        // The spinner shows only once loading takes a moment.
+        if ("-loading-" in path) mainClock.advanceTimeBy(400)
         if (scene.tapped != null) {
             onNode((hasText(scene.tapped) or hasContentDescription(scene.tapped)) and hasClickAction()).performClick()
         }

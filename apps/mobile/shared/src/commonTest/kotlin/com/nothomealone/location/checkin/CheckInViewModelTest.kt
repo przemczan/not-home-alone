@@ -137,9 +137,9 @@ class CheckInViewModelTest {
     @Test
     fun checksInOnlyWithEditOnLocation() =
         runTest {
-            assertTrue(sheet().state.canCheckIn)
-            assertFalse(sheet(location = ModulePermission.View).state.canCheckIn)
-            assertFalse(sheet(location = null).state.canCheckIn)
+            assertEquals(true, sheet().state.canCheckIn)
+            assertEquals(false, sheet(location = ModulePermission.View).state.canCheckIn)
+            assertEquals(false, sheet(location = null).state.canCheckIn)
         }
 
     @Test

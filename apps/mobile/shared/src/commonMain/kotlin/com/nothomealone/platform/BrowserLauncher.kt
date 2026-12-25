@@ -6,8 +6,14 @@ package com.nothomealone.platform
  */
 interface BrowserLauncher {
     /**
-     * Opens [url] in a Custom Tab, or in the default browser when no browser offers Custom Tabs. Answers
-     * false when nothing on the phone can open it.
+     * Opens the server's sign-in page [url], whose return on the app's own link reaches the `AppLinkInbox`
+     * (docs/mobile-app/decisions/0023). Answers false when nothing on the phone can open it.
+     */
+    fun openSignIn(url: String): Boolean = openInTab(url)
+
+    /**
+     * Opens [url] in a Custom Tab, or in the default browser on iOS and when no browser offers Custom Tabs.
+     * Answers false when nothing on the phone can open it.
      */
     fun openInTab(url: String): Boolean
 

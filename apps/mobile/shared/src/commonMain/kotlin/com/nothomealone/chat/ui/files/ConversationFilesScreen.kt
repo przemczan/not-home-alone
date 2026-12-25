@@ -49,8 +49,8 @@ import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockTryAgainRow
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
@@ -175,7 +175,7 @@ internal fun ConversationFilesContent(
                 }
 
                 found == null -> {
-                    LoadingRows()
+                    ScreenLoading(padding)
                 }
 
                 found.noneSentYet -> {

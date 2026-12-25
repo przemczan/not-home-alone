@@ -49,6 +49,12 @@ class QueryCache(
             entry.version.collectLatest { version -> entry.load(version, fetch) }
         }
 
+    /** What [observe] would show for [key] now, without loading it: for the first frame of a screen, before it collects. */
+    fun <T> current(key: String): LoadState<T> {
+        @Suppress("UNCHECKED_CAST")
+        return (entries.value[key]?.state?.value ?: LoadState.Loading) as LoadState<T>
+    }
+
     /**
      * Loads [key] again, as pull to refresh and "Try again" do, and returns once it is loaded while a screen
      * shows it; at once when none does.

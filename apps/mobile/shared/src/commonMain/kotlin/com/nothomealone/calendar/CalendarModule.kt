@@ -150,8 +150,12 @@ val calendarModule: Module =
         // An outside event, by what opened it.
         viewModel { params -> OutsideEventViewModel(params.get(), get()) }
         // The form, by its request; a new event starts in the family's zone, the phone's while the family has none.
-        viewModel { params -> EventFormViewModel(params.get(), get(), get(), calendarPermissions(), familyTimeZoneNow().id, get()) }
+        viewModel { params -> EventFormViewModel(params.get(), get(), get(), formPermissions(), familyTimeZoneNow().id, get()) }
     }
 
-private fun Scope.calendarPermissions(): Flow<CalendarPermissions> =
+// What is typed shows at once, even in a form that opens again before the modules load.
+private fun Scope.formPermissions(): Flow<CalendarPermissions> =
     calendarPermissionsOf(get<AuthRepository>().session, get<EnabledModules>().permissionOf(ModuleKeys.CALENDAR))
+
+private fun Scope.calendarPermissions(): Flow<CalendarPermissions> =
+    calendarPermissionsOf(get<AuthRepository>().session, get<EnabledModules>().permissionOnceKnown(ModuleKeys.CALENDAR))

@@ -42,6 +42,7 @@ import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.gettingStatus
 import com.nothomealone.ui.components.loadedStatus
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberFindText
@@ -187,16 +188,19 @@ private fun documentsStatus(uiState: DocumentsUiState): ScreenStatus {
     return loadedStatus(uiState.loaded, offline = false, viewer.zone, Res.string.documents_mobile_status_getting) { all ->
         val total = all.size.toString()
         val shown = uiState.shown.size
-        ScreenStatus(
-            when {
-                viewer.today == null -> stringResource(Res.string.documents_mobile_status_getting)
-                all.isEmpty() && viewer.mayAdd -> stringResource(Res.string.documents_mobile_status_none)
-                all.isEmpty() -> stringResource(Res.string.documents_mobile_status_none_shared)
-                uiState.category == null -> expiryCounts(all, viewer.today)
-                shown == 0 -> stringResource(Res.string.documents_mobile_status_none_of, total)
-                else -> stringResource(Res.string.documents_mobile_status_shown_of, shown.toString(), total)
-            },
-        )
+        if (viewer.today == null) {
+            gettingStatus(Res.string.documents_mobile_status_getting)
+        } else {
+            ScreenStatus(
+                when {
+                    all.isEmpty() && viewer.mayAdd -> stringResource(Res.string.documents_mobile_status_none)
+                    all.isEmpty() -> stringResource(Res.string.documents_mobile_status_none_shared)
+                    uiState.category == null -> expiryCounts(all, viewer.today)
+                    shown == 0 -> stringResource(Res.string.documents_mobile_status_none_of, total)
+                    else -> stringResource(Res.string.documents_mobile_status_shown_of, shown.toString(), total)
+                },
+            )
+        }
     }
 }
 

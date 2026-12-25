@@ -36,7 +36,7 @@ import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockMessageRow
 import com.nothomealone.ui.components.EmptyMessage
-import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.SectionTitle
@@ -199,7 +199,7 @@ private fun SharedAndChats(
         item(key = "send-to") { SectionTitle(stringResource(Res.string.chat_share_send_to)) }
         val conversations = chats.loaded
         if (conversations == null || uiState.access == ChatAccess.Checking) {
-            item(key = "loading") { LoadingRows() }
+            item(key = "loading") { PartLoading() }
             return@LazyColumn
         }
         items(conversations, key = { it.id }) { conversation ->

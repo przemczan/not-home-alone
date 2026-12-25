@@ -53,9 +53,9 @@ private const val SPIN_MILLIS = 900
 
 /**
  * Something is loading, for as long as it takes, on Unstyled Progress: a ring in the track colour with
- * an Ember arc that turns once every 0.9 s. Use it only inside a button, the pull-to-refresh handle
- * (docs/mobile-app/decisions/0017) or the banner while offline changes are sent; a screen that loads
- * shows a [Skeleton]. It stands still under reduced motion, its arc still showing. Screen readers
+ * an Ember arc that turns once every 0.9 s. Use it inside a button, the pull-to-refresh handle
+ * (docs/mobile-app/decisions/0017) or the banner while offline changes are sent; a screen, a panel or a
+ * section that loads has it from [ScreenLoading] or [PartLoading], which wait a moment first. It stands still under reduced motion, its arc still showing. Screen readers
  * announce it as busy with [contentDescription]; pass null where the control around it already says so.
  */
 @Composable

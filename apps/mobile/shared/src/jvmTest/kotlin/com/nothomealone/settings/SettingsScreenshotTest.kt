@@ -104,6 +104,8 @@ class SettingsScreenshotTest {
                     runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
                         setContent { SettingsHost(mode) { WithFontScale(scene.fontScale) { scene.content() } } }
                         waitForIdle()
+                        // The spinner shows only once loading takes a moment.
+                        if ("-loading-" in path) mainClock.advanceTimeBy(400)
                         scene.act(this)
                         waitForIdle()
                         onAllNodes(isRoot()).onLast().captureRoboImage(path)

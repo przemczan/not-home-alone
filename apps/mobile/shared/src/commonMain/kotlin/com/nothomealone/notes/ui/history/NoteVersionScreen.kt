@@ -49,9 +49,9 @@ import com.nothomealone.states.rememberOfflineGuard
 import com.nothomealone.ui.components.DesignLook
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
@@ -191,7 +191,7 @@ internal fun NoteVersionContent(
             }
 
             else -> {
-                LoadingRows(modifier = Modifier.padding(padding))
+                ScreenLoading(padding)
             }
         }
     }

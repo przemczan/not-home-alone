@@ -5,7 +5,7 @@ import kotlin.time.Instant
 
 /** Where a screen's data stands (docs/mobile-app/decisions/0017), as the screen draws it. */
 sealed interface LoadState<out T> {
-    /** Nothing loaded yet: the skeleton. */
+    /** Nothing loaded yet: a spinner, once that takes a moment. */
     data object Loading : LoadState<Nothing>
 
     /**

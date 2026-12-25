@@ -9,20 +9,20 @@ import kotlinx.coroutines.flow.map
 /**
  * Passkeys in the app, through the system's [prompt], or in the browser when that can't work
  * (docs/mobile-app/decisions/0025-native-passkeys-on-android.md): the one place that decides. A ceremony
- * runs in the app only when the server says it trusts the app's passkeys (`appPasskeys` in `/api/meta`);
- * there, the member closing the prompt is [NativePasskeyResult.Cancelled], and any other failure of the
- * prompt is [NativePasskeyResult.HandOff], after which the caller opens the same step in a Custom Tab, as
- * it did before the app spoke Credential Manager.
+ * runs in the app only when the app has a prompt and the server says it trusts the app's passkeys
+ * (`appPasskeys` in `/api/meta`); there, the member closing the prompt is [NativePasskeyResult.Cancelled],
+ * and any other failure of the prompt is [NativePasskeyResult.HandOff], after which the caller opens the
+ * same step in a Custom Tab, as it did before the app spoke Credential Manager.
  */
 class NativePasskeys(
     private val prompt: PasskeyPrompt,
     private val serverMeta: StateFlow<ApiMeta?>,
 ) {
     /** Whether the server's passkeys are offered in the app, signed in or out; false, the buttons carry the arrow out. */
-    val isOffered: Boolean get() = serverMeta.value.offersAppPasskeys()
+    val isOffered: Boolean get() = isOfferedBy(serverMeta.value)
 
     /** [isOffered] as it changes, such as when `/api/meta` is read again. */
-    val offered: Flow<Boolean> = serverMeta.map { it.offersAppPasskeys() }.distinctUntilChanged()
+    val offered: Flow<Boolean> = serverMeta.map(::isOfferedBy).distinctUntilChanged()
 
     /**
      * Makes a new passkey: [start] answers the server's creation options as JSON, and [finish] sends the
@@ -39,6 +39,8 @@ class NativePasskeys(
         start: suspend () -> String,
         finish: suspend (authenticationJson: String) -> T,
     ): NativePasskeyResult<T> = ceremony(start, PasskeyPrompt::get, finish)
+
+    private fun isOfferedBy(meta: ApiMeta?): Boolean = prompt.isSupported && meta?.appPasskeys == true
 
     private suspend fun <T> ceremony(
         start: suspend () -> String,
@@ -67,5 +69,3 @@ sealed interface NativePasskeyResult<out T> {
     /** Passkeys can't work in the app here: the caller hands the step off to the web. */
     data object HandOff : NativePasskeyResult<Nothing>
 }
-
-private fun ApiMeta?.offersAppPasskeys(): Boolean = this?.appPasskeys == true

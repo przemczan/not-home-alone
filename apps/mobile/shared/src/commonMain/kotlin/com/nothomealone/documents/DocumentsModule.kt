@@ -19,6 +19,7 @@ import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
+import com.nothomealone.modules.ModulePermission
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodaySection
@@ -94,16 +95,21 @@ val documentsModule: Module =
         // One document, by its id.
         viewModel { params -> DocumentViewModel(params.get(), get(), get(), get(), documentsViewer()) }
         // The form by its request, and Renew by its document, each with the tray of its files.
-        viewModel { params -> DocumentFormViewModel(params.get(), params.get(), get(), get(), get(), documentsViewer()) }
-        viewModel { params -> RenewViewModel(params.get(), params.get(), get(), get(), get(), documentsViewer()) }
+        viewModel { params -> DocumentFormViewModel(params.get(), params.get(), get(), get(), get(), formViewer()) }
+        viewModel { params -> RenewViewModel(params.get(), params.get(), get(), get(), get(), formViewer()) }
     }
 
-private fun Scope.documentsViewer(): Flow<DocumentsViewer> =
+private fun Scope.documentsViewer(): Flow<DocumentsViewer> = viewerWith(get<EnabledModules>().permissionOnceKnown(ModuleKeys.DOCUMENTS))
+
+// What is typed shows at once, even in a form that opens again before the modules load.
+private fun Scope.formViewer(): Flow<DocumentsViewer> = viewerWith(get<EnabledModules>().permissionOf(ModuleKeys.DOCUMENTS))
+
+private fun Scope.viewerWith(permission: Flow<ModulePermission?>): Flow<DocumentsViewer> =
     documentsViewerOf(
         session = get<AuthRepository>().session,
         members = get<MembersRepository>().members,
         withAccess = get<DocumentsRepository>().members,
-        permission = get<EnabledModules>().permissionOf(ModuleKeys.DOCUMENTS),
+        permission = permission,
         profile = get<ProfileRepository>().profile,
         familyZone = familyTimeZone(),
         offline = get<OfflineState>().offline,

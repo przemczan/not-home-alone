@@ -113,12 +113,12 @@ import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockTryAgainRow
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.PanelView
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.RestingPanel
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenStatus
@@ -129,6 +129,7 @@ import com.nothomealone.ui.components.TimelineDot
 import com.nothomealone.ui.components.TimelineRow
 import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.gettingStatus
 import com.nothomealone.ui.components.initials
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.components.rememberSnackbarHostState
@@ -204,7 +205,7 @@ fun LocationHistoryScreen(
                     viewModel.showToday()
                     mapViewModel.locate(memberId)
                 },
-                onCheckIn = checkInViewModel::onOpen.takeIf { checkIn.canCheckIn },
+                onCheckIn = checkInViewModel::onOpen.takeIf { checkIn.canCheckIn == true },
                 checkIn = CheckInActions(checkInViewModel),
                 onMessage = memberMessageAction(memberId, uiState.member?.displayName.orEmpty(), navigator, snackbar),
                 onOpenPlaces = { navigator.push(LocationPlacesRoute) },
@@ -292,7 +293,7 @@ internal fun LocationHistoryContent(
                 resting = daysPanel(title, uiState, mapUiState.places, view, { view = it }, now, timeZone, actions.onDay),
                 snackbar = snackbar,
             ) {
-                HistoryRow(memberId, uiState, mapUiState, map, area, actions, panels, offline = offlineStatus != null)
+                HistoryRow(memberId, uiState, mapUiState, map, area, actions, panels, checkIn.canCheckIn, offline = offlineStatus != null)
             }
         },
     ) { padding ->
@@ -350,7 +351,7 @@ private fun historyStatus(
         }
 
         positions !is LoadState.Content || today == null || day == null -> {
-            ScreenStatus(stringResource(Res.string.location_phone_history_getting))
+            gettingStatus(Res.string.location_phone_history_getting)
         }
 
         positions.staleError != null -> {
@@ -436,6 +437,8 @@ private fun HistoryRow(
     area: FamilyMapAreaState,
     actions: LocationHistoryActions,
     panels: HistoryPanels,
+    /** Null while it isn't known. */
+    canCheckIn: Boolean?,
     offline: Boolean,
 ) {
     val scope = rememberCoroutineScope()
@@ -445,6 +448,7 @@ private fun HistoryRow(
     val membersLoading = mapUiState.members is LoadState.Loading
     val onCheckIn = actions.onCheckIn
     val onMessage = actions.onMessage
+    val name = uiState.member?.displayName ?: mapUiState.member(memberId)?.member?.displayName
     when {
         area.failed(map) -> {
             FamilyMapDockRow(
@@ -461,6 +465,16 @@ private fun HistoryRow(
 
         dayFailed -> {
             DockTryAgainRow(onClick = { scope.launch { actions.onRefresh() } }, onOptions = onOptions)
+        }
+
+        uiState.isYou && canCheckIn == null && onCheckIn == null -> {
+            DockButtonRow(
+                text = stringResource(Res.string.location_check_in_open),
+                icon = Res.drawable.ic_map_pin_check,
+                onClick = {},
+                enabled = false,
+                onOptions = onOptions,
+            )
         }
 
         uiState.isYou && onCheckIn != null -> {
@@ -494,9 +508,9 @@ private fun HistoryRow(
             )
         }
 
-        !uiState.isYou && uiState.member != null && onMessage != null -> {
+        !uiState.isYou && name != null && onMessage != null -> {
             DockButtonRow(
-                text = stringResource(Res.string.location_phone_family_map_message, uiState.member.displayName),
+                text = stringResource(Res.string.location_phone_family_map_message, name),
                 icon = Res.drawable.ic_message_circle,
                 onClick = onMessage,
                 onOptions = onOptions,
@@ -578,7 +592,7 @@ private fun DaySteps(
         }
 
         positions !is LoadState.Content -> {
-            LoadingRows(rows = LOADING_STEPS)
+            PartLoading()
         }
 
         positions.data.isEmpty() -> {
@@ -809,6 +823,3 @@ private fun dayLabel(
         else -> stringResource(Res.string.location_phone_history_other_day, stringResource(shortWeekday(day.dayOfWeek)), date)
     }
 }
-
-/** What fits the open panel under the days. */
-private const val LOADING_STEPS = 3

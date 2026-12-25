@@ -4480,7 +4480,6 @@
   <string name="mobile_catalogue_sections_section_title">Section title</string>
   <string name="mobile_catalogue_sections_segmented_control">Segmented control</string>
   <string name="mobile_catalogue_sections_setting_rows">Settings and one line to type</string>
-  <string name="mobile_catalogue_sections_skeleton">Skeleton</string>
   <string name="mobile_catalogue_sections_snackbar">Snackbar</string>
   <string name="mobile_catalogue_sections_spinner">Spinner</string>
   <string name="mobile_catalogue_sections_switch">Switch</string>

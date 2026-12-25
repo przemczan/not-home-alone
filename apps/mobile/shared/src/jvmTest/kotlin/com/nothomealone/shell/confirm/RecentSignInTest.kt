@@ -3,6 +3,7 @@ package com.nothomealone.shell.confirm
 import com.nothomealone.auth.ApiMeta
 import com.nothomealone.auth.ApiMetaVersion
 import com.nothomealone.auth.SessionState
+import com.nothomealone.auth.passkeys.FakePasskeyPrompt
 import com.nothomealone.auth.passkeys.NativePasskeys
 import com.nothomealone.auth.passkeys.PasskeyPrompt
 import com.nothomealone.auth.passkeys.PasskeyPromptResult
@@ -85,7 +86,7 @@ class RecentSignInTest {
         methods: String? = PASSWORD_AND_PASSKEY,
         /** Whether the server trusts the app's passkeys (`appPasskeys` in `/api/meta`). */
         appPasskeys: Boolean = false,
-        passkeyPrompt: PasskeyPrompt = PasskeyPrompt.Unavailable,
+        passkeyPrompt: PasskeyPrompt = FakePasskeyPrompt(),
         confirmAnswer: HttpStatusCode? = null,
         /** The sign-in methods answer once this returns. */
         methodsAnswered: suspend () -> Unit = {},

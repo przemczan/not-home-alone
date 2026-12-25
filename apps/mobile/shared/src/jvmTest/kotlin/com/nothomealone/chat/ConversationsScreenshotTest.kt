@@ -187,7 +187,7 @@ class ConversationsScreenshotTest {
                     onNode(hasSetTextAction()).performTextInput("Ski trip")
                     listOf("Tomek", "Jan").forEach { onNode(hasText(it) and hasRole(Role.Button)).performClick() }
                 },
-            "chats-loading" to chats(ConversationsUiState(mayStart = true)),
+            "chats-loading" to chats(ConversationsUiState(mayStart = true), act = { mainClock.advanceTimeBy(400) }),
             "chats-empty" to chats(ChatStates.listState(conversations = emptyList())),
             "chats-offline" to chats(ChatStates.listState().copy(offline = true)),
             "chats-could-not-load" to chats(ConversationsUiState(conversations = LoadState.Error(IOException("No route")))),

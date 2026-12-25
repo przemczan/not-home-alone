@@ -65,7 +65,6 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockTryAgainRow
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.LocalDesignSurface
 import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
@@ -74,12 +73,14 @@ import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.gettingStatus
 import com.nothomealone.ui.components.largeText
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.theme.NhaTheme
@@ -229,7 +230,7 @@ private fun placesStatus(
 ): ScreenStatus =
     when (state) {
         LoadState.Loading -> {
-            ScreenStatus(stringResource(Res.string.location_phone_places_getting))
+            gettingStatus(Res.string.location_phone_places_getting)
         }
 
         is LoadState.Error -> {
@@ -265,7 +266,7 @@ private fun PlacesBody(
 ) {
     when (val places = uiState.places) {
         LoadState.Loading -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         is LoadState.Error -> {

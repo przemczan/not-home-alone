@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -61,7 +60,8 @@ internal fun DockTabs(
     modifier: Modifier = Modifier,
 ) {
     val measurer = rememberTextMeasurer()
-    val label = NhaTheme.typography.label
+    val text = NhaTheme.typography.label
+    val label = remember(text) { text.copy(fontSize = text.fontSize * TAB_LABEL, fontWeight = NhaFontWeight.weightRegular) }
     val styles = remember(label) { listOf(label, label.copy(fontSize = label.fontSize * SMALLER_LABEL)) }
     val density = LocalDensity.current
     BoxWithConstraints(modifier = modifier.fillMaxWidth().padding(bottom = NhaSpacing.space1Point5)) {
@@ -71,8 +71,7 @@ internal fun DockTabs(
                 val gap = with(density) { LabelGap.roundToPx() }
                 val narrowest = with(density) { MinimumTouchTarget.roundToPx() }
                 styles.firstNotNullOfOrNull { style ->
-                    val semibold = style.copy(fontWeight = NhaFontWeight.weightSemibold)
-                    val labels = tabs.map { measurer.measure(it.label, semibold, maxLines = 1, density = density).size.width }
+                    val labels = tabs.map { measurer.measure(it.label, style, maxLines = 1, density = density).size.width }
                     tabWidths(labels, room, gap, narrowest)?.let { TabLabelsFit(style, it) }
                 }
             }
@@ -100,8 +99,11 @@ private val LabelInset = NhaSpacing.space3
 /** Between two labels that both fill their tab. */
 private val LabelGap = NhaSpacing.space1
 
-/** The smaller label's size, as a share of the usual one: 12 sp of 14. */
-private const val SMALLER_LABEL = 12f / 14f
+/** A tab's label, as a share of the other labels' size: 12 sp of 14. */
+private const val TAB_LABEL = 12f / 14f
+
+/** The smaller label where the usual one doesn't fit, as a share of it: 11 sp of 12. */
+private const val SMALLER_LABEL = 11f / 12f
 
 /** The [style] in which every tab's label fits, and the tabs' [widths] in pixels then. */
 private class TabLabelsFit(
@@ -154,21 +156,18 @@ private fun DockTabItem(
             verticalArrangement = Arrangement.spacedBy(NhaSpacing.space0Point5),
         ) {
             Box(
-                modifier =
-                    Modifier
-                        .size(width = NhaSpacing.space13, height = NhaSpacing.space7)
-                        .background(if (tab.selected) colors.accentPressed else Color.Transparent, CircleShape),
+                modifier = Modifier.size(width = NhaSpacing.space13, height = NhaSpacing.space7),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     icon = tab.icon,
                     contentDescription = null,
-                    tint = if (tab.selected) colors.foreground else colors.mutedForeground,
+                    tint = if (tab.selected) colors.indicator else colors.mutedForeground,
                 )
                 if (tab.count > 0) {
                     Count(
                         count = tab.count,
-                        modifier = Modifier.align(Alignment.TopStart).countAnchor(),
+                        modifier = Modifier.align(Alignment.TopStart).countAnchor().clearOfIcon(),
                         // At large text a longer one would cover the next tab's icon.
                         max = if (largeText) 9 else 99,
                     )
@@ -185,7 +184,6 @@ private fun DockTabItem(
                 Text(
                     text = tab.label,
                     style = labelStyle,
-                    fontWeight = if (tab.selected) NhaFontWeight.weightSemibold else NhaFontWeight.weightMedium,
                     color = if (tab.selected) colors.foreground else colors.mutedForeground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -199,5 +197,16 @@ private fun DockTabItem(
 private fun Modifier.countAnchor(): Modifier =
     layout { measurable, _ ->
         val placeable = measurable.measure(Constraints())
-        layout(0, 0) { placeable.placeRelative(NhaSpacing.space7.roundToPx(), NhaSpacing.space1Point5.roundToPx() - placeable.height / 2) }
+        layout(0, 0) {
+            placeable.placeRelative(
+                (NhaSpacing.space7 - MarkClearance).roundToPx(),
+                NhaSpacing.space1Point5.roundToPx() - placeable.height / 2,
+            )
+        }
     }
+
+/** The dock's surface around a tab's count, as a [Dot] has its own ring: the count would else run into the selected tab's icon, orange as they are. */
+private val MarkClearance = NhaSpacing.space0Point5
+
+@Composable
+private fun Modifier.clearOfIcon(): Modifier = background(NhaTheme.colors.dock.copy(alpha = 1f), CircleShape).padding(MarkClearance)

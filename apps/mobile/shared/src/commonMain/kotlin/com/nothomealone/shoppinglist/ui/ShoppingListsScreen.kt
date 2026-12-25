@@ -64,7 +64,6 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
@@ -73,6 +72,7 @@ import com.nothomealone.ui.components.ROWS_WITHOUT_COUNTS
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.SectionedList
 import com.nothomealone.ui.components.SegmentedControl
@@ -182,7 +182,7 @@ internal fun ShoppingListsContent(
                 offline = uiState.offline,
                 fromOfflineCopy = uiState.fromOfflineCopy,
                 outbox = uiState.outbox,
-                loading = stringResource(Res.string.shopping_list_screens_getting_lists),
+                loading = Res.string.shopping_list_screens_getting_lists,
                 ready = { if (archived) archivedStatus(uiState.archivedCount) else currentStatus(uiState.current) },
             ),
         filters =
@@ -234,7 +234,7 @@ private fun ListsBody(
     val shown = if (archived) uiState.archived else uiState.current
     when {
         uiState.lists == LoadState.Loading -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         uiState.lists is LoadState.Error -> {

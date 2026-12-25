@@ -14,8 +14,9 @@ It is a Gradle build inside the pnpm monorepo; the decisions behind it are in
   (application ID `com.notnullsoft.nothomealone`, `.debug` on debug builds).
 - `iosApp/`: the iPhone app's Xcode project
   ([0033](../../docs/mobile-app/decisions/0033-ios-app.md)).
-- `scripts/`: `gradle.ts`, which finds a JDK and runs the Gradle wrapper, and
-  `fix-openapi.ts`, which prepares the OpenAPI file for the generator.
+- `scripts/`: `gradle.ts`, which finds a JDK and runs the Gradle wrapper,
+  `fix-openapi.ts`, which prepares the OpenAPI file for the generator, and
+  `ios-family-server.ts`, the server the iPhone app's UI tests use.
 
 ## What the environment needs
 
@@ -59,13 +60,30 @@ released app. The rest is in
 
 `pnpm mobile:check` compiles the iOS code on Linux too, so most errors show
 without a Mac. The rest is built by the **iOS app** workflow
-(`.github/workflows/ios-app.yml`), which starts the app in the Simulator and
-keeps it, with its screenshots, as the run's artifact.
+(`.github/workflows/ios-app.yml`), which starts the app in the Simulator, runs
+its UI tests against a server started in the same run, and keeps the app, the
+screenshots and the logs as the run's artifact.
 
 On a Mac with Xcode 26.4 and JDK 21, open `iosApp/NotHomeAlone.xcodeproj` and
 run it on an iPhone Simulator; Xcode runs Gradle for the shared code. For a
 real iPhone, put your team in `iosApp/Configuration/Local.xcconfig`, which git
 ignores, as `DEVELOPMENT_TEAM = <team ID>`.
+
+To run the UI tests on a Mac, from the repository's root and after
+`pnpm install` and `pnpm build`:
+
+```sh
+(cd apps/mobile/iosApp && xcodebuild build-for-testing \
+  -project NotHomeAlone.xcodeproj -scheme NotHomeAlone -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath build/derived-data CODE_SIGN_IDENTITY=-)
+apps/mobile/iosApp/test-in-simulator.sh \
+  apps/mobile/iosApp/build/derived-data apps/mobile/iosApp/build/run
+```
+
+The script makes a Simulator and a server of its own and removes both. How the
+tests are set up, and how to add one, is in
+[0035](../../docs/mobile-app/decisions/0035-sign-in-and-live-updates-on-ios.md#the-proof).
 
 What is a stand-in on iOS so far is listed in
 [0033](../../docs/mobile-app/decisions/0033-ios-app.md#stand-ins).

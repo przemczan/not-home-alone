@@ -54,8 +54,8 @@ Ktus is a KMP client with one maintainer
 - **Limits:** a `413` shows the limit from `Tus-Max-Size`, as the web does.
 - **Downloads** stream through Ktor with `Range`, never through the generated
   calls ([0004](0004-generated-api-client.md)).
-- **To check on iOS:** that URLSession sends the hand-set `Authorization` on
-  the upgrade, before the iOS target ships.
+- **On iOS** URLSession sends the hand-set `Authorization` on the upgrade, as
+  the UI tests of [0035](0035-sign-in-and-live-updates-on-ios.md) check.
 
 ## Reasons
 

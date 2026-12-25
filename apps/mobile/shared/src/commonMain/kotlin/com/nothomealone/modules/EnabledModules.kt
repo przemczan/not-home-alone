@@ -6,6 +6,7 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.map
 
 /**
@@ -26,8 +27,11 @@ class EnabledModules(
     // new collection, which would load again after an error each time.
 
     /** Every module the server lists, with whether the member may open it, as loaded, or why they couldn't be. */
-    private val loaded: Flow<LoadState<Map<String, ModuleAccess>>> =
+    val loaded: Flow<LoadState<Map<String, ModuleAccess>>> =
         queryCache.observe(ModuleQueries.ENABLED) { moduleAccessByKey(fetchModules()) }
+
+    /** What [loaded] says now, for a screen's first frame: loading only before the first load and after signing out. */
+    val currentLoaded: LoadState<Map<String, ModuleAccess>> get() = queryCache.current(ModuleQueries.ENABLED)
 
     /**
      * Whether the member may open each module the server lists, by key; null until loaded, and the last loaded
@@ -39,14 +43,10 @@ class EnabledModules(
             .distinctUntilChanged()
 
     /** The keys of the enabled modules as loaded, or why they couldn't be. */
-    val keys: Flow<LoadState<Set<String>>> =
-        loaded.map { state ->
-            when (state) {
-                is LoadState.Content -> LoadState.Content(openKeys(state.data), state.loadedAt, state.staleError)
-                is LoadState.Error -> state
-                LoadState.Loading -> LoadState.Loading
-            }
-        }
+    val keys: Flow<LoadState<Set<String>>> = loaded.map(::keysOf)
+
+    /** What [keys] says now, for a screen's first frame. */
+    val currentKeys: LoadState<Set<String>> get() = keysOf(currentLoaded)
 
     /** Loads the modules again, as "Try again" does where they couldn't be loaded. */
     suspend fun refresh() = queryCache.refresh(ModuleQueries.ENABLED)
@@ -67,6 +67,17 @@ class EnabledModules(
             .distinctUntilChanged()
 
     /**
+     * [permissionOf] once it is known: it says nothing before the modules load, or fail to, so a screen can't take "not
+     * known yet" for "nothing allowed" and draw a dock that loading then replaces. For screens that need the server anyway;
+     * one that works offline shows what it has meanwhile, with [permissionOf].
+     */
+    fun permissionOnceKnown(key: String): Flow<ModulePermission?> =
+        loaded
+            .dropWhile { it == LoadState.Loading }
+            .map { state -> ((state as? LoadState.Content)?.data?.get(key) as? ModuleAccess.Open)?.permission }
+            .distinctUntilChanged()
+
+    /**
      * The enabled modules' entries, in registration order; none until the modules have loaded once, and
      * the last loaded ones while a reload fails.
      */
@@ -74,8 +85,21 @@ class EnabledModules(
         access
             .map { modules -> modules?.let(::openKeys).orEmpty() }
             .distinctUntilChanged()
-            .map { enabled -> this.registered.filter { it.key in enabled } }
+            .map(::entriesOf)
+
+    /** What [entries] says now, for a screen's first frame. */
+    val currentEntries: List<ModuleEntry> get() = entriesOf((currentKeys as? LoadState.Content)?.data.orEmpty())
+
+    /** The registered entries of [enabled], in registration order. */
+    fun entriesOf(enabled: Set<String>): List<ModuleEntry> = this.registered.filter { it.key in enabled }
 }
+
+private fun keysOf(state: LoadState<Map<String, ModuleAccess>>): LoadState<Set<String>> =
+    when (state) {
+        is LoadState.Content -> LoadState.Content(openKeys(state.data), state.loadedAt, state.staleError)
+        is LoadState.Error -> state
+        LoadState.Loading -> LoadState.Loading
+    }
 
 /** What the member may do in an enabled module: see it, or change it too. */
 enum class ModulePermission { View, Edit }
@@ -114,4 +138,4 @@ fun moduleAccessByKey(modules: List<ListModules200ResponseModulesInner>): Map<St
                 }
         }.toMap()
 
-private fun openKeys(modules: Map<String, ModuleAccess>): Set<String> = modules.filterValues { it is ModuleAccess.Open }.keys
+internal fun openKeys(modules: Map<String, ModuleAccess>): Set<String> = modules.filterValues { it is ModuleAccess.Open }.keys

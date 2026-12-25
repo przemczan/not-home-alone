@@ -75,11 +75,11 @@ import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockChoice
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.Icon
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.TryAgainRow
@@ -160,7 +160,7 @@ internal fun taskDetailsPanel(
                         enabled = false,
                     )
                 },
-            ) { LoadingRows(rows = LOADING_ROWS) }
+            ) { PartLoading() }
         }
 
         else -> {
@@ -496,5 +496,3 @@ internal fun taskOptionsPanel(
         }
     }
 }
-
-private const val LOADING_ROWS = 4

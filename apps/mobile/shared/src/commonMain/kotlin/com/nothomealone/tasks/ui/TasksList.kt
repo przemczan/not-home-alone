@@ -53,10 +53,10 @@ import com.nothomealone.ui.components.Checkbox
 import com.nothomealone.ui.components.CheckboxShape
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.ListPaging
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.RowSwipe
 import com.nothomealone.ui.components.RowsSection
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionedList
@@ -80,7 +80,7 @@ internal fun TasksBody(
     val today = uiState.today
     when (val loaded = uiState.loaded) {
         LoadState.Loading -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         is LoadState.Error -> {
@@ -93,7 +93,7 @@ internal fun TasksBody(
         }
 
         is LoadState.Content -> {
-            if (today == null) LoadingRows() else LoadedTasks(loaded.data, uiState, today, actions, padding)
+            if (today == null) ScreenLoading(padding) else LoadedTasks(loaded.data, uiState, today, actions, padding)
         }
     }
 }

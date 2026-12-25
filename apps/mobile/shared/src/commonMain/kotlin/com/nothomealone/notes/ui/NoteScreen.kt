@@ -89,9 +89,9 @@ import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockToolRow
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.ScreenTitleField
@@ -547,6 +547,8 @@ private fun NoteDockRow(
                 icon = Res.drawable.ic_pencil,
                 onClick = mode::write,
                 onOptions = onOptions,
+                // Greyed until the checklist loads, as with items the row is the field for a new one.
+                enabled = items != LoadState.Loading,
                 modifier = Modifier.testTag("note-edit"),
             )
         }
@@ -601,7 +603,7 @@ private fun NoteNotLoaded(
                 padding = padding,
             )
         } else {
-            LoadingRows(modifier = Modifier.padding(padding))
+            ScreenLoading(padding)
         }
     }
 }
