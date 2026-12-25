@@ -20,17 +20,21 @@ struct AppRobot {
     }
 
     func tap(_ label: String) throws {
-        try find(label).tap()
+        try find(label)
+        topmost("label == %@", label).tap()
     }
 
     func tap(containing words: String) throws {
-        try find(containing: words).tap()
+        try find(containing: words)
+        topmost("label CONTAINS %@", words).tap()
     }
 
     /// Writes over what the field has and sends it with Return, once the field shows all of it.
     func submit(_ text: String, in label: String) throws {
-        try tap(label)
-        let field = app.textViews[label].firstMatch
+        // By its kind, as the title over a field has the same label.
+        let field = try shown(app.textViews[label].firstMatch, "The field “\(label)”")
+        // At its end, so that what it has is before the cursor.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         let written = (field.value as? String) ?? ""
         app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: written.count) + text)
         let shows = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", text), object: field)
@@ -89,6 +93,12 @@ struct AppRobot {
 
     private func elements(_ format: String, _ words: String) -> XCUIElementQuery {
         app.descendants(matching: .any).matching(NSPredicate(format: format, words))
+    }
+
+    /// The last match, as a panel comes after the screen it covers, which can have the same words.
+    private func topmost(_ format: String, _ words: String) -> XCUIElement {
+        let matches = elements(format, words)
+        return matches.element(boundBy: max(matches.count - 1, 0))
     }
 
     private func shown(_ element: XCUIElement, _ name: String) throws -> XCUIElement {
