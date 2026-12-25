@@ -19,27 +19,35 @@ struct AppRobot {
         app.launch()
     }
 
-    func tap(_ label: String) {
-        find(label).tap()
+    func tap(_ label: String) throws {
+        try find(label).tap()
     }
 
-    func tap(containing words: String) {
-        find(containing: words).tap()
+    func tap(containing words: String) throws {
+        try find(containing: words).tap()
     }
 
-    func type(_ text: String, into label: String) {
-        tap(label)
-        app.typeText(text)
+    /// Writes over what the field has and sends it with Return, once the field shows all of it.
+    func submit(_ text: String, in label: String) throws {
+        try tap(label)
+        let field = app.textViews[label].firstMatch
+        let written = (field.value as? String) ?? ""
+        app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: written.count) + text)
+        let shows = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", text), object: field)
+        guard XCTWaiter.wait(for: [shows], timeout: patience) == .completed else {
+            throw missing("“\(text)” in “\(label)”, which has “\(field.value ?? "")”,")
+        }
+        app.typeText("\n")
     }
 
     @discardableResult
-    func find(_ label: String) -> XCUIElement {
-        shown(elements("label == %@", label).firstMatch, "“\(label)”")
+    func find(_ label: String) throws -> XCUIElement {
+        try shown(elements("label == %@", label).firstMatch, "“\(label)”")
     }
 
     @discardableResult
-    func find(containing words: String) -> XCUIElement {
-        shown(elements("label CONTAINS %@", words).firstMatch, "“…\(words)…”")
+    func find(containing words: String) throws -> XCUIElement {
+        try shown(elements("label CONTAINS %@", words).firstMatch, "“…\(words)…”")
     }
 
     func isShown(_ label: String) -> Bool {
@@ -47,16 +55,16 @@ struct AppRobot {
     }
 
     /// Signs in on the server's page in the system's browser sheet, up to the app being signed in.
-    func signInInBrowser(username: String, password: String) {
+    func signInInBrowser(username: String, password: String) throws {
         // iOS asks first whether the app may use the server's site to sign in.
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        shown(system.alerts.buttons["Continue"].firstMatch, "The system's sign-in question").tap()
+        try shown(system.alerts.buttons["Continue"].firstMatch, "The system's sign-in question").tap()
 
         let page = app.webViews
-        let usernameField = shown(page.textFields["Username"].firstMatch, "The page's username field")
+        let usernameField = try shown(page.textFields["Username"].firstMatch, "The page's username field")
         usernameField.tap()
         usernameField.typeText(username)
-        let passwordField = shown(page.secureTextFields["Password"].firstMatch, "The page's password field")
+        let passwordField = try shown(page.secureTextFields["Password"].firstMatch, "The page's password field")
         passwordField.tap()
         // Return sends the form, wherever the keyboard leaves its button.
         passwordField.typeText(password + "\n")
@@ -69,7 +77,7 @@ struct AppRobot {
             RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5))
         }
         keepScreenshot("browser-sheet")
-        goOn.tap()
+        try shown(goOn, "The page's Continue").tap()
     }
 
     func keepScreenshot(_ name: String) {
@@ -83,13 +91,20 @@ struct AppRobot {
         app.descendants(matching: .any).matching(NSPredicate(format: format, words))
     }
 
-    private func shown(_ element: XCUIElement, _ name: String) -> XCUIElement {
-        if !element.waitForExistence(timeout: patience) {
-            keepScreenshot("missing")
-            // What the screen had instead, for the run's log.
-            print(app.debugDescription)
-            XCTFail("\(name) didn't show")
-        }
+    private func shown(_ element: XCUIElement, _ name: String) throws -> XCUIElement {
+        guard element.waitForExistence(timeout: patience) else { throw missing(name) }
         return element
+    }
+
+    /// Thrown rather than asserted, as a failed assertion doesn't stop an async test.
+    private func missing(_ name: String) -> NotShown {
+        keepScreenshot("missing")
+        // What the screen had instead, for the run's log.
+        print(app.debugDescription)
+        return NotShown(description: "\(name) didn't show")
+    }
+
+    private struct NotShown: Error, CustomStringConvertible {
+        let description: String
     }
 }

@@ -9,23 +9,21 @@ final class SignInAndLiveUpdatesTests: XCTestCase {
     private let quietTime: Duration = .seconds(75)
 
     func testMemberSignsInAndSeesLiveUpdates() async throws {
-        continueAfterFailure = false
         let family = try await server.family()
         let robot = AppRobot(self)
         robot.start()
 
-        robot.type("\(untrusted(family.server))\n", into: "Server address")
-        robot.find(containing: "doesn't trust the server's certificate")
+        try robot.submit(untrusted(family.server), in: "Server address")
+        try robot.find(containing: "doesn't trust the server's certificate")
         robot.keepScreenshot("untrusted-certificate")
 
-        robot.tap("Server address")
-        robot.app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + "\(family.server)\n")
-        robot.tap(containing: "Sign in in your browser")
-        robot.signInInBrowser(username: family.username, password: family.password)
+        try robot.submit(family.server, in: "Server address")
+        try robot.tap(containing: "Sign in in your browser")
+        try robot.signInInBrowser(username: family.username, password: family.password)
 
-        robot.tap("Shopping")
-        robot.tap(containing: family.list)
-        robot.find(containing: "Milk")
+        try robot.tap("Shopping")
+        try robot.tap(containing: family.list)
+        try robot.find(containing: "Milk")
         try await expectLiveUpdate("Bread", robot)
         robot.keepScreenshot("live-update")
 
@@ -40,16 +38,16 @@ final class SignInAndLiveUpdatesTests: XCTestCase {
         try await expectOfflineItemSent("Eggs", robot)
 
         robot.start()
-        robot.tap("More")
+        try robot.tap("More")
         robot.keepScreenshot("still-signed-in")
-        robot.tap(containing: "profile and sign-out")
-        robot.tap(containing: "Only on this phone")
-        robot.find("Sign out on this phone?")
-        robot.tap("Sign out")
-        robot.find(containing: "Sign in in your browser")
+        try robot.tap(containing: "profile and sign-out")
+        try robot.tap(containing: "Only on this phone")
+        try robot.find("Sign out on this phone?")
+        try robot.tap("Sign out")
+        try robot.find(containing: "Sign in in your browser")
 
         robot.start()
-        robot.find(containing: "Sign in in your browser")
+        try robot.find(containing: "Sign in in your browser")
         XCTAssertFalse(robot.isShown("More"), "The app is signed in again after signing out")
         robot.keepScreenshot("signed-out")
     }
@@ -58,14 +56,14 @@ final class SignInAndLiveUpdatesTests: XCTestCase {
     private func expectLiveUpdate(_ item: String, _ robot: AppRobot) async throws {
         XCTAssertFalse(robot.isShown(item))
         try await server.addItem(item)
-        robot.find(containing: item)
+        try robot.find(containing: item)
     }
 
     /// An item added while the server doesn't answer waits on the phone, and reaches the server once it does.
     private func expectOfflineItemSent(_ item: String, _ robot: AppRobot) async throws {
         try await server.setReachable(false)
-        robot.type("\(item)\n", into: "Add an item")
-        robot.find(containing: "Waiting to be sent")
+        try robot.submit(item, in: "Add an item")
+        try robot.find(containing: "Waiting to be sent")
         robot.keepScreenshot("waiting-to-be-sent")
         try await server.setReachable(true)
 
