@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nothomealone.admin.AdminWebPaths
 import com.nothomealone.admin.MembersRoute
 import com.nothomealone.admin.data.ModulePermission
 import com.nothomealone.data.cache.LoadState
@@ -66,7 +67,7 @@ import org.koin.core.parameter.parametersOf
  * A member's page, pushed from a row of Members or a `/members/<id>` link: [MemberContent] wired to [viewModel], its
  * notices shown as snackbars, with Undo where a change can be taken back. It loads again each time it comes back to the
  * front. Once the member is removed, the page goes back to Members, which says so: the one right behind it when
- * [fromMembers], else Members in its place, as a link may have opened the page from anywhere.
+ * [fromMembers], else Members as its own main screen, as a link may have opened the page from anywhere.
  */
 @Composable
 fun MemberScreen(
@@ -80,7 +81,7 @@ fun MemberScreen(
     val snackbar = rememberSnackbarHostState()
     val photoSource = rememberPhotoSource(viewModel::onPhotoPicked)
     val open = remember { mutableStateOf<MemberPanel?>(null) }
-    val onOpenMembers = { if (fromMembers) navigator.back() else navigator.replace(MembersRoute) }
+    val onOpenMembers = { navigator.leaveForMembers(fromMembers) }
 
     LaunchedEffect(viewModel) { viewModel.left.collect { onOpenMembers() } }
     LaunchedEffect(viewModel) {
@@ -135,6 +136,15 @@ fun MemberScreen(
                 onConfirmationDismissed = viewModel::onConfirmationDismissed,
             ),
     )
+}
+
+/** Leaves a member's page for the list of Members: the one right behind it when [fromMembers], else the main screen. */
+internal fun ShellNavigator.leaveForMembers(fromMembers: Boolean) {
+    back()
+    if (fromMembers) return
+    openLink(AdminWebPaths.MEMBERS)
+    // Members comes back as it was left, which may be on the page of the member just removed.
+    backTo(MembersRoute)
 }
 
 /** What the page's controls do: [MemberScreen] wires them to the ViewModel; tests pass only those they follow. */

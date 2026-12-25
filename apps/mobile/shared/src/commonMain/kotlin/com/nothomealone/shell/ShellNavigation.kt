@@ -10,6 +10,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import androidx.navigation.toRoute
 import com.nothomealone.admin.AdminScreens
+import com.nothomealone.admin.MembersRoute
 import com.nothomealone.links.LinkRouter
 import com.nothomealone.links.LinkTarget
 import com.nothomealone.links.PlatformScreen
@@ -162,12 +163,15 @@ internal class ShellNavigation(
         settingsRoute?.let(::openTabAfresh)
     }
 
+    /** Opens Members as the main screen it is in More. Only Settings pushes it instead, to go back there. */
+    fun openMembers() = selectTab(MembersRoute)
+
     override fun openNotifications() = push(NotificationsRoute)
 
     override fun openLink(path: String) {
         when (val target = linkRouter.route(path, enabledKeys())) {
             LinkTarget.Today -> selectTab(TodayRoute)
-            is LinkTarget.Screen -> push(target.route)
+            is LinkTarget.Screen -> if (target.route == MembersRoute) openMembers() else push(target.route)
             is LinkTarget.ModuleRoot -> openModule(target.moduleKey)
             is LinkTarget.SwitchedOff -> push(SwitchedOffRoute(target.moduleKey))
             is LinkTarget.Web -> openOnWeb(target.path)
@@ -177,16 +181,28 @@ internal class ShellNavigation(
     /**
      * Opens a tapped notification's [link] with its module's root under it (docs/mobile-app/decisions/0013),
      * so back from the item stays inside the app: the module's tab, popped to its root, then the item pushed
-     * over it. A module's root opens alone. Anything the app can't show, such as a page on the web, a
+     * over it. A module's root opens alone, as Members does. Anything the app can't show, such as a page on the web, a
      * switched-off module or an unknown link, opens the notifications list over Today instead, where the
      * notification itself is.
      */
     fun openFromNotification(link: String) {
         // A screen of the app's own, the notifications list, goes over Today.
         when (val target = linkRouter.route(link, enabledKeys())) {
-            is LinkTarget.Screen -> showOverRoot(target.moduleKey?.let(::rootOf) ?: TodayRoute, target.route)
-            is LinkTarget.ModuleRoot -> showModuleRoot(target.moduleKey)
-            LinkTarget.Today, is LinkTarget.SwitchedOff, is LinkTarget.Web -> showOverRoot(TodayRoute, NotificationsRoute)
+            is LinkTarget.Screen -> {
+                if (target.route == MembersRoute) {
+                    showRoot(MembersRoute)
+                } else {
+                    showOverRoot(target.moduleKey?.let(::rootOf) ?: TodayRoute, target.route)
+                }
+            }
+
+            is LinkTarget.ModuleRoot -> {
+                showModuleRoot(target.moduleKey)
+            }
+
+            LinkTarget.Today, is LinkTarget.SwitchedOff, is LinkTarget.Web -> {
+                showOverRoot(TodayRoute, NotificationsRoute)
+            }
         }
     }
 

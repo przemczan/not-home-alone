@@ -162,7 +162,7 @@ internal fun SignedInShell(
                                 onOpenProfile = profile?.let { { navigation.push(it.route) } },
                                 onOpenNotifications = navigation::openNotifications,
                                 onOpenModule = navigation::openModule,
-                                onOpenMembers = { navigation.push(MembersRoute) },
+                                onOpenMembers = navigation::openMembers,
                                 onOpenSettings = settings?.let { navigation::openSettings },
                                 onOpenComponentCatalogue = if (debugTools) ({ navigation.push(ComponentCatalogue) }) else null,
                             ),
@@ -270,7 +270,7 @@ private fun ShowTappedNotification(
     }
 }
 
-/** Today, the modules with a tab and More, which is active while Settings or a More module's root is the tab shown. */
+/** Today, the modules with a tab and More, which is active while Settings, Members or a More module's root is the tab shown. */
 @Composable
 private fun dockTabs(
     tabs: ShellTabs,
@@ -307,7 +307,10 @@ private fun dockTabs(
         DockTab(
             label = stringResource(Res.string.common_nav_more),
             icon = Res.drawable.ic_layout_grid,
-            selected = tabs.more.any(::isRoot) || settings?.let { root?.destination?.hasRoute(it.route::class) } == true,
+            selected =
+                tabs.more.any(::isRoot) ||
+                    root?.destination?.hasRoute<MembersRoute>() == true ||
+                    settings?.let { root?.destination?.hasRoute(it.route::class) } == true,
             news = if (waiting > 0) stringResource(Res.string.common_nav_unread, waiting.toString()) else null,
             onClick = onToggleMore,
         )

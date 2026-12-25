@@ -25,6 +25,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -33,6 +34,9 @@ import androidx.navigation.createGraph
 import androidx.navigation.toRoute
 import com.nothomealone.App
 import com.nothomealone.SystemBack
+import com.nothomealone.admin.MemberRoute
+import com.nothomealone.admin.MembersRoute
+import com.nothomealone.admin.member.leaveForMembers
 import com.nothomealone.auth.BearerTokenStore
 import com.nothomealone.clickOnUiThread
 import com.nothomealone.data.api.SignedInApi
@@ -55,6 +59,7 @@ import com.nothomealone.resources.tasks_name
 import com.nothomealone.shoppinglist.ShoppingListModuleEntry
 import com.nothomealone.startAppModules
 import com.nothomealone.tasks.TasksModuleEntry
+import com.nothomealone.today.TodayRoute
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.hasRole
@@ -455,6 +460,103 @@ class ShellTest {
             waitForIdle()
             onNode(hasSetTextAction() and hasText("zzz")).assertDoesNotExist()
         }
+
+    @Test
+    fun membersFromMoreIsAMainScreenOfItsOwnThatNoOtherTabGoesBackTo() =
+        runComposeUiTest {
+            openTheShell()
+            waitFor(tab("Calendar"))
+            clickOnUiThread(tab("Calendar"))
+            waitFor(hasTestTag("calendar-dates-handle"))
+            clickOnUiThread(tab("More"))
+            waitFor(button("Members"))
+            clickOnUiThread(button("Members"))
+            waitFor(heading("Members"))
+            onNode(tab("More")).assertIsSelected()
+            onNode(tab("Calendar")).assertIsNotSelected()
+
+            clickOnUiThread(tab("Calendar"))
+            waitFor(hasTestTag("calendar-dates-handle"))
+            pressBack()
+
+            waitFor(todaysGreeting)
+            onNode(tab("Today")).assertIsSelected()
+        }
+
+    @Test
+    fun membersFromSettingsGoesBackToSettings() =
+        runComposeUiTest {
+            openTheShell()
+            openSettingsFromMore()
+            clickOnUiThread(button("Members"))
+            waitFor(heading("Members"))
+            onNode(tab("More")).assertIsSelected()
+
+            pressBack()
+
+            waitFor(heading("Settings"))
+        }
+
+    @Test
+    fun aLinkToMembersOpensItAsAMainScreenNotOverTheScreenShown() =
+        runComposeUiTest {
+            val navigation = membersNavigation()
+            listOf<(String) -> Unit>({ navigation.openLink(it) }, { navigation.openFromNotification(it) }).forEach { open ->
+                runOnUiThread {
+                    navigation.push(MemberRoute("m2"))
+                    open("/members")
+                }
+                waitForIdle()
+                assertTrue(navigation.shown().single().hasRoute<MembersRoute>())
+
+                runOnUiThread { navigation.back() }
+                waitForIdle()
+                assertTrue(navigation.shown().first().hasRoute<TodayRoute>())
+            }
+        }
+
+    @Test
+    fun aMemberRemovedOutsideMembersLeavesForTheListNotTheirPageLeftOpenThere() =
+        runComposeUiTest {
+            val navigation = membersNavigation()
+            runOnUiThread {
+                navigation.openMembers()
+                navigation.push(MemberRoute("m2", fromMembers = true))
+                navigation.selectTab(TodayRoute)
+                navigation.push(MemberRoute("m2"))
+
+                navigation.leaveForMembers(fromMembers = false)
+            }
+            waitForIdle()
+            assertTrue(navigation.shown().single().hasRoute<MembersRoute>())
+
+            runOnUiThread { navigation.back() }
+            waitForIdle()
+            assertTrue(navigation.shown().single().hasRoute<TodayRoute>())
+        }
+
+    /** The shell's navigation on Today, with Members and a member's page left empty. */
+    private fun ComposeUiTest.membersNavigation(): ShellNavigation {
+        lateinit var navigation: ShellNavigation
+        setContent {
+            val navController = rememberNavController()
+            navigation = remember { ShellNavigation(navController, emptyList(), openOnWeb = {}) }
+            NavHost(
+                navController,
+                remember {
+                    navController.createGraph(startDestination = TodayRoute) {
+                        composable<TodayRoute> {}
+                        composable<MembersRoute> {}
+                        composable<MemberRoute> {}
+                    }
+                },
+            )
+        }
+        waitForIdle()
+        return navigation
+    }
+
+    private fun ShellNavigation.shown() = screensOf(navController.currentBackStack.value).map { it.destination }
 
     private fun ComposeUiTest.openSettingsFromMore() {
         clickOnUiThread(tab("More"))

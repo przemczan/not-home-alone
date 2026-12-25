@@ -265,11 +265,12 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   - **Signed-in devices** lists this phone, then the others by last use.
     Signing another one out is done at once; signing out this phone, or
     everywhere, asks first.
-  - **Members**, a main screen, lists the family and, for an admin, who is
-    invited. Above five members, Parents and Children are sections of their
-    own. The dock finds a member and adds one: an invitation, or an account
-    the Parent creates. A new link shows once, in a panel only its button
-    closes. The member's own row opens Profile.
+  - **Members**, a main screen in More, lists the family and, for an admin, who
+    is invited. Back goes to Today, as on every main screen; only when Settings
+    opened it does Back go to Settings. Above five members, Parents and
+    Children are sections of their own. The dock finds a member and adds one:
+    an invitation, or an account the Parent creates. A new link shows once, in
+    a panel only its button closes. The member's own row opens Profile.
   - **A member's page** is one list: profile, permissions, sign-in and
     access, each only with what the viewer may do. A `/members/<id>` link opens
     it too. Changing a permission, the admin role or disabling the account is

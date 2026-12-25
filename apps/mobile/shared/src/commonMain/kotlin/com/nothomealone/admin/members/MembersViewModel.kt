@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -69,8 +70,11 @@ class MembersViewModel(
     private val local = MutableStateFlow(LocalState())
     private val noticeChannel = Channel<MembersNotice>(Channel.BUFFERED)
 
-    /** What the screen tells the member once, as a snackbar. */
-    val notices: Flow<MembersNotice> = noticeChannel.receiveAsFlow()
+    /**
+     * What the screen tells the member once, as a snackbar. A removal is taken only while the screen collects this, as
+     * Members can be open twice, in More and over Settings, and the one shown is to say it.
+     */
+    val notices: Flow<MembersNotice> = merge(noticeChannel.receiveAsFlow(), removals.removed.map(MembersNotice::Removed))
 
     val uiState: StateFlow<MembersUiState> =
         combine(
@@ -96,10 +100,6 @@ class MembersViewModel(
                 offline = offline != null,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), MembersUiState())
-
-    init {
-        viewModelScope.launch { removals.removed.collect { noticeChannel.send(MembersNotice.Removed(it)) } }
-    }
 
     /** Pull to refresh, "Try again" and the screen coming back to the front: the members, and an admin's invitations. */
     suspend fun refresh() =
