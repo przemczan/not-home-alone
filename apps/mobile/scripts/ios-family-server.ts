@@ -35,6 +35,8 @@ const UNTRUSTED_PORT = 8444;
 const CONTROL_PORT = 8473;
 const PUBLIC_ORIGIN = `https://localhost:${String(PROXY_PORT)}`;
 const START_TIMEOUT_MS = 60_000;
+/** Longer than a test's pauses: Node's 5 seconds can close a connection just as a browser sends a form on it. */
+const IDLE_CONNECTION_TIMEOUT_MS = 120_000;
 const LIST_NAME = "Weekly shop";
 const DOCUMENT_TITLE = "Home insurance";
 const DOCUMENT_FILE = "policy.pdf";
@@ -292,6 +294,7 @@ class HttpsProxy {
     this.#server = https.createServer({ ...certificate }, (request, response) => {
       this.#passOn(request, response);
     });
+    this.#server.keepAliveTimeout = IDLE_CONNECTION_TIMEOUT_MS;
     this.#server.on("upgrade", (request: IncomingMessage, client: Duplex, head: Buffer) => {
       this.#passSocketOn(request, client, head);
     });
@@ -320,7 +323,10 @@ class HttpsProxy {
       response.writeHead(answer.statusCode ?? 502, answer.rawHeaders);
       answer.pipe(response);
     });
-    upstream.on("error", () => response.destroy());
+    upstream.on("error", (error) => {
+      console.error(`${String(request.method)} ${String(request.url)} failed: ${error.message}`);
+      response.destroy();
+    });
     response.on("close", () => upstream.destroy());
     request.pipe(upstream);
   }
