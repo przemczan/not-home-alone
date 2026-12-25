@@ -36,8 +36,9 @@ struct AppRobot {
 
     /// Writes over what the field has and sends it with Return, once the field shows all of it.
     func submit(_ text: String, in label: String) throws {
-        // By its kind, as the title over a field has the same label.
-        let field = try shown(app.textViews[label].firstMatch, "The field “\(label)”")
+        // By its kind, as the title over a field has the same label. While it is empty, its hint follows its label.
+        let fields = app.textViews.matching(NSPredicate(format: "label BEGINSWITH %@", label))
+        let field = try shown(fields.firstMatch, "The field “\(label)”")
         // At its end, so that what it has is before the cursor.
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         let written = (field.value as? String) ?? ""

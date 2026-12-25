@@ -31,6 +31,9 @@ cleared ([0006](0006-secure-storage-cache-offline.md)).
   has no server beside it, as after a new install.
 - **No `URLCache`:** the HTTP client keeps no answer on disk, where a sign-out
   wouldn't clear it.
+- **Live updates** use the same socket as Android: iOS sends the hand-set
+  `Authorization` header when it opens, so
+  [0005](0005-live-updates-and-uploads.md) holds as it is.
 - **Network** comes from Network's path monitor, **foreground** from UIKit's
   notifications.
 - **Language:** iOS's setting for the app is `AppleLanguages` in its defaults,

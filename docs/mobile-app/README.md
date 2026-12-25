@@ -67,7 +67,6 @@ app.
 ## Open questions
 
 - Does ogen give sealed unions on our OpenAPI file, enough to replace openapi-generator by a later ADR? (Prototype)
-- Does iOS's URLSession send a hand-set `Authorization` header on the socket's upgrade? Answer before the iOS target ships. (Prototype)
 - Do Compose Unstyled's components work with VoiceOver on iOS? Answer before the iOS target ships. (Prototype)
 - Bought items clear with an Undo snackbar, where the web asks in a dialog first. Should the web follow? (Grilling)
 
@@ -81,3 +80,6 @@ app.
   Tiptap editor writes ([design-system 0012](../design-system/decisions/0012-tiptap-markdown-editor.md)),
   so a note saved on the phone diffs cleanly on the web, and Markdown the editor doesn't make is kept as
   it is.
+- Does iOS's URLSession send a hand-set `Authorization` header on the socket's upgrade? (Prototype)
+  **Answered:** yes. In the iOS 26 Simulator the app's socket reached a real server with the header, was
+  accepted, and brought live updates ([0034](decisions/0034-sign-in-and-live-updates-on-ios.md)).
