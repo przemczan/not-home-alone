@@ -99,10 +99,10 @@ struct AppRobot {
     func pickAddedPhotos(_ count: Int) throws {
         let photos = app.images.matching(NSPredicate(format: "label CONTAINS %@", "December"))
         for index in 0..<count {
-            try shown(photos.element(boundBy: index), "The added photo \(index + 1) in the photo picker").tap()
+            tapMiddle(try shown(photos.element(boundBy: index), "The added photo \(index + 1) in the photo picker"))
         }
         keepScreenshot("photo-picker")
-        if count > 1 { try systemButton("Add", "Done").tap() }
+        if count > 1 { tapMiddle(try systemButton("Add", "Done")) }
     }
 
     /// Checks that the system's share sheet opened, and closes it with nothing shared.
@@ -119,7 +119,7 @@ struct AppRobot {
     func saveInFiles() throws {
         let save = try systemButton("Save", "Move")
         keepScreenshot("save-in-files")
-        save.tap()
+        tapMiddle(save)
     }
 
     /// Checks that the system's preview opened over the app, and closes it.
@@ -127,7 +127,7 @@ struct AppRobot {
         let close = app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Done", "Close"])).firstMatch
         _ = try shown(close, "The system's preview")
         keepScreenshot("file-preview")
-        close.tap()
+        tapMiddle(close)
         try gone(close, "The system's preview")
     }
 
@@ -162,9 +162,15 @@ struct AppRobot {
         throw missing("The keyboard on “\(name)”")
     }
 
-    /// A button of a system sheet, whose label differs between iOS versions.
+    /// Taps what a system sheet shows. The sheet runs outside the app, so XCTest can take what is in plain sight for
+    /// covered, and its own tap then ends the whole test.
+    private func tapMiddle(_ element: XCUIElement) {
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
+    /// A button of a system sheet, whose label differs between iOS versions, once it can be used.
     private func systemButton(_ labels: String...) throws -> XCUIElement {
-        let buttons = app.buttons.matching(NSPredicate(format: "label IN %@", labels))
+        let buttons = app.buttons.matching(NSPredicate(format: "label IN %@ AND enabled == true", labels))
         return try shown(buttons.firstMatch, "The system's “\(labels.joined(separator: "” or “"))”")
     }
 
