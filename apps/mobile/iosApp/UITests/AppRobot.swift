@@ -29,6 +29,11 @@ struct AppRobot {
         topmost("label CONTAINS %@", words).tap()
     }
 
+    /// For a control low on its page: it is found where the page's end hides it, but a tap there misses it.
+    func scrollDown() {
+        app.swipeUp()
+    }
+
     /// Writes over what the field has and sends it with Return, once the field shows all of it.
     func submit(_ text: String, in label: String) throws {
         // By its kind, as the title over a field has the same label.

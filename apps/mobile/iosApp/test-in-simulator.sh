@@ -1,7 +1,8 @@
 #!/bin/bash
-# Runs the app's UI tests on a fresh iPhone Simulator, against a NotHomeAlone server started for them
+# Runs the app's UI tests on an iPhone Simulator, against a NotHomeAlone server started for them
 # (apps/mobile/scripts/ios-family-server.ts). Needs a Mac with Xcode, Node and `pnpm build`, and the app and its tests
-# built with `xcodebuild build-for-testing`.
+# built with `xcodebuild build-for-testing`. Uses the booted Simulator SIMULATOR_ID names, or else makes a fresh one of
+# its own.
 #
 #   apps/mobile/iosApp/test-in-simulator.sh <derived data folder> <output folder>
 set -euo pipefail
@@ -9,17 +10,16 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 derived_data=$1
 output=$2
-model=${SIMULATOR_MODEL:-iPhone 17}
 control=http://127.0.0.1:8473
 seconds_to_start=90
 
 mkdir -p "$output"
 family=$(mktemp -d)
-device=
+own_device=
 server=
 clean_up() {
   if [ -n "$server" ]; then kill "$server" || true; fi
-  if [ -n "$device" ]; then xcrun simctl delete "$device" || true; fi
+  if [ -n "$own_device" ]; then xcrun simctl delete "$own_device" || true; fi
   rm -rf "$family"
 }
 trap clean_up EXIT
@@ -28,8 +28,10 @@ trap clean_up EXIT
 node "$here/../scripts/ios-family-server.ts" "$family" > "$output/server.log" 2>&1 &
 server=$!
 
-device=$(xcrun simctl create "NotHomeAlone tests" "$model")
-xcrun simctl bootstatus "$device" -b
+if [ -z "${SIMULATOR_ID:-}" ]; then
+  own_device=$("$here/make-simulator.sh")
+fi
+device=${SIMULATOR_ID:-$own_device}
 xcrun simctl keychain "$device" add-root-cert "$family/authority.crt"
 
 waited=0
