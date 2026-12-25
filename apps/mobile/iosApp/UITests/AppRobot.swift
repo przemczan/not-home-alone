@@ -122,10 +122,15 @@ struct AppRobot {
         tapMiddle(save)
     }
 
-    /// Checks that the system's preview opened over the app, and closes it.
+    /// Checks that the system's preview opened over the app with a PDF, and closes it.
     func closePreview() throws {
-        // By its identifier, as iOS 26 labels it "close", in lower case.
-        let close = try shown(app.buttons["QLOverlayDoneButtonAccessibilityIdentifier"].firstMatch, "The system's preview")
+        // Search comes once the PDF has loaded. Until then the preview is blank, and a tap on its close button can be
+        // lost.
+        let search = app.buttons["QLPDFItemViewControllerBarSearchRightButtonAccessibilityIdentifier"].firstMatch
+        _ = try shown(search, "The PDF in the system's preview")
+        // By its identifier, as its label differs between iOS versions and while the PDF loads.
+        let done = app.buttons["QLOverlayDoneButtonAccessibilityIdentifier"].firstMatch
+        let close = try shown(done, "The preview's close button")
         keepScreenshot("file-preview")
         tapMiddle(close)
         try gone(close, "The system's preview")

@@ -50,8 +50,8 @@ and an iPhone 17 Simulator on iOS 26.5, these steps passed:
 - a profile photo is picked, turned, cropped and saved;
 - a document's PDF opens in the system's preview.
 
-Closing the preview is in the journey, but hasn't passed yet: the test looked
-for its button by a label iOS 26 doesn't use.
+Closing the preview is in the journey, but hasn't passed yet: the test tapped
+its button while the PDF was still loading, and the preview stayed open.
 
 No test on iOS covers copied codes leaving the clipboard, a real camera, a
 refused camera permission, resuming an interrupted upload, or picking from the
