@@ -71,22 +71,28 @@ struct AppRobot {
 
         let page = app.webViews
         let usernameField = try shown(page.textFields["Username"].firstMatch, "The page's username field")
-        usernameField.tap()
+        try focus(usernameField, "The page's username field")
         usernameField.typeText(username)
         let passwordField = try shown(page.secureTextFields["Password"].firstMatch, "The page's password field")
-        passwordField.tap()
+        try focus(passwordField, "The page's password field")
         // Return sends the form, wherever the keyboard leaves its button.
         passwordField.typeText(password + "\n")
 
+        // iOS asks to save the password at a moment of its own, over the page and its Continue.
         let goOn = page.buttons["Continue"].firstMatch
         let savePassword = [app.buttons["Not Now"].firstMatch, system.buttons["Not Now"].firstMatch]
-        let deadline = Date(timeIntervalSinceNow: patience)
-        while !(goOn.exists && goOn.isHittable), Date() < deadline {
-            savePassword.first { $0.exists }?.tap()
-            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5))
+        let deadline = Date(timeIntervalSinceNow: 2 * patience)
+        while !isShown("Shopping") {
+            guard Date() < deadline else { throw missing("The app, signed in,") }
+            if let notNow = savePassword.first(where: { $0.exists }) {
+                notNow.tap()
+            } else if goOn.exists, goOn.isHittable {
+                keepScreenshot("browser-sheet")
+                goOn.tap()
+            }
+            // Time for the question or the sheet to close.
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 1))
         }
-        keepScreenshot("browser-sheet")
-        try shown(goOn, "The page's Continue").tap()
     }
 
     func keepScreenshot(_ name: String) {
@@ -104,6 +110,20 @@ struct AppRobot {
     private func topmost(_ format: String, _ words: String) -> XCUIElement {
         let matches = elements(format, words)
         return matches.element(boundBy: max(matches.count - 1, 0))
+    }
+
+    /// Taps a field of a web page until it has the keyboard, which a slow runner gives it well after the tap.
+    private func focus(_ field: XCUIElement, _ name: String) throws {
+        let deadline = Date(timeIntervalSinceNow: patience)
+        while Date() < deadline {
+            field.tap()
+            let focused = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "hasKeyboardFocus == true"),
+                object: field
+            )
+            if XCTWaiter.wait(for: [focused], timeout: 10) == .completed { return }
+        }
+        throw missing("The keyboard on “\(name)”")
     }
 
     private func shown(_ element: XCUIElement, _ name: String) throws -> XCUIElement {

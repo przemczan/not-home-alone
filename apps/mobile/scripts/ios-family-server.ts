@@ -6,7 +6,7 @@
  *   GET  /family       where the server is, who signs in on the phone, and their shopping list's name
  *   GET  /items        the names of the list's items, as the server has them
  *   POST /items        {"name": …}: another member adds an item to the list
- *   GET  /sockets      every live-updates socket asked for so far, and whether its token came in the header
+ *   GET  /sockets      every live-updates socket the app asked for so far, and whether its token came in the header
  *   POST /connection   {"open": false}: nothing answers at the server's address, until {"open": true}
  *
  * Usage, after `pnpm build`: node apps/mobile/scripts/ios-family-server.ts <folder>
@@ -253,7 +253,8 @@ class HttpsProxy {
       opened: false,
       closed: false,
     };
-    this.#sockets.push(seen);
+    // The web page in the sign-in sheet opens one too, with its cookie.
+    if (!isBrowser(request)) this.#sockets.push(seen);
     client.on("close", () => {
       seen.closed = true;
     });
@@ -277,6 +278,11 @@ class HttpsProxy {
     client.on("error", () => upstream.destroy());
     upstream.end();
   }
+}
+
+/** Every browser's User-Agent starts so, and the app's own doesn't. */
+function isBrowser(request: IncomingMessage): boolean {
+  return request.headers["user-agent"]?.startsWith("Mozilla/") === true;
 }
 
 function upstreamOf(request: IncomingMessage): http.RequestOptions {
