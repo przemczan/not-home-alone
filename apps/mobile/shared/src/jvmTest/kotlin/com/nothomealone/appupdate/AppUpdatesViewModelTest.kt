@@ -269,9 +269,9 @@ class AppUpdatesViewModelTest {
                 InstallOutcome.Failed("INSTALL_FAILED_UPDATE_INCOMPATIBLE") to
                     InstallStep.Failed(InstallFailure.Refused("INSTALL_FAILED_UPDATE_INCOMPATIBLE")),
                 InstallOutcome.Failed(null) to InstallStep.Failed(InstallFailure.Refused(null)),
-            ).forEach { (outcome, step) ->
+            ).forEachIndexed { index, (outcome, step) ->
                 model.onInstall()
-                installer.awaitApks(installer.apks.size + 1)
+                installer.awaitApks(index + 1)
                 installer.answer(outcome)
 
                 assertEquals(step, model.stepAfter { it == step })
