@@ -34,12 +34,20 @@ concurrency:
 
 jobs:
   simulator:
-    name: Build and test in the Simulator
-    runs-on: macos-26
+    name: Build and test in the Simulator (${{ matrix.image }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: macos-26
+            xcode: /Applications/Xcode_26.4.1.app
+          - image: macos-15
+            xcode: /Applications/Xcode_26.3.app
+    runs-on: ${{ matrix.image }}
     timeout-minutes: 60
     env:
       # The newest Xcode that Kotlin 2.4.20 is tested with; raise it with Kotlin.
-      DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer
+      DEVELOPER_DIR: ${{ matrix.xcode }}/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,8 +69,8 @@ jobs:
         id: konan
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('apps/mobile/gradle/libs.versions.toml') }}
-          restore-keys: konan-${{ runner.os }}-
+          key: konan-${{ runner.os }}-${{ matrix.image }}-${{ hashFiles('apps/mobile/gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-${{ matrix.image }}-
       - name: Build the server and the web app
         run: |
           pnpm install --frozen-lockfile
@@ -104,7 +112,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-app-${{ github.run_attempt }}
+          name: ios-app-${{ matrix.image }}-${{ github.run_attempt }}
           path: apps/mobile/iosApp/build/run/
           if-no-files-found: ignore
           retention-days: 14
