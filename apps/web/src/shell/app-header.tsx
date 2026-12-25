@@ -1,4 +1,4 @@
-import { Logo, PRODUCT_NAME } from "@nothomealone/design-system";
+import { Logo } from "@nothomealone/design-system";
 import { Link } from "@tanstack/react-router";
 import { AccountMenu, type MemberAccount } from "./account-menu.tsx";
 import { NotificationsBell } from "./notifications-bell.tsx";
@@ -6,7 +6,7 @@ import { NotificationsBell } from "./notifications-bell.tsx";
 interface AppHeaderProps {
   /**
    * The family's name (docs/product/decisions/0016-family-name.md), set in Settings › Family;
-   * "NotHomeAlone" without one.
+   * the full logo shows without one.
    */
   readonly familyName?: string | undefined;
   /** The signed-in member's avatar menu; none while signed out. */
@@ -14,8 +14,8 @@ interface AppHeaderProps {
 }
 
 /**
- * The 56px app bar: on phones, the mark, the family name, and, signed in, the notifications bell
- * and the member's avatar menu; signed out, at every width. From 768px a signed-in member has the
+ * The 56px app bar: on phones, the family link, and, signed in, the notifications bell and the
+ * member's avatar menu; signed out, at every width. From 768px a signed-in member has the
  * side bar instead (spec.md › Header).
  */
 export function AppHeader({ familyName, account }: AppHeaderProps) {
@@ -34,18 +34,27 @@ export function AppHeader({ familyName, account }: AppHeaderProps) {
   );
 }
 
-/** The mark and the family name, linking home: the app bar's and the side bar's first item. */
+/**
+ * The mark and the family name, or the full logo without one, linking home: the app bar's and the
+ * side bar's first item.
+ */
 export function FamilyLink({ familyName }: { readonly familyName: string | undefined }) {
   return (
     <Link
       to="/"
       className="flex min-h-control-md min-w-0 flex-1 items-center gap-2.5 text-foreground no-underline hover:text-foreground"
     >
-      {/* The family name names the link; the mark beside it is decoration here. */}
-      <span aria-hidden="true" className="grid flex-none">
-        <Logo variant="mark" size={32} />
-      </span>
-      <span className="min-w-0 truncate type-section-title">{familyName ?? PRODUCT_NAME}</span>
+      {familyName === undefined ? (
+        <Logo />
+      ) : (
+        <>
+          {/* The family name names the link; the mark beside it is decoration here. */}
+          <span aria-hidden="true" className="grid flex-none">
+            <Logo variant="mark" />
+          </span>
+          <span className="min-w-0 truncate type-section-title">{familyName}</span>
+        </>
+      )}
     </Link>
   );
 }

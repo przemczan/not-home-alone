@@ -59,7 +59,7 @@ const linkNames = (container: HTMLElement) =>
     .map((link) => link.textContent);
 
 describe("the header", () => {
-  it("shows the mark, NotHomeAlone for the family name, and the member's initials", async () => {
+  it("shows the full logo without a family name, and the member's initials", async () => {
     signedInWith([], signedInAs({ displayName: "Anna Nowak" }));
     renderApp("/");
 
@@ -67,9 +67,21 @@ describe("the header", () => {
     const account = await screen.findByRole("button", { name: "Account: Anna Nowak" });
     const header = screen.getByRole("banner");
     expect(header).toContainElement(account);
-    expect(within(header).getByRole("link", { name: "NotHomeAlone" })).toHaveAttribute("href", "/");
+    const home = within(header).getByRole("link", { name: "NotHomeAlone" });
+    expect(home).toHaveAttribute("href", "/");
+    expect(within(home).getByRole("img", { name: "NotHomeAlone" })).toBeVisible();
     // A small avatar has room for one 14px initial (decision 0006).
     expect(within(account).getByText("A")).toBeVisible();
+  });
+
+  it("shows the mark as decoration beside the family name", async () => {
+    signedInWith([], signedInAs({}, { name: "Kowalscy", timeZone: "Europe/Warsaw" }));
+    renderApp("/");
+
+    const home = await screen.findByRole("link", { name: "Kowalscy" });
+    expect(within(home).getByText("Kowalscy")).toBeVisible();
+    expect(within(home).queryByRole("img")).toBeNull();
+    expect(home.querySelector("svg")).not.toBeNull();
   });
 
   it("has no avatar menu while signed out", async () => {
@@ -92,7 +104,7 @@ describe("the header", () => {
     expect(within(header).getByRole("link", { name: /^Notifications/ })).toBeVisible();
   });
 
-  it("goes at desktop width, the side bar holding the family name, the bell and the avatar menu", async () => {
+  it("goes at desktop width, the side bar holding the logo, the bell and the avatar menu", async () => {
     atDesktopWidth();
     signedInWith([]);
     renderApp("/");

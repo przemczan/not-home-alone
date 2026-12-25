@@ -167,7 +167,7 @@ describe("the guard", () => {
 });
 
 describe("the sign-in page", () => {
-  it("leaves the logo to the app bar, which says NotHomeAlone, and has the card's title as its one h1", async () => {
+  it("leaves the logo to the app bar, as its one image, and has the card's title as its one h1", async () => {
     stubApi({ "GET /api/v1/session": () => signedOut() });
     renderApp("/sign-in");
 
@@ -176,7 +176,7 @@ describe("the sign-in page", () => {
     expect(
       within(screen.getByRole("banner")).getByRole("link", { name: "NotHomeAlone" }),
     ).toBeVisible();
-    expect(screen.queryByRole("img", { name: "NotHomeAlone" })).toBeNull();
+    expect(screen.getAllByRole("img", { name: "NotHomeAlone" })).toHaveLength(1);
   });
 
   it("says an empty field's error once it loses focus after a change, and focuses the first on submit", async () => {
@@ -538,9 +538,11 @@ describe("the set-up page", () => {
     });
     await user.click(screen.getByRole("checkbox", { name: "I saved my recovery codes" }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
-    // Without a family name, the header shows the product's.
+    // Without a family name, the header shows the full logo.
     expect(await screen.findByRole("heading", { level: 1, name: "Today" })).toBeVisible();
-    expect(within(screen.getByRole("banner")).getByText("NotHomeAlone")).toBeVisible();
+    expect(
+      within(screen.getByRole("banner")).getByRole("img", { name: "NotHomeAlone" }),
+    ).toBeVisible();
   });
 
   it("goes back to the account step when the server refuses the username", async () => {

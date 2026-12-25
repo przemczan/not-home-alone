@@ -46,7 +46,7 @@ describe("AppShell", () => {
     expect(within(nav).getByRole("link", { name: "Users" }).getAttribute("aria-current")).toBe(
       "page",
     );
-    expect(within(sidebar()).getByText("NotHomeAlone")).toBeDefined();
+    expect(within(sidebar()).getByRole("img", { name: "NotHomeAlone" })).toBeDefined();
     expect(banner.contains(sidebar())).toBe(false);
     expect(within(banner).getByText("Crumbs")).toBeDefined();
     expect(banner.className).toContain("h-topbar");
@@ -89,7 +89,7 @@ describe("AppShell", () => {
     expect(within(nav).getByRole("link", { name: "Files" }).getAttribute("aria-current")).toBe(
       "page",
     );
-    expect(within(banner).getByText("NotHomeAlone")).toBeDefined();
+    expect(within(banner).getByRole("img", { name: "NotHomeAlone" })).toBeDefined();
     expect(screen.queryByRole("button", { name: /sidebar/ })).toBeNull();
   });
 

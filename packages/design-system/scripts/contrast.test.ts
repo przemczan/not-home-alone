@@ -44,10 +44,11 @@ const pairs = [
   // The focus ring (WCAG 1.4.11 and 2.4.13): a solid outline on the page and on cards (decision 0015).
   { foreground: "nha-ring", background: "nha-background", minimum: 3 },
   { foreground: "nha-ring", background: "nha-card", minimum: 3 },
-  // The logo's mark (WCAG 1.4.11, graphics): on its own square and the page (background), on the sidebar and on muted panels.
+  // The logo's Ember (WCAG 1.4.11, graphics): the mark on its own square (muted), and "not" on the page, the side bar and the app bar (card).
   { foreground: "nha-indicator", background: "nha-background", minimum: 3 },
   { foreground: "nha-indicator", background: "nha-sidebar", minimum: 3 },
   { foreground: "nha-indicator", background: "nha-muted", minimum: 3 },
+  { foreground: "nha-indicator", background: "nha-card", minimum: 3 },
   // The phone's fields, chips and tiles, on the page and on the dock.
   { foreground: "nha-foreground", background: "nha-fill", minimum: 4.5 },
   { foreground: "nha-subtle-foreground", background: "nha-fill", minimum: 4.5 },

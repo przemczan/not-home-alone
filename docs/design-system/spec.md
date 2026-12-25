@@ -360,9 +360,10 @@ One pattern for every form
 
 ## Header
 
-- **Under 768px:** the app bar holds the logo, the family name, the bell and
-  the avatar menu. **From 768px** there is no top bar: the logo, family name
-  and bell top the side bar, and the avatar menu sits at its foot
+- **Under 768px:** the app bar holds the mark and the family name, or the
+  [full logo](#logo) without one, the bell and the avatar menu. **From 768px**
+  there is no top bar: the same logo or name and the bell top the side bar,
+  and the avatar menu sits at its foot
   ([0015](decisions/0015-redesign-direction.md)). Signed-out pages keep the
   app bar at every width and have no side bar.
 - For a signed-in member, the notifications bell sits before the avatar menu:
@@ -372,7 +373,7 @@ One pattern for every form
 
 ## Family name screens
 
-- **Header:** the logo, then the family name, or "NotHomeAlone" without one,
+- **Header:** the mark, then the family name, or the full logo without one,
   and the member's avatar on the right
   ([0010](decisions/0010-family-name-screens.md),
   [product 0016](../product/decisions/0016-family-name.md)).
@@ -603,21 +604,31 @@ One pattern for every form
 ## Logo
 
 - **Not alone:** a roof over two dots, a grown-up and a child, in Ember on a
-  rounded square, and the name "NotHomeAlone" in Geist SemiBold
-  ([0013](decisions/0013-not-alone-logo.md)).
-- The files are in [`logo/`](logo/). When the package is built, they are
-  copied into its `src/brand/`, where the static icons are made from them.
+  rounded square ([0013](decisions/0013-not-alone-logo.md)), and the name in
+  lowercase, "not" in Ember and "homealone" in the text colour
+  ([0018](decisions/0018-two-tone-logo.md)).
+- The files are in [`logo/`](logo/). `pnpm brand-icons` copies them into the
+  package's `src/brand/`.
 
 | File | Shows | Use |
 |---|---|---|
-| [`logo-mark-light.svg`](logo/logo-mark-light.svg) | the mark on a `#f4f4f2` square | the header in the light theme; the PWA and app icons, as not-unreachable's |
-| [`logo-mark-dark.svg`](logo/logo-mark-dark.svg) | the mark on a `#0f0f0e` square | the header in the dark theme |
-| [`logo-full-light.svg`](logo/logo-full-light.svg) | the mark and the name in `#0f0f0e` | sign-in, set-up and docs on a light background |
-| [`logo-full-dark.svg`](logo/logo-full-dark.svg) | the mark and the name in `#f4f4f2` | the same, on a dark background |
+| [`nothomealone-logo-light.svg`](logo/nothomealone-logo-light.svg) | the mark and the name, "homealone" in `#0F0F0E` | the full logo on a light background |
+| [`nothomealone-logo-dark.svg`](logo/nothomealone-logo-dark.svg) | the mark and the name, "homealone" in `#F4F4F2` | the full logo on a dark background |
+| [`nothomealone-icon-light.svg`](logo/nothomealone-icon-light.svg) | the mark on a `#F4F4F2` square | the mark on a light background; the PWA and app icons |
+| [`nothomealone-icon-dark.svg`](logo/nothomealone-icon-dark.svg) | the mark on a `#0A0A09` square | the mark on a dark background |
 
-- **The header** shows the mark at 32px, then the family name as live text
-  ([Family name screens](#family-name-screens)), not the full logo file.
-- **Favicon:** one `favicon.svg` made from both marks, which switches its
+- **The mobile app** keeps the earlier logo for now: `logo-mark-light.svg`,
+  `logo-mark-dark.svg`, `logo-full-light.svg` and `logo-full-dark.svg`, with
+  the name "NotHomeAlone" in one colour and a `#0f0f0e` dark square. Its
+  drawables are made from them; nothing else uses them.
+- **The web app** draws the logo inline with `<Logo />`, in the files' outlines
+  and the tokens' colours (`--nha-muted`, `--nha-indicator`,
+  `--nha-foreground`), so it follows the theme picked in the app.
+- **The header** shows the full logo when there is no family name, 32px high
+  and smaller in proportion where the bar is narrow; with one, the mark at
+  32px, then the family name as live text
+  ([Family name screens](#family-name-screens)).
+- **Favicon:** one `favicon.svg` with both icons' colours, which switches its
   square to the dark colour through `prefers-color-scheme`, as
   not-unreachable's. A browser tab follows the system setting, not the theme
   picked in the app.
@@ -629,5 +640,6 @@ One pattern for every form
   32px mark), free of text and other shapes.
 - **Colours:** only those in the files. Don't recolour, stretch, outline or
   shadow the logo, or set the name in another font.
-- The name in the full logo files is drawn as outlines of Geist SemiBold
-  (SIL Open Font License 1.1), so the files need no font.
+- The name in the full logo files is drawn as outlines, so the files need no
+  font. In the mobile app's files they are outlines of Geist SemiBold (SIL Open
+  Font License 1.1).

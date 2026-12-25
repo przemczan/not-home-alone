@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Logo } from "./Logo.tsx";
 import { MARK_CORNER_RADIUS, MARK_VIEW_BOX, mark } from "./mark.ts";
-import { Wordmark } from "./Wordmark.tsx";
+import { LOGO_VIEW_BOX, name } from "./name.ts";
 
 /** The element's first child, which the test expects to be an HTML element. */
 function firstChild(parent: Element | null): HTMLElement {
@@ -12,34 +12,42 @@ function firstChild(parent: Element | null): HTMLElement {
 }
 
 describe("Logo", () => {
-  it("shows the mark and the name as live text", () => {
-    const { container } = render(<Logo />);
-
-    expect(screen.getByText("NotHomeAlone")).toBeDefined();
-    expect(container.querySelectorAll("svg")).toHaveLength(1);
-    expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-    expect(container.querySelector("img")).toBeNull();
-  });
-
-  it("shows only the mark, named NotHomeAlone, with variant mark", () => {
-    render(<Logo variant="mark" />);
+  it.each(["horizontal", "mark"] as const)("%s: is one image named NotHomeAlone", (variant) => {
+    const { container } = render(<Logo variant={variant} />);
 
     expect(screen.getByRole("img", { name: "NotHomeAlone" })).toBeDefined();
-    expect(screen.queryByText("NotHomeAlone")).toBeNull();
+    expect(container.querySelectorAll("svg")).toHaveLength(1);
+  });
+
+  it("draws the name in two tones, not in accent and homealone in the text colour", () => {
+    const { container } = render(<Logo />);
+    const paths = [...container.querySelectorAll("g path")];
+
+    expect(container.querySelector("svg")?.getAttribute("viewBox")).toBe(LOGO_VIEW_BOX);
+    expect(container.querySelector("g")?.getAttribute("transform")).toBe(name.transform);
+    expect(paths.map((path) => [path.getAttribute("d"), path.getAttribute("class")])).toEqual([
+      [name.not, "fill-indicator"],
+      [name.homealone, "fill-foreground"],
+    ]);
+  });
+
+  it("leaves the name out with variant mark", () => {
+    const { container } = render(<Logo variant="mark" />);
+
+    expect(container.querySelector("svg")?.getAttribute("viewBox")).toBe(MARK_VIEW_BOX);
+    expect(container.querySelector("g")).toBeNull();
   });
 
   it.each(["horizontal", "mark"] as const)(
-    "%s: draws mark.ts, the square in bg and the drawing in accent, with no raw colour or <style>",
+    "%s: draws mark.ts, the square in muted and the drawing in accent, with no raw colour or <style>",
     (variant) => {
       const { container } = render(<Logo variant={variant} />);
-      const svg = container.querySelector("svg");
       const square = container.querySelector("rect");
       const roof = container.querySelector("path");
       const dots = [...container.querySelectorAll("circle")];
 
-      expect(svg?.getAttribute("viewBox")).toBe(MARK_VIEW_BOX);
       expect(square?.getAttribute("rx")).toBe(String(MARK_CORNER_RADIUS));
-      expect(square?.getAttribute("class")).toBe("fill-background");
+      expect(square?.getAttribute("class")).toBe("fill-muted");
       expect(roof?.getAttribute("d")).toBe(mark.roof);
       expect(roof?.getAttribute("stroke-width")).toBe(String(mark.roofWidth));
       expect(roof?.getAttribute("stroke-linecap")).toBe("round");
@@ -59,23 +67,17 @@ describe("Logo", () => {
     },
   );
 
-  it("draws the mark at 32px by default, the name at three quarters of it", () => {
-    const { container } = render(<Logo />);
-    const root = firstChild(container);
-
-    expect(root.style.getPropertyValue("--nha-logo-size")).toBe("32px");
-    expect(screen.getByText("NotHomeAlone").style.getPropertyValue("--nha-wordmark-size")).toBe(
-      "24px",
+  it.each([
+    ["horizontal", undefined, "220.7px"],
+    ["horizontal", 64, "441.4px"],
+    ["mark", undefined, "32px"],
+    ["mark", 64, "64px"],
+  ] as const)("%s at size %s is %s wide, its height in proportion", (variant, size, width) => {
+    const { container } = render(
+      <Logo variant={variant} {...(size === undefined ? {} : { size })} />,
     );
-  });
 
-  it("is sized by the size prop", () => {
-    const { container } = render(<Logo size={48} />);
-
-    expect(firstChild(container).style.getPropertyValue("--nha-logo-size")).toBe("48px");
-    expect(screen.getByText("NotHomeAlone").style.getPropertyValue("--nha-wordmark-size")).toBe(
-      "36px",
-    );
+    expect(firstChild(container).style.getPropertyValue("--nha-logo-width")).toBe(width);
   });
 
   it.each([
@@ -86,19 +88,6 @@ describe("Logo", () => {
     const { container } = render(<Logo tone={tone} />);
 
     expect(firstChild(container).getAttribute("data-theme")).toBe(theme);
-    expect(screen.getByText("NotHomeAlone").getAttribute("data-theme")).toBe(theme);
-    expect(container.querySelector("rect")?.getAttribute("class")).toBe("fill-background");
-  });
-});
-
-describe("Wordmark", () => {
-  it("renders the name in Geist semibold, tight tracking, foreground", () => {
-    render(<Wordmark />);
-    const name = screen.getByText("NotHomeAlone");
-
-    expect(name.className).toContain("font-sans");
-    expect(name.className).toContain("font-semibold");
-    expect(name.className).toContain("tracking-tight");
-    expect(name.className).toContain("text-foreground");
+    expect(container.querySelector("rect")?.getAttribute("class")).toBe("fill-muted");
   });
 });

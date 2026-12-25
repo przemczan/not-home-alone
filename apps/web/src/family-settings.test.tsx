@@ -59,7 +59,7 @@ describe("Settings › Family", () => {
     const nameInput = await screen.findByLabelText(/^Family name/);
     const banner = screen.getByRole("banner");
     expect(nameInput).toHaveValue("");
-    expect(within(banner).getByText("NotHomeAlone")).toBeVisible();
+    expect(within(banner).getByRole("img", { name: "NotHomeAlone" })).toBeVisible();
 
     await user.type(nameInput, " Nowakowie ");
     await user.selectOptions(screen.getByLabelText("Time zone"), "UTC");

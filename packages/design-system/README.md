@@ -118,26 +118,32 @@ ScrollArea, Motion's `AnimatePresence mode="popLayout"` and its view transitions
 ## LOGO
 
 The logo is "Not alone": a roof over two dots, a grown-up and a child, in `indicator` on a rounded square in
-`background`, and the name "NotHomeAlone" in Geist SemiBold ([spec](../../docs/design-system/spec.md#logo),
-[0013](../../docs/design-system/decisions/0013-not-alone-logo.md)).
+`muted`, and the name in lowercase, "not" in `indicator` and "homealone" in `foreground`
+([spec](../../docs/design-system/spec.md#logo), [0013](../../docs/design-system/decisions/0013-not-alone-logo.md),
+[0018](../../docs/design-system/decisions/0018-two-tone-logo.md)). The mobile app keeps the earlier logo for now.
 
-- `<Logo />` (the mark at 32px and the name as live text) on the sign-in and set-up screens, `<Logo variant="mark" />`
-  (the mark alone, named "NotHomeAlone") in the header, `<Wordmark />` for the name alone. Screens show the brand
-  only through these. `tone="light"` / `"dark"` keep one theme's colours; there is no one-colour tone.
+- `<Logo />` (the mark and the name, 32px high, smaller in proportion where there is less room) where the app shows
+  its own name, `<Logo variant="mark" />` (the mark alone) beside the family name. Each is one image named
+  "NotHomeAlone". Screens show the brand only through it. `tone="light"` / `"dark"` keep one theme's colours; there
+  is no one-colour tone.
 - `mark.ts` holds the drawing on the 32-unit grid: the square's corner radius, the roof's path and stroke, the dots.
+  `name.ts` holds the name's outlines beside it.
 - Static files, served as `@nothomealone/design-system/brand/<file>`:
-  - `logo-mark-light.svg`, `logo-mark-dark.svg`, `logo-full-light.svg`, `logo-full-dark.svg`: copies of
-    `docs/design-system/logo/`, byte for byte; the full logos have the name as outlines, so they need no font.
-  - `favicon.svg`: the mark, its square switched to the dark `background` by `prefers-color-scheme` (a tab follows the
+  - `nothomealone-logo-light.svg`, `nothomealone-logo-dark.svg`, `nothomealone-icon-light.svg`,
+    `nothomealone-icon-dark.svg`: copies of `docs/design-system/logo/`, byte for byte; the full logos have the name as
+    outlines, so they need no font.
+  - `logo-mark-light.svg`, `logo-mark-dark.svg`, `logo-full-light.svg`, `logo-full-dark.svg`: the earlier logo, also
+    copies, kept only for the mobile app's drawables (`pnpm mobile-icons`).
+  - `favicon.svg`: the mark, its square switched to the dark `muted` by `prefers-color-scheme` (a tab follows the
     system setting, not the app's theme).
-  - `app-icon.svg`: a full-bleed light `background` square with the roof and dots at 75%, inside the launcher's safe zone;
+  - `app-icon.svg`: a full-bleed light `muted` square with the roof and dots at 75%, inside the launcher's safe zone;
     `apple-touch-icon.png` (180px), `icon-192.png` and `icon-512.png` are drawn from it.
-- To regenerate, run `pnpm brand-icons` here: it copies the four logo files from `docs/design-system/logo/` and
-  draws the favicon, the app icon and the PNGs from `mark.ts` and the `background` and `indicator` tokens. Tests fail when the
+- To regenerate, run `pnpm brand-icons` here: it copies the logo files from `docs/design-system/logo/` and
+  draws the favicon, the app icon and the PNGs from `mark.ts` and the `muted` and `indicator` tokens. Tests fail when the
   committed files drift from the docs or the script.
 - Don't recolour, stretch, outline or shadow the logo, or set the name in another font. To change it, change the
-  files in `docs/design-system/logo/` and `mark.ts` together, then regenerate.
-- `src/brand/NOTICE.md`: the mark is NotHomeAlone's own; Geist is under the SIL OFL 1.1.
+  files in `docs/design-system/logo/` and `mark.ts` or `name.ts` together, then regenerate.
+- `src/brand/NOTICE.md`: the mark and the name's drawing; Geist, in the earlier logo, is under the SIL OFL 1.1.
 
 ---
 
@@ -150,7 +156,7 @@ The logo is "Not alone": a roof over two dots, a grown-up and a child, in `indic
 - `src/fonts/`: Geist and Geist Mono (variable woff2), SIL OFL (`OFL.txt`).
 - `src/components/`: one folder per component, `<Name>.tsx` with its props and usage as TSDoc, `<Name>.test.tsx`, `index.ts`.
 - `src/layouts/`: AuthLayout, AppShell.
-- `src/brand/`: Logo, Wordmark, the product name, the mark, the logo files, favicon and app icons.
+- `src/brand/`: Logo, the product name, the drawings of the mark and the name, the logo files, favicon and app icons.
 - `lint/`: the adherence rules and the `nha-design-system` lint plugin.
 - `scripts/`: the token generator and the brand icon renderer.
 - `test/`: the CSP, no-CDN and touch-target checks.

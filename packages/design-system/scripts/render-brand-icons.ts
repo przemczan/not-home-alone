@@ -1,6 +1,6 @@
 /**
- * Writes the brand's static files into src/brand: the four logo files copied as they are from
- * docs/design-system/logo/, and, from the mark's drawing (src/brand/mark.ts) and the `background`
+ * Writes the brand's static files into src/brand: the logo files copied as they are from
+ * docs/design-system/logo/, and, from the mark's drawing (src/brand/mark.ts) and the `muted`
  * and `indicator` tokens, the favicon, the app icon and its PNGs for the places that take no SVG.
  * The files are committed; run this again whenever the logo files, the mark or its tokens change.
  *
@@ -17,13 +17,24 @@ const brand = new URL("../src/brand/", import.meta.url);
 /** The agreed logo files (docs/design-system/spec.md#logo). */
 export const logoSource = new URL("../../../docs/design-system/logo/", import.meta.url);
 
-/** The logo files, copied byte for byte from docs/design-system/logo/. */
-export const logoFiles = [
+/** The logo's files (docs/design-system/decisions/0018-two-tone-logo.md). */
+export const currentLogoFiles = [
+  "nothomealone-logo-light.svg",
+  "nothomealone-logo-dark.svg",
+  "nothomealone-icon-light.svg",
+  "nothomealone-icon-dark.svg",
+] as const;
+
+/** The earlier logo's files, which the mobile app's drawables are made from (build-mobile-icons.ts). */
+export const mobileLogoFiles = [
   "logo-mark-light.svg",
   "logo-mark-dark.svg",
   "logo-full-light.svg",
   "logo-full-dark.svg",
 ] as const;
+
+/** The logo files, copied byte for byte from docs/design-system/logo/. */
+export const logoFiles = [...currentLogoFiles, ...mobileLogoFiles] as const;
 
 /** How much of the icon the roof and dots fill, so they stay inside a launcher's safe zone. */
 export const APP_ICON_SCALE = 0.75;
@@ -39,7 +50,7 @@ export interface MarkColours {
 export function markColours(theme: Theme): MarkColours {
   const source = loadTokenSource();
   return {
-    square: resolveValue(source, "nha-background", theme).toLowerCase(),
+    square: resolveValue(source, "nha-muted", theme).toLowerCase(),
     accent: resolveValue(source, "nha-indicator", theme).toLowerCase(),
   };
 }
@@ -63,7 +74,7 @@ function svgDocument(body: readonly string[]): string {
 }
 
 /**
- * The favicon: the mark, its square switched to the dark `bg` through `prefers-color-scheme`, since
+ * The favicon: the mark, its square switched to the dark one through `prefers-color-scheme`, since
  * a favicon can't read the page's theme.
  */
 function faviconSvg(light: MarkColours, dark: MarkColours): string {

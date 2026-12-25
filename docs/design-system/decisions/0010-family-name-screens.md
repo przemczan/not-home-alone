@@ -4,6 +4,7 @@ The header shows the family name beside the logo. Settings › Family is one
 page with the name and the time zone, and set-up asks both on one step.
 
 - **Status:** agreed, 2026-12-12, in [Grilling: design system: brand colours, tone, mobile-first and themes](/tasks/fdee8427-0ce5-4e58-9da9-776973b4f1d6).
+- **Changed by:** [0018](0018-two-tone-logo.md), for the web app: without a family name the header shows the full logo.
 
 ## Context
 

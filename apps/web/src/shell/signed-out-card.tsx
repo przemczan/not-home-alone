@@ -16,7 +16,7 @@ interface SignedOutCardProps {
 
 /**
  * Sign-in, set-up, joining and a new password inside the shell's signed-out frame, whose app bar
- * already shows the logo and "NotHomeAlone": one raised card, 440px wide at most, 64px from the top
+ * already shows the full logo: one raised card, 440px wide at most, 64px from the top
  * from 768px (the frame's 32px padding and as much again) and 16px on phones, the frame's own.
  */
 export function SignedOutCard({

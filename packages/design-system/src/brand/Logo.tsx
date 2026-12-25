@@ -1,12 +1,13 @@
 import { cn, toCssLength } from "../lib/index.ts";
 import { MARK_CORNER_RADIUS, MARK_SIZE, MARK_VIEW_BOX, mark } from "./mark.ts";
+import { LOGO_VIEW_BOX, LOGO_WIDTH, name } from "./name.ts";
 import { PRODUCT_NAME } from "./product-name.ts";
 import { toneTheme, type BrandTone } from "./tone.ts";
-import { Wordmark } from "./Wordmark.tsx";
 
 export interface LogoProps {
   /**
-   * `horizontal`: the mark and the Wordmark; `mark`: the mark alone, as in the header.
+   * `horizontal`: the full logo, the mark and the name; `mark`: the mark alone, as beside the
+   * family name.
    * @defaultValue "horizontal"
    */
   variant?: "horizontal" | "mark";
@@ -17,38 +18,23 @@ export interface LogoProps {
    */
   tone?: BrandTone;
   /**
-   * The mark's side, in px; the name is three quarters of it.
+   * The logo's height, in px. The full logo shrinks in proportion where there is less room than its
+   * width at this height.
    * @defaultValue 32
    */
   size?: number;
   className?: string;
 }
 
-interface MarkProps {
-  /** Names the mark when it stands alone; left out, the mark is decorative (the Wordmark names the logo). */
-  readonly label?: string | undefined;
-}
-
 /**
- * The mark (see mark.ts): the roof and the two dots in `indicator` on a rounded square in `background`, the
- * same drawing and colours as brand/logo-mark-light.svg and logo-mark-dark.svg, inline so it
- * follows the theme.
+ * The mark's shapes (see mark.ts): the roof and the two dots in `indicator` on a rounded square in
+ * `muted`.
  */
-function Mark({ label }: MarkProps) {
+function MarkShapes() {
   const { roof, roofWidth, dots } = mark;
   return (
-    <svg
-      viewBox={MARK_VIEW_BOX}
-      focusable="false"
-      {...(label === undefined ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
-      className="block size-(--nha-logo-size) flex-none"
-    >
-      <rect
-        width={MARK_SIZE}
-        height={MARK_SIZE}
-        rx={MARK_CORNER_RADIUS}
-        className="fill-background"
-      />
+    <>
+      <rect width={MARK_SIZE} height={MARK_SIZE} rx={MARK_CORNER_RADIUS} className="fill-muted" />
       <path
         d={roof}
         fill="none"
@@ -66,28 +52,48 @@ function Mark({ label }: MarkProps) {
           className="fill-indicator"
         />
       ))}
-    </svg>
+    </>
+  );
+}
+
+/** The name's outlines (see name.ts): "not" in `indicator`, "homealone" in `foreground`. */
+function NameShapes() {
+  return (
+    <g transform={name.transform}>
+      <path d={name.not} className="fill-indicator" />
+      <path d={name.homealone} className="fill-foreground" />
+    </g>
   );
 }
 
 /**
- * NotHomeAlone's logo: the mark and the Wordmark, or the mark alone. It is the only way screens
- * show the brand. The Wordmark's live text names it; the mark alone is an image named
- * "NotHomeAlone".
+ * NotHomeAlone's logo: the mark and the name, or the mark alone, as one image named "NotHomeAlone".
+ * It is the only way screens show the brand. The drawing and colours are those of
+ * brand/nothomealone-logo-*.svg and nothomealone-icon-*.svg, inline so they follow the theme.
  *
  * @example
  * <Logo />
  * <Logo variant="mark" />
  */
 export function Logo({ variant = "horizontal", tone = "auto", size = 32, className }: LogoProps) {
+  const full = variant === "horizontal";
+  const width = full ? (size * LOGO_WIDTH) / MARK_SIZE : size;
   return (
     <span
       data-theme={toneTheme(tone)}
-      style={{ "--nha-logo-size": toCssLength(size) }}
-      className={cn("inline-flex flex-none items-center gap-2", className)}
+      style={{ "--nha-logo-width": toCssLength(width) }}
+      className={cn("inline-flex", full ? "min-w-0" : "flex-none", className)}
     >
-      <Mark label={variant === "mark" ? PRODUCT_NAME : undefined} />
-      {variant === "horizontal" && <Wordmark tone={tone} size={Math.round(size * 0.75)} />}
+      <svg
+        viewBox={full ? LOGO_VIEW_BOX : MARK_VIEW_BOX}
+        role="img"
+        aria-label={PRODUCT_NAME}
+        focusable="false"
+        className="block h-auto w-(--nha-logo-width) max-w-full"
+      >
+        <MarkShapes />
+        {full && <NameShapes />}
+      </svg>
     </span>
   );
 }

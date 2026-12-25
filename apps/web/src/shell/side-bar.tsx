@@ -10,7 +10,7 @@ import { shownCount } from "./shown-count.ts";
 import type { UnreadCounts } from "./unread-counts.tsx";
 
 interface SideBarProps {
-  /** The family's name, or "NotHomeAlone" without one. */
+  /** The family's name; the full logo shows without one. */
   readonly familyName: string | undefined;
   readonly account: MemberAccount;
   /** Its destinations, in order. */
@@ -21,8 +21,8 @@ interface SideBarProps {
 }
 
 /**
- * The frame's side from 768px, where there is no top bar: the mark, the family name and the bell
- * on top, the destinations, those kept at the bottom, and the member's avatar menu at the foot
+ * The frame's side from 768px, where there is no top bar: the family link and the bell on top,
+ * the destinations, those kept at the bottom, and the member's avatar menu at the foot
  * (spec.md › Header).
  */
 export function SideBar({
@@ -62,7 +62,8 @@ export function SideBar({
   return (
     <Sidebar
       header={
-        <div className="flex min-w-0 flex-1 items-center gap-1">
+        // The bell's touch target reaches into the padding, which leaves the full logo its 24px height.
+        <div className="-mr-2 flex min-w-0 flex-1 items-center gap-1">
           <FamilyLink familyName={familyName} />
           <NotificationsBell />
         </div>
