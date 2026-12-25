@@ -168,7 +168,7 @@ val locationModule: Module =
                 repository = get(),
                 watching = get(),
                 phonePosition = ownPosition(get(), get()),
-                permission = get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
+                permission = get<EnabledModules>().permissionOnceKnown(ModuleKeys.LOCATION),
                 clock = get(),
             )
         }
@@ -179,8 +179,8 @@ val locationModule: Module =
                 repository = get(),
                 members = get(),
                 session = get<AuthRepository>().session,
-                locationPermission = get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
-                chatPermission = get<EnabledModules>().permissionOf(ModuleKeys.CHAT),
+                locationPermission = get<EnabledModules>().permissionOnceKnown(ModuleKeys.LOCATION),
+                chatPermission = get<EnabledModules>().permissionOnceKnown(ModuleKeys.CHAT),
                 source = get(),
             )
         }
@@ -193,7 +193,7 @@ val locationModule: Module =
                 repository = get(),
                 membersRepository = get(),
                 session = get<AuthRepository>().session,
-                permission = get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
+                permission = get<EnabledModules>().permissionOnceKnown(ModuleKeys.LOCATION),
             )
         }
         // A place, by the route's place id.
@@ -203,7 +203,7 @@ val locationModule: Module =
                 repository = get(),
                 membersRepository = get(),
                 session = get<AuthRepository>().session,
-                permission = get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
+                permission = get<EnabledModules>().permissionOnceKnown(ModuleKeys.LOCATION),
             )
         }
         // New place without a place id, from where the route says it starts; Edit place with the route's id.
@@ -222,7 +222,7 @@ val locationModule: Module =
                 repository = get(),
                 members = get(),
                 session = get<AuthRepository>().session,
-                permission = get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
+                permission = get<EnabledModules>().permissionOnceKnown(ModuleKeys.LOCATION),
                 clock = get(),
                 timeZone = deviceTimeZone(),
                 switchedOff = get(),

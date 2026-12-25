@@ -66,6 +66,7 @@ import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.clockText
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.gettingStatus
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
@@ -297,7 +298,7 @@ private fun calendarStatus(input: ViewInput): ScreenStatus {
     val loaded = state.events
     return when {
         state.offline -> offlineStatus(asOf = (loaded as? LoadState.Content)?.let { timeOf(it.loadedAt, state) })
-        loaded == LoadState.Loading || state.daysLoading -> ScreenStatus(stringResource(Res.string.calendar_screens_getting))
+        loaded == LoadState.Loading || state.daysLoading -> gettingStatus(Res.string.calendar_screens_getting)
         loaded is LoadState.Error -> couldNotLoadStatus()
         loaded is LoadState.Content && loaded.staleError != null -> couldNotLoadStatus(asOf = timeOf(loaded.loadedAt, state))
         else -> ScreenStatus(plannedText(input))

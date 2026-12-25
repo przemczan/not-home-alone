@@ -30,11 +30,12 @@ import com.nothomealone.ui.components.ChipGroup
 import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.components.loadIsSlow
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.stringResource
 
@@ -57,7 +58,11 @@ internal fun remindersPanel(
             DockButtonRow(
                 text =
                     stringResource(
-                        if (people.accessKnown) Res.string.documents_reminders_save else Res.string.documents_mobile_sharing_getting,
+                        if (!people.accessKnown && loadIsSlow()) {
+                            Res.string.documents_mobile_sharing_getting
+                        } else {
+                            Res.string.documents_reminders_save
+                        },
                     ),
                 onClick = { onSave(draft.times, draft.memberIds) },
                 enabled = people.accessKnown,
@@ -113,7 +118,7 @@ private fun WhoIsReminded(
         )
     }
     if (!people.accessKnown) {
-        LoadingRows(rows = LOADING_ROWS)
+        PartLoading()
         return
     }
     val offered = draft.offered(document, people)
@@ -122,5 +127,3 @@ private fun WhoIsReminded(
         PersonToPick(person, picked = person.id in draft.memberIds, onPick = { onChange(draft.toggled(person.id)) })
     }
 }
-
-private const val LOADING_ROWS = 3

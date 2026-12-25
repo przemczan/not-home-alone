@@ -71,7 +71,7 @@ private const val SEGMENT_FRACTION = 0.4f
 /** Where the segment starts, so its first frame, and its still frame under reduced motion, show it on the track. */
 private const val SEGMENT_PHASE = 0.35f
 
-/** One sweep of the indeterminate segment, as long as a skeleton's shimmer; no motion token is a loop. */
+/** One sweep of the indeterminate segment; no motion token is a loop. */
 private const val SWEEP_MILLIS = 1_600
 
 /**

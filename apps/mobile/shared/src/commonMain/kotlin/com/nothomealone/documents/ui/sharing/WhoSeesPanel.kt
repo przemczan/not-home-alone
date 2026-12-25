@@ -40,12 +40,13 @@ import com.nothomealone.resources.documents_sharing_share_with_family
 import com.nothomealone.resources.documents_sharing_title
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.SegmentedControl
+import com.nothomealone.ui.components.loadIsSlow
 import com.nothomealone.ui.theme.NhaSpacing
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.StringResource
@@ -126,7 +127,7 @@ private fun MembersToPick(
     onChange: (SharingDraft) -> Unit,
 ) {
     if (!people.accessKnown) {
-        LoadingRows(rows = LOADING_ROWS)
+        PartLoading()
         return
     }
     val offered = draft.offered(document.summary, people)
@@ -174,7 +175,7 @@ private fun ShareRow(
 ) = DockButtonRow(
     text =
         when {
-            !people.accessKnown -> stringResource(Res.string.documents_mobile_sharing_getting)
+            !people.accessKnown && loadIsSlow() -> stringResource(Res.string.documents_mobile_sharing_getting)
             draft.nobodyPicked -> stringResource(Res.string.documents_mobile_sharing_pick_one)
             draft.isAsSaved(document.summary) -> stringResource(draft.sharing.asNow)
             else -> shareText(draft, people)
@@ -217,5 +218,3 @@ private fun shareText(
             }
         }
     }
-
-private const val LOADING_ROWS = 3

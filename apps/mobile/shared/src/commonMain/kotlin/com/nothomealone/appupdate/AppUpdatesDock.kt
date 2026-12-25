@@ -21,6 +21,7 @@ import com.nothomealone.resources.mobile_app_updates_release_notes
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockChoice
+import com.nothomealone.ui.components.DockGettingRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.DockWorkingRow
@@ -83,7 +84,7 @@ internal fun AppUpdatesDock(
             }
 
             else -> {
-                DockWorkingRow(stringResource(Res.string.mobile_app_updates_getting))
+                DockGettingRow(Res.string.mobile_app_updates_getting)
             }
         }
     }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import com.nothomealone.modules.TodayOption
 import com.nothomealone.modules.TodaySectionContent
 import com.nothomealone.modules.TodaySectionState
 import com.nothomealone.modules.covers
+import com.nothomealone.modules.openKeys
 import com.nothomealone.notifications.Notification
 import com.nothomealone.notifications.NotificationsRepository
 import com.nothomealone.notifications.UnreadNotificationCount
@@ -73,23 +75,26 @@ import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.DockTryAgainRow
 import com.nothomealone.ui.components.EmptyMessage
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.fadesInOnce
 import com.nothomealone.ui.components.largeText
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.ui.theme.NhaDuration
 import com.nothomealone.version.NewerAppBanner
 import com.nothomealone.version.NewerAppNoticeState
 import com.nothomealone.version.newerAppNotice
 import com.nothomealone.version.updateByStep
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -99,6 +104,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 /** Today's route, the shell's first tab root. */
 @Serializable
@@ -108,7 +114,7 @@ data object TodayRoute
 internal class TodayUiState(
     val memberName: String,
     val now: LocalDateTime,
-    /** The modules the member may open; empty until they load. */
+    /** The modules the member may open; empty until [modules] says they loaded. */
     val enabled: List<ModuleEntry>,
     /** How the list of modules itself loaded: without it there are no sections to show. */
     val modules: TodaySectionState,
@@ -139,9 +145,10 @@ fun TodayScreen(
     // Each minute, so the date and the greeting move on while Today stays open, overnight too.
     val now by remember(clock) { nowEachMinute(clock) }.collectAsStateWithLifecycle(clock.now())
     val signedIn = session as? SessionState.SignedIn ?: return
-    val enabled by enabledModules.entries.collectAsStateWithLifecycle(emptyList())
-    val keys by enabledModules.keys.collectAsStateWithLifecycle(LoadState.Loading)
-    val access by enabledModules.access.collectAsStateWithLifecycle(null)
+    // Read as one, so which modules there are and what the member may add to are never of two moments.
+    val modules by enabledModules.loaded.collectAsStateWithLifecycle(enabledModules.currentLoaded)
+    val access = (modules as? LoadState.Content)?.data.orEmpty()
+    val enabled = remember(enabledModules, access) { enabledModules.entriesOf(openKeys(access)) }
     val unread by unreadNotificationCount.count.collectAsStateWithLifecycle(0)
     val newest by notificationsRepository.newestUnread.collectAsStateWithLifecycle(null)
     val offline by remember(offlineState) { offlineState.offline }.collectAsStateWithLifecycle(null)
@@ -152,7 +159,7 @@ fun TodayScreen(
                 now = now.toLocalDateTime(TimeZone.currentSystemDefault()),
                 enabled = enabled,
                 modules =
-                    when (keys) {
+                    when (modules) {
                         is LoadState.Content -> TodaySectionState.Shown
                         is LoadState.Error -> TodaySectionState.Failed
                         LoadState.Loading -> TodaySectionState.Loading
@@ -160,7 +167,7 @@ fun TodayScreen(
                 mayAddTo =
                     enabled
                         .filter { entry ->
-                            val permission = (access?.get(entry.key) as? ModuleAccess.Open)?.permission
+                            val permission = (access[entry.key] as? ModuleAccess.Open)?.permission
                             val needs = entry.todayAdding?.needs
                             permission != null && needs != null && permission.covers(needs)
                         }.map(ModuleEntry::key)
@@ -214,8 +221,36 @@ internal fun TodayContent(
             )
         },
     ) { padding ->
-        TodayList(uiState, sections, nothingLoaded, padding, onOpenNotifications = openNotifications)
+        if (waitsForSections(uiState, sections)) {
+            ScreenLoading(padding)
+        } else {
+            TodayList(uiState, sections, nothingLoaded, padding, onOpenNotifications = openNotifications)
+        }
     }
+}
+
+/**
+ * Whether Today's spinner stands for all of it: on opening, until every section has answered or [FIRST_LOAD_AT_MOST] is
+ * over since the modules are known; later, only while something loads and there is nothing at all to show.
+ */
+@Composable
+private fun waitsForSections(
+    uiState: TodayUiState,
+    sections: List<TodaySectionContent>,
+): Boolean {
+    val modulesKnown = uiState.modules != TodaySectionState.Loading
+    val loading = !modulesKnown || sections.any { it.state == TodaySectionState.Loading }
+    var opened by remember { mutableStateOf(false) }
+    LaunchedEffect(modulesKnown, loading) {
+        if (!modulesKnown) return@LaunchedEffect
+        if (loading) delay(FIRST_LOAD_AT_MOST)
+        opened = true
+    }
+    val nothingToShow =
+        uiState.unreadNotifications == 0 &&
+            uiState.newerApp?.banner != NewerAppBanner.Available &&
+            sections.none { it.first != null || it.rows != null || it.state == TodaySectionState.Failed }
+    return loading && (!opened || nothingToShow)
 }
 
 /** "Try again": whatever failed loads again, once at a time. */
@@ -297,17 +332,20 @@ private fun TodayList(
             NotificationsRow(uiState.unreadNotifications, uiState.newestNotification, onClick = onOpenNotifications)
         }
         sections.forEach { section ->
+            val cameLater = remember { section.state == TodaySectionState.Loading }
             when {
-                section.state == TodaySectionState.Loading -> LoadingRows(rows = ROWS_OF_A_LOADING_SECTION)
-                section.rows != null -> section.rows.invoke()
-                section.state == TodaySectionState.Failed && !nothingLoaded && uiState.offline == null -> section.failure?.invoke()
+                section.state == TodaySectionState.Loading -> {}
+
+                section.rows != null -> {
+                    Column(if (cameLater) Modifier.fadesInOnce(NhaDuration.durationBase) else Modifier) { section.rows.invoke() }
+                }
+
+                section.state == TodaySectionState.Failed && !nothingLoaded && uiState.offline == null -> {
+                    section.failure?.invoke()
+                }
             }
         }
         when {
-            uiState.modules == TodaySectionState.Loading -> {
-                LoadingRows()
-            }
-
             nothingLoaded -> {
                 EmptyMessage(
                     icon = Res.drawable.ic_sun,
@@ -367,6 +405,8 @@ private fun TodayDock(
     var openPanel by rememberSaveable { mutableStateOf<OpenPanel?>(null) }
     var openForm by rememberSaveable { mutableStateOf<String?>(null) }
     val offline = uiState.offline != null
+    // Until the modules load, the dock is what it is for nearly everyone; what is typed or tapped meanwhile waits for them.
+    val known = uiState.modules != TodaySectionState.Loading
     val allowed = addingChoicesOf(uiState.enabled.filter { it.key in uiState.mayAddTo }, navigator)
     val choices = allowed.filter { !offline || it.adding.worksOffline }
     val typed = rememberTypedText(rememberTextFieldState(), snackbar)
@@ -389,7 +429,7 @@ private fun TodayDock(
                 optionsPanel(uiState, options, navigator, onClose = { openPanel = null })
             }
 
-            openPanel == OpenPanel.Add -> {
+            openPanel == OpenPanel.Add && allowed.isNotEmpty() -> {
                 addPanel(
                     choices = choices,
                     offline = offline && choices.size < allowed.size,
@@ -423,7 +463,7 @@ private fun TodayDock(
             }
 
             // Nothing to add to: what is new is all there is to see.
-            allowed.isEmpty() -> {
+            known && allowed.isEmpty() -> {
                 DockButtonRow(
                     text = stringResource(Res.string.notifications_page_title),
                     icon = Res.drawable.ic_bell,
@@ -438,14 +478,20 @@ private fun TodayDock(
                     onFocus = { typed.closedFor = null },
                     placeholder =
                         stringResource(
-                            if (choices.isEmpty()) Res.string.mobile_today_add_offline_field else Res.string.mobile_today_add_field,
+                            if (known &&
+                                choices.isEmpty()
+                            ) {
+                                Res.string.mobile_today_add_offline_field
+                            } else {
+                                Res.string.mobile_today_add_field
+                            },
                         ),
                     sendLabel = main?.sendLabel ?: stringResource(Res.string.mobile_today_add_send),
                     // Without anything a line can become, the text stays rather than being cleared and lost.
                     onSend = main?.let { become -> { text: String -> typed.add(text, become) } },
                     onOptions = onOptions,
                     fullForm = DockAction(stringResource(Res.string.mobile_today_add_action)) { openPanel = OpenPanel.Add },
-                    enabled = choices.isNotEmpty(),
+                    enabled = !known || choices.isNotEmpty(),
                 )
             }
         }
@@ -490,4 +536,5 @@ private fun optionsPanel(
     }
 }
 
-private const val ROWS_OF_A_LOADING_SECTION = 2
+/** How long the first load may keep what is already there behind one spinner. */
+private val FIRST_LOAD_AT_MOST = 1.seconds

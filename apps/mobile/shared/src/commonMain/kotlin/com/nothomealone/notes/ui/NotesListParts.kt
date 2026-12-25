@@ -42,10 +42,10 @@ import com.nothomealone.time.weekStart
 import com.nothomealone.ui.components.ChipRow
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.PlaceChip
 import com.nothomealone.ui.components.ROWS_WITHOUT_COUNTS
 import com.nothomealone.ui.components.RowsSection
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionedList
@@ -92,7 +92,7 @@ internal fun NotesBody(
 ) {
     when (notes) {
         LoadState.Loading -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         is LoadState.Error -> {

@@ -122,6 +122,8 @@ class ProfileScreenshotTest {
                     runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
                         setContent { NhaTheme(mode) { WithFontScale(scene.fontScale) { Screen(scene.uiState) } } }
                         waitForIdle()
+                        // The spinner shows only once loading takes a moment.
+                        if ("-loading-" in path) mainClock.advanceTimeBy(400)
                         scene.act(this)
                         waitForIdle()
                         onAllNodes(isRoot()).onLast().captureRoboImage(path)

@@ -155,7 +155,7 @@ class LocationScreenshotTest {
         optionsOpen: Boolean = false,
         renderers: FamilyMapRenderers = plainRenderers,
         fontScale: Float = 1f,
-    ) = Scene(fontScale = fontScale) {
+    ) = Scene(frozen = positions == LoadState.Loading, fontScale = fontScale) {
         val member = if (yours) LocationStates.anna else LocationStates.ola
         LocationHistoryContent(
             memberId = member.id,

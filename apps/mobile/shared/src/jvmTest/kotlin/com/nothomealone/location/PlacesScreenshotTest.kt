@@ -207,7 +207,7 @@ class PlacesScreenshotTest {
             "location-places-text-200" to list(busy, fontScale = 2f),
             "location-places-find" to list { onNode(hasSetTextAction()).performTextInput("sch") },
             "location-places-empty" to list(placesState(emptyList())),
-            "location-places-loading" to list(PlacesUiState()),
+            "location-places-loading" to list(PlacesUiState(), act = { mainClock.advanceTimeBy(400) }),
             "location-places-error" to list(PlacesUiState(offline)),
             "location-place-search" to adding(waysIn),
             "location-place-search-found" to adding(schools),

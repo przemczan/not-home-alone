@@ -55,10 +55,10 @@ import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.EmptyMessage
 import com.nothomealone.ui.components.FindText
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionedList
@@ -270,7 +270,7 @@ private fun RewardsBody(
 ) {
     when (uiState.loaded) {
         LoadState.Loading -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         is LoadState.Error -> {

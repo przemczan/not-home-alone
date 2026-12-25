@@ -26,10 +26,10 @@ import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.theme.memberColor
@@ -91,7 +91,7 @@ internal fun noteHistoryPanel(
         PanelTitle(title, supporting = stringResource(Res.string.notes_mobile_history_kept))
         when (state) {
             LoadState.Loading -> {
-                LoadingRows()
+                PartLoading()
             }
 
             is LoadState.Error -> {

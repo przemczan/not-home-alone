@@ -347,7 +347,18 @@ private fun MemberRow(
     actions: LocationMemberActions,
     onOptions: () -> Unit,
 ) {
-    when (onMap?.sharing) {
+    if (onMap == null) {
+        // Who is on the map loads; for someone gone from it the screen closes.
+        DockButtonRow(
+            text = stringResource(Res.string.location_locate_action),
+            onClick = {},
+            icon = Res.drawable.ic_crosshair,
+            onOptions = onOptions,
+            enabled = false,
+        )
+        return
+    }
+    when (onMap.sharing) {
         SharingState.Sharing -> {
             val history = stringResource(Res.string.location_phone_family_map_history_of, onMap.member.displayName)
             DockButtonRow(
@@ -377,11 +388,11 @@ private fun MemberRow(
         }
 
         else -> {
-            val onMessage = actions.onMessage?.takeIf { onMap != null }
+            val onMessage = actions.onMessage
             DockButtonRow(
                 text =
                     if (onMessage != null) {
-                        stringResource(Res.string.location_phone_family_map_message, onMap?.member?.displayName.orEmpty())
+                        stringResource(Res.string.location_phone_family_map_message, onMap.member.displayName)
                     } else {
                         stringResource(Res.string.location_map_controls_show_everyone)
                     },

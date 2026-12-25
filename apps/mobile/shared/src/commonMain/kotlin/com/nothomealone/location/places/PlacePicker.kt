@@ -25,6 +25,7 @@ import com.nothomealone.resources.location_place_picker_empty
 import com.nothomealone.resources.location_place_picker_family
 import com.nothomealone.resources.location_place_picker_load_failed
 import com.nothomealone.shell.rememberOwnViewModelStoreOwner
+import com.nothomealone.ui.components.loadIsSlow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -79,7 +80,7 @@ internal fun foundPlaces(
         places = ours + others,
         note =
             when {
-                places is LoadState.Loading -> stringResource(Res.string.location_phone_places_getting)
+                places is LoadState.Loading -> if (loadIsSlow()) stringResource(Res.string.location_phone_places_getting) else null
                 places is LoadState.Error -> stringResource(Res.string.location_place_picker_load_failed)
                 onMap != null -> searchSourceText(onMap.source)
                 listed.isEmpty() && query.isBlank() -> stringResource(Res.string.location_place_picker_empty)

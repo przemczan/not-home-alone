@@ -33,14 +33,14 @@ fun AppShell(
     val route = routeOf(session)
     LaunchedEffect(route) { navController.showRoute(route) }
 
-    val transitions = rememberFadeTransitions()
+    val transitions = rememberScreenTransitions()
     NavHost(
         navController = navController,
         startDestination = route,
         enterTransition = transitions.enter,
         exitTransition = transitions.exit,
-        popEnterTransition = transitions.enter,
-        popExitTransition = transitions.exit,
+        popEnterTransition = transitions.popEnter,
+        popExitTransition = transitions.popExit,
     ) {
         composable<ServerAddressRoute> { ServerAddressScreen() }
         composable<SignInRoute> { SignInScreen() }

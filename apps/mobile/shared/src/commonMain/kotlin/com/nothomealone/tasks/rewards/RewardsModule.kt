@@ -117,7 +117,7 @@ internal fun Scope.rewardsAround(): Flow<RewardsAround> =
 internal fun Scope.rewardsViewer(): Flow<RewardsViewer> =
     rewardsViewerOf(
         get<AuthRepository>().session,
-        get<EnabledModules>().permissionOf(ModuleKeys.REWARDS).map { it != null }.distinctUntilChanged(),
+        get<EnabledModules>().permissionOnceKnown(ModuleKeys.REWARDS).map { it != null }.distinctUntilChanged(),
     )
 
 /** Whether the modules, once loaded, say Rewards is off for the member: its open screens say so. */

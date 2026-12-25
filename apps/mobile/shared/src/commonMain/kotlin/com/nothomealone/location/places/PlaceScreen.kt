@@ -92,22 +92,25 @@ import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.ChoiceRow
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.DockGettingRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockTryAgainRow
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.PanelView
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.RestingPanel
 import com.nothomealone.ui.components.RestingPanelLine
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.gettingStatus
 import com.nothomealone.ui.components.questionPanel
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -444,7 +447,7 @@ private fun TellMeWhen(
     val scope = rememberCoroutineScope()
     when (alerts) {
         LoadState.Loading -> {
-            LoadingRows(rows = LOADING_ALERTS)
+            PartLoading()
         }
 
         is LoadState.Error -> {
@@ -512,28 +515,36 @@ internal fun PlaceUnavailable(
         title = stringResource(Res.string.location_places_title),
         status =
             when (state) {
-                LoadState.Loading -> ScreenStatus(stringResource(Res.string.location_phone_places_getting))
+                LoadState.Loading -> gettingStatus(Res.string.location_phone_places_getting)
                 is LoadState.Error -> couldNotLoadStatus()
                 is LoadState.Content -> null
             },
         onBack = onBack,
         dock = { dock ->
             Dock(dock) {
-                if (state is LoadState.Error) {
-                    DockTryAgainRow(onClick = { scope.launch { onRefresh() } })
-                } else {
-                    DockButtonRow(
-                        text = stringResource(Res.string.location_places_place_back),
-                        icon = Res.drawable.ic_map_pin,
-                        onClick = onOpenPlaces,
-                    )
+                when (state) {
+                    LoadState.Loading -> {
+                        DockGettingRow(Res.string.location_phone_places_getting)
+                    }
+
+                    is LoadState.Error -> {
+                        DockTryAgainRow(onClick = { scope.launch { onRefresh() } })
+                    }
+
+                    is LoadState.Content -> {
+                        DockButtonRow(
+                            text = stringResource(Res.string.location_places_place_back),
+                            icon = Res.drawable.ic_map_pin,
+                            onClick = onOpenPlaces,
+                        )
+                    }
                 }
             }
         },
     ) { padding ->
         when (state) {
             LoadState.Loading -> {
-                LoadingRows(rows = LOADING_ALERTS)
+                ScreenLoading(padding)
             }
 
             is LoadState.Error -> {
@@ -556,5 +567,3 @@ internal fun PlaceUnavailable(
         }
     }
 }
-
-private const val LOADING_ALERTS = 3

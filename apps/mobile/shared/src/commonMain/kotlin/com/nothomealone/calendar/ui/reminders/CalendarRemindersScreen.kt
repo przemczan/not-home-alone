@@ -48,7 +48,6 @@ import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FoundSetting
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelTitle
@@ -56,6 +55,7 @@ import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenHint
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionTitle
@@ -167,7 +167,7 @@ internal fun CalendarRemindersContent(
         RefreshableLists(onRefresh = onRefresh) {
             when (settings) {
                 LoadState.Loading -> {
-                    LoadingRows()
+                    ScreenLoading(padding)
                 }
 
                 is LoadState.Error -> {

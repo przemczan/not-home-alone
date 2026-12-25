@@ -29,9 +29,9 @@ import com.nothomealone.settings.SettingsSectionRows
 import com.nothomealone.states.loadErrorReason
 import com.nothomealone.time.deviceTimeZone
 import com.nothomealone.ui.components.CropRect
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SettingsDock
@@ -124,7 +124,7 @@ internal fun ProfileContent(
             RefreshableLists(onRefresh = actions.onRefresh) {
                 when (uiState.profile) {
                     LoadState.Loading -> {
-                        LoadingRows()
+                        ScreenLoading(padding)
                     }
 
                     is LoadState.Error -> {

@@ -62,13 +62,13 @@ import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionTitle
@@ -238,7 +238,7 @@ private fun BirthdaysBody(
     val today = uiState.today
     when (val months = uiState.months) {
         LoadState.Loading -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         is LoadState.Error -> {

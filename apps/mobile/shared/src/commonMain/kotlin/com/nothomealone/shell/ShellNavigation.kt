@@ -50,9 +50,6 @@ internal class ShellNavigation(
     /** The first screen of Settings, a main screen in More, known as the graph is built. */
     private var settingsRoute: Any? = null
 
-    /** The id of the screen the last change of tabs showed: the tab's root, or the screen it was left on. */
-    private var lastTabChangeTo: String? = null
-
     /** The graph: Today, Notifications, every registered module's and account screen's screens. */
     fun buildGraph(
         accountScreens: List<AccountScreenEntry>,
@@ -79,18 +76,6 @@ internal class ShellNavigation(
     private val keysOnToday: List<String> = modules.filter { it.todaySection != null }.map(ModuleEntry::key)
 
     /**
-     * Whether [screen] is a tab's root, whose dock has the tabs: Today, Settings or the root of a module with a
-     * tab. A module with no tab, such as Rewards, is always pushed over a tab, so its root isn't one.
-     */
-    private fun isTabRoot(screen: NavBackStackEntry): Boolean =
-        screen.destination.hasRoute<TodayRoute>() ||
-            settingsRoute?.let { screen.destination.hasRoute(it::class) } == true ||
-            modules.any { it.tab != null && screen.destination.hasRoute(it.rootRoute::class) }
-
-    /** Whether going forward to [screen] changes tabs, to the tab's root or to where it was left, and isn't a push. */
-    fun isTabChange(screen: NavBackStackEntry): Boolean = isTabRoot(screen) || screen.id == lastTabChangeTo
-
-    /**
      * Shows the tab whose root is [root] with its back stack as it was left; on the tab shown, pops to its
      * root, as tapping the active tab does.
      */
@@ -110,7 +95,6 @@ internal class ShellNavigation(
             launchSingleTop = true
             restoreState = true
         }
-        lastTabChangeTo = navController.currentBackStackEntry?.id
     }
 
     /**

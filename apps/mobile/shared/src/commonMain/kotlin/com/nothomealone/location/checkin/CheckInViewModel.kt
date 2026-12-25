@@ -252,8 +252,8 @@ sealed interface CheckInNotice {
 }
 
 data class CheckInUiState(
-    /** Edit on Location, which a check-in needs: Check in shows only then. */
-    val canCheckIn: Boolean = false,
+    /** Edit on Location, which a check-in needs: Check in shows only then; null while it isn't known. */
+    val canCheckIn: Boolean? = null,
     /** The members a check-in may go to: every other member who can see the map. */
     val recipients: LoadState<List<Member>> = LoadState.Loading,
     val text: CheckInText = CheckInText.Arrived,

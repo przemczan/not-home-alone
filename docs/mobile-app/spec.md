@@ -201,10 +201,14 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   - **Today** shows the next event, the newest notification, then a section
     per module: Later today, Documents, To do and Family. Events of outside
     calendars are among the day's events. A row opens in its module. A
-    section with nothing to show isn't drawn, and one still loading shows
-    grey rows. With nothing at all, Today says "Nothing for today". Typing in
+    section with nothing to show isn't drawn. On the first load one spinner
+    stands for all of them, for at most a second once the modules are known;
+    a section that comes later fades in. With nothing at all, Today says
+    "Nothing for today". Typing in
     the dock, or its plus, adds an item, event, task, note, message or
-    check-in, whichever the member may add. The options hold Notifications
+    check-in, whichever the member may add. The dock shows its field and plus
+    while that isn't known yet, and the wide Notifications button only once it
+    is known that the member can add nothing. The options hold Notifications
     and Upcoming birthdays.
   - **Shopping** → lists → one list; history and favourites; category
     order. An item, a new list and the options open from the dock
@@ -306,8 +310,9 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   while Settings is available, which is for every member, so a Child with few
   modules still reaches Settings from the tabs. More holds the modules that
   don't fit the tabs. Its dot says that something in it is new.
-- **Between screens:** a pushed screen slides in and back out. Changing tabs
-  cuts, and so does everything with reduced motion.
+- **Between screens:** every change is the same quick fade, for a tab, a pushed
+  screen, Back and signing in. With reduced motion screens cut
+  ([0034](decisions/0034-calm-motion-and-loading.md)).
 - **Back** closes the keyboard, then a panel, then a pushed screen;
   on a tab root it goes to Today, and on Today it leaves the app.
 - **A push notification** opens its item with the module's root under it.
@@ -391,7 +396,7 @@ and [the controls](ui-guidelines.md#4-options-details-and-forms-open-from-the-do
 | PictureLayout                                                                  | Foundation                           | the same for a picture that fills the screen, on black                                         |
 | Dock, DockTab                                                                  | Foundation, Unstyled `Button`        | one row, the tabs on main screens, the panel, what floats above                                |
 | DockFieldRow, DockWritingRow, DockMessageRow                                   | Unstyled `TextField` and `Button`    | the dock's row with a field: to find and add, to write a message, to send something            |
-| DockButtonRow, DockTryAgainRow, DockWorkingRow                                 | Unstyled `Button`                    | the dock's row with nothing to type: the main action, try again, work in progress              |
+| DockButtonRow, DockTryAgainRow, DockWorkingRow, DockGettingRow                 | Unstyled `Button`                    | the dock's row with nothing to type: the main action, try again, work in progress, loading     |
 | DockToolRow                                                                    | Unstyled `Button`                    | format tools in the field's place while writing a longer text                                  |
 | DockNextStep                                                                   | Unstyled `Button`                    | floats above the dock; a snackbar takes its place                                              |
 | DockPanel, questionPanel, discardPanel                                         | Foundation                           | options, details, forms and questions; asks before losing changes                              |
@@ -428,7 +433,7 @@ and [the controls](ui-guidelines.md#4-options-details-and-forms-open-from-the-do
 | QrCode, commandPanel, CodeBox, CopyRow                                         | Foundation                           | a code to scan; a command for the server; a text to copy                                       |
 | Meter, ProgressRing                                                            | Foundation                           | how far through a set of steps, or a list, you are                                             |
 | ProgressBar, Spinner                                                           | Unstyled `Progress`                  | how far work has got; work with no known end                                                   |
-| LoadingRows, Skeleton                                                          | Foundation                           | grey rows the size of the real ones                                                            |
+| ScreenLoading, PartLoading                                                     | Foundation                           | a spinner in the middle of a screen or a panel, once loading takes over 300 ms                 |
 | EmptyMessage, ScreenMessage                                                    | Foundation                           | an icon, a title and a sentence; `offlineStatus` and `couldNotLoadStatus` make the status line |
 | PullToRefresh, RefreshableLists                                                | Foundation                           | nested scroll and our own handle                                                               |
 | Snackbar                                                                       | Foundation, Unstyled `Button`        | our own host and queue, above the dock                                                         |
@@ -444,6 +449,8 @@ chat's `ChatMessage` and `ImageViewer`, and the notes' `NoteEditor`.
   tap outside close the panel too.
 - **While a panel is open,** screen readers find only the dock, and the list
   behind stays where it was.
+- **The dock never jumps:** the row or the tabs that a panel replaces trade
+  places with it as it rises and sinks.
 - **Reduced motion:** the panel and what floats above the dock appear and go
   at once.
 

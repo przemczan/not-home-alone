@@ -42,10 +42,10 @@ import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.EmptyMessage
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.RowsSection
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionTitle
@@ -88,7 +88,7 @@ internal fun MembersList(
     val sections = membersSections(uiState)
     when (uiState.members) {
         LoadState.Loading -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         is LoadState.Error -> {

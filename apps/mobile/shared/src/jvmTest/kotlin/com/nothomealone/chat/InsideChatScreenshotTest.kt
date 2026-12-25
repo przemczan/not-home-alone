@@ -143,7 +143,7 @@ class InsideChatScreenshotTest {
                         InsideChatFixture.found(emptyList()),
                     ),
                 ),
-            "files-loading" to files(ConversationFilesUiState(InsideChatFixture.general)),
+            "files-loading" to files(ConversationFilesUiState(InsideChatFixture.general), act = { mainClock.advanceTimeBy(400) }),
             "files-could-not-load" to files(allFiles.copy(photos = PagedSearchState.Failed("", IOException()))),
             "files-offline" to files(allFiles.copy(chat = InsideChatFixture.about(ConversationFixture.general, offline = true))),
             "pins" to pins(),

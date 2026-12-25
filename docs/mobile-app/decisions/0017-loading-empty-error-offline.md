@@ -5,7 +5,7 @@ and one action. Errors keep any cached content on screen. Offline is said
 once, in a banner: the shopping list stays editable and the other modules
 are read-only from cache.
 
-- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the design approved at its Review Design gate. That design page was retired and is in git history; [new-design.html](../design/new-design.html) draws the screens now. The banners, the empty state's button and the floating action button are superseded by [0027](0027-one-dock-on-every-screen.md). Amended 2026-12-23, in [Move Members and the admin screens to the new design](/tasks/9f728f7a-5b42-43cd-a7bd-34ab24ee0517): the screen for no permission says whom to ask.
+- **Status:** agreed, 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the design approved at its Review Design gate. That design page was retired and is in git history; [new-design.html](../design/new-design.html) draws the screens now. The banners, the empty state's button and the floating action button are superseded by [0027](0027-one-dock-on-every-screen.md), and the skeletons and the rule against a spinner on a screen by [0034](0034-calm-motion-and-loading.md). Amended 2026-12-23, in [Move Members and the admin screens to the new design](/tasks/9f728f7a-5b42-43cd-a7bd-34ab24ee0517): the screen for no permission says whom to ask.
 
 ## Context
 

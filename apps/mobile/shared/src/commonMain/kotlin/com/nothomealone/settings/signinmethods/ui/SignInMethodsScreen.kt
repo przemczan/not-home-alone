@@ -53,9 +53,9 @@ import com.nothomealone.states.loadErrorReason
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockButtonRow
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
@@ -265,7 +265,7 @@ internal fun SignInMethodsContent(
         RefreshableLists(onRefresh = actions.onRefresh) {
             when (val state = uiState.methods) {
                 LoadState.Loading -> {
-                    LoadingRows()
+                    ScreenLoading(padding)
                 }
 
                 is LoadState.Error -> {

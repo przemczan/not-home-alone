@@ -71,7 +71,7 @@ class NoteViewModel(
             repository.note(noteId),
             repository.folders,
             membersRepository.members,
-            currentPermissions,
+            permissions,
             gone,
         ) { note, folders, members, notesPermissions, noteGone ->
             NoteUiState(

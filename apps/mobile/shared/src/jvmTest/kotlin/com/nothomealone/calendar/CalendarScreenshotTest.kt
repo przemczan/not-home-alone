@@ -124,6 +124,8 @@ class CalendarScreenshotTest {
     /** What opens a scene's panel. */
     private val acts: Map<String, ComposeUiTest.() -> Unit> =
         mapOf(
+            // The spinner comes late.
+            "10.4-agenda-loading" to { mainClock.advanceTimeBy(400) },
             "10.5-options" to { onNodeWithContentDescription("More options").performClick() },
             "10.5-find" to { onNode(hasSetTextAction()).performTextInput("bir") },
             "10.4-upcoming-birthdays-options" to { onNodeWithContentDescription("More options").performClick() },

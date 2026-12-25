@@ -1,6 +1,5 @@
 package com.nothomealone.documents.ui.document
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -33,9 +32,9 @@ import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockNextStep
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
@@ -144,7 +143,7 @@ internal fun DocumentLayout(
             }
 
             else -> {
-                Box(Modifier.padding(padding)) { LoadingRows() }
+                ScreenLoading(padding)
             }
         }
     }

@@ -33,11 +33,11 @@ import com.nothomealone.resources.location_places_search_where_iam
 import com.nothomealone.resources.mobile_states_try_again
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.closeThen
 import org.jetbrains.compose.resources.StringResource
@@ -93,7 +93,7 @@ private fun ColumnScope.Results(
         }
 
         AddressResults.Waiting -> {
-            LoadingRows(rows = WAITING_ROWS)
+            PartLoading()
         }
 
         AddressResults.Failed -> {
@@ -194,5 +194,3 @@ private fun providerName(source: AddressSearchSource): String? =
         AddressSearchSource.MapTiler -> "MapTiler"
         AddressSearchSource.Stadia -> "Stadia Maps"
     }
-
-private const val WAITING_ROWS = 2

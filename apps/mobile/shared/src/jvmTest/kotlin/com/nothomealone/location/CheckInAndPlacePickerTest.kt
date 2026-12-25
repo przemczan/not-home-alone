@@ -65,7 +65,7 @@ class CheckInAndPlacePickerTest {
                 LocationMapContent(
                     uiState = mapState(),
                     map = LoadState.Content(LocationStates.readyMap, LocationStates.LOADED_AT),
-                    panelsUiState = MapPanelsUiState(checkIn = checkIn()),
+                    panelsUiState = MapPanelsUiState(sharingState(), checkIn = checkIn()),
                     canSetUpMap = false,
                     now = LocationStates.NOW,
                     renderers = plainRenderers,

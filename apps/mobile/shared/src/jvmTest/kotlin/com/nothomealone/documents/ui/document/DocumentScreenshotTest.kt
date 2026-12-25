@@ -178,7 +178,7 @@ class DocumentScreenshotTest {
             "document-added" to screen(passport, offersSharing = true),
             "document-read-only" to screen(inspection.shared(DocumentSharing.Family, owner = "m2").copy(actions = readOnly)),
             "document-owner-removed" to screen(mareks, act = toEnd),
-            "document-loading" to screen(state = DocumentUiState()),
+            "document-loading" to screen(state = DocumentUiState(), act = { mainClock.advanceTimeBy(400) }),
             "document-offline" to screen(state = DocumentUiState(loaded(inspection), viewer.copy(offline = true))),
             "document-gone" to screen(state = DocumentUiState(LoadState.Error(problem(404)), viewer)),
             "document-not-loaded" to screen(state = DocumentUiState(LoadState.Error(problem(500)), viewer)),

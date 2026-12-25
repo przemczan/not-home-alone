@@ -17,7 +17,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -26,7 +25,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -60,7 +58,7 @@ import com.nothomealone.tasks.TasksModuleEntry
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.hasRole
-import com.nothomealone.ui.theme.NhaScreenMotion
+import com.nothomealone.ui.theme.NhaDuration
 import com.nothomealone.waitFor
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
@@ -235,7 +233,6 @@ class ShellTest {
             waitFor(heading("Weekly shop"))
             // A pushed screen covers the bar.
             onNode(tab("Shopping")).assertDoesNotExist()
-            val pushedLeft = onNode(heading("Weekly shop")).getUnclippedBoundsInRoot().left
 
             clickOnUiThread(button("Open the chat"))
             waitFor(heading("Chat"))
@@ -243,37 +240,43 @@ class ShellTest {
             val onToday = koin.get<EnabledModules>().registered.filter { it.todaySection != null }
             val onBackStack = onToday.map(ModuleEntry::key).toSet() + ModuleKeys.SHOPPING_LIST + ModuleKeys.CHAT
             waitUntil(timeoutMillis = 5_000) { koin.get<ModulesOnBackStack>().keys.value == onBackStack }
-            mainClock.autoAdvance = false
             clickOnUiThread(tab("Shopping"))
 
-            // Changing tabs cuts to the screen the tab was left on: it is in place in the first frame it shows.
-            val leftOn = heading("Weekly shop")
-            while (!shows(leftOn)) mainClock.advanceTimeByFrame()
-            assertEquals(pushedLeft, onNode(leftOn).getUnclippedBoundsInRoot().left)
+            waitFor(heading("Weekly shop"))
         }
 
     @Test
-    fun aPushedScreenSlidesOverItsTabRootWhileTheTabsStayInPlace() =
+    fun everyScreenFadesInWhereItStaysOverTheOneItLeaves() =
         runComposeUiTest {
             openTheShell()
             waitFor(tab("Shopping"))
             clickOnUiThread(tab("Shopping"))
             waitFor(button("Open Weekly shop"))
-            val pushed = heading("Weekly shop")
-            val dockTop = onNode(tab("Shopping")).getBoundsInRoot().top
-            val framesOfSlide = NhaScreenMotion.durationPushedScreen / MILLIS_A_FRAME
             mainClock.autoAdvance = false
 
-            clickOnUiThread(button("Open Weekly shop"))
-            while (!shows(pushed)) mainClock.advanceTimeByFrame()
-            repeat(framesOfSlide / 3) { mainClock.advanceTimeByFrame() }
-
-            // Half way in: the root is still there under it, its tabs where they were.
-            assertTrue(onNode(pushed).getUnclippedBoundsInRoot().left > 0.dp)
-            assertEquals(dockTop, onNode(tab("Shopping")).getBoundsInRoot().top)
-            repeat(framesOfSlide * 2) { mainClock.advanceTimeByFrame() }
-            assertFalse(shows(tab("Shopping")))
+            assertFadesInPlace(from = button("Open Weekly shop"), to = heading("Weekly shop")) {
+                clickOnUiThread(button("Open Weekly shop"))
+            }
+            assertFadesInPlace(from = heading("Weekly shop"), to = heading("Chat")) { clickOnUiThread(button("Open the chat")) }
         }
+
+    /** What [open] opens is in place in its first frame, with the screen it leaves still under it until the fade is over. */
+    private fun ComposeUiTest.assertFadesInPlace(
+        from: SemanticsMatcher,
+        to: SemanticsMatcher,
+        open: () -> Unit,
+    ) {
+        open()
+        while (!shows(to)) mainClock.advanceTimeByFrame()
+        val firstLeft = onNode(to).getUnclippedBoundsInRoot().left
+        mainClock.advanceTimeBy(NhaDuration.durationBase / 2L)
+        assertTrue(shows(from))
+        assertEquals(firstLeft, onNode(to).getUnclippedBoundsInRoot().left)
+
+        mainClock.advanceTimeBy(NhaDuration.durationBase.toLong())
+        assertFalse(shows(from))
+        assertEquals(firstLeft, onNode(to).getUnclippedBoundsInRoot().left)
+    }
 
     @Test
     fun backClosesMoreBeforeItLeavesTheTab() =
@@ -566,10 +569,6 @@ class ShellTest {
 
             waitUntil(timeoutMillis = 5_000) { onAllNodes(banner).fetchSemanticsNodes().isEmpty() }
         }
-
-    private companion object {
-        const val MILLIS_A_FRAME = 16
-    }
 }
 
 @Serializable

@@ -136,7 +136,7 @@ fun LocationMapScreen(
                 onOpenMember = { navigator.push(LocationMemberRoute(it)) },
                 onOpenHistory = { navigator.push(LocationHistoryRoute(it)) },
                 onOpenPlaces = { navigator.push(LocationPlacesRoute) },
-                onCheckIn = checkInViewModel::onOpen.takeIf { checkIn.canCheckIn },
+                onCheckIn = checkInViewModel::onOpen.takeIf { checkIn.canCheckIn == true },
                 onNewPlaceAt = { at -> navigator.push(LocationNewPlaceRoute(latitude = at.latitude, longitude = at.longitude)) },
                 onFix = { setting -> mayStopViewModel.onFix(setting, openSteps = { navigator.push(LocationSetupRoute) }) },
                 sharing =
@@ -270,7 +270,20 @@ internal fun LocationMapContent(
                         }
                     },
                 snackbar = snackbar,
-            ) { MapRow(uiState, map, area, canSetUpMap, yourSharing, camera, actions, panels, offline = offlineStatus != null) }
+            ) {
+                MapRow(
+                    uiState = uiState,
+                    map = map,
+                    area = area,
+                    canSetUpMap = canSetUpMap,
+                    yourSharing = yourSharing,
+                    mainActionKnown = mainActionKnown(panelsUiState, actions),
+                    camera = camera,
+                    actions = actions,
+                    panels = panels,
+                    offline = offlineStatus != null,
+                )
+            }
         },
     ) { padding ->
         FamilyMapArea(
@@ -302,6 +315,19 @@ internal fun LocationMapContent(
     }
 }
 
+/** Whether what the wide button does is known: a member who paused or turned off sharing shares again, else they may check in or not. */
+private fun mainActionKnown(
+    panelsUiState: MapPanelsUiState,
+    actions: LocationMapActions,
+): Boolean {
+    val sharing = panelsUiState.sharing.sharing
+    if (sharing == LoadState.Loading) return false
+    val stopped = (sharing as? LoadState.Content)?.data?.let { it.canEdit && it.mode in StoppedModes } == true
+    return stopped || actions.onCheckIn != null || panelsUiState.checkIn.canCheckIn != null
+}
+
+private val StoppedModes = setOf(YourLocationMode.Paused, YourLocationMode.Off)
+
 /** The dock's row of the family map: options, the one wide button, and Show where I am. Checking in waits while [offline]. */
 @Composable
 private fun MapRow(
@@ -310,6 +336,8 @@ private fun MapRow(
     area: FamilyMapAreaState,
     canSetUpMap: Boolean,
     yourSharing: YourSharing?,
+    /** Whether the member shares and may check in is known; until then the row is a greyed Check in. */
+    mainActionKnown: Boolean,
     camera: FamilyCamera,
     actions: LocationMapActions,
     panels: MapPanels,
@@ -326,6 +354,16 @@ private fun MapRow(
                 actions.onRetryMap()
                 if (membersFailed) actions.onRefresh()
             },
+            onOptions = onOptions,
+        )
+        return
+    }
+    if (!mainActionKnown) {
+        DockButtonRow(
+            text = stringResource(Res.string.location_check_in_open),
+            onClick = {},
+            icon = Res.drawable.ic_map_pin_check,
+            enabled = false,
             onOptions = onOptions,
         )
         return

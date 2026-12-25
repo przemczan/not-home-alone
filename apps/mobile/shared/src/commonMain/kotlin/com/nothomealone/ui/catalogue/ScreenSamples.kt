@@ -138,7 +138,6 @@ import com.nothomealone.ui.components.EmptyMessage
 import com.nothomealone.ui.components.FoundSetting
 import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.PanelNameField
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
@@ -149,6 +148,7 @@ import com.nothomealone.ui.components.RestingPanelLine
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.RowSwipe
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.ScreenTitleField
@@ -557,7 +557,7 @@ internal fun NextStepSamples() {
 internal fun ScreenStatesSamples() {
     val list = stringResource(Res.string.mobile_catalogue_bottom_bar_shopping)
     val time = stringResource(Res.string.mobile_catalogue_design_time)
-    StateSample(list, ScreenStatus(stringResource(Res.string.mobile_catalogue_design_loading_status))) { LoadingRows() }
+    StateSample(list, ScreenStatus(stringResource(Res.string.mobile_catalogue_design_loading_status)), content = null)
     StateSample(list, status = null) {
         EmptyMessage(
             icon = Res.drawable.ic_shopping_basket,
@@ -594,7 +594,8 @@ private fun StateSample(
     title: String,
     status: ScreenStatus?,
     online: Boolean = true,
-    content: @Composable () -> Unit,
+    /** Null while it loads. */
+    content: (@Composable () -> Unit)?,
 ) {
     ScreenLayout(
         title = title,
@@ -604,7 +605,11 @@ private fun StateSample(
         },
         modifier = Modifier.height(ScreenHeight),
     ) { padding ->
-        Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(padding)) { content() }
+        if (content == null) {
+            ScreenLoading(padding)
+        } else {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(padding)) { content() }
+        }
     }
 }
 

@@ -62,15 +62,16 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.gettingStatus
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberFindText
 import com.nothomealone.ui.components.rememberSnackbarHostState
@@ -232,7 +233,7 @@ private fun chatsStatus(
     return when {
         uiState.offline -> offlineStatus(asOf = loadedAt)
         uiState.conversations is LoadState.Error -> couldNotLoadStatus()
-        content == null -> ScreenStatus(stringResource(Res.string.chat_screens_getting_chats))
+        content == null -> gettingStatus(Res.string.chat_screens_getting_chats)
         content.staleError != null -> couldNotLoadStatus(asOf = loadedAt)
         else -> ScreenStatus(unreadStatus(content.data))
     }
@@ -268,7 +269,7 @@ private fun ChatsBody(
     val shown = rows.filter { filter.shows(it.conversation) }
     when {
         uiState.conversations == LoadState.Loading -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         uiState.conversations is LoadState.Error -> {

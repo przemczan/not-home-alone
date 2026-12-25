@@ -44,7 +44,6 @@ import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FOUND_SHOWN
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionTile
@@ -54,6 +53,7 @@ import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ReorderableRows
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SnackbarHostState
@@ -112,7 +112,7 @@ internal fun CategoryOrderContent(
                 offline = uiState.offline,
                 fromOfflineCopy = false,
                 outbox = uiState.outbox,
-                loading = stringResource(Res.string.shopping_list_order_screen_getting),
+                loading = Res.string.shopping_list_order_screen_getting,
                 ready = { stringResource(Res.string.shopping_list_order_screen_status) },
             ),
         onBack = actions.onBack,
@@ -152,7 +152,7 @@ private fun OrderBody(
 ) {
     when (val order = uiState.order) {
         LoadState.Loading -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         is LoadState.Error -> {

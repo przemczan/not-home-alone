@@ -57,13 +57,14 @@ import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.DockTryAgainRow
 import com.nothomealone.ui.components.EmptyMessage
 import com.nothomealone.ui.components.LeadTile
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.PullToRefresh
 import com.nothomealone.ui.components.ROWS_WITHOUT_COUNTS
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionTitle
@@ -71,6 +72,7 @@ import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StatusDot
 import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.gettingStatus
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.components.screenPanel
@@ -231,7 +233,7 @@ private fun statusOf(
     return when {
         offline != null -> offlineStatus(asOf = content?.let { clockTime(offline.since ?: it.loadedAt, timeZone) })
         state is LoadState.Error -> couldNotLoadStatus()
-        content == null -> ScreenStatus(stringResource(Res.string.mobile_notifications_getting))
+        content == null -> gettingStatus(Res.string.mobile_notifications_getting)
         content.staleError != null -> couldNotLoadStatus(asOf = clockTime(content.loadedAt, timeZone))
         new > 0 -> ScreenStatus(pluralStringResource(Res.plurals.mobile_shell_more_waiting, new, new), StatusDot.New)
         else -> ScreenStatus(stringResource(Res.string.mobile_shell_more_nothing_new))
@@ -250,7 +252,7 @@ private fun NotificationsBody(
 ) {
     when (state) {
         LoadState.Loading -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         is LoadState.Error -> {
@@ -364,7 +366,7 @@ private fun OlderNotifications(
         )
     } else {
         if (!list.olderFailed) LaunchedEffect(list.nextCursor) { model.loadMore(list) }
-        LoadingRows(rows = ROWS_OF_A_LOADING_PAGE)
+        PartLoading()
     }
 }
 
@@ -464,5 +466,3 @@ private fun dockPanelOf(
     }
 
 private val SettingsIcon: DrawableResource = Res.drawable.ic_settings
-
-private const val ROWS_OF_A_LOADING_PAGE = 2

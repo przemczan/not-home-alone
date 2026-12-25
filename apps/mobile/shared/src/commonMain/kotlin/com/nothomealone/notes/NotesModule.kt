@@ -136,4 +136,4 @@ val notesModule: Module =
     }
 
 private fun Scope.notesPermissions(): Flow<NotesPermissions> =
-    notesPermissionsOf(get<AuthRepository>().session, get<EnabledModules>().permissionOf(ModuleKeys.NOTES))
+    notesPermissionsOf(get<AuthRepository>().session, get<EnabledModules>().permissionOnceKnown(ModuleKeys.NOTES))

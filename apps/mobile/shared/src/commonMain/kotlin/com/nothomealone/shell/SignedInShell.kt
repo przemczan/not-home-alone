@@ -89,7 +89,7 @@ internal fun SignedInShell(
     val profile = accountScreens.profile
 
     val navController = rememberNavController()
-    val enabledKeys = enabledModules.keys.collectAsStateWithLifecycle(LoadState.Loading)
+    val enabledKeys = enabledModules.keys.collectAsStateWithLifecycle(enabledModules.currentKeys)
     val navigation =
         remember(navController) {
             ShellNavigation(
@@ -106,7 +106,7 @@ internal fun SignedInShell(
     val onTabRoot = screens.size == 1
     val onToday = root?.destination?.hasRoute<TodayRoute>() == true
 
-    val enabled by enabledModules.entries.collectAsStateWithLifecycle(emptyList())
+    val enabled by enabledModules.entries.collectAsStateWithLifecycle(enabledModules.currentEntries)
     val tabs = shellTabs(enabled, hasSettings = settings != null)
     val unread by unreadNotificationCount.count.collectAsStateWithLifecycle(0)
     val newestNotification by notificationsRepository.newestUnread.collectAsStateWithLifecycle(null)
@@ -178,7 +178,7 @@ internal fun SignedInShell(
         LocalMainTabs provides mainTabs,
         LocalLinkedModules provides linkedModules,
     ) {
-        val transitions = rememberPushTransitions(isTabChange = remember(navigation) { navigation::isTabChange })
+        val transitions = rememberScreenTransitions()
         NavHost(
             navController = navController,
             graph = graph,

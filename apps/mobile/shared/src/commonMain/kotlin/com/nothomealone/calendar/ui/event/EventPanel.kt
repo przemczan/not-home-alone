@@ -62,10 +62,10 @@ import com.nothomealone.ui.components.DetailRow
 import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.TryAgainRow
 import com.nothomealone.ui.components.closeThen
 import com.nothomealone.ui.theme.NhaTheme
@@ -109,7 +109,7 @@ internal fun eventDetailsPanel(
                 title = stringResource(Res.string.calendar_categories_event),
                 onClose = actions.onClose,
                 row = { EventRow(event = null, uiState = uiState, actions = actions) },
-            ) { LoadingRows(rows = LOADING_ROWS) }
+            ) { PartLoading() }
         }
 
         is LoadState.Error -> {
@@ -405,4 +405,3 @@ internal fun eventOptionsPanel(
 
 /** How many of who takes part show by face; the rest are a number. */
 private const val FACES_SHOWN = 3
-private const val LOADING_ROWS = 4

@@ -59,11 +59,11 @@ import com.nothomealone.text.shortMonthName
 import com.nothomealone.ui.components.BigNumber
 import com.nothomealone.ui.components.CalloutRow
 import com.nothomealone.ui.components.Icon
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.Meter
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenHint
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SectionMoreRow
@@ -174,7 +174,7 @@ internal fun AppUpdatesContent(
         RefreshableLists(onRefresh = actions.onRefresh) {
             when (val loaded = uiState.versions) {
                 LoadState.Loading -> {
-                    LoadingRows()
+                    ScreenLoading(padding)
                 }
 
                 is LoadState.Error -> {

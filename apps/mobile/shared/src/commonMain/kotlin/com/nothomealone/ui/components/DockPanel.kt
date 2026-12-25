@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -19,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -39,7 +38,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -55,7 +53,6 @@ import com.nothomealone.ui.theme.NhaEasing
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
 /** Let go with less than this share of the panel showing, it closes. */
 private const val CLOSE_BELOW_SHARE = 0.7f
@@ -66,8 +63,8 @@ private val CloseFlingSpeed: Dp = 800.dp
 /**
  * What opens upwards from the [Dock]: options, details, a form or a question.
  *
- * The panel is still drawn while it closes, after the screen has let go of what it showed: its [content]
- * must hold the values it draws, not read them from state that is null by then.
+ * The panel is still drawn while it closes, after the screen has let go of what it showed: its [content] and
+ * its [row] must hold the values they draw, not read them from state that is null by then.
  */
 class DockPanel(
     /** Says which panel it is: a new key is another panel, which starts with fresh state. */
@@ -131,9 +128,9 @@ internal class DockPanelLayer(
     /** The open panel, or the one on its way out. */
     val shown: DockPanel? get() = open ?: leaving.takeIf { state.panelShown }
 
-    /** The row the panel puts in the dock, or null for the screen's own. */
+    /** The row the panel shown puts in the dock, or null for the screen's own. */
     val row: (@Composable () -> Unit)? get() =
-        open?.let { panel -> if (asking) ({ DiscardRow(panel.discard, onDiscard = ::discard, onKeep = ::close) }) else panel.row }
+        shown?.let { panel -> if (asking) ({ DiscardRow(panel.discard, onDiscard = ::discard, onKeep = ::close) }) else panel.row }
 
     fun update(panel: DockPanel?) {
         if (panel?.key != open?.key) dragging = false
@@ -223,8 +220,6 @@ internal class DockPanelLayer(
         dragging = false
         if (velocity > closeVelocity || (velocity > -closeVelocity && state.openShare < CLOSE_BELOW_SHARE)) close()
     }
-
-    val openShare: Float get() = state.openShare
 }
 
 /** Keeps the [DockPanelLayer] of [panel], and moves it as the panel opens, closes and is let go of. */
@@ -258,6 +253,7 @@ internal fun rememberDockPanelLayer(
 internal fun DockPanelContent(
     layer: DockPanelLayer,
     panel: DockPanel,
+    trade: DockTrade,
     modifier: Modifier = Modifier,
 ) {
     val closeVelocity = with(LocalDensity.current) { CloseFlingSpeed.toPx() }
@@ -265,10 +261,11 @@ internal fun DockPanelContent(
     // A field being typed in lets go of the keyboard as the question hides it.
     LaunchedEffect(layer.asking) { if (layer.asking) focusManager.clearFocus() }
     val name = if (layer.asking) panel.discard?.title ?: stringResource(Res.string.mobile_components_dock_discard_title) else panel.title
+    val entrance = key(panel.key) { rememberLoadedEntrance() }
     Column(
         modifier =
             Modifier
-                .rising(layer)
+                .rising(layer, trade, entrance)
                 .then(modifier)
                 .fillMaxWidth()
                 .semantics {
@@ -313,9 +310,11 @@ internal fun DockPanelContent(
                         .nestedScroll(pull)
                         .verticalScroll(panel.scroll ?: rememberScrollState())
                         .fillMaxWidth()
+                        .then(with(entrance) { Modifier.fadesIn() })
                         .padding(bottom = NhaSpacing.space1),
-                content = panel.content,
-            )
+            ) {
+                CompositionLocalProvider(LocalLoadedEntrance provides entrance) { panel.content(this) }
+            }
         }
         if (layer.asking) {
             PanelTitle(name)
@@ -340,18 +339,21 @@ private fun DiscardRow(
 }
 
 /** Shows only the top share of the panel, so it rises out of the dock's row and sinks back into it. */
-private fun Modifier.rising(layer: DockPanelLayer): Modifier =
+private fun Modifier.rising(
+    layer: DockPanelLayer,
+    trade: DockTrade,
+    entrance: LoadedEntrance,
+): Modifier =
     clipToBounds().layout { measurable, constraints ->
         val placeable = measurable.measure(constraints.copy(minHeight = 0))
-        layer.height = placeable.height.toFloat()
-        layout(placeable.width, (placeable.height * layer.openShare).roundToInt()) { placeable.place(0, 0) }
+        val height = entrance.easedHeight(placeable.height)
+        layer.height = height.toFloat()
+        layout(placeable.width, trade.panelHeight(height)) { placeable.place(0, 0) }
     }
 
 /** Keeps the content but doesn't show it: it takes no room, and neither focus nor a screen reader finds it. */
 private fun Modifier.unplaced(): Modifier =
-    clearAndSetSemantics {}
-        .focusProperties { onEnter = { cancelFocusChange() } }
-        .focusGroup()
+    outOfReach()
         .layout { measurable, constraints ->
             measurable.measure(constraints)
             layout(0, 0) {}

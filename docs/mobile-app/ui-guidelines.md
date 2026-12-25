@@ -170,7 +170,17 @@ Draw and test every list with little data and with a lot, before review.
 The header and the dock never leave, whatever the state
 ([0017](decisions/0017-loading-empty-error-offline.md)).
 
-- **Loading:** grey rows the size of the real ones. Typing already works.
+- **Loading:** nothing for the first 300 ms, so a quick load shows no loading
+  state. Then one spinner in the middle of what the header and the dock leave
+  free, or of the panel, and the status line says what is being fetched, such
+  as "Getting the chats". What loads after a spinner fades in, and what is
+  already in memory shows at once. Never grey rows in place of the real ones
+  ([0034](decisions/0034-calm-motion-and-loading.md)).
+- **The dock while loading** never changes its kind because something loads.
+  Not known yet isn't the same as not allowed. The dock keeps the row it will
+  most likely have, greyed if it can't act yet, and typing already works. Where
+  that can't be told, it is a grey row that says what is being fetched, after
+  the same 300 ms. Never an orange button that loading then takes away.
 - **Empty:** an icon, a title and one sentence that points at the dock.
 - **Offline:** said in the status line, with what is waiting to be sent.
   Read-only modules keep a greyed dock that says why.
@@ -195,6 +205,7 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 | Text, second line, hint                          | `foreground`, `mutedForeground`, `subtleForeground` |
 | Hint in the dock's field                         | `mutedForeground`                    |
 | Main action, count of new things, today          | `brand`                              |
+| The selected tab's icon                          | `indicator`                          |
 | Ticks, selected chips, segments, the next step   | `primary`                            |
 | Delete                                           | `destructiveText`, `destructive` for the red button |
 | Behind a picture that fills the screen           | `stage`                              |
@@ -205,8 +216,11 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
   dock's hint doesn't use it.
 - **Orange has one meaning:** the main action, what is new or meant for you,
   such as an unread line or a mention of you, and today. One orange button per
-  screen. Never for a tick, a tab, a selection or a pin. The text cursor and a
-  running spinner or progress bar also have the brand's colour.
+  screen. Never for a tick, a selection or a pin. Three marks also have the
+  brand's colour: the selected tab's icon, the text cursor, and a running
+  spinner or progress bar.
+- **The selected tab** is marked by its orange icon alone, with nothing behind
+  it. Its label is in `foreground`, the others in `mutedForeground`.
 - **Member colours** show filled only on people and what belongs to them. The
   same eight colours, outlined, mark an outside calendar and its events. A
   colour picker shows them filled, whatever the colour is for.
@@ -227,12 +241,16 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 - **Dock:** 8 dp from the sides, corners 32 dp, controls 48 dp with 8 dp
   between them, tabs 54 dp. It is 64 dp high, or 124 dp with tabs.
 - **Text:** title 30 sp, 22 sp on a pushed screen and in a panel, row title
-  and body 16 sp, everything else 14 or 15 sp. Tab labels go down to 12 sp
-  where five of them don't fit.
+  and body 16 sp, everything else 14 or 15 sp. Tab labels are 12 sp in regular
+  weight, selected or not, and go down to 11 sp where five of them don't fit.
 - **Icons:** Lucide only, with a label unless it is in the dock's left or
   right place or is a format tool. The same icon always means the same thing.
-- **Motion:** a panel rises in 280 ms, a pushed screen slides in 240 ms, and
-  nothing moves when the phone asks for reduced motion.
+- **Motion:** a panel rises in 280 ms. What it replaces in the dock trades
+  places with it on the way, so the dock only grows while a panel opens and
+  only shrinks while it closes. Every change of screen is the same 200 ms fade,
+  for tabs, pushed screens, Back and signing in. The screen underneath stays
+  opaque. Nothing slides in from the side, and nothing moves when the phone
+  asks for reduced motion.
 
 ## 9. Words
 
@@ -273,6 +291,7 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 - [ ] The screen has a header, a list and a dock, and nothing else.
 - [ ] Each action is where sections 2 and 3 put it, with the same icon and word.
 - [ ] There is one orange button, and it is the screen's main action.
+- [ ] While it loads, the dock keeps its kind and nothing flashes.
 - [ ] The daily action takes one tap with a thumb.
 - [ ] It was drawn with no data, little data and a lot, and in every state of section 7.
 - [ ] Member colours are filled for people and outlined for outside calendars.

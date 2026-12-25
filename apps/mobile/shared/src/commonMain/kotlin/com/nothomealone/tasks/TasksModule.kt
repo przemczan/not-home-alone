@@ -163,6 +163,6 @@ val tasksModule: Module =
 internal fun Scope.taskViewer(): Flow<TaskViewer> =
     taskViewerOf(
         get<AuthRepository>().session,
-        get<EnabledModules>().permissionOf(ModuleKeys.TASKS),
-        get<EnabledModules>().permissionOf(ModuleKeys.REWARDS).map { it != null }.distinctUntilChanged(),
+        get<EnabledModules>().permissionOnceKnown(ModuleKeys.TASKS),
+        get<EnabledModules>().permissionOnceKnown(ModuleKeys.REWARDS).map { it != null }.distinctUntilChanged(),
     )

@@ -21,12 +21,12 @@ app.
 - [0009-di-and-navigation.md](decisions/0009-di-and-navigation.md): Koin with its compiler plugin, and Navigation Compose with type-safe routes.
 - [0010-testing.md](decisions/0010-testing.md): unit, Compose UI and Roborazzi screenshot tests on the JVM, all in `mobile:check`.
 - [0011-play-and-fdroid-flavors.md](decisions/0011-play-and-fdroid-flavors.md): `play` and `fdroid` flavors; the F-Droid build contains no Google libraries, and a check enforces it.
-- [0012-native-patterns-on-the-web-brand.md](decisions/0012-native-patterns-on-the-web-brand.md): the web's tokens, type, icons and words, laid out with Android's patterns: edge-to-edge, system back, bottom sheets, pull to refresh.
-- [0013-navigation.md](decisions/0013-navigation.md): the web's five phone tabs with the rest in More, a back stack per tab, system and predictive back; its top bar's actions, bell and avatar and its floating button are superseded by 0027.
-- [0014-sizes-in-dp-and-sp.md](decisions/0014-sizes-in-dp-and-sp.md): 48 dp touch targets, 16 sp body text, nothing under 14 sp, the font scale never capped; supersedes 0002's 44 dp line.
+- [0012-native-patterns-on-the-web-brand.md](decisions/0012-native-patterns-on-the-web-brand.md): the web's tokens, type, icons and words, laid out with Android's patterns: edge-to-edge, system back, bottom sheets, pull to refresh; the active tab's pill is superseded by 0034.
+- [0013-navigation.md](decisions/0013-navigation.md): the web's five phone tabs with the rest in More, a back stack per tab, system and predictive back; its top bar's actions, bell and avatar and its floating button are superseded by 0027, and the active tab's pill by 0034.
+- [0014-sizes-in-dp-and-sp.md](decisions/0014-sizes-in-dp-and-sp.md): 48 dp touch targets, 16 sp body text, nothing under 14 sp, the font scale never capped; supersedes 0002's 44 dp line; the tabs' labels are 12 sp by 0034.
 - [0015-sheets-and-dialogs.md](decisions/0015-sheets-and-dialogs.md): actions, pickers, details and forms open from the bottom, and Undo is in a snackbar; its centred dialog, Save and close in a sheet's header and the top bar's menu are superseded by 0027.
 - [0016-sign-in-from-the-server-address.md](decisions/0016-sign-in-from-the-server-address.md): the server address first, checked against `/api/meta`, then sign-in in a Custom Tab and the token swap.
-- [0017-loading-empty-error-offline.md](decisions/0017-loading-empty-error-offline.md): skeletons, empty states, errors with and without a cache, and offline with only the shopping list editable; its banners, the empty state's button and the floating button are superseded by 0027.
+- [0017-loading-empty-error-offline.md](decisions/0017-loading-empty-error-offline.md): loading, empty states, errors with and without a cache, and offline with only the shopping list editable; its banners, the empty state's button and the floating button are superseded by 0027, and its skeletons by 0034.
 - [0018-version-prompt.md](decisions/0018-version-prompt.md): a full-screen stop when the app or the server is too old, a row on Today when a newer app is out, and in the last 30 days "Update by" the date as the next step above Today's dock.
 - [0019-theme-and-language-per-device.md](decisions/0019-theme-and-language-per-device.md): theme per phone; language follows the profile with a per-phone override through Android's per-app language; push keeps the profile's.
 - [0020-notification-permission-in-context.md](decisions/0020-notification-permission-in-context.md): one sheet over Today after the first sign-in, then Android's dialog; after that only from Settings.
@@ -43,6 +43,7 @@ app.
 - [0030-votes-and-controls-inside-a-row.md](decisions/0030-votes-and-controls-inside-a-row.md): a control inside a row has its own tap, and a vote is a set of tiles whose picked one is outlined in `primary`.
 - [0031-new-event-form-through-the-shell.md](decisions/0031-new-event-form-through-the-shell.md): Calendar offers its new event form to other modules' screens through a slot, opened in their dock.
 - [0032-outside-calendars-are-outlined.md](decisions/0032-outside-calendars-are-outlined.md): an outside calendar has one of the eight member colours, only as an outline, with the rss icon and its name.
+- [0034-calm-motion-and-loading.md](decisions/0034-calm-motion-and-loading.md): one 200 ms fade between all screens, a spinner only once a load takes over 300 ms, a dock that never changes its kind while loading, and an orange icon with no pill for the selected tab; supersedes parts of 0012, 0013, 0014 and 0017.
 
 ## Research
 

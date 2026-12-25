@@ -28,10 +28,11 @@ import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockTryAgainRow
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.couldNotLoadStatus
+import com.nothomealone.ui.components.gettingStatus
 import com.nothomealone.ui.components.offlineStatus
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.pluralStringResource
@@ -104,7 +105,7 @@ internal fun MessageSearchContent(
             }
 
             is PagedSearchState.Searching -> {
-                LoadingRows()
+                ScreenLoading(padding)
             }
 
             is PagedSearchState.Failed -> {
@@ -124,7 +125,7 @@ private fun searchStatus(uiState: MessageSearchUiState): ScreenStatus? {
     return when {
         uiState.offline -> offlineStatus()
         search is PagedSearchState.Failed -> couldNotLoadStatus()
-        search is PagedSearchState.Searching -> ScreenStatus(stringResource(Res.string.chat_screens_getting_messages))
+        search is PagedSearchState.Searching -> gettingStatus(Res.string.chat_screens_getting_messages)
         search !is PagedSearchState.Found -> null
         search.total == 0 -> ScreenStatus(stringResource(Res.string.chat_screens_nothing_found))
         else -> ScreenStatus(pluralStringResource(Res.plurals.chat_screens_message_count, search.total, search.total))

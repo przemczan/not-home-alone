@@ -124,6 +124,8 @@ class MembersScreenshotTest {
             }
         }
         waitForIdle()
+        // The spinner shows only once loading takes a moment.
+        if ("-loading-" in path) mainClock.advanceTimeBy(400)
         scene.tapped.forEach { name ->
             clickOnUiThread((hasText(name) or hasContentDescription(name)) and hasClickAction())
             waitForIdle()

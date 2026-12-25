@@ -56,11 +56,11 @@ import com.nothomealone.ui.components.DockFieldRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.FindText
 import com.nothomealone.ui.components.Icon
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.OutsideMark
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.components.SectionTitle
@@ -163,7 +163,7 @@ internal fun OutsideCalendarsContent(
         RefreshableLists(onRefresh = onRefresh) {
             when (val calendars = uiState.calendars) {
                 LoadState.Loading -> {
-                    LoadingRows()
+                    ScreenLoading(padding)
                 }
 
                 is LoadState.Error -> {
@@ -211,6 +211,8 @@ private fun OutsideCalendarsRow(
                 text = stringResource(Res.string.calendar_outside_add),
                 icon = Res.drawable.ic_plus,
                 onClick = { actions.onOpenForm(OutsideCalendarFormKind.Add) },
+                // Greyed until it is known that there is room for another.
+                enabled = calendars != null,
                 modifier = Modifier.testTag("outside-calendars-add"),
             )
         }

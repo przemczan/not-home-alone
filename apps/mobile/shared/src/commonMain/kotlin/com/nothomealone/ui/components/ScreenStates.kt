@@ -5,11 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -36,12 +33,6 @@ import com.nothomealone.ui.theme.NhaTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** Enough grey rows to fill a phone's screen above the dock. */
-private const val LOADING_ROWS = 7
-
-/** The share of the row the grey title and second line take, one row after another, so they look like text. */
-private val LoadingLineShares = listOf(0.62f to 0.4f, 0.48f to 0.56f, 0.7f to 0.34f)
 
 /** The status line offline: what waits to be sent ([toSend] changes), else when the cached content is from ([asOf], a time). */
 @Composable
@@ -71,36 +62,6 @@ fun couldNotLoadStatus(asOf: String? = null): ScreenStatus =
             },
         dot = StatusDot.Warning,
     )
-
-/** A list while it loads: grey rows the size of the real ones. The header and the dock are there already. */
-@Composable
-fun LoadingRows(
-    modifier: Modifier = Modifier,
-    rows: Int = LOADING_ROWS,
-) {
-    SkeletonGroup(modifier = modifier.fillMaxWidth()) {
-        Column {
-            repeat(rows) { index ->
-                val (title, supporting) = LoadingLineShares[index % LoadingLineShares.size]
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = NhaSpacing.space16)
-                            .padding(horizontal = DesignLook.sidePadding, vertical = NhaSpacing.space2),
-                    horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3Point5),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Skeleton(Modifier.size(NhaSpacing.controlMd), RoundedCornerShape(NhaRadius.lead))
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NhaSpacing.space2)) {
-                        Skeleton(Modifier.fillMaxWidth(title).height(NhaSpacing.space3Point5))
-                        Skeleton(Modifier.fillMaxWidth(supporting).height(NhaSpacing.space3))
-                    }
-                }
-            }
-        }
-    }
-}
 
 /**
  * What fills a list with nothing in it: an [icon], a [title] and one sentence that points at the dock, where the

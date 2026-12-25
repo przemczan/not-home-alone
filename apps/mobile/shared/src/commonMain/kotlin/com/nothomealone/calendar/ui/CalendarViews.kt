@@ -55,7 +55,7 @@ import com.nothomealone.ui.components.DateGrid
 import com.nothomealone.ui.components.DateGridDay
 import com.nothomealone.ui.components.DateGridDot
 import com.nothomealone.ui.components.DateGridHandle
-import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.ScreenText
 import com.nothomealone.ui.components.SectionTitle
@@ -188,7 +188,7 @@ internal fun CalendarViewBody(
     when {
         // The days shown before say nothing of these, so their rows wait; the hours stay, empty.
         state.events == LoadState.Loading || (listsDay && state.daysLoading) -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         state.events is LoadState.Error -> {

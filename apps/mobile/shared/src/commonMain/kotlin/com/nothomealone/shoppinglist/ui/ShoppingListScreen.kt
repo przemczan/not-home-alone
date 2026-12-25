@@ -53,7 +53,6 @@ import com.nothomealone.ui.components.DockNextStep
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.FindText
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelTitle
@@ -61,6 +60,7 @@ import com.nothomealone.ui.components.ROWS_WITHOUT_COUNTS
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.SectionFolding
 import com.nothomealone.ui.components.SectionJump
@@ -241,7 +241,7 @@ private fun itemsStatus(uiState: ShoppingListUiState): String {
     return if (uiState.permissions.canEdit) counts else "$counts · ${stringResource(Res.string.shopping_list_list_view_only)}"
 }
 
-/** The loading rows, what went wrong, that there is nothing yet, or [items]. */
+/** The spinner while it loads, what went wrong, that there is nothing yet, or [items]. */
 @Composable
 private fun OneListBody(
     uiState: ShoppingListUiState,
@@ -261,7 +261,7 @@ private fun OneListBody(
         }
 
         groups == null -> {
-            LoadingRows()
+            ScreenLoading(padding)
         }
 
         groups.isEmpty && uiState.outbox.dropped.isEmpty() -> {
@@ -471,6 +471,6 @@ private fun listStatus(
     offline = uiState.offline,
     fromOfflineCopy = uiState.data?.fromOfflineCopy == true,
     outbox = uiState.outbox,
-    loading = stringResource(Res.string.shopping_list_screens_getting_list),
+    loading = Res.string.shopping_list_screens_getting_list,
     ready = ready,
 )

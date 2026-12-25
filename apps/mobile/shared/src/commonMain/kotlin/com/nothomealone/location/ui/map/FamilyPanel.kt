@@ -38,14 +38,15 @@ import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.ChipRow
 import com.nothomealone.ui.components.ChoiceChip
-import com.nothomealone.ui.components.LoadingRows
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelView
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.PersonChip
 import com.nothomealone.ui.components.RestingPanel
 import com.nothomealone.ui.components.RestingPanelLine
 import com.nothomealone.ui.components.ScreenRow
+import com.nothomealone.ui.components.gettingStatus
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.memberColor
@@ -83,10 +84,15 @@ internal fun familyPanel(
     return when {
         loaded == null -> {
             val failed = members is LoadState.Error
-            val text = stringResource(if (failed) Res.string.location_map_load_failed else Res.string.location_phone_family_map_getting)
+            val text =
+                if (failed) {
+                    stringResource(Res.string.location_map_load_failed)
+                } else {
+                    gettingStatus(Res.string.location_phone_family_map_getting).text
+                }
             panel(
                 folded = { RestingPanelLine(text, onClick = { onViewChange(PanelView.Open) }) },
-                open = { if (failed) PanelText(text) else LoadingRows() },
+                open = { if (failed) PanelText(text) else PartLoading() },
             )
         }
 

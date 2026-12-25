@@ -44,10 +44,10 @@ import com.nothomealone.ui.components.CropRect
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockButtonRow
-import com.nothomealone.ui.components.DockWorkingRow
-import com.nothomealone.ui.components.LoadingRows
+import com.nothomealone.ui.components.DockGettingRow
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
+import com.nothomealone.ui.components.ScreenLoading
 import com.nothomealone.ui.components.ScreenMessage
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.SnackbarResult
@@ -218,7 +218,7 @@ internal fun MemberContent(
             RefreshableLists(onRefresh = actions.onRefresh) {
                 when (uiState.member) {
                     LoadState.Loading -> {
-                        LoadingRows()
+                        ScreenLoading(padding)
                     }
 
                     is LoadState.Error -> {
@@ -259,7 +259,7 @@ private fun MemberDockRow(
         if (uiState.member is LoadState.Error) {
             TryAgainRow(actions.onRefresh)
         } else {
-            DockWorkingRow(stringResource(Res.string.accounts_member_mobile_getting))
+            DockGettingRow(Res.string.accounts_member_mobile_getting)
         }
         return
     }

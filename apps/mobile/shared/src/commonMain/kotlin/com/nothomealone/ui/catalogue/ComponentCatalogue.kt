@@ -45,7 +45,6 @@ import com.nothomealone.resources.mobile_catalogue_sections_screen_states
 import com.nothomealone.resources.mobile_catalogue_sections_section_title
 import com.nothomealone.resources.mobile_catalogue_sections_segmented_control
 import com.nothomealone.resources.mobile_catalogue_sections_setting_rows
-import com.nothomealone.resources.mobile_catalogue_sections_skeleton
 import com.nothomealone.resources.mobile_catalogue_sections_snackbar
 import com.nothomealone.resources.mobile_catalogue_sections_spinner
 import com.nothomealone.resources.mobile_catalogue_sections_switch
@@ -67,7 +66,6 @@ import com.nothomealone.ui.components.ProgressBarSamples
 import com.nothomealone.ui.components.PullToRefreshSamples
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.SegmentedControlSamples
-import com.nothomealone.ui.components.SkeletonSamples
 import com.nothomealone.ui.components.SnackbarSamples
 import com.nothomealone.ui.components.SpinnerSamples
 import com.nothomealone.ui.components.SwitchSamples
@@ -107,7 +105,6 @@ internal val catalogueEntries: List<CatalogueEntry> =
         CatalogueEntry("snackbar", Res.string.mobile_catalogue_sections_snackbar) { SnackbarSamples() },
         CatalogueEntry("progress-bar", Res.string.mobile_catalogue_sections_progress_bar) { ProgressBarSamples() },
         CatalogueEntry("spinner", Res.string.mobile_catalogue_sections_spinner) { SpinnerSamples() },
-        CatalogueEntry("skeleton", Res.string.mobile_catalogue_sections_skeleton) { SkeletonSamples() },
         CatalogueEntry("pull-to-refresh", Res.string.mobile_catalogue_sections_pull_to_refresh) { PullToRefreshSamples() },
         CatalogueEntry("time-wheel", Res.string.mobile_catalogue_sections_time_wheel) { TimeWheelSamples() },
         CatalogueEntry("screen-layout", Res.string.mobile_catalogue_sections_screen_layout) { ScreenLayoutSamples() },
