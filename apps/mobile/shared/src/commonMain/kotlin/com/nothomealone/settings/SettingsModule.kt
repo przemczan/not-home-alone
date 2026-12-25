@@ -103,7 +103,7 @@ val settingsModule: Module =
         single { SettingsScreenEntry } bind AccountScreenEntry::class
         single { SettingsGlances(get(), get(), get(), get(), get(), get()) }
         viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
-        viewModel { AboutViewModel(get(), get(), get()) }
+        viewModel { AboutViewModel(get(), get(), get(), get()) }
         single { ApiNotificationSettingsRepository(get(), get()) } bind NotificationSettingsRepository::class
         viewModel { NotificationSettingsViewModel(get(), get()) }
         single { ApiSessionsRepository(get(), get()) } bind SessionsRepository::class

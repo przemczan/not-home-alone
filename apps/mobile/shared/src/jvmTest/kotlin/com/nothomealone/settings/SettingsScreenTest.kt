@@ -31,6 +31,8 @@ import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.ThemeMode
+import com.nothomealone.version.AppShareAddress
+import com.nothomealone.version.AppSharePage
 import com.nothomealone.version.AppUpdateSource
 import com.nothomealone.waitFor
 import kotlinx.datetime.LocalDate
@@ -259,6 +261,37 @@ class SettingsScreenTest {
         }
 
     @Test
+    fun theShareRowAlsoFoundByTheFieldOpensTheCode() =
+        runComposeUiTest {
+            var uiState by mutableStateOf(SettingsStates.about)
+            setContent {
+                NhaTheme {
+                    AboutContent(
+                        uiState = uiState,
+                        actions =
+                            AboutActions(
+                                onShareApp = { uiState = uiState.copy(sharing = SettingsStates.sharedApk) },
+                                onShareAppClosed = { uiState = uiState.copy(sharing = AppSharing.Closed) },
+                            ),
+                        snackbar = rememberSnackbarHostState(),
+                    )
+                }
+            }
+            val code = hasContentDescription("QR code with the app's address")
+
+            onNode(row("Share the app")).performScrollTo().performClick()
+            waitFor(code)
+            onNode(hasText("Scan the code with another phone to download the newest version from GitHub.")).assertExists()
+            onNode(hasContentDescription("Close") and hasRole(Role.Button)).performClick()
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(code).fetchSemanticsNodes().isEmpty() }
+
+            onNode(hasSetTextAction()).performTextInput("share")
+            waitFor(row("Share the app") and hasText("Versions"))
+            onNode(row("Share the app") and hasText("Versions")).performClick()
+            waitFor(code)
+        }
+
+    @Test
     fun aStoresBuildOnlySaysWhereItUpdates() =
         runComposeUiTest {
             var uiState by mutableStateOf(SettingsStates.about)
@@ -414,6 +447,14 @@ internal object SettingsStates {
             server = "home.nowak.family",
             serverRelease = "1.4.2",
             apiVersion = "v1",
+        )
+
+    val sharedApk =
+        AppSharing.Ready(
+            AppShareAddress(
+                "https://github.com/przemczan/not-home-alone/releases/download/web-1.30.0_mobile-0.11.0/nothomealone-0.11.0.apk",
+                AppSharePage.NewestApk,
+            ),
         )
 
     /** More than five under A, which fold, and one that starts with no letter. */

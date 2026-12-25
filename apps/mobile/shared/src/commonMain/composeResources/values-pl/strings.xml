@@ -922,6 +922,12 @@
   <string name="accounts_settings_mobile_second_step_text">Działasz jak Rodzic, a nie administrator, dopóki nie dodasz klucza dostępu lub aplikacji uwierzytelniającej.</string>
   <string name="accounts_settings_mobile_server_release">Wydanie serwera</string>
   <string name="accounts_settings_mobile_server_updates">Aktualizacje serwera</string>
+  <string name="accounts_settings_mobile_share_app">Udostępnij aplikację</string>
+  <string name="accounts_settings_mobile_share_app_apk">Zeskanuj kod innym telefonem, aby pobrać najnowszą wersję z GitHuba.</string>
+  <string name="accounts_settings_mobile_share_app_code">Kod QR z adresem aplikacji</string>
+  <string name="accounts_settings_mobile_share_app_fdroid">Zeskanuj kod innym telefonem, aby otworzyć aplikację w F-Droid.</string>
+  <string name="accounts_settings_mobile_share_app_latest_release">Zeskanuj kod innym telefonem, aby otworzyć najnowsze wydanie na GitHubie, i wybierz tam plik APK.</string>
+  <string name="accounts_settings_mobile_share_app_play">Zeskanuj kod innym telefonem, aby otworzyć aplikację w Google Play.</string>
   <string name="accounts_settings_mobile_shared_device_used">Wspólne urządzenie · ostatnio używane %1$s</string>
   <string name="accounts_settings_mobile_sign_device_out">Wyloguj to urządzenie</string>
   <string name="accounts_settings_mobile_sign_in_with_and">%1$s i %2$s</string>

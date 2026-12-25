@@ -83,6 +83,8 @@ class SettingsScreenshotTest {
             "5.7-about-text-200" to about(apk, fontScale = 2f),
             "5.7-about-store" to about(SettingsStates.about),
             "5.7-about-copy" to about(apk) { clickOnUiThread(hasContentDescription("More options")) },
+            "5.7-about-share" to about(apk.copy(sharing = SettingsStates.sharedApk)),
+            "5.7-about-share-text-200" to about(apk.copy(sharing = SettingsStates.sharedApk), fontScale = 2f),
             "5.7-licences" to licences(SettingsStates.libraries),
             "5.7-licences-text-200" to licences(SettingsStates.libraries, fontScale = 2f),
             "5.7-licences-find" to licences(SettingsStates.libraries, act = { onNode(hasSetTextAction()).performTextInput("a") }),

@@ -1,6 +1,7 @@
 package com.nothomealone.appupdate
 
 import com.nothomealone.platform.AppInfo
+import com.nothomealone.version.AppShareAddresses
 import io.ktor.client.HttpClient
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -17,6 +18,7 @@ val appUpdateModule: Module =
     module {
         single<HttpClient>(gitHubClient) { gitHubHttpClient(get(), get<AppInfo>().userAgent) }
         single { GitHubAppReleases(get(gitHubClient), get<AppInfo>().releaseRepository) }
+        single { AppShareAddresses(get(), get()) }
         single { AppUpdateDownloader(get(gitHubClient), pinnedReleaseSigningKeys, get()) }
         viewModel { AppUpdatesViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     }

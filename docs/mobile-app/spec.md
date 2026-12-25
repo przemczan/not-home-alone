@@ -36,6 +36,7 @@ and behaves.
 | Local data       | Room 3: shopping list offline copy and outbox, upload resume state                                  | [0006](decisions/0006-secure-storage-cache-offline.md) |
 | Images           | Coil 3 on the app's Ktor client, with the bearer token                                              | [0006](decisions/0006-secure-storage-cache-offline.md) |
 | Image viewer     | Telephoto's `zoomable` 0.19.x (Apache-2.0, multiplatform, no Google code) on Foundation's pager     | [chat › On the phone](../chat/spec.md#on-the-phone)    |
+| QR codes         | QRose 1.3.x (MIT, multiplatform, needs only Compose UI), drawn on the phone                         | [0026](decisions/0026-in-app-updates-for-the-github-apk.md) |
 | Translations     | `packages/translations` JSON → committed Compose string resources, checked                          | [0007](decisions/0007-translations-on-mobile.md)       |
 | Android versions | `minSdk` 26, `compileSdk` and `targetSdk` 37                                                        | [0008](decisions/0008-minimum-android-version.md)      |
 | DI               | Koin 4.2.x with its compiler plugin, `verify()` in tests                                            | [0009](decisions/0009-di-and-navigation.md)            |
@@ -243,8 +244,8 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
       and finding in the list of places matches names only.
 - **Settings**, a main screen in More → the member's row → Profile;
   Notifications → quiet hours; Sign-in methods; Signed-in devices; About →
-  App updates, Licences and Map data. The Download build shows App updates in
-  Settings too. Theme and Language open from the dock,
+  App updates, Share the app, Licences and Map data. The Download build shows
+  App updates in Settings too. Theme and Language open from the dock,
   and its field finds a setting, also what is inside Profile, and push, quiet
   hours, email and the notification types inside Notifications. The modules'
   own reminders are found on the Notifications screen only. Rows show what the
@@ -297,6 +298,15 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     snackbar's "Update now" opens App updates. Play and F-Droid installs
     update through their stores: the row only names the store, and opens
     nothing
+    ([0026](decisions/0026-in-app-updates-for-the-github-apk.md)).
+  - **Share the app** (About) opens a QR code from the dock that another phone
+    scans to install the app, with a sentence saying what it opens. The Play
+    build's code holds the app's Google Play page, and an install from an
+    F-Droid client its F-Droid page. The Download build's holds the direct
+    address of the newest stable APK, never a beta, which it asks GitHub for
+    once the panel opens; closing the panel stops that. When GitHub gives none
+    within 5 s, the code opens the repository's latest release page and the
+    panel says to pick the APK there. The code is made on the phone
     ([0026](decisions/0026-in-app-updates-for-the-github-apk.md)).
   - **More on the web** opens the server's Settings in a Custom
     Tab for Files, Email, Sign-in providers and the Audit log.
@@ -431,7 +441,7 @@ and [the controls](ui-guidelines.md#4-options-details-and-forms-open-from-the-do
 | Thumbnail, pictureGrid, PictureStrip                                           | Foundation, Unstyled `Button`        | a picture in its place; many, three to a row; the ones about to be sent                        |
 | DateGrid, DayStrip                                                             | Foundation                           | a week or a month of dates with event dots; a line of days                                     |
 | Crop                                                                           | Foundation                           | square crop for the profile photo                                                              |
-| QrCode, commandPanel, CodeBox, CopyRow                                         | Foundation                           | a code to scan; a command for the server; a text to copy                                       |
+| QrCode, DrawnQrCode, commandPanel, CodeBox, CopyRow                            | Foundation                           | a code to scan; a command for the server; a text to copy                                       |
 | Meter, ProgressRing                                                            | Foundation                           | how far through a set of steps, or a list, you are                                             |
 | ProgressBar, Spinner                                                           | Unstyled `Progress`                  | how far work has got; work with no known end                                                   |
 | ScreenLoading, PartLoading                                                     | Foundation                           | a spinner in the middle of a screen or a panel, once loading takes over 300 ms                 |

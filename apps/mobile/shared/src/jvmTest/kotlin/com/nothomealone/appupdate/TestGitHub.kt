@@ -7,6 +7,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import java.io.File
 import java.io.IOException
@@ -111,6 +112,13 @@ internal class TestGitHub {
     @Volatile
     var apiUnreachable = false
 
+    /** The API never answers: [apiAsked] completes once it is asked, and [apiGivenUp] once its caller gives up. */
+    @Volatile
+    var apiStuck = false
+
+    val apiAsked = CompletableDeferred<Unit>()
+    val apiGivenUp = CompletableDeferred<Unit>()
+
     /** Every URL asked, in order. */
     val requested = CopyOnWriteArrayList<String>()
 
@@ -121,6 +129,14 @@ internal class TestGitHub {
             when {
                 request.url.host == "api.github.com" -> {
                     if (apiUnreachable) throw IOException("api.github.com can't be reached")
+                    if (apiStuck) {
+                        apiAsked.complete(Unit)
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            apiGivenUp.complete(Unit)
+                        }
+                    }
                     val status = apiStatus
                     if (status != null) {
                         respond("""{"message":"API rate limit exceeded"}""", status, jsonHeaders)

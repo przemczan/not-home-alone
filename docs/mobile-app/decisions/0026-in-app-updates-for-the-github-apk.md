@@ -5,7 +5,7 @@ app's versions on GitHub, checks the one the member picks against the release's
 signed `SHA256SUMS`, and hands it to Android's installer. Play and F-Droid
 installs keep updating through their stores.
 
-- **Status:** amended, 2026-12-24, in [Beta releases build the Android app too, with its own beta version](/tasks/172b9978-4e12-42e0-b662-d421416ffdcd): betas, for a phone that includes them. Amended, 2026-12-23, in [Move Settings, Profile and sign-in to the new design](/tasks/20c6af63-465f-4681-b8b5-8af5204800a6): a version opens its notes and its install from the dock. Accepted, 2026-12-20, in [Update mobile app from app](/tasks/0ed7ca4a-e86f-4af3-8c5c-e4a34c313f10).
+- **Status:** amended, 2026-12-25, in [QR code for app download](/tasks/b984797a-61c7-4583-b08c-969d0b4f7c26): About also reads the release list, to share the app. Amended, 2026-12-24, in [Beta releases build the Android app too, with its own beta version](/tasks/172b9978-4e12-42e0-b662-d421416ffdcd): betas, for a phone that includes them. Amended, 2026-12-23, in [Move Settings, Profile and sign-in to the new design](/tasks/20c6af63-465f-4681-b8b5-8af5204800a6): a version opens its notes and its install from the dock. Accepted, 2026-12-20, in [Update mobile app from app](/tasks/0ed7ca4a-e86f-4af3-8c5c-e4a34c313f10).
 
 ## Context
 
@@ -94,6 +94,16 @@ Google Play's policy forbids an app that updates itself from declaring
   `apps/mobile/androidApp/src/fdroid/AndroidManifest.xml`. The Gradle task
   `:androidApp:checkPlayManifest`, part of `mobileCheck` (`pnpm mobile:check`),
   fails when the Play build's merged manifest declares it.
+- **Sharing the app:** About's "Share the app" shows a QR code for another
+  phone. In the `Download` build it reads the same release list, only once its
+  panel opens, and the code holds the newest stable APK's address, as the
+  APK's name and tag hold its version. Betas are never shared, even from a
+  phone that includes them. When GitHub can't be reached, refuses, lists no
+  version or takes over 5 s, the code holds
+  `https://github.com/<repository>/releases/latest`, which always carries the
+  app ([releasing](../releasing.md)). Play and F-Droid installs share their
+  store's page and never ask GitHub. The code is drawn on the phone with QRose,
+  so no address goes to a QR service.
 - **Not done:** automatic background checks and update notifications. The
   member opens App updates.
 
@@ -139,7 +149,7 @@ Google Play's policy forbids an app that updates itself from declaring
   ([releasing](../releasing.md#what-a-release-holds)).
 - GitHub's unauthenticated limit is 60 requests an hour per IP. A family
   behind one address, opening App updates often, can meet it; the screen then
-  shows its error state.
+  shows its error state, and "Share the app" its latest release page.
 - On some Android versions, granting "install unknown apps" restarts the app's
   process, so the member may need to tap Install again.
 - Rotating a key in `deploy/keys/release-signing` reaches the app with its

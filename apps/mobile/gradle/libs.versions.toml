@@ -50,6 +50,8 @@ kotlinx-serialization = "1.13.0"
 ktor = "3.6.2"
 # Parses note Markdown for the note editor; pure Kotlin, so it suits the F-Droid build (docs/mobile-app/README.md).
 markdown = "0.7.18"
+# Draws a QR code from text on the phone; MIT, and needs only Compose UI (docs/mobile-app/spec.md#foundations).
+qrose = "1.3.1"
 tink = "1.24.0"
 # Push in both builds, and FCM as the Play build's embedded distributor (docs/notifications/decisions/0008).
 unifiedpush-connector = "3.3.6"
@@ -61,6 +63,7 @@ roborazzi = "1.82.0"
 robolectric = "4.18.1"
 junit = "4.13.2"
 turbine = "1.2.1"
+zxing = "3.6.0"
 
 [libraries]
 aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutLibraries" }
@@ -116,6 +119,7 @@ maplibre-compose-runtime-opengl = { module = "org.maplibre.compose:maplibre-comp
 maps-compose = { module = "com.google.maps.android:maps-compose", version.ref = "maps-compose" }
 markdown = { module = "org.jetbrains:markdown", version.ref = "markdown" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "play-services-location" }
+qrose = { module = "io.github.alexzhirkevich:qrose", version.ref = "qrose" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi-compose-desktop = { module = "io.github.takahirom.roborazzi:roborazzi-compose-desktop", version.ref = "roborazzi" }
 tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink" }
@@ -123,6 +127,7 @@ telephoto-zoomable = { module = "me.saket.telephoto:zoomable", version.ref = "te
 unifiedpush-connector = { module = "org.unifiedpush.android:connector", version.ref = "unifiedpush-connector" }
 unifiedpush-embedded-fcm-distributor = { module = "org.unifiedpush.android:embedded-fcm-distributor", version.ref = "unifiedpush-embeddedFcmDistributor" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 
 [plugins]
 aboutLibrariesAndroid = { id = "com.mikepenz.aboutlibraries.plugin.android", version.ref = "aboutLibraries" }
