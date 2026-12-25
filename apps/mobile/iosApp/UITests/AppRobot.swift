@@ -80,21 +80,21 @@ struct AppRobot {
         // Return sends the form, wherever the keyboard leaves its button.
         passwordField.typeText(password + "\n")
 
-        // iOS asks to save the password at a moment of its own, over the page and its Continue.
-        let goOn = page.buttons["Continue"].firstMatch
-        let savePassword = [app.buttons["Not Now"].firstMatch, system.buttons["Not Now"].firstMatch]
-        let deadline = Date(timeIntervalSinceNow: 2 * patience)
-        while !isShown("Shopping") {
-            guard Date() < deadline else { throw missing("The app, signed in,") }
-            if let notNow = savePassword.first(where: { $0.exists }) {
-                notNow.tap()
-            } else if goOn.exists, goOn.isHittable {
-                keepScreenshot("browser-sheet")
-                goOn.tap()
+        // iOS then asks to save the password, some seconds later and over the page. It is answered before the page's
+        // Continue is touched, as it can come between finding that button and tapping it.
+        let notNow = app.buttons["Not Now"].firstMatch
+        if notNow.waitForExistence(timeout: patience / 2) {
+            notNow.tap()
+            let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: notNow)
+            guard XCTWaiter.wait(for: [closed], timeout: patience) == .completed else {
+                throw missing("The page, without the question to save the password,")
             }
-            // Time for the question or the sheet to close.
-            RunLoop.current.run(until: Date(timeIntervalSinceNow: 1))
         }
+        let goOn = try shown(page.buttons["Continue"].firstMatch, "The page's Continue")
+        keepScreenshot("browser-sheet")
+        // Once: the sheet closes now, and looking at a button in a closing sheet can fail the test.
+        goOn.tap()
+        try find("Shopping")
     }
 
     func keepScreenshot(_ name: String) {

@@ -15,7 +15,7 @@ app.
 - [0003-one-token-source.md](decisions/0003-one-token-source.md): `tokens.json` makes both `tokens.css` and the Kotlin theme, and `tokens:check` fails on drift.
 - [0004-generated-api-client.md](decisions/0004-generated-api-client.md): openapi-generator 7.28.0 on a fixed-up copy of the OpenAPI file, committed, with a stale check, bearer auth, `ApiProblem` and `GET /api/meta` at start.
 - [0005-live-updates-and-uploads.md](decisions/0005-live-updates-and-uploads.md): a Ktor WebSocket with the bearer header and replay, and our own resumable tus client.
-- [0006-secure-storage-cache-offline.md](decisions/0006-secure-storage-cache-offline.md): the token behind a Keystore key, Room 3 for the shopping list's offline copy and outbox, everything cleared on sign-out.
+- [0006-secure-storage-cache-offline.md](decisions/0006-secure-storage-cache-offline.md): the token behind a Keystore key on Android and in the Keychain on iOS, Room 3 for the shopping list's offline copy and outbox, everything cleared on sign-out.
 - [0007-translations-on-mobile.md](decisions/0007-translations-on-mobile.md): the translations JSON converted to committed Compose string resources, checked in `pnpm test`.
 - [0008-minimum-android-version.md](decisions/0008-minimum-android-version.md): Android 8.0 (API 26) and newer, targeting API 37.
 - [0009-di-and-navigation.md](decisions/0009-di-and-navigation.md): Koin with its compiler plugin, and Navigation Compose with type-safe routes.
