@@ -124,8 +124,7 @@ struct AppRobot {
 
     /// Checks that the system's preview opened over the app, and closes it.
     func closePreview() throws {
-        let close = app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Done", "Close"])).firstMatch
-        _ = try shown(close, "The system's preview")
+        let close = try systemButton("Done", "Close")
         keepScreenshot("file-preview")
         tapMiddle(close)
         try gone(close, "The system's preview")

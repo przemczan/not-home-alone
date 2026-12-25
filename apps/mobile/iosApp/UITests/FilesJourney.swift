@@ -40,6 +40,8 @@ struct FilesJourney {
         try robot.tap("More options")
         try robot.tap(containing: "Share outside the app")
         try robot.closeShareSheet()
+        // iOS passes the tap that closed the sheet on to the photo, which hides its title and dock at a tap.
+        if !robot.isShown("Save to this phone") { try robot.tap(containing: files[0].name) }
         try robot.tap("Save to this phone")
         try robot.saveInFiles()
         try robot.find(containing: "File saved")
@@ -70,9 +72,9 @@ struct FilesJourney {
         try robot.tap("More")
         try robot.tap(containing: "Documents")
         try robot.tap(containing: family.document)
-        try robot.tap(containing: "Open the file")
+        try robot.tap(containing: family.documentFile)
         try robot.closePreview()
-        try robot.find(containing: "Open the file")
+        try robot.find(containing: family.documentFile)
     }
 
     private func part(_ name: String, _ steps: @MainActor () async throws -> Void) async {

@@ -37,6 +37,24 @@ the app's cache, uploaded in resumable parts and cleared on sign-out
 - **Copied secrets**, such as recovery codes, stay on this phone and leave the
   clipboard after 2 minutes.
 
+## The proof
+
+`FilesJourney` in the app's UI tests goes through the files after signing in to
+a real server. On 2026-12-25, on GitHub's `macos-26` image with Xcode 26.4.1
+and an iPhone 17 Simulator on iOS 26.5, these steps passed:
+
+- the app says there is no camera, in chat and for a profile photo;
+- two photos are picked and sent to chat, upright, the HEIC as a JPEG;
+- a sent photo opens and the share sheet shows it;
+- a profile photo is picked, turned, cropped and saved.
+
+Saving to the Files app and opening a PDF are in the journey, but haven't
+passed yet: the test looked for the wrong things on the app's own screens.
+
+No test on iOS covers copied codes leaving the clipboard, a real camera, a
+refused camera permission, resuming an interrupted upload, or picking from the
+Files app.
+
 ## Known limits
 
 - **No sharing into chat from other apps.** It needs a share extension: a second

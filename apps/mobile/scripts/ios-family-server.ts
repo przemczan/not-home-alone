@@ -37,6 +37,7 @@ const PUBLIC_ORIGIN = `https://localhost:${String(PROXY_PORT)}`;
 const START_TIMEOUT_MS = 60_000;
 const LIST_NAME = "Weekly shop";
 const DOCUMENT_TITLE = "Home insurance";
+const DOCUMENT_FILE = "policy.pdf";
 
 const serverDist = path.join(import.meta.dirname, "..", "..", "server", "dist");
 
@@ -84,7 +85,7 @@ async function main(directory: string): Promise<void> {
   await phoneMember.session.call("POST", "/documents", {
     title: DOCUMENT_TITLE,
     fileIds: [
-      await phoneMember.session.upload("policy.pdf", "application/pdf", pdfWith(DOCUMENT_TITLE)),
+      await phoneMember.session.upload(DOCUMENT_FILE, "application/pdf", pdfWith(DOCUMENT_TITLE)),
     ],
   });
   await admin.session.call("POST", `/shopping-list/lists/${listId}/items`, { name: "Milk" });
@@ -405,6 +406,7 @@ async function startControl({
       password: phoneMember.password,
       list: LIST_NAME,
       document: DOCUMENT_TITLE,
+      documentFile: DOCUMENT_FILE,
     }),
     "GET /items": async () => itemNames(await admin.session.call("GET", list)),
     "POST /items": async (body) => {

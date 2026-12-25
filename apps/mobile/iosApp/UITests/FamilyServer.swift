@@ -11,6 +11,8 @@ struct FamilyServer {
         let list: String
         /// The title of the member's own document, which has one PDF.
         let document: String
+        /// The name of that PDF.
+        let documentFile: String
     }
 
     /// A file sent to the family's General conversation.
