@@ -17,6 +17,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.nothomealone.documents.data.MAX_FILES_PER_DOCUMENT
 import com.nothomealone.files.formatBytes
+import com.nothomealone.files.problemText
 import com.nothomealone.files.ui.picture
 import com.nothomealone.files.upload.FileKinds
 import com.nothomealone.files.upload.Upload
@@ -42,7 +43,6 @@ import com.nothomealone.resources.documents_mobile_files_count
 import com.nothomealone.resources.documents_mobile_files_deleted_on_save
 import com.nothomealone.resources.documents_mobile_files_files
 import com.nothomealone.resources.documents_mobile_files_let_go
-import com.nothomealone.resources.documents_mobile_files_no_camera_app
 import com.nothomealone.resources.documents_mobile_files_not_added
 import com.nothomealone.resources.documents_mobile_files_not_supported
 import com.nothomealone.resources.documents_mobile_files_paused
@@ -115,7 +115,7 @@ internal fun rememberFormFilesActions(
     return remember(files, picker, snackbar) {
         FormFilesActions(
             onCamera = {
-                if (!picker.camera()) scope.launch { snackbar.show(getString(Res.string.documents_mobile_files_no_camera_app)) }
+                picker.camera().problemText?.let { scope.launch { snackbar.show(getString(it)) } }
             },
             onPhotos = {
                 picker.gallery(

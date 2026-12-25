@@ -36,6 +36,7 @@ final class SignInAndLiveUpdatesTests: XCTestCase {
         XCTAssertTrue(sockets.allSatisfy(\.bearer), "A live-updates socket was asked for without the token's header")
 
         try await expectOfflineItemSent("Eggs", robot)
+        await FilesJourney(server: server, robot: robot, family: family).run()
 
         robot.start()
         try robot.tap("More")
@@ -69,13 +70,7 @@ final class SignInAndLiveUpdatesTests: XCTestCase {
         try robot.find(containing: "Waiting to be sent")
         robot.keepScreenshot("waiting-to-be-sent")
         try await server.setReachable(true)
-
-        // The longest wait between two tries is a minute.
-        let deadline = Date(timeIntervalSinceNow: 90)
-        while try await !server.items().contains(item) {
-            guard Date() < deadline else { return XCTFail("\(item) never reached the server") }
-            try await Task.sleep(for: .seconds(1))
-        }
+        try await server.waitUntil("\(item) is on the server's list") { try await server.items().contains(item) }
     }
 
     /// The same server on the port whose certificate the Simulator doesn't trust.

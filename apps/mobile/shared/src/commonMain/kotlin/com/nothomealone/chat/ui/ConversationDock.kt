@@ -22,6 +22,7 @@ import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.directMessagePartner
 import com.nothomealone.chat.data.mentionCandidates
 import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
+import com.nothomealone.files.CameraAnswer
 import com.nothomealone.files.upload.FileKinds
 import com.nothomealone.files.upload.rememberFilePicker
 import com.nothomealone.links.moduleLinkLabel
@@ -282,7 +283,7 @@ internal fun rememberAttachActions(
 ): AttachActions {
     val picker = rememberFilePicker(FileKinds.Any, onPicked = actions.onPicked)
     return AttachActions(
-        onCamera = { if (!picker.camera()) actions.onNoCameraApp() },
+        onCamera = { picker.camera().let { if (it != CameraAnswer.Opened) actions.onCameraUnavailable(it) } },
         // Past the limit the picker still opens, and the screen says the files are too many.
         onPhotos = { picker.gallery(filesLeft.coerceIn(1, MAX_FILES_PER_MESSAGE)) },
         onFiles = picker::files,

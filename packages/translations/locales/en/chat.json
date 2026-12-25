@@ -140,8 +140,7 @@
     "media": "Photos and videos",
     "mediaHint": "Up to {{max}} at once",
     "files": "Files",
-    "filesHint": "Any kind, up to {{limit}} each",
-    "noCameraApp": "There's no camera app on this phone"
+    "filesHint": "Any kind, up to {{limit}} each"
   },
   "files": {
     "tooMany": "You can attach up to {{max}} files to a message",

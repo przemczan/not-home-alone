@@ -1038,6 +1038,10 @@
       }
     }
   },
+  "camera": {
+    "none": "There's no camera to use on this phone",
+    "notAllowed": "NotHomeAlone isn't allowed to use the camera. Allow it in the phone's settings."
+  },
   "errors": {
     "rateLimited": "Too many attempts. Wait a minute and try again.",
     "busy": "The server is busy. Try again in a moment.",

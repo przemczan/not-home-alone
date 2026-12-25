@@ -415,7 +415,7 @@ class TusUploadQueue(
             mediaType = row.mediaType,
             size = row.size,
             state = state,
-            cachedPath = row.cachedPath,
+            cachedPath = fileStore.locate(row.cachedPath),
         )
 
     private companion object {

@@ -8,6 +8,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -15,6 +16,7 @@ import com.nothomealone.admin.AdminWebPaths
 import com.nothomealone.admin.MembersRoute
 import com.nothomealone.admin.data.ModulePermission
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.files.problemText
 import com.nothomealone.platform.TextSharer
 import com.nothomealone.profile.CropScreen
 import com.nothomealone.profile.ProfileRoute
@@ -80,6 +82,7 @@ fun MemberScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
     val photoSource = rememberPhotoSource(viewModel::onPhotoPicked)
+    val scope = rememberCoroutineScope()
     val open = remember { mutableStateOf<MemberPanel?>(null) }
     val onOpenMembers = { navigator.leaveForMembers(fromMembers) }
 
@@ -113,7 +116,7 @@ fun MemberScreen(
                 onProfileChanged = viewModel::onProfileChanged,
                 onSaveProfile = viewModel::onSaveProfile,
                 onEditDismissed = viewModel::onEditDismissed,
-                onTakePhoto = photoSource::takePhoto,
+                onTakePhoto = { photoSource.takePhoto().problemText?.let { scope.launch { snackbar.show(getString(it)) } } },
                 onChoosePhoto = photoSource::chooseFromGallery,
                 onRemovePhoto = viewModel::onRemovePhoto,
                 onCropDone = viewModel::onCropDone,

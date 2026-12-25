@@ -391,7 +391,6 @@
       "camera": "Aparat",
       "photos": "Zdjęcia",
       "files": "Pliki",
-      "noCameraApp": "Na tym telefonie nie ma aplikacji aparatu.",
       "unreadable": "Nie udało się odczytać plików, więc nie zostały dodane.",
       "count": "{{count}} z {{max}}",
       "atLeastOne": "co najmniej 1",

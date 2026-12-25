@@ -85,16 +85,50 @@ struct AppRobot {
         let notNow = app.buttons["Not Now"].firstMatch
         if notNow.waitForExistence(timeout: patience / 2) {
             notNow.tap()
-            let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: notNow)
-            guard XCTWaiter.wait(for: [closed], timeout: patience) == .completed else {
-                throw missing("The page, without the question to save the password,")
-            }
+            try gone(notNow, "The question to save the password")
         }
         let goOn = try shown(page.buttons["Continue"].firstMatch, "The page's Continue")
         keepScreenshot("browser-sheet")
         // Once: the sheet closes now, and looking at a button in a closing sheet can fail the test.
         goOn.tap()
         try find("Shopping")
+    }
+
+    /// Picks the photos test-in-simulator.sh added, told from the Simulator's own by their month, in the system's
+    /// picker; one picked on its own closes the picker.
+    func pickAddedPhotos(_ count: Int) throws {
+        let photos = app.images.matching(NSPredicate(format: "label CONTAINS %@", "December"))
+        for index in 0..<count {
+            try shown(photos.element(boundBy: index), "The added photo \(index + 1) in the photo picker").tap()
+        }
+        keepScreenshot("photo-picker")
+        if count > 1 { try systemButton("Add", "Done").tap() }
+    }
+
+    /// Checks that the system's share sheet opened, and closes it with nothing shared.
+    func closeShareSheet() throws {
+        let sheet = app.descendants(matching: .any)["ActivityListView"].firstMatch
+        _ = try shown(sheet, "The share sheet")
+        keepScreenshot("share-sheet")
+        // Above the sheet, which covers only the lower part of the screen.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        try gone(sheet, "The share sheet")
+    }
+
+    /// Saves where the Files app offers first.
+    func saveInFiles() throws {
+        let save = try systemButton("Save", "Move")
+        keepScreenshot("save-in-files")
+        save.tap()
+    }
+
+    /// Checks that the system's preview opened over the app, and closes it.
+    func closePreview() throws {
+        let close = app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Done", "Close"])).firstMatch
+        _ = try shown(close, "The system's preview")
+        keepScreenshot("file-preview")
+        close.tap()
+        try gone(close, "The system's preview")
     }
 
     func keepScreenshot(_ name: String) {
@@ -126,6 +160,19 @@ struct AppRobot {
             if XCTWaiter.wait(for: [focused], timeout: 10) == .completed { return }
         }
         throw missing("The keyboard on “\(name)”")
+    }
+
+    /// A button of a system sheet, whose label differs between iOS versions.
+    private func systemButton(_ labels: String...) throws -> XCUIElement {
+        let buttons = app.buttons.matching(NSPredicate(format: "label IN %@", labels))
+        return try shown(buttons.firstMatch, "The system's “\(labels.joined(separator: "” or “"))”")
+    }
+
+    private func gone(_ element: XCUIElement, _ name: String) throws {
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
+        guard XCTWaiter.wait(for: [closed], timeout: patience) == .completed else {
+            throw missing("The app without “\(name)”")
+        }
     }
 
     private func shown(_ element: XCUIElement, _ name: String) throws -> XCUIElement {

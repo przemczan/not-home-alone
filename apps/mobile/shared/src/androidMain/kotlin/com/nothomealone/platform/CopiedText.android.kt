@@ -5,11 +5,12 @@ import android.content.ClipDescription
 import android.os.Build
 import android.os.PersistableBundle
 import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
 
 // Neither entry has a label: the system shows it beside the text, and where a sensitive text is hidden.
 internal actual fun plainTextClipEntry(text: String): ClipEntry = ClipEntry(ClipData.newPlainText("", text))
 
-internal actual fun sensitivePlainTextClipEntry(text: String): ClipEntry {
+internal actual suspend fun Clipboard.setSensitiveText(text: String) {
     val clip = ClipData.newPlainText("", text)
     clip.description.extras =
         PersistableBundle().apply {
@@ -17,7 +18,7 @@ internal actual fun sensitivePlainTextClipEntry(text: String): ClipEntry {
             val key = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ClipDescription.EXTRA_IS_SENSITIVE else IS_SENSITIVE
             putBoolean(key, true)
         }
-    return ClipEntry(clip)
+    setClipEntry(ClipEntry(clip))
 }
 
 private const val IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"

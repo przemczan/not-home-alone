@@ -1,6 +1,7 @@
 package com.nothomealone.files.upload
 
 import androidx.compose.runtime.Composable
+import com.nothomealone.files.CameraAnswer
 
 /**
  * Where the files a member adds come from: the system camera app, Android's photo picker
@@ -8,8 +9,8 @@ import androidx.compose.runtime.Composable
  * member took or picked goes to [rememberFilePicker]'s `onPicked`; backing out calls nothing.
  */
 interface FilePicker {
-    /** The camera app, for a photo, or a video where [FileKinds] has them. Answers false when the phone has no camera app. */
-    fun camera(): Boolean
+    /** The camera app, for a photo, or a video where [FileKinds] has them. */
+    fun camera(): CameraAnswer
 
     /** The photo picker, up to [max] at once: photos, and videos where [FileKinds] has them. */
     fun gallery(max: Int)

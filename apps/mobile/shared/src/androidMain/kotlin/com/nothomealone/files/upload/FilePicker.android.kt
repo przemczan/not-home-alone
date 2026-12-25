@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.nothomealone.chat.share.isOtherAppsContent
+import com.nothomealone.files.CameraAnswer
 import com.nothomealone.files.CaptureFiles
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_attach_camera_hint
@@ -85,18 +86,18 @@ actual fun rememberFilePicker(
 
     return remember(camera, media, documents, context, kinds) {
         object : FilePicker {
-            override fun camera(): Boolean {
+            override fun camera(): CameraAnswer {
                 val packages = context.packageManager
                 val photoApps = packages.activitiesFor(Intent(MediaStore.ACTION_IMAGE_CAPTURE))
                 val videoApps = if (kinds == FileKinds.Any) packages.activitiesFor(Intent(MediaStore.ACTION_VIDEO_CAPTURE)) else emptyList()
-                if (photoApps.isEmpty() && videoApps.isEmpty()) return false
+                if (photoApps.isEmpty() && videoApps.isEmpty()) return CameraAnswer.None
                 val photo = CaptureFiles.uriOf(context, CaptureFiles.newFile(context, "IMG", ".jpg"))
                 val video = if (videoApps.isEmpty()) null else CaptureFiles.uriOf(context, CaptureFiles.newFile(context, "VID", ".mp4"))
                 pendingPhoto = photo.toString()
                 pendingVideo = video?.toString()
                 val videoCaptures = if (video == null) emptyList() else videoApps.map { it to video }
                 camera.launch(captureChooser(context, currentLabels, photoApps.map { it to photo }, videoCaptures))
-                return true
+                return CameraAnswer.Opened
             }
 
             override fun gallery(max: Int) {

@@ -12,5 +12,12 @@
 		<string>en</string>
 		<string>pl</string>
 	</array>
+	<!-- What iOS shows as it asks the member; App/InfoPlist.xcstrings has each language's. -->
+	<key>NSCameraUsageDescription</key>
+	<string>NotHomeAlone uses the camera when you take a photo or a video to send, add to a document or set as a profile photo.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>NotHomeAlone records sound when you take a video to send.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>NotHomeAlone adds a photo to your library when you choose to save it there.</string>
 </dict>
 </plist>

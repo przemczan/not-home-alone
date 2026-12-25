@@ -7,7 +7,7 @@ name: iOS app
 
 on:
   push:
-    branches: [initiative/ios-app-for-nothomealone]
+    branches: [initiative/ios-app-for-nothomealone, proof/ios-files]
     paths:
       - .github/workflows/ios-app.yml
       - apps/mobile/**

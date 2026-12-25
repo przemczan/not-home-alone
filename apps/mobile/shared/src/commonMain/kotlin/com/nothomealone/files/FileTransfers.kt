@@ -44,7 +44,7 @@ enum class SaveOutcome {
     /** In the phone's Downloads. */
     Downloads,
 
-    /** Where the member chose in the system's save dialog, as Android 8 and 9 have no Downloads to write to. */
+    /** Where the member chose in the system's save dialog: on iOS, and on Android 8 and 9, which have no Downloads to write to. */
     ChosenPlace,
 
     /** The member closed the save dialog: nothing was saved. */

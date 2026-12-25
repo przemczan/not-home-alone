@@ -7,11 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import com.nothomealone.platform.plainTextClipEntry
-import com.nothomealone.platform.sensitivePlainTextClipEntry
+import com.nothomealone.platform.setSensitiveText
 import com.nothomealone.platform.systemConfirmsCopy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -20,9 +18,8 @@ import kotlinx.coroutines.launch
 /** Puts one text on the clipboard, and says how that went. Made with [rememberCopying]. */
 @Stable
 class Copying internal constructor(
-    private val clipboard: Clipboard,
     private val scope: CoroutineScope,
-    private val entry: () -> ClipEntry,
+    private val putOnClipboard: suspend () -> Unit,
 ) {
     private var done by mutableStateOf<Boolean?>(null)
 
@@ -36,7 +33,7 @@ class Copying internal constructor(
         scope.launch {
             val copied =
                 try {
-                    clipboard.setClipEntry(entry())
+                    putOnClipboard()
                     true
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -49,7 +46,7 @@ class Copying internal constructor(
     }
 }
 
-/** A [Copying] of [copies]; a [secret] is kept out of the clipboard's preview. */
+/** A [Copying] of [copies]; a [secret] is put there as sensitive. */
 @Composable
 fun rememberCopying(
     copies: String,
@@ -58,6 +55,8 @@ fun rememberCopying(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     return remember(copies, secret, clipboard, scope) {
-        Copying(clipboard, scope) { if (secret) sensitivePlainTextClipEntry(copies) else plainTextClipEntry(copies) }
+        Copying(scope) {
+            if (secret) clipboard.setSensitiveText(copies) else clipboard.setClipEntry(plainTextClipEntry(copies))
+        }
     }
 }
