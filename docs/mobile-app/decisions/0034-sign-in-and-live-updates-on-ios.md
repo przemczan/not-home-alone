@@ -21,7 +21,9 @@ cleared ([0006](0006-secure-storage-cache-offline.md)).
 - **Sign-in** opens in `ASWebAuthenticationSession`, which hands the return
   link straight to the app, so the scheme isn't registered in `Info.plist`.
   The sheet isn't ephemeral: it shares Safari's cookies, as the Custom Tab
-  shares the browser's. Passkeys work in it as in Safari.
+  shares the browser's. Passkeys work in it as in Safari, so the app offers
+  none of its own, even when the server trusts its passkeys
+  ([0025](0025-native-passkeys-on-android.md)).
 - **Other web pages** open in the phone's browser, not in
   `SFSafariViewController`, whose cookies are its own.
 - **The token** is a Keychain password, `AfterFirstUnlockThisDeviceOnly`. The

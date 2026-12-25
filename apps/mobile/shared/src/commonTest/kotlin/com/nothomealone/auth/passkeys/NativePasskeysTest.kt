@@ -94,9 +94,16 @@ class NativePasskeysTest {
         }
 
     @Test
+    fun anAppWithoutAPromptNeverOffersPasskeys() {
+        val passkeys = NativePasskeys(PasskeyPrompt.Unavailable, MutableStateFlow(meta(appPasskeys = true)))
+
+        assertFalse(passkeys.isOffered)
+    }
+
+    @Test
     fun isOfferedFollowsTheServersMeta() {
         val serverMeta = MutableStateFlow<ApiMeta?>(meta(appPasskeys = false))
-        val passkeys = NativePasskeys(PasskeyPrompt.Unavailable, serverMeta)
+        val passkeys = NativePasskeys(FakePrompt(PasskeyPromptResult.Cancelled), serverMeta)
         assertFalse(passkeys.isOffered)
 
         serverMeta.value = meta(appPasskeys = true)

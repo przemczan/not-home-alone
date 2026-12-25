@@ -362,8 +362,9 @@ The account security, member, family and server admin screens
 - **Passkeys in the app.** `auth/passkeys/NativePasskeys` is the one place
   that decides between Credential Manager and the browser
   ([0025](decisions/0025-native-passkeys-on-android.md)): only when the
-  server's `/api/meta` answers `appPasskeys: true` does it ask the system's
-  prompt (`CredentialManagerPasskeyPrompt`, `androidx.credentials` in both
+  server's `/api/meta` answers `appPasskeys: true`, and never on iOS
+  ([0034](decisions/0034-sign-in-and-live-updates-on-ios.md)), does it ask
+  the system's prompt (`CredentialManagerPasskeyPrompt`, `androidx.credentials` in both
   flavors; the Play build adds Play services' provider for Android 13 and
   older). The member closing the prompt changes nothing; any other failure
   (no provider, asset links not verified, no passkey on hand) hands off to
