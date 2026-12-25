@@ -46,10 +46,12 @@ and an iPhone 17 Simulator on iOS 26.5, these steps passed:
 - the app says there is no camera, in chat and for a profile photo;
 - two photos are picked and sent to chat, upright, the HEIC as a JPEG;
 - a sent photo opens and the share sheet shows it;
-- a profile photo is picked, turned, cropped and saved.
+- it is saved where the member chooses in the Files app;
+- a profile photo is picked, turned, cropped and saved;
+- a document's PDF opens in the system's preview.
 
-Saving to the Files app and opening a PDF are in the journey, but haven't
-passed yet: the test looked for the wrong things on the app's own screens.
+Closing the preview is in the journey, but hasn't passed yet: the test looked
+for its button by a label iOS 26 doesn't use.
 
 No test on iOS covers copied codes leaving the clipboard, a real camera, a
 refused camera permission, resuming an interrupted upload, or picking from the

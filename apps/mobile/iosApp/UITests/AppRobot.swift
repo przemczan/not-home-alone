@@ -124,7 +124,8 @@ struct AppRobot {
 
     /// Checks that the system's preview opened over the app, and closes it.
     func closePreview() throws {
-        let close = try systemButton("Done", "Close")
+        // By its identifier, as iOS 26 labels it "close", in lower case.
+        let close = try shown(app.buttons["QLOverlayDoneButtonAccessibilityIdentifier"].firstMatch, "The system's preview")
         keepScreenshot("file-preview")
         tapMiddle(close)
         try gone(close, "The system's preview")
