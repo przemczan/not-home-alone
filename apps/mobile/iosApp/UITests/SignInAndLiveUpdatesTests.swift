@@ -41,10 +41,11 @@ final class SignInAndLiveUpdatesTests: XCTestCase {
         try robot.tap("More")
         robot.keepScreenshot("still-signed-in")
         try robot.tap(containing: "profile and sign-out")
-        try robot.find(containing: "Only on this phone")
+        try robot.find("Sign-in methods")
         robot.scrollDown()
         try robot.tap(containing: "Only on this phone")
         try robot.find("Sign out on this phone?")
+        robot.keepScreenshot("sign-out-question")
         try robot.tap("Sign out")
         try robot.find(containing: "Sign in in your browser")
 

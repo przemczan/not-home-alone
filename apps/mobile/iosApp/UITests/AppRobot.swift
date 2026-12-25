@@ -29,9 +29,10 @@ struct AppRobot {
         topmost("label CONTAINS %@", words).tap()
     }
 
-    /// For a control low on its page: it is found where the page's end hides it, but a tap there misses it.
+    /// For what is low on its page: words hidden behind the dock aren't found, and a tap on what is there misses it.
     func scrollDown() {
-        app.swipeUp()
+        // Slowly, as a page still moving takes the next tap as a stop.
+        app.swipeUp(velocity: .slow)
     }
 
     /// Writes over what the field has and sends it with Return, once the field shows all of it.
