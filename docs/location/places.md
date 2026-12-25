@@ -27,6 +27,8 @@ From [0009](decisions/0009-places-and-alerts.md#decision):
   that person shares with them, "Share my location for a while" included. A
   pause or "Not sharing" stops the alerts; nobody is alerted that someone
   paused.
+- **Reminders** tie something to do to such a moment, for the member who set it
+  ([reminders.md](reminders.md)). Designed, not built yet.
 - **Checked on the server** from the positions phones send, in both builds;
   the phone runs no geofencing ([0003](decisions/0003-android-collection.md#decision)).
   A member is inside a place while their newest position is; arriving and

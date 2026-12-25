@@ -56,6 +56,11 @@ A `location` foreground service runs while the member shares.
   ([api.md](api.md#routes)).
 - **Its notification** says that the member shares and with whom, in a
   low-importance channel.
+- **With reminders at a place** (designed, not built yet), the service also runs
+  while the member uses their location for their own reminders and one about
+  themselves is set. A pause or stop of sharing then doesn't stop it, and its
+  notification says "Used for your own reminders. Nobody else sees it."
+  ([0011](decisions/0011-reminders-at-a-place.md)).
 - **Uploads run inside it,** not in a `dataSync` service.
 - **Not on a shared device:** sharing can't be switched on in a session signed
   in as a shared device
@@ -111,6 +116,9 @@ phone needs, "Step 2 of 5", with "optional" on physical activity:
    realme and Vivo, linking to the right settings screen where one exists.
 6. **"Physical activity"**, in `play` only, optional.
 
+- With reminders at a place (designed, not built yet), the same steps start from
+  the offer to use the member's location for their own reminders, with words that
+  name them ([design](design/reminders.html#android)).
 - A member who declines background still shares while a service started in
   the app runs; sharing doesn't come back after a reboot, a kill, or a pause
   that ends with the app closed, and "locate now" needs a tap.

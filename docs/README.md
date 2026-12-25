@@ -66,6 +66,7 @@ later; the design only keeps it possible.
 - [location](location/README.md): the Location module, sharing where members are on a map, built as part 14 of the build plan.
   - [location/spec.md](location/spec.md): the module contract, who sees whom, the features, notifications and settings.
   - [location/places.md](location/places.md): places and their arrive and leave alerts.
+  - [location/reminders.md](location/reminders.md): a member's own reminders at a place, designed and not built yet.
   - [location/data.md](location/data.md): the tables, history retention and deletion, and backups.
   - [location/api.md](location/api.md): the routes and the live-update events.
   - [location/maps.md](location/maps.md): the map file, the hosted map, map libraries and place names.

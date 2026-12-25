@@ -6,6 +6,7 @@ them. This file holds the module, who sees whom and the features; the data,
 the API, the maps and the Android app are in the topic files it links.
 
 - [places.md](places.md): places, their arrive and leave alerts, search, links, Chat and Calendar.
+- [reminders.md](reminders.md): a member's own reminders at a place. Designed, not built yet.
 - [data.md](data.md): the tables, how long history is kept, who deletes it, and backups.
 - [api.md](api.md): the routes and the live-update events.
 - [maps.md](maps.md): the map file, the hosted map, the map libraries and place names.
@@ -44,7 +45,7 @@ instance ([product 0012](../product/decisions/0012-later-modules.md)).
 | Today card | `who-is-where` ([Today card](#today-card)) |
 | Search | the family's places, by name ([places.md](places.md)) |
 | Link target | a place ([places.md](places.md)) |
-| Item action | none of its own; places take Chat's "Send to chat" |
+| Item action | none of its own; places take Chat's "Send to chat". Designed, not built yet: "Remind me at a place" on other modules' items ([reminders.md](reminders.md)) |
 | Settings | [Settings](#settings) |
 | Part switches | none ([0008](decisions/0008-first-version-and-later.md#decision)) |
 | Member-removed handler | [data.md](data.md#a-removed-member) |
@@ -68,6 +69,10 @@ of [modules 0010](../modules/decisions/0010-permissions-and-role-defaults.md)
 A Parent sets a Child's permission, an admin anyone else's
 ([accounts 0012](../accounts-and-access/decisions/0012-parent-manages-child.md)).
 Setting a Child's to view or none is how a Parent stops the Child's sharing.
+
+A member's own reminders at a place ([reminders.md](reminders.md), designed and
+not built yet) follow the same levels: view for one about someone who shares
+with you, edit for one about yourself.
 
 ## Who sees whom
 
@@ -139,6 +144,8 @@ The first version ([0008](decisions/0008-first-version-and-later.md#decision)):
   shows "Locating…" until a newer position arrives, then "No answer yet" with
   the last time seen after 60 seconds.
 - **Places with arrive and leave alerts:** [places.md](places.md).
+- **Reminders at a place,** designed and not built yet, after the first version:
+  [reminders.md](reminders.md).
 - **Check-ins:** a member with edit taps one check-in in the Android app ("I've
   arrived", "I'm home"); the members they pick, with view or edit, get a
   notification with the position and its place name. Quiet hours and each
@@ -227,6 +234,8 @@ phone by push ([notifications 0008](../notifications/decisions/0008-mobile-app-p
 | `control-handed-over` | every other Parent | which Parent let which Child decide about their own location | [0002](decisions/0002-child-control-and-consent.md) |
 | `control-taken-back` | the Child and every other Parent | which Parent took the decision back | [0002](decisions/0002-child-control-and-consent.md) |
 
+- **Designed, not built yet:** a type for the member's own reminders at a place,
+  sent only to the member who set one ([reminders.md](reminders.md#when-it-comes)).
 - **2 hours without a new position** counts as a Child's location going off;
   the phone reporting location off or the permission revoked counts at once
   ([0002](decisions/0002-child-control-and-consent.md#decision)).
@@ -243,6 +252,8 @@ From [0008](decisions/0008-first-version-and-later.md#decision):
   ([maps.md](maps.md)).
 - **Member:** whom they share with, pause, "Share my location for a while",
   alerts per place and person, and default check-in recipients.
+  With reminders, designed and not built yet: "Use my location for my own
+  reminders" ([reminders.md](reminders.md#using-your-location)).
 - **On a Child's page, for Parents:** "Decides about their own location".
 
 ## Later and never

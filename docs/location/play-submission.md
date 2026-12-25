@@ -130,6 +130,26 @@ The Polish words say the same: "NotHomeAlone zbiera dane o lokalizacji, aby
 działały rodzinna mapa, powiadomienia o miejscach i „Zlokalizuj teraz”, nawet
 gdy aplikacja jest zamknięta lub nieużywana."
 
+## When reminders at a place are built
+
+[Reminders at a place](reminders.md) are designed, not built yet. They use a
+member's location also while they share with nobody, so before the release that
+has them:
+
+- **Declarations:** the descriptions above say that positions are taken for
+  sharing with the family, and that a notification says with whom. Add the
+  member's own reminders to the background location and foreground service texts,
+  and what happens to them if the service is interrupted. Keep one feature named,
+  as Play asks.
+- **Disclosure screen:** it lists every feature that uses background location, so
+  it becomes "NotHomeAlone collects location data to enable your own reminders at
+  a place, the family map, place alerts and “locate now” even when the app is
+  closed or not in use.", and the same in Polish.
+- **Ongoing notification:** "Used for your own reminders. Nobody else sees it."
+  while nobody sees the member.
+- **Data safety, the privacy policy, the store listing and the video:** check each
+  against the new use.
+
 ## The video
 
 30 seconds or less, in English, on a phone with Android 11 or newer and the

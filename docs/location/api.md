@@ -50,6 +50,11 @@ unless the platform has them.
   ([Watching](#watching)). `sharing` is `on`, `paused` or `off`, so the phone
   stops its service when the member paused or stopped elsewhere. A malformed
   request is 422.
+- **With reminders at a place** (designed, not built yet), the answer gets a
+  separate field for the member's own reminders and `sharing` keeps its meaning,
+  so an older app still stops on `off`. Each position is then sorted by when it
+  was taken, not by the state at upload
+  ([0011](decisions/0011-reminders-at-a-place.md#for-the-build)).
 - **Phone state** is what the phone sees of its own location, sent when it
   changes; for a Child without control, `location-off` and
   `permission-revoked` show on the map and notify the Parents
