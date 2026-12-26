@@ -37,6 +37,14 @@ export const BACKUPS_WORK_AGAIN = "backups-work-again";
  */
 export const ASSISTANT_CONNECTED = "assistant-connected";
 
+/**
+ * A connection, such as Home Assistant, tells members something
+ * (docs/integrations/home-assistant.md#sending-a-notification). Params: `connectionName`, `title`
+ * and `text`, empty for none, which {@link CONNECTION_MESSAGE_BODY_KEY} shows when there is one.
+ */
+export const CONNECTION_MESSAGE = "connection-message";
+export const CONNECTION_MESSAGE_BODY_KEY = `${CONNECTION_MESSAGE}.body`;
+
 function platformType(
   name: string,
   audience: ModuleNotificationType["audience"],
@@ -52,9 +60,9 @@ function platformType(
 
 /**
  * The platform's own notification types, which belong to no module and have no prefix, their texts
- * in the `notifications` namespace: the admin alerts, and what concerns a member's own account. A
- * type whose params give a `context` has its texts as i18next context variants, such as
- * `body_reserve`.
+ * in the `notifications` namespace: the admin alerts, what concerns a member's own account, and
+ * connections' messages. A type whose params give a `context` has its texts as i18next context
+ * variants, such as `body_reserve`.
  */
 export const platformNotificationTypes: readonly ModuleNotificationType[] = [
   platformType(ADMIN_RESET, "admins"),
@@ -62,4 +70,11 @@ export const platformNotificationTypes: readonly ModuleNotificationType[] = [
   platformType(BACKUP_FAILED, "admins"),
   platformType(BACKUPS_WORK_AGAIN, "admins"),
   platformType(ASSISTANT_CONNECTED, "members"),
+  {
+    // No body of its own, as a connection may send a title alone.
+    name: CONNECTION_MESSAGE,
+    titleKey: `${CONNECTION_MESSAGE}.title`,
+    settingsLabelKey: `types.${CONNECTION_MESSAGE}`,
+    audience: "members",
+  },
 ];

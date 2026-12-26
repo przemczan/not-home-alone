@@ -127,8 +127,10 @@ import {
   type UpdateService,
 } from "./platform/updates/index.ts";
 import {
+  createConnectionActionHandlers,
   createWhoIsHomeHandlers,
   createModulesPlatform,
+  HandledRequests,
   MadeThroughRecord,
   MemberProfilesChange,
   MemberRemoval,
@@ -552,6 +554,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     clock,
     logger: deps.logger,
   });
+  const handledRequests = new HandledRequests({ db: deps.db.db, familyId: deps.familyId, clock });
   const hourlyChores = new HourlyChores({
     chores: [
       new AuditRetention({
@@ -598,6 +601,12 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         run: () => {
           const ended = accounts.removeEndedAssistants.execute(deps.familyId);
           if (ended > 0) deps.logger.info({ ended }, "Ended assistants left unused");
+        },
+      },
+      {
+        name: "connections' handled requests",
+        run: () => {
+          handledRequests.removeOld();
         },
       },
       webPush.orphansChore,
@@ -759,6 +768,20 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ...accounts.handlers,
       ...modules.handlers,
       ...createWhoIsHomeHandlers(homeOrAway),
+      ...createConnectionActionHandlers({
+        database: deps.db,
+        clock,
+        delivery: notifications.delivery,
+        members: platform.members,
+        switches: modules.switches,
+        connectionNamed: (connectionId) =>
+          accounts.connectionsById(deps.familyId, [connectionId]).get(connectionId),
+        madeThrough,
+        handledRequests,
+        // At most one module takes tasks from connections.
+        connectionTasks: modules.registry.all().find((module) => module.connectionTasks)
+          ?.connectionTasks,
+      }),
       ...createFileSettingsHandlers({
         fileSettings,
         freeSpace,

@@ -46,6 +46,10 @@
     "title": "Połączono {{name}} z twoim kontem",
     "body": "Jeśli to nie ty, zakończ to w Konto › Asystenci i zmień hasło."
   },
+  "connection-message": {
+    "title": "{{connectionName}}: {{title}}",
+    "body": "{{text}}"
+  },
   "settings": {
     "intro": "Jak aplikacja daje Ci znać, że coś wymaga Twojej uwagi.",
     "push": {
@@ -98,7 +102,8 @@
     "free-space-low": "Kończy się wolne miejsce",
     "backup-failed": "Nieudana kopia zapasowa",
     "backups-work-again": "Kopie zapasowe znów działają",
-    "assistant-connected": "Połączony asystent"
+    "assistant-connected": "Połączony asystent",
+    "connection-message": "Wiadomości od połączeń"
   },
   "email": {
     "subject": "{{title}}",

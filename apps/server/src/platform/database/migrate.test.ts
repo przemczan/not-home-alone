@@ -132,6 +132,7 @@ describe("migrate", () => {
         "20261226005749_connections",
         "20261226074513_assistant_sign_in",
         "20261226091531_home_or_away",
+        "20261226104151_connection_tasks",
       ],
       snapshot: undefined,
     });
@@ -292,6 +293,7 @@ describe("migrate", () => {
       "20261226005749_connections",
       "20261226074513_assistant_sign_in",
       "20261226091531_home_or_away",
+      "20261226104151_connection_tasks",
     ]);
     database.sqlite.close();
   });
@@ -873,7 +875,10 @@ describe("migrate", () => {
 
       migrate(database, fileOptions(migrationsFolder));
 
-      expect(database.sqlite.prepare("SELECT * FROM tasks ORDER BY id").all()).toEqual(tasks);
+      // No connection made a task that was there before connections could.
+      expect(database.sqlite.prepare("SELECT * FROM tasks ORDER BY id").all()).toEqual(
+        tasks.map((task) => Object.assign({ owner_connection_id: null }, task)),
+      );
       // A comment names its task and author, and goes with the task; a removed author's stays.
       database.sqlite.exec(`
         INSERT INTO task_comments (id, family_id, task_id, author_id, body, created_at)

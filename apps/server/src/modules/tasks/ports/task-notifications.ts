@@ -8,6 +8,12 @@ import type { Task } from "../domain/task.ts";
 export interface TaskNotifications {
   /** Tells the task's assignee that `giverId` gave it to them. A failing channel is never the caller's. */
   taskGiven(task: Pick<Task, "id" | "title">, assigneeId: string, giverId: string): Promise<void>;
+  /** As {@link taskGiven}, for a task a connection made, which the notification names. */
+  taskGivenByConnection(
+    task: Pick<Task, "id" | "title">,
+    assigneeId: string,
+    connectionName: string,
+  ): Promise<void>;
   /**
    * Tells each of `parentIds` that `markerId` marked the task done and it waits for approval. A
    * failing channel is never the caller's.

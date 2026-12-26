@@ -53,7 +53,9 @@ what. Points and rewards are the [rewards](../rewards/spec.md) module's. Open qu
 
 ## Who sees a task
 
-- Every task has an owner, the member who made it. A task is **shared** by
+- Every task has an owner, the member who made it, or the
+  [connection](../integrations/home-assistant.md#creating-a-task) that did, such
+  as Home Assistant. A connection's task is always shared. A task is **shared** by
   default: every member with view on tasks sees it
   ([0007](decisions/0007-private-tasks.md)).
 - The owner may make a task **private** when they make it: only they see it,
@@ -278,7 +280,7 @@ Tasks departs from the default meaning of edit and delete
 | Comment | view |
 | Send a task to chat (also needs edit on chat) | view |
 | Delete a comment | its author, a Parent or an admin |
-| Delete a task | its owner, a Parent or an admin |
+| Delete a task | its owner, a Parent or an admin; a connection's task, a Parent or an admin |
 | Set a task's points; approve or send back; undo an approval | a Parent |
 
 Points by hand, rewards and purchases are in

@@ -82,7 +82,7 @@ export function mayReachConnection(
   if (audience.kind === "module") return connection.permissionFor(moduleKey) !== "none";
   return (
     now <= audience.until &&
-    connection.mayKnowWhoIsHome() &&
+    connection.hasAbility("knowWhoIsHome") &&
     audience.about.every((memberId) => modules.mayKnowWhenHome(moduleKey, memberId))
   );
 }

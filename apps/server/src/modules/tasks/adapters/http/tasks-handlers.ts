@@ -248,6 +248,16 @@ function viewerOf(context: RequestContext): Viewer {
   return { familyId: context.connection.familyId, memberId: null };
 }
 
+/**
+ * The member or connection that made the task: `ownerId` can't become null in `v1`, so a
+ * connection's id stands in it (docs/integrations/api.md#made-through-in-answers).
+ */
+function ownerIdOf(task: Task): string {
+  const ownerId = task.ownerId ?? task.ownerConnectionId;
+  if (ownerId === null) throw new Error(`The task ${task.id} has no owner`);
+  return ownerId;
+}
+
 function taskBody(
   task: Task,
   pointsAdded: number,
@@ -261,7 +271,7 @@ function taskBody(
     priority: task.priority,
     assigneeId: task.assigneeId,
     private: task.private,
-    ownerId: task.ownerId,
+    ownerId: ownerIdOf(task),
     dueDate: task.dueDate,
     dueTime: task.dueTime,
     points: task.points,

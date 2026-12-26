@@ -11,8 +11,9 @@ questions are in the [README](README.md#open-questions).
   open screens up to date; notifications reach a member whose app is closed.
 - Each module declares its notification types
   ([modules spec](../modules/spec.md#the-module-contract)); the platform
-  declares its own, such as the admin alerts and
-  [Assistant connected](#assistant-connected).
+  declares its own, such as the admin alerts,
+  [Assistant connected](#assistant-connected) and
+  [Messages from connections](#messages-from-connections).
 - A notification reaches a member only if they may see its item, as for live
   events ([live-updates 0003](../live-updates/decisions/0003-permission-filter.md)).
   A switched-off module's notifications don't go out
@@ -444,6 +445,13 @@ module's own ([tasks](../tasks/spec.md#reminders),
 assistant was connected to their account
 ([assistants](../integrations/assistants.md#connecting)). Its param is `name`,
 which the app gave itself; it links to `/account/assistants`.
+
+## Messages from connections
+
+`connection-message` is a platform type for members: what a connection such as
+Home Assistant [sends them](../integrations/home-assistant.md#sending-a-notification).
+Its params are `connectionName`, `title` and `text`. The title always starts with
+the connection's name; the body shows only when there is a text. It has no link.
 
 ## Admin alerts
 

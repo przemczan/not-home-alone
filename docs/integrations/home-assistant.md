@@ -43,6 +43,8 @@ its own repository; this is the server's side. The sources are in
   screen says so.
 - **Limits:** 20 an hour and 100 a day per connection, whoever they go to. Past
   that it answers 429 with `Retry-After`.
+- A member who isn't in the family refuses the whole request, and nothing is
+  sent.
 
 ## Creating a task
 
@@ -54,7 +56,11 @@ its own repository; this is the server's side. The sources are in
   deletes it, as it has no owner to.
 - **Limit:** 50 a day per connection.
 - Both this and a notification take an `Idempotency-Key`, so a repeat within a
-  day does nothing.
+  day does nothing and gets the first answer, even past the limit.
+- **The limits are counted in memory**, so a restart of the server starts them
+  again. A refused request counts towards none.
+- If a member later makes such a task repeat, the series is theirs, and its
+  copies stay the connection's.
 
 ## Home or away
 

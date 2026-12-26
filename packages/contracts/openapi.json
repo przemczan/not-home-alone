@@ -30004,6 +30004,373 @@
         }
       }
     },
+    "/api/v1/integrations/notifications": {
+      "post": {
+        "operationId": "sendConnectionNotification",
+        "description": "Sends members a notification under the connection's name, through each member's own notification settings and quiet hours. Needs \"Send notifications\", else `connection-ability-needed`. A member who isn't in the family is `validation-failed`, and nothing is sent. At most 20 an hour and 100 a day per connection.",
+        "x-access": "connection",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "A key the caller makes for the request. A request with a key the connection sent to this route in the last day does nothing and gets the first one's answer.",
+            "required": false,
+            "schema": {
+              "description": "A key the caller makes for the request. A request with a key the connection sent to this route in the last day does nothing and gets the first one's answer.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The notification to send.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "What happened, 1–100 characters once trimmed; shown after the connection's name."
+                  },
+                  "text": {
+                    "description": "More about it, at most 500 characters once trimmed; none when left out or empty.",
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "memberIds": {
+                    "anyOf": [
+                      {
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The member's id."
+                        }
+                      },
+                      { "type": "null" }
+                    ],
+                    "description": "The members it is for, or null for everyone."
+                  }
+                },
+                "required": ["title", "memberIds"],
+                "additionalProperties": false,
+                "description": "The notification to send."
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "The notification is on its way." },
+          "429": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            },
+            "headers": {
+              "retry-after": {
+                "description": "On `rate-limited`: how many seconds until the connection may ask again.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "On `rate-limited`: how many seconds until the connection may ask again."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/tasks": {
+      "post": {
+        "operationId": "createConnectionTask",
+        "description": "Makes a shared task under the connection's name, with no member as its owner. Needs \"Create tasks\", else `connection-ability-needed`, and view on Tasks. At most 50 a day per connection.",
+        "x-access": "connection",
+        "security": [{ "bearer": [] }],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "A key the caller makes for the request. A request with a key the connection sent to this route in the last day does nothing and gets the first one's answer.",
+            "required": false,
+            "schema": {
+              "description": "A key the caller makes for the request. A request with a key the connection sent to this route in the last day does nothing and gets the first one's answer.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The new task: always shared, never repeating and with no points.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "description": "The task's title, 1–120 characters once trimmed."
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "The task's description, at most 2000 characters once trimmed; empty for none."
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "homework",
+                      "cleaning",
+                      "cooking",
+                      "outdoor",
+                      "pet-care",
+                      "self-care",
+                      "shopping",
+                      "other"
+                    ],
+                    "description": "The task's category, from a fixed list; `other` when not chosen."
+                  },
+                  "priority": {
+                    "type": "string",
+                    "enum": ["low", "medium", "high"],
+                    "description": "The task's priority; `medium` when not chosen."
+                  },
+                  "dueDate": {
+                    "description": "The day the task is due, or null for none, the default.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                        "description": "The day the task is due, `YYYY-MM-DD`, on the family's wall clock."
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "dueTime": {
+                    "description": "The time the task is due, or null for none, the default; needs a due date.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                        "description": "The time the task is due, `HH:MM`, on the family's wall clock; needs a due date."
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "assigneeId": {
+                    "description": "The member the task is given to, or null for anyone, the default.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "The member's id."
+                      },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "required": ["title"],
+                "additionalProperties": false,
+                "description": "The new task: always shared, never repeating and with no points."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The task that was made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "taskId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The task's id."
+                    }
+                  },
+                  "required": ["taskId"],
+                  "additionalProperties": false,
+                  "description": "The task that was made."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            },
+            "headers": {
+              "retry-after": {
+                "description": "On `rate-limited`: how many seconds until the connection may ask again.",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "description": "On `rate-limited`: how many seconds until the connection may ask again."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/integrations/home-or-away": {
       "get": {
         "operationId": "getWhoIsHome",
@@ -44731,7 +45098,7 @@
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                            "description": "The member who made the task."
+                            "description": "The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names."
                           },
                           "dueDate": {
                             "anyOf": [
@@ -45827,7 +46194,7 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The member who made the task."
+                      "description": "The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names."
                     },
                     "dueDate": {
                       "anyOf": [
@@ -46762,7 +47129,7 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The member who made the task."
+                      "description": "The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names."
                     },
                     "dueDate": {
                       "anyOf": [
@@ -47859,7 +48226,7 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The member who made the task."
+                      "description": "The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names."
                     },
                     "dueDate": {
                       "anyOf": [
@@ -48608,7 +48975,7 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The member who made the task."
+                      "description": "The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names."
                     },
                     "dueDate": {
                       "anyOf": [
@@ -49284,7 +49651,7 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The member who made the task."
+                      "description": "The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names."
                     },
                     "dueDate": {
                       "anyOf": [
@@ -49971,7 +50338,7 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The member who made the task."
+                      "description": "The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names."
                     },
                     "dueDate": {
                       "anyOf": [
@@ -50665,7 +51032,7 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The member who made the task."
+                      "description": "The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names."
                     },
                     "dueDate": {
                       "anyOf": [
@@ -51351,7 +51718,7 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The member who made the task."
+                      "description": "The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names."
                     },
                     "dueDate": {
                       "anyOf": [
@@ -52027,7 +52394,7 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The member who made the task."
+                      "description": "The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names."
                     },
                     "dueDate": {
                       "anyOf": [
@@ -52725,7 +53092,7 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                      "description": "The member who made the task."
+                      "description": "The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names."
                     },
                     "dueDate": {
                       "anyOf": [

@@ -112,5 +112,7 @@ export class LiveTaskChanges implements TaskChanges {
 /** Only its owner sees a private task, so only they hear of it; a shared task reaches everyone. */
 function audienceOf(task: ChangedTask): PublishOptions {
   if (!task.private) return everyoneWithView;
-  return { audience: { kind: "members", memberIds: [task.ownerId] } };
+  return {
+    audience: { kind: "members", memberIds: task.ownerId === null ? [] : [task.ownerId] },
+  };
 }

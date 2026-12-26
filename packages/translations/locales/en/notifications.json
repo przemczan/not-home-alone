@@ -44,6 +44,10 @@
     "title": "{{name}} was connected to your account",
     "body": "If this wasn't you, end it in Account › Assistants and change your password."
   },
+  "connection-message": {
+    "title": "{{connectionName}}: {{title}}",
+    "body": "{{text}}"
+  },
   "settings": {
     "intro": "How the app lets you know when something needs your attention.",
     "push": {
@@ -96,7 +100,8 @@
     "free-space-low": "Free space running low",
     "backup-failed": "Backup failed",
     "backups-work-again": "Backups work again",
-    "assistant-connected": "Assistant connected"
+    "assistant-connected": "Assistant connected",
+    "connection-message": "Messages from connections"
   },
   "email": {
     "subject": "{{title}}",

@@ -31,7 +31,7 @@ Each has `family_id`.
 | `webhook_outbox`, `webhook_deliveries` | each event once; its tries per webhook, next try and result |
 | `ai_provider` | kind, address, home-network tick, sealed key, model, the form of request, what it may suggest, whether Children may use it |
 
-- `tasks.owner_id` becomes nullable, with `owner_connection_id` beside it and a
+- `tasks.owner_id` is nullable, with `owner_connection_id` beside it and a
   check that exactly one is set.
 - `location_places` gets a Home mark, at most one per family; Location keeps
   each member's choice.
@@ -99,8 +99,8 @@ refuses it with 403 `connection-ability-needed`. These are open:
 | `GET /api/v1/calendar/occurrences` without `outside`, `/calendar/events/:eventId` | Calendar view |
 | `GET /api/v1/shopping-list/lists`, `/lists/:listId` | Shopping list view |
 | `GET /api/v1/tasks` (`all` and `completed`), `/tasks/:taskId` | Tasks view |
-| `POST /api/v1/integrations/tasks` | Create tasks |
-| `POST /api/v1/integrations/notifications` | Send notifications |
+| `POST /api/v1/integrations/tasks`: answers `taskId` | Create tasks, and Tasks view |
+| `POST /api/v1/integrations/notifications`: `memberIds` null for everyone | Send notifications |
 | `GET /api/v1/integrations/home-or-away`: members who share it, and `everyoneOut` | Know who is home |
 | `/api/v1/events` | a token |
 

@@ -152,7 +152,9 @@ export const taskSchema = z
     private: z
       .boolean()
       .describe("Whether only its owner sees the task; a private task is given to its owner."),
-    ownerId: memberIdSchema.describe("The member who made the task."),
+    ownerId: memberIdSchema.describe(
+      "The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names.",
+    ),
     dueDate: dueDateSchema.nullable().describe("The day the task is due, or null for none."),
     dueTime: dueTimeSchema.nullable().describe("The time the task is due, or null for none."),
     points: taskPointsSchema,

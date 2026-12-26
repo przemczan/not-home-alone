@@ -130,7 +130,7 @@ function recurring(
 ): { series: Series; task: Task } {
   const task = made(family, { dueDate: "2026-03-01", ...details });
   const series = newSeries(
-    { id: randomUUID(), familyId: family.familyId, ownerId: task.ownerId },
+    { id: randomUUID(), familyId: family.familyId, ownerId: memberOwning(task) },
     { unit: "day", interval: 1, ends: { kind: "never" } },
     task.dueDate,
     madeAt,
@@ -472,6 +472,38 @@ describe("the module's data handlers", () => {
     expect(countsOf(opened, theirs.familyId)).toEqual({ tasks: 2, steps: 0 });
   });
 
+  it("keep a connection's task, owned by no member, and hold every task to one owner", () => {
+    const opened = openDatabase();
+    const repository = new SqliteTaskRepository(opened.db, nothingMadeThrough);
+    const family = familyWithMembers(opened, "connected");
+    const [admin] = family.memberIds;
+    const connectionId = randomUUID();
+    opened.sqlite
+      .prepare(
+        "INSERT INTO connections (id, family_id, kind, name, made_by, created_at) VALUES (?, ?, 'integration-session', 'Home Assistant', ?, 0)",
+      )
+      .run(connectionId, family.familyId, admin);
+    const task = newTask(
+      {
+        id: randomUUID(),
+        familyId: family.familyId,
+        ownerId: null,
+        ownerConnectionId: connectionId,
+        stepId: randomUUID,
+      },
+      { title: "Empty the washing machine" },
+      madeAt,
+    );
+    repository.add(task);
+
+    expect(repository.find(family.familyId, task.id)).toEqual(task);
+    expect(repository.visibleTo(task.id, admin)).toBe(true);
+    const twoOwners = opened.sqlite.prepare("UPDATE tasks SET owner_id = ? WHERE id = ?");
+    expect(() => twoOwners.run(admin, task.id)).toThrow(/tasks_owner_check/);
+    const hidden = opened.sqlite.prepare("UPDATE tasks SET private = 1 WHERE id = ?");
+    expect(() => hidden.run(task.id)).toThrow(/tasks_owner_check/);
+  });
+
   it("delete a removed member's private tasks with their steps, and keep their shared ones", async () => {
     const opened = openDatabase();
     const repository = new SqliteTaskRepository(opened.db, nothingMadeThrough);
@@ -554,12 +586,17 @@ describe("SqliteTaskPoints", () => {
   });
 });
 
+function memberOwning(task: Task): string {
+  if (task.ownerId === null) throw new Error("A connection owns the task");
+  return task.ownerId;
+}
+
 /** A comment on the task by `authorId`, its owner unless given. */
 function commentOn(
   task: Task,
   body: string,
   at: Date,
-  authorId: string = task.ownerId,
+  authorId: string = memberOwning(task),
 ): TaskComment {
   return newComment(
     { id: randomUUID(), familyId: task.familyId, taskId: task.id, authorId },

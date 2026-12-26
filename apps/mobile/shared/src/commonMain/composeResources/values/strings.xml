@@ -5170,6 +5170,8 @@
     <item quantity="one">Notifications, %1$d unread</item>
     <item quantity="other">Notifications, %1$d unread</item>
   </plurals>
+  <string name="notifications_connection_message_body">%1$s</string>
+  <string name="notifications_connection_message_title">%1$s: %2$s</string>
   <string name="notifications_email_body">%1$s</string>
   <string name="notifications_email_button">Open in NotHomeAlone</string>
   <string name="notifications_email_manage">Turn these emails off in Account › Notifications</string>
@@ -5234,6 +5236,7 @@
   <string name="notifications_types_assistant_connected">Assistant connected</string>
   <string name="notifications_types_backup_failed">Backup failed</string>
   <string name="notifications_types_backups_work_again">Backups work again</string>
+  <string name="notifications_types_connection_message">Messages from connections</string>
   <string name="notifications_types_free_space_low">Free space running low</string>
   <string name="rewards_errors_failed">That didn't work. Try again.</string>
   <string name="rewards_errors_forbidden">Only a Parent can do that.</string>

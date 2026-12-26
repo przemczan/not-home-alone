@@ -109,6 +109,8 @@ import com.nothomealone.api.models.CreateCalendarEventRequest
 import com.nothomealone.api.models.CreateChatPrivateRoomRequest
 import com.nothomealone.api.models.CreateChatRoom201Response
 import com.nothomealone.api.models.CreateChatRoomRequest
+import com.nothomealone.api.models.CreateConnectionTask201Response
+import com.nothomealone.api.models.CreateConnectionTaskRequest
 import com.nothomealone.api.models.CreateIntegrationSession201Response
 import com.nothomealone.api.models.CreateIntegrationSession201ResponseConnection
 import com.nothomealone.api.models.CreateIntegrationSessionRequest
@@ -275,6 +277,7 @@ import com.nothomealone.api.models.SearchCalendarEvents200Response
 import com.nothomealone.api.models.SearchChatMessages200Response
 import com.nothomealone.api.models.SearchLocationAddresses200Response
 import com.nothomealone.api.models.SendBackTaskRequest
+import com.nothomealone.api.models.SendConnectionNotificationRequest
 import com.nothomealone.api.models.SendLocationCheckInRequest
 import com.nothomealone.api.models.SendTestEmailRequest
 import com.nothomealone.api.models.SetCalendarReminderSettings200Response
@@ -2451,6 +2454,41 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.POST,
             "/api/v1/chat/rooms",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Makes a shared task under the connection&#39;s name, with no member as its owner. Needs \&quot;Create tasks\&quot;, else &#x60;connection-ability-needed&#x60;, and view on Tasks. At most 50 a day per connection.
+     * @param createConnectionTaskRequest The new task: always shared, never repeating and with no points.
+     * @param idempotencyKey A key the caller makes for the request. A request with a key the connection sent to this route in the last day does nothing and gets the first one&#39;s answer. (optional)
+     * @return CreateConnectionTask201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun createConnectionTask(createConnectionTaskRequest: CreateConnectionTaskRequest, idempotencyKey: kotlin.String? = null): HttpResponse<CreateConnectionTask201Response> {
+
+        val localVariableAuthNames = listOf<String>("bearer")
+
+        val localVariableBody = createConnectionTaskRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+        idempotencyKey?.apply { localVariableHeaders["idempotency-key"] = this.toString() }
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/integrations/tasks",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -9489,6 +9527,40 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Sends members a notification under the connection&#39;s name, through each member&#39;s own notification settings and quiet hours. Needs \&quot;Send notifications\&quot;, else &#x60;connection-ability-needed&#x60;. A member who isn&#39;t in the family is &#x60;validation-failed&#x60;, and nothing is sent. At most 20 an hour and 100 a day per connection.
+     * @param sendConnectionNotificationRequest The notification to send.
+     * @param idempotencyKey A key the caller makes for the request. A request with a key the connection sent to this route in the last day does nothing and gets the first one&#39;s answer. (optional)
+     * @return void
+     */
+    open suspend fun sendConnectionNotification(sendConnectionNotificationRequest: SendConnectionNotificationRequest, idempotencyKey: kotlin.String? = null): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("bearer")
+
+        val localVariableBody = sendConnectionNotificationRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+        idempotencyKey?.apply { localVariableHeaders["idempotency-key"] = this.toString() }
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/integrations/notifications",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
     /**

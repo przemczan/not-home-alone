@@ -100,6 +100,34 @@ export const madeThrough = sqliteTable(
 );
 
 /**
+ * What connections asked for with an `Idempotency-Key`, so a repeat within a day does nothing
+ * (docs/integrations/home-assistant.md#creating-a-task).
+ */
+export const handledRequests = sqliteTable(
+  "handled_requests",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** No foreign key, as the platform sits below accounts. */
+    connectionId: text("connection_id").notNull(),
+    /** The route's `operationId`: the same key on another route is another request. */
+    operationId: text("operation_id").notNull(),
+    key: text("key").notNull(),
+    /** What a repeat is answered with, such as the made task's id; null for an answer without a body. */
+    result: text("result"),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    handledAt: integer("handled_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.familyId, table.connectionId, table.operationId, table.key],
+    }),
+    index("handled_requests_family_handled_idx").on(table.familyId, table.handledAt),
+  ],
+);
+
+/**
  * The stored files' details, one row per file in `<data>/files/<id>`, which the storage port writes
  * once and never changes (docs/architecture/decisions/0017-write-once-storage-port.md).
  */

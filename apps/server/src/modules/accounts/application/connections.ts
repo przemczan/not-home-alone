@@ -217,9 +217,13 @@ export class ResolveConnection {
     return permissionOn(connection, moduleKey) === "none" ? "none" : "view";
   }
 
-  /** Whether the integration session has "Know who is home" now: never once it has ended. */
-  mayKnowWhoIsHomeNow(familyId: string, connectionId: string): boolean {
-    return this.#connections.findActive(familyId, connectionId)?.abilities.knowWhoIsHome ?? false;
+  /** Whether the integration session has the ability now: never once it has ended. */
+  hasAbilityNow(
+    familyId: string,
+    connectionId: string,
+    ability: keyof Connection["abilities"],
+  ): boolean {
+    return this.#connections.findActive(familyId, connectionId)?.abilities[ability] ?? false;
   }
 }
 

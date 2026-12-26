@@ -610,7 +610,9 @@ function TaskFacts({ task, className }: { readonly task: Task; readonly classNam
   const today = useFamilyToday();
   const nameOf = useMemberNameOf();
   const due = rowDue(task, today, t, i18n.language);
-  const madeBy = nameOf(task.ownerId);
+  // A connection that made the task, such as Home Assistant, is its owner and no member.
+  const madeBy =
+    task.addedThrough?.id === task.ownerId ? task.addedThrough.name : nameOf(task.ownerId);
   const doneBy = task.status === "done" && task.doneBy !== null ? nameOf(task.doneBy) : undefined;
   const approvedBy =
     task.status === "done" && task.approvedBy !== null ? nameOf(task.approvedBy) : undefined;

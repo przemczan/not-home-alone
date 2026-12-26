@@ -68,7 +68,7 @@ export class ChangeTask {
         given = give(edited.task, assigneeId, at);
         if (given.changed && assigneeId !== null) checkAssignee(members, assigneeId);
       }
-      const repeated = this.#repeated(given.task, repeat, at);
+      const repeated = this.#repeated(actor, given.task, repeat, at);
       const anyChange = edited.changed || given.changed || repeated.changed;
       const result = anyChange ? { ...repeated.task, updatedAt: at } : found;
       if (anyChange) {
@@ -94,7 +94,7 @@ export class ChangeTask {
    * The task repeating as asked, inside the change's transaction: a new series, its series'
    * rule changed from this copy on, or its series ended. A task kept in a series keeps a due date.
    */
-  #repeated(task: Task, repeat: Repeat | null | undefined, at: Date): TaskChange {
+  #repeated(actor: Actor, task: Task, repeat: Repeat | null | undefined, at: Date): TaskChange {
     const { series } = this.#writing;
     if (repeat === undefined || (repeat === null && task.seriesId === null)) {
       if (task.seriesId !== null && task.dueDate === null) {
@@ -109,7 +109,7 @@ export class ChangeTask {
     const current = task.seriesId === null ? undefined : series.find(task.familyId, task.seriesId);
     if (current === undefined) {
       const made = newSeries(
-        { id: randomUUID(), familyId: task.familyId, ownerId: task.ownerId },
+        { id: randomUUID(), familyId: task.familyId, ownerId: task.ownerId ?? actor.memberId },
         repeat,
         task.dueDate,
         at,

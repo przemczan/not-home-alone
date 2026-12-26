@@ -35,7 +35,7 @@ export class ModuleRouteGuard implements ModuleAccessGuard {
   }
 
   refusal(route: ModuleRouteDefinition, caller: Caller | null, now: Date): HttpProblem | undefined {
-    if (!this.#switches.isOn(route.module)) return switchedOff(route);
+    if (!this.#switches.isOn(route.module)) return moduleSwitchedOff(route.module);
     // The secret in its path is the only key, which its handler checks; it gets no caller.
     if (route.access === "secret-link") return undefined;
     if (caller === null) return signInRequired();
@@ -43,7 +43,7 @@ export class ModuleRouteGuard implements ModuleAccessGuard {
     if (passwordChange !== undefined) return passwordChange;
     const permission = this.#permissions.permissionFor(caller, route.module);
     if (permission === "none" || (permission === "view" && route.access === "edit")) {
-      return permissionTooLow(route, permission);
+      return permissionTooLow(route.module, route.access, permission);
     }
     if (route.appOnly === true && caller.sessionClient !== "app") {
       return new HttpProblem(403, problemTypes.mobileAppOnly);
@@ -57,20 +57,26 @@ export class ModuleRouteGuard implements ModuleAccessGuard {
   ): HttpProblem | undefined {
     // First, so a closed route answers a connection the same whatever its module's switch.
     if (route.openToConnections !== true) return notForConnections();
-    if (!this.#switches.isOn(route.module)) return switchedOff(route);
+    if (!this.#switches.isOn(route.module)) return moduleSwitchedOff(route.module);
     const permission = connection.permissionFor(route.module);
-    return permission === "none" ? permissionTooLow(route, permission) : undefined;
+    return permission === "none"
+      ? permissionTooLow(route.module, route.access, permission)
+      : undefined;
   }
 }
 
-function switchedOff(route: ModuleRouteDefinition): HttpProblem {
+export function moduleSwitchedOff(moduleKey: string): HttpProblem {
   return new HttpProblem(404, problemTypes.moduleSwitchedOff, {
-    detail: `The module ${route.module} is switched off.`,
+    detail: `The module ${moduleKey} is switched off.`,
   });
 }
 
-function permissionTooLow(route: ModuleRouteDefinition, permission: Permission): HttpProblem {
+export function permissionTooLow(
+  moduleKey: string,
+  needed: string,
+  permission: Permission,
+): HttpProblem {
   return new HttpProblem(403, problemTypes.modulePermissionTooLow, {
-    detail: `The module ${route.module} needs ${route.access}; your permission is ${permission}.`,
+    detail: `The module ${moduleKey} needs ${needed}; your permission is ${permission}.`,
   });
 }

@@ -21,6 +21,7 @@ import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_database_backup
 import com.nothomealone.resources.ic_files
 import com.nothomealone.resources.ic_hard_drive
+import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.resources.ic_shield
@@ -136,6 +137,7 @@ private fun platformIconOf(titleKey: String): DrawableResource =
         "admin-reset" -> Res.drawable.ic_shield
         "free-space-low" -> Res.drawable.ic_hard_drive
         "backup-failed", "backups-work-again" -> Res.drawable.ic_database_backup
+        "connection-message" -> Res.drawable.ic_house
         else -> Res.drawable.ic_bell
     }
 

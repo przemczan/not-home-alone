@@ -82,7 +82,7 @@ describe("mayReachConnection", () => {
       connectionId: "connection",
       familyId: "family",
       permissionFor: () => "none",
-      mayKnowWhoIsHome: () => ability,
+      hasAbility: () => ability,
     };
     const modules = {
       isOn: () => on,

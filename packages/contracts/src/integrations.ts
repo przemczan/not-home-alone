@@ -3,6 +3,7 @@ import { customMemberColourSchema, memberColourSchema, memberIdSchema } from "./
 import { connectionIdSchema } from "./connection-id.ts";
 import { moduleKeySchema, permissionSchema } from "./modules.ts";
 import { defineRoute, noContent } from "./route.ts";
+import { createTaskSchema, taskIdSchema } from "./tasks/routes.ts";
 
 /**
  * What a connection is (docs/integrations/spec.md#connections): an `assistant` acts as its member,
@@ -227,5 +228,98 @@ export const integrationSessionRoutes = {
         })
         .describe("The family's members."),
     },
+  }),
+} as const;
+
+/** The limits of a notification a connection sends (docs/integrations/home-assistant.md). */
+export const CONNECTION_NOTIFICATION_TITLE_MAX_LENGTH = 100;
+export const CONNECTION_NOTIFICATION_TEXT_MAX_LENGTH = 500;
+const CONNECTION_NOTIFICATION_MAX_MEMBERS = 100;
+
+const repeatableRequestHeaders = z.object({
+  "idempotency-key": z
+    .string()
+    .min(1)
+    .max(100)
+    .optional()
+    .describe(
+      "A key the caller makes for the request. A request with a key the connection sent to this route in the last day does nothing and gets the first one's answer.",
+    ),
+});
+
+const tooManyRequestsHeaders = {
+  429: z.object({
+    "retry-after": z
+      .string()
+      .describe("On `rate-limited`: how many seconds until the connection may ask again."),
+  }),
+};
+
+const connectionNotificationSchema = z
+  .strictObject({
+    title: z
+      .string()
+      .trim()
+      .min(1)
+      .max(CONNECTION_NOTIFICATION_TITLE_MAX_LENGTH)
+      .describe("What happened, 1–100 characters once trimmed; shown after the connection's name."),
+    text: z
+      .string()
+      .trim()
+      .max(CONNECTION_NOTIFICATION_TEXT_MAX_LENGTH)
+      .optional()
+      .describe("More about it, at most 500 characters once trimmed; none when left out or empty."),
+    memberIds: z
+      .array(memberIdSchema)
+      .min(1)
+      .max(CONNECTION_NOTIFICATION_MAX_MEMBERS)
+      .nullable()
+      .describe("The members it is for, or null for everyone."),
+  })
+  .describe("The notification to send.");
+export type ConnectionNotification = z.infer<typeof connectionNotificationSchema>;
+
+const connectionTaskSchema = createTaskSchema
+  .pick({
+    title: true,
+    description: true,
+    category: true,
+    priority: true,
+    dueDate: true,
+    dueTime: true,
+  })
+  .extend({
+    assigneeId: memberIdSchema
+      .nullable()
+      .optional()
+      .describe("The member the task is given to, or null for anyone, the default."),
+  })
+  .describe("The new task: always shared, never repeating and with no points.");
+
+/** What an integration session does under its own name, each with an ability an admin gives it. */
+export const integrationSessionActionRoutes = {
+  sendConnectionNotification: defineRoute({
+    method: "post",
+    path: "/api/v1/integrations/notifications",
+    operationId: "sendConnectionNotification",
+    description:
+      "Sends members a notification under the connection's name, through each member's own notification settings and quiet hours. Needs \"Send notifications\", else `connection-ability-needed`. A member who isn't in the family is `validation-failed`, and nothing is sent. At most 20 an hour and 100 a day per connection.",
+    access: "connection",
+    request: { headers: repeatableRequestHeaders, body: connectionNotificationSchema },
+    responses: { 204: noContent("The notification is on its way.") },
+    problemHeaders: tooManyRequestsHeaders,
+  }),
+  createConnectionTask: defineRoute({
+    method: "post",
+    path: "/api/v1/integrations/tasks",
+    operationId: "createConnectionTask",
+    description:
+      'Makes a shared task under the connection\'s name, with no member as its owner. Needs "Create tasks", else `connection-ability-needed`, and view on Tasks. At most 50 a day per connection.',
+    access: "connection",
+    request: { headers: repeatableRequestHeaders, body: connectionTaskSchema },
+    responses: {
+      201: z.strictObject({ taskId: taskIdSchema }).describe("The task that was made."),
+    },
+    problemHeaders: tooManyRequestsHeaders,
   }),
 } as const;

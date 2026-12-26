@@ -1,4 +1,5 @@
 import type {
+  CreateTask,
   LiveEventDefinition,
   ModuleRouteDefinition,
   Permission,
@@ -272,6 +273,37 @@ export interface ModuleConnections {
   thatMayKnowWhoIsHome(): readonly NamedConnection[];
 }
 
+/** A task a connection asks for: always shared, never repeating and never with points. */
+export interface ConnectionTask {
+  readonly familyId: string;
+  /** Who makes it, as whom it shows. */
+  readonly connection: NamedConnection;
+  readonly details: Pick<
+    CreateTask,
+    "title" | "description" | "category" | "priority" | "assigneeId" | "dueDate" | "dueTime"
+  >;
+}
+
+/** A task added for a connection, and what its caller runs once the transaction committed. */
+export interface ConnectionTaskAdded {
+  readonly taskId: string;
+  /** Sends the task's live event and tells its assignee; never called after a rollback. */
+  afterCommit(): Promise<void>;
+}
+
+/**
+ * How the module that keeps tasks takes one from a connection with the ability "Create tasks"
+ * (docs/integrations/home-assistant.md#creating-a-task). The platform checks the ability, the
+ * module's switch and the connection's permission first.
+ */
+export interface ModuleConnectionTasks {
+  /**
+   * Adds the task inside the caller's open transaction on the shared connection. Throws the
+   * problem to answer for a task its rules refuse, such as `assignee-not-allowed`.
+   */
+  add(task: ConnectionTask): ConnectionTaskAdded;
+}
+
 /** One member's files in a module, removed members included. */
 export interface MemberStorageUse {
   readonly memberId: string;
@@ -385,6 +417,8 @@ export interface ModuleDefinition {
   readonly familyPost?: ModuleFamilyPostTarget;
   /** The members' choice that connections may know when they are home. */
   readonly homeOrAway?: ModuleHomeOrAway;
+  /** Takes tasks from connections; at most one module fills it. */
+  readonly connectionTasks?: ModuleConnectionTasks;
   readonly settings?: ModuleSettings;
   readonly partSwitches?: readonly ModulePartSwitch[];
   /** The files the module keeps, for a module that stores files. */

@@ -592,6 +592,18 @@ describe("the task screen", () => {
     expect(await details.findByText("Made by Anna, Dec 12, 2026")).toBeVisible();
   });
 
+  it("names the connection that made the task, never a member", async () => {
+    const id = "7d0f3c52-5b0e-4c55-9a3e-1f6f0a2b8c11";
+    stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/tasks/${TASK_ID}`]: () =>
+        task({ ownerId: id, addedThrough: { id, name: "Home Assistant", memberId: null } }),
+    });
+    renderApp(`/tasks/${TASK_ID}`, surfaces);
+
+    expect(await screen.findByText("Made by Home Assistant, Dec 12, 2026")).toBeVisible();
+  });
+
   it("says when the task no longer exists", async () => {
     stubApi(platform());
     renderApp(`/tasks/${TASK_ID}`, surfaces);

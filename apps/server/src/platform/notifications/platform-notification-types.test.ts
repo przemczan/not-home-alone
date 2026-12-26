@@ -5,6 +5,8 @@ import {
   ASSISTANT_CONNECTED,
   BACKUP_FAILED,
   BACKUPS_WORK_AGAIN,
+  CONNECTION_MESSAGE,
+  CONNECTION_MESSAGE_BODY_KEY,
   FREE_SPACE_LOW,
   PLATFORM_NOTIFICATION_NAMESPACE,
   platformNotificationTypes,
@@ -23,6 +25,7 @@ const contexts: Readonly<Record<string, readonly string[]>> = {
   ],
   [BACKUPS_WORK_AGAIN]: [],
   [ASSISTANT_CONNECTED]: [],
+  [CONNECTION_MESSAGE]: [],
 };
 
 function isTexts(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -38,18 +41,18 @@ function textOf(texts: unknown, key: string, context: string | undefined): unkno
 }
 
 describe("the platform's notification types", () => {
-  it("are the admin alerts, for admins only, and what concerns a member's own account", () => {
+  it("are the admin alerts, for admins only, and those for members", () => {
     expect(platformNotificationTypes.map((type) => type.name)).toEqual(Object.keys(contexts));
     expect(
       platformNotificationTypes
         .filter((type) => type.audience === "members")
         .map((type) => type.name),
-    ).toEqual([ASSISTANT_CONNECTED]);
+    ).toEqual([ASSISTANT_CONNECTED, CONNECTION_MESSAGE]);
   });
 
   it("have a title and a body for every context, in every language", () => {
     const missing = platformNotificationTypes.flatMap((type) =>
-      [type.titleKey, type.bodyKey ?? ""].flatMap((key) => {
+      [type.titleKey, type.bodyKey ?? CONNECTION_MESSAGE_BODY_KEY].flatMap((key) => {
         const typeContexts = contexts[type.name] ?? [];
         return (typeContexts.length === 0 ? [undefined] : typeContexts).flatMap((context) =>
           languages

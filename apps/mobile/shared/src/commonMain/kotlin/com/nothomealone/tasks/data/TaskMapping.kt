@@ -39,7 +39,7 @@ import kotlin.time.Instant
 
 internal fun ListTasks200ResponseTasksInner.toTask(): Task =
     taskOf(
-        id,
+        idOf(id),
         title,
         description,
         category.value,

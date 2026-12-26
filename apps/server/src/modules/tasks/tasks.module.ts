@@ -10,6 +10,7 @@ import {
   type ModuleNotificationType,
   type ModulePlatform,
 } from "../../platform/modules/index.ts";
+import { connectionTasks } from "./adapters/http/connection-tasks.ts";
 import { tasksRouteHandlers } from "./adapters/http/tasks-handlers.ts";
 import { LiveTaskChanges } from "./adapters/live-updates/live-task-changes.ts";
 import {
@@ -38,6 +39,7 @@ import {
 import { SqliteSeriesRepository } from "./adapters/sqlite/sqlite-series-repository.ts";
 import { SqliteTaskPoints } from "./adapters/sqlite/sqlite-task-points.ts";
 import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import { AddConnectionTask } from "./application/add-connection-task.ts";
 import { AddComment } from "./application/add-comment.ts";
 import { ApproveTask } from "./application/approve-task.ts";
 import { ListAssignees } from "./application/assignees.ts";
@@ -193,6 +195,7 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     // The member's own and "Anyone" tasks due today or overdue (docs/tasks/spec.md#today-card).
     todayCards: [{ key: "due", reads: [tasksRoutes.listTasks] }],
     linkTarget: new TasksLinkTarget(tasks, members),
+    connectionTasks: connectionTasks(new AddConnectionTask(writing)),
     // A removed member's private tasks go with their steps and series; their shared tasks stay, still given
     // to them and naming them, shown as removed (docs/modules/decisions/0012-removed-member-handler.md).
     // Those rows keep pointing at the member, so removal keeps the member's row, marked removed.

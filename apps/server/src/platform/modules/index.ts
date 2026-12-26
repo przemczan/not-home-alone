@@ -17,6 +17,9 @@ export {
   type MemberStorageUse,
   type MemberTimeZonesChangedContext,
   type ModuleConnections,
+  type ConnectionTask,
+  type ConnectionTaskAdded,
+  type ModuleConnectionTasks,
   type ModuleDataContext,
   type ModuleDefinition,
   type ModuleDiskSpace,
@@ -50,6 +53,8 @@ export {
   type SearchContext,
   type ThroughConnection,
 } from "./module-definition.ts";
+export { createConnectionActionHandlers } from "./connection-action-routes.ts";
+export { HandledRequests } from "./handled-requests.ts";
 export { createWhoIsHomeHandlers } from "./who-is-home-routes.ts";
 export type { AppPushRequest, ModuleAppPush } from "../notifications/web-push/app-push.ts";
 export type {

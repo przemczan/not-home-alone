@@ -110,6 +110,7 @@ private val looks: Map<String, NotificationTypeLook> =
         "backup-failed" to NotificationTypeLook(Res.drawable.ic_database_backup),
         "backups-work-again" to NotificationTypeLook(Res.drawable.ic_database_backup),
         "free-space-low" to NotificationTypeLook(Res.drawable.ic_hard_drive),
+        "connection-message" to NotificationTypeLook(Res.drawable.ic_house),
     )
 
 private const val MODULE_NAME_KEY = "name"

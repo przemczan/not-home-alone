@@ -9,6 +9,10 @@ own page, linked below. **Designed, not built yet**, but for:
 - [home or away](home-assistant.md#home-or-away) on the server, with the
   [events](home-assistant.md#events) for connections. No app has a screen yet to
   choose it or to mark Home;
+- [notifications](home-assistant.md#sending-a-notification) and
+  [tasks](home-assistant.md#creating-a-task) from an integration session, on the
+  server. The web app names Home Assistant as who made its task; no app shows
+  "Added by Home Assistant" yet;
 - an assistant's [sign-in](assistants.md#signing-in) on the server, its limits
   and its end. The MCP server has no actions yet, and the web app has no screen
   to connect one.
@@ -126,10 +130,9 @@ What the build must add, as the platform doesn't cover it today:
 | Gap | Today | Needed by |
 |---|---|---|
 | A caller that isn't a member | Every caller has a `memberId`, and a `member` route would let a connection in | all; [api.md](api.md#which-routes-a-connection-may-call) |
-| A task with no member as its owner | `tasks.owner_id` is required and refers to a member | [home-assistant.md](home-assistant.md#creating-a-task) |
 | Recording what an item was made through | Nothing | [above](#what-an-item-was-made-through) |
 | Search across modules | `ModuleSearch` is in the contract, but nothing calls it; only Location and Documents answer it | the `find` action |
-| Repeats of an add | Only the shopping list recognises a repeated request | assistants and Home Assistant |
+| Repeats of an add | Only the shopping list, and what an integration session sends, recognise a repeated request | assistants |
 | Events recorded with the change | Events go out from memory after the commit, so a crash loses them | [webhooks.md](webhooks.md#none-lost) |
 | Arrived and left as events, and which place is Home | Presence is worked out, but dropped when nobody has an alert; "home" is only an icon | [home-assistant.md](home-assistant.md#home-or-away) |
 | Outgoing requests with a body | `OutgoingFetch` only does GET, and allows a home-network host only by `CALENDAR_HOME_NETWORK_HOSTS` | webhooks, the AI provider |

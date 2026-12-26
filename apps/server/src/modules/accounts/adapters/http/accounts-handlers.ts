@@ -392,7 +392,7 @@ export function sessionCallerResolver(
         familyId: connection.familyId,
         permissionFor: (moduleKey) =>
           resolveConnection.permissionNow(familyId, connection.id, moduleKey),
-        mayKnowWhoIsHome: () => resolveConnection.mayKnowWhoIsHomeNow(familyId, connection.id),
+        hasAbility: (ability) => resolveConnection.hasAbilityNow(familyId, connection.id, ability),
       };
     },
     resolve(familyId, { token, transport }): Caller | null {
