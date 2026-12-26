@@ -146,8 +146,7 @@
     "media": "Zdjęcia i filmy",
     "mediaHint": "Do {{max}} naraz",
     "files": "Pliki",
-    "filesHint": "Dowolny rodzaj, do {{limit}} każdy",
-    "noCameraApp": "Na tym telefonie nie ma aplikacji aparatu"
+    "filesHint": "Dowolny rodzaj, do {{limit}} każdy"
   },
   "files": {
     "tooMany": "Do wiadomości możesz załączyć najwyżej {{max}} plików",

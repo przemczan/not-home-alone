@@ -30,6 +30,7 @@ import com.nothomealone.ui.components.CodeBox
 import com.nothomealone.ui.components.CommandBox
 import com.nothomealone.ui.components.CopyRow
 import com.nothomealone.ui.components.DockCopyCommandRow
+import com.nothomealone.ui.components.DrawnQrCode
 import com.nothomealone.ui.components.LineField
 import com.nothomealone.ui.components.LineFieldKind
 import com.nothomealone.ui.components.QrCodeTile
@@ -102,6 +103,7 @@ internal fun SettingRowSamples() {
         DockCopyCommandRow(copying)
         // The logo stands in for a code, which loads from an address.
         QrCodeTile { Image(painterResource(Res.drawable.logo_mark_light), contentDescription = null, modifier = Modifier.fillMaxSize()) }
+        DrawnQrCode(text = address, contentDescription = label)
     }
 }
 

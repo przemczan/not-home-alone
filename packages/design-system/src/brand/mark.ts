@@ -1,7 +1,7 @@
 /**
  * The "Not alone" mark (docs/design-system/decisions/0013-not-alone-logo.md): a roof drawn as one
  * rounded stroke over two filled dots, a grown-up and a child, in the accent colour on a rounded
- * square in the page colour. Drawn on a 32-unit grid, as in docs/design-system/logo/. `<Logo />`
+ * square in the `muted` colour. Drawn on a 32-unit grid, as in docs/design-system/logo/. `<Logo />`
  * and the generated favicon and app icons (scripts/render-brand-icons.ts) draw it from here; a
  * test checks the logo files draw the same.
  */

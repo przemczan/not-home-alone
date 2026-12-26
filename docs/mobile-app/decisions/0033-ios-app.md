@@ -61,11 +61,12 @@ and the UnifiedPush connector are in `androidMain` only.
 
 These compile and do nothing, or say no, until their Task gives them an iOS
 side. Secure storage, network and foreground state, the browser sheet and the
-system's language have theirs ([0035](0035-sign-in-and-live-updates-on-ios.md)).
+system's language have theirs ([0035](0035-sign-in-and-live-updates-on-ios.md)),
+as do files, photos, the camera and sharing
+([0036](0036-files-photos-and-sharing-on-ios.md)).
 
 | What                                                                                              | Task                                                                                                       |
 | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| File and photo pickers, the camera, photo cropping, uploads, saving, opening and sharing           | [Files, photos, camera and sharing](/tasks/e0535b07-66cc-4e6e-ae7c-53cfb69a1571)                           |
 | Date and time pickers, hiding secrets from screenshots, white status bar icons                     | [iOS look and habits](/tasks/5235a164-f9c1-4977-b5b4-28d09af9ee91)                                         |
 | The family map (the plain one the tests draw)                                                     | [Family map](/tasks/3d305d68-6d8f-4dcf-b2e0-88066a06924a)                                                  |
 | This phone's location, its service and its set-up steps                                           | [Sharing this phone's location](/tasks/5b38601f-b716-45b2-b5c4-507a2e51170a)                               |

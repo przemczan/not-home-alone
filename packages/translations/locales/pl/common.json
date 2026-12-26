@@ -1064,6 +1064,10 @@
       }
     }
   },
+  "camera": {
+    "none": "Na tym telefonie nie ma dostępnego aparatu",
+    "notAllowed": "NotHomeAlone nie ma dostępu do aparatu. Zezwól na niego w ustawieniach telefonu."
+  },
   "errors": {
     "rateLimited": "Za dużo prób. Odczekaj minutę i spróbuj ponownie.",
     "busy": "Serwer jest zajęty. Spróbuj ponownie za chwilę.",

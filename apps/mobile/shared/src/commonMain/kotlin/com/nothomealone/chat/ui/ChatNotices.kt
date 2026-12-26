@@ -3,8 +3,9 @@ package com.nothomealone.chat.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.nothomealone.data.api.ApiProblemException
+import com.nothomealone.files.CameraAnswer
+import com.nothomealone.files.problemText
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.chat_attach_no_camera_app
 import com.nothomealone.resources.chat_dialog_failed
 import com.nothomealone.resources.chat_direct_open_failed
 import com.nothomealone.resources.chat_files_not_usable
@@ -53,8 +54,10 @@ sealed interface ChatNotice {
     /** A pinned message was unpinned. */
     data object Unpinned : ChatNotice
 
-    /** The attach panel's Camera found no camera app on the phone. */
-    data object NoCameraApp : ChatNotice
+    /** The attach panel's Camera didn't open. */
+    data class CameraUnavailable(
+        val answer: CameraAnswer,
+    ) : ChatNotice
 
     /** A file's original was saved: in Downloads, or where the member chose in the save dialog. */
     data class Saved(
@@ -94,7 +97,7 @@ internal suspend fun SnackbarHostState.showNotice(notice: ChatNotice) {
         is ChatNotice.SharedFilesNotUsable -> show(getString(Res.string.chat_share_not_usable))
         is ChatNotice.MembersAdded -> show(getString(Res.string.chat_screens_members_added))
         is ChatNotice.Unpinned -> show(getString(Res.string.chat_screens_unpinned))
-        is ChatNotice.NoCameraApp -> show(getString(Res.string.chat_attach_no_camera_app))
+        is ChatNotice.CameraUnavailable -> notice.answer.problemText?.let { show(getString(it)) }
         is ChatNotice.Saved -> show(getString(savedText(notice.inDownloads)))
         is ChatNotice.SaveFailed -> show(getString(Res.string.chat_viewer_save_failed))
         is ChatNotice.VoteFailed -> show(getString(Res.string.chat_poll_vote_failed))

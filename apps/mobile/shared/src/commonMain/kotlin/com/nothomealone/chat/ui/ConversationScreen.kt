@@ -34,6 +34,7 @@ import com.nothomealone.chat.upload.FilesBeingSent
 import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.isNotFound
+import com.nothomealone.files.CameraAnswer
 import com.nothomealone.files.upload.PickedFile
 import com.nothomealone.files.upload.UploadState
 import com.nothomealone.members.Member
@@ -164,7 +165,7 @@ internal fun conversationActionsOf(
     onClosePollForm = viewModel::onClosePollForm,
     onVote = viewModel::onVote,
     onClosePoll = viewModel::onClosePoll,
-    onNoCameraApp = viewModel::onNoCameraApp,
+    onCameraUnavailable = viewModel::onCameraUnavailable,
     onRetryUpload = viewModel::onRetryUpload,
     onRemoveUpload = viewModel::onRemoveUpload,
     onRetryFiles = viewModel::onRetryFiles,
@@ -199,7 +200,7 @@ internal class ConversationScreenActions(
     val onToggleReaction: (Message, String) -> Unit = { _, _ -> },
     /** Files taken or picked through the attach panel. */
     val onPicked: (List<PickedFile>) -> Unit = {},
-    val onNoCameraApp: () -> Unit = {},
+    val onCameraUnavailable: (CameraAnswer) -> Unit = {},
     /** The attach panel's "New poll", and the form's own acts. */
     val onNewPoll: () -> Unit = {},
     val onSendPoll: () -> Unit = {},

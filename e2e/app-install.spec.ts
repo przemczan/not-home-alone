@@ -84,7 +84,7 @@ test("once the service worker controls the page, the app opens offline", async (
   try {
     await page.reload();
     // The app's own header or side bar: the shell rendered, though its API calls wait for the signal.
-    await expect(familyHeader(page)).toContainText("NotHomeAlone");
+    await expect(familyHeader(page).getByRole("link", { name: "NotHomeAlone" })).toBeVisible();
   } finally {
     await context.setOffline(false);
   }

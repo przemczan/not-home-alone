@@ -33,8 +33,10 @@ describe("replacing a one-time password", () => {
     // Nowhere else to go: no navigation, no account menu.
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Account: Anna" })).toBeNull();
-    // The app bar says NotHomeAlone here, never the family's name.
-    expect(within(screen.getByRole("banner")).getByText("NotHomeAlone")).toBeVisible();
+    // The app bar shows the full logo here, never the family's name.
+    expect(
+      within(screen.getByRole("banner")).getByRole("img", { name: "NotHomeAlone" }),
+    ).toBeVisible();
     expect(screen.queryByText("Kowalscy")).toBeNull();
 
     await user.type(screen.getByLabelText("New password"), "the one-time one");

@@ -46,6 +46,7 @@ app.
 - [0033-ios-app.md](decisions/0033-ios-app.md): iOS targets and the `iosApp` Xcode project, iOS 16 and newer, a build started in the Simulator on GitHub's Macs, the iOS code compiled on Linux in `mobile:check`, and the stand-ins with the Tasks that replace them.
 - [0034-calm-motion-and-loading.md](decisions/0034-calm-motion-and-loading.md): one 200 ms fade between all screens, a spinner only once a load takes over 300 ms, a dock that never changes its kind while loading, and an orange icon with no pill for the selected tab; supersedes parts of 0012, 0013, 0014 and 0017.
 - [0035-sign-in-and-live-updates-on-ios.md](decisions/0035-sign-in-and-live-updates-on-ios.md): sign-in in the system's browser sheet, the token in the Keychain, iOS's own language setting for the app, and UI tests in the Simulator against a server started in the same run.
+- [0036-files-photos-and-sharing-on-ios.md](decisions/0036-files-photos-and-sharing-on-ios.md): iOS's own pickers, camera, share sheet and preview, each picked file copied into the app's cache first, a HEIC photo turned into a JPEG, and two limits: no sharing into chat from other apps, and uploads that pause with the app.
 
 ## Research
 

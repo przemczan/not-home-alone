@@ -2,7 +2,7 @@
   <style>
     .square { fill: #f4f4f2; }
     @media (prefers-color-scheme: dark) {
-      .square { fill: #0f0f0e; }
+      .square { fill: #0a0a09; }
     }
   </style>
   <rect class="square" width="32" height="32" rx="8"/>

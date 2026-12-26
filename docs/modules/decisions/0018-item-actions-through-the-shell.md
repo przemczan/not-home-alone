@@ -35,6 +35,16 @@ item's module must show the action, but a module imports no other module
   conversations, posts the message and handles the refusals, as in the
   [chat spec](../../chat/spec.md#send-to-chat).
 
+- **Added 2026-12-25:** the slot says whether its action takes private items. The
+  shell goes on hiding an action on private items unless it does. "Send to chat"
+  doesn't, as it would share them; Location's "Remind me at a place" does, as
+  only the member who sets the reminder sees it
+  ([location 0011](../../location/decisions/0011-reminders-at-a-place.md)).
+  Private notes stay out, as their links never resolve, even for the owner
+  ([0017](0017-links-as-built.md)). Answered by the CTO in
+  [Reminders tied to a place or a person, designed first](/tasks/86cac1df-2e56-4d9f-bcf3-1d1a59458f17).
+  Not built yet.
+
 ## Reasons
 
 - A module that is off or out of reach for a member leaves no trace in the

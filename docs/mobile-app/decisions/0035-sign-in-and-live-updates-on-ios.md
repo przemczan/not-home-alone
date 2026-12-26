@@ -61,10 +61,9 @@ tests to it.
   no certificate: the Keychain refuses an app with no signature.
 
 The whole journey, sign-out included, first passed on 2026-12-25 on GitHub's
-`macos-15` image, with Xcode 26.3 and an iPhone 17 Simulator on iOS 26.2. It is
-still to be confirmed on `macos-26` with Xcode 26.4.1, which
-[0033](0033-ios-app.md) sets for the workflow: there it has only got as far as
-the server's sign-in page.
+`macos-15` image, with Xcode 26.3 and an iPhone 17 Simulator on iOS 26.2. It
+passed the same day on `macos-26` with Xcode 26.4.1, which
+[0033](0033-ios-app.md) sets for the workflow, and iOS 26.5.
 
 ## Reasons
 

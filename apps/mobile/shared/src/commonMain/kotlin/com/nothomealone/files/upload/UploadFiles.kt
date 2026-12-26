@@ -4,8 +4,8 @@ import io.ktor.utils.io.ByteReadChannel
 
 /**
  * A file the member picked, took with the camera or shared in from another app, by the platform's
- * reference to it: a `content://` URI on Android. [isCapture] marks a camera capture in a file of the
- * app's own, which is deleted once it is copied.
+ * reference to it: a `content://` URI on Android, the path of the app's own copy on iOS. [isCapture] marks a
+ * camera capture in a file of the app's own, which is deleted once it is copied.
  */
 data class PickedFile(
     val uri: String,
@@ -42,6 +42,12 @@ interface UploadFileStore {
         path: String,
         from: Long,
     ): ByteReadChannel
+
+    /**
+     * Where the cached copy at [path], as [copyIn] answered it, is now: iOS gives the app's folders a new address
+     * with each update of the app, so a path kept from before leads nowhere.
+     */
+    fun locate(path: String): String = path
 
     /** Deletes one cached copy; one already gone is no error. */
     suspend fun delete(path: String)

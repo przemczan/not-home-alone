@@ -923,6 +923,12 @@
   <string name="accounts_settings_mobile_second_step_text">Działasz jak Rodzic, a nie administrator, dopóki nie dodasz klucza dostępu lub aplikacji uwierzytelniającej.</string>
   <string name="accounts_settings_mobile_server_release">Wydanie serwera</string>
   <string name="accounts_settings_mobile_server_updates">Aktualizacje serwera</string>
+  <string name="accounts_settings_mobile_share_app">Udostępnij aplikację</string>
+  <string name="accounts_settings_mobile_share_app_apk">Zeskanuj kod innym telefonem, aby pobrać najnowszą wersję z GitHuba.</string>
+  <string name="accounts_settings_mobile_share_app_code">Kod QR z adresem aplikacji</string>
+  <string name="accounts_settings_mobile_share_app_fdroid">Zeskanuj kod innym telefonem, aby otworzyć aplikację w F-Droid.</string>
+  <string name="accounts_settings_mobile_share_app_latest_release">Zeskanuj kod innym telefonem, aby otworzyć najnowsze wydanie na GitHubie, i wybierz tam plik APK.</string>
+  <string name="accounts_settings_mobile_share_app_play">Zeskanuj kod innym telefonem, aby otworzyć aplikację w Google Play.</string>
   <string name="accounts_settings_mobile_shared_device_used">Wspólne urządzenie · ostatnio używane %1$s</string>
   <string name="accounts_settings_mobile_sign_device_out">Wyloguj to urządzenie</string>
   <string name="accounts_settings_mobile_sign_in_with_and">%1$s i %2$s</string>
@@ -1838,7 +1844,6 @@
   <string name="chat_attach_files_hint">Dowolny rodzaj, do %1$s każdy</string>
   <string name="chat_attach_media">Zdjęcia i filmy</string>
   <string name="chat_attach_media_hint">Do %1$s naraz</string>
-  <string name="chat_attach_no_camera_app">Na tym telefonie nie ma aplikacji aparatu</string>
   <string name="chat_composer_attach">Załącz pliki</string>
   <string name="chat_composer_attach_or_poll">Wyślij plik lub ankietę</string>
   <string name="chat_composer_cancel_edit">Anuluj poprawianie</string>
@@ -2353,6 +2358,8 @@
   <string name="common_account_sections_label">Sekcje konta</string>
   <string name="common_account_title">Konto</string>
   <string name="common_app_name">NotHomeAlone</string>
+  <string name="common_camera_none">Na tym telefonie nie ma dostępnego aparatu</string>
+  <string name="common_camera_not_allowed">NotHomeAlone nie ma dostępu do aparatu. Zezwól na niego w ustawieniach telefonu.</string>
   <string name="common_colours_blue">Niebieski</string>
   <string name="common_colours_custom">Własny kolor</string>
   <string name="common_colours_green">Zielony</string>
@@ -3582,7 +3589,6 @@
   <string name="documents_mobile_files_let_go">Pomiń %1$s</string>
   <string name="documents_mobile_files_move">Przesuń %1$s</string>
   <string name="documents_mobile_files_no_app">Żadna aplikacja na tym telefonie nie otwiera PDF-ów. Nadal możesz zapisać plik.</string>
-  <string name="documents_mobile_files_no_camera_app">Na tym telefonie nie ma aplikacji aparatu.</string>
   <string name="documents_mobile_files_not_added">Nie dodano</string>
   <string name="documents_mobile_files_not_supported">%1$s: tego pliku nie da się odczytać jako zdjęcia ani PDF-a. Reszta tego, co wpisujesz, zostaje.</string>
   <string name="documents_mobile_files_open_failed">Nie udało się otworzyć pliku.</string>

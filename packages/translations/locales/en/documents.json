@@ -361,7 +361,6 @@
       "camera": "Camera",
       "photos": "Photos",
       "files": "Files",
-      "noCameraApp": "There’s no camera app on this phone.",
       "unreadable": "The files couldn’t be read, so they weren’t added.",
       "count": "{{count}} of {{max}}",
       "atLeastOne": "at least 1",

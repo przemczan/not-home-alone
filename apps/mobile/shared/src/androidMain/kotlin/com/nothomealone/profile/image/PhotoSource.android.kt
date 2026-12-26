@@ -1,5 +1,6 @@
 package com.nothomealone.profile.image
 
+import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -13,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import com.nothomealone.files.CameraAnswer
 
 /**
  * The camera app writes into a file of ours through a FileProvider, and the photo picker (the document
@@ -44,11 +46,18 @@ actual fun rememberPhotoSource(onPicked: (PickedPhoto) -> Unit): PhotoSource {
 
     return remember(camera, gallery, context) {
         object : PhotoSource {
-            override fun takePhoto() {
+            override fun takePhoto(): CameraAnswer {
                 val file = ProfilePhotoFiles.newCaptureFile(context)
                 val uri = FileProvider.getUriForFile(context, ProfilePhotoFiles.authority(context), file)
                 pendingCapture = uri.toString()
-                camera.launch(uri)
+                return try {
+                    camera.launch(uri)
+                    CameraAnswer.Opened
+                } catch (_: ActivityNotFoundException) {
+                    pendingCapture = null
+                    file.delete()
+                    CameraAnswer.None
+                }
             }
 
             override fun chooseFromGallery() {

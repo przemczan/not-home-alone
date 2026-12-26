@@ -4,14 +4,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nothomealone.files.problemText
 import com.nothomealone.profile.image.rememberPhotoSource
 import com.nothomealone.settings.SignInMethodsRoute
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.RefreshOnReturn
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -28,6 +31,7 @@ internal fun ProfileScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
     val photoSource = rememberPhotoSource(viewModel::onPhotoPicked)
+    val scope = rememberCoroutineScope()
     val open = rememberSaveable { mutableStateOf(openPanel) }
 
     LaunchedEffect(viewModel) {
@@ -48,7 +52,7 @@ internal fun ProfileScreen(
                 onRefresh = viewModel::refresh,
                 onSaveName = viewModel::onSaveName,
                 onColourChosen = viewModel::onColourChosen,
-                onTakePhoto = photoSource::takePhoto,
+                onTakePhoto = { photoSource.takePhoto().problemText?.let { scope.launch { snackbar.show(getString(it)) } } },
                 onChoosePhoto = photoSource::chooseFromGallery,
                 onRemovePhoto = viewModel::onRemovePhoto,
                 onCropDone = viewModel::onCropDone,

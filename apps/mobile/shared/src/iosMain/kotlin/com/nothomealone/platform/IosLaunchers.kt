@@ -8,7 +8,6 @@ import platform.Foundation.NSURLComponents
 import platform.Foundation.NSURLQueryItem
 import platform.UIKit.UIApplication
 import platform.UIKit.UIWindow
-import platform.UIKit.UIWindowScene
 import platform.darwin.NSObject
 
 /**
@@ -46,10 +45,7 @@ internal class IosBrowserLauncher(
 private class ShownWindow :
     NSObject(),
     ASWebAuthenticationPresentationContextProvidingProtocol {
-    override fun presentationAnchorForWebAuthenticationSession(session: ASWebAuthenticationSession): UIWindow? =
-        UIApplication.sharedApplication.connectedScenes
-            .filterIsInstance<UIWindowScene>()
-            .firstNotNullOfOrNull { it.keyWindow }
+    override fun presentationAnchorForWebAuthenticationSession(session: ASWebAuthenticationSession): UIWindow? = shownWindow
 }
 
 /** Opens places in Apple Maps, by the link it answers whether or not the member kept the app. */

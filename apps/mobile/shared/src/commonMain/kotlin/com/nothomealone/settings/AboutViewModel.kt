@@ -10,8 +10,11 @@ import com.nothomealone.auth.MetaVerdict
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.api.appApiVersions
 import com.nothomealone.platform.AppInfo
+import com.nothomealone.version.AppShareAddress
+import com.nothomealone.version.AppShareAddresses
 import com.nothomealone.version.AppUpdateSource
 import com.nothomealone.version.VersionGate
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,21 +29,24 @@ import kotlinx.coroutines.launch
  * About: this build and where it updates from, and the server it talks to, from `/api/meta`
  * as the version check last read it. The direct APK build checks for updates with the same check, which
  * opens the version prompt itself when the server needs a newer app; its App updates installs one
- * (docs/mobile-app/decisions/0026).
+ * (docs/mobile-app/decisions/0026). Sharing the app looks its address up only while the panel is open.
  */
 class AboutViewModel(
     private val authRepository: AuthRepository,
     private val versionGate: VersionGate,
     private val appInfo: AppInfo,
+    private val shareAddresses: AppShareAddresses,
 ) : ViewModel() {
     private val checking = MutableStateFlow(false)
+    private val sharing = MutableStateFlow<AppSharing>(AppSharing.Closed)
+    private var addressLookup: Job? = null
     private val noticeChannel = Channel<AboutNotice>(Channel.BUFFERED)
 
     /** What the screen tells the member once, as a snackbar. */
     val notices: Flow<AboutNotice> = noticeChannel.receiveAsFlow()
 
     val uiState: StateFlow<AboutUiState> =
-        combine(authRepository.session, versionGate.meta, checking) { session, meta, checking ->
+        combine(authRepository.session, versionGate.meta, checking, sharing) { session, meta, checking, sharing ->
             val member = (session as? SessionState.SignedIn)?.member
             AboutUiState(
                 appVersion = appInfo.versionName,
@@ -50,6 +56,7 @@ class AboutViewModel(
                 serverRelease = meta?.release,
                 apiVersion = meta?.let(::commonApiVersion),
                 checking = checking,
+                sharing = sharing,
             )
         }.stateIn(
             viewModelScope,
@@ -85,6 +92,19 @@ class AboutViewModel(
         }
     }
 
+    /** "Share the app": opens its panel and looks up the address its code holds. */
+    fun onShareApp() {
+        if (sharing.value != AppSharing.Closed) return
+        sharing.value = AppSharing.GettingAddress
+        addressLookup = viewModelScope.launch { sharing.value = AppSharing.Ready(shareAddresses.find()) }
+    }
+
+    /** Closes the panel, which stops a lookup still running. */
+    fun onShareAppClosed() {
+        addressLookup?.cancel()
+        sharing.value = AppSharing.Closed
+    }
+
     private fun signedInServer() = (authRepository.session.value as? SessionState.SignedIn)?.server
 
     private companion object {
@@ -105,7 +125,20 @@ data class AboutUiState(
     val apiVersion: String? = null,
     /** "Check for updates" is asking the server. */
     val checking: Boolean = false,
+    val sharing: AppSharing = AppSharing.Closed,
 )
+
+/** The panel of "Share the app". */
+sealed interface AppSharing {
+    data object Closed : AppSharing
+
+    /** Open, while GitHub is asked for the newest APK. */
+    data object GettingAddress : AppSharing
+
+    data class Ready(
+        val address: AppShareAddress,
+    ) : AppSharing
+}
 
 /** A snackbar on About. */
 enum class AboutNotice {

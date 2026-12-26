@@ -1,0 +1,57 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotHomeAlone uses the camera when you take a photo or a video to send, add to a document or set as a profile photo."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotHomeAlone używa aparatu, gdy robisz zdjęcie lub nagrywasz film, żeby je wysłać, dodać do dokumentu lub ustawić jako zdjęcie profilowe."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotHomeAlone records sound when you take a video to send."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotHomeAlone nagrywa dźwięk, gdy nagrywasz film do wysłania."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotHomeAlone adds a photo to your library when you choose to save it there."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotHomeAlone dodaje zdjęcie do biblioteki, gdy wybierzesz zapisanie go tam."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

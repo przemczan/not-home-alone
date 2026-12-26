@@ -41,6 +41,7 @@ import com.nothomealone.chat.ui.ConversationContent
 import com.nothomealone.chat.ui.ConversationViewModel
 import com.nothomealone.chat.ui.conversationActionsOf
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.files.CameraAnswer
 import com.nothomealone.files.upload.FakeUploadQueue
 import com.nothomealone.files.upload.JvmFilePickers
 import com.nothomealone.files.upload.PickedFile
@@ -428,7 +429,7 @@ class ConversationScreenTest {
         }
 
     @Test
-    fun aPhoneWithNoCameraAppSaysSo() =
+    fun aPhoneWithNoCameraSaysSo() =
         runComposeUiTest {
             JvmFilePickers.hasCamera = false
             showConversation()
@@ -437,7 +438,7 @@ class ConversationScreenTest {
 
             tap("Camera")
 
-            assertEquals(ChatNotice.NoCameraApp, runBlocking { model.notices.first() })
+            assertEquals(ChatNotice.CameraUnavailable(CameraAnswer.None), runBlocking { model.notices.first() })
         }
 
     /** Tomek's messages m0 to the newest, [count] in all, a minute apart. */

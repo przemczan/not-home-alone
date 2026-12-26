@@ -9,13 +9,13 @@ import com.nothomealone.appupdate.AppInstaller
 import com.nothomealone.appupdate.AppUpdateCache
 import com.nothomealone.appupdate.NoAppInstaller
 import com.nothomealone.auth.PhoneAccountSignIn
+import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.auth.passkeys.PasskeyPrompt
 import com.nothomealone.data.local.AppDatabase
 import com.nothomealone.data.local.buildAppDatabase
 import com.nothomealone.files.FileTransfers
-import com.nothomealone.files.NoFileTransfers
-import com.nothomealone.files.NoTextSharer
-import com.nothomealone.files.NoUploadFileStore
+import com.nothomealone.files.IosFileTransfers
+import com.nothomealone.files.upload.IosUploadFileStore
 import com.nothomealone.files.upload.UploadFileStore
 import com.nothomealone.language.IosSystemAppLocales
 import com.nothomealone.language.SystemAppLocales
@@ -48,6 +48,7 @@ import com.nothomealone.platform.IosBrowserLauncher
 import com.nothomealone.platform.IosMapsLauncher
 import com.nothomealone.platform.IosNetworkMonitor
 import com.nothomealone.platform.IosSecureStore
+import com.nothomealone.platform.IosTextSharer
 import com.nothomealone.platform.MapsLauncher
 import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.platform.SecureStore
@@ -61,6 +62,7 @@ import kotlinx.io.files.Path
 import okio.Path.Companion.toPath
 import org.koin.core.module.Module
 import org.koin.dsl.bind
+import org.koin.dsl.binds
 import org.koin.dsl.module
 import platform.Foundation.NSTemporaryDirectory
 
@@ -83,6 +85,9 @@ actual val platformModule: Module =
         single { buildAppDatabase(Room.databaseBuilder<AppDatabase>("$appDataFolder/nothomealone.db")) }
         single<MapsLauncher> { IosMapsLauncher }
         single<BrowserLauncher> { IosBrowserLauncher(get<AppInfo>().appSignInRedirectUri.substringBefore(':'), get()) }
+        single { IosFileTransfers(get(), get<AppScope>()) } binds arrayOf(FileTransfers::class, SignOutCleaner::class)
+        single<UploadFileStore> { IosUploadFileStore() }
+        single<TextSharer> { IosTextSharer }
 
         // Not on iOS, or not in this Initiative.
         single<PushConnector> { NoPushConnector }
@@ -93,9 +98,6 @@ actual val platformModule: Module =
         single { AppUpdateCache(Path(NSTemporaryDirectory(), "app-updates")) }
 
         // Stand-ins.
-        single<FileTransfers> { NoFileTransfers }
-        single<UploadFileStore> { NoUploadFileStore }
-        single<TextSharer> { NoTextSharer }
         single { FamilyMapRenderers(mapLibre = PlainFamilyMap) }
         single<LocationSource> { NoLocationSource }
         single<MovementDetector> { MovementDetector.None }

@@ -84,6 +84,8 @@ kotlin {
             implementation(libs.aboutlibraries.core)
             // Parses note Markdown into the note editor's model; our own writer writes it back in Tiptap's form.
             implementation(libs.markdown)
+            // Draws the QR code of About › Share the app on the phone.
+            implementation(libs.qrose)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
@@ -132,6 +134,8 @@ kotlin {
             // The embedded server the live-updates socket's tests connect to.
             implementation(libs.ktor.server.cio)
             implementation(libs.ktor.server.websockets)
+            // Reads back the QR code the app draws.
+            implementation(libs.zxing.core)
         }
     }
 }

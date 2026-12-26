@@ -24,6 +24,7 @@ import com.nothomealone.chat.upload.FilesBeingSent
 import com.nothomealone.chat.upload.MAX_FILES_PER_MESSAGE
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.di.AppScope
+import com.nothomealone.files.CameraAnswer
 import com.nothomealone.files.FileTransfers
 import com.nothomealone.files.upload.PickedFile
 import com.nothomealone.files.upload.UploadQueue
@@ -324,9 +325,9 @@ class ConversationViewModel(
         }
     }
 
-    /** The attach panel's Camera found no camera app. */
-    fun onNoCameraApp() {
-        noticeChannel.trySend(ChatNotice.NoCameraApp)
+    /** The attach panel's Camera didn't open. */
+    fun onCameraUnavailable(answer: CameraAnswer) {
+        noticeChannel.trySend(ChatNotice.CameraUnavailable(answer))
     }
 
     /** "Try again" on a file that failed. */

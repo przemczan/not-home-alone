@@ -168,7 +168,7 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
           >
             {member === undefined ? (
               <>
-                {/* Signed out, or on a page standing alone, the bar says "NotHomeAlone", never the family's name. */}
+                {/* Signed out, or on a page standing alone, the bar shows the full logo, never the family's name. */}
                 <AppHeader />
                 <main className="flex flex-1 flex-col pr-safe pl-safe">
                   <div className="flex flex-1 flex-col p-4 md:p-page">{content}</div>

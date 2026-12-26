@@ -60,6 +60,13 @@ and the action goes while chat is switched off or out of the member's reach
 - **Snackbars go through the host.** Once sent, the sheet hides and the
   item's screen shows "Sent to *conversation*" with "Open chat", which opens
   chat's tab and pushes the conversation; the member stays on the item.
+- **Added 2026-12-25:** `ItemActionSlot` says whether its action takes private
+  items, and `offeredItemActions` offers such an action on a private item too.
+  "Send to chat" stays hidden there. This follows
+  [modules 0018](../../modules/decisions/0018-item-actions-through-the-shell.md#decision),
+  for Location's "Remind me at a place", as answered by the CTO in
+  [Reminders tied to a place or a person, designed first](/tasks/86cac1df-2e56-4d9f-bcf3-1d1a59458f17).
+  Not built yet.
 
 ## Reasons
 

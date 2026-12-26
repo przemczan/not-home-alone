@@ -607,7 +607,9 @@ as in their own [mockup](research/polls-android.html).
 - **Attach**: the dock's plus opens a panel with Camera (the system camera
   app, for a photo or a video), Photos and videos (Android's photo picker, up
   to 10) and Files (the system file picker). The app asks for no camera or storage permission.
-  Sharing from another app is the fourth way in. It takes
+  On iOS these are the system's own too, and only the camera asks for a
+  permission ([0036](../mobile-app/decisions/0036-files-photos-and-sharing-on-ios.md)).
+  Sharing from another app is the fourth way in, on Android only. It takes
   images, videos, any file and plain text, and opens "Send to a chat": what
   was shared, the conversations with the one used last picked, as in
   [Send to chat](#send-to-chat), and a message to add. The cross and Back drop

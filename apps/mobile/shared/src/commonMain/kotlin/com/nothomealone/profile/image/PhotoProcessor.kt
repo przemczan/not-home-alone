@@ -5,8 +5,8 @@ import com.nothomealone.ui.components.CropRect
 import org.koin.core.module.Module
 
 /**
- * A photo the member took or picked, by where the platform reads it: a content URI on Android.
- * [isCapture] marks a camera capture the app wrote itself, which [PhotoProcessor.discard] deletes.
+ * A photo the member took or picked, by where the platform reads it: a content URI on Android, the path of
+ * the app's own copy on iOS. [isCapture] marks a camera capture the app wrote itself.
  */
 data class PickedPhoto(
     val location: String,
@@ -39,7 +39,7 @@ interface PhotoProcessor {
         quarterTurns: Int,
     ): ByteArray
 
-    /** Deletes a camera capture once it is no longer needed; a picked photo is the member's and stays. */
+    /** Deletes the app's own file of the photo, such as a camera capture, once it is no longer needed; the member's stays. */
     fun discard(photo: PickedPhoto)
 
     companion object {

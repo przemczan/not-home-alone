@@ -10,6 +10,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 derived_data=$1
 output=$2
+photos="$here/../../server/test-fixtures/media"
 control=http://127.0.0.1:8473
 seconds_to_start=90
 
@@ -35,6 +36,8 @@ if [ -z "${SIMULATOR_ID:-}" ]; then
 fi
 device=${SIMULATOR_ID:-$own_device}
 xcrun simctl keychain "$device" add-root-cert "$family/authority.crt"
+# A photo turned by its EXIF and a HEIC, both taken in December 2026, by which the tests know them.
+xcrun simctl addmedia "$device" "$photos/photo-orientation6-gps-icc.jpg" "$photos/photo-gps-icc.heic"
 
 waited=0
 until curl --fail --silent --output /dev/null "$control/family"; do
@@ -63,5 +66,16 @@ if [ "$status" -ne 0 ]; then
   cat "$output/ui-tests.log" >&2
   xcrun simctl spawn "$device" log show --last 10m --predicate 'process == "NotHomeAlone"' > "$output/ui-tests-app.log" || true
   exit "$status"
+fi
+
+# The tests end signed out, which clears every file the app kept.
+app="$derived_data/Build/Products/Debug-iphonesimulator/NotHomeAlone.app"
+bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+caches="$(xcrun simctl get_app_container "$device" "$bundle_id" data)/Library/Caches"
+kept=$(find "$caches" -type f \( -path '*/picked/*' -o -path '*/chat-*/*' -o -path '*/opened-files/*' \))
+if [ -n "$kept" ]; then
+  echo "Signing out left these files on the phone:" >&2
+  echo "$kept" >&2
+  exit 1
 fi
 echo "The UI tests passed."

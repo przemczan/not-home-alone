@@ -24,10 +24,12 @@ light variants.
 - [0014-comments-and-mentions.md](decisions/0014-comments-and-mentions.md): comments as plain text, @mentions stored as `<@memberId>` tokens, neutral segments in the design system.
 - [0015-redesign-direction.md](decisions/0015-redesign-direction.md): the redesign on shadcn/ui and Radix, tokens renamed to shadcn/ui's names, a solid focus ring, one radius scale, one page layout, one form pattern and Sonner feedback.
 - [0016-one-page-width.md](decisions/0016-one-page-width.md): every web page wide, the narrow column only for a short message page.
+- [0017-chat-messages-in-one-column.md](decisions/0017-chat-messages-in-one-column.md): every chat message in one column, the viewer's own included.
+- [0018-two-tone-logo.md](decisions/0018-two-tone-logo.md): the web app's logo with the lowercase two-tone name; the mobile app keeps the earlier one.
 
 ## Logo
 
-- [logo/](logo/): the mark and the full logo as SVG, each in light and dark; which to use where is in the [spec](spec.md#logo).
+- [logo/](logo/): the icon and the full logo as SVG, each in light and dark, and the earlier set the mobile app keeps; which to use where is in the [spec](spec.md#logo).
 
 ## Research
 

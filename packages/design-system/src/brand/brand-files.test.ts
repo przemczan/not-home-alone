@@ -1,16 +1,22 @@
 // @vitest-environment node
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { APP_ICON_SCALE, brandIcons, logoFiles } from "../../scripts/render-brand-icons.ts";
+import {
+  APP_ICON_SCALE,
+  brandIcons,
+  currentLogoFiles,
+  logoFiles,
+} from "../../scripts/render-brand-icons.ts";
 import { loadTokenSource, resolveValue } from "../../scripts/token-source.ts";
 import { MARK_CORNER_RADIUS, MARK_SIZE, MARK_VIEW_BOX, mark } from "./mark.ts";
+import { LOGO_VIEW_BOX, name } from "./name.ts";
 
 const brand = new URL("./", import.meta.url);
 const docsLogo = new URL("../../../../docs/design-system/logo/", import.meta.url);
 const source = loadTokenSource();
 
-function token(name: string, theme: "light" | "dark"): string {
-  return resolveValue(source, name, theme).toLowerCase();
+function token(tokenName: string, theme: "light" | "dark"): string {
+  return resolveValue(source, tokenName, theme).toLowerCase();
 }
 
 function text(file: string): string {
@@ -45,7 +51,6 @@ function polyline(data: string): Point[] {
 }
 
 const svgFiles = readdirSync(brand).filter((file) => file.endsWith(".svg"));
-const lightFiles = ["logo-mark-light.svg", "logo-full-light.svg"];
 
 describe("the brand files", () => {
   it("are all there", () => {
@@ -70,15 +75,15 @@ describe("the brand files", () => {
     );
   });
 
-  it("favicon.svg switches its square to the dark bg with prefers-color-scheme", () => {
+  it("favicon.svg switches its square to the dark one with prefers-color-scheme", () => {
     const svg = text("favicon.svg");
 
     expect(svg).toMatch(
       new RegExp(
-        `@media \\(prefers-color-scheme: dark\\) \\{\\s*\\.square \\{ fill: ${token("nha-background", "dark")}; \\}`,
+        `@media \\(prefers-color-scheme: dark\\) \\{\\s*\\.square \\{ fill: ${token("nha-muted", "dark")}; \\}`,
       ),
     );
-    expect(svg).toContain(`.square { fill: ${token("nha-background", "light")}; }`);
+    expect(svg).toContain(`.square { fill: ${token("nha-muted", "light")}; }`);
   });
 
   it.each(brandIcons.map((icon) => [icon.output, icon.size] as const))(
@@ -94,25 +99,23 @@ describe("the brand files", () => {
   );
 });
 
-describe.each(logoFiles)("%s", (file) => {
+describe.each(currentLogoFiles)("%s", (file) => {
   const svg = text(file);
-  const theme = lightFiles.includes(file) ? "light" : "dark";
-  const full = file.startsWith("logo-full");
+  const theme = file.endsWith("-light.svg") ? "light" : "dark";
+  const full = file.startsWith("nothomealone-logo");
   const [square] = attributes(svg, "rect");
   const [roof, ...namePaths] = attributes(svg, "path");
   const circles = attributes(svg, "circle");
 
-  it("draws mark.ts", () => {
-    const [root] = attributes(svg, "svg");
-    // The full logo is the mark's height, wider by the name.
-    expect(root?.["viewBox"]).toMatch(full ? /^0 0 [\d.]+ 32$/ : /^0 0 32 32$/);
-    expect(MARK_VIEW_BOX).toBe(`0 0 ${MARK_SIZE} ${MARK_SIZE}`);
+  it("draws mark.ts, and the full logo name.ts", () => {
+    // The outer <svg> only sizes the export; the drawing has its own inside.
+    const [, drawing] = attributes(svg, "svg");
+    expect(drawing?.["viewBox"]).toBe(full ? LOGO_VIEW_BOX : MARK_VIEW_BOX);
     expect(square).toMatchObject({
       width: String(MARK_SIZE),
       height: String(MARK_SIZE),
       rx: String(MARK_CORNER_RADIUS),
     });
-    expect(polyline(roof?.["d"] ?? "")).toEqual(polyline(mark.roof));
     expect(roof).toMatchObject({
       d: mark.roof,
       fill: "none",
@@ -123,15 +126,18 @@ describe.each(logoFiles)("%s", (file) => {
     expect(
       circles.map(({ cx, cy, r }) => ({ cx: Number(cx), cy: Number(cy), r: Number(r) })),
     ).toEqual(mark.dots);
+    expect(namePaths.map((path) => path["d"])).toEqual(full ? [name.not, name.homealone] : []);
+    expect(attributes(svg, "g")).toEqual(full ? [{ transform: name.transform }] : []);
   });
 
   it(`takes its colours from the ${theme} tokens`, () => {
-    expect(square?.["fill"]).toBe(token("nha-background", theme));
-    expect(roof?.["stroke"]).toBe(token("nha-indicator", theme));
-    for (const circle of circles) expect(circle["fill"]).toBe(token("nha-indicator", theme));
-    // The full logo's one other path is the name, in foreground.
-    expect(namePaths.map((path) => path["fill"])).toEqual(
-      full ? [token("nha-foreground", theme)] : [],
+    expect(square?.["fill"]?.toLowerCase()).toBe(token("nha-muted", theme));
+    expect(roof?.["stroke"]?.toLowerCase()).toBe(token("nha-indicator", theme));
+    for (const circle of circles) {
+      expect(circle["fill"]?.toLowerCase()).toBe(token("nha-indicator", theme));
+    }
+    expect(namePaths.map((path) => path["fill"]?.toLowerCase())).toEqual(
+      full ? [token("nha-indicator", theme), token("nha-foreground", theme)] : [],
     );
   });
 });

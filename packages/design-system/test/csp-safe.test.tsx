@@ -90,7 +90,6 @@ import {
   Topbar,
   UploadQueue,
   useToast,
-  Wordmark,
   type CalendarViewEvent,
   type CalendarViewLabels,
   type MentionValue,
@@ -198,7 +197,6 @@ function ShowToast() {
 /** One case per exported component: a new export fails the test below until it is added here. */
 const cases: Readonly<Record<string, Case>> = {
   Logo: { element: <Logo /> },
-  Wordmark: { element: <Wordmark /> },
   Avatar: { element: <Avatar name="Ada Lovelace" src="/avatar.png" /> },
   AvatarStack: {
     element: (

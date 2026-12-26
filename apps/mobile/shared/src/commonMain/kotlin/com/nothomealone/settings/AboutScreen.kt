@@ -44,6 +44,12 @@ import com.nothomealone.resources.accounts_settings_mobile_open_source
 import com.nothomealone.resources.accounts_settings_mobile_privacy
 import com.nothomealone.resources.accounts_settings_mobile_privacy_policy
 import com.nothomealone.resources.accounts_settings_mobile_server_release
+import com.nothomealone.resources.accounts_settings_mobile_share_app
+import com.nothomealone.resources.accounts_settings_mobile_share_app_apk
+import com.nothomealone.resources.accounts_settings_mobile_share_app_code
+import com.nothomealone.resources.accounts_settings_mobile_share_app_fdroid
+import com.nothomealone.resources.accounts_settings_mobile_share_app_latest_release
+import com.nothomealone.resources.accounts_settings_mobile_share_app_play
 import com.nothomealone.resources.accounts_settings_mobile_up_to_date
 import com.nothomealone.resources.accounts_settings_mobile_updates_through_fdroid
 import com.nothomealone.resources.accounts_settings_mobile_updates_through_play
@@ -55,6 +61,7 @@ import com.nothomealone.resources.ic_map
 import com.nothomealone.resources.ic_refresh_cw
 import com.nothomealone.resources.ic_scale
 import com.nothomealone.resources.ic_server
+import com.nothomealone.resources.ic_share_2
 import com.nothomealone.resources.ic_shield
 import com.nothomealone.resources.ic_smartphone
 import com.nothomealone.resources.mobile_app_updates_title
@@ -63,14 +70,18 @@ import com.nothomealone.resources.mobile_newer_app_update
 import com.nothomealone.resources.mobile_version_server
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.DrawnQrCode
 import com.nothomealone.ui.components.OptionRow
+import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelTitle
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SettingsDock
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.SnackbarResult
 import com.nothomealone.ui.components.rememberSnackbarHostState
+import com.nothomealone.version.AppSharePage
 import com.nothomealone.version.AppUpdateSource
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -136,6 +147,8 @@ internal fun AboutScreen(
             AboutActions(
                 onBack = navigator::back,
                 onCheckForUpdates = viewModel::onCheckForUpdates,
+                onShareApp = viewModel::onShareApp,
+                onShareAppClosed = viewModel::onShareAppClosed,
                 onOpenAppUpdates = { navigator.push(AppUpdatesRoute) },
                 onOpenServerUpdates = { navigator.push(UpdatesRoute) },
                 onOpenLicences = { navigator.push(LicencesRoute) },
@@ -155,6 +168,8 @@ internal fun AboutScreen(
 internal class AboutActions(
     val onBack: () -> Unit = {},
     val onCheckForUpdates: () -> Unit = {},
+    val onShareApp: () -> Unit = {},
+    val onShareAppClosed: () -> Unit = {},
     val onOpenAppUpdates: () -> Unit = {},
     val onOpenServerUpdates: () -> Unit = {},
     val onOpenLicences: () -> Unit = {},
@@ -164,8 +179,8 @@ internal class AboutActions(
 )
 
 /**
- * About as drawn from [uiState]: what runs where, the app's updates (or where it updates from), the licences, of
- * [libraryCount] libraries, and the privacy policy. Its options copy each version, for a report of a problem.
+ * About as drawn from [uiState]: what runs where, the app's updates (or where it updates from), sharing the app,
+ * the licences, of [libraryCount] libraries, and the privacy policy. Its options copy each version, for a report of a problem.
  */
 @Composable
 internal fun AboutContent(
@@ -185,7 +200,12 @@ internal fun AboutContent(
                 state = dock,
                 snackbar = snackbar,
                 settings = sections.flatMap { it.found() },
-                panel = if (copying) copyPanel(uiState, actions.onCopy, onClose = { copying = false }) else null,
+                panel =
+                    if (copying) {
+                        copyPanel(uiState, actions.onCopy, onClose = { copying = false })
+                    } else {
+                        shareAppPanel(uiState.sharing, onClose = actions.onShareAppClosed)
+                    },
                 onOptions = { copying = true },
             )
         },
@@ -221,7 +241,7 @@ private fun aboutSections(
     listOf(
         SettingsSection(
             stringResource(Res.string.accounts_settings_mobile_versions),
-            appUpdateSettings(uiState, actions) + listOfNotNull(serverSetting(uiState, actions)),
+            appUpdateSettings(uiState, actions) + listOfNotNull(shareAppSetting(actions), serverSetting(uiState, actions)),
         ),
         SettingsSection(
             stringResource(Res.string.accounts_settings_mobile_open_source),
@@ -310,6 +330,15 @@ private fun appUpdateSettings(
     }
 }
 
+@Composable
+private fun shareAppSetting(actions: AboutActions): Setting =
+    Setting(
+        text = stringResource(Res.string.accounts_settings_mobile_share_app),
+        icon = Res.drawable.ic_share_2,
+        pushes = false,
+        onOpen = actions.onShareApp,
+    )
+
 /** The server the app talks to, which opens its updates for an admin; null while signed out. */
 @Composable
 private fun serverSetting(
@@ -324,6 +353,37 @@ private fun serverSetting(
         onOpen = actions.onOpenServerUpdates.takeIf { uiState.maySeeServerUpdates },
     )
 }
+
+/** A QR code another phone scans to install the app, and what it opens there; null while [sharing] is closed. */
+@Composable
+private fun shareAppPanel(
+    sharing: AppSharing,
+    onClose: () -> Unit,
+): DockPanel? {
+    if (sharing == AppSharing.Closed) return null
+    val title = stringResource(Res.string.accounts_settings_mobile_share_app)
+    return DockPanel(key = "share-app", title = title, onClose = onClose) {
+        PanelTitle(title)
+        if (sharing is AppSharing.Ready) {
+            PanelHint(stringResource(shareHint(sharing.address.opens)))
+            DrawnQrCode(
+                text = sharing.address.url,
+                contentDescription = stringResource(Res.string.accounts_settings_mobile_share_app_code),
+            )
+        } else {
+            PartLoading()
+        }
+    }
+}
+
+/** What scanning the code opens, and what to do there. */
+private fun shareHint(page: AppSharePage): StringResource =
+    when (page) {
+        AppSharePage.PlayStore -> Res.string.accounts_settings_mobile_share_app_play
+        AppSharePage.FDroid -> Res.string.accounts_settings_mobile_share_app_fdroid
+        AppSharePage.NewestApk -> Res.string.accounts_settings_mobile_share_app_apk
+        AppSharePage.LatestRelease -> Res.string.accounts_settings_mobile_share_app_latest_release
+    }
 
 /** Every version and address in full, each copied with a tap. */
 @Composable

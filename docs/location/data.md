@@ -56,6 +56,17 @@ and its migrations run at start whether the module is on or off
 - `location_place_presence`: (`member_id`, `place_id`, `since`), the places a
   member is inside now, so the server tells an arrival and a leave apart.
 
+**Reminders** ([0011](decisions/0011-reminders-at-a-place.md), designed, not built
+yet), in tables of their own:
+
+- each member's reminders, with their place or icon, their link and when they
+  last came;
+- the own reminder track: the member's newest position, and the places they are
+  inside by it, with no history. It is read only for that member's own
+  reminders, and never written to `location_latest` or
+  `location_place_presence`. Turning the switch off and "Delete my history"
+  clear it.
+
 **Family settings,** set by admins: history days, the map area and the hosted
 map with its key ([maps.md](maps.md)).
 
@@ -99,6 +110,9 @@ alerts they chose and the alerts about them, and their place presence. A
 position is personal, never a shared item kept under their name
 ([0006](decisions/0006-storage-and-retention.md#decision)). Places they
 created are shared items: they stay, under the name marked removed.
+
+With reminders (designed, not built yet), it also deletes the reminders the
+member set, those about them and their own reminder track.
 
 ## A switched-off module
 

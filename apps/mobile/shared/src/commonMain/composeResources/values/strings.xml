@@ -889,6 +889,12 @@
   <string name="accounts_settings_mobile_second_step_text">You act as a Parent, not an admin, until you add a passkey or an authenticator app.</string>
   <string name="accounts_settings_mobile_server_release">Server release</string>
   <string name="accounts_settings_mobile_server_updates">Server updates</string>
+  <string name="accounts_settings_mobile_share_app">Share the app</string>
+  <string name="accounts_settings_mobile_share_app_apk">Scan the code with another phone to download the newest version from GitHub.</string>
+  <string name="accounts_settings_mobile_share_app_code">QR code with the app's address</string>
+  <string name="accounts_settings_mobile_share_app_fdroid">Scan the code with another phone to open the app on F-Droid.</string>
+  <string name="accounts_settings_mobile_share_app_latest_release">Scan the code with another phone to open the latest release on GitHub, then pick the APK there.</string>
+  <string name="accounts_settings_mobile_share_app_play">Scan the code with another phone to open the app on Google Play.</string>
   <string name="accounts_settings_mobile_shared_device_used">Shared device · used %1$s</string>
   <string name="accounts_settings_mobile_sign_device_out">Sign it out</string>
   <string name="accounts_settings_mobile_sign_in_with_and">%1$s and %2$s</string>
@@ -1758,7 +1764,6 @@
   <string name="chat_attach_files_hint">Any kind, up to %1$s each</string>
   <string name="chat_attach_media">Photos and videos</string>
   <string name="chat_attach_media_hint">Up to %1$s at once</string>
-  <string name="chat_attach_no_camera_app">There's no camera app on this phone</string>
   <string name="chat_composer_attach">Attach files</string>
   <string name="chat_composer_attach_or_poll">Send a file or a poll</string>
   <string name="chat_composer_cancel_edit">Cancel editing</string>
@@ -2239,6 +2244,8 @@
   <string name="common_account_sections_label">Account sections</string>
   <string name="common_account_title">Account</string>
   <string name="common_app_name">NotHomeAlone</string>
+  <string name="common_camera_none">There's no camera to use on this phone</string>
+  <string name="common_camera_not_allowed">NotHomeAlone isn't allowed to use the camera. Allow it in the phone's settings.</string>
   <string name="common_colours_blue">Blue</string>
   <string name="common_colours_custom">Custom colour</string>
   <string name="common_colours_green">Green</string>
@@ -3404,7 +3411,6 @@
   <string name="documents_mobile_files_let_go">Let go of %1$s</string>
   <string name="documents_mobile_files_move">Move %1$s</string>
   <string name="documents_mobile_files_no_app">No app on this phone opens PDFs. You can still save the file.</string>
-  <string name="documents_mobile_files_no_camera_app">There’s no camera app on this phone.</string>
   <string name="documents_mobile_files_not_added">Not added</string>
   <string name="documents_mobile_files_not_supported">%1$s isn’t a photo or PDF we can read. Everything else you typed is kept.</string>
   <string name="documents_mobile_files_open_failed">The file couldn’t be opened.</string>

@@ -4,6 +4,7 @@ NotHomeAlone's logo is a roof over two dots, a grown-up and a child, in Ember
 on a rounded square, next to the name in Geist SemiBold.
 
 - **Status:** agreed, 2026-12-12, in [Prototype: the NotHomeAlone logo in dark and light](/tasks/df2f7bae-3264-4f35-82fd-2b473dd73d1d).
+- **Changed by:** [0018](0018-two-tone-logo.md), for the web app: a new name and dark square. The mark's drawing, and the mobile app's logo, stay as here.
 
 ## Context
 

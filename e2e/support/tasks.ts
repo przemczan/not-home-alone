@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import { sessionSchema } from "@nothomealone/contracts";
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { apiHeaders } from "./instance.ts";
 import { openLive } from "./shopping-list.ts";
 
@@ -78,14 +79,30 @@ export async function openTask(page: Page, title: string): Promise<void> {
   await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
 }
 
-/** Today on the family's wall clock, which due dates and repeats are read in: `YYYY-MM-DD`. */
+/** The end of a day in which a test doesn't start on it: longer than a test takes. */
+const DAY_END_MS = 60_000;
+
+/**
+ * Today on the family's wall clock, which due dates and repeats are read in: `YYYY-MM-DD`. Just
+ * before midnight it waits for the new day, so that the day doesn't change under the test.
+ */
 export async function familyToday(page: Page): Promise<string> {
   const response = await page.request.get("/api/v1/session");
   expect(response.status(), "reading the session").toBe(200);
   const session = sessionSchema.parse(await response.json());
   if (!session.signedIn) throw new Error("The session has no signed-in member");
-  // en-CA writes a date as `YYYY-MM-DD`.
-  return new Intl.DateTimeFormat("en-CA", { timeZone: session.family.timeZone }).format(new Date());
+  const { timeZone } = session.family;
+  const today = dayIn(timeZone);
+  const dayLeft = wallClockMoment(dayAfter(today), "00:00", timeZone) - Date.now();
+  if (dayLeft > DAY_END_MS) return today;
+  test.setTimeout(test.info().timeout + DAY_END_MS);
+  await sleep(dayLeft + 100);
+  return dayIn(timeZone);
+}
+
+/** The day it is now in a time zone: `YYYY-MM-DD`, as en-CA writes a date. */
+function dayIn(timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
 }
 
 /** The day after a `YYYY-MM-DD` day. */
