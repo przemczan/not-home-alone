@@ -604,6 +604,18 @@ describe("the task screen", () => {
     expect(await screen.findByText("Made by Home Assistant, Dec 12, 2026")).toBeVisible();
   });
 
+  it("says an assistant added it in place of Made by", async () => {
+    stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/tasks/${TASK_ID}`]: () =>
+        task({ addedThrough: { id: "c2", name: "Claude", memberId: ANNA } }),
+    });
+    renderApp(`/tasks/${TASK_ID}`, surfaces);
+
+    expect(await screen.findByText("Added by Anna through Claude")).toBeVisible();
+    expect(screen.queryByText(/^Made by/)).toBeNull();
+  });
+
   it("says when the task no longer exists", async () => {
     stubApi(platform());
     renderApp(`/tasks/${TASK_ID}`, surfaces);

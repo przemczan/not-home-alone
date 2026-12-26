@@ -1,8 +1,6 @@
 import { shownMemberColour, type SignedInMember } from "@nothomealone/contracts";
 import {
   Avatar,
-  Button,
-  Dialog,
   Icon,
   IconButton,
   Menu,
@@ -12,11 +10,8 @@ import {
   type UseThemeResult,
 } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useOutboxCount } from "../api/offline/outbox.ts";
-import { useSignOut } from "../api/session.ts";
-import { useLeaveSignedOut } from "./use-leave-signed-out.ts";
+import { useSignOutAsked } from "./use-sign-out-asked.tsx";
 
 /** The signed-in member's account, which the avatar menu is for. */
 export interface MemberAccount {
@@ -39,21 +34,8 @@ const THEME_PREFERENCES: readonly ThemePreference[] = ["auto", "light", "dark"];
 export function AccountMenu({ account, trigger }: AccountMenuProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const signOut = useSignOut();
-  const leave = useLeaveSignedOut();
-  const unsentChanges = useOutboxCount();
-  // Signing out clears the shopping list's outbox, so changes still waiting are lost.
-  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+  const { signOut, isPending, confirmation } = useSignOutAsked();
   const { member, theme } = account;
-
-  function signOutNow() {
-    signOut.mutate(undefined, {
-      onSuccess: (signedOut) => {
-        setConfirmingSignOut(false);
-        void leave(signedOut);
-      },
-    });
-  }
 
   const label = t("accountMenu.label", { name: member.displayName });
   const avatar = (
@@ -101,6 +83,13 @@ export function AccountMenu({ account, trigger }: AccountMenuProps) {
         void navigate({ to: "/account/sessions" });
       },
     },
+    {
+      label: t("accountMenu.assistants"),
+      icon: <Icon name="bot" size={14} />,
+      onSelect: () => {
+        void navigate({ to: "/account/assistants" });
+      },
+    },
     { divider: true },
     { heading: t("theme.label") },
     ...THEME_PREFERENCES.map((preference): MenuItem => ({
@@ -114,11 +103,8 @@ export function AccountMenu({ account, trigger }: AccountMenuProps) {
     {
       label: t("signOut"),
       icon: <Icon name="log-out" size={14} />,
-      disabled: signOut.isPending,
-      onSelect: () => {
-        if (unsentChanges > 0) setConfirmingSignOut(true);
-        else signOutNow();
-      },
+      disabled: isPending,
+      onSelect: signOut,
     },
   ];
 
@@ -148,31 +134,7 @@ export function AccountMenu({ account, trigger }: AccountMenuProps) {
         }
         items={items}
       />
-      <Dialog
-        open={confirmingSignOut}
-        tone="danger"
-        title={t("signOutConfirm.title")}
-        description={t("signOutConfirm.unsentChangesWillBeLost", { count: unsentChanges })}
-        closeLabel={t("signOutConfirm.close")}
-        onClose={() => {
-          setConfirmingSignOut(false);
-        }}
-        actions={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setConfirmingSignOut(false);
-              }}
-            >
-              {t("signOutConfirm.cancel")}
-            </Button>
-            <Button variant="danger" loading={signOut.isPending} onClick={signOutNow}>
-              {t("signOut")}
-            </Button>
-          </>
-        }
-      />
+      {confirmation}
     </>
   );
 }

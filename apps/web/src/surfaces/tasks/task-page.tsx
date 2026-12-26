@@ -32,6 +32,7 @@ import { useTranslation } from "react-i18next";
 import { useDeleteTask, useSendBackTask, useTask, useTickChecklistStep } from "../../api/tasks.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
 import { useItemActions } from "../../shell/item-actions/use-item-actions.tsx";
+import { MadeThroughLines } from "../../shell/made-through.tsx";
 import { SIDE_BAR_QUERY } from "../../shell/side-bar-query.ts";
 import { useModuleOn } from "../../shell/use-module-on.ts";
 import { tasksPath } from "./paths.ts";
@@ -611,8 +612,10 @@ function TaskFacts({ task, className }: { readonly task: Task; readonly classNam
   const nameOf = useMemberNameOf();
   const due = rowDue(task, today, t, i18n.language);
   // A connection that made the task, such as Home Assistant, is its owner and no member.
-  const madeBy =
-    task.addedThrough?.id === task.ownerId ? task.addedThrough.name : nameOf(task.ownerId);
+  const madeByApp = task.addedThrough?.id === task.ownerId ? task.addedThrough.name : undefined;
+  // "Added by Anna through Claude" takes the place of "Made by Anna"; an app's own "Made by" stays,
+  // so its "Added by" is left out.
+  const madeBy = madeByApp ?? (task.addedThrough ? undefined : nameOf(task.ownerId));
   const doneBy = task.status === "done" && task.doneBy !== null ? nameOf(task.doneBy) : undefined;
   const approvedBy =
     task.status === "done" && task.approvedBy !== null ? nameOf(task.approvedBy) : undefined;
@@ -662,6 +665,10 @@ function TaskFacts({ task, className }: { readonly task: Task; readonly classNam
           {madeBy === undefined ? null : (
             <FactLine>{t("task.madeBy", { name: madeBy, date: madeOn })}</FactLine>
           )}
+          <MadeThroughLines
+            item={madeByApp === undefined ? task : { changedThrough: task.changedThrough }}
+            addedAt={task.createdAt}
+          />
           {doneBy === undefined ? null : <FactLine>{t("task.doneBy", { name: doneBy })}</FactLine>}
           {approvedBy === undefined ? null : (
             <FactLine>{t("task.approvedBy", { name: approvedBy })}</FactLine>

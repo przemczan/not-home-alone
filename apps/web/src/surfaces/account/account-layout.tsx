@@ -18,6 +18,7 @@ const sections = [
   },
   { value: "sign-ins", path: "/account/sign-ins", labelKey: "accountMenu.signIns" },
   { value: "sessions", path: "/account/sessions", labelKey: "accountMenu.sessions" },
+  { value: "assistants", path: "/account/assistants", labelKey: "accountMenu.assistants" },
 ] as const;
 
 type AccountSection = (typeof sections)[number]["value"];

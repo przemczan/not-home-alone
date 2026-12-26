@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useMembers } from "../../api/members.ts";
 import { useSession } from "../../api/session.ts";
+import { MadeThroughMark } from "../../shell/made-through.tsx";
 import { memberName } from "../../shell/member-name.ts";
 import { noteTints } from "./colour-field.tsx";
 import { NoteActionsMenu } from "./note-actions-menu.tsx";
@@ -84,6 +85,7 @@ export function NoteCard({
           )}
         >
           <Owner note={note} />
+          <MadeThroughMark item={note} />
           <time dateTime={note.updatedAt} className="ml-auto flex-none tabular-nums">
             {when(note.updatedAt)}
           </time>

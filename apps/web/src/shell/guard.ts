@@ -8,6 +8,8 @@ export const confirmEmailPath = "/confirm-email";
 export const newPasswordPath = "/account/new-password";
 /** Confirming the native app's sign-in: signed in only, so signing in comes back to it. */
 export const appSignInPath = "/app-sign-in";
+/** Letting an assistant connect: signed in only, as the app's sign-in is. */
+export const connectAssistantPath = "/connect-assistant";
 
 /** Where a page leads when the caller may not see it yet. */
 export type GuardRedirect =

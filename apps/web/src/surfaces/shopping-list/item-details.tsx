@@ -21,6 +21,7 @@ import {
 } from "../../api/shopping-list.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
 import { amountOf, formatQuantity } from "../../shell/item-amount.ts";
+import { MadeThroughLines } from "../../shell/made-through.tsx";
 import { useOnline } from "../../shell/use-online.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { changesOf, draftOf, ItemFields, readDraft } from "./item-form.tsx";
@@ -85,7 +86,10 @@ function whoLines(item: ShoppingItem, members: MemberLookup, t: TFunction<"shopp
   if (!members.ready) return null;
   return (
     <div className="flex flex-col gap-1 type-body text-muted-foreground">
-      <p className="m-0">{t("item.addedBy", { name: members.nameOf(item.addedBy) })}</p>
+      {item.addedThrough === undefined ? (
+        <p className="m-0">{t("item.addedBy", { name: members.nameOf(item.addedBy) })}</p>
+      ) : null}
+      <MadeThroughLines item={item} />
       {item.boughtBy === null ? null : (
         <p className="m-0">{t("item.boughtBy", { name: members.nameOf(item.boughtBy) })}</p>
       )}

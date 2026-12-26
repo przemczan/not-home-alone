@@ -75,6 +75,8 @@ const signedOutPages: Readonly<Record<string, string>> = {
     "the one-time-password guard's card, before the member may use anything else",
   "surfaces/app-sign-in/app-sign-in-page.tsx":
     "signed in, standalone: confirming the native app's sign-in, opened from the app",
+  "surfaces/connect-assistant/connect-assistant-page.tsx":
+    "signed in, standalone: letting an assistant connect, opened from the assistant",
 };
 
 /** Route pages that render no PageLayout of their own. */

@@ -61,6 +61,7 @@ const signedInScreens: readonly Screen[] = [
   { name: "account-notifications", path: () => "/account/notifications" },
   { name: "account-sign-ins", path: () => "/account/sign-ins" },
   { name: "account-sessions", path: () => "/account/sessions" },
+  { name: "account-assistants", path: () => "/account/assistants" },
   { name: "shopping-lists", path: () => "/shopping-list" },
   { name: "shopping-list", path: (made) => `/shopping-list/${made.listId}` },
   { name: "shopping-categories", path: () => "/shopping-list/categories" },

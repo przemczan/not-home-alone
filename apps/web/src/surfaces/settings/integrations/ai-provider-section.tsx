@@ -32,8 +32,8 @@ import {
   recipientOf,
   useFormatSince,
 } from "./ai-provider-words.ts";
-import { ConnectionTile, OfflineAlert } from "./connection-parts.tsx";
-import type { ModuleName } from "./connection-words.ts";
+import { ConnectionTile, OfflineAlert } from "../../../shell/connections/connection-parts.tsx";
+import type { ModuleName } from "../../../shell/connections/connection-words.ts";
 
 const texts = "settings.integrations.aiProvider";
 

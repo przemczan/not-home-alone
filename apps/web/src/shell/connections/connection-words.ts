@@ -1,8 +1,8 @@
 import { problemTypes, type Connection } from "@nothomealone/contracts";
 import { useTranslation } from "react-i18next";
-import { commonErrorKey, problemTypeOf } from "../../../shell/errors.ts";
-import { localDay } from "../../../shell/format-moment.ts";
-import type { WebSurface } from "../../../shell/surfaces.ts";
+import { commonErrorKey, problemTypeOf } from "../errors.ts";
+import { localDay } from "../format-moment.ts";
+import type { WebSurface } from "../surfaces.ts";
 
 /** The abilities in the order the screen names them. */
 export const abilities = ["sendNotifications", "createTasks", "knowWhoIsHome"] as const;

@@ -128,9 +128,9 @@ Across every module:
   only ([0011](decisions/0011-across-modules.md)).
 - Changes show up live on every open screen
   ([live-updates](../live-updates/spec.md)).
-- **Integrations**, designed and not built yet: a member's own assistant, Home
-  Assistant, webhooks, and an AI provider for "Just say it", each off until the
-  family turns it on ([integrations](../integrations/spec.md)).
+- **Integrations**, partly built: a member's own assistant, Home Assistant,
+  webhooks, and an AI provider for "Just say it", each off until the family turns
+  it on ([integrations](../integrations/spec.md), which says what is built).
 
 ## Later modules
 

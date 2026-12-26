@@ -2,15 +2,17 @@ import { shownMemberColour, type Connection, type Member } from "@nothomealone/c
 import { Avatar, Button, Card, Dialog, Section } from "@nothomealone/design-system";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useEndConnection } from "../../../api/connections.ts";
 import { memberName } from "../../../shell/member-name.ts";
+import { AssistantSettingsFields } from "./assistant-settings-fields.tsx";
 import {
   ConnectionDetails,
   ConnectionRow,
   CountedTitle,
   EndButton,
   EndConnectionDialog,
-} from "./connection-parts.tsx";
-import { reachedModules, type ModuleName } from "./connection-words.ts";
+} from "../../../shell/connections/connection-parts.tsx";
+import { reachedModules, type ModuleName } from "../../../shell/connections/connection-words.ts";
 
 interface AssistantsSectionProps {
   readonly assistants: readonly Connection[];
@@ -19,12 +21,14 @@ interface AssistantsSectionProps {
 }
 
 /**
- * Members' assistants: each acts as its member, who alone changes it, so an admin only sees what it
- * may use and ends it.
+ * Members' assistants: whether members may connect one and what it may be offered, then those there
+ * are. Each acts as its member, who alone changes it, so an admin only sees what it may use and ends
+ * it.
  */
 export function AssistantsSection({ assistants, members, moduleName }: AssistantsSectionProps) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState<Connection>();
+  const end = useEndConnection();
   const [ending, setEnding] = useState<Connection>();
 
   function memberOf({ memberId }: Connection): Member | undefined {
@@ -45,36 +49,45 @@ export function AssistantsSection({ assistants, members, moduleName }: Assistant
       }
     >
       <Card padding="none">
-        <ul className="m-0 flex list-none flex-col p-0">
-          {assistants.map((assistant) => {
-            const member = memberOf(assistant);
-            const modules = reachedModules(assistant, moduleName);
-            return (
-              <ConnectionRow
-                key={assistant.id}
-                connection={assistant}
-                lead={
-                  // The row says whom it acts as; the avatar is decoration here.
-                  <span aria-hidden="true" className="grid flex-none">
-                    <Avatar
-                      size="lg"
-                      name={member?.displayName ?? ""}
-                      {...(member === undefined ? {} : { color: shownMemberColour(member) })}
-                      {...(member?.avatarUrl == null ? {} : { src: member.avatarUrl })}
-                    />
-                  </span>
-                }
-                about={[
-                  t("settings.integrations.assistants.actsAs", { name: nameOf(assistant) }),
-                  modules ?? t("settings.integrations.reachesNothing"),
-                ].join(" · ")}
-                onOpen={() => {
-                  setOpened(assistant);
-                }}
-              />
-            );
-          })}
-        </ul>
+        <AssistantSettingsFields
+          assistants={assistants.map((assistant) => ({
+            name: assistant.name,
+            memberName: nameOf(assistant),
+          }))}
+          moduleName={moduleName}
+        />
+        {assistants.length === 0 ? null : (
+          <ul className="m-0 flex list-none flex-col border-t border-solid border-border p-0">
+            {assistants.map((assistant) => {
+              const member = memberOf(assistant);
+              const modules = reachedModules(assistant, moduleName);
+              return (
+                <ConnectionRow
+                  key={assistant.id}
+                  connection={assistant}
+                  lead={
+                    // The row says whom it acts as; the avatar is decoration here.
+                    <span aria-hidden="true" className="grid flex-none">
+                      <Avatar
+                        size="lg"
+                        name={member?.displayName ?? ""}
+                        {...(member === undefined ? {} : { color: shownMemberColour(member) })}
+                        {...(member?.avatarUrl == null ? {} : { src: member.avatarUrl })}
+                      />
+                    </span>
+                  }
+                  about={[
+                    t("settings.integrations.assistants.actsAs", { name: nameOf(assistant) }),
+                    modules ?? t("settings.integrations.reachesNothing"),
+                  ].join(" · ")}
+                  onOpen={() => {
+                    setOpened(assistant);
+                  }}
+                />
+              );
+            })}
+          </ul>
+        )}
       </Card>
       {opened === undefined ? null : (
         <AssistantDialog
@@ -86,6 +99,7 @@ export function AssistantsSection({ assistants, members, moduleName }: Assistant
           }}
           onEnd={() => {
             setOpened(undefined);
+            end.reset();
             setEnding(opened);
           }}
         />
@@ -93,6 +107,7 @@ export function AssistantsSection({ assistants, members, moduleName }: Assistant
       {ending === undefined ? null : (
         <EndConnectionDialog
           connection={ending}
+          end={end}
           title={t("settings.integrations.assistants.endTitle", {
             assistant: ending.name,
             name: nameOf(ending),

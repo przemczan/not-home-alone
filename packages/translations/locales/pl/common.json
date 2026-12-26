@@ -45,6 +45,13 @@
     "title": "Konto",
     "sectionsLabel": "Sekcje konta"
   },
+  "madeThrough": {
+    "addedByMember": "Dodane przez: {{name}}, za pomocą {{connection}}",
+    "changedByMember": "Zmienione przez: {{name}}, za pomocą {{connection}}",
+    "addedBy": "Dodane przez: {{connection}}",
+    "changedBy": "Zmienione przez: {{connection}}",
+    "unknownMember": "ktoś, kogo nie ma już w rodzinie"
+  },
   "moments": {
     "today": "Dziś",
     "yesterday": "Wczoraj",
@@ -56,7 +63,8 @@
     "signIns": "Historia logowania",
     "sessions": "Sesje",
     "signInMethods": "Metody logowania",
-    "notifications": "Powiadomienia"
+    "notifications": "Powiadomienia",
+    "assistants": "Asystenci"
   },
   "theme": {
     "label": "Motyw",
@@ -1069,7 +1077,25 @@
         "mayUseNothing": "Z żadnego modułu",
         "onlyMember": "Zmienić to może tylko {{name}}. Tego, co asystent czytał lub robił, nikt nie widzi.",
         "endTitle": "Zakończyć połączenie z {{assistant}} (działa jako {{name}})?",
-        "endBody": "Od razu przestanie działać i nie da się tego cofnąć. To, co dodał, zostaje. Aby znów go używać, {{name}} musi połączyć go od nowa."
+        "endBody": "Od razu przestanie działać i nie da się tego cofnąć. To, co dodał, zostaje. Aby znów go używać, {{name}} musi połączyć go od nowa.",
+        "allow": "Domownicy mogą połączyć asystenta",
+        "allowHint": "Aplikacja taka jak Claude czyta i dodaje wtedy rzeczy jako ta osoba. Dziecko nie może połączyć asystenta.",
+        "offered": "Co można udostępnić asystentowi",
+        "offeredHint": "Każdy sam zaznacza, z czego może korzystać jego asystent. Czat, Dokumenty i Lokalizacja są wyłączone, dopóki ich nie dodasz.",
+        "loadFailed": "Nie udało się wczytać ustawień asystentów.",
+        "turnOffTitle_one": "Zakończyć {{count}} połączenie asystenta?",
+        "turnOffTitle_few": "Zakończyć wszystkie {{count}} połączenia asystentów?",
+        "turnOffTitle_many": "Zakończyć wszystkie {{count}} połączeń asystentów?",
+        "turnOffTitle_other": "Zakończyć wszystkie {{count}} połączenia asystentów?",
+        "turnOffBody_one": "{{assistants}}: od razu przestanie działać. Tego nie da się cofnąć. To, co dodał, zostaje. Aby znów używać asystenta, każdy musi połączyć go od nowa.",
+        "turnOffBody_few": "{{assistants}}: od razu przestaną działać. Tego nie da się cofnąć. To, co dodali, zostaje. Aby znów używać asystenta, każdy musi połączyć go od nowa.",
+        "turnOffBody_many": "{{assistants}}: od razu przestaną działać. Tego nie da się cofnąć. To, co dodali, zostaje. Aby znów używać asystenta, każdy musi połączyć go od nowa.",
+        "turnOffBody_other": "{{assistants}}: od razu przestaną działać. Tego nie da się cofnąć. To, co dodali, zostaje. Aby znów używać asystenta, każdy musi połączyć go od nowa.",
+        "turnOffNamed": "{{assistant}} ({{name}})",
+        "turnOff_one": "Zakończ {{count}} połączenie",
+        "turnOff_few": "Zakończ {{count}} połączenia",
+        "turnOff_many": "Zakończ {{count}} połączeń",
+        "turnOff_other": "Zakończ {{count}} połączenia"
       },
       "apps": {
         "title": "Home Assistant i inne aplikacje",

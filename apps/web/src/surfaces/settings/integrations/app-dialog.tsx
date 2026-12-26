@@ -17,7 +17,7 @@ import {
   Switch,
   useToast,
 } from "@nothomealone/design-system";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useChangeIntegrationSession,
@@ -25,10 +25,19 @@ import {
   useReplaceIntegrationSessionToken,
   type IntegrationSessionFields,
 } from "../../../api/connections.ts";
+import { ChoiceList, choiceClasses } from "../../../shell/choice-list.tsx";
 import { useOnline } from "../../../shell/use-online.ts";
 import { AppTokenDialog } from "./app-token-dialog.tsx";
-import { ConnectionDetails, EndButton, OfflineAlert } from "./connection-parts.tsx";
-import { abilities, connectionErrorKey, type ModuleName } from "./connection-words.ts";
+import {
+  ConnectionDetails,
+  EndButton,
+  OfflineAlert,
+} from "../../../shell/connections/connection-parts.tsx";
+import {
+  abilities,
+  connectionErrorKey,
+  type ModuleName,
+} from "../../../shell/connections/connection-words.ts";
 
 /** A new app reads every module it may be given and does nothing else, as the server's defaults. */
 const newAppAbilities: ConnectionAbilities = {
@@ -252,41 +261,5 @@ export function AppDialog({ app, madeBy, moduleName, onClose, onEnd }: AppDialog
         </div>
       )}
     </FormDialog>
-  );
-}
-
-const choiceClasses = "flex w-full border-b border-solid border-border px-4 py-3 last:border-b-0";
-
-/** Checkboxes or switches in one bordered list, under a label that names the group. */
-function ChoiceList({
-  label,
-  hint,
-  children,
-}: {
-  readonly label: string;
-  readonly hint?: string;
-  readonly children: ReactNode;
-}) {
-  const id = useId();
-  const hintId = `${id}-hint`;
-  return (
-    <div
-      role="group"
-      aria-labelledby={id}
-      aria-describedby={hint === undefined ? undefined : hintId}
-      className="flex min-w-0 flex-col gap-1.5"
-    >
-      <span id={id} className="type-label text-foreground">
-        {label}
-      </span>
-      <div className="flex min-w-0 flex-col rounded-lg border border-solid border-border">
-        {children}
-      </div>
-      {hint === undefined ? null : (
-        <p id={hintId} className="m-0 type-caption text-subtle-foreground">
-          {hint}
-        </p>
-      )}
-    </div>
   );
 }

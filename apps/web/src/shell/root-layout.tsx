@@ -24,6 +24,7 @@ import { BottomBar } from "./bottom-bar.tsx";
 import { ConfirmSignInDialog } from "./confirm-sign-in-dialog.tsx";
 import {
   appSignInPath,
+  connectAssistantPath,
   confirmEmailPath,
   guardRedirect,
   joinPath,
@@ -51,6 +52,7 @@ const standalonePaths: readonly string[] = [
   joinPath,
   newPasswordPath,
   appSignInPath,
+  connectAssistantPath,
   confirmEmailPath,
 ];
 
@@ -80,8 +82,8 @@ export function RootLayout({ surfaces, createLiveUpdatesClient }: RootLayoutProp
     session.data === undefined
       ? undefined
       : guardRedirect(session.data, location.pathname, location.href);
-  // Sign-in, set-up, joining, replacing a one-time password, confirming the app's sign-in and
-  // confirming an email stand alone, without the avatar menu and the navigation.
+  // Sign-in, set-up, joining, replacing a one-time password, confirming the app's sign-in,
+  // connecting an assistant and confirming an email stand alone, without the avatar menu and the navigation.
   const standalone = standalonePaths.includes(location.pathname);
   const member = session.data?.signedIn === true && !standalone ? session.data.member : undefined;
   // Only a signed-in member learns the family's name (product decision 0016).

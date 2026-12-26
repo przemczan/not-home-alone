@@ -425,6 +425,27 @@ describe("the list screen", () => {
     expect(screen.getByText("0 items to buy")).toBeVisible();
   });
 
+  it("says once that an assistant added an item, on its row and in its details", async () => {
+    stubApi({
+      ...platform(),
+      [`GET /api/v1/shopping-list/lists/${LIST_ID}`]: () => ({
+        list: list(),
+        items: [
+          milk({ addedBy: ANNA, addedThrough: { id: "c2", name: "Claude", memberId: ANNA } }),
+        ],
+      }),
+    });
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    expect(await screen.findByRole("img", { name: "Added by Anna through Claude" })).toBeVisible();
+    expect(screen.queryByRole("img", { name: "Added by Anna" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Details of Milk" }));
+    const details = await screen.findByRole("dialog", { name: "Milk" });
+    expect(within(details).getByText("Added by Anna through Claude")).toBeVisible();
+    expect(within(details).queryByText("Added by Anna")).toBeNull();
+  });
+
   it("ticks an item and unticks it from the open Bought group, from a fresh start", async () => {
     let item = milk();
     const calls = stubApi({

@@ -7,7 +7,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { problemTypeOf } from "../../../shell/errors.ts";
 import { localDay } from "../../../shell/format-moment.ts";
-import { connectionErrorKey, useFormatDate } from "./connection-words.ts";
+import { connectionErrorKey, useFormatDate } from "../../../shell/connections/connection-words.ts";
 
 /** Where a provider is reached, which says who gets the sentences. */
 export type ProviderPlace = Pick<AiProviderConnection, "kind" | "address" | "homeNetwork">;

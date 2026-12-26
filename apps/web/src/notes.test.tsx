@@ -630,6 +630,19 @@ describe("the note screen", () => {
     expect(within(viewed).queryByText(/^Made by/)).toBeNull();
   });
 
+  it("says an assistant added it in place of Made by", async () => {
+    stubApi({
+      ...platform(),
+      [`GET ${FOLDERS}`]: () => ({ folders: [] }),
+      [`GET ${NOTES}/${NOTE_ID}`]: () =>
+        note({ addedThrough: { id: "c2", name: "Claude", memberId: ANNA } }),
+    });
+    renderApp(`/notes/${NOTE_ID}`, surfaces);
+
+    expect(await screen.findByText("Added by Anna through Claude")).toBeVisible();
+    expect(screen.queryByText(/^Made by/)).toBeNull();
+  });
+
   it("says when there is no such note", async () => {
     stubApi(platform());
     renderApp(`/notes/${NOTE_ID}`, surfaces);

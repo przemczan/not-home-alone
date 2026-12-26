@@ -3,6 +3,7 @@ import { Avatar, Badge, Checkbox, cn, Icon, IconButton } from "@nothomealone/des
 import { useTranslation } from "react-i18next";
 import type { ShownItem } from "../../api/offline/overlay.ts";
 import { amountOf } from "../../shell/item-amount.ts";
+import { MadeThroughMark } from "../../shell/made-through.tsx";
 import { rowClasses } from "./content-card.tsx";
 import type { MemberLookup } from "./use-member-lookup.ts";
 
@@ -29,6 +30,8 @@ export function ItemRow({ item, members, canTick, highlighted, onTick, onOpen }:
   const amount = amountOf(item, t, i18n.language);
   const adder = members.memberOf(item.addedBy);
   const details = [amount, item.note ?? ""].filter((part) => part !== "");
+  // The mark then says who added it, so the avatar doesn't say it again.
+  const markNamesAdder = item.addedThrough !== undefined && item.changedThrough === undefined;
 
   return (
     <li
@@ -74,11 +77,16 @@ export function ItemRow({ item, members, canTick, highlighted, onTick, onOpen }:
           {t("list.newBadge")}
         </Badge>
       ) : null}
+      <MadeThroughMark item={item} />
       {/* Named once the members load: a name not found before then isn't one who left. */}
       {members.ready ? (
         <span
-          role="img"
-          aria-label={t("item.addedBy", { name: members.nameOf(item.addedBy) })}
+          {...(markNamesAdder
+            ? {}
+            : {
+                role: "img",
+                "aria-label": t("item.addedBy", { name: members.nameOf(item.addedBy) }),
+              })}
           className="grid flex-none"
         >
           <span aria-hidden="true" className="grid">

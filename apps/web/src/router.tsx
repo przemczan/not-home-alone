@@ -10,12 +10,18 @@ import type { LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
 import { ModuleGate } from "./shell/module-gate.tsx";
 import { NotFound } from "./shell/not-found.tsx";
 import { RootLayout } from "./shell/root-layout.tsx";
+import { exactSearch } from "./shell/search-text.ts";
 import type { WebSurface } from "./shell/surfaces.ts";
 import { surfaces as registeredSurfaces } from "./surfaces.ts";
 import {
   AppSignInPage,
   validateAppSignInSearch,
 } from "./surfaces/app-sign-in/app-sign-in-page.tsx";
+import {
+  ConnectAssistantPage,
+  validateConnectAssistantSearch,
+} from "./surfaces/connect-assistant/connect-assistant-page.tsx";
+import { AssistantsPage } from "./surfaces/account/assistants/assistants-page.tsx";
 import { NewPasswordPage } from "./surfaces/account/new-password-page.tsx";
 import { NotificationSettingsPage } from "./surfaces/account/notifications-page.tsx";
 import { ProfilePage } from "./surfaces/account/profile-page.tsx";
@@ -179,6 +185,11 @@ function createRouteTree(
     path: "/account/notifications",
     component: () => <NotificationSettingsPage surfaces={surfaces} />,
   });
+  const assistantsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/account/assistants",
+    component: () => <AssistantsPage surfaces={surfaces} />,
+  });
   const newPasswordRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/account/new-password",
@@ -191,6 +202,13 @@ function createRouteTree(
     path: "/app-sign-in",
     validateSearch: validateAppSignInSearch,
     component: AppSignInPage,
+  });
+  // Where an assistant sends its member to let it connect, as the server tells it (oauth-routes.ts).
+  const connectAssistantRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/connect-assistant",
+    validateSearch: validateConnectAssistantSearch,
+    component: () => <ConnectAssistantPage surfaces={surfaces} />,
   });
   // Each surface opens at /<key>, behind the gate that shows why its module can't be used.
   const surfaceRoutes = surfaces.map((surface) => {
@@ -225,8 +243,10 @@ function createRouteTree(
     sessionsRoute,
     signInMethodsRoute,
     notificationSettingsRoute,
+    assistantsRoute,
     newPasswordRoute,
     appSignInRoute,
+    connectAssistantRoute,
   ] as const;
   // The tree is typed by the platform's routes alone, so links to them stay checked at build time;
   // typed with the surfaces' routes, known only at run time, any path would pass.
@@ -251,7 +271,11 @@ export function createAppRouter({
   history = createBrowserHistory(),
   createLiveUpdatesClient,
 }: AppRouterOptions = {}) {
-  return createRouter({ routeTree: createRouteTree(surfaces, createLiveUpdatesClient), history });
+  return createRouter({
+    routeTree: createRouteTree(surfaces, createLiveUpdatesClient),
+    history,
+    ...exactSearch,
+  });
 }
 
 export const router = createAppRouter();

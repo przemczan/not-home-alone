@@ -69,6 +69,7 @@ function open(
       ],
     }),
     "GET /api/v1/modules": () => ({ modules: [] }),
+    "GET /api/v1/integrations/assistant-settings": () => ({ allowed: true, modules: ["tasks"] }),
     [`GET ${url}`]: connections,
     ...overrides,
   });
@@ -89,6 +90,28 @@ afterEach(() => {
 });
 
 describe("Settings › Integrations", () => {
+  it("changes what assistants may be offered, and names those it ends before turning them off", async () => {
+    const settings = "/api/v1/integrations/assistant-settings";
+    const { calls, user } = open(() => ({ connections: [claude] }), {
+      [`PUT ${settings}`]: ({ body }) => body,
+    });
+    const saved = () => calls.filter(({ method }) => method === "PUT").map(({ body }) => body);
+
+    await user.click(await screen.findByRole("button", { name: "Calendar" }));
+    await waitFor(() => {
+      expect(saved()).toEqual([{ allowed: true, modules: ["calendar", "tasks"] }]);
+    });
+
+    await user.click(screen.getByRole("switch", { name: "Members can connect an assistant" }));
+    const asked = await screen.findByRole("dialog", { name: "End 1 assistant?" });
+    expect(asked).toHaveTextContent("Claude (Anna) stops working at once.");
+    expect(saved()).toHaveLength(1);
+    await user.click(within(asked).getByRole("button", { name: "End 1 assistant" }));
+    await waitFor(() => {
+      expect(saved()[1]).toMatchObject({ allowed: false });
+    });
+  });
+
   it("connects an app and shows its token once, with the server's address", async () => {
     const { calls, user } = open(() => ({ connections: [] }), {
       [`POST ${url}`]: () =>

@@ -43,6 +43,13 @@
     "title": "Account",
     "sectionsLabel": "Account sections"
   },
+  "madeThrough": {
+    "addedByMember": "Added by {{name}} through {{connection}}",
+    "changedByMember": "Changed by {{name}} through {{connection}}",
+    "addedBy": "Added by {{connection}}",
+    "changedBy": "Changed by {{connection}}",
+    "unknownMember": "someone no longer in the family"
+  },
   "moments": {
     "today": "Today",
     "yesterday": "Yesterday",
@@ -54,7 +61,8 @@
     "signIns": "Sign-in history",
     "sessions": "Sessions",
     "signInMethods": "Sign-in methods",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "assistants": "Assistants"
   },
   "theme": {
     "label": "Theme",
@@ -1043,7 +1051,19 @@
         "mayUseNothing": "No modules",
         "onlyMember": "Only {{name}} can change this. What the assistant read or did isn't shown to anyone.",
         "endTitle": "End the connection with {{assistant}}, acting as {{name}}?",
-        "endBody": "It stops working at once, and this can't be undone. What it added stays. To use it again, {{name}} connects it anew."
+        "endBody": "It stops working at once, and this can't be undone. What it added stays. To use it again, {{name}} connects it anew.",
+        "allow": "Members can connect an assistant",
+        "allowHint": "An app such as Claude then reads and adds things as that member. A Child can't connect one.",
+        "offered": "What an assistant may be offered",
+        "offeredHint": "Each member then ticks which of these theirs may use. Chat, Documents and Location stay off until you add them.",
+        "loadFailed": "The assistants' settings couldn't be loaded.",
+        "turnOffTitle_one": "End {{count}} assistant?",
+        "turnOffTitle_other": "End all {{count}} assistants?",
+        "turnOffBody_one": "{{assistants}} stops working at once. This can't be undone. What it added stays. To use an assistant again, each member connects it anew.",
+        "turnOffBody_other": "{{assistants}} stop working at once. This can't be undone. What they added stays. To use an assistant again, each member connects it anew.",
+        "turnOffNamed": "{{assistant}} ({{name}})",
+        "turnOff_one": "End {{count}} assistant",
+        "turnOff_other": "End {{count}} assistants"
       },
       "apps": {
         "title": "Home Assistant and other apps",

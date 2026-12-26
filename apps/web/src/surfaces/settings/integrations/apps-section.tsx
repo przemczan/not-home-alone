@@ -2,6 +2,7 @@ import type { Connection, Member } from "@nothomealone/contracts";
 import { Button, Card, Icon, Section } from "@nothomealone/design-system";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useEndConnection } from "../../../api/connections.ts";
 import { memberName } from "../../../shell/member-name.ts";
 import { AppDialog } from "./app-dialog.tsx";
 import {
@@ -9,8 +10,12 @@ import {
   ConnectionTile,
   CountedTitle,
   EndConnectionDialog,
-} from "./connection-parts.tsx";
-import { abilities, reachedModules, type ModuleName } from "./connection-words.ts";
+} from "../../../shell/connections/connection-parts.tsx";
+import {
+  abilities,
+  reachedModules,
+  type ModuleName,
+} from "../../../shell/connections/connection-words.ts";
 
 /** What the section's dialog is about: a new app, one to change, or one to end. */
 type Shown =
@@ -26,6 +31,7 @@ interface AppsSectionProps {
 /** Home Assistant and other apps: each reads shared items under its own name, with its own token. */
 export function AppsSection({ apps, members, moduleName }: AppsSectionProps) {
   const { t } = useTranslation();
+  const end = useEndConnection();
   const [shown, setShown] = useState<Shown>();
 
   function makerOf({ madeBy }: Connection): string | undefined {
@@ -110,6 +116,7 @@ export function AppsSection({ apps, members, moduleName }: AppsSectionProps) {
           moduleName={moduleName}
           onClose={close}
           onEnd={() => {
+            end.reset();
             setShown({ kind: "end", app: shown.app });
           }}
         />
@@ -117,6 +124,7 @@ export function AppsSection({ apps, members, moduleName }: AppsSectionProps) {
       {shown?.kind === "end" ? (
         <EndConnectionDialog
           connection={shown.app}
+          end={end}
           title={t("settings.integrations.apps.endTitle", { name: shown.app.name })}
           body={t("settings.integrations.apps.endBody")}
           onClose={close}

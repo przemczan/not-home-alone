@@ -22,6 +22,7 @@ import {
 } from "../../api/calendar.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
 import { useItemActions } from "../../shell/item-actions/use-item-actions.tsx";
+import { MadeThroughLines } from "../../shell/made-through.tsx";
 import { ModuleLink } from "../../shell/module-link.tsx";
 import { repeatSummary } from "../../shell/repeat/repeat-summary.ts";
 import { EventComments } from "./event-comments.tsx";
@@ -343,6 +344,12 @@ function EventFacts({ event }: { readonly event: CalendarEvent }) {
                   },
                 ]),
           ]}
+        />
+        {/* No time for a repeating event's change: it may be another day's, and `updatedAt` this one's. */}
+        <MadeThroughLines
+          item={event}
+          addedAt={event.createdAt}
+          changedAt={event.repeat === null ? event.updatedAt : undefined}
         />
       </div>
     </Card>

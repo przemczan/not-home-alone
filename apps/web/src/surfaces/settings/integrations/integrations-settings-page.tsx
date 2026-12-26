@@ -8,8 +8,8 @@ import { SettingsLayout } from "../settings-layout.tsx";
 import { AiProviderSection } from "./ai-provider-section.tsx";
 import { AppsSection } from "./apps-section.tsx";
 import { AssistantsSection } from "./assistants-section.tsx";
-import { OfflineAlert } from "./connection-parts.tsx";
-import { useModuleName } from "./connection-words.ts";
+import { OfflineAlert } from "../../../shell/connections/connection-parts.tsx";
+import { useModuleName } from "../../../shell/connections/connection-words.ts";
 
 /**
  * Settings › Integrations: what the family connects, a section for each kind of connection
@@ -83,7 +83,7 @@ function Connections({ surfaces }: { readonly surfaces: readonly WebSurface[] })
   // In the design's order: Assistants, the apps, then Webhooks once built, and the AI provider.
   return (
     <>
-      {assistants.length === 0 ? null : <AssistantsSection assistants={assistants} {...shared} />}
+      <AssistantsSection assistants={assistants} {...shared} />
       <AppsSection apps={all.filter(({ kind }) => kind === "integration-session")} {...shared} />
       <AiProviderSection moduleName={moduleName} />
     </>

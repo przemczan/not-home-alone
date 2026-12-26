@@ -45,7 +45,7 @@ import {
   useFailureWords,
   type ProviderPlace,
 } from "./ai-provider-words.ts";
-import { OfflineAlert } from "./connection-parts.tsx";
+import { OfflineAlert } from "../../../shell/connections/connection-parts.tsx";
 
 const texts = "settings.integrations.aiProvider";
 

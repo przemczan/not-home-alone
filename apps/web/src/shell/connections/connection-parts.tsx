@@ -10,8 +10,8 @@ import {
 } from "@nothomealone/design-system";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useEndConnection } from "../../../api/connections.ts";
-import { useOnline } from "../../../shell/use-online.ts";
+import type { useEndConnection } from "../../api/connections.ts";
+import { useOnline } from "../use-online.ts";
 import { connectionErrorKey, useFormatLastUsed } from "./connection-words.ts";
 
 /** A section's title with how many connections it lists. */
@@ -42,7 +42,7 @@ export function ConnectionTile({ icon }: { readonly icon: IconName }) {
 }
 
 interface ConnectionRowProps {
-  readonly connection: Connection;
+  readonly connection: Pick<Connection, "name" | "lastUsedAt">;
   /** A ConnectionTile, or the avatar of the member an assistant acts as. */
   readonly lead: ReactNode;
   /** Who it belongs to and what it may reach. */
@@ -79,14 +79,17 @@ export function ConnectionRow({ connection, lead, about, onOpen }: ConnectionRow
   );
 }
 
-/** Who made a connection and when, and when it was last used, at the top of its dialog. */
+/** When a connection was made and by whom, and when it was last used, at the top of its dialog. */
 export function ConnectionDetails({
   connection,
   madeBy,
+  madeLabel,
 }: {
-  readonly connection: Connection;
-  /** The maker's name; undefined when it can't be known. */
-  readonly madeBy: string | undefined;
+  readonly connection: Pick<Connection, "createdAt" | "lastUsedAt">;
+  /** The maker's name; left out when it can't be known, or is the member reading. */
+  readonly madeBy?: string | undefined;
+  /** "Made by" unless given. */
+  readonly madeLabel?: string;
 }) {
   const { t, i18n } = useTranslation();
   const formatLastUsed = useFormatLastUsed();
@@ -98,7 +101,7 @@ export function ConnectionDetails({
       labelWidth={132}
       items={[
         {
-          label: t("settings.integrations.details.madeBy"),
+          label: madeLabel ?? t("settings.integrations.details.madeBy"),
           value:
             madeBy === undefined
               ? madeOn
@@ -148,7 +151,9 @@ export function EndButton({
 }
 
 interface EndConnectionDialogProps {
-  readonly connection: Connection;
+  readonly connection: Pick<Connection, "id" | "name">;
+  /** The caller's own way to end it: an admin ends any connection, a member their assistants. */
+  readonly end: ReturnType<typeof useEndConnection>;
   readonly title: string;
   readonly body: string;
   readonly onClose: () => void;
@@ -157,6 +162,7 @@ interface EndConnectionDialogProps {
 /** Asks before ending a connection, as it can't be undone; a refusal stays in it. */
 export function EndConnectionDialog({
   connection,
+  end,
   title,
   body,
   onClose,
@@ -164,7 +170,6 @@ export function EndConnectionDialog({
   const { t } = useTranslation();
   const toast = useToast();
   const online = useOnline();
-  const end = useEndConnection();
   return (
     <Dialog
       tone="danger"

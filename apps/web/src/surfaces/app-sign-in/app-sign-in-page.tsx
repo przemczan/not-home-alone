@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { appNavigation, useIssueAppSignInCode } from "../../api/app-sign-in.ts";
 import { useSession } from "../../api/session.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
+import { searchText } from "../../shell/search-text.ts";
 import { SignedOutActions, SignedOutCard, SignedOutForm } from "../../shell/signed-out-card.tsx";
 
 /** The native app's request, as it opened `/app-sign-in` (OAuth's names, RFC 6749 and 7636). */
@@ -23,19 +24,9 @@ export interface AppSignInSearch {
 
 const searchKeys = ["redirect_uri", "code_challenge", "code_challenge_method", "state"] as const;
 
-/**
- * Keeps the app's values as text. The router reads a value that looks like JSON as JSON, so a state
- * of `123` comes as a number: it is the same text again. Anything else counts as missing, and the
- * page says the link doesn't work.
- */
+/** Keeps the app's values as the text it sent; with one missing, the page says the link doesn't work. */
 export function validateAppSignInSearch(search: Record<string, unknown>): AppSignInSearch {
-  const valid: Record<string, string> = {};
-  for (const key of searchKeys) {
-    const value = search[key];
-    if (typeof value === "string") valid[key] = value;
-    else if (typeof value === "number" || typeof value === "boolean") valid[key] = String(value);
-  }
-  return valid;
+  return searchText(search, searchKeys);
 }
 
 /** The app's request as the server takes it, or undefined when a value is missing or wrong. */
