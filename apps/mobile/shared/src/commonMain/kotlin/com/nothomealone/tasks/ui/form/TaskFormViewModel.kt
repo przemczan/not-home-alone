@@ -76,7 +76,7 @@ class TaskFormViewModel(
         }
     private val now = clock.now().toLocalDateTime(familyTimeZoneOf(familyZone))
     private val today: LocalDate = now.date
-    private val nextHour: LocalTime = LocalTime((now.hour + 1) % HOURS_A_DAY, 0)
+    private val nextHour: LocalTime = nextHourAfter(now.time)
     private val form = MutableStateFlow(FormState(draft = initial))
     private val savedChannel = Channel<Task>(Channel.CONFLATED)
     private val viewerState: StateFlow<TaskViewer> = viewer.stateIn(viewModelScope, SharingStarted.Eagerly, TaskViewer.None)
@@ -221,7 +221,6 @@ class TaskFormViewModel(
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
-        const val HOURS_A_DAY = 24
     }
 }
 

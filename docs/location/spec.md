@@ -188,7 +188,9 @@ The screens:
 - **Your location** opens from the dots or your own dot: pause for an hour,
   until 18:00 or 08:00, or until another time; who sees you; share for a while,
   which you can end for one person and keep for the others; whom check-ins go
-  to. "Sharing may stop" says what to fix, and Fix opens the permission steps or
+  to. "Home or away" is whether connections may know when you're home
+  ([integrations](../integrations/home-assistant.md#who-chooses)); an older
+  server doesn't show it. "Sharing may stop" says what to fix, and Fix opens the permission steps or
   Android's settings.
 - **A person** shows where they are and how old that is, their battery, and the
   alerts for the place they are at. The wide button is Locate now, or a message
@@ -255,7 +257,9 @@ From [0008](decisions/0008-first-version-and-later.md#decision):
   alerts per place and person, and default check-in recipients.
   With reminders, designed and not built yet: "Use my location for my own
   reminders" ([reminders.md](reminders.md#using-your-location)).
-- **On a Child's page, for Parents:** "Decides about their own location".
+- **On a Child's page, for Parents:** "Decides about their own location", and,
+  while the Child doesn't, whether connections may know when they are home. The
+  Android app has only the second.
 
 ## Later and never
 

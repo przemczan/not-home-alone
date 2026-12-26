@@ -211,6 +211,16 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     while that isn't known yet, and the wide Notifications button only once it
     is known that the member can add nothing. The options hold Notifications
     and Upcoming birthdays.
+    - **"Just say it"** ([what it does](../integrations/ai-provider.md#just-say-it))
+      is over the same field, for a family with an AI provider: first for a
+      line that reads as a sentence, more than three words or one with a comma,
+      where the arrow says it; last for a shorter one, where the arrow adds it.
+      It says who the text is sent to. Reading it, what it suggests, and each
+      suggestion's own panel trade places in the dock. Nothing is added before
+      "Add 3". A suggestion that needs a choice, such as who "Kasia" is, turns
+      the wide button into that choice. Closing any of them puts the sentence
+      back in the field, and leaving Today stops the reading. One that failed
+      is tried again only when asked.
   - **Shopping** → lists → one list; history and favourites; category
     order. An item, a new list and the options open from the dock
     ([shopping list](../shopping-list/spec.md#on-the-phone)).
@@ -233,7 +243,7 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     Rewards. → Members, for a Parent. → Settings.
   - **Location** (from More) → a person → a day's history; Places → a place
     → edit; adding a place, by a search in the dock or a pin. Your location, who
-    sees you and the check-in open from the dock over the map
+    sees you, home or away and the check-in open from the dock over the map
     ([on the phone](../location/spec.md#on-the-phone)). Low batteries come
     first, then who is moving, then the newest position; a phone with an older
     app says nothing of moving, and nothing is shown for it
@@ -242,6 +252,16 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     - A saved place shows its radius only, such as "150 m around", as no
       address is kept for it. Addresses show in the search while adding one,
       and finding in the list of places matches names only.
+- **What a connection made** ([integrations](../integrations/spec.md#what-an-item-was-made-through)):
+  a task, a shopping item and a note have a small mark in their row, a robot
+  for an assistant and a plug for Home Assistant. The open one says it in
+  words, as an event does; a note says it in its status line, and what it was
+  added through in its options too. An older server sends nothing of it, so
+  nothing shows.
+- **Notifications** shows who sent each, else an icon of what it is about: a plug
+  for a message or a task from Home Assistant, a robot for an assistant
+  connected. A page the app has no screen for, such as Settings › Integrations,
+  opens on the web.
 - **Settings**, a main screen in More → the member's row → Profile;
   Notifications → quiet hours; Sign-in methods; Signed-in devices; About →
   App updates, Share the app, Licences and Map data. The Download build shows
@@ -273,7 +293,10 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     an invitation, or an account the Parent creates. A new link shows once, in
     a panel only its button closes. The member's own row opens Profile.
   - **A member's page** is one list: profile, permissions, sign-in and
-    access, each only with what the viewer may do. A `/members/<id>` link opens
+    access, each only with what the viewer may do. A Child's has a module's own
+    settings for them too, such as Location's home or away, through
+    `ModuleEntry.childSettings`
+    ([modules 0019](../modules/decisions/0019-slots-offered-through-the-shell-and-the-platform.md)). A `/members/<id>` link opens
     it too. Changing a permission, the admin role or disabling the account is
     done at once with Undo; removing, unlinking and ending sessions ask first.
     A new one-time password shows this once with "Copy password", so it can be
@@ -423,7 +446,8 @@ and [the controls](ui-guidelines.md#4-options-details-and-forms-open-from-the-do
 | DetailRow, FactRow                                                             | Foundation                           | one thing known about what a panel shows; two or three short facts                             |
 | PickRow, ChoiceRow                                                             | Foundation                           | one or more to pick from a long set; one to pick from a few                                    |
 | SettingRow, SettingSwitchRow, SettingsDock                                     | Foundation                           | a setting with its value; the dock that finds one                                              |
-| CalloutRow, WarningRow                                                         | Foundation                           | what to know, or what is wrong, before anything else                                           |
+| CalloutRow, WarningRow, NoteRow, QuoteRow                                      | Foundation                           | what to know, or what is wrong, before anything else                                           |
+| SuggestionRow                                                                  | Unstyled `Button`                    | something suggested to add: change it, leave it out or put it back                             |
 | SaidRow, TimelineRow, WorkStepRow                                              | Foundation                           | a comment; a step of a day; a step of the app's own work                                       |
 | ReorderableRows, DragHandle                                                    | Foundation                           | rows to put in order                                                                           |
 | SectionTitle, SectionMoreRow, SectionedList                                    | Unstyled `Button`                    | folds; shows 5 rows, then "9 more in Produce"; loads more while scrolling                      |
@@ -435,6 +459,7 @@ and [the controls](ui-guidelines.md#4-options-details-and-forms-open-from-the-do
 | Icon, IconButton                                                               | Unstyled `Icon` and `Button`         | Lucide only; 48 × 48 dp                                                                        |
 | Badge, Count, Dot                                                              | Foundation                           | a word, a number or a mark on something                                                        |
 | Avatar, AvatarStack, FaceRow                                                   | Unstyled `Avatar`                    | a photo through Coil 3, or initials on the member colour; several people                       |
+| RowMark, MadeThroughRows                                                       | Foundation                           | the mark at a row's end for what a connection made; its words on the open item                 |
 | OutsideMark                                                                    | Foundation                           | an outside calendar, where a face would be: a square outlined in its colour, with the rss icon |
 | NextEventCard                                                                  | Unstyled `Button`                    | the next event on Today, the app's only card                                                   |
 | ItemLink, ItemLinkNotOpen                                                      | Foundation                           | a link to another module's item, and one the member can't open                                 |

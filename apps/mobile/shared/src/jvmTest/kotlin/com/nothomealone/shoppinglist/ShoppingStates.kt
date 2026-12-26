@@ -2,6 +2,8 @@ package com.nothomealone.shoppinglist
 
 import com.nothomealone.calendar.CalendarFixture
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.madethrough.MadeThrough
+import com.nothomealone.madethrough.ThroughConnection
 import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.shoppinglist.data.ItemUnit
 import com.nothomealone.shoppinglist.data.ListScreenData
@@ -81,6 +83,7 @@ object ShoppingStates {
         bought: Boolean = false,
         waiting: Boolean = false,
         saving: Boolean = false,
+        madeThrough: MadeThrough = MadeThrough.Directly,
     ) = ShownItem(
         item =
             ShoppingItem(
@@ -94,6 +97,7 @@ object ShoppingStates {
                 addedAt = Instant.parse("2026-12-15T18:00:00Z"),
                 boughtBy = if (bought) "m2" else null,
                 boughtAt = if (bought) Instant.parse("2026-12-16T08:14:00Z") else null,
+                madeThrough = madeThrough,
             ),
         waiting = waiting,
         saving = saving,
@@ -112,6 +116,27 @@ object ShoppingStates {
             item("i8", "Rice", Category.Pantry, unit = ItemUnit.Kilograms, bought = true),
             item("i9", "Yoghurt", Category.Dairy, quantity = 4.0, bought = true),
             item("i10", "Apples", Category.Produce, quantity = 1.5, unit = ItemUnit.Kilograms, bought = true),
+        )
+
+    /** What Anna had Claude add, and Home Assistant change: a long name beside its amount. */
+    val assistedItems =
+        listOf(
+            item(
+                "i3",
+                "Milk",
+                Category.Dairy,
+                quantity = 2.0,
+                unit = ItemUnit.Litres,
+                madeThrough = MadeThrough(added = ThroughConnection("c1", "Claude", "m1")),
+            ),
+            item("i6", "Bread", Category.Bakery, unit = ItemUnit.Pieces),
+            item(
+                "i12",
+                "Dishwasher tablets without phosphates",
+                Category.Household,
+                unit = ItemUnit.Pack,
+                madeThrough = MadeThrough(changed = ThroughConnection("c2", "Home Assistant", null)),
+            ),
         )
 
     fun listScreen(

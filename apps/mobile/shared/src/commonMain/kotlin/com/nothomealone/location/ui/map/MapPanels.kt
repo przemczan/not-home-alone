@@ -9,9 +9,12 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.nothomealone.auth.MemberRole
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.checkin.CheckInUiState
 import com.nothomealone.location.checkin.checkInPanel
+import com.nothomealone.location.homeoraway.HomeOrAwayUiState
+import com.nothomealone.location.homeoraway.homeOrAwayPanel
 import com.nothomealone.location.setup.MissingSetting
 import com.nothomealone.location.setup.SharingSwitchedOn
 import com.nothomealone.location.setup.mayStopPanel
@@ -39,7 +42,7 @@ import org.jetbrains.compose.resources.getString
 import org.koin.compose.koinInject
 
 /** What opens from the family map's dock, over the family. */
-internal enum class MapPanel { YourLocation, WhoSeesYou, ShareForAWhile, Pause, CheckInsGoTo, MayStop, CheckIn }
+internal enum class MapPanel { YourLocation, WhoSeesYou, HomeOrAway, ShareForAWhile, Pause, CheckInsGoTo, MayStop, CheckIn }
 
 /** The map's open panel, with those it was opened from, which Back returns to. */
 @Stable
@@ -96,6 +99,7 @@ internal fun openPanel(
     actions: LocationMapActions,
     onShowEveryone: () -> Unit,
     onOnlyMap: () -> Unit,
+    offline: Boolean = false,
 ): DockPanel? {
     val sharing = (uiState.sharing.sharing as? LoadState.Content)?.data
     val busy = uiState.sharing.busy
@@ -114,12 +118,14 @@ internal fun openPanel(
         MapPanel.YourLocation -> {
             yourLocationPanel(
                 uiState = uiState.sharing,
+                homeOrAway = uiState.homeOrAway,
                 placeCount = placeCount,
                 timeZone = timeZone,
                 actions = change,
                 links =
                     YourLocationLinks(
                         onWhoSeesYou = over(MapPanel.WhoSeesYou),
+                        onHomeOrAway = over(MapPanel.HomeOrAway),
                         onShareForAWhile = over(MapPanel.ShareForAWhile),
                         onPause = over(MapPanel.Pause),
                         onCheckInsGoTo = over(MapPanel.CheckInsGoTo),
@@ -143,6 +149,17 @@ internal fun openPanel(
                     onClose = panels::back,
                 )
             }
+        }
+
+        MapPanel.HomeOrAway -> {
+            homeOrAwayPanel(
+                uiState = uiState.homeOrAway,
+                offline = offline,
+                mayMarkHome = sharing?.canEdit == true && sharing.me.role == MemberRole.Parent,
+                actions = actions.homeOrAway,
+                onPlaces = actions.onOpenPlaces,
+                onClose = panels::back,
+            )
         }
 
         MapPanel.ShareForAWhile -> {
@@ -181,6 +198,8 @@ internal data class MapPanelsUiState(
     val checkIn: CheckInUiState = CheckInUiState(),
     /** The phone's Location is switched off. */
     val locationOff: Boolean = false,
+    /** Whether connections may know when the member is home; no row shows it while it loads, nor on an older server. */
+    val homeOrAway: HomeOrAwayUiState = HomeOrAwayUiState(),
 )
 
 /**

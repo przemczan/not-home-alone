@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -18,8 +19,17 @@ import com.composeunstyled.Text
 import com.nothomealone.SystemBack
 import com.nothomealone.calendar.CalendarStates
 import com.nothomealone.clickOnUiThread
+import com.nothomealone.justsayit.FakeJustSayItRepository
+import com.nothomealone.justsayit.FakeThing
+import com.nothomealone.justsayit.JustSayItOffer
+import com.nothomealone.justsayit.SayingFailedException
+import com.nothomealone.justsayit.SayingFailure
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleTab
+import com.nothomealone.modules.SuggestedChoice
+import com.nothomealone.modules.SuggestedThing
+import com.nothomealone.modules.Suggestion
+import com.nothomealone.modules.SuggestionSlot
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.modules.TodaySection
 import com.nothomealone.modules.TodaySectionContent
@@ -37,12 +47,15 @@ import com.nothomealone.ui.components.hasRole
 import com.nothomealone.version.NewerAppBanner
 import com.nothomealone.version.NewerAppNoticeState
 import com.nothomealone.waitFor
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
+
+private const val SENTENCE = "buy milk, take out the bins"
 
 /** Today draws its modules' sections, says so when there is nothing or it couldn't load, and adds what is typed. */
 @OptIn(ExperimentalTestApi::class)
@@ -224,6 +237,95 @@ class TodayScreenTest {
             assertEquals(1, updates)
         }
 
+    @Test
+    fun justSayItShowsOnlyWhereItCanBeUsed() =
+        runDesktopComposeUiTest {
+            showToday(listOf(TestModule("tasks", todayAdding = TestAdding())), justSayIt = justSayIt(offer = null))
+            val field = hasSetTextAction()
+            waitFor(field)
+
+            onNode(field).performTextInput(SENTENCE)
+
+            waitFor(hasText("Add “$SENTENCE” as"))
+            onNode(hasText("Just say it")).assertDoesNotExist()
+        }
+
+    @Test
+    fun aSentenceIsSaidByTheArrowCheckedAndAdded() =
+        runDesktopComposeUiTest {
+            val adding = TestAdding()
+            val milk = FakeThing("Milk")
+            val bins = FakeThing("Bins")
+            showToday(listOf(TestModule("tasks", todayAdding = adding)), justSayIt = justSayIt(milk, bins))
+            val field = hasSetTextAction()
+            waitFor(field)
+
+            onNode(field).performTextInput(SENTENCE)
+            waitFor(hasText("Suggests what to add. Sends this text to Claude"))
+            clickOnUiThread(hasContentDescription("Just say it"))
+            waitFor(hasText("Claude is reading it"))
+            sentences.answer.complete(listOf(anything, anything))
+            waitFor(hasText("2 things to add"))
+            clickOnUiThread(hasContentDescription("Leave out Bins"))
+            waitFor(hasText("1 thing to add"))
+            clickOnUiThread(hasText("Add 1"))
+
+            waitFor(hasText("1 added: Milk"))
+            assertEquals(1 to 0, milk.tries to bins.tries)
+            assertEquals(emptyList(), adding.added)
+            onNode(field and hasText(SENTENCE)).assertDoesNotExist()
+        }
+
+    @Test
+    fun nothingIsAddedBeforeTheChoiceASuggestionWaitsFor() =
+        runDesktopComposeUiTest {
+            val call = FakeThing("Call", SuggestedChoice(question = "Who is it for?", action = "Choose who", icon = Res.drawable.ic_sun))
+            showToday(listOf(TestModule("tasks", todayAdding = TestAdding())), justSayIt = justSayIt(FakeThing("Milk"), call))
+            waitFor(hasSetTextAction())
+            onNode(hasSetTextAction()).performTextInput(SENTENCE)
+            clickOnUiThread(hasContentDescription("Just say it"))
+            sentences.answer.complete(listOf(anything, anything))
+
+            waitFor(hasText("Who is it for?", substring = true))
+            onNode(hasText("Add 2")).assertDoesNotExist()
+            clickOnUiThread(hasText("Choose who"))
+            waitFor(hasText("Choosing for Call"))
+            clickOnUiThread(hasContentDescription("Close"))
+            waitFor(hasText("2 things to add"))
+        }
+
+    @Test
+    fun aSentenceThatFailedStaysAndIsTriedAgainOnlyWhenAsked() =
+        runDesktopComposeUiTest {
+            showToday(listOf(TestModule("tasks", todayAdding = TestAdding())), justSayIt = justSayIt(FakeThing("Milk")))
+            val field = hasSetTextAction()
+            waitFor(field)
+            onNode(field).performTextInput(SENTENCE)
+            clickOnUiThread(hasContentDescription("Just say it"))
+            sentences.answer.completeExceptionally(SayingFailedException(SayingFailure.NotAnswering))
+
+            waitFor(hasText("The AI provider isn't answering", substring = true))
+            onNode(field and hasText(SENTENCE)).assertExists()
+            onNode(hasContentDescription("Just say it")).assertIsNotEnabled()
+            onNode(hasText("Task for you")).assertExists()
+
+            sentences.answer = CompletableDeferred(listOf(anything))
+            clickOnUiThread(tryAgain)
+            waitFor(hasText("1 thing to add"))
+        }
+
+    private val sentences = FakeJustSayItRepository()
+    private val anything = Suggestion.Task(title = "", dueDate = null, dueTime = null, person = null)
+
+    /** "Just say it", which answers a sentence with [things], one for each suggestion in turn. */
+    private fun justSayIt(
+        vararg things: SuggestedThing,
+        offer: JustSayItOffer? = JustSayItOffer(sentTo = "Claude", needsAdmin = false),
+    ): TodayJustSayIt {
+        val left = things.iterator()
+        return TodayJustSayIt(offer, sentences, listOf(SuggestionSlot { left.next() }))
+    }
+
     private val mention =
         Notification(
             id = "n1",
@@ -243,6 +345,7 @@ class TodayScreenTest {
         newestNotification: Notification? = null,
         newerApp: NewerAppNoticeState? = null,
         modulesLoaded: () -> TodaySectionState = { TodaySectionState.Shown },
+        justSayIt: TodayJustSayIt? = null,
     ) {
         setContent {
             back.Provide {
@@ -262,6 +365,7 @@ class TodayScreenTest {
                                 newerApp = newerApp,
                             ),
                         navigator = NoNavigation,
+                        justSayIt = justSayIt,
                     )
                 }
             }

@@ -108,6 +108,12 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
     val memberMap: MemberMapSlot? get() = null
 
     /**
+     * What a Parent sets for a Child in the module, for the Child's page, such as Location's; null for none. The shell
+     * gives the page the first one whose module is open to the Parent with its [ChildSettingsSlot.needs].
+     */
+    val childSettings: ChildSettingsSlot? get() = null
+
+    /**
      * The web path the module's pages are under, `/<key>` by default, as the web app has them. A link under
      * it, such as a notification's, opens in the module ([LinkRouter]).
      */

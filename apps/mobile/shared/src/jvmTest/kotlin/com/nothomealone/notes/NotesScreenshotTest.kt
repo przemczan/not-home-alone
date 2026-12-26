@@ -14,6 +14,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.madethrough.MadeThrough
+import com.nothomealone.madethrough.ThroughConnection
 import com.nothomealone.notes.data.NoteColour
 import com.nothomealone.notes.data.NoteFolder
 import com.nothomealone.notes.data.NotesPermissions
@@ -80,6 +82,16 @@ class NotesScreenshotTest {
             ),
         )
 
+    private val assisted =
+        listOf(
+            NotesStates
+                .summary("s1", "Holiday packing for the mountains", preview = "Passports, chargers", shared = false)
+                .copy(madeThrough = MadeThrough(changed = ThroughConnection("c1", "Claude", "m1"))),
+            NotesStates
+                .summary("s2", "Meter readings", preview = "Water 412")
+                .copy(madeThrough = MadeThrough(added = ThroughConnection("c2", "Home Assistant", null))),
+        )
+
     private val archived =
         listOf(
             NotesStates.summary("a1", "School trip", preview = "The bus leaves the school at 08:15", archived = true),
@@ -91,6 +103,8 @@ class NotesScreenshotTest {
             "8.1-notes" to Scene(notes(NotesStates.listState())),
             "8.1-notes-many" to Scene(notes(NotesStates.listState(notes = NotesStates.manyNotes))),
             "8.1-notes-large-text" to Scene(notes(NotesStates.listState()), fontScale = 2f),
+            "8.1-notes-made-through" to
+                Scene(notes(NotesStates.listState(notes = assisted, folders = emptyList()).copy(members = NotesStates.members))),
             "8.1-notes-options" to Scene(notes(NotesStates.listState())) { openOptions("New checklist") },
             "8.1-notes-find" to
                 Scene(notes(NotesStates.listState())) {

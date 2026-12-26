@@ -26,6 +26,8 @@ import com.nothomealone.api.models.SearchCalendarEvents200ResponseOccurrencesInn
 import com.nothomealone.api.models.ShareCalendarEvent200Response
 import com.nothomealone.links.toApiStoredLink
 import com.nothomealone.links.toResolvedLink
+import com.nothomealone.madethrough.MadeThrough
+import com.nothomealone.madethrough.madeThroughOf
 import com.nothomealone.repeat.Repeat
 import com.nothomealone.repeat.RepeatEnd
 import kotlinx.datetime.DayOfWeek
@@ -116,6 +118,9 @@ internal fun GetCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
         changed,
         birthYear?.toInt(),
         placeLink,
+        madeThroughOf(addedThrough, changedThrough),
+        createdAt,
+        updatedAt,
     )
 
 internal fun CreateCalendarEvent201Response.toCalendarEvent(): CalendarEvent =
@@ -139,6 +144,9 @@ internal fun CreateCalendarEvent201Response.toCalendarEvent(): CalendarEvent =
         changed,
         birthYear?.toInt(),
         placeLink,
+        madeThroughOf(addedThrough, changedThrough),
+        createdAt,
+        updatedAt,
     )
 
 internal fun ChangeCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
@@ -162,6 +170,9 @@ internal fun ChangeCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
         changed,
         birthYear?.toInt(),
         placeLink,
+        madeThroughOf(addedThrough, changedThrough),
+        createdAt,
+        updatedAt,
     )
 
 internal fun ShareCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
@@ -185,6 +196,9 @@ internal fun ShareCalendarEvent200Response.toCalendarEvent(): CalendarEvent =
         changed,
         birthYear?.toInt(),
         placeLink,
+        madeThroughOf(addedThrough, changedThrough),
+        createdAt,
+        updatedAt,
     )
 
 @Suppress("LongParameterList")
@@ -208,6 +222,9 @@ private fun eventOf(
     changed: Boolean,
     birthYear: Int?,
     placeLink: ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink?,
+    madeThrough: MadeThrough,
+    createdAt: Instant,
+    updatedAt: Instant,
 ): CalendarEvent =
     CalendarEvent(
         id = id,
@@ -229,6 +246,9 @@ private fun eventOf(
         changed = changed,
         birthYear = birthYear,
         placeLink = placeLink?.toResolvedLink(),
+        madeThrough = madeThrough,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
     )
 
 private fun CreateCalendarEvent201ResponseParticipantsInner.toEventParticipant(): EventParticipant? =

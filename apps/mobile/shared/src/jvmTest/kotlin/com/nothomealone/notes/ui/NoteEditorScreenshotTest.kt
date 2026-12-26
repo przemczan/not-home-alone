@@ -9,6 +9,8 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.nothomealone.madethrough.MadeThrough
+import com.nothomealone.madethrough.ThroughConnection
 import com.nothomealone.notes.FakeNotesRepository
 import com.nothomealone.notes.NotesHost
 import com.nothomealone.notes.NotesHostState
@@ -42,6 +44,9 @@ class NoteEditorScreenshotTest {
             text = "## Before we go\n\nPack **warm socks**.\n\n- Check the car tyres\n- Book the cabin",
         )
 
+    private val changedNote =
+        packingNote.copy(madeThrough = MadeThrough(changed = ThroughConnection("c1", "Claude", "m1")))
+
     private val scenes: Map<String, Scene> =
         mapOf(
             "8.3-note" to
@@ -55,6 +60,10 @@ class NoteEditorScreenshotTest {
             "8.4-note-checklist" to
                 Scene({ FakeNotesRepository(note = packingNote, checklist = packingItems) }, ready = "checklist-done") { host, repository ->
                     NoteScene(host, repository, NotesStates.noteState(packingNote))
+                },
+            "8.4-note-made-through" to
+                Scene({ FakeNotesRepository(note = changedNote) }, ready = "note-view") { host, repository ->
+                    NoteScene(host, repository, NotesStates.noteState(changedNote))
                 },
             "8.7-note-options" to
                 Scene({ FakeNotesRepository(note = formattedNote) }, ready = "note-delete") { host, repository ->

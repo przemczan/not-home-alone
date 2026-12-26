@@ -4,6 +4,7 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.data.AddressSearchOutcome
 import com.nothomealone.location.data.AddressSearchSource
 import com.nothomealone.location.data.CheckIn
+import com.nothomealone.location.data.HomeOrAwayChoice
 import com.nothomealone.location.data.LocationRepository
 import com.nothomealone.location.data.MapLook
 import com.nothomealone.location.data.MemberOnMap
@@ -36,6 +37,14 @@ class FakeLocationRepository(
     places: List<Place> = LocationStates.places,
     alerts: List<PlaceAlert> = LocationStates.annasAlerts,
 ) : LocationRepository {
+    /** "Connections may know when I'm home", or a Child's; null as an older server, which has no such choice. */
+    val homeOrAwayState = MutableStateFlow<LoadState<HomeOrAwayChoice?>>(LoadState.Content(null, LocationStates.LOADED_AT))
+
+    /** While set, saving that choice waits for it before it answers, as a slow server. */
+    var homeOrAwayAnswer: CompletableDeferred<Unit>? = null
+
+    /** What marking a place as Home throws while set, apart from [failure]. */
+    var homeFailure: Exception? = null
     val membersState = MutableStateFlow<LoadState<List<MemberOnMap>>>(LoadState.Content(members, LocationStates.LOADED_AT))
     val mapState = MutableStateFlow<LoadState<FamilyMapSpec>>(LoadState.Content(map, LocationStates.LOADED_AT))
     val historyDaysState = MutableStateFlow<LoadState<Int>>(LoadState.Content(historyDays, LocationStates.LOADED_AT))
@@ -191,6 +200,37 @@ class FakeLocationRepository(
         calls += "deletePlace $placeId"
         failure?.let { throw it }
         placesState.value = LoadState.Content(currentPlaces().filter { it.id != placeId }, LocationStates.LOADED_AT)
+    }
+
+    override suspend fun setHome(
+        placeId: String,
+        isHome: Boolean,
+    ): Place {
+        calls += "setHome $placeId $isHome"
+        homeFailure?.let { throw it }
+        val places =
+            currentPlaces().map { place ->
+                place.copy(isHome = if (place.id == placeId) isHome else place.isHome == true && !isHome)
+            }
+        placesState.value = LoadState.Content(places, LocationStates.LOADED_AT)
+        return places.first { it.id == placeId }
+    }
+
+    override fun homeOrAway(childId: String?): Flow<LoadState<HomeOrAwayChoice?>> = homeOrAwayState
+
+    override suspend fun refreshHomeOrAway(childId: String?) {
+        calls += "refreshHomeOrAway ${childId ?: "me"}"
+    }
+
+    override suspend fun setHomeOrAway(
+        connectionsMayKnow: Boolean,
+        childId: String?,
+    ) {
+        calls += "setHomeOrAway ${childId ?: "me"} $connectionsMayKnow"
+        homeOrAwayAnswer?.await()
+        failure?.let { throw it }
+        val choice = checkNotNull((homeOrAwayState.value as LoadState.Content).data)
+        homeOrAwayState.value = LoadState.Content(choice.copy(connectionsMayKnow = connectionsMayKnow), LocationStates.LOADED_AT)
     }
 
     override suspend fun setPlaceAlerts(alerts: List<PlaceAlert>): List<PlaceAlert> {

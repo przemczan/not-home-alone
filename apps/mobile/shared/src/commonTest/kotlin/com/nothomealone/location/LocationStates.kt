@@ -2,6 +2,8 @@ package com.nothomealone.location
 
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SignedInMember
+import com.nothomealone.location.data.HomeOrAway
+import com.nothomealone.location.data.HomeOrAwayChoice
 import com.nothomealone.location.data.LatestPosition
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.PathPoint
@@ -74,6 +76,9 @@ object LocationStates {
     val pool = Place(POOL_ID, "Swimming pool", LatLng(52.2400, 21.0300), radiusMeters = 200, createdBy = "m5", icon = PlaceIcon.Swimming)
     val places = listOf(school, home, pool)
 
+    /** [places] from a server that knows Home, with [markedId] marked as it, or none. */
+    fun placesWithHome(markedId: String? = null): List<Place> = places.map { it.copy(isHome = it.id == markedId) }
+
     /** Design 4.3: Anna's alerts, 4 on for School (Ola both, Jan and Ewa arriving) and 2 for Home; none for the pool. */
     val annasAlerts =
         listOf(
@@ -137,6 +142,16 @@ object LocationStates {
 
     /** Anna before she chose anyone: sharing with nobody. */
     val nobodyChosen = annasSharing.copy(shareWith = emptyList(), temporaryShares = emptyList())
+
+    /** Anna lets connections know when she is home, which she isn't now. */
+    val annaAway =
+        HomeOrAwayChoice(
+            connectionsMayKnow = true,
+            parentDecides = false,
+            state = HomeOrAway.Away,
+            unknownBecause = null,
+            connections = listOf("Home Assistant", "Hall lights"),
+        )
 
     /** A map that is ready, from the family's map file. */
     val readyMap =

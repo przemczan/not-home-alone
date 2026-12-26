@@ -60,6 +60,12 @@ class NotificationSettingsScreenshotTest {
             "5.2-notification-type" to Scene(act = open("Tasks given to you")),
             "5.2-notification-type-text-200" to Scene(noConfirmedEmail, fontScale = 2f, act = open("Backup failed")),
             "5.2-notifications-email-unavailable" to Scene(noConfirmedEmail, act = open("Tasks given to you")),
+            "5.2-notification-type-connections" to
+                Scene(
+                    NotificationSettingsStates.loaded(NotificationSettingsStates.everyType),
+                    height = EVERY_TYPE_HEIGHT,
+                    act = open("Messages from connections"),
+                ),
             "5.3-quiet-hours" to Scene(act = open("Quiet hours")),
             "5.3-quiet-hours-text-200" to Scene(loaded.copy(quietHoursSameTimes = true), fontScale = 2f, act = open("Quiet hours")),
         )

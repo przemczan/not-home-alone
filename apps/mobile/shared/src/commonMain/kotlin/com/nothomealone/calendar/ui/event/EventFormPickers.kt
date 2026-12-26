@@ -25,6 +25,7 @@ import com.nothomealone.ui.components.dateTimePanel
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** How long after its start an event's end is offered, in minutes. */
@@ -50,32 +51,17 @@ internal fun eventPickerPanel(
     }
     return when (picker) {
         EventPicker.Starts -> {
-            dateTimePanel(
-                key = "event-starts",
-                title =
-                    stringResource(
-                        if (fields.onlyBirthday) Res.string.calendar_birthdays_screen_date else Res.string.calendar_form_mobile_starts,
-                    ),
-                date = draft.startDate,
-                time = draft.startTime.takeUnless { draft.allDay },
+            startsPanel(
+                draft = draft,
                 today = uiState.today,
-                onSet = { date, time -> set { withStart(date, time ?: startTime) } },
+                onSet = ::set,
                 onClose = fields::closePicker,
+                title = if (fields.onlyBirthday) Res.string.calendar_birthdays_screen_date else Res.string.calendar_form_mobile_starts,
             )
         }
 
         EventPicker.Ends -> {
-            dateTimePanel(
-                key = "event-ends",
-                title = stringResource(Res.string.calendar_form_mobile_ends),
-                date = draft.endDate,
-                time = draft.endTime.takeUnless { draft.allDay },
-                today = uiState.today,
-                onSet = { date, time -> set { copy(endDate = date, endTime = time ?: endTime) } },
-                onClose = fields::closePicker,
-                minDate = draft.startDate,
-                timesOn = { date -> endTimesOn(date, draft) },
-            )
+            endsPanel(draft, uiState.today, onSet = ::set, onClose = fields::closePicker)
         }
 
         EventPicker.Reminders -> {
@@ -139,6 +125,45 @@ internal fun eventPickerPanel(
         }
     }
 }
+
+/** Picks when the event of [draft] starts; its end moves along. */
+@Composable
+internal fun startsPanel(
+    draft: EventDraft,
+    today: LocalDate,
+    onSet: (EventDraft.() -> EventDraft) -> Unit,
+    onClose: () -> Unit,
+    title: StringResource = Res.string.calendar_form_mobile_starts,
+): DockPanel =
+    dateTimePanel(
+        key = "event-starts",
+        title = stringResource(title),
+        date = draft.startDate,
+        time = draft.startTime.takeUnless { draft.allDay },
+        today = today,
+        onSet = { date, time -> onSet { withStart(date, time ?: startTime) } },
+        onClose = onClose,
+    )
+
+/** Picks when the event of [draft] ends, from the day it starts. */
+@Composable
+internal fun endsPanel(
+    draft: EventDraft,
+    today: LocalDate,
+    onSet: (EventDraft.() -> EventDraft) -> Unit,
+    onClose: () -> Unit,
+): DockPanel =
+    dateTimePanel(
+        key = "event-ends",
+        title = stringResource(Res.string.calendar_form_mobile_ends),
+        date = draft.endDate,
+        time = draft.endTime.takeUnless { draft.allDay },
+        today = today,
+        onSet = { date, time -> onSet { copy(endDate = date, endTime = time ?: endTime) } },
+        onClose = onClose,
+        minDate = draft.startDate,
+        timesOn = { date -> endTimesOn(date, draft) },
+    )
 
 /** On the day the event starts, the usual lengths after its start; on a later one, usual times of day. */
 private fun endTimesOn(

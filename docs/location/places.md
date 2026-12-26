@@ -31,8 +31,9 @@ From [0009](decisions/0009-places-and-alerts.md#decision):
   ([reminders.md](reminders.md)). Designed, not built yet.
 - **Home:** a Parent may mark one place as Home, which tells connections who is
   home, for members who chose it
-  ([integrations](../integrations/home-assistant.md#home-or-away)). Built on the
-  server and in the web app.
+  ([integrations](../integrations/home-assistant.md#home-or-away)). In the
+  Android app a Parent marks it in the place's form, and the list of places
+  suggests one with the home icon while none is marked.
 - **Checked on the server** from the positions phones send, in both builds;
   the phone runs no geofencing ([0003](decisions/0003-android-collection.md#decision)).
   A member is inside a place while their newest position is; arriving and

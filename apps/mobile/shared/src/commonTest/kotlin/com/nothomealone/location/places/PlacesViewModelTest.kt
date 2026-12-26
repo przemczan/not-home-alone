@@ -2,10 +2,12 @@ package com.nothomealone.location.places
 
 import com.nothomealone.auth.Family
 import com.nothomealone.auth.SessionState
+import com.nothomealone.auth.SignedInMember
 import com.nothomealone.auth.testServer
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.FakeLocationRepository
 import com.nothomealone.location.LocationStates
+import com.nothomealone.location.data.Place
 import com.nothomealone.location.data.PlaceAlert
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
@@ -26,6 +28,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -44,13 +47,14 @@ class PlacesViewModelTest {
     private fun TestScope.tab(
         repository: FakeLocationRepository = FakeLocationRepository(),
         permission: ModulePermission = ModulePermission.Edit,
+        me: SignedInMember = LocationStates.annaSignedIn,
     ): PlacesViewModel {
         val members =
             object : MembersRepository {
                 override val members: Flow<LoadState<List<Member>>> =
                     flowOf(LoadState.Content(LocationStates.family, LocationStates.LOADED_AT))
             }
-        val session = MutableStateFlow<SessionState>(SessionState.SignedIn(testServer, LocationStates.annaSignedIn, Family("Nowakowie")))
+        val session = MutableStateFlow<SessionState>(SessionState.SignedIn(testServer, me, Family("Nowakowie")))
         val model = PlacesViewModel(repository, members, session, flowOf(permission))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
@@ -106,5 +110,29 @@ class PlacesViewModelTest {
             val rows = (model.uiState.value.places as LoadState.Content).data
 
             assertEquals(PlaceAlertsOn(arrive = false, leave = false), rows.last().alerts)
+        }
+
+    /** The home icon alone never counts, and an older server, which sends no mark, suggests nothing. */
+    @Test
+    fun suggestsAPlaceWithTheHomeIconOnlyWhileNoneIsHome() =
+        runTest {
+            fun model(places: List<Place>) = tab(FakeLocationRepository(places = places)).uiState.value
+
+            assertEquals(LocationStates.HOME_ID, model(LocationStates.placesWithHome()).suggestedHome?.id)
+            assertNull(model(LocationStates.places).suggestedHome)
+
+            val marked = model(LocationStates.placesWithHome(LocationStates.SCHOOL_ID))
+            assertNull(marked.suggestedHome)
+            assertEquals(listOf(true, false, false), (marked.places as LoadState.Content).data.map { it.isHome })
+        }
+
+    @Test
+    fun aChildSeesWhichPlaceIsHomeButIsntAskedToChooseIt() =
+        runTest {
+            fun olas(places: List<Place>) = tab(FakeLocationRepository(places = places), me = LocationStates.olaSignedIn).uiState.value
+
+            val marked = olas(LocationStates.placesWithHome(LocationStates.HOME_ID))
+            assertTrue((marked.places as LoadState.Content).data.any { it.isHome })
+            assertNull(olas(LocationStates.placesWithHome()).suggestedHome)
         }
 }

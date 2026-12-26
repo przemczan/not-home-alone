@@ -6,8 +6,12 @@ import com.nothomealone.api.models.GetShoppingList200ResponseItemsInner
 import com.nothomealone.api.models.GetShoppingList200ResponseList
 import com.nothomealone.api.models.GetShoppingSuggestions200Response
 import com.nothomealone.api.models.ListShoppingLists200ResponseListsInner
+import com.nothomealone.madethrough.MadeThrough
+import com.nothomealone.madethrough.ThroughConnection
+import com.nothomealone.madethrough.madeThroughOf
 import com.nothomealone.shoppinglist.offline.OfflineItemEntity
 import com.nothomealone.shoppinglist.offline.OfflineListEntity
+import com.nothomealone.shoppinglist.offline.OfflineThrough
 import kotlin.time.Instant
 
 // The server's answers and the offline copy's rows as the shopping list's own models.
@@ -33,6 +37,7 @@ internal fun GetShoppingList200ResponseItemsInner.toShoppingItem(): ShoppingItem
         addedAt = addedAt,
         boughtBy = boughtBy,
         boughtAt = boughtAt,
+        madeThrough = madeThroughOf(addedThrough, changedThrough),
     )
 
 internal fun GetShoppingSuggestions200Response.toSuggestions(): List<Suggestion> =
@@ -96,6 +101,8 @@ internal fun ShoppingItem.toEntity(
         boughtBy = boughtBy,
         boughtAt = boughtAt?.toEpochMilliseconds(),
         position = position,
+        addedThrough = madeThrough.added?.toOffline(),
+        changedThrough = madeThrough.changed?.toOffline(),
     )
 
 internal fun OfflineItemEntity.toShoppingItem(): ShoppingItem =
@@ -110,4 +117,9 @@ internal fun OfflineItemEntity.toShoppingItem(): ShoppingItem =
         addedAt = Instant.fromEpochMilliseconds(addedAt),
         boughtBy = boughtBy,
         boughtAt = boughtAt?.let(Instant::fromEpochMilliseconds),
+        madeThrough = MadeThrough(addedThrough?.toThroughConnection(), changedThrough?.toThroughConnection()),
     )
+
+private fun ThroughConnection.toOffline() = OfflineThrough(id, name, memberId)
+
+private fun OfflineThrough.toThroughConnection() = ThroughConnection(id, name, memberId)

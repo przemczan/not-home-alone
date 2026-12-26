@@ -23,9 +23,11 @@ import com.nothomealone.appupdate.AppUpdatesRoute
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.justsayit.JustSayItRepository
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleAccess
 import com.nothomealone.modules.ModuleEntry
+import com.nothomealone.modules.SuggestionSlots
 import com.nothomealone.modules.TodayOption
 import com.nothomealone.modules.TodaySectionContent
 import com.nothomealone.modules.TodaySectionState
@@ -34,8 +36,10 @@ import com.nothomealone.modules.openKeys
 import com.nothomealone.notifications.Notification
 import com.nothomealone.notifications.NotificationsRepository
 import com.nothomealone.notifications.UnreadNotificationCount
+import com.nothomealone.notifications.notificationIcon
 import com.nothomealone.notifications.rememberNotificationText
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.common_just_say_it_title
 import com.nothomealone.resources.common_nav_today
 import com.nothomealone.resources.ic_bell
 import com.nothomealone.resources.ic_download
@@ -139,6 +143,8 @@ fun TodayScreen(
     unreadNotificationCount: UnreadNotificationCount = koinInject(),
     notificationsRepository: NotificationsRepository = koinInject(),
     offlineState: OfflineState = koinInject(),
+    justSayIt: JustSayItRepository = koinInject(),
+    suggestionSlots: SuggestionSlots = koinInject(),
     clock: Clock = koinInject(),
 ) {
     val session by authRepository.session.collectAsStateWithLifecycle()
@@ -152,6 +158,7 @@ fun TodayScreen(
     val unread by unreadNotificationCount.count.collectAsStateWithLifecycle(0)
     val newest by notificationsRepository.newestUnread.collectAsStateWithLifecycle(null)
     val offline by remember(offlineState) { offlineState.offline }.collectAsStateWithLifecycle(null)
+    val offer by justSayIt.offer.collectAsStateWithLifecycle(LoadState.Loading)
     TodayContent(
         uiState =
             TodayUiState(
@@ -179,6 +186,7 @@ fun TodayScreen(
             ),
         navigator = navigator,
         onRetryModules = enabledModules::refresh,
+        justSayIt = TodayJustSayIt((offer as? LoadState.Content)?.data, justSayIt, suggestionSlots.all),
     )
 }
 
@@ -188,6 +196,7 @@ internal fun TodayContent(
     uiState: TodayUiState,
     navigator: ShellNavigator,
     onRetryModules: suspend () -> Unit = {},
+    justSayIt: TodayJustSayIt? = null,
 ) {
     val snackbar = rememberSnackbarHostState()
     val sections =
@@ -218,6 +227,7 @@ internal fun TodayContent(
                 sectionPanel = sections.firstNotNullOfOrNull(TodaySectionContent::panel),
                 retry = retry.takeIf { failed },
                 nothingLoaded = nothingLoaded,
+                justSayIt = justSayIt,
             )
         },
     ) { padding ->
@@ -382,7 +392,8 @@ private fun NotificationsRow(
                 more > 0 -> pluralStringResource(Res.plurals.mobile_today_more_notifications, more, more)
                 else -> text.body
             },
-        lead = { LeadTile(Res.drawable.ic_bell, accent = true) },
+        lead = { LeadTile(newest?.let { notificationIcon(it) } ?: Res.drawable.ic_bell, accent = true) },
+        titleLines = 2,
         // The words say how many there are already.
         trailing = { Count(unread, Modifier.clearAndSetSemantics {}) },
         onClick = onClick,
@@ -401,6 +412,7 @@ private fun TodayDock(
     sectionPanel: DockPanel?,
     retry: Retry?,
     nothingLoaded: Boolean,
+    justSayIt: TodayJustSayIt?,
 ) {
     var openPanel by rememberSaveable { mutableStateOf<OpenPanel?>(null) }
     var openForm by rememberSaveable { mutableStateOf<String?>(null) }
@@ -411,6 +423,10 @@ private fun TodayDock(
     val choices = allowed.filter { !offline || it.adding.worksOffline }
     val typed = rememberTypedText(rememberTextFieldState(), snackbar)
     val typedChoices = choices.filter { it.typed != null }
+    val saying = justSayIt?.let { rememberSaying(it, typed, snackbar) }
+    val sayingTyped =
+        saying?.takeIf { known }?.let { sayingTypedOf(typed, justSayIt.offer, it, offline, canAddByHand = typedChoices.isNotEmpty()) }
+    val saidPanel = saying?.let { sayingPanel(it, justSayIt.offer, typed) }
     val form =
         allowed.firstOrNull { it.moduleKey == openForm }?.let { choice ->
             key(choice.moduleKey) { choice.adding.form(navigator, snackbar, onClosed = { openForm = null }) }
@@ -423,6 +439,10 @@ private fun TodayDock(
 
             sectionPanel != null -> {
                 sectionPanel
+            }
+
+            saidPanel != null -> {
+                saidPanel
             }
 
             openPanel == OpenPanel.Options -> {
@@ -438,8 +458,8 @@ private fun TodayDock(
                 )
             }
 
-            typed.text.isNotEmpty() && typed.closedFor != typed.text && typedChoices.isNotEmpty() -> {
-                typedPanel(typed, typedChoices)
+            typed.text.isNotEmpty() && typed.closedFor != typed.text && (typedChoices.isNotEmpty() || sayingTyped != null) -> {
+                typedPanel(typed, typedChoices, sayingTyped, onClose = { typed.closedFor = typed.text })
             }
 
             else -> {
@@ -457,6 +477,7 @@ private fun TodayDock(
     ) {
         val onOptions = { openPanel = OpenPanel.Options }
         val main = typedChoices.firstOrNull()?.typed
+        val sayFirst = sayingTyped?.takeIf { it.first }
         when {
             retry != null && nothingLoaded -> {
                 DockTryAgainRow(onClick = retry.run, onOptions = onOptions, busy = retry.busy)
@@ -486,9 +507,15 @@ private fun TodayDock(
                                 Res.string.mobile_today_add_field
                             },
                         ),
-                    sendLabel = main?.sendLabel ?: stringResource(Res.string.mobile_today_add_send),
+                    sendLabel =
+                        when {
+                            sayFirst != null -> stringResource(Res.string.common_just_say_it_title)
+                            else -> main?.sendLabel ?: stringResource(Res.string.mobile_today_add_send)
+                        },
                     // Without anything a line can become, the text stays rather than being cleared and lost.
-                    onSend = main?.let { become -> { text: String -> typed.add(text, become) } },
+                    onSend = sayFirst?.say ?: main?.let { become -> { text: String -> typed.add(text, become) } },
+                    // One that just failed isn't tried again by the arrow, as each try may cost money.
+                    sendEnabled = sayFirst == null || (sayFirst.enabled && sayFirst.failure == null),
                     onOptions = onOptions,
                     fullForm = DockAction(stringResource(Res.string.mobile_today_add_action)) { openPanel = OpenPanel.Add },
                     enabled = !known || choices.isNotEmpty(),

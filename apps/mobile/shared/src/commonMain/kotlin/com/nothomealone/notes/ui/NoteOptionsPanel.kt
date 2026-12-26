@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
 import com.nothomealone.links.StoredLink
+import com.nothomealone.madethrough.addedThroughText
+import com.nothomealone.members.Member
 import com.nothomealone.modules.ActionItem
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.notes.data.NoteColour
@@ -117,6 +119,8 @@ internal class NotePanels {
 /** What a note's options need of the screen they open on. */
 internal class NoteOptions(
     val folders: List<NoteFolder>,
+    /** Whom an assistant that made a note acted as; none until they load. */
+    val members: List<Member>,
     val permissions: NotesPermissions,
     val changes: NoteChanges,
     val guard: OfflineGuard,
@@ -220,7 +224,8 @@ private fun optionsPanel(
 
         // Guarded as it is tapped, so an option that needs the server leaves the panel open while offline.
         fun change(act: () -> Unit) = options.guard.guard { dock.closeThen(act) }
-        PanelTitle(title)
+        // Said here as it stays for good, while the note's status line moves on to who changed it since.
+        PanelTitle(title, supporting = addedThroughText(note.madeThrough.added, options.members))
         if (!note.archived) {
             OptionTiles(noteTiles(note, panels, options, dock, ::change))
             if (options.permissions.canShare(note)) ShareRow(note, options)

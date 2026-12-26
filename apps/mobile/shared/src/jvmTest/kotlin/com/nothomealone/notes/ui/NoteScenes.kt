@@ -71,6 +71,7 @@ internal fun NoteScene(
         options =
             NoteOptions(
                 folders = uiState.folders,
+                members = uiState.members,
                 permissions = uiState.permissions,
                 changes = host.changes,
                 guard = guard,

@@ -132,7 +132,9 @@
       "linkAddress": "https://home.example/link/7Qm2vX9t",
       "linkSaved": "Link zapisany",
       "screenText": "Te listy widzi cała rodzina. Prywatną widzisz tylko Ty.",
-      "hint": "Pokazuje się na liście pod nazwą."
+      "hint": "Pokazuje się na liście pod nazwą.",
+      "app": "Home Assistant",
+      "assistant": "Claude"
     },
     "sections": {
       "iconButton": "Przycisk z ikoną",
@@ -166,7 +168,8 @@
       "pictureGrid": "Zdjęcia",
       "dateGrid": "Daty",
       "vote": "Głosowanie",
-      "settingRows": "Ustawienia i pole na jeden wiersz"
+      "settingRows": "Ustawienia i pole na jeden wiersz",
+      "madeThrough": "Dodane lub zmienione przez połączenie"
     },
     "theme": {
       "label": "Motyw",
@@ -450,6 +453,27 @@
       "offlineField": "Dodasz po odzyskaniu połączenia"
     }
   },
+  "justSayIt": {
+    "sendsTo": "Zaproponuje, co dodać. Wyśle ten tekst do {{name}}",
+    "staysHome": "Zaproponuje, co dodać. Ten tekst zostaje w twojej sieci",
+    "offline": "Brak połączenia. Zadziała, gdy wrócisz do sieci",
+    "tooLong_few": "{{count}} znaki. Najwyżej może być {{max}}, więc powiedz to na dwa razy",
+    "tooLong_many": "{{count}} znaków. Najwyżej może być {{max}}, więc powiedz to na dwa razy",
+    "tooLong_other": "{{count}} znaku. Najwyżej może być {{max}}, więc powiedz to na dwa razy",
+    "orByHand": "Albo dodaj całość jako",
+    "reading": "{{name}} to czyta",
+    "readingHome": "AI w twojej sieci to czyta",
+    "changeSaid": "Zmień to, co mówisz",
+    "nothingYet": "Nic jeszcze nie dodano",
+    "nothingLeft": "Nie zostało nic do dodania",
+    "nothingLeftHint": "Przywróć coś albo zamknij",
+    "keepChanges": "Zachowaj zmiany",
+    "chooseWho": "Wybierz, dla kogo",
+    "chooseTakingPart": "Wybierz, kto bierze udział",
+    "chooseList": "Wybierz inną listę",
+    "giveTo": "Przydziel: {{name}}",
+    "lastListFirst": "Najpierw wybrana jest lista używana ostatnio."
+  },
   "states": {
     "tryAgain": "Spróbuj ponownie",
     "serverError": "Serwer nie odpowiedział. Spróbuj ponownie za chwilę.",
@@ -543,7 +567,8 @@
       "whoIsHome": "Kto jest w domu",
       "rewardsWaiting": "Nagrody do przekazania",
       "rewardsGiven": "Przekazane Ci nagrody",
-      "rewardsTurnedDown": "Odrzucone nagrody"
+      "rewardsTurnedDown": "Odrzucone nagrody",
+      "connectionMessagesHint": "Na przykład gdy Home Assistant mówi, że pralka skończyła prać. W godzinach ciszy milczą i nie są wysyłane później."
     }
   },
   "appUpdates": {

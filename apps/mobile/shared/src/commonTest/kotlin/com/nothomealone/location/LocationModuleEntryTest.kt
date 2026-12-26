@@ -11,12 +11,12 @@ import kotlin.test.assertTrue
 
 class LocationModuleEntryTest {
     private val mapAndHistory = setOf(LocationQueries.MEMBERS, LocationQueries.HISTORY)
-    private val places = setOf(LocationQueries.PLACES, LocationQueries.PLACE_ALERTS, LocationQueries.MEMBERS)
+    private val places = setOf(LocationQueries.PLACES, LocationQueries.PLACE_ALERTS, LocationQueries.MEMBERS, LocationQueries.HOME_OR_AWAY)
 
     /**
      * What each live event loads again: a member's position or state changed, so the list and their history; a place
      * changed or went, so the places, the member's alerts and the map's lines naming the places; the map's source
-     * changed, so the map in every look.
+     * changed, so the map in every look; a notification, which tells of a change to what connections may know.
      */
     @Test
     fun eachLiveEventLoadsAgainWhatItMakesOutOfDate() {
@@ -28,6 +28,7 @@ class LocationModuleEntryTest {
                 "location.place-changed" to places,
                 "location.place-deleted" to places,
                 "location.map-changed" to setOf(LocationQueries.MAP),
+                LiveProtocol.NOTIFICATIONS_CHANGED to setOf(LocationQueries.HOME_OR_AWAY),
                 LiveProtocol.MODULE_SWITCHED to setOf(LocationQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(LocationQueries.ROOT),
             )

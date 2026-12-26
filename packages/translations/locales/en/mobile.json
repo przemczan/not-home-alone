@@ -132,7 +132,9 @@
       "linkAddress": "https://home.example/link/7Qm2vX9t",
       "linkSaved": "I've saved the link",
       "screenText": "Everyone in the family sees these lists. A private one shows only to you.",
-      "hint": "It shows under the name on the list."
+      "hint": "It shows under the name on the list.",
+      "app": "Home Assistant",
+      "assistant": "Claude"
     },
     "sections": {
       "iconButton": "Icon button",
@@ -166,7 +168,8 @@
       "pictureGrid": "Pictures",
       "dateGrid": "Dates",
       "vote": "Vote",
-      "settingRows": "Settings and one line to type"
+      "settingRows": "Settings and one line to type",
+      "madeThrough": "Made through a connection"
     },
     "theme": {
       "label": "Theme",
@@ -440,6 +443,25 @@
       "offlineField": "Add when you're online"
     }
   },
+  "justSayIt": {
+    "sendsTo": "Suggests what to add. Sends this text to {{name}}",
+    "staysHome": "Suggests what to add. This text stays on your network",
+    "offline": "You're offline. It works again once you're back",
+    "tooLong_other": "{{count}} characters. {{max}} is the most, so say it in two goes",
+    "orByHand": "Or add it all as",
+    "reading": "{{name}} is reading it",
+    "readingHome": "The AI on your network is reading it",
+    "changeSaid": "Change what you said",
+    "nothingYet": "Nothing is added yet",
+    "nothingLeft": "Nothing left to add",
+    "nothingLeftHint": "Put one back, or close this",
+    "keepChanges": "Keep the changes",
+    "chooseWho": "Choose who it's for",
+    "chooseTakingPart": "Choose who takes part",
+    "chooseList": "Choose another list",
+    "giveTo": "Give it to {{name}}",
+    "lastListFirst": "The list you used last is picked first."
+  },
   "states": {
     "tryAgain": "Try again",
     "serverError": "The server couldn't answer. Try again in a moment.",
@@ -533,7 +555,8 @@
       "whoIsHome": "Who is home",
       "rewardsWaiting": "Rewards to hand over",
       "rewardsGiven": "Rewards given to you",
-      "rewardsTurnedDown": "Rewards turned down"
+      "rewardsTurnedDown": "Rewards turned down",
+      "connectionMessagesHint": "Such as Home Assistant saying the washing machine finished. In quiet hours they stay silent and aren't sent later."
     }
   },
   "appUpdates": {

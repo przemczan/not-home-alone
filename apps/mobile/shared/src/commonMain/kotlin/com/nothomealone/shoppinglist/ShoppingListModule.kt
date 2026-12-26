@@ -9,6 +9,7 @@ import com.nothomealone.live.LiveProtocol
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
+import com.nothomealone.modules.SuggestionSlot
 import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.modules.TodaySection
@@ -25,6 +26,7 @@ import com.nothomealone.shoppinglist.ui.CategoryOrderViewModel
 import com.nothomealone.shoppinglist.ui.ShoppingHistoryViewModel
 import com.nothomealone.shoppinglist.ui.ShoppingListViewModel
 import com.nothomealone.shoppinglist.ui.ShoppingListsViewModel
+import com.nothomealone.shoppinglist.ui.justsayit.ShoppingSuggestionSlot
 import com.nothomealone.shoppinglist.ui.today.ShoppingTodayAdding
 import com.nothomealone.shoppinglist.ui.today.ShoppingTodaySection
 import com.nothomealone.shoppinglist.ui.today.ShoppingTodayViewModel
@@ -136,6 +138,7 @@ val shoppingListModule: Module =
                 clock = get(),
             )
         }
+        single { ShoppingSuggestionSlot(repository = get(), preferences = get()) } bind SuggestionSlot::class
         viewModel { ShoppingListsViewModel(get(), get()) }
         // Today's status line and adding an item from its dock.
         viewModel { ShoppingTodayViewModel(get(), get()) }

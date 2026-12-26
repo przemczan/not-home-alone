@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.nothomealone.madethrough.MadeThroughRows
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_file_text
@@ -261,11 +262,16 @@ private fun Fact(
     value: String? = null,
 ) = ScreenRow(title = title, value = value, lead = { Icon(icon = icon, contentDescription = null) }, wrap = true)
 
+/** Who added the item and when, or through what connection, then what it was last changed through. */
 @Composable
 private fun AddedBy(
     item: ShoppingItem,
     members: List<Member>,
 ) {
+    if (item.madeThrough.added != null) {
+        MadeThroughRows(item.madeThrough, members, addedAt = shoppingDay(item.addedAt))
+        return
+    }
     val member = members.firstOrNull { it.id == item.addedBy }
     val name = member?.displayName ?: stringResource(Res.string.shopping_list_list_unknown_member)
     ScreenRow(
@@ -281,4 +287,6 @@ private fun AddedBy(
             )
         },
     )
+    // No time for the change: the server keeps none for an item.
+    MadeThroughRows(item.madeThrough, members)
 }

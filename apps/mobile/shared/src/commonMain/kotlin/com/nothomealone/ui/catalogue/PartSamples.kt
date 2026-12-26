@@ -21,6 +21,9 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_members_mobile_disabled
 import com.nothomealone.resources.common_colours_red
 import com.nothomealone.resources.common_colours_teal
+import com.nothomealone.resources.common_just_say_it_blocked_list
+import com.nothomealone.resources.common_just_say_it_kinds_shopping_item
+import com.nothomealone.resources.common_just_say_it_who_is_it_for
 import com.nothomealone.resources.documents_files_failed
 import com.nothomealone.resources.documents_form_title_placeholder
 import com.nothomealone.resources.documents_mobile_files_deleted_on_save
@@ -34,6 +37,7 @@ import com.nothomealone.resources.ic_file_text
 import com.nothomealone.resources.ic_file_video_camera
 import com.nothomealone.resources.ic_folder
 import com.nothomealone.resources.ic_history
+import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_inbox
 import com.nothomealone.resources.ic_list_ordered
 import com.nothomealone.resources.ic_map_pin
@@ -46,12 +50,15 @@ import com.nothomealone.resources.ic_shopping_cart
 import com.nothomealone.resources.ic_sun
 import com.nothomealone.resources.ic_trash_2
 import com.nothomealone.resources.ic_users
+import com.nothomealone.resources.location_home_or_away_now_away
 import com.nothomealone.resources.location_phone_places_around_it
 import com.nothomealone.resources.location_phone_setup_background_without_body
 import com.nothomealone.resources.location_phone_setup_background_without_title
 import com.nothomealone.resources.location_phone_setup_battery_lead
 import com.nothomealone.resources.location_places_alerts_arrives
 import com.nothomealone.resources.location_places_alerts_leaves
+import com.nothomealone.resources.location_places_home_badge
+import com.nothomealone.resources.location_places_icons_home
 import com.nothomealone.resources.location_places_metres
 import com.nothomealone.resources.location_states_battery
 import com.nothomealone.resources.location_states_battery_percent
@@ -107,6 +114,7 @@ import com.nothomealone.resources.mobile_catalogue_design_tomatoes_amount
 import com.nothomealone.resources.mobile_catalogue_design_unread_only
 import com.nothomealone.resources.mobile_catalogue_design_who
 import com.nothomealone.resources.mobile_components_input_invalid
+import com.nothomealone.resources.mobile_just_say_it_change_said
 import com.nothomealone.resources.notes_colour_none
 import com.nothomealone.text.wordStartRanges
 import com.nothomealone.ui.components.ActiveFilterChip
@@ -143,6 +151,7 @@ import com.nothomealone.ui.components.LeadTime
 import com.nothomealone.ui.components.LocalDesignSurface
 import com.nothomealone.ui.components.Meter
 import com.nothomealone.ui.components.NextEventCard
+import com.nothomealone.ui.components.NoteRow
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.OptionTile
@@ -159,10 +168,12 @@ import com.nothomealone.ui.components.PictureStrip
 import com.nothomealone.ui.components.PlaceChip
 import com.nothomealone.ui.components.ProgressRing
 import com.nothomealone.ui.components.QuantityRow
+import com.nothomealone.ui.components.QuoteRow
 import com.nothomealone.ui.components.ReorderableRows
 import com.nothomealone.ui.components.RowBar
 import com.nothomealone.ui.components.RowEmphasis
 import com.nothomealone.ui.components.RowSwipe
+import com.nothomealone.ui.components.RowTag
 import com.nothomealone.ui.components.SaidRow
 import com.nothomealone.ui.components.ScreenHint
 import com.nothomealone.ui.components.ScreenRow
@@ -172,6 +183,7 @@ import com.nothomealone.ui.components.SectionTitle
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.StepRow
 import com.nothomealone.ui.components.StripDay
+import com.nothomealone.ui.components.SuggestionRow
 import com.nothomealone.ui.components.TimelineDot
 import com.nothomealone.ui.components.TimelineRow
 import com.nothomealone.ui.components.ValueRow
@@ -270,6 +282,7 @@ internal fun ScreenRowSamples() {
             onClick = {},
         )
         val message = stringResource(Res.string.mobile_catalogue_design_message)
+        var suggestionLeftOut by remember { mutableStateOf(false) }
         ScreenRow(
             title = ola,
             supporting = message,
@@ -303,12 +316,31 @@ internal fun ScreenRowSamples() {
             onClick = {},
         )
         ScreenRow(
+            title = stringResource(Res.string.location_places_icons_home),
+            lead = { LeadTile(Res.drawable.ic_house) },
+            trailing = { RowTag(stringResource(Res.string.location_places_home_badge), Res.drawable.ic_house) },
+            onClick = {},
+        )
+        ScreenRow(
             title = stringResource(Res.string.location_phone_setup_background_without_title),
             supporting = stringResource(Res.string.location_phone_setup_background_without_body),
             lead = { LeadTile(Res.drawable.ic_circle_alert) },
             wrap = true,
         )
         CalloutRow(title = ola, text = message) { Avatar(name = ola, color = colors.members.violet) }
+        NoteRow(stringResource(Res.string.location_home_or_away_now_away), Res.drawable.ic_house)
+        QuoteRow(message, changeLabel = stringResource(Res.string.mobile_just_say_it_change_said), onChange = {})
+        SuggestionRow(
+            kind = stringResource(Res.string.common_just_say_it_kinds_shopping_item),
+            title = stringResource(Res.string.mobile_catalogue_design_milk),
+            icon = Res.drawable.ic_shopping_basket,
+            leftOut = suggestionLeftOut,
+            onLeaveOut = { suggestionLeftOut = it },
+            onClick = {},
+            supporting = stringResource(Res.string.mobile_catalogue_design_list),
+            question = stringResource(Res.string.common_just_say_it_who_is_it_for),
+            failure = stringResource(Res.string.common_just_say_it_blocked_list),
+        )
         ScreenText(stringResource(Res.string.mobile_catalogue_design_screen_text))
         ScreenHint(stringResource(Res.string.mobile_catalogue_design_hint))
     }

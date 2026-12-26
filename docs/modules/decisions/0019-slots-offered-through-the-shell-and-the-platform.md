@@ -108,6 +108,26 @@ fills it with `needs: Edit`. The shell's `MemberMessageRouter`
 member, and Location's screen of one person uses it. The web has no such
 screen, so it has no slot yet.
 
+### Android: `childSettings`
+
+A Child's page can hold what a Parent sets for them in a module without naming
+it. `ModuleEntry.childSettings` is a `ChildSettingsSlot`
+(`modules/ChildSettingsSlot.kt`): `needs`, and `settingsOf(childId, name)`,
+which gives the rows and how to load them again. Location fills it with
+whether connections may know when the Child is home. The shell's
+`ChildSettingsRouter` (`shell/childsettings/ChildSettings.kt`) gives the page
+the first one open to the Parent.
+
+### Android: `SuggestionSlot`
+
+"Just say it" on Today suggests things of several modules without naming them.
+A `SuggestionSlot` (`modules/SuggestionSlot.kt`) takes a suggestion of its
+module's own kind and gives a `SuggestedThing`: how its row reads, the panel
+that changes it, and adding it. Shopping list, Calendar and Tasks each bind one
+in Koin rather than on `ModuleEntry`, as a slot needs its module's repositories.
+Today gets them through `SuggestionSlots`. No slot checks a permission, since
+the server suggests only what the member may add.
+
 ### Calendar stores the link
 
 - **Stored** is `placeLink`, a nullable `StoredLink`, and never the place's

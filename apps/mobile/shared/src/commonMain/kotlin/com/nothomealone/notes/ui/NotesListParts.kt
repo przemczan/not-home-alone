@@ -16,6 +16,8 @@ import com.nothomealone.auth.SessionState
 import com.nothomealone.chat.ui.listTime
 import com.nothomealone.chat.ui.search.excerptOf
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.madethrough.madeThroughMark
+import com.nothomealone.members.Member
 import com.nothomealone.notes.data.NoteDetails
 import com.nothomealone.notes.data.NoteFolder
 import com.nothomealone.notes.data.NoteSummary
@@ -114,6 +116,7 @@ internal fun NotesBody(
 @Composable
 internal fun NotesSections(
     sections: List<RowsSection<NoteSummary>>,
+    members: List<Member>,
     time: NotesClockTime,
     padding: PaddingValues,
     onOpen: (NoteSummary) -> Unit,
@@ -138,7 +141,7 @@ internal fun NotesSections(
             },
         modifier = Modifier.testTag("notes-list"),
     ) { note ->
-        NoteRow(note, time, onOpen = { onOpen(note) }, onOptions = { onOptions(note) })
+        NoteRow(note, members, time, onOpen = { onOpen(note) }, onOptions = { onOptions(note) })
     }
 }
 
@@ -191,11 +194,12 @@ internal fun notesByAge(
 
 /**
  * A note in a list: its colour on its tile, how much of its checklist is done or else how its text starts, when it was
- * saved last, and a lock while only the member sees it. Found by a [query], it shows its text from around the match.
+ * saved last, a lock while only the member sees it, and the connection it was made through. Found by a [query], it shows its text from around the match.
  */
 @Composable
 internal fun NoteRow(
     note: NoteSummary,
+    members: List<Member>,
     time: NotesClockTime,
     onOpen: () -> Unit,
     onOptions: () -> Unit,
@@ -221,6 +225,7 @@ internal fun NoteRow(
             },
         supportingMarks = if (foundInText) excerpt.marks else emptyList(),
         value = listTime(note.updatedAt, time.now, time.timeZone),
+        mark = madeThroughMark(note.madeThrough, members),
         lead = {
             LeadTile(
                 icon = if (hasItems) Res.drawable.ic_list_checks else Res.drawable.ic_file_text,

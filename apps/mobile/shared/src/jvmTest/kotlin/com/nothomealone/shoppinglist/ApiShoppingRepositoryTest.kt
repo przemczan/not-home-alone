@@ -4,6 +4,8 @@ import app.cash.turbine.test
 import com.nothomealone.api.models.ListModules200ResponseModulesInner.Permission
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.local.AppDatabaseCleaner
+import com.nothomealone.madethrough.MadeThrough
+import com.nothomealone.madethrough.ThroughConnection
 import com.nothomealone.shoppinglist.data.ListScreenData
 import com.nothomealone.shoppinglist.data.ListsScreenData
 import com.nothomealone.shoppinglist.data.NeedsConnectionException
@@ -49,7 +51,7 @@ class ApiShoppingRepositoryTest {
                 }
 
                 "GET /api/v1/shopping-list/lists/l1" -> {
-                    respondJson("""{"list":${listJson(pinned = true)},"items":[${itemJson()}]}""")
+                    respondJson("""{"list":${listJson(pinned = true)},"items":[${itemJson(more = ADDED_THROUGH_CLAUDE)}]}""")
                 }
 
                 "PUT /api/v1/shopping-list/items/i1/bought" -> {
@@ -97,7 +99,12 @@ class ApiShoppingRepositoryTest {
 
             val data = assertIs<LoadState.Content<ListScreenData>>(list).data
             assertEquals(true, data.fromOfflineCopy)
-            assertEquals(listOf("Milk"), data.shown.items.map { it.item.name })
+            val milk =
+                data.shown.items
+                    .single()
+                    .item
+            assertEquals("Milk", milk.name)
+            assertEquals(MadeThrough(added = ThroughConnection("c1", "Claude", "m1")), milk.madeThrough)
         }
 
     @Test
@@ -320,4 +327,8 @@ class ApiShoppingRepositoryTest {
             assertEquals(emptyList(), fixture.database.offlineCopyDao().lists())
             assertEquals(0, fixture.outbox.queuedChanges())
         }
+
+    private companion object {
+        const val ADDED_THROUGH_CLAUDE = ""","addedThrough":{"id":"c1","name":"Claude","memberId":"m1"}"""
+    }
 }

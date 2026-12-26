@@ -241,6 +241,7 @@
     "chooseHome": "Choose it under Places",
     "parentChoosesHome": "A parent can choose it under Places",
     "parentDecides": "A parent decides this for you. You're told when it changes.",
+    "offline": "You're offline. You can change this once you're back.",
     "stillOff": "That couldn't be saved, so it's still off. Try again.",
     "stillOn": "That couldn't be saved, so it's still on. Try again.",
     "child": {

@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import com.composeunstyled.Text
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_pencil
+import com.nothomealone.resources.ic_quote
+import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaRadius
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
@@ -39,6 +44,21 @@ fun CalloutRow(
     opensWeb: Boolean = false,
     onClick: (() -> Unit)? = null,
     lead: @Composable () -> Unit,
+) = CalloutBox(modifier, onClick, lead, opensWeb) {
+    Text(text = title, style = DesignLook.rowTitle, color = NhaTheme.colors.foreground)
+    Text(text = text, style = NhaTheme.typography.bodySm, color = NhaTheme.colors.mutedForeground)
+}
+
+/** The grey box every kind of callout stands on: the [lead], the [words] and, for one that opens something, its [end]. */
+@Composable
+private fun CalloutBox(
+    modifier: Modifier,
+    onClick: (() -> Unit)?,
+    lead: @Composable () -> Unit,
+    opensWeb: Boolean = false,
+    onClickLabel: String? = null,
+    end: @Composable () -> Unit = { RowArrow(opensWeb) },
+    words: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(NhaRadius.lg)
     val interactionSource = remember { MutableInteractionSource() }
@@ -49,7 +69,7 @@ fun CalloutRow(
         } else {
             Modifier
                 .nhaFocusRing(interactionSource, shape)
-                .clickable(interactionSource, indication = null, role = Role.Button, onClick = onClick)
+                .clickable(interactionSource, indication = null, onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
         }
     Row(
         modifier =
@@ -63,12 +83,60 @@ fun CalloutRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(modifier = Modifier.clearAndSetSemantics {}) { LeadSlot(lead) }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = DesignLook.rowTitle, color = NhaTheme.colors.foreground)
-            Text(text = text, style = NhaTheme.typography.bodySm, color = NhaTheme.colors.mutedForeground)
-        }
-        if (onClick != null) RowArrow(opensWeb)
+        Column(modifier = Modifier.weight(1f), content = words)
+        if (onClick != null) end()
     }
+}
+
+/**
+ * A lasting fact about the choice above it in a panel, on a grey box, such as what others are told now: its [text], whole
+ * however long, after an [icon] that says no more. One that leads to what to do about it ([onClick]) says so in
+ * [supporting].
+ */
+@Composable
+fun NoteRow(
+    text: String,
+    icon: DrawableResource,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+    onClick: (() -> Unit)? = null,
+) = CalloutBox(modifier, onClick, lead = { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.mutedForeground) }) {
+    Text(text = text, style = NhaTheme.typography.bodySm, color = NhaTheme.colors.foreground)
+    if (supporting != null) {
+        Text(
+            text = supporting,
+            style = NhaTheme.typography.bodySm,
+            fontWeight = NhaFontWeight.weightSemibold,
+            color = NhaTheme.colors.foreground,
+        )
+    }
+}
+
+/**
+ * What the member said themselves, whole on a grey box, such as the sentence suggestions were made from. A tap changes it
+ * ([onChange]), which screen readers call [changeLabel].
+ */
+@Composable
+fun QuoteRow(
+    text: String,
+    changeLabel: String,
+    onChange: () -> Unit,
+    modifier: Modifier = Modifier,
+) = CalloutBox(
+    modifier = modifier,
+    onClick = onChange,
+    lead = { Icon(icon = Res.drawable.ic_quote, contentDescription = null, tint = NhaTheme.colors.mutedForeground) },
+    onClickLabel = changeLabel,
+    end = {
+        Icon(
+            icon = Res.drawable.ic_pencil,
+            contentDescription = null,
+            size = NhaSpacing.space5,
+            tint = NhaTheme.colors.mutedForeground,
+        )
+    },
+) {
+    Text(text = text, style = NhaTheme.typography.bodySm, color = NhaTheme.colors.mutedForeground)
 }
 
 /**

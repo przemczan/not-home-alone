@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.members.Member
 import com.nothomealone.notes.data.NOTE_TITLE_MAX_LENGTH
 import com.nothomealone.notes.data.NoteDetails
 import com.nothomealone.notes.data.NoteSummary
@@ -66,7 +67,7 @@ internal fun notesListPanel(
     return when {
         notePanel != null -> notePanel
         open != null -> own(open)
-        find.open && loaded != null -> foundPanel(find, loaded, panels, time, title, actions, mayAdd)
+        find.open && loaded != null -> foundPanel(find, loaded, options.members, panels, time, title, actions, mayAdd)
         else -> null
     }
 }
@@ -76,6 +77,7 @@ internal fun notesListPanel(
 private fun foundPanel(
     find: FindText,
     notes: List<NoteSummary>,
+    members: List<Member>,
     panels: NotesListPanels,
     time: NotesClockTime,
     title: String,
@@ -89,6 +91,7 @@ private fun foundPanel(
         found.forEach { note ->
             NoteRow(
                 note = note,
+                members = members,
                 time = time,
                 query = text,
                 onOpen = {

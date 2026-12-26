@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.admin.AdminWebPaths
 import com.nothomealone.admin.MembersRoute
 import com.nothomealone.admin.data.ModulePermission
+import com.nothomealone.auth.MemberRole
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.platform.TextSharer
 import com.nothomealone.profile.CropScreen
@@ -36,6 +37,7 @@ import com.nothomealone.resources.location_phone_family_map_message
 import com.nothomealone.settings.PhoneClock
 import com.nothomealone.settings.signinmethods.data.SsoLinkItem
 import com.nothomealone.shell.ShellNavigator
+import com.nothomealone.shell.childsettings.rememberChildSettings
 import com.nothomealone.shell.membermap.rememberMemberMapRoute
 import com.nothomealone.shell.membermessage.memberMessageAction
 import com.nothomealone.states.NotAvailableScreen
@@ -96,15 +98,21 @@ fun MemberScreen(
     RefreshOnReturn(key = viewModel, refresh = viewModel::refresh)
 
     val mapRoute = rememberMemberMapRoute(memberId)
+    val child = uiState.loadedMember?.takeIf { it.role == MemberRole.Child && uiState.viewer?.role == MemberRole.Parent }
+    val childSettings = child?.let { rememberChildSettings(it.id, it.displayName) }
     MemberContent(
         uiState = uiState,
         snackbar = snackbar,
         open = open,
+        childSettings = childSettings?.rows,
         actions =
             MemberActions(
                 onBack = navigator::back,
                 onGoToToday = { navigator.openLink("/") },
-                onRefresh = viewModel::refresh,
+                onRefresh = {
+                    viewModel.refresh()
+                    childSettings?.refresh?.invoke()
+                },
                 onOpenMembers = onOpenMembers,
                 onOpenAccount = { navigator.push(ProfileRoute()) },
                 onMessage = memberMessageAction(memberId, uiState.loadedMember?.displayName.orEmpty(), navigator, snackbar),
@@ -200,6 +208,8 @@ internal fun MemberContent(
     snackbar: SnackbarHostState,
     open: MutableState<MemberPanel?> = remember { mutableStateOf(null) },
     clock: PhoneClock = PhoneClock(),
+    /** What a module lets a Parent set for a Child, over the Child's permissions; null for none. */
+    childSettings: (@Composable () -> Unit)? = null,
 ) {
     if (uiState.notFound) {
         NotAvailableScreen(
@@ -241,7 +251,7 @@ internal fun MemberContent(
                     }
 
                     is LoadState.Content -> {
-                        if (member != null) MemberList(uiState, member, actions, padding, onOpen = { open.value = it })
+                        if (member != null) MemberList(uiState, member, actions, padding, childSettings, onOpen = { open.value = it })
                     }
                 }
             }

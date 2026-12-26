@@ -27,6 +27,8 @@ import com.nothomealone.api.models.MarkTaskDone200Response
 import com.nothomealone.api.models.SetTaskReminderSetting200Response
 import com.nothomealone.api.models.UndoTaskDone200Response
 import com.nothomealone.comments.Comment
+import com.nothomealone.madethrough.MadeThrough
+import com.nothomealone.madethrough.madeThroughOf
 import com.nothomealone.repeat.Repeat
 import com.nothomealone.repeat.RepeatEnd
 import kotlinx.datetime.DayOfWeek
@@ -62,6 +64,7 @@ internal fun ListTasks200ResponseTasksInner.toTask(): Task =
         checklist,
         repeat,
         seriesId,
+        madeThroughOf(addedThrough, changedThrough),
     )
 
 internal fun GetTask200Response.toTask(): Task =
@@ -89,6 +92,7 @@ internal fun GetTask200Response.toTask(): Task =
         checklist,
         repeat,
         seriesId,
+        madeThroughOf(addedThrough, changedThrough),
     )
 
 internal fun CreateTask201Response.toTask(): Task =
@@ -116,6 +120,7 @@ internal fun CreateTask201Response.toTask(): Task =
         checklist,
         repeat,
         seriesId,
+        madeThroughOf(addedThrough, changedThrough),
     )
 
 internal fun ChangeTask200Response.toTask(): Task =
@@ -143,6 +148,7 @@ internal fun ChangeTask200Response.toTask(): Task =
         checklist,
         repeat,
         seriesId,
+        madeThroughOf(addedThrough, changedThrough),
     )
 
 internal fun MarkTaskDone200Response.toMarkedDone(): MarkedDone =
@@ -172,6 +178,7 @@ internal fun MarkTaskDone200Response.toMarkedDone(): MarkedDone =
                 checklist,
                 repeat,
                 seriesId,
+                madeThroughOf(addedThrough, changedThrough),
             ),
         nextTaskId = nextTaskId,
     )
@@ -203,6 +210,7 @@ internal fun UndoTaskDone200Response.toUndoneDone(): UndoneDone =
                 checklist,
                 repeat,
                 seriesId,
+                madeThroughOf(addedThrough, changedThrough),
             ),
         nextTask = NextTaskOutcome.of(nextTask.value),
     )
@@ -235,6 +243,7 @@ private fun taskOf(
     checklist: List<ListTasks200ResponseTasksInnerChecklistInner>,
     repeat: ListTasks200ResponseTasksInnerRepeat?,
     seriesId: String?,
+    madeThrough: MadeThrough,
 ): Task =
     Task(
         id = id,
@@ -260,6 +269,7 @@ private fun taskOf(
         checklist = checklist.map { ChecklistStep(it.id, it.text, it.ticked) },
         repeat = repeat?.toRepeat(),
         seriesId = seriesId,
+        madeThrough = madeThrough,
     )
 
 /** A wall-clock time the server writes as `HH:MM`. */

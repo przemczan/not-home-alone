@@ -71,6 +71,7 @@ import com.nothomealone.ui.theme.NhaColors
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.nhaFocusRing
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Where the page's fade behind the dock is fully the page's colour, from its top. */
@@ -93,12 +94,14 @@ enum class StatusDot {
 
 /**
  * The one line under a screen's title that says what state it is in, with an optional [dot]. It starts in red with what
- * is [wrong], such as "Expired 1 Dec 2026", before the [text].
+ * is [wrong], such as "Expired 1 Dec 2026", before the [text]. An [icon] before it says what the words are about, such as
+ * the assistant that changed a note; that line may take two.
  */
 data class ScreenStatus(
     val text: String,
     val dot: StatusDot? = null,
     val wrong: String? = null,
+    val icon: DrawableResource? = null,
 )
 
 /**
@@ -349,6 +352,11 @@ private fun StatusLine(
                 Box(modifier = Modifier.size(NhaSpacing.space2).background(status.dot.color(colors), CircleShape))
             }
         }
+        if (status.icon != null) {
+            FirstLineMark(style) {
+                Icon(icon = status.icon, contentDescription = null, size = NhaSpacing.space4, tint = colors.mutedForeground)
+            }
+        }
         Text(
             text =
                 buildAnnotatedString {
@@ -360,7 +368,7 @@ private fun StatusLine(
                 },
             style = style,
             color = colors.mutedForeground,
-            maxLines = if (largeText) 2 else 1,
+            maxLines = if (largeText || status.icon != null) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
     }

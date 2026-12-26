@@ -22,6 +22,7 @@ import com.nothomealone.resources.notifications_settings_types_platform
 import com.nothomealone.resources.notifications_settings_types_push
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.OptionRow
+import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.SettingSwitchRow
 import com.nothomealone.ui.components.closeThen
@@ -29,12 +30,13 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** A type as its row and its panel show it: its [name], and what it tells of in [about] where the name is shorter. */
+/** A type as its row and its panel show it: its [name], and what it tells of in [about] where the name is shorter, with a [hint] where one is needed. */
 internal class NamedType(
     val type: NotificationTypeSetting,
     val icon: DrawableResource,
     val name: String,
     val about: String?,
+    val hint: String?,
 )
 
 @Composable
@@ -42,7 +44,13 @@ internal fun namedType(type: NotificationTypeSetting): NamedType {
     val look = notificationTypeLook(type.type)
     val label = typeLabel(type.namespace, type.labelKey)?.let { stringResource(it) } ?: type.type
     val name = look.name?.let { stringResource(it) }
-    return NamedType(type, look.icon, name = name ?: label, about = label.takeIf { name != null })
+    return NamedType(
+        type = type,
+        icon = look.icon,
+        name = name ?: label,
+        about = label.takeIf { name != null },
+        hint = look.hint?.let { stringResource(it) },
+    )
 }
 
 /** The module's name, or that the types are about the account and the server. */
@@ -110,6 +118,7 @@ internal fun notificationTypePanel(
                 )
             }
         }
+        named.hint?.let { PanelHint(it) }
     }
 }
 

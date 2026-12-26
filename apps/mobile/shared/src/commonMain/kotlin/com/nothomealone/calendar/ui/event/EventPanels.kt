@@ -215,7 +215,8 @@ internal fun openedEventPanel(
 ): DockPanel? {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val event = (uiState.event as? LoadState.Content)?.data
-    val thisYear = wallClockIn(clock.now(), shownZone).year
+    val now = clock.now()
+    val thisYear = wallClockIn(now, shownZone).year
     val itemActions = event?.let { rememberEventItemActions(it, shownZone, thisYear, navigator, snackbar, itemActionRouter) }
     itemActions?.OpenSheet()
     EventNotices(viewModel, snackbar)
@@ -239,6 +240,7 @@ internal fun openedEventPanel(
                 uiState = uiState,
                 shownZone = shownZone,
                 thisYear = thisYear,
+                now = now,
                 hasOptions = event != null && hasOptions(event, uiState.permissions, itemActions),
                 actions =
                     EventPanelActions(

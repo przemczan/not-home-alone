@@ -263,6 +263,7 @@
     "chooseHome": "Wybierz je w Miejscach",
     "parentChoosesHome": "Rodzic może je wybrać w Miejscach",
     "parentDecides": "Decyduje o tym rodzic. Dowiesz się, gdy to się zmieni.",
+    "offline": "Brak połączenia. Zmienisz to, gdy wrócisz do sieci.",
     "stillOff": "Nie udało się tego zapisać, więc nadal jest wyłączone. Spróbuj ponownie.",
     "stillOn": "Nie udało się tego zapisać, więc nadal jest włączone. Spróbuj ponownie.",
     "child": {

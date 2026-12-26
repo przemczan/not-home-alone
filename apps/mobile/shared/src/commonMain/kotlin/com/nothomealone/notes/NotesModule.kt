@@ -122,7 +122,7 @@ val notesModule: Module =
         single<NotesRepository> { ApiNotesRepository(get(), get()) }
         single { CarriedNotices() }
         // The list and a folder, No folder or the Archive, by the route's place.
-        viewModel { params -> NotesListViewModel(params.get(), get(), notesPermissions()) }
+        viewModel { params -> NotesListViewModel(params.get(), get(), get(), notesPermissions()) }
         // One note, by the route's id.
         viewModel { params -> NoteViewModel(params.get(), get(), get(), get(), notesPermissions(), get(), get()) }
         // A new note's draft, by its route and "Checklist" in the member's language.

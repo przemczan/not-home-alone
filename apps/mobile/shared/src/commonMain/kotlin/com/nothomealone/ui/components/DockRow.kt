@@ -111,7 +111,8 @@ class DockChoice(
  * that [DockPanel.keepsTyping], such as what the field found, keeps them.
  *
  * While not [enabled], as in a read-only module offline, the field and the plus are greyed and the
- * [placeholder] says why; the options stay, since reading still works.
+ * [placeholder] says why; the options stay, since reading still works. While not [sendEnabled] only the arrow is greyed,
+ * as when what is typed can't be sent as it is, and the text stays.
  */
 @Composable
 fun DockFieldRow(
@@ -125,6 +126,7 @@ fun DockFieldRow(
     secondary: DockAction? = null,
     sendIcon: DrawableResource = Res.drawable.ic_arrow_up,
     enabled: Boolean = true,
+    sendEnabled: Boolean = true,
     singleLine: Boolean = true,
     maxLength: Int? = null,
     focusOnOpen: Boolean = false,
@@ -146,7 +148,7 @@ fun DockFieldRow(
 
     fun send() {
         val text = state.text.toString().trim()
-        if (text.isEmpty() || !enabled) return
+        if (text.isEmpty() || !enabled || !sendEnabled) return
         if (onSend == null) {
             focusManager.clearFocus()
             return
@@ -194,7 +196,13 @@ fun DockFieldRow(
             modifier = if (focusOnOpen) Modifier.focusOnceOpen(focusTaken) else Modifier,
         )
         if (hasText && onSend != null) {
-            DockRoundButton(icon = sendIcon, label = sendLabel.orEmpty(), onClick = ::send, main = true, enabled = enabled)
+            DockRoundButton(
+                icon = sendIcon,
+                label = sendLabel.orEmpty(),
+                onClick = ::send,
+                main = true,
+                enabled = enabled && sendEnabled,
+            )
         } else if (!hasText && fullForm != null) {
             DockRoundButton(icon = fullForm.icon, label = fullForm.label, onClick = fullForm.onClick, main = true, enabled = enabled)
         } else if (!hasText && secondary != null) {

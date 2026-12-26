@@ -101,6 +101,13 @@ interface ShoppingRepository {
 
     // Online only, once the outbox is sent.
 
+    /** Adds [item] to [listId] or throws why not. Trying again with the same [itemId] never adds it twice. */
+    suspend fun addItemNow(
+        listId: String,
+        itemId: String,
+        item: NewItem,
+    )
+
     suspend fun createList(
         name: String,
         isPrivate: Boolean,
@@ -222,6 +229,12 @@ class ApiShoppingRepository(
         item: ShoppingItem,
         changes: ItemChanges,
     ) = outbox.edit(listId, item, changes)
+
+    override suspend fun addItemNow(
+        listId: String,
+        itemId: String,
+        item: NewItem,
+    ) = changeList(listId) { api -> api.addShoppingItem(listId, item.toRequest(itemId)) }
 
     override suspend fun createList(
         name: String,

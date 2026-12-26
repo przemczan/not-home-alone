@@ -20,6 +20,8 @@ import com.nothomealone.location.LocationSetupRoute
 import com.nothomealone.location.checkin.CheckInActions
 import com.nothomealone.location.checkin.CheckInNotices
 import com.nothomealone.location.checkin.CheckInViewModel
+import com.nothomealone.location.homeoraway.HomeOrAwayActions
+import com.nothomealone.location.homeoraway.HomeOrAwayViewModel
 import com.nothomealone.location.map.FamilyMapRenderers
 import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.location.map.LatLng
@@ -98,12 +100,14 @@ fun LocationMapScreen(
     viewModel: LocationMapViewModel = koinViewModel(key = "location-map"),
     checkInViewModel: CheckInViewModel = koinViewModel(key = "location-check-in"),
     sharingViewModel: LocationSharingViewModel = koinViewModel(key = "location-sharing"),
+    homeOrAwayViewModel: HomeOrAwayViewModel = koinViewModel(key = "location-home-or-away"),
     mayStopViewModel: SharingMayStopViewModel = koinViewModel(key = "location-may-stop"),
     clock: Clock = koinInject(),
     renderers: FamilyMapRenderers = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val sharing by sharingViewModel.uiState.collectAsStateWithLifecycle()
+    val homeOrAway by homeOrAwayViewModel.uiState.collectAsStateWithLifecycle()
     val checkIn by checkInViewModel.uiState.collectAsStateWithLifecycle()
     val missing by mayStopViewModel.missing.collectAsStateWithLifecycle()
     val locationOff by mayStopViewModel.locationOff.collectAsStateWithLifecycle()
@@ -114,6 +118,9 @@ fun LocationMapScreen(
     val map by remember(look) { viewModel.map(look) }.collectAsStateWithLifecycle(LoadState.Loading)
     val now by remember(clock) { nowEachMinute(clock) }.collectAsStateWithLifecycle(clock.now())
     WatchWhileShown(viewModel)
+    val homeOrAwayOpen = panels.open == MapPanel.HomeOrAway
+    LaunchedEffect(homeOrAwayOpen) { if (!homeOrAwayOpen) homeOrAwayViewModel.onClosed() }
+    LaunchedEffect(homeOrAwayOpen, now) { if (homeOrAwayOpen) homeOrAwayViewModel.readAgain() }
     // Each time, also back from the permission steps: the view model outlives the map behind them.
     LifecycleResumeEffect(mayStopViewModel) {
         mayStopViewModel.recheck()
@@ -122,7 +129,7 @@ fun LocationMapScreen(
     LocationMapContent(
         uiState = uiState,
         map = map,
-        panelsUiState = MapPanelsUiState(sharing, missing, mayStopViewModel.backgroundOption, checkIn, locationOff),
+        panelsUiState = MapPanelsUiState(sharing, missing, mayStopViewModel.backgroundOption, checkIn, locationOff, homeOrAway),
         canSetUpMap = actsAsAdmin(LocalSignedInMember.current),
         now = now,
         renderers = renderers,
@@ -150,6 +157,7 @@ fun LocationMapScreen(
                         onShareForAWhile = sharingViewModel::onShareForAWhile,
                         onStopSharingForAWhile = sharingViewModel::onStopSharingForAWhile,
                     ),
+                homeOrAway = HomeOrAwayActions(homeOrAwayViewModel::onChange, homeOrAwayViewModel::refresh),
                 checkIn = CheckInActions(checkInViewModel),
             ),
     )
@@ -182,6 +190,7 @@ internal class LocationMapActions(
     /** Fix on what the phone lacks for sharing in the background. */
     val onFix: (MissingSetting) -> Unit = {},
     val sharing: LocationSharingActions = LocationSharingActions(),
+    val homeOrAway: HomeOrAwayActions = HomeOrAwayActions(),
     val checkIn: CheckInActions = CheckInActions(),
 )
 
@@ -237,6 +246,7 @@ internal fun LocationMapContent(
                         actions = actions,
                         onShowEveryone = camera::showEveryone,
                         onOnlyMap = { view = PanelView.OnlyMap },
+                        offline = offlineStatus != null,
                     ),
                 resting = panel,
                 nextStep =

@@ -11,6 +11,7 @@ import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.NotificationSettingsSection
+import com.nothomealone.modules.SuggestionSlot
 import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.modules.TodaySection
@@ -28,6 +29,7 @@ import com.nothomealone.tasks.ui.TasksViewModel
 import com.nothomealone.tasks.ui.comments.TaskCommentsViewModel
 import com.nothomealone.tasks.ui.familyToday
 import com.nothomealone.tasks.ui.form.TaskFormViewModel
+import com.nothomealone.tasks.ui.justsayit.TaskSuggestionSlot
 import com.nothomealone.tasks.ui.reminders.TaskReminderSettingViewModel
 import com.nothomealone.tasks.ui.reminders.TasksNotificationSettings
 import com.nothomealone.tasks.ui.task.TaskViewModel
@@ -150,6 +152,7 @@ val tasksModule: Module =
     module {
         single { TasksModuleEntry(get(), taskViewer(), familyTimeZone(), get()) } bind ModuleEntry::class
         single<TasksRepository> { ApiTasksRepository(get(), get()) }
+        single { TaskSuggestionSlot(get(), get(), taskViewer(), familyTimeZone(), get()) } bind SuggestionSlot::class
         viewModelOf(::TaskReminderSettingViewModel)
         // The list, Today's part, a task's panel by its id and its comments by its id; today is the family's.
         viewModel { TasksViewModel(get(), get(), taskViewer(), familyTimeZone(), get(), get()) }

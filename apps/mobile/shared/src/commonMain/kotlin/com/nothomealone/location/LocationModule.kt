@@ -14,6 +14,8 @@ import com.nothomealone.location.data.ApiLocationRepository
 import com.nothomealone.location.data.LocationQueries
 import com.nothomealone.location.data.LocationRepository
 import com.nothomealone.location.data.MapWatching
+import com.nothomealone.location.homeoraway.ChildHomeOrAway
+import com.nothomealone.location.homeoraway.HomeOrAwayViewModel
 import com.nothomealone.location.phone.LocationSharingStarter
 import com.nothomealone.location.phone.ownPosition
 import com.nothomealone.location.places.AddPlaceViewModel
@@ -37,6 +39,7 @@ import com.nothomealone.location.ui.today.CheckInTodayAdding
 import com.nothomealone.location.ui.today.LocationTodaySection
 import com.nothomealone.location.ui.today.LocationTodayViewModel
 import com.nothomealone.members.MembersRepository
+import com.nothomealone.modules.ChildSettingsSlot
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.MemberMapSlot
 import com.nothomealone.modules.ModuleEntry
@@ -81,7 +84,7 @@ object LocationEvents {
  * location-surface.tsx maps them. A member's event is about one member, whose position or whose state shown to the
  * caller changed: the map's list and every history, as the app's invalidations are by event type. A place's event
  * loads the places again, the caller's alerts (a deleted place's go with it) and the map's list, whose lines name the
- * places. The map's event, as an admin changes its source or its map file is made, loads the map's description again,
+ * places, and what connections are told of who is home. The map's event, as an admin changes its source or its map file is made, loads the map's description again,
  * in every look.
  */
 object LocationModuleEntry : ModuleEntry {
@@ -118,6 +121,9 @@ object LocationModuleEntry : ModuleEntry {
             }
         }
 
+    /** Whether connections may know when a Child without control is home. */
+    override val childSettings: ChildSettingsSlot = ChildHomeOrAway
+
     override val invalidations: Map<String, Set<String>> =
         listOf(
             LocationEvents.MEMBER_SHOWN,
@@ -125,10 +131,12 @@ object LocationModuleEntry : ModuleEntry {
             LocationEvents.POSITION_CHANGED,
         ).associateWith { setOf(LocationQueries.MEMBERS, LocationQueries.HISTORY) } +
             listOf(LocationEvents.PLACE_CHANGED, LocationEvents.PLACE_DELETED).associateWith {
-                setOf(LocationQueries.PLACES, LocationQueries.PLACE_ALERTS, LocationQueries.MEMBERS)
+                setOf(LocationQueries.PLACES, LocationQueries.PLACE_ALERTS, LocationQueries.MEMBERS, LocationQueries.HOME_OR_AWAY)
             } +
             mapOf(
                 LocationEvents.MAP_CHANGED to setOf(LocationQueries.MAP),
+                // A Parent's change, a connection added and control passing are each told in a notification.
+                LiveProtocol.NOTIFICATIONS_CHANGED to setOf(LocationQueries.HOME_OR_AWAY),
                 LiveProtocol.MODULE_SWITCHED to setOf(LocationQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(LocationQueries.ROOT),
             )
@@ -173,6 +181,8 @@ val locationModule: Module =
             )
         }
         viewModel { LocationTodayViewModel(get(), get()) }
+        // The member's own choice, or with an id a Child's.
+        viewModel { params -> HomeOrAwayViewModel(get(), params.getOrNull<String>()) }
         // Check in, from the map or Today: posting to the family chat too is offered only with edit on it.
         viewModel {
             CheckInViewModel(
@@ -213,6 +223,7 @@ val locationModule: Module =
                 repository = get(),
                 session = get<AuthRepository>().session,
                 from = params.getOrNull<NewPlaceFrom>() ?: NewPlaceFrom(),
+                asHome = params.getOrNull<Boolean>() ?: false,
             )
         }
         // The search for a place to add.

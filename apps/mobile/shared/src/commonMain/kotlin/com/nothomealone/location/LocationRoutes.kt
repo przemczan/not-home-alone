@@ -40,11 +40,12 @@ data class LocationHistoryRoute(
 @Serializable
 data object LocationSharingRoute
 
-/** One place with the member's alerts for it, also from an alert's link; [added] says that it was just added. */
+/** One place with the member's alerts for it, also from an alert's link; [added] says that it was just added, [homeNotSaved] that it couldn't be marked as Home then. */
 @Serializable
 data class LocationPlaceRoute(
     val placeId: String,
     val added: Boolean = false,
+    val homeNotSaved: Boolean = false,
 )
 
 /**
@@ -74,10 +75,11 @@ data class LocationNewPlaceRoute(
             )
 }
 
-/** Changing a place, pushed from its screen. */
+/** Changing a place, pushed from its screen; [asHome], from the suggestion that it is the family's Home, turns that on. */
 @Serializable
 data class LocationEditPlaceRoute(
     val placeId: String,
+    val asHome: Boolean = false,
 )
 
 /** The permission set-up: the steps that let the phone share in the background, pushed when sharing goes on. */
@@ -101,12 +103,13 @@ fun NavGraphBuilder.locationGraph(navigator: ShellNavigator) {
     composable<LocationSetupRoute> { LocationSetupScreen(navigator = navigator) }
     composable<LocationPlaceRoute> { entry ->
         val route = entry.toRoute<LocationPlaceRoute>()
-        PlaceScreen(placeId = route.placeId, added = route.added, navigator = navigator)
+        PlaceScreen(placeId = route.placeId, added = route.added, homeNotSaved = route.homeNotSaved, navigator = navigator)
     }
     composable<LocationNewPlaceRoute> { entry ->
         PlaceFormScreen(placeId = null, navigator = navigator, from = entry.toRoute<LocationNewPlaceRoute>().from)
     }
     composable<LocationEditPlaceRoute> { entry ->
-        PlaceFormScreen(placeId = entry.toRoute<LocationEditPlaceRoute>().placeId, navigator = navigator)
+        val route = entry.toRoute<LocationEditPlaceRoute>()
+        PlaceFormScreen(placeId = route.placeId, navigator = navigator, asHome = route.asHome)
     }
 }

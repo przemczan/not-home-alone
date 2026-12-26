@@ -282,7 +282,7 @@ private fun NotificationsBody(
                     NotificationRow(
                         notification = notification,
                         read = model.isRead(notification),
-                        actor = actorOf(notification, members),
+                        members = members,
                         time = timeOf(notification.createdAt),
                         onOpen = { text -> actions.open(notification, text) },
                         onMarkRead = { actions.markRead(notification) },

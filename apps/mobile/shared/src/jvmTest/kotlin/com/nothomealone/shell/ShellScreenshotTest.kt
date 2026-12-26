@@ -38,6 +38,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import org.koin.core.Koin
 import org.koin.core.context.stopKoin
@@ -58,7 +59,7 @@ class ShellScreenshotTest {
     private class Scene(
         val modulesOn: Set<String> = ALL_MODULES,
         val fontScale: Float = 1f,
-        /** What the server answers instead of [ANSWERS], by path; null for a failure. */
+        /** What the server answers instead of [ANSWERS], by path, after "POST " for one that writes; null for a failure. */
         val answers: Map<String, String?> = emptyMap(),
         /** What Today shows once it has loaded. */
         val shown: SemanticsMatcher = hasText("Parents' evening"),
@@ -89,6 +90,45 @@ class ShellScreenshotTest {
                     onNode(hasSetTextAction()).performTextInput("Candles")
                     waitFor(hasText("Item in Weekly shop"))
                 },
+            "3.1-just-say-it-typed" to Scene(answers = CLAUDE) { _ -> typeSentence() },
+            "3.1-just-say-it-typed-200" to Scene(answers = CLAUDE, fontScale = 2f) { _ -> typeSentence() },
+            "3.1-just-say-it-failed" to
+                Scene(answers = CLAUDE + (SAY to null)) { _ ->
+                    say()
+                    waitFor(hasText("Try again"))
+                },
+            "3.1-just-say-it-reading" to
+                Scene(answers = CLAUDE + (SAY to NEVER)) { _ ->
+                    say()
+                    waitFor(hasText("Claude is reading it"))
+                },
+            "3.1-just-say-it-suggestions" to Scene(answers = CLAUDE) { _ -> saySuggestions() },
+            "3.1-just-say-it-suggestions-200" to Scene(answers = CLAUDE, fontScale = 2f) { _ -> saySuggestions() },
+            "3.1-just-say-it-left-out" to
+                Scene(answers = CLAUDE) { _ ->
+                    saySuggestions()
+                    listOf("Dentist", "Milk", "Take out the bins").forEach { clickOnUiThread(hasContentDescription("Leave out $it")) }
+                    waitFor(hasText("Nothing left to add"))
+                },
+            "3.1-just-say-it-change" to
+                Scene(answers = CLAUDE) { _ ->
+                    saySuggestions()
+                    clickOnUiThread(hasText("Milk", substring = true) and hasRole(Role.Button))
+                    waitFor(hasText("Keep the changes"))
+                },
+            "3.1-just-say-it-choose-who" to
+                Scene(answers = CLAUDE + (SAY to suggestionsJson(MILK, PLUMBER))) { _ ->
+                    say()
+                    waitFor(hasText("Choose who it's for"))
+                },
+            "3.1-just-say-it-could-not-add" to
+                Scene(answers = CLAUDE + (SAY to suggestionsJson(MILK, BINS)) + ADDING_THE_BINS_ONLY) { _ ->
+                    say()
+                    waitFor(hasText("Weekly shop", substring = true) and hasText("Milk", substring = true))
+                    waitFor(hasText("For Tomek", substring = true))
+                    clickOnUiThread(hasText("Add 2"))
+                    waitFor(hasText("1 added, 1 left"))
+                },
             "3.1-today-update-by" to
                 Scene { koin ->
                     val dates = headersOf("Deprecation" to listOf("true"), "Sunset" to listOf("Sun, 10 Jan 2027 12:00:00 GMT"))
@@ -106,6 +146,23 @@ class ShellScreenshotTest {
                     waitFor(hasText("Offline · as of", substring = true))
                 },
         )
+
+    private fun ComposeUiTest.typeSentence() {
+        onNode(hasSetTextAction()).performTextInput("dentist on Monday at 5, buy milk, remind Tomek about the bins")
+        waitFor(hasText("Sends this text to Claude", substring = true))
+        waitFor(hasText("Item in Weekly shop"))
+    }
+
+    private fun ComposeUiTest.say() {
+        typeSentence()
+        clickOnUiThread(hasContentDescription("Just say it"))
+    }
+
+    private fun ComposeUiTest.saySuggestions() {
+        say()
+        waitFor(hasText("3 things to add"))
+        listOf("Monday 28 December", "Weekly shop", "For Tomek").forEach { waitFor(hasText(it, substring = true)) }
+    }
 
     @Test
     fun everyScreenLooksAsRecorded() {
@@ -164,10 +221,13 @@ class ShellScreenshotTest {
                     MockEngine { request ->
                         val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
                         val path = request.url.encodedPath
-                        val answer = if (path == "/api/v1/modules") """{"modules":[$modules]}""" else (ANSWERS + scene.answers)[path]
+                        val answers = ANSWERS + scene.answers
+                        val asked = "${request.method.value} $path".takeIf { it in answers } ?: path
+                        val answer = if (path == "/api/v1/modules") """{"modules":[$modules]}""" else answers[asked]
                         when {
+                            answer == NEVER -> awaitCancellation()
                             answer != null -> respond(answer, HttpStatusCode.OK, json)
-                            path in scene.answers -> respond("", HttpStatusCode.InternalServerError)
+                            asked in scene.answers -> respond("", HttpStatusCode.InternalServerError)
                             else -> respond("", HttpStatusCode.NoContent)
                         }
                     }
@@ -206,6 +266,42 @@ class ShellScreenshotTest {
 
         val ALL_MODULES =
             setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CALENDAR, ModuleKeys.CHAT, ModuleKeys.TASKS, ModuleKeys.NOTES, ModuleKeys.LOCATION)
+
+        /** The answer of a server that takes longer than the scene. */
+        const val NEVER = "never"
+
+        const val SAY = "POST /api/v1/just-say-it"
+
+        const val DENTIST =
+            """{"kind":"event","title":"Dentist","place":"","allDay":false,"start":"2026-12-28T17:00","end":"2026-12-28T18:00",""" +
+                """"timeZone":"UTC","people":[{"name":"me","memberId":"m1"}]}"""
+        const val MILK = """{"kind":"shopping-item","name":"Milk","quantity":null,"unit":null}"""
+        const val BINS =
+            """{"kind":"task","title":"Take out the bins","dueDate":null,"dueTime":null,"person":{"name":"Tomek","memberId":"m2"}}"""
+        const val PLUMBER =
+            """{"kind":"task","title":"Call the plumber","dueDate":null,"dueTime":null,"person":{"name":"Kasia","memberId":null}}"""
+
+        fun suggestionsJson(vararg suggestions: String): String = suggestions.joinToString(",", """{"suggestions":[""", "]}")
+
+        /** A family whose AI provider is Claude, and what it finds in the design's sentence. */
+        val CLAUDE: Map<String, String?> =
+            mapOf(
+                "/api/v1/just-say-it" to
+                    """{"available":true,"kinds":["event","shopping-item","task"],""" +
+                    """"sentTo":{"receiver":"claude","host":null},"needsAdmin":false}""",
+                SAY to suggestionsJson(DENTIST, MILK, BINS),
+                "/api/v1/tasks/assignees" to """{"assignees":[$PEOPLE_JSON]}""",
+                "/api/v1/calendar/participants" to """{"participants":[$PEOPLE_JSON]}""",
+            )
+
+        const val PEOPLE_JSON =
+            """{"memberId":"m1","displayName":"Anna"},{"memberId":"m2","displayName":"Tomek"},{"memberId":"m4","displayName":"Ola"}"""
+
+        val ADDING_THE_BINS_ONLY: Map<String, String?> =
+            mapOf(
+                "POST /api/v1/tasks" to todaysTask("t3", "Take out the bins", "\"m2\"", "null"),
+                "POST /api/v1/shopping-list/lists/l1/items" to null,
+            )
 
         /** On in More's own scene, which shows six tiles. */
         val MORE_MODULES = setOf(ModuleKeys.DOCUMENTS, ModuleKeys.REWARDS)

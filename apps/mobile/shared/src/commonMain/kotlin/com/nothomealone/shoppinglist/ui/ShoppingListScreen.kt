@@ -210,7 +210,9 @@ internal fun ShoppingListContent(
                     padding = padding,
                     before = droppedRow(uiState, panels),
                     jump = jump,
-                ) { shown -> ItemRow(shown, uiState.mayChangeItems, itemRowActions(shown, uiState, panels, actions)) }
+                ) { shown ->
+                    ItemRow(shown, uiState.mayChangeItems, uiState.members, itemRowActions(shown, uiState, panels, actions))
+                }
             }
         }
     }
@@ -454,6 +456,7 @@ private fun foundPanel(
             ItemRow(
                 shown = shown,
                 mayTick = uiState.mayChangeItems,
+                members = uiState.members,
                 actions = ItemRowActions(onSetBought = { actions.onSetBought(shown.item, it) }, onOpen = open),
                 says = says,
             )

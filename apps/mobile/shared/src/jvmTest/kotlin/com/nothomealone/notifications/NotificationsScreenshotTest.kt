@@ -46,6 +46,7 @@ class NotificationsScreenshotTest {
             "-text-200" to Scene(shown = mention, fontScale = 2f),
             "-long" to Scene(shown = hasText("128 new"), server = { serverOf(manyNotifications, nextCursor = "c1", unreadCount = 128) }),
             "-nothing-new" to Scene(shown = hasText("Nothing new"), server = { serverOf(listOf(birthday, backup)) }),
+            "-connections" to Scene(shown = hasText("Home Assistant gave you a task"), server = { serverOf(fromConnections) }),
             "-empty" to Scene(shown = hasText("No notifications yet"), server = { serverOf(emptyList()) }),
             "-loading" to
                 Scene(
@@ -185,6 +186,55 @@ class NotificationsScreenshotTest {
                 ),
                 birthday,
                 backup,
+            )
+
+        /** What connections said and did, and what is about them. */
+        val fromConnections =
+            listOf(
+                notificationJson(
+                    "c1",
+                    "2026-12-16T09:38:00Z",
+                    titleKey = "connection-message.title",
+                    bodyKey = null,
+                    params = """{"connectionName":"Home Assistant","title":"The washing machine finished","text":""}""",
+                ),
+                notificationJson(
+                    "c2",
+                    "2026-12-16T08:52:00Z",
+                    namespace = "tasks",
+                    titleKey = "notifications.taskGiven.title",
+                    bodyKey = "notifications.taskGiven.body",
+                    params = """{"giverName":"Home Assistant","taskTitle":"Top up the dishwasher salt"}""",
+                ),
+                notificationJson(
+                    "c3",
+                    "2026-12-15T10:00:00Z",
+                    titleKey = "assistant-connected.title",
+                    bodyKey = "assistant-connected.body",
+                    params = """{"name":"Claude"}""",
+                ),
+                notificationJson(
+                    "c4",
+                    "2026-12-15T09:00:00Z",
+                    namespace = "location",
+                    titleKey = "notifications.homeOrAway.title",
+                    bodyKey = "notifications.homeOrAway.connectionMayKnowBody",
+                    params = """{"connectionName":"Hall lights"}""",
+                ),
+                notificationJson(
+                    "c5",
+                    "2026-12-14T08:15:00Z",
+                    titleKey = "ai-provider-needs-admin.title",
+                    bodyKey = "ai-provider-needs-admin.body",
+                    params = """{"context":"key-refused"}""",
+                ),
+                notificationJson(
+                    "c6",
+                    "2026-12-13T08:15:00Z",
+                    titleKey = "webhook-switched-off.title",
+                    bodyKey = "webhook-switched-off.body",
+                    params = """{"context":"failing","name":"Old automation"}""",
+                ),
             )
 
         /** The first page of many: 24 new ones. */

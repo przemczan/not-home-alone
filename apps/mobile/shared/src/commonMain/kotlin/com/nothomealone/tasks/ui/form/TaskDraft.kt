@@ -22,6 +22,11 @@ import kotlinx.datetime.LocalTime
  * it, the checks made before sending (docs/tasks/spec.md), and what is sent to make or change it.
  */
 
+private const val HOURS_A_DAY = 24
+
+/** The next whole hour after [time], where a time picked first starts. */
+internal fun nextHourAfter(time: LocalTime): LocalTime = LocalTime((time.hour + 1) % HOURS_A_DAY, 0)
+
 /** A step as the form holds it: [id] for a step the task has, so it keeps its tick; [key] names its row. */
 data class StepDraft(
     val key: Int,

@@ -11,6 +11,8 @@ import com.nothomealone.api.models.ListNoteVersions200ResponseVersionsInner
 import com.nothomealone.api.models.ListNotes200ResponseNotesInner
 import com.nothomealone.api.models.MakeNoteFolder201Response
 import com.nothomealone.api.models.SaveNote200Response
+import com.nothomealone.madethrough.MadeThrough
+import com.nothomealone.madethrough.madeThroughOf
 import kotlin.time.Instant
 
 internal fun ListNotes200ResponseNotesInner.toNoteSummary(): NoteSummary =
@@ -28,18 +30,64 @@ internal fun ListNotes200ResponseNotesInner.toNoteSummary(): NoteSummary =
         preview = preview,
         checklistCount = checklistCount.toInt(),
         checklistTickedCount = checklistTickedCount.toInt(),
+        madeThrough = madeThroughOf(addedThrough, changedThrough),
     )
 
 // The generator makes one class per route for the same note; each maps through the fields they share.
 
 internal fun GetNote200Response.toNote(): Note =
-    noteOf(id, ownerId, title, shared, updatedAt, updatedBy, colour?.value, folderId, pinned, archived, version.toInt(), text)
+    noteOf(
+        id,
+        ownerId,
+        title,
+        shared,
+        updatedAt,
+        updatedBy,
+        colour?.value,
+        folderId,
+        pinned,
+        archived,
+        version.toInt(),
+        text,
+        madeThroughOf(addedThrough, changedThrough),
+        createdAt,
+    )
 
 internal fun FileNote200Response.toNote(): Note =
-    noteOf(id, ownerId, title, shared, updatedAt, updatedBy, colour?.value, folderId, pinned, archived, version.toInt(), text)
+    noteOf(
+        id,
+        ownerId,
+        title,
+        shared,
+        updatedAt,
+        updatedBy,
+        colour?.value,
+        folderId,
+        pinned,
+        archived,
+        version.toInt(),
+        text,
+        madeThroughOf(addedThrough, changedThrough),
+        createdAt,
+    )
 
 internal fun SaveNote200Response.toNote(): Note =
-    noteOf(id, ownerId, title, shared, updatedAt, updatedBy, colour?.value, folderId, pinned, archived, version.toInt(), text)
+    noteOf(
+        id,
+        ownerId,
+        title,
+        shared,
+        updatedAt,
+        updatedBy,
+        colour?.value,
+        folderId,
+        pinned,
+        archived,
+        version.toInt(),
+        text,
+        madeThroughOf(addedThrough, changedThrough),
+        createdAt,
+    )
 
 private fun noteOf(
     id: String,
@@ -54,6 +102,8 @@ private fun noteOf(
     archived: Boolean,
     version: Int,
     text: String,
+    madeThrough: MadeThrough,
+    createdAt: Instant,
 ): Note =
     Note(
         id = id,
@@ -68,10 +118,27 @@ private fun noteOf(
         archived = archived,
         version = version,
         text = text,
+        madeThrough = madeThrough,
+        createdAt = createdAt,
     )
 
 internal fun CreateNote201Response.toNote(): Note =
-    noteOf(id, ownerId, title, shared, updatedAt, updatedBy, colour?.value, folderId, pinned, archived, version.toInt(), text)
+    noteOf(
+        id,
+        ownerId,
+        title,
+        shared,
+        updatedAt,
+        updatedBy,
+        colour?.value,
+        folderId,
+        pinned,
+        archived,
+        version.toInt(),
+        text,
+        madeThroughOf(addedThrough, changedThrough),
+        createdAt,
+    )
 
 internal fun ListChecklistItems200ResponseItemsInner.toChecklistItem(): ChecklistItem =
     ChecklistItem(id = id, noteId = noteId, text = text, indent = indent, tickedBy = tickedBy)

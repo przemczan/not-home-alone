@@ -2,11 +2,13 @@ package com.nothomealone.location.data
 
 import com.nothomealone.api.models.CreateTemporaryShareRequest
 import com.nothomealone.api.models.SetLocationWatchingRequest
+import com.nothomealone.api.models.SetOwnHomeOrAwayRequest
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.NotSignedInException
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.data.api.TokenProvider
+import com.nothomealone.data.api.isNotFound
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
 import com.nothomealone.data.cache.mapContent
@@ -133,6 +135,31 @@ interface LocationRepository {
      */
     suspend fun deletePlace(placeId: String)
 
+    /**
+     * Marks [placeId] as the family's Home, in place of any other, or takes the mark off when not [isHome]; Parents
+     * only, others failing as [isForbidden]. Answers the place as the server keeps it now.
+     */
+    suspend fun setHome(
+        placeId: String,
+        isHome: Boolean,
+    ): Place
+
+    /**
+     * Whether connections may know when the caller is home, or, for a Parent, when [childId] is, a Child without
+     * control. Content of null where there is no such choice to show: the server is older than it, or the Child decides
+     * about their own location.
+     */
+    fun homeOrAway(childId: String? = null): Flow<LoadState<HomeOrAwayChoice?>>
+
+    /** "Try again" on that choice, and reading again what connections are told now. */
+    suspend fun refreshHomeOrAway(childId: String? = null)
+
+    /** Sets that choice; [homeOrAway] shows the server's answer. */
+    suspend fun setHomeOrAway(
+        connectionsMayKnow: Boolean,
+        childId: String? = null,
+    )
+
     /** Replaces the caller's alerts with [alerts], whole; answers them as the server keeps them now. */
     suspend fun setPlaceAlerts(alerts: List<PlaceAlert>): List<PlaceAlert>
 
@@ -174,6 +201,11 @@ object LocationQueries {
 
     /** The caller's own alerts for the places. */
     const val PLACE_ALERTS = "$ROOT/place-alerts"
+
+    /** The caller's own "Connections may know when I'm home", and a Child's; [homeOrAway] names one. */
+    const val HOME_OR_AWAY = "$ROOT/home-or-away"
+
+    fun homeOrAway(childId: String?): String = "$HOME_OR_AWAY/${childId ?: "me"}"
 
     fun map(look: MapLook): String = "$MAP/${look.flavor.name.lowercase()}/${look.language}"
 
@@ -319,6 +351,7 @@ class ApiLocationRepository(
                 .body()
                 .toSharingSettings()
         queryCache.put(LocationQueries.SHARING, settings)
+        queryCache.invalidate(LocationQueries.HOME_OR_AWAY)
         return settings
     }
 
@@ -332,12 +365,14 @@ class ApiLocationRepository(
                 .createTemporaryShare(CreateTemporaryShareRequest(memberIds, until))
                 .body()
                 .toTemporaryShare()
+        queryCache.invalidate(LocationQueries.HOME_OR_AWAY)
         queryCache.refresh(LocationQueries.SHARING)
         return share
     }
 
     override suspend fun endTemporaryShare(shareId: String) {
         signedInApi.api().deleteTemporaryShare(shareId)
+        queryCache.invalidate(LocationQueries.HOME_OR_AWAY)
         queryCache.refresh(LocationQueries.SHARING)
     }
 
@@ -346,6 +381,7 @@ class ApiLocationRepository(
         signedInApi.api().deleteLocationHistory(memberId)
         queryCache.invalidate(LocationQueries.history(memberId))
         queryCache.invalidate(LocationQueries.MEMBERS)
+        queryCache.invalidate(LocationQueries.HOME_OR_AWAY)
     }
 
     override suspend fun setWatching(memberIds: List<String>) {
@@ -414,6 +450,40 @@ class ApiLocationRepository(
         queryCache.invalidate(LocationQueries.PLACE_ALERTS)
     }
 
+    override suspend fun setHome(
+        placeId: String,
+        isHome: Boolean,
+    ): Place {
+        val api = signedInApi.api()
+        val place = (if (isHome) api.markLocationHome(placeId) else api.unmarkLocationHome(placeId)).body().toPlace()
+        placesChanged()
+        return place
+    }
+
+    override fun homeOrAway(childId: String?): Flow<LoadState<HomeOrAwayChoice?>> =
+        queryCache.observe(LocationQueries.homeOrAway(childId)) {
+            val api = signedInApi.api()
+            try {
+                (if (childId == null) api.getOwnHomeOrAway() else api.getHomeOrAwayOf(childId)).body().toHomeOrAwayChoice()
+            } catch (refused: ApiProblemException) {
+                // An older server has no such route; a Child who decides chooses alone.
+                if (refused.isNotFound() || (childId != null && isForbidden(refused))) null else throw refused
+            }
+        }
+
+    override suspend fun refreshHomeOrAway(childId: String?) = queryCache.refresh(LocationQueries.homeOrAway(childId))
+
+    // The answer is the choice whole, so it shows without loading again.
+    override suspend fun setHomeOrAway(
+        connectionsMayKnow: Boolean,
+        childId: String?,
+    ) {
+        val api = signedInApi.api()
+        val request = SetOwnHomeOrAwayRequest(connectionsMayKnow)
+        val saved = if (childId == null) api.setOwnHomeOrAway(request) else api.setHomeOrAwayOf(childId, request)
+        queryCache.put<HomeOrAwayChoice?>(LocationQueries.homeOrAway(childId), saved.body().toHomeOrAwayChoice())
+    }
+
     // The answer is the list whole, so it shows without loading again.
     override suspend fun setPlaceAlerts(alerts: List<PlaceAlert>): List<PlaceAlert> {
         val saved =
@@ -452,6 +522,8 @@ class ApiLocationRepository(
     private fun placesChanged() {
         queryCache.invalidate(LocationQueries.PLACES)
         queryCache.invalidate(LocationQueries.MEMBERS)
+        // The place may be Home, so what connections are told may differ.
+        queryCache.invalidate(LocationQueries.HOME_OR_AWAY)
     }
 
     private fun signedIn(): SessionState.SignedIn = session.value as? SessionState.SignedIn ?: throw NotSignedInException()

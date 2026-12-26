@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.homeoraway.HomeOrAwayRow
+import com.nothomealone.location.homeoraway.HomeOrAwayUiState
 import com.nothomealone.location.ui.untilText
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
@@ -70,6 +72,7 @@ internal class LocationSharingActions(
 /** Where the rows of [yourLocationPanel] lead once it closed: another panel, a screen or the map. */
 internal class YourLocationLinks(
     val onWhoSeesYou: () -> Unit,
+    val onHomeOrAway: () -> Unit,
     val onShareForAWhile: () -> Unit,
     val onPause: () -> Unit,
     val onCheckInsGoTo: () -> Unit,
@@ -82,12 +85,14 @@ internal class YourLocationLinks(
 /**
  * The map's options, under the dock's dots: the member's own sharing, On, Paused or Off, and who sees them, then their
  * history, the family's [placeCount] places, whom their check-ins go to, and the map's own views. On and Off are done at once and
- * [onClose] the panel. A Child without control reads that a parent decides, and chooses here about the other Children; a
+ * [onClose] the panel. Whether connections may know when they are home opens from here in every state, where the server
+ * has it ([homeOrAway]). A Child without control reads that a parent decides, and chooses here about the other Children; a
  * member with view only gets no control of what they don't share.
  */
 @Composable
 internal fun yourLocationPanel(
     uiState: LocationSharingUiState,
+    homeOrAway: HomeOrAwayUiState,
     placeCount: Int,
     timeZone: TimeZone,
     actions: LocationSharingActions,
@@ -101,7 +106,7 @@ internal fun yourLocationPanel(
         PanelTitle(title, supporting = sharing?.let { stateText(it, timeZone) })
         when {
             sharing != null -> {
-                YourSharingControls(sharing, uiState.busy, timeZone, actions, links)
+                YourSharingControls(sharing, homeOrAway, uiState.busy, timeZone, actions, links)
             }
 
             failed -> {
@@ -159,6 +164,7 @@ private fun stateText(
 @Composable
 private fun YourSharingControls(
     sharing: YourSharing,
+    homeOrAway: HomeOrAwayUiState,
     busy: Boolean,
     timeZone: TimeZone,
     actions: LocationSharingActions,
@@ -166,6 +172,7 @@ private fun YourSharingControls(
 ) {
     if (!sharing.canEdit) {
         PanelText(stringResource(Res.string.location_sharing_status_view_only_body))
+        HomeOrAwayRow(homeOrAway, closeThen(links.onHomeOrAway))
         return
     }
     if (sharing.childWithoutControl) {
@@ -174,6 +181,7 @@ private fun YourSharingControls(
             PanelLabel(stringResource(Res.string.location_phone_sharing_choose_others))
             WhoSeesRows(sharing, busy, timeZone, actions)
         }
+        HomeOrAwayRow(homeOrAway, closeThen(links.onHomeOrAway))
         return
     }
     val dock = LocalDockState.current
@@ -202,6 +210,7 @@ private fun YourSharingControls(
         trailing = if (seeing.isEmpty()) null else ({ MemberStack(seeing) }),
         onClick = closeThen(links.onWhoSeesYou),
     )
+    HomeOrAwayRow(homeOrAway, closeThen(links.onHomeOrAway))
     ShareForAWhileRow(closeThen(links.onShareForAWhile))
 }
 

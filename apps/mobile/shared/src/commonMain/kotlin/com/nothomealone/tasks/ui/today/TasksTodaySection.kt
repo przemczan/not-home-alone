@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.madethrough.madeThroughMark
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.TodaySection
 import com.nothomealone.modules.TodaySectionContent
@@ -133,6 +134,7 @@ private fun DueTaskRow(
     ScreenRow(
         title = task.title,
         supporting = listOfNotNull(todayDueText(task, today)?.resolve(), anyone).joinToString(" · ").ifEmpty { null },
+        mark = madeThroughMark(task.madeThrough, uiState.members.values),
         emphasis = if (done) RowEmphasis.Done else RowEmphasis.Plain,
         lead = {
             Checkbox(

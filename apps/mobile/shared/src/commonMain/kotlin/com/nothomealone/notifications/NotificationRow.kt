@@ -15,18 +15,22 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.common_moments_yesterday
 import com.nothomealone.resources.common_moments_yesterday_at
 import com.nothomealone.resources.ic_bell
+import com.nothomealone.resources.ic_bot
 import com.nothomealone.resources.ic_cake
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_check
+import com.nothomealone.resources.ic_cpu
 import com.nothomealone.resources.ic_database_backup
 import com.nothomealone.resources.ic_files
 import com.nothomealone.resources.ic_hard_drive
 import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_message_circle
+import com.nothomealone.resources.ic_plug
 import com.nothomealone.resources.ic_shield
 import com.nothomealone.resources.ic_square_check
 import com.nothomealone.resources.ic_trophy
+import com.nothomealone.resources.ic_webhook
 import com.nothomealone.resources.mobile_newer_app_date
 import com.nothomealone.resources.mobile_notifications_day_and_month
 import com.nothomealone.resources.mobile_notifications_day_and_time
@@ -58,14 +62,14 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
 /**
- * One notification of the list: who did it ([actor]), else its type's icon, what it says, and when it came
+ * One notification of the list: who of the [members] did it, else its icon, what it says, and when it came
  * ([time]). Tapping opens it, with its text once that is read; swiping an unread one right marks it read.
  */
 @Composable
 internal fun NotificationRow(
     notification: Notification,
     read: Boolean,
-    actor: Member?,
+    members: List<Member>,
     time: String,
     onOpen: (NotificationText?) -> Unit,
     onMarkRead: () -> Unit,
@@ -76,11 +80,13 @@ internal fun NotificationRow(
     val new = stringResource(Res.string.mobile_notifications_new)
     ScreenRow(
         title = text?.title.orEmpty(),
+        // It may start with a connection's name, which would leave no room for what it says.
+        titleLines = TITLE_LINES,
         // An empty line while the text is read, so the row keeps its height.
         supporting = if (text == null) "" else text.body,
         value = time,
         // On the lead, as the row reads what is in it as one: around the row it would be read apart.
-        lead = { Box(modifier = Modifier.semantics { if (!read) stateDescription = new }) { NotificationLead(notification, actor) } },
+        lead = { Box(modifier = Modifier.semantics { if (!read) stateDescription = new }) { NotificationLead(notification, members) } },
         emphasis = if (read) RowEmphasis.Plain else RowEmphasis.New,
         swipe = if (read) null else RowSwipe(label = markRead, icon = Res.drawable.ic_check, onSwipe = onMarkRead),
         onClick = { onOpen(text) },
@@ -91,10 +97,11 @@ internal fun NotificationRow(
 @Composable
 private fun NotificationLead(
     notification: Notification,
-    actor: Member?,
+    members: List<Member>,
 ) {
+    val actor = actorOf(notification, members)
     if (actor == null) {
-        LeadTile(iconOf(notification))
+        LeadTile(notificationIcon(notification, members))
     } else {
         Avatar(
             name = actor.displayName,
@@ -108,36 +115,58 @@ private fun NotificationLead(
 
 /**
  * Who [notification] is from. It carries their name only, so they are the one of [members] called that; nobody when
- * it names no one, or when two share the name.
+ * it names no one, or when two share the name. What connections may know of who is home is about them, not who said so.
  */
 internal fun actorOf(
     notification: Notification,
     members: List<Member>,
 ): Member? {
+    if (notification.isHomeOrAway) return null
     val name = ActorParams.firstNotNullOfOrNull { notification.params[it] as? String } ?: return null
     return members.singleOrNull { it.displayName == name }
 }
 
 /** The params that name who a notification is from; one that has two is from the first. */
-private val ActorParams = listOf("author", "authorName", "giverName", "memberName", "parentName", "childName")
+private val ActorParams = listOf("author", "authorName", GIVER_NAME, "memberName", "parentName", "childName")
 
-private fun iconOf(notification: Notification): DrawableResource =
+/**
+ * What [notification] is about, or the plug for a task a connection gave: its giver has the name of nobody in the family.
+ * While no [members] are loaded, that can't be told.
+ */
+internal fun notificationIcon(
+    notification: Notification,
+    members: List<Member> = emptyList(),
+): DrawableResource =
     when (notification.namespace) {
         ModuleKeys.CHAT -> Res.drawable.ic_message_circle
         ModuleKeys.CALENDAR -> if (notification.titleKey == BIRTHDAY_TITLE) Res.drawable.ic_cake else Res.drawable.ic_calendar
-        ModuleKeys.TASKS -> Res.drawable.ic_square_check
+        ModuleKeys.TASKS -> if (isGivenByConnection(notification, members)) Res.drawable.ic_plug else Res.drawable.ic_square_check
         ModuleKeys.REWARDS -> Res.drawable.ic_trophy
-        ModuleKeys.LOCATION -> Res.drawable.ic_map_pin
+        ModuleKeys.LOCATION -> if (notification.isHomeOrAway) Res.drawable.ic_house else Res.drawable.ic_map_pin
         ModuleKeys.DOCUMENTS -> Res.drawable.ic_files
         else -> platformIconOf(notification.titleKey)
     }
+
+private val Notification.isHomeOrAway: Boolean
+    get() = namespace == ModuleKeys.LOCATION && titleKey == HOME_OR_AWAY_TITLE
+
+private fun isGivenByConnection(
+    notification: Notification,
+    members: List<Member>,
+): Boolean {
+    val giver = notification.params[GIVER_NAME] as? String ?: return false
+    return members.isNotEmpty() && members.none { it.displayName == giver }
+}
 
 private fun platformIconOf(titleKey: String): DrawableResource =
     when (titleKey.substringBefore('.')) {
         "admin-reset" -> Res.drawable.ic_shield
         "free-space-low" -> Res.drawable.ic_hard_drive
         "backup-failed", "backups-work-again" -> Res.drawable.ic_database_backup
-        "connection-message" -> Res.drawable.ic_house
+        "connection-message" -> Res.drawable.ic_plug
+        "assistant-connected" -> Res.drawable.ic_bot
+        "ai-provider-needs-admin" -> Res.drawable.ic_cpu
+        "webhook-switched-off" -> Res.drawable.ic_webhook
         else -> Res.drawable.ic_bell
     }
 
@@ -214,4 +243,7 @@ internal fun shortWeekday(day: DayOfWeek): StringResource =
     }
 
 private const val WEEK = 7
+private const val TITLE_LINES = 2
+private const val GIVER_NAME = "giverName"
+private const val HOME_OR_AWAY_TITLE = "notifications.homeOrAway.title"
 private const val BIRTHDAY_TITLE = "notifications.birthdayReminder.title"

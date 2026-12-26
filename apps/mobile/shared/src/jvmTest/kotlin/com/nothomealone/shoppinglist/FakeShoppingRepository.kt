@@ -93,6 +93,12 @@ class FakeShoppingRepository(
         calls += "editItem $listId ${item.id} $changes"
     }
 
+    override suspend fun addItemNow(
+        listId: String,
+        itemId: String,
+        item: NewItem,
+    ) = record("addItemNow $listId $item")
+
     override suspend fun createList(
         name: String,
         isPrivate: Boolean,

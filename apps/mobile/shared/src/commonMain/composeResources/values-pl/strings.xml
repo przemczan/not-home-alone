@@ -4373,6 +4373,7 @@
   <string name="location_home_or_away_nobody_asks">Teraz nikt o to nie pyta. Jeśli się zgodzisz, dowiesz się, gdy dojdzie nowe połączenie.</string>
   <string name="location_home_or_away_now_away">Teraz widzą: poza domem</string>
   <string name="location_home_or_away_now_home">Teraz widzą: w domu</string>
+  <string name="location_home_or_away_offline">Brak połączenia. Zmienisz to, gdy wrócisz do sieci.</string>
   <string name="location_home_or_away_own">Połączenia mogą wiedzieć, kiedy jestem w domu</string>
   <string name="location_home_or_away_parent_chooses_home">Rodzic może je wybrać w Miejscach</string>
   <string name="location_home_or_away_parent_decides">Decyduje o tym rodzic. Dowiesz się, gdy to się zmieni.</string>
@@ -5073,6 +5074,8 @@
   <string name="mobile_catalogue_design_add_item_form">Dodaj produkt ze szczegółami</string>
   <string name="mobile_catalogue_design_add_more">Dodaj więcej</string>
   <string name="mobile_catalogue_design_all_day">Cały dzień</string>
+  <string name="mobile_catalogue_design_app">Home Assistant</string>
+  <string name="mobile_catalogue_design_assistant">Claude</string>
   <string name="mobile_catalogue_design_bought">Kupione</string>
   <string name="mobile_catalogue_design_check_in">Zamelduj się</string>
   <string name="mobile_catalogue_design_clear">Wyczyść</string>
@@ -5163,6 +5166,7 @@
   <string name="mobile_catalogue_sections_face_row">Osoby</string>
   <string name="mobile_catalogue_sections_icon_button">Przycisk z ikoną</string>
   <string name="mobile_catalogue_sections_item_form">Ilość, dłuższy tekst i długi wybór</string>
+  <string name="mobile_catalogue_sections_made_through">Dodane lub zmienione przez połączenie</string>
   <string name="mobile_catalogue_sections_meter">Pasek postępu</string>
   <string name="mobile_catalogue_sections_next_event_card">Następne wydarzenie</string>
   <string name="mobile_catalogue_sections_next_step">Następny krok i cofanie</string>
@@ -5284,6 +5288,27 @@
   <string name="mobile_dates_months_short_october">paź</string>
   <string name="mobile_dates_months_short_september">wrz</string>
   <string name="mobile_dates_with_time">%1$s, %2$s</string>
+  <string name="mobile_just_say_it_change_said">Zmień to, co mówisz</string>
+  <string name="mobile_just_say_it_choose_list">Wybierz inną listę</string>
+  <string name="mobile_just_say_it_choose_taking_part">Wybierz, kto bierze udział</string>
+  <string name="mobile_just_say_it_choose_who">Wybierz, dla kogo</string>
+  <string name="mobile_just_say_it_give_to">Przydziel: %1$s</string>
+  <string name="mobile_just_say_it_keep_changes">Zachowaj zmiany</string>
+  <string name="mobile_just_say_it_last_list_first">Najpierw wybrana jest lista używana ostatnio.</string>
+  <string name="mobile_just_say_it_nothing_left">Nie zostało nic do dodania</string>
+  <string name="mobile_just_say_it_nothing_left_hint">Przywróć coś albo zamknij</string>
+  <string name="mobile_just_say_it_nothing_yet">Nic jeszcze nie dodano</string>
+  <string name="mobile_just_say_it_offline">Brak połączenia. Zadziała, gdy wrócisz do sieci</string>
+  <string name="mobile_just_say_it_or_by_hand">Albo dodaj całość jako</string>
+  <string name="mobile_just_say_it_reading">%1$s to czyta</string>
+  <string name="mobile_just_say_it_reading_home">AI w twojej sieci to czyta</string>
+  <string name="mobile_just_say_it_sends_to">Zaproponuje, co dodać. Wyśle ten tekst do %1$s</string>
+  <string name="mobile_just_say_it_stays_home">Zaproponuje, co dodać. Ten tekst zostaje w twojej sieci</string>
+  <plurals name="mobile_just_say_it_too_long">
+    <item quantity="few">%1$d znaki. Najwyżej może być %2$s, więc powiedz to na dwa razy</item>
+    <item quantity="many">%1$d znaków. Najwyżej może być %2$s, więc powiedz to na dwa razy</item>
+    <item quantity="other">%1$d znaku. Najwyżej może być %2$s, więc powiedz to na dwa razy</item>
+  </plurals>
   <string name="mobile_newer_app_date">%1$s %2$s %3$s</string>
   <string name="mobile_newer_app_dismiss">Ukryj</string>
   <string name="mobile_newer_app_text">Jest nowa wersja aplikacji</string>
@@ -5339,6 +5364,7 @@
   <string name="mobile_push_types_birthdays">Urodziny</string>
   <string name="mobile_push_types_check_ins">Meldunki</string>
   <string name="mobile_push_types_comment_mentions">Wzmianki w komentarzach</string>
+  <string name="mobile_push_types_connection_messages_hint">Na przykład gdy Home Assistant mówi, że pralka skończyła prać. W godzinach ciszy milczą i nie są wysyłane później.</string>
   <string name="mobile_push_types_control_handed_over">Decyzja u dziecka</string>
   <string name="mobile_push_types_control_taken_back">Decyzja u rodzica</string>
   <string name="mobile_push_types_departures">Wyjścia</string>

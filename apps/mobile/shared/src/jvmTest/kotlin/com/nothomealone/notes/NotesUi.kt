@@ -46,6 +46,7 @@ internal class NotesHostState(
     fun optionsOf(uiState: NotesListUiState) =
         NoteOptions(
             folders = uiState.loadedFolders,
+            members = uiState.members,
             permissions = uiState.permissions,
             changes = changes,
             guard = guard,

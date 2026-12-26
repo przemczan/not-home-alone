@@ -94,6 +94,9 @@ class ShoppingListScreenshotTest {
                 },
             "item" to Scene(act = openMilk),
             "item-text-200" to Scene(fontScale = 2f, act = openMilk),
+            "one-list-made-through" to Scene(ShoppingStates.listState(items = ShoppingStates.assistedItems)),
+            "one-list-made-through-text-200" to Scene(ShoppingStates.listState(items = ShoppingStates.assistedItems), fontScale = 2f),
+            "item-made-through" to Scene(ShoppingStates.listState(items = ShoppingStates.assistedItems), act = openMilk),
             "item-options" to
                 Scene {
                     onNode(button("Milk")).performTouchInput { longClick() }

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.madethrough.MadeThroughRows
 import com.nothomealone.repeat.repeatSummaryText
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.common_comments_title
@@ -297,6 +298,8 @@ private fun TaskDetails(
     if (task.priority != TaskPriority.Medium) {
         DetailRow(text = stringResource(priorityName(task.priority)), icon = Res.drawable.ic_flag)
     }
+    // No time for the change: the server keeps none for a task.
+    MadeThroughRows(task.madeThrough, uiState.members.values, addedAt = momentText(task.createdAt, shown.zone, today))
     if (task.checklist.isNotEmpty()) {
         val ticked = task.checklist.count { it.ticked }
         PanelLabel(
