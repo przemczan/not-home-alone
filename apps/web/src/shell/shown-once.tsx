@@ -22,59 +22,67 @@ type CopyState = "idle" | "copied" | "failed";
  */
 export function ShownOnceDialog({
   title,
+  description,
   doneLabel,
+  doneVariant = "secondary",
   onDone,
   children,
 }: {
   readonly title: ReactNode;
+  readonly description?: ReactNode;
   readonly doneLabel: string;
+  /** `primary` where it shows more than one thing to copy, so no Copy stands out. */
+  readonly doneVariant?: "primary" | "secondary";
   readonly onDone: () => void;
   readonly children: ReactNode;
 }) {
   const wide = useMediaQuery(breakpointQueries.md);
   const done = (
-    <Button variant="secondary" fullWidth={!wide} onClick={onDone}>
+    <Button variant={doneVariant} fullWidth={!wide} onClick={onDone}>
       {doneLabel}
     </Button>
   );
   return wide ? (
-    <Dialog title={title} width={560} actions={done}>
+    <Dialog title={title} description={description} width={560} actions={done}>
       {children}
     </Dialog>
   ) : (
-    <Drawer title={title} placement="bottom" footer={done}>
+    <Drawer title={title} description={description} placement="bottom" footer={done}>
       {children}
     </Drawer>
   );
 }
 
-/** The words of a ShownOnceLink, in the screen's language. */
-export interface ShownOnceLinkMessages {
-  /** The label above the link; it names the link for a screen reader when `hideLabel` hides it. */
+/** The words of a ShownOnceValue, in the screen's language. */
+export interface ShownOnceValueMessages {
+  /** The label above the value; it names the value for a screen reader when `hideLabel` hides it. */
   readonly label: string;
   readonly copy: string;
   readonly copied: string;
-  /** Under the link when the clipboard refused the copy, which leaves the link selected. */
+  /** Under the value when the clipboard refused the copy, which leaves the value selected. */
   readonly copyFailed: string;
 }
 
 /**
- * A link to copy and hand over: the link in a box that wraps anywhere, and Copy, which says
- * "Copied" with a tick for a moment. When the clipboard refuses, the link is selected, so a
- * long-press or Ctrl+C copies it by hand, and the failure shows under it. Key it by the link, so a
- * failure never shows against the next one.
+ * A value to copy and hand over, such as a link or a token: the value in a box that wraps anywhere,
+ * and Copy, which says "Copied" with a tick for a moment. When the clipboard refuses, the value is
+ * selected, so a long-press or Ctrl+C copies it by hand, and the failure shows under it. Key it by
+ * the value, so a failure never shows against the next one.
  */
-export function ShownOnceLink({
-  url,
+export function ShownOnceValue({
+  value,
   messages,
   actions,
+  copyVariant = "primary",
   hideLabel = false,
 }: {
-  readonly url: string;
-  readonly messages: ShownOnceLinkMessages;
+  readonly value: string;
+  readonly messages: ShownOnceValueMessages;
   /** More buttons beside Copy, such as "Add to calendar"; on a phone they share the row half and half. */
   readonly actions?: ReactNode;
-  /** Hides the label from sight, for a dialog whose title already says what the link is. */
+  /** `secondary` where the dialog shows more than one thing to copy. */
+  readonly copyVariant?: "primary" | "secondary";
+  /** Hides the label from sight, for a dialog whose title already says what the value is. */
   readonly hideLabel?: boolean;
 }) {
   const wide = useMediaQuery(breakpointQueries.md);
@@ -94,9 +102,9 @@ export function ShownOnceLink({
     };
   }, [copy]);
 
-  async function copyLink() {
+  async function copyValue() {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(value);
       setCopy("copied");
     } catch {
       setCopy("failed");
@@ -110,7 +118,7 @@ export function ShownOnceLink({
         <span id={labelId} className={hideLabel ? "sr-only" : "type-label text-foreground"}>
           {messages.label}
         </span>
-        {/* Focusable, so a keyboard can reach and select it; wraps anywhere, as a link has no spaces. */}
+        {/* Focusable, so a keyboard can reach and select it; wraps anywhere, as a link or a token has no spaces. */}
         <div
           ref={box}
           role="textbox"
@@ -120,7 +128,7 @@ export function ShownOnceLink({
           tabIndex={0}
           className="min-h-control-md rounded-md border border-solid border-input bg-muted px-3 py-2.5 type-mono wrap-anywhere text-foreground outline-none select-all focus:border-ring focus:shadow-halo"
         >
-          {url}
+          {value}
         </div>
         {copy === "failed" ? (
           <p
@@ -139,12 +147,13 @@ export function ShownOnceLink({
         )}
       >
         <Button
+          variant={copyVariant}
           iconLeft={<Icon name={copy === "copied" ? "check" : "copy"} size={14} />}
           className={cn(
             copy === "copied" &&
               "bg-success-subtle text-success-foreground enabled:hover:bg-success-subtle enabled:active:bg-success-subtle",
           )}
-          onClick={() => void copyLink()}
+          onClick={() => void copyValue()}
         >
           {copy === "copied" ? messages.copied : messages.copy}
         </Button>

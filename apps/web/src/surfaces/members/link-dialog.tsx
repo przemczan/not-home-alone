@@ -4,7 +4,7 @@ import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormatMoment } from "../../shell/format-moment.ts";
-import { ShownOnceDialog, ShownOnceLink } from "../../shell/shown-once-link.tsx";
+import { ShownOnceDialog, ShownOnceValue } from "../../shell/shown-once.tsx";
 
 interface LinkDialogProps {
   readonly title: string;
@@ -28,9 +28,9 @@ export function LinkDialog({ title, body, url, notice, onDone }: LinkDialogProps
         <p className="m-0 type-body break-words text-muted-foreground">{body}</p>
         {notice}
         {/* Keyed by the link, so a copy failure never shows against the next one. */}
-        <ShownOnceLink
+        <ShownOnceValue
           key={url}
-          url={url}
+          value={url}
           hideLabel
           messages={{
             label: title,

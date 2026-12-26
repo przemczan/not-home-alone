@@ -102,6 +102,7 @@
       "backups": "Kopie zapasowe",
       "updates": "Aktualizacje",
       "signIn": "Logowanie",
+      "integrations": "Integracje",
       "auditLog": "Dziennik zdarzeń"
     },
     "modules": {
@@ -1027,6 +1028,92 @@
         "appleHttps": "Apple przyjmuje tylko publiczną domenę z https://, nigdy localhost ani http://, więc ta instancja musi być dostępna pod taką domeną.",
         "applePrivateRelay": "Członek rodziny, który ukrywa swój adres e-mail, loguje się adresem przekazującym Apple (private relay), a taki adres liczy się jako potwierdzony."
       }
+    },
+    "integrations": {
+      "intro": "To, co rodzina łączy z NotHomeAlone. Wszystko jest wyłączone, dopóki administrator tego nie włączy, i żadne połączenie nigdy nie dostaje niczyjego położenia.",
+      "loadFailed": {
+        "title": "Nie udało się wczytać połączeń.",
+        "body": "Nadal działają. Sprawdź, czy serwer działa, i spróbuj ponownie."
+      },
+      "offline": {
+        "title": "Brak połączenia",
+        "body": "Połączenia zobaczysz i zmienisz, gdy wrócisz do sieci."
+      },
+      "madeBy": "Utworzone przez: {{name}}",
+      "reads": "czyta: {{modules}}",
+      "reachesNothing": "nie ma do niczego dostępu",
+      "does": {
+        "sendNotifications": "wysyła powiadomienia",
+        "createTasks": "tworzy zadania",
+        "knowWhoIsHome": "wie, kto jest w domu"
+      },
+      "used": "Użyto {{when}}",
+      "neverUsed": "Jeszcze nieużywane",
+      "todayAt": "dziś o {{time}}",
+      "details": {
+        "madeBy": "Utworzone przez",
+        "madeByOn": "{{name}}, {{date}}",
+        "lastUsed": "Ostatnio użyte"
+      },
+      "alreadyEnded": "To połączenie jest już zakończone.",
+      "confirmNeeded": "Potwierdź, że to Ty, aby zmienić połączenia.",
+      "cancel": "Anuluj",
+      "close": "Zamknij",
+      "end": "Zakończ",
+      "ended": "Zakończono połączenie: {{name}}",
+      "assistants": {
+        "title": "Asystenci",
+        "actsAs": "Działa jako {{name}}",
+        "openTitle": "{{assistant}}, działa jako {{name}}",
+        "mayUse": "Z czego może korzystać",
+        "mayUseNothing": "Z żadnego modułu",
+        "onlyMember": "Zmienić to może tylko {{name}}. Tego, co asystent czytał lub robił, nikt nie widzi.",
+        "endTitle": "Zakończyć połączenie z {{assistant}} (działa jako {{name}})?",
+        "endBody": "Od razu przestanie działać i nie da się tego cofnąć. To, co dodał, zostaje. Aby znów go używać, {{name}} musi połączyć go od nowa."
+      },
+      "apps": {
+        "title": "Home Assistant i inne aplikacje",
+        "connect": "Połącz aplikację",
+        "connectShort": "Połącz",
+        "empty": "Brak połączonych aplikacji",
+        "emptyBody": "Home Assistant lub własny skrypt może czytać wspólne wydarzenia, zadania i listy zakupów rodziny.",
+        "connectBody": "Dostanie własny token, który zobaczysz tylko raz.",
+        "name": "Nazwa",
+        "namePlaceholder": "Home Assistant",
+        "nameHint": "Widoczna przy tym, co doda, i w jej powiadomieniach.",
+        "nameRequired": "Nadaj jej nazwę.",
+        "mayRead": "Co może czytać",
+        "mayReadHint": "Tylko wspólne rzeczy. Nigdy prywatne ani kalendarze z zewnątrz. Niczego nie może zmienić.",
+        "mayDo": "Co jeszcze może robić",
+        "sendNotifications": "Wysyłać powiadomienia",
+        "sendNotificationsHint": "Najwyżej 20 na godzinę. W godzinach ciszy milczą, więc nie używaj ich do alarmów.",
+        "createTasks": "Tworzyć zadania",
+        "createTasksHint": "Wspólne, najwyżej 50 dziennie.",
+        "createTasksNeedsTasks": "Wymaga zaznaczenia Zadań powyżej.",
+        "knowWhoIsHome": "Wiedzieć, kto jest w domu",
+        "knowWhoIsHomeHint": "W domu, poza domem lub nieznane, tylko dla osób, które same to wybrały. Nigdy, gdzie są.",
+        "make": "Utwórz token",
+        "save": "Zapisz zmiany",
+        "saved": "Zapisano: {{name}}",
+        "token": "Token",
+        "tokenHint": "Nowy zastępuje stary, który od razu przestaje działać.",
+        "newToken": "Nowy token",
+        "readyTitle": "{{name}}: można już połączyć",
+        "readyBody": "W Home Assistant dodaj integrację NotHomeAlone i podaj jej te dwie rzeczy. W innej aplikacji wpisz je w jej ustawieniach.",
+        "replacedTitle": "Nowy token dla {{name}}",
+        "replacedBody": "Stary przestał działać. Podaj ten w {{name}}.",
+        "address": "Adres",
+        "copyAddress": "Kopiuj adres",
+        "copyToken": "Kopiuj token",
+        "copied": "Skopiowano",
+        "copyFailed": "Nie udało się skopiować. Tekst jest zaznaczony, skopiuj go samodzielnie.",
+        "onceTitle": "Nie zobaczysz już tego tokena",
+        "onceBody": "Kto go ma, może czytać to, na co pozwalasz. Jeśli go zgubisz, utwórz nowy.",
+        "done": "Gotowe",
+        "endTitle": "Zakończyć połączenie z {{name}}?",
+        "endBody": "Jego token od razu przestanie działać i nie da się go przywrócić. Dodane przez niego zadania zostają, z tą informacją."
+      },
+      "endConfirm": "Zakończ połączenie"
     }
   },
   "confirmSignIn": {

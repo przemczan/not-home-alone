@@ -100,6 +100,7 @@
       "backups": "Backups",
       "updates": "Updates",
       "signIn": "Sign-in",
+      "integrations": "Integrations",
       "auditLog": "Audit log"
     },
     "modules": {
@@ -1001,6 +1002,92 @@
         "appleHttps": "Apple accepts only a public https:// domain, never localhost or http://, so this instance must be reachable at one.",
         "applePrivateRelay": "A member who hides their email signs in with an Apple private relay address, which counts as confirmed."
       }
+    },
+    "integrations": {
+      "intro": "What your family connects to NotHomeAlone. Everything here is off until an admin turns it on, and no connection ever gets anyone's position.",
+      "loadFailed": {
+        "title": "The connections couldn't be loaded.",
+        "body": "They still work. Check that the server is running, then try again."
+      },
+      "offline": {
+        "title": "You're offline",
+        "body": "Connections can be seen and changed once you're back online."
+      },
+      "madeBy": "Made by {{name}}",
+      "reads": "reads: {{modules}}",
+      "reachesNothing": "may reach nothing",
+      "does": {
+        "sendNotifications": "sends notifications",
+        "createTasks": "creates tasks",
+        "knowWhoIsHome": "knows who is home"
+      },
+      "used": "Used {{when}}",
+      "neverUsed": "Never used",
+      "todayAt": "today at {{time}}",
+      "details": {
+        "madeBy": "Made by",
+        "madeByOn": "{{name}}, {{date}}",
+        "lastUsed": "Last used"
+      },
+      "alreadyEnded": "This connection has already ended.",
+      "confirmNeeded": "Confirm it's you to change what is connected.",
+      "cancel": "Cancel",
+      "close": "Close",
+      "end": "End",
+      "ended": "{{name}} ended",
+      "assistants": {
+        "title": "Assistants",
+        "actsAs": "Acts as {{name}}",
+        "openTitle": "{{assistant}}, acting as {{name}}",
+        "mayUse": "What it may use",
+        "mayUseNothing": "No modules",
+        "onlyMember": "Only {{name}} can change this. What the assistant read or did isn't shown to anyone.",
+        "endTitle": "End the connection with {{assistant}}, acting as {{name}}?",
+        "endBody": "It stops working at once, and this can't be undone. What it added stays. To use it again, {{name}} connects it anew."
+      },
+      "apps": {
+        "title": "Home Assistant and other apps",
+        "connect": "Connect an app",
+        "connectShort": "Connect",
+        "empty": "No apps connected",
+        "emptyBody": "Home Assistant or your own script can read the family's shared events, tasks and shopping lists.",
+        "connectBody": "It gets a token of its own, which you'll see once.",
+        "name": "Name",
+        "namePlaceholder": "Home Assistant",
+        "nameHint": "Shown on what it adds and on its notifications.",
+        "nameRequired": "Give it a name.",
+        "mayRead": "What it may read",
+        "mayReadHint": "Shared items only. Never private ones or outside calendars, and it can't change anything.",
+        "mayDo": "What else it may do",
+        "sendNotifications": "Send notifications",
+        "sendNotificationsHint": "At most 20 an hour. Silent in quiet hours, so don't use it for alarms.",
+        "createTasks": "Create tasks",
+        "createTasksHint": "Shared ones, at most 50 a day.",
+        "createTasksNeedsTasks": "Needs Tasks ticked above.",
+        "knowWhoIsHome": "Know who is home",
+        "knowWhoIsHomeHint": "Home, away or unknown, only for members who chose to share it. Never where they are.",
+        "make": "Make the token",
+        "save": "Save changes",
+        "saved": "{{name}} saved",
+        "token": "Token",
+        "tokenHint": "A new one replaces the old one, which then stops working at once.",
+        "newToken": "New token",
+        "readyTitle": "{{name}} is ready to connect",
+        "readyBody": "In Home Assistant, add the NotHomeAlone integration and give it these two. Another app takes them in its own settings.",
+        "replacedTitle": "The new token for {{name}}",
+        "replacedBody": "The old one has stopped working. Give {{name}} this one.",
+        "address": "Address",
+        "copyAddress": "Copy the address",
+        "copyToken": "Copy the token",
+        "copied": "Copied",
+        "copyFailed": "Couldn't copy it. It's selected, so copy it yourself.",
+        "onceTitle": "You won't see the token again",
+        "onceBody": "Whoever has it can read what you allowed. If it gets lost, make a new one.",
+        "done": "Done",
+        "endTitle": "End the connection with {{name}}?",
+        "endBody": "Its token stops working at once and can't be brought back. The tasks it added stay, and still say so."
+      },
+      "endConfirm": "End the connection"
     }
   },
   "confirmSignIn": {

@@ -3,7 +3,8 @@
 What a family can connect, who allows it, what each connection may reach, how
 an item shows what it was made through, and what ends when. Each kind has its
 own page, linked below. **Designed, not built yet**, but for integration
-sessions on the server, with their modules and what an item was made through.
+sessions on the server, with their modules and what an item was made through,
+and Settings › Integrations in the web app, which manages them.
 
 ## Connections
 
@@ -26,7 +27,9 @@ sends to. There are four kinds:
 
 ## Settings › Integrations
 
-An admin screen, with a recent sign-in for every change.
+An admin screen, with a recent sign-in for every change. Built for integration
+sessions, which it calls apps; assistants, webhooks and the AI provider add
+their own sections with their own parts.
 
 - It lists every connection: its name and kind, who made it, what it may reach
   and when it was last used. Members' assistants are listed too, but never what

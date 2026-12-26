@@ -54,6 +54,7 @@ const signedInScreens: readonly Screen[] = [
   { name: "settings-backups", path: () => "/settings/backups" },
   { name: "settings-updates", path: () => "/settings/updates" },
   { name: "settings-sign-in", path: () => "/settings/sign-in" },
+  { name: "settings-integrations", path: () => "/settings/integrations" },
   { name: "settings-audit-log", path: () => "/settings/audit-log" },
   { name: "account-profile", path: () => "/account/profile" },
   { name: "account-sign-in-methods", path: () => "/account/sign-in-methods" },

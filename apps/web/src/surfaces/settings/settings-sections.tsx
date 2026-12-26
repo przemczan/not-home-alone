@@ -10,6 +10,11 @@ const sections = [
   { value: "backups", path: "/settings/backups", labelKey: "settings.sections.backups" },
   { value: "updates", path: "/settings/updates", labelKey: "settings.sections.updates" },
   { value: "sign-in", path: "/settings/sign-in", labelKey: "settings.sections.signIn" },
+  {
+    value: "integrations",
+    path: "/settings/integrations",
+    labelKey: "settings.sections.integrations",
+  },
   { value: "audit-log", path: "/settings/audit-log", labelKey: "settings.sections.auditLog" },
 ] as const;
 

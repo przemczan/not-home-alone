@@ -462,8 +462,9 @@ open screens reload their members
 Two kinds of connection call the server, and both are kept beside sessions
 ([0023](decisions/0023-integration-session.md),
 [0031](decisions/0031-connections.md)); the whole of it is in
-[integrations](../integrations/spec.md). The integration session is built on
-the server; the assistant is designed, not built yet.
+[integrations](../integrations/spec.md). The integration session is built, on
+the server and in the web app's Settings › Integrations; the assistant is
+designed, not built yet.
 
 - **An integration session**, made by an admin for Home Assistant or a script:
   - It has view or none on Calendar, Shopping list and Tasks, and three

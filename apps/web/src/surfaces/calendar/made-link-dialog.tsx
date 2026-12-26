@@ -8,7 +8,7 @@ import {
   useMediaQuery,
 } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
-import { ShownOnceDialog, ShownOnceLink } from "../../shell/shown-once-link.tsx";
+import { ShownOnceDialog, ShownOnceValue } from "../../shell/shown-once.tsx";
 
 /** The link just made, shown this once: only Done closes it (ShownOnceDialog). */
 export function MadeLinkDialog({
@@ -26,8 +26,8 @@ export function MadeLinkDialog({
         <Alert tone="warning" title={t("feed.shownOnceTitle")}>
           {t("feed.shownOnce")}
         </Alert>
-        <ShownOnceLink
-          url={made.url}
+        <ShownOnceValue
+          value={made.url}
           messages={{
             label: t("feed.address"),
             copy: t("feed.copy"),

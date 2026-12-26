@@ -4,7 +4,7 @@ An integration session only reads, plus three abilities an admin turns on. A
 second kind of connection, a member's assistant, acts as that member and signs
 in with OAuth.
 
-- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7). Amends [0023](0023-integration-session.md). The integration session is built on the server; the assistant and the screens are **designed, not built yet.** Some of it holds once the user approves the screen design ([to confirm](../../integrations/spec.md#to-confirm)).
+- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7). Amends [0023](0023-integration-session.md). The integration session is built on the server and in the web app's Settings › Integrations; the assistant and the other screens are **designed, not built yet.** Some of it holds once the user approves the screen design ([to confirm](../../integrations/spec.md#to-confirm)).
 
 ## Context
 

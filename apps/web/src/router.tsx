@@ -34,6 +34,7 @@ import { BackupsSettingsPage } from "./surfaces/settings/backups-settings-page.t
 import { EmailSettingsPage } from "./surfaces/settings/email-settings-page.tsx";
 import { FamilySettingsPage } from "./surfaces/settings/family-settings-page.tsx";
 import { FilesSettingsPage } from "./surfaces/settings/files-settings-page.tsx";
+import { IntegrationsSettingsPage } from "./surfaces/settings/integrations/integrations-settings-page.tsx";
 import { ModulesSettingsPage } from "./surfaces/settings/modules-settings-page.tsx";
 import { SignInSettingsPage } from "./surfaces/settings/sign-in-settings-page.tsx";
 import { validateSignInSettingsSearch } from "./surfaces/settings/sign-in-settings-search.ts";
@@ -143,6 +144,11 @@ function createRouteTree(
   function SignInSettingsRoute(): ReactNode {
     return <SignInSettingsPage adding={signInSettingsRoute.useSearch().add} />;
   }
+  const integrationsSettingsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/settings/integrations",
+    component: () => <IntegrationsSettingsPage surfaces={surfaces} />,
+  });
   const auditLogSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings/audit-log",
@@ -212,6 +218,7 @@ function createRouteTree(
     backupsSettingsRoute,
     updatesSettingsRoute,
     signInSettingsRoute,
+    integrationsSettingsRoute,
     auditLogSettingsRoute,
     profileRoute,
     signInHistoryRoute,

@@ -3,7 +3,8 @@
 How a family connects NotHomeAlone to its own assistant (MCP), Home Assistant,
 other services through webhooks and an AI provider, and decides what each may
 see and change. **Designed, not built yet**, but for
-integration sessions on the server. With nothing connected,
+integration sessions on the server and the web screen that manages them,
+Settings › Integrations. With nothing connected,
 NotHomeAlone stays as private as it is today.
 
 - [spec.md](spec.md): the connections, who allows and makes them, what each may reach, how an item shows what it was made through, what ends when, the choices to confirm and the gaps in the platform.
@@ -12,7 +13,7 @@ NotHomeAlone stays as private as it is today.
 - [webhooks.md](webhooks.md): addresses, the request and its signature, retries and giving up.
 - [ai-provider.md](ai-provider.md): the two kinds of provider, "Just say it", what is sent, and what a member sees when it fails.
 - [api.md](api.md): the tables, routes and live-update events.
-- [design/integrations.html](design/integrations.html): the screens for the web app and the Android app, in light and dark, English and Polish: Settings › Integrations, connecting an assistant, webhooks, the AI provider, "Just say it", home or away, how an item shows what it was made through, and the notifications, with their empty, loading, error and offline states. It ends with the new shared parts, the spec's choices to confirm and what the design assumed where the spec is silent. **Designed, not built yet.** One self-contained file that opens offline.
+- [design/integrations.html](design/integrations.html): the screens for the web app and the Android app, in light and dark, English and Polish: Settings › Integrations, connecting an assistant, webhooks, the AI provider, "Just say it", home or away, how an item shows what it was made through, and the notifications, with their empty, loading, error and offline states. It ends with the new shared parts, the spec's choices to confirm and what the design assumed where the spec is silent. **Only the web app's Settings › Integrations is built, for apps.** One self-contained file that opens offline.
 
 ## Decisions
 
