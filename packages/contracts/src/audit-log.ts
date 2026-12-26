@@ -274,6 +274,11 @@ const ssoLinkDetails = {
   providerId: ssoProviderIdSchema,
 };
 
+const assistantSettingsValuesSchema = z.strictObject({
+  allowed: z.boolean().describe("Whether members may connect an assistant."),
+  modules: z.array(moduleKeySchema).describe("The modules an assistant may be offered."),
+});
+
 const connectionDetails = {
   connectionId: z.string().describe("The connection's id."),
   kind: z
@@ -295,6 +300,10 @@ const connectionReachSchema = z
     sendNotifications: z.boolean().describe("Whether it may send notifications."),
     createTasks: z.boolean().describe("Whether it may create tasks."),
     knowWhoIsHome: z.boolean().describe("Whether it may know who is home."),
+    outsideCalendars: z
+      .boolean()
+      .optional()
+      .describe("Whether an assistant also reads outside calendars; only for an assistant."),
   })
   .describe("The connection's name and what it may reach.");
 
@@ -339,6 +348,11 @@ const settingsChangedDetails = z
       "backup-retention",
       backupRetentionValuesSchema,
       "How many backups are kept changed.",
+    ),
+    settingChange(
+      "assistants",
+      assistantSettingsValuesSchema,
+      "Whether members may connect an assistant, or the modules offered, changed.",
     ),
   ])
   .describe("Which settings changed, and their values before and after.");

@@ -37,6 +37,7 @@ export function sessionCredentialOf(
   return token === undefined || token === "" ? undefined : { token, transport };
 }
 
-function bearerTokenOf(authorization: string | undefined): string | undefined {
+/** The header's `Bearer` token; undefined with none, another scheme or a malformed token. */
+export function bearerTokenOf(authorization: string | undefined): string | undefined {
   return authorization === undefined ? undefined : BEARER_PATTERN.exec(authorization)?.[1];
 }

@@ -92,6 +92,17 @@ export {
   type SignInWithGoogleAccount,
 } from "./app-sign-in.ts";
 export {
+  assistantModules,
+  assistantSettingsRoutes,
+  assistantSignInRefusals,
+  assistantSignInRoutes,
+  ownAssistantsRoutes,
+  type Assistant,
+  type AssistantModule,
+  type AssistantSettings,
+  type AssistantSignInRefusal,
+} from "./assistants.ts";
+export {
   adminResetParts,
   AUDIT_LOG_PAGE_SIZE,
   auditActorKinds,
@@ -345,12 +356,14 @@ export {
   type Profile,
 } from "./profile.ts";
 export {
+  assistantSignInInvalidReasons,
   avatarRefusals,
   emailConfirmationRefusals,
   passwordRejections,
   problemMediaType,
   problemSchema,
   problemTypes,
+  type AssistantSignInInvalidReason,
   type AvatarRefusal,
   type EmailConfirmationRefusal,
   type PasswordRejection,

@@ -709,7 +709,13 @@
         "family": "Family: name {{beforeName}} → {{afterName}}, time zone {{beforeTimeZone}} → {{afterTimeZone}}.",
         "email": "Email: mail server {{before}} → {{after}}, password {{beforePassword}} → {{afterPassword}}.",
         "files-folder": "Files folder: {{before}} → {{after}}.",
-        "backup-retention": "Backups to keep: daily and by hand {{beforeDailyAndManual}} → {{afterDailyAndManual}}, before an update {{beforePreUpdate}} → {{afterPreUpdate}}, before a restore {{beforePreRestore}} → {{afterPreRestore}}, copies off the server {{beforeArchives}} → {{afterArchives}}."
+        "backup-retention": "Backups to keep: daily and by hand {{beforeDailyAndManual}} → {{afterDailyAndManual}}, before an update {{beforePreUpdate}} → {{afterPreUpdate}}, before a restore {{beforePreRestore}} → {{afterPreRestore}}, copies off the server {{beforeArchives}} → {{afterArchives}}.",
+        "assistants": "Assistants: {{before}} → {{after}}."
+      },
+      "assistants": {
+        "allowed": "allowed ({{modules}})",
+        "notAllowed": "not allowed ({{modules}})",
+        "none": "no modules"
       },
       "noFamilyName": "none",
       "mailServer": {
@@ -1372,7 +1378,6 @@
       "noMapDataMatches": "No source matches",
       "pushOff": "Push is off on this phone",
       "everywhere": "Everywhere",
-      "forAdmins": "For admins",
       "on": "On",
       "off": "Off",
       "noPushFromTo": "No push from {{from}} to {{to}}",

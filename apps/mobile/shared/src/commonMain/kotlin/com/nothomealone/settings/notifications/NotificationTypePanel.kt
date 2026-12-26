@@ -3,7 +3,6 @@ package com.nothomealone.settings.notifications
 import androidx.compose.runtime.Composable
 import com.nothomealone.location.phone.joinNames
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.accounts_settings_mobile_for_admins
 import com.nothomealone.resources.accounts_settings_mobile_off
 import com.nothomealone.resources.accounts_settings_mobile_push_supporting
 import com.nothomealone.resources.accounts_settings_mobile_reaches_email
@@ -19,6 +18,7 @@ import com.nothomealone.resources.notifications_settings_types_email_confirm_lin
 import com.nothomealone.resources.notifications_settings_types_email_no_confirmed
 import com.nothomealone.resources.notifications_settings_types_email_not_set
 import com.nothomealone.resources.notifications_settings_types_in_app
+import com.nothomealone.resources.notifications_settings_types_platform
 import com.nothomealone.resources.notifications_settings_types_push
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.OptionRow
@@ -45,10 +45,10 @@ internal fun namedType(type: NotificationTypeSetting): NamedType {
     return NamedType(type, look.icon, name = name ?: label, about = label.takeIf { name != null })
 }
 
-/** The module's name, or that the types are the admins'. */
+/** The module's name, or that the types are about the account and the server. */
 @Composable
 internal fun NotificationTypeGroup.title(): String {
-    val module = moduleKey ?: return stringResource(Res.string.accounts_settings_mobile_for_admins)
+    val module = moduleKey ?: return stringResource(Res.string.notifications_settings_types_platform)
     return moduleName(module)?.let { stringResource(it) } ?: module
 }
 

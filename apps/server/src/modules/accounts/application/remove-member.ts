@@ -14,6 +14,7 @@ import type { SetupLinkRepository } from "../ports/setup-link-repository.ts";
 import type { SsoFlowRepository, SsoLinkRepository } from "../ports/sso-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { assertAllowed, assertRecentSignIn, memberToManage, type Actor } from "./actor.ts";
+import type { AssistantEnder } from "./assistant-ender.ts";
 import type { SecondFactorKeeper } from "./second-factor-keeper.ts";
 
 export interface MemberRemoverDependencies {
@@ -33,6 +34,7 @@ export interface MemberRemoverDependencies {
   readonly transactions: TransactionRunner;
   readonly clock: Clock;
   readonly audit: AuditRecorder;
+  readonly assistants: AssistantEnder;
 }
 
 /**
@@ -107,6 +109,10 @@ export class MemberRemover {
       outcome: "succeeded",
       origin,
     });
+    deps.assistants.endAllOf(
+      { familyId, memberId },
+      { actor: { kind: "member", memberId: actor.memberId }, origin },
+    );
     return { data, endedSessions };
   }
 }

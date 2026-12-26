@@ -93,7 +93,7 @@ function setup() {
       },
     ],
     [
-      ...platformNotificationTypes,
+      ...platformNotificationTypes.filter((type) => type.audience === "admins"),
       { name: FAMILY_NEWS, titleKey: "familyNews.title", audience: "members" },
     ],
   );

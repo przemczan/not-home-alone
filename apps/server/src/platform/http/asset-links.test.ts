@@ -74,6 +74,10 @@ describe("/.well-known/assetlinks.json", () => {
       await writeFile(join(webRoot, "index.html"), "<!doctype html><title>NotHomeAlone</title>");
       await withApp({ webRoot }, async (server) => {
         expect(await assetLinks(server)).toEqual(assetLinkStatements(androidApps));
+        // Nor does the page stand in for an answer a program asks for and the server doesn't have.
+        for (const url of ["/.well-known/openid-configuration", "/oauth/authorize", "/mcp/sse"]) {
+          expect((await server.app.inject({ method: "GET", url })).statusCode, url).toBe(404);
+        }
       });
     } finally {
       await rm(webRoot, { recursive: true, force: true });

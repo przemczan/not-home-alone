@@ -134,6 +134,26 @@ export const sessions = sqliteTable(
 );
 
 /**
+ * The apps assistants sign in from (docs/integrations/assistants.md#signing-in), registered or known
+ * by their metadata document, whose address is then the id. Swept once unused or left by all.
+ */
+export const oauthClients = sqliteTable(
+  "oauth_clients",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    name: text("name").notNull(),
+    redirectUris: text("redirect_uris", { mode: "json" }).$type<readonly string[]>().notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** When it last got tokens; null until a member connects it. */
+    lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [index("oauth_clients_family_idx").on(table.familyId)],
+);
+
+/**
  * The family's connections (docs/integrations/api.md#tables): members' assistants and integration
  * sessions. An ended row stays, for its name on what was made through it.
  */
@@ -158,6 +178,10 @@ export const connections = sqliteTable(
     sendNotifications: integer("send_notifications", { mode: "boolean" }).notNull().default(false),
     createTasks: integer("create_tasks", { mode: "boolean" }).notNull().default(false),
     knowWhoIsHome: integer("know_who_is_home", { mode: "boolean" }).notNull().default(false),
+    /** The app an assistant signed in from; null for an integration session, or once it is deleted. */
+    clientId: text("client_id").references(() => oauthClients.id, { onDelete: "set null" }),
+    /** Whether an assistant given Calendar also reads outside calendars. */
+    outsideCalendars: integer("outside_calendars", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [
     index("connections_family_member_idx").on(table.familyId, table.memberId),
@@ -208,6 +232,10 @@ export const connectionTokens = sqliteTable(
       enum: ["integration-session", "assistant-access", "assistant-refresh"],
     }).notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** When an assistant's token stops working; null for an integration session's, which has no end. */
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
+    /** When a refresh token was used for a new one; its row stays, so a later use is caught. */
+    replacedAt: integer("replaced_at", { mode: "timestamp_ms" }),
   },
   (table) => [
     index("connection_tokens_family_connection_idx").on(table.familyId, table.connectionId),
@@ -626,3 +654,50 @@ export const googleSignInNonces = sqliteTable(
     index("google_sign_in_nonces_family_expires_idx").on(table.familyId, table.expiresAt),
   ],
 );
+
+/**
+ * docs/integrations/assistants.md#signing-in: a one-time code sent to an assistant's app, with what
+ * the member allowed it. A used row outlives its 60 seconds, so a second use is still caught.
+ */
+export const oauthCodes = sqliteTable(
+  "oauth_codes",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => oauthClients.id, { onDelete: "cascade" }),
+    /** The SHA-256 of the code; the code itself is only in the way back. */
+    codeHash: blob("code_hash", { mode: "buffer" }).notNull().unique(),
+    /** The base64url SHA-256 of the app's PKCE verifier. */
+    codeChallenge: text("code_challenge").notNull(),
+    redirectUri: text("redirect_uri").notNull(),
+    /** The keys of the modules the member ticked. */
+    modules: text("modules", { mode: "json" }).$type<readonly string[]>().notNull(),
+    outsideCalendars: integer("outside_calendars", { mode: "boolean" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    usedAt: integer("used_at", { mode: "timestamp_ms" }),
+    /** The connection its use made; null before it. */
+    connectionId: text("connection_id").references(() => connections.id, { onDelete: "set null" }),
+  },
+  (table) => [index("oauth_codes_family_expires_idx").on(table.familyId, table.expiresAt)],
+);
+
+/** Whether members may connect an assistant, and the modules offered; no row is the defaults. */
+export const assistantSettings = sqliteTable("assistant_settings", {
+  familyId: text("family_id")
+    .primaryKey()
+    .references(() => families.id),
+  allowed: integer("allowed", { mode: "boolean" }).notNull(),
+  modules: text("modules", { mode: "json" }).$type<readonly string[]>().notNull(),
+  changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+  changedBy: text("changed_by")
+    .notNull()
+    .references(() => members.id),
+});

@@ -59,7 +59,6 @@ import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf39
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf4
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf40
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf41
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf42
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf43
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf44
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf45
@@ -78,6 +77,7 @@ import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf8
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf9
 import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOfActor
 import com.nothomealone.api.models.ListOwnSignIns200ResponseEntriesInnerOneOf
+import com.nothomealone.api.models.ListOwnSignIns200ResponseEntriesInnerOneOf1
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -143,7 +143,7 @@ data class ListOwnSignIns200ResponseEntriesInner(var actualInstance: Any? = null
                 is ListAuditLog200ResponseEntriesInnerOneOf39 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf39.serializer(), instance)
                 is ListAuditLog200ResponseEntriesInnerOneOf40 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf40.serializer(), instance)
                 is ListAuditLog200ResponseEntriesInnerOneOf41 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf41.serializer(), instance)
-                is ListAuditLog200ResponseEntriesInnerOneOf42 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf42.serializer(), instance)
+                is ListOwnSignIns200ResponseEntriesInnerOneOf1 -> jsonEncoder.encodeSerializableValue(ListOwnSignIns200ResponseEntriesInnerOneOf1.serializer(), instance)
                 is ListAuditLog200ResponseEntriesInnerOneOf43 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf43.serializer(), instance)
                 is ListAuditLog200ResponseEntriesInnerOneOf44 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf44.serializer(), instance)
                 is ListAuditLog200ResponseEntriesInnerOneOf45 -> jsonEncoder.encodeSerializableValue(ListAuditLog200ResponseEntriesInnerOneOf45.serializer(), instance)
@@ -418,10 +418,10 @@ data class ListOwnSignIns200ResponseEntriesInner(var actualInstance: Any? = null
                 errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf41: ${e.message}")
             }
             try {
-                val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf42>(jsonElement)
+                val instance = jsonDecoder.json.decodeFromJsonElement<ListOwnSignIns200ResponseEntriesInnerOneOf1>(jsonElement)
                 return ListOwnSignIns200ResponseEntriesInner(actualInstance = instance)
             } catch (e: Exception) {
-                errorMessages.add("Failed to deserialize as ListAuditLog200ResponseEntriesInnerOneOf42: ${e.message}")
+                errorMessages.add("Failed to deserialize as ListOwnSignIns200ResponseEntriesInnerOneOf1: ${e.message}")
             }
             try {
                 val instance = jsonDecoder.json.decodeFromJsonElement<ListAuditLog200ResponseEntriesInnerOneOf43>(jsonElement)

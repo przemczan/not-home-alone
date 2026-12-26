@@ -10,6 +10,7 @@ import type { SessionEndedNotifier } from "../ports/session-ended-notifier.ts";
 import type { SessionRepository } from "../ports/session-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { assertRecentSignIn, memberToManage, type Actor } from "./actor.ts";
+import type { AssistantEnder } from "./assistant-ender.ts";
 
 /**
  * A Parent (for a Child) or an admin sets a one-time password, under the password rules, to hand
@@ -24,6 +25,7 @@ export class SetOneTimePassword {
   readonly #transactions: TransactionRunner;
   readonly #clock: Clock;
   readonly #audit: AuditRecorder;
+  readonly #assistants: AssistantEnder;
   readonly #membersChanged: MembersChangedPublisher;
 
   constructor(dependencies: {
@@ -34,6 +36,7 @@ export class SetOneTimePassword {
     readonly transactions: TransactionRunner;
     readonly clock: Clock;
     readonly audit: AuditRecorder;
+    readonly assistants: AssistantEnder;
     readonly membersChanged: MembersChangedPublisher;
   }) {
     this.#members = dependencies.members;
@@ -43,6 +46,7 @@ export class SetOneTimePassword {
     this.#transactions = dependencies.transactions;
     this.#clock = dependencies.clock;
     this.#audit = dependencies.audit;
+    this.#assistants = dependencies.assistants;
     this.#membersChanged = dependencies.membersChanged;
   }
 
@@ -69,6 +73,10 @@ export class SetOneTimePassword {
         outcome: "succeeded",
         origin,
       });
+      this.#assistants.endAllOf(
+        { familyId: member.familyId, memberId: member.id },
+        { actor: { kind: "member", memberId: actor.memberId }, origin },
+      );
       return endedSessions;
     });
     for (const sessionId of ended) this.#notifier.sessionEnded(sessionId);

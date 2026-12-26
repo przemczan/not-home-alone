@@ -262,7 +262,7 @@ interface TypeGroup {
   readonly settings?: ComponentType | undefined;
 }
 
-/** The types by module, in the order the server gives them, the platform's (admin alerts) last. */
+/** The types by module, in the order the server gives them, the platform's last. */
 function groupTypes(
   types: readonly NotificationTypeSetting[],
   surfaces: readonly WebSurface[],
@@ -287,7 +287,7 @@ function groupTypes(
   }
   const platform = byModule.get(null);
   if (platform !== undefined) {
-    groups.push({ key: "", title: t("settings.types.adminAlerts"), types: platform });
+    groups.push({ key: "", title: t("settings.types.platform"), types: platform });
   }
   return groups;
 }

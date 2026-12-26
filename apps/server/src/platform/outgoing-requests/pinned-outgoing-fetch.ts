@@ -75,13 +75,14 @@ export class PinnedOutgoingFetch implements OutgoingFetch {
 
   /** Rejects when a connection fails or the time is up. */
   async #follow(request: OutgoingFetchRequest, signal: AbortSignal): Promise<OutgoingFetchResult> {
+    const isStrangers = request.strangersAddress === true;
     let link = request.url.href;
     for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
       const url = this.fetchableUrl(link);
       if (url === undefined) return failed("address-not-allowed");
       const addresses = await unlessAborted(addressesOf(hostnameOf(url), this.#resolver), signal);
       if (addresses === null) return failed("unreachable");
-      if (!this.#mayConnect(url, addresses)) return failed("address-not-allowed");
+      if (!this.#mayConnect(url, addresses, isStrangers)) return failed("address-not-allowed");
 
       const isOwnOrigin = url.origin === request.url.origin;
       const validators = isOwnOrigin ? request.validators : NO_VALIDATORS;
@@ -96,6 +97,7 @@ export class PinnedOutgoingFetch implements OutgoingFetch {
             signal,
           });
         }
+        if (isStrangers) return failed("unexpected-answer");
         const { location } = response.headers;
         if (location === undefined || !URL.canParse(location, url.href)) {
           return failed("unexpected-answer");
@@ -110,10 +112,10 @@ export class PinnedOutgoingFetch implements OutgoingFetch {
   }
 
   /** One address refused refuses all: which one a connection would use is the attacker's choice. */
-  #mayConnect(url: URL, addresses: ResolvedAddresses): boolean {
-    const isAllowed = isHomeNetworkUrl(url, this.#homeNetworkHosts)
-      ? isListedHostAddress
-      : isPublicAddress;
+  #mayConnect(url: URL, addresses: ResolvedAddresses, isStrangers: boolean): boolean {
+    const isHomeNetwork = isHomeNetworkUrl(url, this.#homeNetworkHosts);
+    if (isHomeNetwork && isStrangers) return false;
+    const isAllowed = isHomeNetwork ? isListedHostAddress : isPublicAddress;
     return addresses.every(({ address }) => isAllowed(address));
   }
 

@@ -31,24 +31,35 @@ export const BACKUP_FAILED = "backup-failed";
  */
 export const BACKUPS_WORK_AGAIN = "backups-work-again";
 
-function adminAlert(name: string): ModuleNotificationType {
+/**
+ * An assistant was connected to a member's account, so one they didn't make is noticed
+ * (docs/integrations/assistants.md#connecting). Param: `name`, which the app gave itself.
+ */
+export const ASSISTANT_CONNECTED = "assistant-connected";
+
+function platformType(
+  name: string,
+  audience: ModuleNotificationType["audience"],
+): ModuleNotificationType {
   return {
     name,
     titleKey: `${name}.title`,
     bodyKey: `${name}.body`,
     settingsLabelKey: `types.${name}`,
-    audience: "admins",
+    audience,
   };
 }
 
 /**
  * The platform's own notification types, which belong to no module and have no prefix, their texts
- * in the `notifications` namespace. Admin-only types are platform types. A type whose params give a
- * `context` has its texts as i18next context variants, such as `body_reserve`.
+ * in the `notifications` namespace: the admin alerts, and what concerns a member's own account. A
+ * type whose params give a `context` has its texts as i18next context variants, such as
+ * `body_reserve`.
  */
 export const platformNotificationTypes: readonly ModuleNotificationType[] = [
-  adminAlert(ADMIN_RESET),
-  adminAlert(FREE_SPACE_LOW),
-  adminAlert(BACKUP_FAILED),
-  adminAlert(BACKUPS_WORK_AGAIN),
+  platformType(ADMIN_RESET, "admins"),
+  platformType(FREE_SPACE_LOW, "admins"),
+  platformType(BACKUP_FAILED, "admins"),
+  platformType(BACKUPS_WORK_AGAIN, "admins"),
+  platformType(ASSISTANT_CONNECTED, "members"),
 ];

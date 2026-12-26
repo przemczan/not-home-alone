@@ -15,10 +15,13 @@ import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod
 import { accountMembers } from "./account-members.ts";
 import { accountRecipients } from "./account-recipients.ts";
 import { deliveredAdminResetAlert } from "./admin-reset-alert.ts";
+import { deliveredAssistantConnectedNotice } from "./assistant-connected-notice.ts";
 import {
+  ASSISTANT_SCOPE,
   createAccountsModule,
   memberIdsOfFamily,
   memberOwnTimeZone,
+  protectedResourceMetadataAddress,
   SharpAvatarProcessor,
   type AvatarProcessor,
   type GoogleIdTokenVerifier,
@@ -70,6 +73,7 @@ import {
 } from "./platform/live-updates/event-stream.ts";
 import type { ModuleAccess } from "./platform/live-updates/audience-filter.ts";
 import type { Logger } from "./platform/logger.ts";
+import { registerMcpEndpoint } from "./platform/mcp/mcp-endpoint.ts";
 import { Ffmpeg, MediaPreparer, mediaLimit, SharpImages } from "./platform/media/index.ts";
 import {
   createNotificationChannels,
@@ -325,6 +329,12 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     // Accounts is built below; an item is read only once serving.
     connections: (connectionIds) => accounts.connectionsById(deps.familyId, connectionIds),
   });
+  const outgoingFetch =
+    deps.outgoingFetch ??
+    new PinnedOutgoingFetch({
+      homeNetworkHosts: config.calendarHomeNetworkHosts,
+      resolver: systemHostResolver,
+    });
   const platform: ModulePlatform = {
     database: deps.db,
     clock,
@@ -360,12 +370,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         startedNotifications().reminders.removeForItem(tx, scope);
       },
     },
-    outgoingFetch:
-      deps.outgoingFetch ??
-      new PinnedOutgoingFetch({
-        homeNetworkHosts: config.calendarHomeNetworkHosts,
-        resolver: systemHostResolver,
-      }),
+    outgoingFetch,
     seals: moduleSeals(deps.secretKey),
     timeZones: {
       family: familyTimeZoneIn,
@@ -511,6 +516,11 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     googleIdTokenVerifier: deps.googleIdTokenVerifier,
     googleServerClientId: deps.googleServerClientId ?? publisherGoogleServerClientId,
     email: { platform: email, defaultLanguage: config.defaultLanguage },
+    assistants: {
+      access: moduleAccess,
+      outgoingFetch,
+      connected: deliveredAssistantConnectedNotice(notifications.delivery, deps.logger),
+    },
   });
   const fileSettings = new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock });
   const filesFolder = deps.filesFolder ?? { filesRoot: config.dataDir, problem: null };
@@ -564,6 +574,13 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
           accounts.removeEndedSsoFlows.execute(deps.familyId);
           accounts.removeEndedGoogleSignInNonces.execute(deps.familyId);
           accounts.removeEndedEmailConfirmations.execute(deps.familyId);
+        },
+      },
+      {
+        name: "ended assistants",
+        run: () => {
+          const ended = accounts.removeEndedAssistants.execute(deps.familyId);
+          if (ended > 0) deps.logger.info({ ended }, "Ended assistants left unused");
         },
       },
       webPush.orphansChore,
@@ -667,7 +684,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   });
   registerRequestOriginCheck(app, { origin });
   registerRequestContext(app, { familyId: deps.familyId, callers: accounts.callers });
-  registerApiRateLimit(app, {
+  const countRequest = registerApiRateLimit(app, {
     clock,
     ...(deps.apiRateLimit === undefined ? {} : { rule: deps.apiRateLimit }),
   });
@@ -785,6 +802,15 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     registerRoutes(app, deps.extraRoutes.table, deps.extraRoutes.handlers, { clock });
   }
 
+  await accounts.registerOAuthRoutes(app, countRequest);
+  await registerMcpEndpoint(app, {
+    origin,
+    assistants: accounts.assistants,
+    metadataAddress: protectedResourceMetadataAddress(origin),
+    scope: ASSISTANT_SCOPE,
+    clock,
+    countRequest,
+  });
   registerAssetLinks(app, androidAppsTrusted);
   await registerMapAssets(app, config.mapAssetsDir);
   if (deps.webRoot !== undefined) await registerStaticWeb(app, deps.webRoot);

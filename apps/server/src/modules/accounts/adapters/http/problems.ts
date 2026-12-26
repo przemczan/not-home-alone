@@ -5,6 +5,8 @@ import {
   AccountsError,
   AppSignInCodeInvalid,
   AppSignInRedirectInvalid,
+  AssistantModuleNotOffered,
+  AssistantSignInInvalid,
   AvatarUnusable,
   ConnectionNotFound,
   CreateTasksNeedsTasks,
@@ -109,6 +111,14 @@ export function problemOf(error: unknown): unknown {
   if (error instanceof CreateTasksNeedsTasks) {
     return new HttpProblem(400, problemTypes.createTasksNeedsTasks, {
       detail: "Creating tasks needs view on Tasks.",
+    });
+  }
+  if (error instanceof AssistantSignInInvalid) {
+    return new HttpProblem(400, problemTypes.assistantSignInInvalid, { reasons: [error.reason] });
+  }
+  if (error instanceof AssistantModuleNotOffered) {
+    return new HttpProblem(409, problemTypes.assistantModuleNotOffered, {
+      detail: "A module ticked isn't on offer to this member. Read what is, and tick again.",
     });
   }
   if (

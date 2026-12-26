@@ -31,6 +31,11 @@ export interface OutgoingFetchRequest {
   readonly maxBytes: number;
   /** How long everything may take, redirects and the body included. */
   readonly timeoutMs: number;
+  /**
+   * For an address a stranger chose: refuses the home network hosts an admin listed for members'
+   * links, and answers a redirect as `unexpected-answer` instead of following it.
+   */
+  readonly strangersAddress?: true;
 }
 
 export type OutgoingFetchResult =

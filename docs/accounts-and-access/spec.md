@@ -463,8 +463,8 @@ Two kinds of connection call the server, and both are kept beside sessions
 ([0023](decisions/0023-integration-session.md),
 [0031](decisions/0031-connections.md)); the whole of it is in
 [integrations](../integrations/spec.md). The integration session is built, on
-the server and in the web app's Settings › Integrations; the assistant is
-designed, not built yet.
+the server and in the web app's Settings › Integrations; an assistant's
+sign-in is built on the server, without its actions or screens yet.
 
 - **An integration session**, made by an admin for Home Assistant or a script:
   - It has view or none on Calendar, Shopping list and Tasks, and three

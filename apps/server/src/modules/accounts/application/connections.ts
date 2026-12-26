@@ -219,16 +219,25 @@ export class ReadThisConnection {
 
 const isAdmin = (actor: Actor): boolean => actor.isAdmin;
 
-function namedIn({ id, kind, name }: Connection) {
+/** A connection as its audit entries name it. */
+export function namedIn({ id, kind, name }: Connection) {
   return { connectionId: id, kind, name };
 }
 
-function reachOf({ name, modules, abilities }: Connection): ConnectionReach {
+/** What a connection may reach, as its audit entries hold it. */
+export function reachOf({
+  kind,
+  name,
+  modules,
+  abilities,
+  outsideCalendars,
+}: Connection): ConnectionReach {
   return {
     name,
     modules: modules
       .map(({ key, permission }) => ({ module: key, permission }))
       .toSorted((one, other) => one.module.localeCompare(other.module)),
     ...abilities,
+    ...(kind === "assistant" ? { outsideCalendars } : {}),
   };
 }

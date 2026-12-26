@@ -2,9 +2,13 @@
 
 What a family can connect, who allows it, what each connection may reach, how
 an item shows what it was made through, and what ends when. Each kind has its
-own page, linked below. **Designed, not built yet**, but for integration
-sessions on the server, with their modules and what an item was made through,
-and Settings › Integrations in the web app, which manages them.
+own page, linked below. **Designed, not built yet**, but for:
+
+- integration sessions on the server, with their modules and what an item was
+  made through, and Settings › Integrations in the web app, which manages them;
+- an assistant's [sign-in](assistants.md#signing-in) on the server, its limits
+  and its end. The MCP server has no actions yet, and the web app has no screen
+  to connect one.
 
 ## Connections
 
@@ -38,8 +42,9 @@ their own sections with their own parts.
 - **"Members can connect an assistant"** is off by default. Beside it, the
   admin picks the modules an assistant may be offered: Calendar, Tasks,
   Shopping list and Notes to start with, and Chat, Documents and Location only
-  if the admin adds them. Turning the switch off, after a warning that says how
-  many there are, ends every assistant.
+  if the admin adds them. A module the admin takes out stops working in every
+  assistant at once, and works again once it is back. Turning the switch off,
+  after a warning that says how many there are, ends every assistant.
 - Each member has **Account › Assistants**: their own assistants, the modules
   each may use, when it was last used, and **End**. They change the ticked
   modules there too.
@@ -81,7 +86,7 @@ their own sections with their own parts.
 | Its member, or the admin who made it, is removed or disabled | Ends | Stays: it is the family's | Stays | Stays |
 | The member becomes a Child | Ends | — | — | — |
 | All of a member's sessions end for safety: a password reset, `reset-admin` | Ends | Stays | Stays | Stays |
-| The member signs out of a device | Stays | — | — | — |
+| The member signs out of a device, or of all of them | Stays | — | — | — |
 | The member's permission on a module drops | Follows it at once | — | — | Follows it at once |
 | A module is switched off | Its actions are gone, and come back with it | Its routes answer as for a member, its events stop | Its waiting events are dropped | It isn't suggested |
 | The member who shared home or away is removed, or Location is switched off | — | They are gone, or everyone is unknown | No more events | — |
@@ -120,7 +125,6 @@ What the build must add, as the platform doesn't cover it today:
 | A caller that isn't a member | Every caller has a `memberId`, and a `member` route would let a connection in | all; [api.md](api.md#which-routes-a-connection-may-call) |
 | A task with no member as its owner | `tasks.owner_id` is required and refers to a member | [home-assistant.md](home-assistant.md#creating-a-task) |
 | Recording what an item was made through | Nothing | [above](#what-an-item-was-made-through) |
-| An OAuth server, `/.well-known` and `/mcp` | Unknown paths answer the web app's page with 200; caller lookup, rate limits and the origin check run only under `/api/` | [assistants.md](assistants.md#signing-in) |
 | Search across modules | `ModuleSearch` is in the contract, but nothing calls it; only Location and Documents answer it | the `find` action |
 | Repeats of an add | Only the shopping list recognises a repeated request | assistants and Home Assistant |
 | Events recorded with the change | Events go out from memory after the commit, so a crash loses them | [webhooks.md](webhooks.md#none-lost) |

@@ -22427,6 +22427,61 @@
                                     "required": ["setting", "before", "after"],
                                     "additionalProperties": false,
                                     "description": "How many backups are kept changed."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "setting": {
+                                        "type": "string",
+                                        "const": "assistants",
+                                        "description": "Which settings changed."
+                                      },
+                                      "before": {
+                                        "type": "object",
+                                        "properties": {
+                                          "allowed": {
+                                            "type": "boolean",
+                                            "description": "Whether members may connect an assistant."
+                                          },
+                                          "modules": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                              "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                            },
+                                            "description": "The modules an assistant may be offered."
+                                          }
+                                        },
+                                        "required": ["allowed", "modules"],
+                                        "additionalProperties": false,
+                                        "description": "The settings before the change."
+                                      },
+                                      "after": {
+                                        "type": "object",
+                                        "properties": {
+                                          "allowed": {
+                                            "type": "boolean",
+                                            "description": "Whether members may connect an assistant."
+                                          },
+                                          "modules": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                              "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                            },
+                                            "description": "The modules an assistant may be offered."
+                                          }
+                                        },
+                                        "required": ["allowed", "modules"],
+                                        "additionalProperties": false,
+                                        "description": "The settings after the change."
+                                      }
+                                    },
+                                    "required": ["setting", "before", "after"],
+                                    "additionalProperties": false,
+                                    "description": "Whether members may connect an assistant, or the modules offered, changed."
                                   }
                                 ],
                                 "description": "Which settings changed, and their values before and after."
@@ -23097,6 +23152,10 @@
                                       "knowWhoIsHome": {
                                         "type": "boolean",
                                         "description": "Whether it may know who is home."
+                                      },
+                                      "outsideCalendars": {
+                                        "description": "Whether an assistant also reads outside calendars; only for an assistant.",
+                                        "type": "boolean"
                                       }
                                     },
                                     "required": [
@@ -23234,6 +23293,10 @@
                                       "knowWhoIsHome": {
                                         "type": "boolean",
                                         "description": "Whether it may know who is home."
+                                      },
+                                      "outsideCalendars": {
+                                        "description": "Whether an assistant also reads outside calendars; only for an assistant.",
+                                        "type": "boolean"
                                       }
                                     },
                                     "required": [
@@ -23286,6 +23349,10 @@
                                       "knowWhoIsHome": {
                                         "type": "boolean",
                                         "description": "Whether it may know who is home."
+                                      },
+                                      "outsideCalendars": {
+                                        "description": "Whether an assistant also reads outside calendars; only for an assistant.",
+                                        "type": "boolean"
                                       }
                                     },
                                     "required": [
@@ -27652,6 +27719,61 @@
                                     "required": ["setting", "before", "after"],
                                     "additionalProperties": false,
                                     "description": "How many backups are kept changed."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "setting": {
+                                        "type": "string",
+                                        "const": "assistants",
+                                        "description": "Which settings changed."
+                                      },
+                                      "before": {
+                                        "type": "object",
+                                        "properties": {
+                                          "allowed": {
+                                            "type": "boolean",
+                                            "description": "Whether members may connect an assistant."
+                                          },
+                                          "modules": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                              "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                            },
+                                            "description": "The modules an assistant may be offered."
+                                          }
+                                        },
+                                        "required": ["allowed", "modules"],
+                                        "additionalProperties": false,
+                                        "description": "The settings before the change."
+                                      },
+                                      "after": {
+                                        "type": "object",
+                                        "properties": {
+                                          "allowed": {
+                                            "type": "boolean",
+                                            "description": "Whether members may connect an assistant."
+                                          },
+                                          "modules": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                              "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                            },
+                                            "description": "The modules an assistant may be offered."
+                                          }
+                                        },
+                                        "required": ["allowed", "modules"],
+                                        "additionalProperties": false,
+                                        "description": "The settings after the change."
+                                      }
+                                    },
+                                    "required": ["setting", "before", "after"],
+                                    "additionalProperties": false,
+                                    "description": "Whether members may connect an assistant, or the modules offered, changed."
                                   }
                                 ],
                                 "description": "Which settings changed, and their values before and after."
@@ -28322,6 +28444,10 @@
                                       "knowWhoIsHome": {
                                         "type": "boolean",
                                         "description": "Whether it may know who is home."
+                                      },
+                                      "outsideCalendars": {
+                                        "description": "Whether an assistant also reads outside calendars; only for an assistant.",
+                                        "type": "boolean"
                                       }
                                     },
                                     "required": [
@@ -28459,6 +28585,10 @@
                                       "knowWhoIsHome": {
                                         "type": "boolean",
                                         "description": "Whether it may know who is home."
+                                      },
+                                      "outsideCalendars": {
+                                        "description": "Whether an assistant also reads outside calendars; only for an assistant.",
+                                        "type": "boolean"
                                       }
                                     },
                                     "required": [
@@ -28511,6 +28641,10 @@
                                       "knowWhoIsHome": {
                                         "type": "boolean",
                                         "description": "Whether it may know who is home."
+                                      },
+                                      "outsideCalendars": {
+                                        "description": "Whether an assistant also reads outside calendars; only for an assistant.",
+                                        "type": "boolean"
                                       }
                                     },
                                     "required": [
@@ -29825,6 +29959,899 @@
                   "required": ["members"],
                   "additionalProperties": false,
                   "description": "The family's members."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/assistant-settings": {
+      "get": {
+        "operationId": "getAssistantSettings",
+        "description": "Whether members may connect an assistant, and the modules offered. Admins only.",
+        "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "Whether members may connect an assistant, and what it may be offered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "allowed": {
+                      "type": "boolean",
+                      "description": "Whether members may connect an assistant."
+                    },
+                    "modules": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "calendar",
+                          "tasks",
+                          "shopping-list",
+                          "notes",
+                          "chat",
+                          "documents",
+                          "location"
+                        ],
+                        "description": "The key of a module an assistant can use."
+                      },
+                      "description": "The modules an assistant may be offered."
+                    }
+                  },
+                  "required": ["allowed", "modules"],
+                  "additionalProperties": false,
+                  "description": "Whether members may connect an assistant, and what it may be offered."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "changeAssistantSettings",
+        "description": "Changes whether members may connect an assistant and the modules offered. No longer allowing them ends every assistant at once; a module no longer offered stops working in every assistant. Admins only, with a recent sign-in.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "Whether members may connect an assistant, and what it may be offered.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "allowed": {
+                    "type": "boolean",
+                    "description": "Whether members may connect an assistant."
+                  },
+                  "modules": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "calendar",
+                        "tasks",
+                        "shopping-list",
+                        "notes",
+                        "chat",
+                        "documents",
+                        "location"
+                      ],
+                      "description": "The key of a module an assistant can use."
+                    },
+                    "description": "The modules an assistant may be offered."
+                  }
+                },
+                "required": ["allowed", "modules"],
+                "additionalProperties": false,
+                "description": "Whether members may connect an assistant, and what it may be offered."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Whether members may connect an assistant, and what it may be offered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "allowed": {
+                      "type": "boolean",
+                      "description": "Whether members may connect an assistant."
+                    },
+                    "modules": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "calendar",
+                          "tasks",
+                          "shopping-list",
+                          "notes",
+                          "chat",
+                          "documents",
+                          "location"
+                        ],
+                        "description": "The key of a module an assistant can use."
+                      },
+                      "description": "The modules an assistant may be offered."
+                    }
+                  },
+                  "required": ["allowed", "modules"],
+                  "additionalProperties": false,
+                  "description": "Whether members may connect an assistant, and what it may be offered."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/assistants": {
+      "get": {
+        "operationId": "listOwnAssistants",
+        "description": "Lists the calling member's assistants, with what it takes to connect another: the address to give it and the modules on offer.",
+        "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "The member's assistants.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "assistants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "description": "The assistant's connection id."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The name the app gave itself, which nobody checked."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When it was connected."
+                          },
+                          "lastUsedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "When it was last used, to the minute; null when never."
+                          },
+                          "modules": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "calendar",
+                                "tasks",
+                                "shopping-list",
+                                "notes",
+                                "chat",
+                                "documents",
+                                "location"
+                              ],
+                              "description": "The key of a module an assistant can use."
+                            },
+                            "description": "The modules the member ticked."
+                          },
+                          "outsideCalendars": {
+                            "type": "boolean",
+                            "description": "Whether it also reads outside calendars, which strangers can write in."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "createdAt",
+                          "lastUsedAt",
+                          "modules",
+                          "outsideCalendars"
+                        ],
+                        "additionalProperties": false,
+                        "description": "An assistant of the calling member; never its tokens."
+                      },
+                      "description": "Oldest connected first."
+                    },
+                    "allowed": {
+                      "type": "boolean",
+                      "description": "Whether the member may connect one: a Parent, once an admin allows it."
+                    },
+                    "offeredModules": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "calendar",
+                          "tasks",
+                          "shopping-list",
+                          "notes",
+                          "chat",
+                          "documents",
+                          "location"
+                        ],
+                        "description": "The key of a module an assistant can use."
+                      },
+                      "description": "The modules the member may tick; none while they may not connect one."
+                    },
+                    "address": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The MCP server's address, which the member gives an app."
+                    }
+                  },
+                  "required": ["assistants", "allowed", "offeredModules", "address"],
+                  "additionalProperties": false,
+                  "description": "The member's assistants."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/assistants/{connectionId}": {
+      "patch": {
+        "operationId": "changeOwnAssistant",
+        "description": "Changes the modules one of the calling member's assistants may use, at once. A module not on offer to the member is `assistant-module-not-offered`, unless it is ticked already. With a recent sign-in.",
+        "x-access": "parent",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "connectionId",
+            "in": "path",
+            "description": "The assistant's connection id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "The assistant's connection id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "What it may use from now on.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "modules": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "calendar",
+                        "tasks",
+                        "shopping-list",
+                        "notes",
+                        "chat",
+                        "documents",
+                        "location"
+                      ],
+                      "description": "The key of a module an assistant can use."
+                    },
+                    "description": "The modules it may use: at least one, from those on offer to the member."
+                  },
+                  "outsideCalendars": {
+                    "type": "boolean",
+                    "description": "Whether it also reads outside calendars; counts only with Calendar ticked."
+                  }
+                },
+                "required": ["modules", "outsideCalendars"],
+                "additionalProperties": false,
+                "description": "What it may use from now on."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "An assistant of the calling member; never its tokens.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "maxLength": 64,
+                      "description": "The assistant's connection id."
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "The name the app gave itself, which nobody checked."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was connected."
+                    },
+                    "lastUsedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it was last used, to the minute; null when never."
+                    },
+                    "modules": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "calendar",
+                          "tasks",
+                          "shopping-list",
+                          "notes",
+                          "chat",
+                          "documents",
+                          "location"
+                        ],
+                        "description": "The key of a module an assistant can use."
+                      },
+                      "description": "The modules the member ticked."
+                    },
+                    "outsideCalendars": {
+                      "type": "boolean",
+                      "description": "Whether it also reads outside calendars, which strangers can write in."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "createdAt",
+                    "lastUsedAt",
+                    "modules",
+                    "outsideCalendars"
+                  ],
+                  "additionalProperties": false,
+                  "description": "An assistant of the calling member; never its tokens."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "endOwnAssistant",
+        "description": "Ends one of the calling member's assistants for good: its tokens stop working at once.",
+        "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "connectionId",
+            "in": "path",
+            "description": "The assistant's connection id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "The assistant's connection id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The assistant has ended." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant-sign-in": {
+      "get": {
+        "operationId": "readAssistantSignIn",
+        "description": "Checks an app's request to connect as the calling member's assistant, and answers what the page shows before the member allows it. An unknown app, an unregistered way back or another resource is `assistant-sign-in-invalid`: the page must not send the member back then.",
+        "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "query",
+            "description": "The app's `client_id`: as registered, or its metadata document's address.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "The app's `client_id`: as registered, or its metadata document's address."
+            }
+          },
+          {
+            "name": "redirectUri",
+            "in": "query",
+            "description": "The app's `redirect_uri`; one of those the app registered.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "The app's `redirect_uri`; one of those the app registered."
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "The app's own `state`, sent back unchanged; left out when it gave none.",
+            "required": false,
+            "schema": {
+              "description": "The app's own `state`, sent back unchanged; left out when it gave none.",
+              "type": "string",
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "resource",
+            "in": "query",
+            "description": "The app's `resource`: the MCP server's address; left out when it gave none.",
+            "required": false,
+            "schema": {
+              "description": "The app's `resource`: the MCP server's address; left out when it gave none.",
+              "type": "string",
+              "maxLength": 2048
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The app's request, checked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "appName": {
+                      "type": "string",
+                      "description": "The name the app gave itself, which nobody checked."
+                    },
+                    "returnHost": {
+                      "type": "string",
+                      "description": "The host the member is sent back to."
+                    },
+                    "onThisComputer": {
+                      "type": "boolean",
+                      "description": "Whether the way back is an app on the member's own computer."
+                    },
+                    "refusal": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["not-allowed", "child", "no-modules"] },
+                        { "type": "null" }
+                      ],
+                      "description": "Why the member can't connect it: assistants aren't allowed, they are a Child, or no module is on offer to them; null when they can."
+                    },
+                    "modules": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "calendar",
+                          "tasks",
+                          "shopping-list",
+                          "notes",
+                          "chat",
+                          "documents",
+                          "location"
+                        ],
+                        "description": "The key of a module an assistant can use."
+                      },
+                      "description": "The modules the member may tick; none with a refusal."
+                    },
+                    "cancelTo": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "Where to send the browser when the member doesn't allow it."
+                    }
+                  },
+                  "required": [
+                    "appName",
+                    "returnHost",
+                    "onThisComputer",
+                    "refusal",
+                    "modules",
+                    "cancelTo"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The app's request, checked."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "allowAssistantSignIn",
+        "description": "Allows the app to act as the calling member in the modules ticked, and answers where to send the browser with a one-time code, which the app swaps within 60 seconds. Parents only, with a recent sign-in.",
+        "x-access": "parent",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The app's request, and what the member allows.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clientId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048,
+                    "description": "The app's `client_id`: as registered, or its metadata document's address."
+                  },
+                  "redirectUri": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048,
+                    "description": "The app's `redirect_uri`; one of those the app registered."
+                  },
+                  "state": {
+                    "description": "The app's own `state`, sent back unchanged; left out when it gave none.",
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "resource": {
+                    "description": "The app's `resource`: the MCP server's address; left out when it gave none.",
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "codeChallenge": {
+                    "type": "string",
+                    "minLength": 43,
+                    "maxLength": 43,
+                    "pattern": "^[A-Za-z0-9_-]+$",
+                    "description": "The PKCE code challenge: the base64url SHA-256 of the verifier, 43 characters."
+                  },
+                  "codeChallengeMethod": {
+                    "type": "string",
+                    "enum": ["S256"],
+                    "description": "The PKCE method; only `S256`."
+                  },
+                  "modules": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "calendar",
+                        "tasks",
+                        "shopping-list",
+                        "notes",
+                        "chat",
+                        "documents",
+                        "location"
+                      ],
+                      "description": "The key of a module an assistant can use."
+                    },
+                    "description": "The modules it may use: at least one, from those on offer to the member."
+                  },
+                  "outsideCalendars": {
+                    "type": "boolean",
+                    "description": "Whether it also reads outside calendars; counts only with Calendar ticked."
+                  }
+                },
+                "required": [
+                  "clientId",
+                  "redirectUri",
+                  "codeChallenge",
+                  "codeChallengeMethod",
+                  "modules",
+                  "outsideCalendars"
+                ],
+                "additionalProperties": false,
+                "description": "The app's request, and what the member allows."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where the browser goes to hand the code to the app.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "redirectTo": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The app's way back, with `code`, `state` and `iss`."
+                    }
+                  },
+                  "required": ["redirectTo"],
+                  "additionalProperties": false,
+                  "description": "Where the browser goes to hand the code to the app."
                 }
               }
             }

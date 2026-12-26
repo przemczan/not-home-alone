@@ -9,6 +9,8 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "accounts_audit_details_admin_reset_reset" to listOf(TextArgument("parts")),
         "accounts_audit_details_admin_reset_sessions_ended" to listOf(TextArgument("count")),
         "accounts_audit_details_app_sign_in_code_issued" to listOf(TextArgument("redirectUri")),
+        "accounts_audit_details_assistants_allowed" to listOf(TextArgument("modules")),
+        "accounts_audit_details_assistants_not_allowed" to listOf(TextArgument("modules")),
         "accounts_audit_details_connection" to listOf(TextArgument("name")),
         "accounts_audit_details_lifetime" to listOf(TextArgument("idle"), TextArgument("max")),
         "accounts_audit_details_locked_until" to listOf(TextArgument("time")),
@@ -23,6 +25,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "accounts_audit_details_recovery_codes_left" to listOf(TextArgument("count")),
         "accounts_audit_details_retry_after" to listOf(TextArgument("seconds")),
         "accounts_audit_details_session_ended_ended_all" to listOf(TextArgument("count")),
+        "accounts_audit_details_settings_assistants" to listOf(TextArgument("before"), TextArgument("after")),
         "accounts_audit_details_settings_audit_retention" to listOf(TextArgument("before"), TextArgument("after")),
         "accounts_audit_details_settings_backup_retention" to
             listOf(
@@ -920,6 +923,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "notes_note_made_by_you" to listOf(TextArgument("date")),
         "notes_note_saved_by" to listOf(TextArgument("name"), TextArgument("time")),
         "notifications_admin_reset_body" to listOf(TextArgument("adminName")),
+        "notifications_assistant_connected_title" to listOf(TextArgument("name")),
         "notifications_backup_failed_body_not_mounted" to listOf(TextArgument("day")),
         "notifications_backup_failed_body_not_writable" to listOf(TextArgument("day")),
         "notifications_backup_failed_body_out_of_space" to listOf(TextArgument("day")),

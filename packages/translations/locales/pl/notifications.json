@@ -42,6 +42,10 @@
     "title": "Kopie zapasowe znów działają",
     "body": "Codzienna kopia i jej kopia poza serwerem udały się."
   },
+  "assistant-connected": {
+    "title": "Połączono {{name}} z twoim kontem",
+    "body": "Jeśli to nie ty, zakończ to w Konto › Asystenci i zmień hasło."
+  },
   "settings": {
     "intro": "Jak aplikacja daje Ci znać, że coś wymaga Twojej uwagi.",
     "push": {
@@ -77,7 +81,7 @@
     "types": {
       "title": "Rodzaje powiadomień",
       "intro": "Wybierz, co ma się pojawiać w aplikacji, co trafiać na Twoje urządzenia jako push, a co przychodzić e-mailem.",
-      "adminAlerts": "Alerty administratora",
+      "platform": "Konto i serwer",
       "inApp": "W aplikacji",
       "push": "Push",
       "email": "E-mail",
@@ -93,7 +97,8 @@
     "admin-reset": "Reset administratora",
     "free-space-low": "Kończy się wolne miejsce",
     "backup-failed": "Nieudana kopia zapasowa",
-    "backups-work-again": "Kopie zapasowe znów działają"
+    "backups-work-again": "Kopie zapasowe znów działają",
+    "assistant-connected": "Połączony asystent"
   },
   "email": {
     "subject": "{{title}}",

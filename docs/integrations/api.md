@@ -20,10 +20,11 @@ Each has `family_id`.
 
 | Table | Holds |
 |---|---|
-| `connections` | the kind (`assistant` or `integration-session`), name, who made it, the member an assistant acts as, when it was made, last used and ended, and the three abilities. An ended row stays, for its name |
-| `connection_modules` | the modules it may reach, and for an assistant whether outside calendars count |
+| `connections` | the kind (`assistant` or `integration-session`), name, who made it, the member an assistant acts as, when it was made, last used and ended, the three abilities, and for an assistant its app and whether outside calendars count. An ended row stays, for its name |
+| `connection_modules` | the modules it may reach |
 | `connection_tokens` | hashes only: an integration session's token; an assistant's access and refresh tokens, with their ends |
 | `oauth_clients`, `oauth_codes` | registered apps with their ways back; codes, hashed |
+| `assistant_settings` | whether members may connect an assistant, and the modules offered |
 | `made_through` | module, item, the connection it was added through and the one it was last changed through |
 | `handled_requests` | repeats recognised: connection, key, result; deleted after a day |
 | `webhooks` | name, address, home-network tick, events, sealed secret, state |
@@ -65,8 +66,8 @@ suggestions. Its errors: `ai-provider-off`, `ai-provider-not-answering`,
 
 ### Assistant sign-in
 
-Outside `/api/`, so each needs the rate limit and checks the platform applies
-only there today.
+Outside `/api/`, so each counts itself in the platform's rate limit of 600
+requests a minute, beside [its own](assistants.md#signing-in).
 
 | Route | Does |
 |---|---|
@@ -78,7 +79,8 @@ only there today.
 | `POST /oauth/revoke` | Ends the connection |
 | `POST /mcp` | The MCP server, stateless. No token: 401 with `WWW-Authenticate` naming the metadata. An unexpected `Origin`: 403 |
 
-- Any other `/.well-known/` path answers 404, not the web app's page.
+- Any other path under `/.well-known/`, `/oauth/` or `/mcp/` answers 404, not
+  the web app's page.
 - The answer that sends the member back carries `iss`. Modules are ticked on the
   page, not asked for as scopes.
 - Protocol: MCP 2026-07-28, and the older versions that begin with

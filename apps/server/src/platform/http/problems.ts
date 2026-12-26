@@ -106,6 +106,8 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.noPhoneToReach]: "The member's phone can't be asked now",
   [problemTypes.notForConnections]: "This route isn't for connections",
   [problemTypes.createTasksNeedsTasks]: "Creating tasks needs view on Tasks",
+  [problemTypes.assistantSignInInvalid]: "The assistant's request can't be trusted",
+  [problemTypes.assistantModuleNotOffered]: "The module isn't on offer to an assistant",
   [problemTypes.filesFolderRefused]: "The folder can't be the files folder",
 };
 

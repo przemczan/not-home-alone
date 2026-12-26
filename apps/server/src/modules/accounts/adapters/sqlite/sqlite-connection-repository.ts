@@ -29,7 +29,11 @@ export class SqliteConnectionRepository implements ConnectionRepository {
     const { familyId, id } = connection;
     this.#db
       .update(connections)
-      .set({ name: connection.name, ...connection.abilities })
+      .set({
+        name: connection.name,
+        outsideCalendars: connection.outsideCalendars,
+        ...connection.abilities,
+      })
       .where(isConnection(familyId, id))
       .run();
     this.#db
@@ -81,6 +85,23 @@ export class SqliteConnectionRepository implements ConnectionRepository {
       .select()
       .from(connections)
       .where(and(eq(connections.familyId, familyId), isNull(connections.endedAt)))
+      .orderBy(asc(connections.createdAt), asc(connections.id))
+      .all();
+    return this.#withModules(familyId, rows);
+  }
+
+  listActiveAssistants(familyId: string, memberId: string): readonly Connection[] {
+    const rows = this.#db
+      .select()
+      .from(connections)
+      .where(
+        and(
+          eq(connections.familyId, familyId),
+          eq(connections.kind, "assistant"),
+          eq(connections.memberId, memberId),
+          isNull(connections.endedAt),
+        ),
+      )
       .orderBy(asc(connections.createdAt), asc(connections.id))
       .all();
     return this.#withModules(familyId, rows);

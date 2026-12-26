@@ -40,6 +40,10 @@
     "title": "Backups work again",
     "body": "The daily backup and its copy off the server succeeded."
   },
+  "assistant-connected": {
+    "title": "{{name}} was connected to your account",
+    "body": "If this wasn't you, end it in Account › Assistants and change your password."
+  },
   "settings": {
     "intro": "How the app lets you know when something needs your attention.",
     "push": {
@@ -75,7 +79,7 @@
     "types": {
       "title": "Notification types",
       "intro": "Choose what shows in the app, what's pushed to your devices and what's emailed to you.",
-      "adminAlerts": "Admin alerts",
+      "platform": "Account and server",
       "inApp": "In the app",
       "push": "Push",
       "email": "Email",
@@ -91,7 +95,8 @@
     "admin-reset": "Admin reset",
     "free-space-low": "Free space running low",
     "backup-failed": "Backup failed",
-    "backups-work-again": "Backups work again"
+    "backups-work-again": "Backups work again",
+    "assistant-connected": "Assistant connected"
   },
   "email": {
     "subject": "{{title}}",

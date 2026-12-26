@@ -4,7 +4,7 @@ NotHomeAlone is its own OAuth server for assistants: the member signs in as
 always and allows the assistant. Its tokens are short, replaced at each
 renewal, and work only for the MCP server.
 
-- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Designed, not built yet.**
+- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). The server's side is built; the page that connects one is **designed, not built yet.**
 
 ## Context
 

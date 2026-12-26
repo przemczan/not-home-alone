@@ -53,6 +53,14 @@ export interface ConnectionReach {
   readonly sendNotifications: boolean;
   readonly createTasks: boolean;
   readonly knowWhoIsHome: boolean;
+  /** Only for an assistant. */
+  readonly outsideCalendars?: boolean;
+}
+
+/** The assistant settings, as a `settings.changed` entry holds them. */
+interface AssistantSettingsValues {
+  readonly allowed: boolean;
+  readonly modules: string[];
 }
 
 /** The connection of an audit entry; never its token. */
@@ -245,6 +253,14 @@ export type AccountsAuditEvent =
   | {
       readonly type: "connection.token-replaced" | "connection.ended";
       readonly details: ConnectionDetails;
+    }
+  | {
+      readonly type: "settings.changed";
+      readonly details: {
+        readonly setting: "assistants";
+        readonly before: AssistantSettingsValues;
+        readonly after: AssistantSettingsValues;
+      };
     }
   | {
       readonly type: "admin.reset";

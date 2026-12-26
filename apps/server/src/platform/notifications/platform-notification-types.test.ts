@@ -2,6 +2,7 @@ import { languages, resources } from "@nothomealone/translations";
 import { describe, expect, it } from "vitest";
 import {
   ADMIN_RESET,
+  ASSISTANT_CONNECTED,
   BACKUP_FAILED,
   BACKUPS_WORK_AGAIN,
   FREE_SPACE_LOW,
@@ -21,6 +22,7 @@ const contexts: Readonly<Record<string, readonly string[]>> = {
     "snapshot-failed",
   ],
   [BACKUPS_WORK_AGAIN]: [],
+  [ASSISTANT_CONNECTED]: [],
 };
 
 function isTexts(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -36,9 +38,13 @@ function textOf(texts: unknown, key: string, context: string | undefined): unkno
 }
 
 describe("the platform's notification types", () => {
-  it("are the admin alerts, for admins only", () => {
+  it("are the admin alerts, for admins only, and what concerns a member's own account", () => {
     expect(platformNotificationTypes.map((type) => type.name)).toEqual(Object.keys(contexts));
-    for (const type of platformNotificationTypes) expect(type.audience).toBe("admins");
+    expect(
+      platformNotificationTypes
+        .filter((type) => type.audience === "members")
+        .map((type) => type.name),
+    ).toEqual([ASSISTANT_CONNECTED]);
   });
 
   it("have a title and a body for every context, in every language", () => {

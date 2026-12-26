@@ -321,11 +321,31 @@ export const problemTypes = {
   /** A connection may create tasks only with view on Tasks. Answered with 400. */
   createTasksNeedsTasks: "/problems/create-tasks-needs-tasks",
   /**
+   * An app's request to connect as an assistant can't be trusted, so the member isn't sent back to
+   * it; `reasons` holds why, from `assistantSignInInvalidReasons`. Answered with 400.
+   */
+  assistantSignInInvalid: "/problems/assistant-sign-in-invalid",
+  /** A module ticked for an assistant isn't on offer to the member. Answered with 409. */
+  assistantModuleNotOffered: "/problems/assistant-module-not-offered",
+  /**
    * The folder can't be the files folder; `reasons` holds why, from `filesFolderRefusals`
    * (docs/architecture/decisions/0008-file-storage.md). Answered with 422.
    */
   filesFolderRefused: "/problems/files-folder-refused",
 } as const;
+
+/**
+ * Why an app's request to connect as an assistant is refused, as an `assistant-sign-in-invalid`
+ * problem's `reasons`: no app has this id, its metadata document couldn't be read or isn't
+ * acceptable, the way back isn't one it registered, or it asks for another server.
+ */
+export const assistantSignInInvalidReasons = [
+  "unknown-app",
+  "app-details-unusable",
+  "way-back-not-registered",
+  "another-resource",
+] as const;
+export type AssistantSignInInvalidReason = (typeof assistantSignInInvalidReasons)[number];
 
 /**
  * Why an email confirmation link can't confirm, as an `email-confirmation-invalid` problem's

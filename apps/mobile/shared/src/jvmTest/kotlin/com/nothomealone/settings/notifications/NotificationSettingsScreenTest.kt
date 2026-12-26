@@ -91,7 +91,7 @@ class NotificationSettingsScreenTest {
             show()
 
             onNode(hasText("Quiet from 22:00 to 07:00")).assertExists()
-            assertTrue(top("Chat") < top("Tasks") && top("Tasks") < top("For admins"))
+            assertTrue(top("Chat") < top("Tasks") && top("Tasks") < top("Account and server"))
             onNode(row("Messages in rooms") and hasText("In the app")).assertExists()
             onNode(row("Tasks given to you") and hasText("In the app and push")).assertExists()
             onNode(row("Backup failed") and hasText("In the app, push and email")).assertExists()

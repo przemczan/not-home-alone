@@ -416,6 +416,20 @@ function detailsOf(
             beforeArchives: change.before.archives,
             afterArchives: change.after.archives,
           });
+        case "assistants": {
+          const summary = ({ allowed, modules }: typeof change.before) =>
+            t(
+              allowed ? "audit.details.assistants.allowed" : "audit.details.assistants.notAllowed",
+              {
+                modules:
+                  modules.map(format.moduleName).join(", ") || t("audit.details.assistants.none"),
+              },
+            );
+          return t("audit.details.settings.assistants", {
+            before: summary(change.before),
+            after: summary(change.after),
+          });
+        }
       }
       return undefined;
     }

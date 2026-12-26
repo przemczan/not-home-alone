@@ -49,6 +49,27 @@ export interface ConnectionCaller {
 }
 
 /**
+ * An assistant such as Claude at a call of the MCP server, acting as the member who connected it
+ * (docs/integrations/assistants.md). It is no {@link Caller}: its token opens no route of the API.
+ */
+export interface AssistantCaller {
+  readonly connectionId: string;
+  readonly familyId: string;
+  readonly memberId: string;
+  readonly role: "parent" | "child";
+  /** Whether it also reads outside calendars, which strangers can write in. */
+  readonly outsideCalendars: boolean;
+  /** Its permission on the module now: its member's own where they ticked it, `none` elsewhere. */
+  permissionFor(moduleKey: string): "edit" | "view" | "none";
+}
+
+/** Finds the assistant of an access token; `main` binds it to the accounts module. */
+export interface AssistantResolver {
+  /** Null for an unknown or expired token, an ended assistant's, and any other kind of token. */
+  resolve(familyId: string, accessToken: string): AssistantCaller | null;
+}
+
+/**
  * How a request carries its session: a browser's cookie, or the native app's
  * `Authorization: Bearer` header (docs/architecture/decisions/0007-mobile-app-authentication.md).
  */

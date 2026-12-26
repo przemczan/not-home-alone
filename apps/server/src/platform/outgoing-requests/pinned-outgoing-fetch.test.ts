@@ -200,6 +200,17 @@ describe("the addresses it connects to", () => {
   });
 });
 
+describe("an address a stranger chose", () => {
+  it("never reaches a listed home network host", async () => {
+    const { port, requests } = await listen((_request, response) => response.end("secret"));
+    const { fetch } = outgoing({ hostname: "nas.test", port });
+    const url = `http://nas.test:${String(port)}/`;
+
+    expect(await fetch(url, { strangersAddress: true })).toEqual(failure("address-not-allowed"));
+    expect(requests).toEqual([]);
+  });
+});
+
 describe("redirects", () => {
   it("never connects to an unlisted private address it is redirected to", async () => {
     const inside = await listen((_request, response) => response.end("secret"));

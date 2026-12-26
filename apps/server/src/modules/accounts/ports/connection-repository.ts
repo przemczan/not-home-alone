@@ -8,7 +8,7 @@ export type ConnectionTokenKind = "integration-session" | "assistant-access" | "
 
 export interface ConnectionRepository {
   add(connection: Connection): void;
-  /** Saves the connection's name, modules and abilities. */
+  /** Saves the connection's name, modules, abilities and whether it reads outside calendars. */
   update(connection: Connection): void;
   /** The connection unless it has ended. */
   findActive(familyId: string, connectionId: string): Connection | undefined;
@@ -22,6 +22,8 @@ export interface ConnectionRepository {
   listByIds(familyId: string, connectionIds: readonly string[]): readonly Connection[];
   /** The connections that haven't ended, oldest made first. */
   listActive(familyId: string): readonly Connection[];
+  /** The member's assistants that haven't ended, oldest made first. */
+  listActiveAssistants(familyId: string, memberId: string): readonly Connection[];
   updateLastUsed(familyId: string, connectionId: string, lastUsedAt: Date): void;
   /** Gives the connection this token in place of every one it has; only the hash is kept. */
   replaceTokens(

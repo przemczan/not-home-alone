@@ -49,6 +49,8 @@ import com.nothomealone.api.models.AddSsoProviderRequest
 import com.nothomealone.api.models.AddTaskComment201Response
 import com.nothomealone.api.models.AdjustPoints201Response
 import com.nothomealone.api.models.AdjustPointsRequest
+import com.nothomealone.api.models.AllowAssistantSignIn200Response
+import com.nothomealone.api.models.AllowAssistantSignInRequest
 import com.nothomealone.api.models.BuyReward201Response
 import com.nothomealone.api.models.ChangeBackupRetention200Response
 import com.nothomealone.api.models.ChangeBackupRetentionRequest
@@ -75,6 +77,7 @@ import com.nothomealone.api.models.ChangeLocationSharingRequest
 import com.nothomealone.api.models.ChangeNoteFolder200Response
 import com.nothomealone.api.models.ChangeOutsideCalendar200Response
 import com.nothomealone.api.models.ChangeOutsideCalendarRequest
+import com.nothomealone.api.models.ChangeOwnAssistantRequest
 import com.nothomealone.api.models.ChangeOwnEmailRequest
 import com.nothomealone.api.models.ChangeOwnPasswordRequest
 import com.nothomealone.api.models.ChangeReward200Response
@@ -131,6 +134,7 @@ import com.nothomealone.api.models.ExchangeAppSignInCodeRequest
 import com.nothomealone.api.models.FileNote200Response
 import com.nothomealone.api.models.FileNoteRequest
 import com.nothomealone.api.models.GetApiMeta200Response
+import com.nothomealone.api.models.GetAssistantSettings200Response
 import com.nothomealone.api.models.GetBackupRetention200Response
 import com.nothomealone.api.models.GetBackups200Response
 import com.nothomealone.api.models.GetCalendarEvent200Response
@@ -221,6 +225,8 @@ import com.nothomealone.api.models.ListNoteVersions200Response
 import com.nothomealone.api.models.ListNotes200Response
 import com.nothomealone.api.models.ListNotifications200Response
 import com.nothomealone.api.models.ListOutsideCalendars200Response
+import com.nothomealone.api.models.ListOwnAssistants200Response
+import com.nothomealone.api.models.ListOwnAssistants200ResponseAssistantsInner
 import com.nothomealone.api.models.ListOwnSessions200Response
 import com.nothomealone.api.models.ListOwnSignIns200Response
 import com.nothomealone.api.models.ListPointsTotals200Response
@@ -249,6 +255,7 @@ import com.nothomealone.api.models.OpenChatDirectMessageRequest
 import com.nothomealone.api.models.PostChatMessage201Response
 import com.nothomealone.api.models.PostChatMessageRequest
 import com.nothomealone.api.models.PutPushSubscriptionRequest
+import com.nothomealone.api.models.ReadAssistantSignIn200Response
 import com.nothomealone.api.models.RecolourNoteRequest
 import com.nothomealone.api.models.RefreshOutsideCalendar202Response
 import com.nothomealone.api.models.RegenerateOwnRecoveryCodes200Response
@@ -887,6 +894,39 @@ open class DefaultApi : ApiClient {
 
 
 
+    /**
+     * 
+     * Allows the app to act as the calling member in the modules ticked, and answers where to send the browser with a one-time code, which the app swaps within 60 seconds. Parents only, with a recent sign-in.
+     * @param allowAssistantSignInRequest The app&#39;s request, and what the member allows.
+     * @return AllowAssistantSignIn200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun allowAssistantSignIn(allowAssistantSignInRequest: AllowAssistantSignInRequest): HttpResponse<AllowAssistantSignIn200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = allowAssistantSignInRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/assistant-sign-in",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
 
     /**
      * enum for parameter tusResumable
@@ -1116,6 +1156,39 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Changes whether members may connect an assistant and the modules offered. No longer allowing them ends every assistant at once; a module no longer offered stops working in every assistant. Admins only, with a recent sign-in.
+     * @param getAssistantSettings200Response Whether members may connect an assistant, and what it may be offered.
+     * @return GetAssistantSettings200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeAssistantSettings(getAssistantSettings200Response: GetAssistantSettings200Response): HttpResponse<GetAssistantSettings200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = getAssistantSettings200Response
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/integrations/assistant-settings",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
     /**
@@ -1573,6 +1646,40 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PATCH,
             "/api/v1/calendar/outside-calendars/{calendarId}".replace("{" + "calendarId" + "}", "$calendarId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Changes the modules one of the calling member&#39;s assistants may use, at once. A module not on offer to the member is &#x60;assistant-module-not-offered&#x60;, unless it is ticked already. With a recent sign-in.
+     * @param connectionId The assistant&#39;s connection id.
+     * @param changeOwnAssistantRequest What it may use from now on.
+     * @return ListOwnAssistants200ResponseAssistantsInner
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeOwnAssistant(connectionId: kotlin.String, changeOwnAssistantRequest: ChangeOwnAssistantRequest): HttpResponse<ListOwnAssistants200ResponseAssistantsInner> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeOwnAssistantRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PATCH,
+            "/api/v1/account/assistants/{connectionId}".replace("{" + "connectionId" + "}", "$connectionId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -3758,6 +3865,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Ends one of the calling member&#39;s assistants for good: its tokens stop working at once.
+     * @param connectionId The assistant&#39;s connection id.
+     * @return void
+     */
+    open suspend fun endOwnAssistant(connectionId: kotlin.String): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/account/assistants/{connectionId}".replace("{" + "connectionId" + "}", "$connectionId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Ends one of the caller&#39;s sessions; that device&#39;s next request is signed out. Ending the current session clears the session cookie. A session that isn&#39;t the caller&#39;s is &#x60;not-found&#x60;.
      * @param sessionId The session&#39;s id.
      * @return void
@@ -3877,6 +4016,38 @@ open class DefaultApi : ApiClient {
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Whether members may connect an assistant, and the modules offered. Admins only.
+     * @return GetAssistantSettings200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getAssistantSettings(): HttpResponse<GetAssistantSettings200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/integrations/assistant-settings",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
         )
 
         return request(
@@ -7135,6 +7306,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Lists the calling member&#39;s assistants, with what it takes to connect another: the address to give it and the modules on offer.
+     * @return ListOwnAssistants200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listOwnAssistants(): HttpResponse<ListOwnAssistants200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/account/assistants",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Lists every session of the caller that hasn&#39;t ended, last used first, marking the current one.
      * @return ListOwnSessions200Response
      */
@@ -8112,6 +8315,46 @@ open class DefaultApi : ApiClient {
         ).wrap()
     }
 
+
+
+    /**
+     * 
+     * Checks an app&#39;s request to connect as the calling member&#39;s assistant, and answers what the page shows before the member allows it. An unknown app, an unregistered way back or another resource is &#x60;assistant-sign-in-invalid&#x60;: the page must not send the member back then.
+     * @param clientId The app&#39;s &#x60;client_id&#x60;: as registered, or its metadata document&#39;s address.
+     * @param redirectUri The app&#39;s &#x60;redirect_uri&#x60;; one of those the app registered.
+     * @param state The app&#39;s own &#x60;state&#x60;, sent back unchanged; left out when it gave none. (optional)
+     * @param resource The app&#39;s &#x60;resource&#x60;: the MCP server&#39;s address; left out when it gave none. (optional)
+     * @return ReadAssistantSignIn200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun readAssistantSignIn(clientId: kotlin.String, redirectUri: kotlin.String, state: kotlin.String? = null, resource: kotlin.String? = null): HttpResponse<ReadAssistantSignIn200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        clientId?.apply { localVariableQuery["clientId"] = listOf("$clientId") }
+        redirectUri?.apply { localVariableQuery["redirectUri"] = listOf("$redirectUri") }
+        state?.apply { localVariableQuery["state"] = listOf("$state") }
+        resource?.apply { localVariableQuery["resource"] = listOf("$resource") }
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/assistant-sign-in",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
 
 
     /**

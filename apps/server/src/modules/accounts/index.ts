@@ -4,6 +4,10 @@ export {
   type AccountsModule,
   type AccountsModuleDependencies,
 } from "./accounts.module.ts";
+export {
+  ASSISTANT_SCOPE,
+  protectedResourceMetadataAddress,
+} from "./adapters/oauth/oauth-routes.ts";
 export { SharpAvatarProcessor } from "./adapters/images/sharp-avatar-processor.ts";
 export { JoseGoogleIdTokenVerifier } from "./adapters/sso/jose-google-id-token-verifier.ts";
 export { SsoProtocolByKind } from "./adapters/sso/sso-protocol-by-kind.ts";
@@ -14,6 +18,7 @@ export type { Member, Role } from "./domain/member.ts";
 export type { SsoProviderKind } from "./domain/sso.ts";
 export { memberTimeZone } from "./domain/time-zone.ts";
 export type { AdminResetAlert, AdminResetAlertRequest } from "./ports/admin-reset-alert.ts";
+export type { AssistantConnectedNotice } from "./ports/assistant-connected-notice.ts";
 export type { AvatarProcessor } from "./ports/avatar-processor.ts";
 export type { FamilyProfile } from "./ports/family-profile.ts";
 export type { GoogleIdTokenVerifier } from "./ports/google-id-token-verifier.ts";

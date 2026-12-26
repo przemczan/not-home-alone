@@ -37,6 +37,7 @@ import { SignInChallengeInvalid } from "../../domain/errors.ts";
 import type { FamilyProfile } from "../../ports/family-profile.ts";
 import { recentSignInUntil } from "../../domain/session.ts";
 import { createAppSignInHandlers, type AppSignInServices } from "./app-sign-in-handlers.ts";
+import { createAssistantsHandlers, type AssistantsServices } from "./assistants-handlers.ts";
 import { memberBody, signedInCaller, signedInSession, type SessionAnswer } from "./bodies.ts";
 import { createConnectionsHandlers, type ConnectionsServices } from "./connections-handlers.ts";
 import {
@@ -71,6 +72,7 @@ export interface AccountsServices
     MembersServices,
     MemberPermissionsServices,
     ConnectionsServices,
+    AssistantsServices,
     ProfileServices,
     SignInMethodsServices,
     PasskeysServices,
@@ -159,6 +161,7 @@ export function createAccountsHandlers(
     ...createProfileHandlers(services, clock),
     ...createMemberPermissionsHandlers(services),
     ...createConnectionsHandlers(services),
+    ...createAssistantsHandlers(services),
     ...createSignInMethodsHandlers(services),
     ...createSsoHandlers(services, { usingSetupLink }),
     ...createPasskeysHandlers(services, { usingSetupLink, startSession }),

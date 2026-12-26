@@ -1,5 +1,10 @@
 import { accountsRoutes } from "./accounts.ts";
 import { appSignInRoutes } from "./app-sign-in.ts";
+import {
+  assistantSettingsRoutes,
+  assistantSignInRoutes,
+  ownAssistantsRoutes,
+} from "./assistants.ts";
 import { auditLogRoutes } from "./audit-log.ts";
 import { backupsRoutes } from "./backups.ts";
 import { securitySettingsRoutes, sessionLifetimesRoutes } from "./security-settings.ts";
@@ -66,6 +71,9 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(auditLogRoutes),
   ...Object.values(connectionsRoutes),
   ...Object.values(integrationSessionRoutes),
+  ...Object.values(assistantSettingsRoutes),
+  ...Object.values(ownAssistantsRoutes),
+  ...Object.values(assistantSignInRoutes),
   ...Object.values(notificationsRoutes),
   ...Object.values(notificationSettingsRoutes),
   ...Object.values(webPushRoutes),

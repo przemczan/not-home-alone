@@ -8,6 +8,7 @@ import type { SessionEndedNotifier } from "../ports/session-ended-notifier.ts";
 import type { SessionRepository } from "../ports/session-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import { assertRecentSignIn, memberToManage, type Actor } from "./actor.ts";
+import type { AssistantEnder } from "./assistant-ender.ts";
 
 /**
  * A Parent (for a Child) or an admin disables or enables a member
@@ -21,6 +22,7 @@ export class SetMemberDisabled {
   readonly #transactions: TransactionRunner;
   readonly #clock: Clock;
   readonly #audit: AuditRecorder;
+  readonly #assistants: AssistantEnder;
   readonly #membersChanged: MembersChangedPublisher;
 
   constructor(dependencies: {
@@ -30,6 +32,7 @@ export class SetMemberDisabled {
     readonly transactions: TransactionRunner;
     readonly clock: Clock;
     readonly audit: AuditRecorder;
+    readonly assistants: AssistantEnder;
     readonly membersChanged: MembersChangedPublisher;
   }) {
     this.#members = dependencies.members;
@@ -38,6 +41,7 @@ export class SetMemberDisabled {
     this.#transactions = dependencies.transactions;
     this.#clock = dependencies.clock;
     this.#audit = dependencies.audit;
+    this.#assistants = dependencies.assistants;
     this.#membersChanged = dependencies.membersChanged;
   }
 
@@ -77,6 +81,10 @@ export class SetMemberDisabled {
       outcome: "succeeded",
       origin,
     });
+    this.#assistants.endAllOf(
+      { familyId: member.familyId, memberId: member.id },
+      { actor: { kind: "member", memberId: actor.memberId }, origin },
+    );
     return { member: { ...member, disabledAt: now }, ended };
   }
 

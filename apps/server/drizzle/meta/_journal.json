@@ -505,6 +505,13 @@
       "when": 1798246669820,
       "tag": "20261226005749_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "6",
+      "when": 1798271113017,
+      "tag": "20261226074513_assistant_sign_in",
+      "breakpoints": true
     }
   ]
 }

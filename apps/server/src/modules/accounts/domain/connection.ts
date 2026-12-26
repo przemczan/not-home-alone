@@ -39,6 +39,10 @@ export interface Connection {
   readonly endedAt: Date | null;
   readonly modules: readonly ConnectionModule[];
   readonly abilities: ConnectionAbilities;
+  /** The app an assistant signed in from; null for an integration session, or once it is deleted. */
+  readonly clientId: string | null;
+  /** Whether an assistant given Calendar also reads outside calendars. */
+  readonly outsideCalendars: boolean;
 }
 
 /** What an admin gives or changes of an integration session; what is left out stays. */
@@ -64,6 +68,8 @@ export function newIntegrationSession(
       endedAt: null,
       modules: sessionModules.map((key) => ({ key, permission: "view" })),
       abilities: { sendNotifications: false, createTasks: false, knowWhoIsHome: false },
+      clientId: null,
+      outsideCalendars: false,
     },
     reach,
   );

@@ -33,7 +33,9 @@ const openApiPaths = z.object({
 
 const SETTINGS_URL = notificationSettingsRoutes.getNotificationSettings.path;
 const QUIET_HOURS_URL = notificationSettingsRoutes.setQuietHours.path;
-const ADMIN_TYPES = platformNotificationTypes.map((type) => type.name);
+const ADMIN_TYPES = platformNotificationTypes
+  .filter((type) => type.audience === "admins")
+  .map((type) => type.name);
 
 function typeUrl(type: string): string {
   return notificationSettingsRoutes.setNotificationTypeSetting.path.replace(

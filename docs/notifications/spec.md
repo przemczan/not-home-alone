@@ -11,7 +11,8 @@ questions are in the [README](README.md#open-questions).
   open screens up to date; notifications reach a member whose app is closed.
 - Each module declares its notification types
   ([modules spec](../modules/spec.md#the-module-contract)); the platform
-  declares its own, such as the admin alerts.
+  declares its own, such as the admin alerts and
+  [Assistant connected](#assistant-connected).
 - A notification reaches a member only if they may see its item, as for live
   events ([live-updates 0003](../live-updates/decisions/0003-permission-filter.md)).
   A switched-off module's notifications don't go out
@@ -359,7 +360,7 @@ From [0003](decisions/0003-quiet-hours-and-settings.md), as built in
   Each PUT answers the whole settings.
 
 - **The page,** Account › Notifications, has a Quiet hours section and a
-  card per module, with the platform types under "Admin alerts". A module's
+  card per module, with the platform types under "Account and server". A module's
   web surface may add `notificationSettings`, a component the card renders at
   its top for the module's own member settings, such as the task reminder
   time. The card hosts the slot and owns none of its rules. The push
@@ -436,6 +437,13 @@ module's own ([tasks](../tasks/spec.md#reminders),
   later one is dropped and counted in the log. After a restart this drops
   what the outage left behind; while the server runs, only a stall makes one
   that late.
+
+## Assistant connected
+
+`assistant-connected` is a platform type for members: it tells one that an
+assistant was connected to their account
+([assistants](../integrations/assistants.md#connecting)). Its param is `name`,
+which the app gave itself; it links to `/account/assistants`.
 
 ## Admin alerts
 

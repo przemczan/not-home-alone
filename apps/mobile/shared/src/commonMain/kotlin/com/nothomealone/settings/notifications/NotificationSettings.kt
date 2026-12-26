@@ -27,7 +27,7 @@ data class QuietHours(
 
 /**
  * One notification type: [type] as the server names it, its module ([moduleKey], null for the
- * platform's admin alerts), its name on the settings page as [labelKey] in [namespace], and its channels.
+ * platform's), its name on the settings page as [labelKey] in [namespace], and its channels.
  */
 data class NotificationTypeSetting(
     val type: String,
@@ -53,21 +53,21 @@ enum class EmailAvailability {
     NoConfirmedEmail,
 }
 
-/** The types of one module, or the platform's admin alerts when [moduleKey] is null. */
+/** The types of one module, or the platform's when [moduleKey] is null. */
 data class NotificationTypeGroup(
     val moduleKey: String?,
     val types: List<NotificationTypeSetting>,
 )
 
 /**
- * The types by module, in the order the server gives them, the platform's admin alerts last, as the web
+ * The types by module, in the order the server gives them, the platform's last, as the web
  * groups them.
  */
 fun groupNotificationTypes(types: List<NotificationTypeSetting>): List<NotificationTypeGroup> {
     val byModule = types.groupBy { it.moduleKey }
     val modules = byModule.filterKeys { it != null }.map { (moduleKey, moduleTypes) -> NotificationTypeGroup(moduleKey, moduleTypes) }
-    val adminAlerts = byModule[null]?.let { NotificationTypeGroup(null, it) }
-    return modules + listOfNotNull(adminAlerts)
+    val platform = byModule[null]?.let { NotificationTypeGroup(null, it) }
+    return modules + listOfNotNull(platform)
 }
 
 /** A time of day as the API and the screen write it, `07:00`. */
