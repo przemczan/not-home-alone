@@ -70,6 +70,7 @@ function open(
     }),
     "GET /api/v1/modules": () => ({ modules: [] }),
     "GET /api/v1/integrations/assistant-settings": () => ({ allowed: true, modules: ["tasks"] }),
+    "GET /api/v1/webhooks": () => ({ webhooks: [] }),
     [`GET ${url}`]: connections,
     ...overrides,
   });

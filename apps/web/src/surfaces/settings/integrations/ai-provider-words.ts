@@ -6,8 +6,7 @@ import {
 } from "@nothomealone/contracts";
 import { useTranslation } from "react-i18next";
 import { problemTypeOf } from "../../../shell/errors.ts";
-import { localDay } from "../../../shell/format-moment.ts";
-import { connectionErrorKey, useFormatDate } from "../../../shell/connections/connection-words.ts";
+import { connectionErrorKey } from "../../../shell/connections/connection-words.ts";
 
 /** Where a provider is reached, which says who gets the sentences. */
 export type ProviderPlace = Pick<AiProviderConnection, "kind" | "address" | "homeNetwork">;
@@ -65,18 +64,6 @@ export function useFailureWords() {
     const to = recipient.kind === "home" ? hostOf(place.address) : recipient.name;
     const body = place.homeNetwork && differAtHome.has(failure) ? "homeBody" : "body";
     return { title: t(`${words}.title`, { to }), body: t(`${words}.${body}`) };
-  };
-}
-
-/** Since when calls fail, to follow "since": "08:15" for today, else "3 December". */
-export function useFormatSince(): (iso: string) => string {
-  const { i18n } = useTranslation();
-  const formatDate = useFormatDate();
-  return (iso) => {
-    const since = new Date(iso);
-    return localDay(since) === localDay(new Date())
-      ? new Intl.DateTimeFormat(i18n.language, { timeStyle: "short" }).format(since)
-      : formatDate(iso);
   };
 }
 

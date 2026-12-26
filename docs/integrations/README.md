@@ -4,12 +4,12 @@ How a family connects NotHomeAlone to its own assistant (MCP), Home Assistant,
 other services through webhooks and an AI provider, and decides what each may
 see and change. **Designed, not built yet**, but for:
 
-- integration sessions on the server, with home or away, its events,
+- integration sessions on the server, with home or away events,
   notifications and tasks, and the web screen that manages them, Settings ›
   Integrations;
 - assistants, on the server and in the web app, with what an item was made through;
 - the AI provider and "Just say it", on the server and in the web app;
-- webhooks on the server, which have no screens yet.
+- webhooks and home or away, on the server and in the web app.
 
 With nothing connected, NotHomeAlone stays as private as it is today.
 
@@ -19,7 +19,7 @@ With nothing connected, NotHomeAlone stays as private as it is today.
 - [webhooks.md](webhooks.md): addresses, the request and its signature, retries and giving up.
 - [ai-provider.md](ai-provider.md): the two kinds of provider, "Just say it", what is sent, and what a member sees when it fails.
 - [api.md](api.md): the tables, routes and live-update events.
-- [design/integrations.html](design/integrations.html): the screens for the web app and the Android app, in light and dark, English and Polish: Settings › Integrations, connecting an assistant, webhooks, the AI provider, "Just say it", home or away, how an item shows what it was made through, and the notifications, with their empty, loading, error and offline states. It ends with the new shared parts, the spec's choices to confirm and what the design assumed where the spec is silent. **Built in the web app only: Settings › Integrations for apps, assistants and the AI provider, connecting an assistant, "Just say it", and how an item shows what it was made through.** One self-contained file that opens offline.
+- [design/integrations.html](design/integrations.html): the screens for the web app and the Android app, in light and dark, English and Polish: Settings › Integrations, connecting an assistant, webhooks, the AI provider, "Just say it", home or away, how an item shows what it was made through, and the notifications, with their empty, loading, error and offline states. It ends with the new shared parts, the spec's choices to confirm and what the design assumed where the spec is silent. **Built in the web app only: Settings › Integrations for apps, assistants, webhooks and the AI provider, connecting an assistant, "Just say it", home or away, and how an item shows what it was made through.** One self-contained file that opens offline.
 
 ## Decisions
 

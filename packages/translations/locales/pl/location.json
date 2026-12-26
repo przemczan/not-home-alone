@@ -235,6 +235,47 @@
       "childWithoutControl": "Decyduje o tym rodzic, więc nie możesz wstrzymać ani zatrzymać udostępniania."
     }
   },
+  "homeOrAway": {
+    "title": "W domu lub poza domem",
+    "loading": "Wczytywanie, co mogą wiedzieć połączenia",
+    "loadFailed": "Nie udało się wczytać, co mogą wiedzieć połączenia.",
+    "retry": "Spróbuj ponownie",
+    "own": "Połączenia mogą wiedzieć, kiedy jestem w domu",
+    "learn": "Dowiadują się tylko: „w domu”, „poza domem” lub „nieznane”. Nigdy, gdzie jesteś, od kiedy ani dlaczego.",
+    "told_one": "Dowiaduje się: {{names}}.",
+    "told_few": "Dowiadują się: {{names}}.",
+    "told_many": "Dowiadują się: {{names}}.",
+    "told_other": "Dowiadują się: {{names}}.",
+    "nobodyAsks": "Teraz nikt o to nie pyta. Jeśli się zgodzisz, dowiesz się, gdy dojdzie nowe połączenie.",
+    "now": {
+      "home": "Teraz widzą: w domu",
+      "away": "Teraz widzą: poza domem"
+    },
+    "unknown": {
+      "not-sharing": "Widzą „nieznane”, bo nie udostępniasz lokalizacji.",
+      "paused": "Widzą „nieznane”, bo udostępnianie lokalizacji jest wstrzymane.",
+      "shares-with-nobody": "Widzą „nieznane”, bo nikomu nie udostępniasz lokalizacji. Sam ten wybór nie sprawia, że telefon ją wysyła.",
+      "no-home": "Widzą „nieznane”, bo żadne miejsce nie jest jeszcze oznaczone jako Dom.",
+      "location-off": "Widzą „nieznane”, bo lokalizacja w telefonie jest wyłączona albo aplikacja nie może z niej korzystać.",
+      "no-recent-position": "Widzą „nieznane”, bo telefon nie wysłał ostatnio twojej lokalizacji.",
+      "position-not-precise": "Widzą „nieznane”, bo lokalizacja z telefonu jest zbyt mało dokładna."
+    },
+    "chooseHome": "Wybierz je w Miejscach",
+    "parentChoosesHome": "Rodzic może je wybrać w Miejscach",
+    "parentDecides": "Decyduje o tym rodzic. Dowiesz się, gdy to się zmieni.",
+    "stillOff": "Nie udało się tego zapisać, więc nadal jest wyłączone. Spróbuj ponownie.",
+    "stillOn": "Nie udało się tego zapisać, więc nadal jest włączone. Spróbuj ponownie.",
+    "child": {
+      "title": "Połączenia mogą wiedzieć, kiedy {{name}} jest w domu",
+      "learn_one": "{{names}} dowiaduje się: „w domu”, „poza domem” lub „nieznane”.",
+      "learn_few": "{{names}} dowiadują się: „w domu”, „poza domem” lub „nieznane”.",
+      "learn_many": "{{names}} dowiadują się: „w domu”, „poza domem” lub „nieznane”.",
+      "learn_other": "{{names}} dowiadują się: „w domu”, „poza domem” lub „nieznane”.",
+      "nobodyAsks": "Teraz nikt o to nie pyta. Jeśli się zgodzisz, {{name}} dowie się, gdy dojdzie nowe połączenie.",
+      "seesIt": "{{name}} widzi ten wybór i dowie się, gdy go zmienisz.",
+      "loadFailed": "Nie udało się sprawdzić, czy połączenia mogą wiedzieć, kiedy {{name}} jest w domu."
+    }
+  },
   "yourLocation": {
     "title": "Twoja lokalizacja",
     "modeOn": "Włączona",
@@ -910,6 +951,18 @@
       "sourceMapFile": "Wyniki z mapy twojej rodziny. To, co wpisujesz, zostaje na twoim serwerze.",
       "sourceHosted": "Wyniki z {{provider}}. To, co wpisujesz, trafia do {{provider}}.",
       "failed": "Nie udało się teraz wyszukać"
+    },
+    "home": {
+      "badge": "Dom",
+      "which": "Które miejsce to Dom?",
+      "suggestion": "Potrzebują tego połączenia, które mogą wiedzieć, kto jest w domu. Pasuje „{{place}}”.",
+      "use": "Oznacz jako Dom",
+      "useFailed": "Nie udało się oznaczyć miejsca jako Dom. Spróbuj ponownie.",
+      "switch": "Tu mieszka rodzina",
+      "switchDescription": "Na tej podstawie połączenia wiedzą, kto jest w domu, jeśli dana osoba się zgodziła. Może to być tylko jedno miejsce.",
+      "replaces": "To zastąpi „{{place}}”",
+      "replacesBody": "Osoby, które udostępniają, czy są w domu, dostaną wiadomość, bo zmienia to, co o nich wiadomo.",
+      "saveFailed": "Nie udało się zapisać, czy tu mieszka rodzina. Spróbuj ponownie."
     }
   },
   "checkIn": {

@@ -4,8 +4,8 @@ How an admin sends chosen events to another address, how a receiver checks and
 uses them, and when the server retries or gives up. Webhooks is a module, as
 [architecture 0018](../architecture/decisions/0018-webhooks-and-home-assistant-later.md)
 says; only admins see it. Like every module it starts on, and it sends nothing
-until an admin makes a webhook. **Built on the server; the web app has no screen
-for it yet.**
+until an admin makes a webhook. **Built on the server and in
+the web app**, in Settings › Integrations and on a page of each webhook.
 
 ## Making one
 

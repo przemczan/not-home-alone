@@ -158,10 +158,10 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
       "Anthropic's data terms, linked where an admin connects an AI provider and opened only when the admin follows it: never fetched.",
   },
   {
-    url: /^https:\/\/\.$/,
+    url: /^https?:\/\/\.$/,
     files: /\.js$/,
     reason:
-      "The scheme alone at the end of a sentence, in the texts on what an assistant needs to connect: it names no host, never fetched.",
+      "The scheme alone at the end of a sentence, in the texts on what an assistant needs to connect and on a webhook's address: it names no host, never fetched.",
   },
   {
     url: /^https:\/\/example\.com$/,

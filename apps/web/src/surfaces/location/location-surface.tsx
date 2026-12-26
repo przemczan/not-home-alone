@@ -13,6 +13,7 @@ import { createRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
   locationHistoryQueryKey,
+  locationHomeOrAwayQueryKey,
   locationMapQueryKey,
   locationMembersQueryKey,
   locationPlaceAlertsQueryKey,
@@ -53,12 +54,14 @@ function memberQueries(
 
 /**
  * A place was added, changed or deleted: the places, the caller's alerts (a deleted place's go
- * with it) and the map's members, whose place names come from the places.
+ * with it), the map's members, whose place names come from the places, and what connections are
+ * told of who is home, as the place may be Home.
  */
 const placeQueries = (): readonly QueryKey[] => [
   locationPlacesQueryKey,
   locationPlaceAlertsQueryKey,
   locationMembersQueryKey,
+  locationHomeOrAwayQueryKey,
 ];
 
 /**

@@ -2,6 +2,8 @@ import {
   changeLocationSharingSchema,
   createTemporaryShareSchema,
   problemTypes,
+  setHomeOrAwayChoiceSchema,
+  type HomeOrAwayChoice,
   type LocationSharing,
   type Member,
   type Permission,
@@ -22,6 +24,7 @@ const JAN = "3e9c7041-5f6d-4e8f-9021-3c4d5e6f7081";
 const OLA = "4fad8152-6071-4f90-a132-4d5e6f708192";
 const SHARE_ID = "50be9263-7182-4a01-b243-5e6f708192a3";
 const SHARING = "/api/v1/location/sharing";
+const HOME_OR_AWAY = "/api/v1/location/home-or-away/me";
 const HOUR_MS = 60 * 60 * 1000;
 
 function member(id: string, displayName: string, role: Member["role"]): Member {
@@ -57,6 +60,18 @@ const sharing = (overrides: Partial<LocationSharing> = {}): LocationSharing => (
   historyDays: 7,
   // Everyone has access; the server leaves out the caller, which the page does too.
   membersWithAccess: members.map(({ id }) => id),
+  ...overrides,
+});
+
+const homeOrAway = (overrides: Partial<HomeOrAwayChoice> = {}): HomeOrAwayChoice => ({
+  connectionsMayKnow: false,
+  decidedBy: "member",
+  state: null,
+  unknownBecause: null,
+  connections: [
+    { id: "61cfa374-8293-4b12-8354-6f708192a3b4", name: "Home Assistant" },
+    { id: "72d0b485-93a4-4c23-9465-708192a3b4c5", name: "Hall lights" },
+  ],
   ...overrides,
 });
 
@@ -99,6 +114,7 @@ function locationApi(
     }),
     "GET /api/v1/members": () => ({ members }),
     [`GET ${SHARING}`]: () => current,
+    [`GET ${HOME_OR_AWAY}`]: () => homeOrAway(),
     [`PUT ${SHARING}`]: (call) => {
       current = { ...current, ...changeLocationSharingSchema.parse(call.body) };
       return current;
@@ -535,5 +551,106 @@ describe("the Sharing tab", () => {
     expect(screen.queryByRole("region", { name: "Who sees you" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Check-ins" })).toBeNull();
     expect(screen.getByRole("button", { name: "Delete my history" })).toBeVisible();
+  });
+});
+
+describe("home or away, on the Sharing tab", () => {
+  const MAY_KNOW = { name: "Connections may know when I'm home" };
+
+  it("is off to start, names who would be told, and once on says what they're told now", async () => {
+    let choice = homeOrAway();
+    const calls = locationApi(sharing(), {
+      routes: {
+        [`GET ${HOME_OR_AWAY}`]: () => choice,
+        [`PUT ${HOME_OR_AWAY}`]: (call) => {
+          const { connectionsMayKnow } = setHomeOrAwayChoiceSchema.parse(call.body);
+          choice = homeOrAway({ connectionsMayKnow, state: "away" });
+          return choice;
+        },
+      },
+    });
+    const { user } = openSharing();
+
+    const mayKnow = await screen.findByRole("switch", MAY_KNOW);
+    expect(mayKnow).not.toBeChecked();
+    expect(mayKnow).toHaveAccessibleDescription(
+      'They learn "home", "away" or "unknown". Never where you are, since when or why. Told: Home Assistant and Hall lights.',
+    );
+    expect(screen.queryByText(/they're told/i)).toBeNull();
+
+    await user.click(mayKnow);
+
+    expect(await screen.findByText("Right now they're told: away")).toBeVisible();
+    expect(mayKnow).toBeChecked();
+    expect(
+      calls.filter((call) => call.method === "PUT").map(({ path, body }) => ({ path, body })),
+    ).toEqual([{ path: HOME_OR_AWAY, body: { connectionsMayKnow: true } }]);
+
+    // Stopping changes what they're told, so it is read again.
+    choice = homeOrAway({
+      connectionsMayKnow: true,
+      state: "unknown",
+      unknownBecause: "not-sharing",
+    });
+    await user.click(screen.getByRole("button", { name: "Stop sharing" }));
+    expect(
+      await screen.findByText("They're told unknown, as you're not sharing your location."),
+    ).toBeVisible();
+  });
+
+  it("says it is still off when that couldn't be saved", async () => {
+    locationApi(sharing(), {
+      routes: { [`PUT ${HOME_OR_AWAY}`]: () => problem(problemTypes.internalError, 500) },
+    });
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("switch", MAY_KNOW));
+
+    expect(
+      await screen.findByText("That couldn't be saved, so it's still off. Try again."),
+    ).toBeVisible();
+    expect(screen.getByRole("switch", MAY_KNOW)).not.toBeChecked();
+  });
+
+  it("leads to Places while no place is Home, also for a member who only views", async () => {
+    locationApi(sharing({ shareWith: [] }), {
+      permission: "view",
+      routes: {
+        [`GET ${HOME_OR_AWAY}`]: () =>
+          homeOrAway({
+            connectionsMayKnow: true,
+            state: "unknown",
+            unknownBecause: "no-home",
+            connections: [],
+          }),
+      },
+    });
+    openSharing();
+
+    expect(await screen.findByRole("switch", MAY_KNOW)).toHaveAccessibleDescription(
+      /Nothing asks for it now\. If you say yes, you're told when a connection is added later\.$/,
+    );
+    expect(
+      screen.getByRole("link", { name: "A parent can choose it under Places" }),
+    ).toHaveAttribute("href", "/location/places");
+  });
+
+  it("shows a Child without control the choice, which a Parent makes", async () => {
+    locationApi(sharing({ shareWith: [], decidesOwnLocation: false }), {
+      session: signedInAs(ola),
+      routes: {
+        [`GET ${HOME_OR_AWAY}`]: () =>
+          homeOrAway({ connectionsMayKnow: true, decidedBy: "parent", state: "home" }),
+      },
+    });
+    openSharing();
+
+    const mayKnow = await screen.findByRole("switch", MAY_KNOW);
+    expect(mayKnow).toBeChecked();
+    expect(mayKnow).toBeDisabled();
+    expect(
+      screen.getByText("A parent decides this for you. You're told when it changes."),
+    ).toBeVisible();
+    expect(screen.getByText("Right now they're told: home")).toBeVisible();
   });
 });

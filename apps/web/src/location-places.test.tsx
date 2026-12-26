@@ -455,7 +455,7 @@ describe("adding a place", () => {
   it("says the places didn't load, with a retry", async () => {
     stubApi(
       placesApi({
-        routes: { "GET /api/v1/location/places": () => problem("/problems/internal", 500) },
+        routes: { "GET /api/v1/location/places": () => problem("/problems/internal-error", 500) },
       }),
     );
     renderApp(`/location/places/${SCHOOL}/edit`, [locationSurface]);
@@ -479,6 +479,96 @@ describe("adding a place", () => {
       "/location/places",
     );
     expect(calls.filter((call) => call.method !== "GET" && call.method !== "PUT")).toEqual([]);
+  });
+});
+
+const homeUrl = (placeId: string) => `/api/v1/location/places/${placeId}/home`;
+
+/** The server, keeping the one Home as each PUT and DELETE leaves it. */
+function homeApi(
+  initial: string | null,
+  {
+    me = {},
+    failsOnce = false,
+  }: { readonly me?: SessionMember; readonly failsOnce?: boolean } = {},
+) {
+  let homeId = initial;
+  let fails = failsOnce;
+  const list = () => [school, home].map((place) => ({ ...place, isHome: place.id === homeId }));
+  const set = (placeId: string, next: string | null) => () => {
+    if (fails) {
+      fails = false;
+      return problem("/problems/internal-error", 500);
+    }
+    homeId = next;
+    return list().find((place) => place.id === placeId);
+  };
+  return stubApi(
+    placesApi({
+      me,
+      routes: {
+        "GET /api/v1/location/places": () => ({ places: list() }),
+        [`PUT ${homeUrl(SCHOOL)}`]: set(SCHOOL, SCHOOL),
+        [`PUT ${homeUrl(HOME)}`]: set(HOME, HOME),
+        [`DELETE ${homeUrl(HOME)}`]: set(HOME, null),
+      },
+    }),
+  );
+}
+
+describe("which place is Home", () => {
+  it("suggests the place with the home icon to a Parent, and marks it", async () => {
+    const calls = homeApi(null);
+    const { user } = renderApp("/location/places", [locationSurface]);
+
+    expect(await screen.findByText("Which place is Home?")).toBeVisible();
+    expect(
+      screen.getByText('Connections that may know who is home need it. "Home" looks right.'),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Use it as Home" }));
+
+    // The row's name, then its badge.
+    expect(await screen.findByRole("link", { name: /^Home.*Home$/ })).toBeVisible();
+    expect(screen.queryByText("Which place is Home?")).toBeNull();
+    expect(sent(calls, "PUT", homeUrl(HOME))).toHaveLength(1);
+  });
+
+  it("isn't asked of a Child, who has no switch for it either", async () => {
+    homeApi(null, { me: asOla });
+    const { router } = renderApp("/location/places", [locationSurface]);
+
+    expect(await screen.findByRole("link", { name: /^School/ })).toBeVisible();
+    expect(screen.queryByText("Which place is Home?")).toBeNull();
+    await router.navigate({ href: `/location/places/${HOME}/edit` });
+    expect(await screen.findByRole("textbox", { name: "Name" })).toBeVisible();
+    expect(screen.queryByRole("switch", { name: "The family lives here" })).toBeNull();
+  });
+
+  it("moves the mark from the place that had it, staying on the form while that fails", async () => {
+    shownMap.centre = { latitude: school.latitude, longitude: school.longitude };
+    const calls = homeApi(HOME, { failsOnce: true });
+    const { user, router } = renderApp(`/location/places/${SCHOOL}/edit`, [locationSurface]);
+
+    const livesHere = await screen.findByRole("switch", { name: "The family lives here" });
+    expect(livesHere).not.toBeChecked();
+    expect(screen.queryByText('This replaces "Home"')).toBeNull();
+    await user.click(livesHere);
+    expect(screen.getByText('This replaces "Home"')).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByText("Couldn't save whether the family lives here. Try again."),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/location/places/${SCHOOL}`);
+    });
+    expect(sent(calls, "PUT", homeUrl(SCHOOL))).toHaveLength(2);
+    expect(sent(calls, "PATCH", `/api/v1/location/places/${SCHOOL}`)).toEqual([]);
+    await user.click(await screen.findByRole("link", { name: "Back to places" }));
+    expect(await screen.findByRole("link", { name: /^School.*Home$/ })).toBeVisible();
+    expect(screen.getByRole("link", { name: /^Home.*on$/ })).toBeVisible();
   });
 });
 
@@ -584,8 +674,8 @@ describe("a place and the caller's alerts", () => {
         routes: {
           // Only the first read answers: the switch can't come back from reading the alerts again.
           "GET /api/v1/location/place-alerts": () =>
-            (reads += 1) === 1 ? { alerts: annasAlerts } : problem("/problems/internal", 500),
-          "PUT /api/v1/location/place-alerts": () => problem("/problems/internal", 500),
+            (reads += 1) === 1 ? { alerts: annasAlerts } : problem("/problems/internal-error", 500),
+          "PUT /api/v1/location/place-alerts": () => problem("/problems/internal-error", 500),
         },
       }),
     );
@@ -666,7 +756,7 @@ describe("a place and the caller's alerts", () => {
       placesApi({
         routes: {
           "GET /api/v1/location/place-alerts": () =>
-            (reads += 1) === 1 ? problem("/problems/internal", 500) : { alerts: annasAlerts },
+            (reads += 1) === 1 ? problem("/problems/internal-error", 500) : { alerts: annasAlerts },
         },
       }),
     );
@@ -681,7 +771,7 @@ describe("a place and the caller's alerts", () => {
   });
 
   it("waits for who shares now, and says so when it doesn't load", async () => {
-    const sharingNow = held<unknown>(problem("/problems/internal", 500));
+    const sharingNow = held<unknown>(problem("/problems/internal-error", 500));
     stubApi(placesApi({ routes: { "GET /api/v1/location/members": sharingNow.route } }));
     renderApp(`/location/places/${SCHOOL}`, [locationSurface]);
 

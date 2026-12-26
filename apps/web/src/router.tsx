@@ -41,6 +41,7 @@ import { EmailSettingsPage } from "./surfaces/settings/email-settings-page.tsx";
 import { FamilySettingsPage } from "./surfaces/settings/family-settings-page.tsx";
 import { FilesSettingsPage } from "./surfaces/settings/files-settings-page.tsx";
 import { IntegrationsSettingsPage } from "./surfaces/settings/integrations/integrations-settings-page.tsx";
+import { WebhookPage } from "./surfaces/settings/integrations/webhook-page.tsx";
 import { ModulesSettingsPage } from "./surfaces/settings/modules-settings-page.tsx";
 import { SignInSettingsPage } from "./surfaces/settings/sign-in-settings-page.tsx";
 import { validateSignInSettingsSearch } from "./surfaces/settings/sign-in-settings-search.ts";
@@ -155,6 +156,16 @@ function createRouteTree(
     path: "/settings/integrations",
     component: () => <IntegrationsSettingsPage surfaces={surfaces} />,
   });
+  const webhookRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/settings/integrations/webhooks/$webhookId",
+    component: WebhookRoute,
+  });
+  function WebhookRoute(): ReactNode {
+    const { webhookId } = webhookRoute.useParams();
+    // Keyed by the webhook, so one's failed test never shows on another's page.
+    return <WebhookPage key={webhookId} webhookId={webhookId} />;
+  }
   const auditLogSettingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings/audit-log",
@@ -237,6 +248,7 @@ function createRouteTree(
     updatesSettingsRoute,
     signInSettingsRoute,
     integrationsSettingsRoute,
+    webhookRoute,
     auditLogSettingsRoute,
     profileRoute,
     signInHistoryRoute,

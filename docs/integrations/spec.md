@@ -7,8 +7,8 @@ own page, linked below. **Designed, not built yet**, but for:
 - integration sessions on the server, with their modules and what an item was
   made through, and Settings › Integrations in the web app, which manages them;
 - [home or away](home-assistant.md#home-or-away) on the server, with the
-  [events](home-assistant.md#events) for connections. No app has a screen yet to
-  choose it or to mark Home;
+  [events](home-assistant.md#events) for connections, and in the web app, where
+  each member chooses it and a Parent marks Home;
 - [notifications](home-assistant.md#sending-a-notification) and
   [tasks](home-assistant.md#creating-a-task) from an integration session, on the
   server;
@@ -19,7 +19,7 @@ own page, linked below. **Designed, not built yet**, but for:
   app;
 - the [AI provider](ai-provider.md) and "Just say it", on the server and in the
   web app;
-- [webhooks](webhooks.md) on the server. The web app has no screen for them yet.
+- [webhooks](webhooks.md) on the server and in the web app.
 
 ## Connections
 

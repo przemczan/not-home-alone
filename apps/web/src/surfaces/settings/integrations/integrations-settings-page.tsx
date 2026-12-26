@@ -4,10 +4,12 @@ import { useConnections } from "../../../api/connections.ts";
 import { useMembers } from "../../../api/members.ts";
 import type { WebSurface } from "../../../shell/surfaces.ts";
 import { useOnline } from "../../../shell/use-online.ts";
+import { AdminGate } from "../../../shell/admin-gate.tsx";
 import { SettingsLayout } from "../settings-layout.tsx";
 import { AiProviderSection } from "./ai-provider-section.tsx";
 import { AppsSection } from "./apps-section.tsx";
 import { AssistantsSection } from "./assistants-section.tsx";
+import { WebhooksSection } from "./webhooks-section.tsx";
 import { OfflineAlert } from "../../../shell/connections/connection-parts.tsx";
 import { useModuleName } from "../../../shell/connections/connection-words.ts";
 
@@ -23,9 +25,11 @@ export function IntegrationsSettingsPage({
 }) {
   const { t } = useTranslation();
   return (
-    <SettingsLayout current="integrations" intro={t("settings.integrations.intro")}>
-      <Connections surfaces={surfaces} />
-    </SettingsLayout>
+    <AdminGate>
+      <SettingsLayout current="integrations" intro={t("settings.integrations.intro")}>
+        <Connections surfaces={surfaces} />
+      </SettingsLayout>
+    </AdminGate>
   );
 }
 
@@ -80,11 +84,12 @@ function Connections({ surfaces }: { readonly surfaces: readonly WebSurface[] })
   const all = connections.data.connections;
   const assistants = all.filter(({ kind }) => kind === "assistant");
   const shared = { members: members.data?.members ?? [], moduleName };
-  // In the design's order: Assistants, the apps, then Webhooks once built, and the AI provider.
+  // In the design's order: Assistants, the apps, Webhooks and the AI provider.
   return (
     <>
       <AssistantsSection assistants={assistants} {...shared} />
       <AppsSection apps={all.filter(({ kind }) => kind === "integration-session")} {...shared} />
+      <WebhooksSection members={shared.members} />
       <AiProviderSection moduleName={moduleName} />
     </>
   );

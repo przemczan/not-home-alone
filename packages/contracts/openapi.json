@@ -71089,7 +71089,6 @@
                       "description": "How many days of positions the family keeps, as an admin set it; 0 keeps the newest only."
                     },
                     "membersWithAccess": {
-                      "maxItems": 100,
                       "type": "array",
                       "items": {
                         "type": "string",
@@ -71326,7 +71325,6 @@
                       "description": "How many days of positions the family keeps, as an admin set it; 0 keeps the newest only."
                     },
                     "membersWithAccess": {
-                      "maxItems": 100,
                       "type": "array",
                       "items": {
                         "type": "string",

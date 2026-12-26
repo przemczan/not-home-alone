@@ -215,6 +215,43 @@
       "childWithoutControl": "A parent decides this for you, so you can't pause or stop it."
     }
   },
+  "homeOrAway": {
+    "title": "Home or away",
+    "loading": "Loading what connections may know",
+    "loadFailed": "Couldn't load what connections may know.",
+    "retry": "Try again",
+    "own": "Connections may know when I'm home",
+    "learn": "They learn \"home\", \"away\" or \"unknown\". Never where you are, since when or why.",
+    "told_one": "Told: {{names}}.",
+    "told_other": "Told: {{names}}.",
+    "nobodyAsks": "Nothing asks for it now. If you say yes, you're told when a connection is added later.",
+    "now": {
+      "home": "Right now they're told: home",
+      "away": "Right now they're told: away"
+    },
+    "unknown": {
+      "not-sharing": "They're told unknown, as you're not sharing your location.",
+      "paused": "They're told unknown, as sharing your location is paused.",
+      "shares-with-nobody": "They're told unknown, as you share your location with nobody. This choice alone doesn't make your phone send it.",
+      "no-home": "They're told unknown, as no place is marked as Home yet.",
+      "location-off": "They're told unknown, as your phone's location is off or the app may not use it.",
+      "no-recent-position": "They're told unknown, as your phone hasn't sent your location recently.",
+      "position-not-precise": "They're told unknown, as your phone's location isn't precise enough to tell."
+    },
+    "chooseHome": "Choose it under Places",
+    "parentChoosesHome": "A parent can choose it under Places",
+    "parentDecides": "A parent decides this for you. You're told when it changes.",
+    "stillOff": "That couldn't be saved, so it's still off. Try again.",
+    "stillOn": "That couldn't be saved, so it's still on. Try again.",
+    "child": {
+      "title": "Connections may know when {{name}} is home",
+      "learn_one": "{{names}} learns \"home\", \"away\" or \"unknown\".",
+      "learn_other": "{{names}} learn \"home\", \"away\" or \"unknown\".",
+      "nobodyAsks": "Nothing asks for it now. If you say yes, {{name}} is told when a connection is added later.",
+      "seesIt": "{{name}} sees this choice and is told when you change it.",
+      "loadFailed": "Couldn't load whether connections may know when {{name}} is home."
+    }
+  },
   "yourLocation": {
     "title": "Your location",
     "modeOn": "On",
@@ -858,6 +895,18 @@
       "sourceMapFile": "Searched on your family's map. What you type stays on your server.",
       "sourceHosted": "Searched with {{provider}}. What you type is sent to {{provider}}.",
       "failed": "Couldn't search right now"
+    },
+    "home": {
+      "badge": "Home",
+      "which": "Which place is Home?",
+      "suggestion": "Connections that may know who is home need it. \"{{place}}\" looks right.",
+      "use": "Use it as Home",
+      "useFailed": "Couldn't mark it as Home. Try again.",
+      "switch": "The family lives here",
+      "switchDescription": "Tells \"home\" from \"away\" for connections, for members who chose it. Only one place can be it.",
+      "replaces": "This replaces \"{{place}}\"",
+      "replacesBody": "Members who share whether they're home are told, as it changes what is known about them.",
+      "saveFailed": "Couldn't save whether the family lives here. Try again."
     }
   },
   "checkIn": {

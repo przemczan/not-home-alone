@@ -1,3 +1,175 @@
 {
-  "name": "Webhooks"
+  "name": "Webhooks",
+  "new": "New webhook",
+  "newShort": "New",
+  "full": "{{most}} is the most. End one to add another.",
+  "empty": "No webhooks",
+  "emptyBody": "NotHomeAlone can call an address of yours when something happens, such as a task being done.",
+  "loadFailed": "The webhooks couldn't be loaded.",
+  "moduleOff": {
+    "title": "The Webhooks module is switched off",
+    "body": "Nothing is recorded or sent. Your webhooks are kept and start again with new events.",
+    "open": "Open Modules"
+  },
+  "eventCount_one": "{{count}} event",
+  "eventCount_other": "{{count}} events",
+  "state": {
+    "working": "Working",
+    "failing": "Failing since {{since}}",
+    "switched-off": "Switched off",
+    "nothingSent": "Nothing sent yet"
+  },
+  "groups": {
+    "tasks": "Tasks",
+    "calendar": "Calendar",
+    "shopping": "Shopping list",
+    "homeOrAway": "Home or away"
+  },
+  "events": {
+    "task-added": "A task is added",
+    "task-done": "A task is done",
+    "chore-approval": "A chore waits for approval, is approved or sent back",
+    "calendar-event-added": "An event is added",
+    "calendar-event-changed": "An event is changed",
+    "calendar-event-deleted": "An event is deleted",
+    "shopping-item-added": "An item is added",
+    "shopping-item-bought": "An item is bought",
+    "someone-gets-home-or-leaves": "Someone gets home or leaves",
+    "everyone-is-out": "Everyone who shares it is out",
+    "first-one-is-back": "The first one is back"
+  },
+  "sent": {
+    "test": "Test",
+    "choreWaits": "A chore waits for approval",
+    "choreApproved": "A chore is approved",
+    "choreSentBack": "A chore is sent back",
+    "someoneGotHome": "Someone gets home",
+    "someoneLeft": "Someone leaves"
+  },
+  "form": {
+    "newBody": "NotHomeAlone calls the address when one of these happens.",
+    "editTitle": "Edit {{name}}",
+    "name": "Name",
+    "namePlaceholder": "Family dashboard",
+    "nameRequired": "Give it a name.",
+    "address": "Address",
+    "addressInvalid": "Give the whole address, with https:// at the start.",
+    "addressNeedsHome": "An http:// address works only in the home network. Tick the box below to allow it, or use https:// instead.",
+    "addressIsHome": "This address is in a home network. Tick the box below to allow it.",
+    "addressIsThisMachine": "NotHomeAlone never calls its own machine by this address. Use the machine's address in your home network instead, such as 192.168.1.30.",
+    "addressHasSignIn": "Leave out the user name and password. The signing secret proves that a call comes from here.",
+    "inHomeNetwork": "This address is in my home network",
+    "inHomeNetworkHint": "Needed for addresses such as 192.168.1.30. Only then may it start with http://.",
+    "events": "What it is told about",
+    "eventsHint": "It gets the event's kind and an id, never a title or a text. Nothing about private items is sent.",
+    "eventsRequired": "Tick at least one.",
+    "homeOrAwayTitle": "Don't lock up on this alone",
+    "homeOrAwayBody": "It covers only members who chose to share it. Someone else may still be home.",
+    "make": "Make the webhook",
+    "save": "Save changes",
+    "saved": "{{name}} saved"
+  },
+  "secret": {
+    "readyTitle": "The webhook is ready",
+    "readyBody": "The other side uses this secret to check that a call really comes from here.",
+    "replacedTitle": "The new signing secret",
+    "replacedBody": "For a day every call is signed with both the old and the new one, so you can change it on the other side without losing any.",
+    "label": "Signing secret",
+    "copy": "Copy the secret",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy it. It's selected, so copy it yourself.",
+    "onceTitle": "You won't see it again",
+    "onceBody": "If it gets lost, make a new one.",
+    "done": "Done"
+  },
+  "page": {
+    "back": "Back to Integrations",
+    "all": "All integrations",
+    "unknown": "Webhook",
+    "loading": "Loading the webhook",
+    "goneTitle": "This webhook isn't here",
+    "goneBody": "It may have been ended by another admin.",
+    "about": "Webhook",
+    "address": "Address",
+    "homeNetwork": "In the home network",
+    "toldAbout": "Told about",
+    "madeBy": "Made by",
+    "madeByOn": "{{name}}, {{date}}",
+    "test": "Send a test",
+    "edit": "Edit",
+    "newSecret": "New signing secret",
+    "switchOn": "Switch it on",
+    "switchOff": "Switch it off",
+    "end": "End the webhook",
+    "switchedOn": "{{name}} is on. It starts with new events.",
+    "switchedOff": "{{name}} is switched off",
+    "endTitle": "End the webhook {{name}}?",
+    "endBody": "Events still waiting are never sent. This can't be undone.",
+    "ended": "{{name}} ended"
+  },
+  "failing": {
+    "title": "Nothing delivered since {{since}}",
+    "retries": "Each event is tried 8 times in about 2 days.",
+    "retriesHomeOrAway": "An event about home or away is tried for only 10 minutes.",
+    "after": "After 5 days of this the webhook switches itself off and admins are told."
+  },
+  "off": {
+    "admin": {
+      "title": "Switched off by an admin",
+      "body": "Nothing is recorded or sent. Once switched on, it starts with new events."
+    },
+    "failing": {
+      "title": "Switched off after 5 days without a delivery",
+      "body": "Fix the other side, then switch it on. It starts with new events. Those missed aren't sent."
+    },
+    "gone": {
+      "title": "The address says it is gone",
+      "body": "It answered 410, so the webhook was switched off at once."
+    }
+  },
+  "testResult": {
+    "arrived": "The test arrived. The address answered {{status}}.",
+    "failed": "The test didn't arrive",
+    "checkAnswer": "Check that it lets NotHomeAlone in."
+  },
+  "cause": {
+    "status": "The address answered {{status}}.",
+    "address-not-allowed": "The address leads where this webhook may not go. Check whether it is in the home network, and the box for that under Edit.",
+    "unreachable": "The address couldn't be reached. Check that it is right and that the other side is running.",
+    "timed-out": "The address didn't answer in 10 seconds.",
+    "secret-unreadable": "The server can't read the signing secret, so nothing was sent. Make a new one."
+  },
+  "deliveries": {
+    "title": "Last deliveries",
+    "event": "Event",
+    "time": "Time",
+    "tries": "Tries",
+    "answer": "Answer",
+    "triesCount": "tries: {{tries}}",
+    "kept": "The last 50, kept for 7 days.",
+    "empty": "Nothing sent yet",
+    "emptyLately": "Nothing sent in the last 7 days",
+    "emptyBody": "The first call shows here when something it is told about happens. Send a test to try it now.",
+    "emptyLatelyBody": "A call shows here when something it is told about happens. Send a test to try it now.",
+    "loading": "Loading the deliveries",
+    "loadFailed": "The deliveries couldn't be loaded.",
+    "showMore_one": "Show {{count}} more",
+    "showMore_other": "Show {{count}} more",
+    "delivered": "Delivered",
+    "notTried": "Not tried yet",
+    "neverTried": "Not sent",
+    "nextTry": "Next try: {{when}}",
+    "givenUp": "Given up",
+    "testOnce": "A test is tried once",
+    "failure": {
+      "address-not-allowed": "Address not allowed",
+      "unreachable": "Couldn't be reached",
+      "timed-out": "No answer in 10 seconds",
+      "secret-unreadable": "Secret not readable"
+    }
+  },
+  "errors": {
+    "notFound": "This webhook has already ended.",
+    "addressNotAllowed": "This address isn't allowed. Use https:// with no user name or password, or tick that it is in the home network."
+  }
 }

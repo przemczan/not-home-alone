@@ -40,6 +40,18 @@ export function useFormatDate(): (iso: string) => string {
   };
 }
 
+/** Since when something fails, to follow "since": "08:15" for today, else "3 December". */
+export function useFormatSince(): (iso: string) => string {
+  const { i18n } = useTranslation();
+  const formatDate = useFormatDate();
+  return (iso) => {
+    const since = new Date(iso);
+    return localDay(since) === localDay(new Date())
+      ? new Intl.DateTimeFormat(i18n.language, { timeStyle: "short" }).format(since)
+      : formatDate(iso);
+  };
+}
+
 /** When a connection was last used, as "2 minutes ago", "today at 08:10" or "3 December". */
 export function useFormatLastUsed(): (iso: string) => string {
   const { t, i18n } = useTranslation();

@@ -1,3 +1,179 @@
 {
-  "name": "Webhooki"
+  "name": "Webhooki",
+  "new": "Nowy webhook",
+  "newShort": "Nowy",
+  "full": "Najwyżej {{most}}. Zakończ któryś, aby dodać nowy.",
+  "empty": "Brak webhooków",
+  "emptyBody": "NotHomeAlone może wywołać podany adres, gdy coś się stanie, na przykład gdy zadanie jest zrobione.",
+  "loadFailed": "Nie udało się wczytać webhooków.",
+  "moduleOff": {
+    "title": "Moduł Webhooki jest wyłączony",
+    "body": "Nic nie jest zapisywane ani wysyłane. Twoje webhooki zostają i ruszą z nowymi zdarzeniami.",
+    "open": "Otwórz Moduły"
+  },
+  "eventCount_one": "{{count}} zdarzenie",
+  "eventCount_few": "{{count}} zdarzenia",
+  "eventCount_many": "{{count}} zdarzeń",
+  "eventCount_other": "{{count}} zdarzenia",
+  "state": {
+    "working": "Działa",
+    "failing": "Nie działa od {{since}}",
+    "switched-off": "Wyłączony",
+    "nothingSent": "Nic jeszcze nie wysłano"
+  },
+  "groups": {
+    "tasks": "Zadania",
+    "calendar": "Kalendarz",
+    "shopping": "Lista zakupów",
+    "homeOrAway": "W domu lub poza domem"
+  },
+  "events": {
+    "task-added": "Zadanie zostaje dodane",
+    "task-done": "Zadanie jest zrobione",
+    "chore-approval": "Obowiązek czeka na akceptację, został zaakceptowany lub odesłany",
+    "calendar-event-added": "Wydarzenie zostaje dodane",
+    "calendar-event-changed": "Wydarzenie zostaje zmienione",
+    "calendar-event-deleted": "Wydarzenie zostaje usunięte",
+    "shopping-item-added": "Pozycja zostaje dodana",
+    "shopping-item-bought": "Pozycja jest kupiona",
+    "someone-gets-home-or-leaves": "Ktoś wraca do domu lub wychodzi",
+    "everyone-is-out": "Nie ma nikogo, kto to udostępnia",
+    "first-one-is-back": "Pierwsza osoba wraca"
+  },
+  "sent": {
+    "test": "Test",
+    "choreWaits": "Obowiązek czeka na akceptację",
+    "choreApproved": "Obowiązek został zaakceptowany",
+    "choreSentBack": "Obowiązek został odesłany",
+    "someoneGotHome": "Ktoś wraca do domu",
+    "someoneLeft": "Ktoś wychodzi z domu"
+  },
+  "form": {
+    "newBody": "NotHomeAlone wywołuje ten adres, gdy stanie się jedna z tych rzeczy.",
+    "editTitle": "Edytuj: {{name}}",
+    "name": "Nazwa",
+    "namePlaceholder": "Tablica rodzinna",
+    "nameRequired": "Nadaj mu nazwę.",
+    "address": "Adres",
+    "addressInvalid": "Podaj cały adres, z https:// na początku.",
+    "addressNeedsHome": "Adres http:// działa tylko w sieci domowej. Zaznacz pole poniżej, aby na niego pozwolić, albo użyj https://.",
+    "addressIsHome": "Ten adres jest w sieci domowej. Zaznacz pole poniżej, aby na niego pozwolić.",
+    "addressIsThisMachine": "NotHomeAlone nigdy nie wywołuje własnego urządzenia pod tym adresem. Użyj jego adresu w sieci domowej, na przykład 192.168.1.30.",
+    "addressHasSignIn": "Pomiń nazwę użytkownika i hasło. To, że wywołanie pochodzi stąd, potwierdza sekret podpisu.",
+    "inHomeNetwork": "Ten adres jest w mojej sieci domowej",
+    "inHomeNetworkHint": "Potrzebne dla adresów takich jak 192.168.1.30. Tylko wtedy może zaczynać się od http://.",
+    "events": "O czym jest powiadamiany",
+    "eventsHint": "Dostaje rodzaj zdarzenia i identyfikator, nigdy tytuł ani treść. O prywatnych rzeczach nic nie jest wysyłane.",
+    "eventsRequired": "Zaznacz co najmniej jedno.",
+    "homeOrAwayTitle": "Nie zamykaj domu tylko na tej podstawie",
+    "homeOrAwayBody": "Dotyczy tylko osób, które to udostępniają. Ktoś inny może być jeszcze w domu.",
+    "make": "Utwórz webhook",
+    "save": "Zapisz zmiany",
+    "saved": "Zapisano: {{name}}"
+  },
+  "secret": {
+    "readyTitle": "Webhook jest gotowy",
+    "readyBody": "Druga strona sprawdza tym sekretem, czy wywołanie naprawdę pochodzi stąd.",
+    "replacedTitle": "Nowy sekret podpisu",
+    "replacedBody": "Przez dobę każde wywołanie jest podpisane starym i nowym, więc możesz go wymienić po drugiej stronie bez strat.",
+    "label": "Sekret podpisu",
+    "copy": "Kopiuj sekret",
+    "copied": "Skopiowano",
+    "copyFailed": "Nie udało się skopiować. Tekst jest zaznaczony, skopiuj go samodzielnie.",
+    "onceTitle": "Nie zobaczysz go ponownie",
+    "onceBody": "Jeśli go zgubisz, utwórz nowy.",
+    "done": "Gotowe"
+  },
+  "page": {
+    "back": "Wróć do Integracji",
+    "all": "Wszystkie integracje",
+    "unknown": "Webhook",
+    "loading": "Wczytywanie webhooka",
+    "goneTitle": "Nie ma tu tego webhooka",
+    "goneBody": "Mógł go zakończyć inny administrator.",
+    "about": "Webhook",
+    "address": "Adres",
+    "homeNetwork": "W sieci domowej",
+    "toldAbout": "O czym",
+    "madeBy": "Utworzony przez",
+    "madeByOn": "{{name}}, {{date}}",
+    "test": "Wyślij test",
+    "edit": "Edytuj",
+    "newSecret": "Nowy sekret podpisu",
+    "switchOn": "Włącz",
+    "switchOff": "Wyłącz",
+    "end": "Zakończ webhook",
+    "switchedOn": "Włączono: {{name}}. Zacznie od nowych zdarzeń.",
+    "switchedOff": "Wyłączono: {{name}}",
+    "endTitle": "Zakończyć webhook „{{name}}”?",
+    "endBody": "Zdarzenia, które jeszcze czekają, nigdy nie zostaną wysłane. Tego nie da się cofnąć.",
+    "ended": "Zakończono: {{name}}"
+  },
+  "failing": {
+    "title": "Nic nie dostarczono od {{since}}",
+    "retries": "Każde zdarzenie jest wysyłane 8 razy przez około 2 dni.",
+    "retriesHomeOrAway": "Zdarzenie „w domu lub poza domem” jest wysyłane tylko przez 10 minut.",
+    "after": "Po 5 dniach webhook wyłączy się sam, a administratorzy dostaną wiadomość."
+  },
+  "off": {
+    "admin": {
+      "title": "Wyłączony przez administratora",
+      "body": "Nic nie jest zapisywane ani wysyłane. Po włączeniu zacznie od nowych zdarzeń."
+    },
+    "failing": {
+      "title": "Wyłączony po 5 dniach bez dostarczenia",
+      "body": "Napraw drugą stronę i włącz go. Zacznie od nowych zdarzeń. Pominięte nie zostaną wysłane."
+    },
+    "gone": {
+      "title": "Adres odpowiada, że już nie istnieje",
+      "body": "Odpowiedział 410, więc webhook od razu został wyłączony."
+    }
+  },
+  "testResult": {
+    "arrived": "Test dotarł. Adres odpowiedział {{status}}.",
+    "failed": "Test nie dotarł",
+    "checkAnswer": "Sprawdź, czy wpuszcza NotHomeAlone."
+  },
+  "cause": {
+    "status": "Adres odpowiedział {{status}}.",
+    "address-not-allowed": "Adres prowadzi tam, gdzie ten webhook nie ma wstępu. Sprawdź, czy jest w sieci domowej, i pole o tym w edycji.",
+    "unreachable": "Nie udało się połączyć z adresem. Sprawdź, czy jest poprawny i czy druga strona działa.",
+    "timed-out": "Adres nie odpowiedział w 10 sekund.",
+    "secret-unreadable": "Serwer nie może odczytać sekretu podpisu, więc nic nie wysłano. Utwórz nowy."
+  },
+  "deliveries": {
+    "title": "Ostatnie dostarczenia",
+    "event": "Zdarzenie",
+    "time": "Czas",
+    "tries": "Próby",
+    "answer": "Odpowiedź",
+    "triesCount": "próby: {{tries}}",
+    "kept": "Ostatnie 50, przechowywane przez 7 dni.",
+    "empty": "Nic jeszcze nie wysłano",
+    "emptyLately": "Nic nie wysłano przez ostatnie 7 dni",
+    "emptyBody": "Pierwsze wywołanie pojawi się tu, gdy coś się stanie. Aby sprawdzić od razu, wyślij test.",
+    "emptyLatelyBody": "Wywołanie pojawi się tu, gdy coś się stanie. Aby sprawdzić od razu, wyślij test.",
+    "loading": "Wczytywanie dostarczeń",
+    "loadFailed": "Nie udało się wczytać dostarczeń.",
+    "showMore_one": "Pokaż jeszcze {{count}}",
+    "showMore_few": "Pokaż jeszcze {{count}}",
+    "showMore_many": "Pokaż jeszcze {{count}}",
+    "showMore_other": "Pokaż jeszcze {{count}}",
+    "delivered": "Dostarczono",
+    "notTried": "Jeszcze bez próby",
+    "neverTried": "Nie wysłano",
+    "nextTry": "Następna próba: {{when}}",
+    "givenUp": "Przerwano próby",
+    "testOnce": "Test jest wysyłany raz",
+    "failure": {
+      "address-not-allowed": "Adres niedozwolony",
+      "unreachable": "Brak połączenia",
+      "timed-out": "Brak odpowiedzi w 10 sekund",
+      "secret-unreadable": "Nie można odczytać sekretu"
+    }
+  },
+  "errors": {
+    "notFound": "Ten webhook jest już zakończony.",
+    "addressNotAllowed": "Ten adres jest niedozwolony. Użyj https:// bez nazwy użytkownika i hasła albo zaznacz, że jest w sieci domowej."
+  }
 }

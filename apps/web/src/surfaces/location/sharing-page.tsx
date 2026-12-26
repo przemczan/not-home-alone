@@ -23,6 +23,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  locationHomeOrAwayQueryKey,
   locationSharingQueryKey,
   useChangeLocationSharing,
   useDeleteTemporaryShare,
@@ -32,6 +33,7 @@ import { useMembers } from "../../api/members.ts";
 import { useModules } from "../../api/modules.ts";
 import { useSession } from "../../api/session.ts";
 import { DeleteLocationHistoryDialog } from "../../shell/delete-location-history-dialog.tsx";
+import { HomeOrAwayCard } from "./home-or-away-card.tsx";
 import { LocationHeader } from "./location-header.tsx";
 import {
   MemberAvatar,
@@ -54,9 +56,10 @@ interface Viewer {
 
 /**
  * The Sharing tab (docs/location/spec.md#who-sees-whom): whom the member shares with, a pause or
- * a stop, "Share my location for a while", whom their check-ins go to, and their history. A Child
- * without control shares with every Parent and chooses only about the other Children. The web app
- * never sends a position; it sets the same choices the Android app does.
+ * a stop, whether connections may know when they are home, "Share my location for a while", whom
+ * their check-ins go to, and their history. A Child without control shares with every Parent and
+ * chooses only about the other Children. The web app never sends a position; it sets the same choices
+ * the Android app does.
  */
 export function SharingPage() {
   const { t } = useTranslation("location");
@@ -128,6 +131,7 @@ function useNow(sharing: LocationSharing): Date {
           : () => {
               setNow(new Date());
               void queryClient.invalidateQueries({ queryKey: locationSharingQueryKey });
+              void queryClient.invalidateQueries({ queryKey: locationHomeOrAwayQueryKey });
             },
         Math.min(left, MAX_TIMER_MS),
       );
@@ -286,6 +290,7 @@ function SharingSettings({
       {canEdit && !withoutControl && viewer.role === "child" ? (
         <Alert tone="info">{t("sharing.status.controlInfo")}</Alert>
       ) : null}
+      <HomeOrAwayCard />
       {canEdit ? (
         <Card
           title={

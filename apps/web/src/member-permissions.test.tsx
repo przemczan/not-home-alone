@@ -1,7 +1,9 @@
 import {
   locationControlSchema,
   problemTypes,
+  setHomeOrAwayChoiceSchema,
   type HistoryDays,
+  type HomeOrAwayChoice,
   type LocationSharing,
   type Member,
   type MemberPermissions,
@@ -242,6 +244,16 @@ const location: WebSurface = {
 
 const controlUrl = (member: Member) => `/api/v1/location/members/${member.id}/control`;
 
+const homeOrAwayUrl = (member: Member) => `/api/v1/location/home-or-away/${member.id}`;
+
+const homeOrAway = (connectionsMayKnow: boolean): HomeOrAwayChoice => ({
+  connectionsMayKnow,
+  decidedBy: "parent",
+  state: connectionsMayKnow ? "home" : null,
+  unknownBecause: null,
+  connections: [{ id: "61cfa374-8293-4b12-8354-6f708192a3b4", name: "Home Assistant" }],
+});
+
 /** The family with Location on: Ola's control as given, kept as each PUT leaves it. */
 function locationApi({
   decides = false,
@@ -285,6 +297,10 @@ function locationApi({
       ({ decidesOwnLocation } = locationControlSchema.parse(call.body));
       return new Response(null, { status: 204 });
     },
+    [`GET ${homeOrAwayUrl(ola)}`]: () =>
+      decidesOwnLocation ? problem(problemTypes.forbidden, 403) : homeOrAway(false),
+    [`PUT ${homeOrAwayUrl(ola)}`]: (call) =>
+      homeOrAway(setHomeOrAwayChoiceSchema.parse(call.body).connectionsMayKnow),
     [`DELETE /api/v1/location/members/${ola.id}/history`]: () =>
       new Response(null, { status: 204 }),
     ...routes,
@@ -347,6 +363,40 @@ describe("a Child's location, on their Permissions tab", () => {
     expect(calls.filter((call) => call.method === "PUT").map((call) => call.body)).toEqual([
       { decidesOwnLocation: false },
     ]);
+  });
+
+  it("lets a Parent choose whether connections may know, only while the Child doesn't decide", async () => {
+    const calls = locationApi({ decides: true });
+    const { user } = renderApp(permissionsTab(ola), [location]);
+    const mayKnow = { name: "Connections may know when Ola is home" };
+
+    const row = await moduleRow("Location");
+    const control = await row.findByRole("switch", { name: "Decides about their own location" });
+    expect(row.queryByRole("switch", mayKnow)).toBeNull();
+
+    await user.click(control);
+    const choice = await row.findByRole("switch", mayKnow);
+    expect(choice).not.toBeChecked();
+    expect(choice).toHaveAccessibleDescription(
+      'Home Assistant learns "home", "away" or "unknown". Ola sees this choice and is told when you change it.',
+    );
+    await user.click(choice);
+    await waitFor(() => {
+      expect(choice).toBeChecked();
+    });
+    expect(calls.findLast((call) => call.method === "PUT")).toMatchObject({
+      path: homeOrAwayUrl(ola),
+      body: { connectionsMayKnow: true },
+    });
+
+    await user.click(control);
+    await waitFor(() => {
+      expect(row.queryByRole("switch", mayKnow)).toBeNull();
+    });
+    // Never asked for while Ola decides, when the server refuses it.
+    expect(
+      calls.filter((call) => call.method === "GET" && call.path === homeOrAwayUrl(ola)),
+    ).toHaveLength(1);
   });
 
   it("says when the switch couldn't be changed", async () => {

@@ -7,6 +7,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { auditLogQueryKey } from "./audit-log.ts";
 import { callRoute } from "./client.ts";
+import { locationHomeOrAwayQueryKey } from "./location.ts";
 
 export const connectionsQueryKey = ["connections"] as const;
 
@@ -26,14 +27,15 @@ export function useConnections() {
 }
 
 /**
- * Asks again for the connections and the audit log. Never awaited: a token just made shows at once,
- * however long the list takes.
+ * Asks again for the connections, the audit log and who is told of home or away. Never awaited: a
+ * token just made shows at once, however long the list takes.
  */
 function useRefreshConnections() {
   const queryClient = useQueryClient();
   return () => {
     void queryClient.invalidateQueries({ queryKey: connectionsQueryKey });
     void queryClient.invalidateQueries({ queryKey: auditLogQueryKey });
+    void queryClient.invalidateQueries({ queryKey: locationHomeOrAwayQueryKey });
   };
 }
 

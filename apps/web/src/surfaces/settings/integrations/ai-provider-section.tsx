@@ -26,14 +26,9 @@ import {
 import { useOnline } from "../../../shell/use-online.ts";
 import { AiProviderDialog } from "./ai-provider-dialog.tsx";
 import { TestOutcome, useConnectionTest } from "./ai-provider-test.tsx";
-import {
-  aiProviderErrorKey,
-  providerName,
-  recipientOf,
-  useFormatSince,
-} from "./ai-provider-words.ts";
+import { aiProviderErrorKey, providerName, recipientOf } from "./ai-provider-words.ts";
 import { ConnectionTile, OfflineAlert } from "../../../shell/connections/connection-parts.tsx";
-import type { ModuleName } from "../../../shell/connections/connection-words.ts";
+import { useFormatSince, type ModuleName } from "../../../shell/connections/connection-words.ts";
 
 const texts = "settings.integrations.aiProvider";
 

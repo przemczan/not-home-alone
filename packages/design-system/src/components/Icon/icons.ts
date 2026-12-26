@@ -140,6 +140,7 @@ import {
   Users,
   Wallet,
   Waves,
+  Webhook,
   WifiOff,
   X,
   type LucideIcon,
@@ -291,6 +292,7 @@ export const icons = {
   users: Users,
   wallet: Wallet,
   waves: Waves,
+  webhook: Webhook,
   "wifi-off": WifiOff,
   x: X,
 } as const satisfies Record<string, LucideIcon>;

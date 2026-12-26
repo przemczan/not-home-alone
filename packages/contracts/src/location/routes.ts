@@ -12,7 +12,7 @@ export const historyDaysSchema = z
   .union(historyDayChoices.map((days) => z.literal(days)))
   .describe("How many days of positions are kept; 0 keeps the newest only.");
 
-/** The most members one list of the sharing settings names, well above a family's size. */
+/** The most members a list the caller sends names, well above a family's size. */
 export const LOCATION_MEMBER_LIST_MAX = 100;
 
 export const locationMemberIdSchema = z.uuid().describe("A member's id.");
@@ -65,9 +65,12 @@ export const locationSharingSchema = z
     historyDays: historyDaysSchema.describe(
       "How many days of positions the family keeps, as an admin set it; 0 keeps the newest only.",
     ),
-    membersWithAccess: memberListSchema.describe(
-      "The other members with view or edit on Location, in no particular order: the only ones shareWith, a temporary share and checkInRecipients may add.",
-    ),
+    // As long as the family is: a limit here would refuse a large family its own settings.
+    membersWithAccess: z
+      .array(locationMemberIdSchema)
+      .describe(
+        "The other members with view or edit on Location, in no particular order: the only ones shareWith, a temporary share and checkInRecipients may add.",
+      ),
   })
   .describe("The caller's own sharing settings (docs/location/spec.md#who-sees-whom).");
 export type LocationSharing = z.infer<typeof locationSharingSchema>;

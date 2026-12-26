@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
+import { locationMapRoutes, webhooksRoutes, type LocationMap } from "@nothomealone/contracts";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test.ts";
 import { makeRoom } from "./support/chat.ts";
@@ -29,7 +30,17 @@ interface Made {
   readonly noteId: string;
   readonly versionId: string;
   readonly documentId: string;
+  readonly webhookId: string;
 }
+
+/** The map's answer in a family with no map set up. */
+const noMap: LocationMap = {
+  source: "map-file",
+  ready: false,
+  attribution: "",
+  style: null,
+  googleMapsInPlayApp: false,
+};
 
 interface Screen {
   /** The screenshot's name, and the test's. */
@@ -55,6 +66,10 @@ const signedInScreens: readonly Screen[] = [
   { name: "settings-updates", path: () => "/settings/updates" },
   { name: "settings-sign-in", path: () => "/settings/sign-in" },
   { name: "settings-integrations", path: () => "/settings/integrations" },
+  {
+    name: "settings-webhook",
+    path: (made) => `/settings/integrations/webhooks/${made.webhookId}`,
+  },
   { name: "settings-audit-log", path: () => "/settings/audit-log" },
   { name: "account-profile", path: () => "/account/profile" },
   { name: "account-sign-in-methods", path: () => "/account/sign-in-methods" },
@@ -89,6 +104,8 @@ const signedInScreens: readonly Screen[] = [
   { name: "documents", path: () => "/documents" },
   { name: "documents-new", path: () => "/documents/new" },
   { name: "document", path: (made) => `/documents/${made.documentId}` },
+  { name: "location-sharing", path: () => "/location/sharing" },
+  { name: "location-places", path: () => "/location/places" },
   { name: "not-found", path: () => "/no-such-page" },
 ];
 
@@ -154,6 +171,19 @@ async function makeEverything(page: Page): Promise<Made> {
     throw new Error("The note made has no version");
   }
 
+  const webhook = await page.request.post("/api/v1/webhooks", {
+    headers: apiHeaders,
+    data: {
+      name: unique("Screens webhook"),
+      address: "https://webhook.example/family",
+      inHomeNetwork: false,
+      // No test's family shares where it is, so nothing is ever sent.
+      events: ["someone-gets-home-or-leaves"],
+    },
+  });
+  expect(webhook.status(), "making a webhook").toBe(201);
+  const madeWebhook = webhooksRoutes.createWebhook.responses[201].parse(await webhook.json());
+
   return {
     memberId: await memberIdOf(page),
     listId: await makeList(page, unique("Screens list")),
@@ -163,6 +193,7 @@ async function makeEverything(page: Page): Promise<Made> {
     noteId,
     versionId: first.id,
     documentId: await makeDocument(page, { title: unique("Screens document"), expiresOn: today }),
+    webhookId: madeWebhook.webhook.id,
   };
 }
 
@@ -194,6 +225,11 @@ test.describe("every signed-in screen, as an admin", () => {
   test.beforeAll(async ({ browser }) => {
     [admin] = await signedInFamily(browser, [{ role: "parent", isAdmin: true }]);
     made = await makeEverything(admin);
+    // e2e/location-map.spec.ts picks a hosted map for the whole instance, whose tiles would come from
+    // the internet, so these screens always show the family without one.
+    await admin.route(`**${locationMapRoutes.getLocationMap.path}?*`, (route) =>
+      route.fulfill({ json: noMap }),
+    );
   });
 
   test.afterAll(async () => {
