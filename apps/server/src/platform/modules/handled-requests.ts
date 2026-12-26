@@ -3,14 +3,15 @@ import type { Clock } from "../clock.ts";
 import type { Db } from "../database/open.ts";
 import { handledRequests } from "../database/schema.ts";
 
-/** How long a repeat is recognised. */
+/** How long a request is kept, and a repeat with an `Idempotency-Key` recognised. */
 const REMEMBERED_FOR_MS = 24 * 60 * 60 * 1000;
 
-/** A request a connection sent with an `Idempotency-Key`. */
+/** A request a connection may send again. */
 export interface RepeatableRequest {
   readonly connectionId: string;
-  /** The route's `operationId`. */
+  /** The route's `operationId`, or the assistant action's name. */
   readonly operationId: string;
+  /** Its `Idempotency-Key`, or a hash of what an assistant's action was asked. */
   readonly key: string;
 }
 
@@ -28,8 +29,11 @@ export class HandledRequests {
     this.#dependencies = dependencies;
   }
 
-  /** What the request was answered; undefined when it wasn't handled in the last day. */
-  find(request: RepeatableRequest): { readonly result: string | null } | undefined {
+  /** What the request was answered; undefined when it wasn't handled in that time, a day at most. */
+  find(
+    request: RepeatableRequest,
+    withinMs = REMEMBERED_FOR_MS,
+  ): { readonly result: string | null } | undefined {
     const { db, familyId } = this.#dependencies;
     return db
       .select({ result: handledRequests.result })
@@ -40,7 +44,7 @@ export class HandledRequests {
           eq(handledRequests.connectionId, request.connectionId),
           eq(handledRequests.operationId, request.operationId),
           eq(handledRequests.key, request.key),
-          gt(handledRequests.handledAt, this.#forgottenUpTo()),
+          gt(handledRequests.handledAt, this.#before(withinMs)),
         ),
       )
       .get();
@@ -72,13 +76,13 @@ export class HandledRequests {
       .where(
         and(
           eq(handledRequests.familyId, familyId),
-          lte(handledRequests.handledAt, this.#forgottenUpTo()),
+          lte(handledRequests.handledAt, this.#before(REMEMBERED_FOR_MS)),
         ),
       )
       .run();
   }
 
-  #forgottenUpTo(): Date {
-    return new Date(this.#dependencies.clock.now().getTime() - REMEMBERED_FOR_MS);
+  #before(durationMs: number): Date {
+    return new Date(this.#dependencies.clock.now().getTime() - durationMs);
   }
 }

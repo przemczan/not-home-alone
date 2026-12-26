@@ -1,4 +1,5 @@
 import type {
+  FoundItem,
   LinkedItem,
   LinkTargetContext,
   ModuleLinkTarget,
@@ -28,16 +29,22 @@ export class PlacesLinkTarget implements ModuleLinkTarget {
 
 /** The family's places in the search across modules, by name (docs/location/places.md). */
 export class PlacesSearch implements ModuleSearch {
-  /** What the results are, the module's only kind of searchable item. */
-  readonly key = "places";
   readonly #places: PlaceRepository;
 
   constructor(places: PlaceRepository) {
     this.#places = places;
   }
 
-  find({ familyId, query }: SearchContext): readonly LinkedItem[] {
-    return placesMatching(this.#places.list(familyId), query).map(linkedPlace);
+  find({ familyId, query, limit }: SearchContext): readonly FoundItem[] {
+    return placesMatching(this.#places.list(familyId), query)
+      .slice(0, limit)
+      .map((place) => ({
+        ...linkedPlace(place),
+        kind: "place",
+        itemId: place.id,
+        text: "",
+        writer: { kind: "member", memberId: place.createdBy },
+      }));
   }
 }
 

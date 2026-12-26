@@ -533,6 +533,13 @@
       "when": 1798286151759,
       "tag": "20261226115551_ai_provider",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "6",
+      "when": 1798292734499,
+      "tag": "20261226134534_chat_posted_by_module",
+      "breakpoints": true
     }
   ]
 }

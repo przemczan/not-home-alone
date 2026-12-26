@@ -29,6 +29,7 @@ export class ModuleRegistry {
       modules.set(definition.key, definition);
     }
     assertRequirementsValid(modules);
+    assertAssistantActionsValid(modules);
     this.#familyPostTarget = familyPostTargetOf(modules);
     this.#modules = modules;
   }
@@ -83,6 +84,25 @@ function familyPostTargetOf(
     );
   }
   return targets[0];
+}
+
+/** Assistants name an action and a kind of item without its module, so each is one module's alone. */
+function assertAssistantActionsValid(modules: ReadonlyMap<string, ModuleDefinition>): void {
+  const definitions = [...modules.values()];
+  const names = {
+    "assistant action": definitions.flatMap(
+      ({ assistant }) => assistant?.actions.map(({ name }) => name) ?? [],
+    ),
+    "kind of item assistants read": definitions.flatMap(({ assistant }) =>
+      Object.keys(assistant?.readers ?? {}),
+    ),
+  };
+  for (const [what, all] of Object.entries(names)) {
+    const twice = all.find((name, index) => all.indexOf(name) !== index);
+    if (twice !== undefined) {
+      throw new ModuleRegistrationError(`The ${what} ${twice} is declared twice`);
+    }
+  }
 }
 
 /** Every module a module requires is registered, and no module requires itself through others. */

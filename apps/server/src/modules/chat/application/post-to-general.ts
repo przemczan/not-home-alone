@@ -41,7 +41,11 @@ export class PostToGeneral {
    */
   execute(
     author: Omit<Actor, "permission">,
-    given: { readonly text: string; readonly link: MessageLink | null },
+    given: {
+      readonly text: string;
+      readonly link: MessageLink | null;
+      readonly postedByModule: string;
+    },
   ): { readonly afterCommit: () => Promise<void> } {
     const actor = actorOf(author, this.#members);
     return this.#transactions.run(() => {

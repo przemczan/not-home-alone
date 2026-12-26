@@ -26,6 +26,7 @@ import type { ModuleAppPush } from "../notifications/web-push/app-push.ts";
 import type { OutgoingFetch } from "../outgoing-requests/outgoing-fetch.ts";
 import type { FileStorage } from "../storage/file-storage.ts";
 import type { ModuleUploads } from "../storage/uploads/module-uploads.ts";
+import type { ModuleAssistantActions, TextWriter } from "./assistant-actions.ts";
 
 export type { Permission };
 
@@ -150,23 +151,38 @@ export interface ModuleTodayCard {
   readonly reads: readonly ModuleRouteDefinition[];
 }
 
-/** What a module's search is asked with: the member who searches, and the words they typed. */
+/** What a module's search is asked with: the member an assistant searches for, and the words. */
 export interface SearchContext {
   readonly familyId: string;
   readonly member: ModuleMemberHolder;
-  /** As the member typed it, trimmed; never empty. */
+  /** As it was typed, trimmed; never empty. */
   readonly query: string;
+  /** The most items the search can use. */
+  readonly limit: number;
+  /** Whether the outside calendars the member reads count too. */
+  readonly outsideCalendars: boolean;
+  /** As `AssistantContext.reaches`: whether what an item links to may be searched and shown. */
+  readonly reaches: (moduleKey: string) => boolean;
+}
+
+/** An item a search found, as a link to it shows, with what tells it apart. */
+export interface FoundItem extends LinkedItem {
+  /** What it is, such as `task`: one of the module's readers' kinds where `read` opens it. */
+  readonly kind: string;
+  readonly itemId: string;
+  /** A short piece of its text, cut by the platform; empty when it has none. */
+  readonly text: string;
+  readonly writer: TextWriter;
 }
 
 /**
- * The module's results in the search across modules (product 0014). The search itself comes with
- * a later part; `find` is what it will call, asked only while the module is on and the member's
- * permission on it isn't none, as a link target is.
+ * The module's results in an assistant's `find` (docs/integrations/assistants.md#actions), asked
+ * only while the assistant may see the module. It holds what an assistant may be told, which can be
+ * less than the member sees, such as chat's direct messages.
  */
 export interface ModuleSearch {
-  readonly key: string;
-  /** The items the member sees that match the query, best first, each as a link to it shows. */
-  find(context: SearchContext): readonly LinkedItem[];
+  /** The items that match the query, best first. */
+  find(context: SearchContext): readonly FoundItem[];
 }
 
 /** What a module's link target is asked with: the member who reads the link, and the item's id. */
@@ -205,6 +221,8 @@ export interface FamilyPost {
   readonly familyId: string;
   /** Who posts it, as whom it shows. */
   readonly author: ModuleMemberHolder;
+  /** The posting module's own key, kept with the message: members' assistants never see it. */
+  readonly postedByModule: string;
   /** The message's plain text, trimmed and not empty. */
   readonly text: string;
   /** A link to an item, such as a family place; never to something only the author may open. */
@@ -411,6 +429,8 @@ export interface ModuleDefinition {
   /** The module's cards on the Today screen, checked at start against its routes. */
   readonly todayCards?: readonly ModuleTodayCard[];
   readonly search?: ModuleSearch;
+  /** What assistants, such as Claude, may do in the module as their member. */
+  readonly assistant?: ModuleAssistantActions;
   /** How links to the module's items resolve, for a module whose items other modules link to. */
   readonly linkTarget?: ModuleLinkTarget;
   /** Takes family posts from the other modules; at most one module fills it. */

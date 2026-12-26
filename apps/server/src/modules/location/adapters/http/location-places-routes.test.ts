@@ -461,17 +461,18 @@ describe("the place link target and search", () => {
     const reader = { memberId: ola.member.id, role: "child" as const, isAdmin: false };
     const { linkTarget, search } = family.definition;
     const context = { familyId: family.familyId, member: reader };
+    const searched = { ...context, limit: 20, outsideCalendars: false, reaches: () => true };
 
     expect(linkTarget?.resolve({ ...context, itemId: home.id })).toEqual({
       title: "Home sweet home",
       path: `/location/places/${home.id}`,
     });
     expect(linkTarget?.resolve({ ...context, itemId: ola.member.id })).toBeUndefined();
-    expect(search?.find({ ...context, query: "SCHOOL" }).map((each) => each.title)).toEqual([
+    expect(search?.find({ ...searched, query: "SCHOOL" }).map((each) => each.title)).toEqual([
       "Old school",
       "School",
     ]);
-    expect(search?.find({ ...context, query: "school" })[0]?.path).toBe(
+    expect(search?.find({ ...searched, query: "school" })[0]?.path).toBe(
       `/location/places/${school.id}`,
     );
 

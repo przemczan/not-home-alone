@@ -10,6 +10,7 @@ import {
   type ModuleNotificationType,
   type ModulePlatform,
 } from "../../platform/modules/index.ts";
+import { taskAssistantActions } from "./adapters/assistant/task-actions.ts";
 import { connectionTasks } from "./adapters/http/connection-tasks.ts";
 import { tasksRouteHandlers } from "./adapters/http/tasks-handlers.ts";
 import { LiveTaskChanges } from "./adapters/live-updates/live-task-changes.ts";
@@ -57,6 +58,7 @@ import { SendBackTask } from "./application/send-back-task.ts";
 import { ShareTask } from "./application/share-task.ts";
 import { TaskReminders } from "./application/task-reminders.ts";
 import { TasksLinkTarget } from "./application/tasks-link-target.ts";
+import { TasksSearch } from "./application/tasks-search.ts";
 import { TickChecklistStep } from "./application/tick-checklist-step.ts";
 import { UndoTaskDone } from "./application/undo-task-done.ts";
 import { UntickChecklistStep } from "./application/untick-checklist-step.ts";
@@ -116,6 +118,12 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     reminders,
   };
 
+  const listTasks = new ListTasks(tasks);
+  const createTask = new CreateTask(writing);
+  const getTask = new GetTask(tasks);
+  const changeTask = new ChangeTask(writing);
+  const markTaskDone = new MarkTaskDone(writing);
+
   /**
    * A notification type of tasks, its texts under `notifications.<keyName>` of the module's
    * translations. Each shows only while the member still sees its task: a private task is its
@@ -154,14 +162,14 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     roleDefaults: { parent: "edit", child: "view" },
     routes: tasksRouteHandlers(
       {
-        listTasks: new ListTasks(tasks),
-        createTask: new CreateTask(writing),
+        listTasks,
+        createTask,
         listAssignees: new ListAssignees(members),
-        getTask: new GetTask(tasks),
-        changeTask: new ChangeTask(writing),
+        getTask,
+        changeTask,
         deleteTask: new DeleteTask(writing),
         shareTask: new ShareTask(writing),
-        markTaskDone: new MarkTaskDone(writing),
+        markTaskDone,
         undoTaskDone: new UndoTaskDone(writing),
         tickChecklistStep: new TickChecklistStep(writing),
         untickChecklistStep: new UntickChecklistStep(writing),
@@ -195,6 +203,16 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     // The member's own and "Anyone" tasks due today or overdue (docs/tasks/spec.md#today-card).
     todayCards: [{ key: "due", reads: [tasksRoutes.listTasks] }],
     linkTarget: new TasksLinkTarget(tasks, members),
+    search: new TasksSearch(tasks, madeThrough),
+    assistant: taskAssistantActions({
+      listTasks,
+      createTask,
+      getTask,
+      changeTask,
+      markTaskDone,
+      madeThrough,
+      members,
+    }),
     connectionTasks: connectionTasks(new AddConnectionTask(writing)),
     // A removed member's private tasks go with their steps and series; their shared tasks stay, still given
     // to them and naming them, shown as removed (docs/modules/decisions/0012-removed-member-handler.md).

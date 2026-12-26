@@ -11,7 +11,12 @@ import { FamilyPostRefused, ModuleFamilyPoster } from "./module-family-posts.ts"
 import { ModuleRegistrationError, ModuleRegistry } from "./module-registry.ts";
 
 const member: ModuleMemberHolder = { memberId: "member-1", role: "child", isAdmin: false };
-const post: FamilyPost = { familyId: "family-1", author: member, text: "I'm home" };
+const post: FamilyPost = {
+  familyId: "family-1",
+  author: member,
+  postedByModule: "asker",
+  text: "I'm home",
+};
 
 /** The module `key`, taking family posts through the target given, or not at all. */
 function moduleKeyed(key: string, familyPost?: ModuleFamilyPostTarget): ModuleDefinition {

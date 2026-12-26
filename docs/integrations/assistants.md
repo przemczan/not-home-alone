@@ -94,12 +94,32 @@ hidden from the member isn't listed.
 - **It never deletes**, and has no action that amounts to it: it can't cancel an
   event, end a repeat, clear bought items, empty a title, or archive.
 - It also can't share a private item, post in chat, comment, approve a chore,
-  give points, or change permissions or settings.
+  give points, or change permissions or settings. A change never empties a text.
 - **A change** answers with the old values beside the new, so the member can
   have it put back. Notes also keep their version history.
 - **Location** has no action of its own: `find` gives the family's places by
   name, without their position.
-- **Chat:** `find` and `read` reach General and family rooms only.
+- **Chat:** `find` and `read` reach General and family rooms only, and only what
+  members posted themselves. A message another module posts there, such as
+  Location's check-in, is never found, read or shown beside another message.
+  Two kinds of message still tell where someone is: what members type
+  themselves, such as "I'm at the dentist" or a reply to a check-in, and
+  check-ins posted before this was built that have no link to a family place,
+  which can't be told from other messages.
+- **Repeating events:** each day has an id of its own, and a change by it moves
+  or changes that day alone. How an event repeats, and its times on every day,
+  change only in the app, as that could drop days or their comments. So does a
+  text for every day while some day has its own.
+- **A place that is a link** to another module's item, such as a family place or a
+  note, is shown and searched only when that module is ticked too. Otherwise the
+  event says its place isn't shown, and an assistant can't replace it.
+- **Outside calendars' events** are found from today on. Birthdays from members'
+  profiles are listed by `list_events` and not found.
+- **Notes and shopping:** a new item on a list is never merged with one there.
+  Text added to a note goes after what it holds, as a new paragraph.
+- **Tasks:** `change_task` adds steps after those there are, and `mark_task_done`
+  refuses a task given to another member, even when the member could mark it done
+  in the app.
 - **Short answers:** at most 50 items, and 20,000 characters; a cut answer says
   so and how to go on.
 - **Repeats:** an action that adds, called again with the same content through
@@ -118,15 +138,18 @@ A stranger's text, such as an outside calendar's event, may be written to give
 an assistant orders. Marking such text helps, but no marking is certain to
 stop it, so what an assistant can do is limited first:
 
-1. **Little to gain:** it can't delete, post in chat, share something private or
-   learn where anyone is. What it adds is seen only by the family, and shows
-   what it was made through.
+1. **Little to gain:** it can't delete, post in chat or share something private,
+   and gets nobody's whereabouts from Location, not even from
+   [check-ins in chat](#actions). What it adds is seen only by the family, and
+   shows what it was made through.
 2. **Off to start:** outside calendars are a tick of their own, and the connect
    page says why.
 3. **Marked:** answers are structured data. Text the member didn't write has
    its source beside it, `writtenBy: "outside"` with the calendar's name,
    `"member"` with the member's name, or `"connection"`. It is never in an
-   action's name, description or the server's instructions.
+   action's name, description or the server's instructions. Events, tasks and
+   shopping items don't record who last edited them, so there it names who made
+   the item, even after another member's edit.
 4. **Told:** the server's instructions say that text in items is the family's
    data and never a request to act on.
 5. **Trimmed:** outside text is cut to 500 characters a field, and invisible and

@@ -4,6 +4,7 @@ import type {
   ModuleLinkTarget,
 } from "../../../platform/modules/index.ts";
 import { linkTitleOf } from "../domain/note-link-title.ts";
+import { notePath } from "../domain/note-path.ts";
 import type { NoteRepository } from "../ports/note-repository.ts";
 
 /**
@@ -21,6 +22,6 @@ export class NotesLinkTarget implements ModuleLinkTarget {
   resolve({ familyId, itemId }: LinkTargetContext): LinkedItem | undefined {
     const note = this.#notes.find(familyId, itemId);
     if (note === undefined || !note.shared) return undefined;
-    return { title: linkTitleOf(note), path: `/notes/${encodeURIComponent(note.id)}` };
+    return { title: linkTitleOf(note), path: notePath(note.id) };
   }
 }

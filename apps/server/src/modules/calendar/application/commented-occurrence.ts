@@ -1,4 +1,5 @@
 import type { EventSeries } from "../domain/event.ts";
+import { occurrencePath } from "../domain/event-path.ts";
 import { nextOccurrence, type Occurrence } from "../domain/recurrence.ts";
 import { occurrenceToShow } from "./shown-event.ts";
 
@@ -22,9 +23,8 @@ const PLAIN_OCCURRENCE_TRIES = 50;
  * doesn't repeat, or a series with no such occurrence ahead.
  */
 export function commentLink(series: EventSeries, occurrence: string | null, now: Date): string {
-  const path = `/calendar/events/${encodeURIComponent(series.event.id)}`;
   const key = occurrence ?? nextPlainOccurrence(series, now)?.key ?? null;
-  return key === null ? path : `${path}?at=${encodeURIComponent(key)}`;
+  return occurrencePath(series.event.id, key);
 }
 
 function nextPlainOccurrence(series: EventSeries, now: Date): Occurrence | undefined {

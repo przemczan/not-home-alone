@@ -4,7 +4,7 @@ The MCP server offers 14 actions across the modules. They find, read, add and
 change, and never delete. Text from outside is limited in what it can cause
 first, and marked second.
 
-- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Designed, not built yet.** The points marked "to confirm" hold once the user approves the screen design ([list](../spec.md#to-confirm)).
+- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Built on the server.** The points marked "to confirm" hold once the user approves the screen design ([list](../spec.md#to-confirm)).
 
 ## Context
 
@@ -25,6 +25,11 @@ first, and marked second.
 - With Chat ticked it reads General and family rooms only (to confirm). With
   Location ticked it finds places by name, and nobody's whereabouts (to
   confirm).
+- A message another module posts to General, such as Location's check-in, stays
+  out of what an assistant finds and reads, whichever modules are ticked: it is
+  that module's data shown in chat. The message keeps the posting module's key
+  ([chat 0017](../../chat/decisions/0017-messages-another-module-posts.md)). An
+  assistant can still read what members type about where they are.
 - Outside calendars need a tick of their own, off to start (to confirm).
   [Text from outside](../assistants.md#text-from-outside) says how it is marked.
 

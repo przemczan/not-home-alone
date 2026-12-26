@@ -3,9 +3,11 @@ import { EVENTS_PATH, problemTypes, type ConnectionWithToken } from "@nothomealo
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { WebSocket } from "ws";
 import {
+  callAction,
   callMcp,
   changeAssistantSettings,
   connectAssistant,
+  mcpResult,
   requestAs,
   type ConnectedAssistant,
 } from "../../../test/support/assistants.ts";
@@ -40,12 +42,33 @@ it("tells an app without a working token where to sign in", async () => {
 
 it("answers an assistant's calls, and has no stream or session", async () => {
   const { accessToken: token } = assistant;
-  expect((await callMcp(family, token)).json()).toMatchObject({ id: 1, error: { code: -32601 } });
+  const started = await mcpResult(family, token, "initialize", {
+    protocolVersion: "2025-11-25",
+    capabilities: {},
+    clientInfo: { name: "Claude", version: "1" },
+  });
+  expect(started).toMatchObject({
+    protocolVersion: "2025-11-25",
+    serverInfo: { name: "nothomealone" },
+  });
+  expect(await callAction(family, assistant, "list_members")).toEqual({
+    items: [expect.objectContaining({ id: admin.member.id, role: "parent", you: true })],
+  });
   for (const method of ["GET", "DELETE"] as const) {
     const headers = { authorization: `Bearer ${token}` };
     const response = await family.app.inject({ method, url: "/mcp", headers });
     expect([response.statusCode, response.headers["allow"]]).toEqual([405, "POST"]);
   }
+});
+
+it("refuses several calls in one request, which would get past the limit", async () => {
+  const batch = await family.app.inject({
+    method: "POST",
+    url: "/mcp",
+    headers: { authorization: `Bearer ${assistant.accessToken}` },
+    payload: [{ jsonrpc: "2.0", id: 1, method: "tools/list" }],
+  });
+  expect(batch.statusCode).toBe(400);
 });
 
 it("refuses another site's page, and takes the instance's own", async () => {

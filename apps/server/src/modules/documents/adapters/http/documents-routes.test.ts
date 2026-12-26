@@ -295,6 +295,9 @@ async function expectUnreachable(
     familyId: family.familyId,
     member: { memberId, role, isAdmin },
     query: "insurance",
+    limit: 20,
+    outsideCalendars: false,
+    reaches: () => true,
   });
   expect(found).toEqual([]);
 

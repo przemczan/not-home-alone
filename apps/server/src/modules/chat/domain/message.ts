@@ -17,6 +17,12 @@ export interface Message {
    * posted, never changed, and null once deleted.
    */
   readonly link: MessageLink | null;
+  /**
+   * The key of the module that posted it as its author, such as Location's check-in; null for a
+   * member's own post. Set when posted, never changed. Members' assistants never see such a message
+   * (docs/integrations/assistants.md#actions).
+   */
+  readonly postedByModule: string | null;
 }
 
 /** A link to another module's item, as a message stores it: never its title or address. */

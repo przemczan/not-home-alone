@@ -81,6 +81,25 @@ export class SqliteTaskRepository implements TaskRepository {
     );
   }
 
+  holding(familyId: string, viewerId: string, words: readonly string[], limit: number): Task[] {
+    return this.#withSteps(
+      familyId,
+      this.#db
+        .select()
+        .from(tasks)
+        .where(
+          and(
+            eq(tasks.familyId, familyId),
+            seenBy(viewerId),
+            sql`text_matches(${tasks.title} || char(10) || ${tasks.description}, ${words.join(" ")})`,
+          ),
+        )
+        .orderBy(asc(eq(tasks.status, "done")), desc(tasks.createdAt), desc(tasks.id))
+        .limit(limit)
+        .all(),
+    );
+  }
+
   find(familyId: string, taskId: string): Task | undefined {
     const row = this.#db
       .select()

@@ -119,6 +119,7 @@ function message(conversation: Conversation, authorId: string, at: number, text 
     deletedBy: null,
     replyToId: null,
     link: null,
+    postedByModule: null,
   };
 }
 

@@ -3,6 +3,7 @@ import type {
   LinkTargetContext,
   ModuleLinkTarget,
 } from "../../../platform/modules/index.ts";
+import { shoppingListPath } from "../domain/shopping-list-path.ts";
 import { canSee } from "../domain/shopping-list.ts";
 import type { ShoppingListRepository } from "../ports/shopping-list-repository.ts";
 
@@ -21,6 +22,6 @@ export class ShoppingListLinkTarget implements ModuleLinkTarget {
   resolve({ familyId, member, itemId }: LinkTargetContext): LinkedItem | undefined {
     const list = this.#lists.findList(familyId, itemId);
     if (list === undefined || !canSee(list, member.memberId)) return undefined;
-    return { title: list.name, path: `/shopping-list/${encodeURIComponent(list.id)}` };
+    return { title: list.name, path: shoppingListPath(list.id) };
   }
 }

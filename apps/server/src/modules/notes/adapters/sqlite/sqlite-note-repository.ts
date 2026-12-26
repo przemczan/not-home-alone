@@ -74,6 +74,31 @@ export class SqliteNoteRepository implements NoteRepository {
       .get();
   }
 
+  holding(familyId: string, memberId: string, words: readonly string[], limit: number): Note[] {
+    const typed = words.join(" ");
+    const checklistText = sql`SELECT group_concat(${noteChecklistItems.text}, char(10)) FROM ${noteChecklistItems} WHERE ${and(
+      eq(noteChecklistItems.familyId, notes.familyId),
+      eq(noteChecklistItems.noteId, notes.id),
+    )}`;
+    return this.#db
+      .select()
+      .from(notes)
+      .where(
+        and(
+          eq(notes.familyId, familyId),
+          seenByMember(memberId),
+          sql`text_matches(${notes.title} || char(10) || ${notes.text} || char(10) || coalesce((${checklistText}), ''), ${typed})`,
+        ),
+      )
+      .orderBy(
+        desc(sql`text_matches(${notes.title}, ${typed})`),
+        desc(notes.updatedAt),
+        asc(notes.id),
+      )
+      .limit(limit)
+      .all();
+  }
+
   add(note: Note): void {
     this.#db.insert(notes).values(note).run();
     this.#madeThrough.added(note.id);

@@ -1,3 +1,4 @@
+import { MENTION_TOKEN } from "./mentions.ts";
 import type { Message, MessageLink } from "./message.ts";
 
 /** How many characters of its first line a last message carries; the route tests hold it to the contracts'. */
@@ -14,10 +15,6 @@ export interface LastMessage {
   readonly link: MessageLink | null;
   readonly createdAt: Date;
 }
-
-/** A mention token as the contracts' parser reads it: `<@memberId>`, the id a uuid. */
-const MENTION_TOKEN =
-  /<@[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}>/g;
 
 /**
  * The last message the conversation's list shows of the message, how many files it carries and its

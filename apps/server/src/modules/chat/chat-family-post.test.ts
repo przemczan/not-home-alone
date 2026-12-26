@@ -91,6 +91,7 @@ function postAs(
     probe.posts.post({
       familyId: family.familyId,
       author: { memberId: member.member.id, role: member.member.role, isAdmin: false },
+      postedByModule: "post-probe",
       text,
       ...(link === undefined ? {} : { link }),
     }),
@@ -191,6 +192,7 @@ describe("chat's family posts", () => {
         probe.posts.post({
           familyId: family.familyId,
           author: { memberId: ann.member.id, role: "child", isAdmin: false },
+          postedByModule: "post-probe",
           text: "I'm home",
         });
         throw new Error("The caller's next step failed");

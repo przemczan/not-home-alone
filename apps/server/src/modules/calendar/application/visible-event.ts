@@ -9,7 +9,7 @@ import type { Viewer } from "./actor.ts";
  * and for another member's private event alike, so neither tells that it exists.
  */
 export function visibleEvent(
-  events: EventRepository,
+  events: Pick<EventRepository, "find">,
   viewer: Viewer,
   eventId: string,
 ): EventSeries {

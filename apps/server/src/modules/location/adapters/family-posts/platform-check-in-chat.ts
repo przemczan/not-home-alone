@@ -38,6 +38,7 @@ export class PlatformCheckInChat implements CheckInChat {
       return this.#familyPosts.post({
         familyId: post.familyId,
         author: post.author,
+        postedByModule: LOCATION_MODULE_KEY,
         text: this.#textOf(post, language),
         ...(post.place.kind === "place"
           ? { link: { module: LOCATION_MODULE_KEY, itemId: post.place.place.id } }

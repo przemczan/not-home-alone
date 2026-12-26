@@ -272,6 +272,30 @@ export class SqliteChatRepository implements ChatRepository {
       .map(messageOf);
   }
 
+  listAround(message: Message, eachSide: number): Message[] {
+    const shown = and(
+      eq(chatMessages.familyId, message.familyId),
+      eq(chatMessages.conversationId, message.conversationId),
+      isNull(chatMessages.deletedAt),
+      isNull(chatMessages.postedByModule),
+    );
+    const older = this.#db
+      .select()
+      .from(chatMessages)
+      .where(and(shown, olderThan(message)))
+      .orderBy(desc(chatMessages.createdAt), desc(chatMessages.id))
+      .limit(eachSide)
+      .all();
+    const newer = this.#db
+      .select()
+      .from(chatMessages)
+      .where(and(shown, newerThan(message)))
+      .orderBy(asc(chatMessages.createdAt), asc(chatMessages.id))
+      .limit(eachSide)
+      .all();
+    return [...older.toReversed().map(messageOf), message, ...newer.map(messageOf)];
+  }
+
   searchMessages(
     familyId: string,
     searched: MessagesSearched,
@@ -284,6 +308,7 @@ export class SqliteChatRepository implements ChatRepository {
       inArray(chatMessages.conversationId, [...searched.conversationIds]),
       isNull(chatMessages.deletedAt),
       textMatches(chatMessages.text, searched.words),
+      searched.ownPostsAlone === true ? isNull(chatMessages.postedByModule) : undefined,
     );
     const total = this.#db.select({ total: count() }).from(chatMessages).where(found).get();
     const rows = this.#db
@@ -1220,6 +1245,13 @@ function olderThan(before: MessageCursor): SQL | undefined {
   return or(
     lt(chatMessages.createdAt, before.createdAt),
     and(eq(chatMessages.createdAt, before.createdAt), lt(chatMessages.id, before.id)),
+  );
+}
+
+function newerThan(after: MessageCursor): SQL | undefined {
+  return or(
+    gt(chatMessages.createdAt, after.createdAt),
+    and(eq(chatMessages.createdAt, after.createdAt), gt(chatMessages.id, after.id)),
   );
 }
 

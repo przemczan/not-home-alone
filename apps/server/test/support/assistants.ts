@@ -1,5 +1,6 @@
 import type { AssistantModule, AssistantSettings } from "@nothomealone/contracts";
 import type { LightMyRequestResponse } from "fastify";
+import { z } from "zod";
 import { apiHeaders } from "../../src/test-support/test-app.ts";
 import type { Family, SignedInTestMember } from "./members.ts";
 
@@ -9,6 +10,23 @@ export const ASSISTANT_WAY_BACK = "https://assistant.example.test/callback";
 /** The PKCE pair the helpers' app uses (RFC 7636's example). */
 const CODE_VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 const CODE_CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+
+const mcpAnswerSchema = z.object({ result: z.unknown().optional() });
+const actionResultSchema = z.object({
+  isError: z.boolean().optional(),
+  content: z.array(z.object({ text: z.string() })),
+  structuredContent: z.record(z.string(), z.unknown()).optional(),
+});
+const listedActionsSchema = z.object({
+  tools: z.array(
+    z.object({
+      name: z.string(),
+      title: z.string(),
+      annotations: z.record(z.string(), z.unknown()),
+      inputSchema: z.record(z.string(), z.unknown()),
+    }),
+  ),
+});
 
 /** A form's parameters; an undefined one is left out. */
 export type OAuthForm = Readonly<Record<string, string | undefined>>;
@@ -191,11 +209,56 @@ export function callMcp(
     url: "/mcp",
     remoteAddress: options.remoteAddress ?? family.nextAddress(),
     headers: {
+      accept: "application/json, text/event-stream",
       ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
       ...options.headers,
     },
     payload: { jsonrpc: "2.0", id: 1, method: "tools/list", ...options.payload },
   });
+}
+
+/** What an action answered: its data, or `refused` with why. */
+export type ActionAnswer = Readonly<Record<string, unknown>> & { readonly refused?: string };
+
+/** Calls one of the MCP server's actions, as Claude does. */
+export async function callAction(
+  family: Family,
+  { accessToken }: Pick<ConnectedAssistant, "accessToken">,
+  name: string,
+  input: Readonly<Record<string, unknown>> = {},
+): Promise<ActionAnswer> {
+  const result = actionResultSchema.parse(
+    await mcpResult(family, accessToken, "tools/call", { name, arguments: input }),
+  );
+  if (result.isError === true) return { refused: result.content.map(({ text }) => text).join(" ") };
+  return result.structuredContent ?? {};
+}
+
+export type ListedAction = z.infer<typeof listedActionsSchema>["tools"][number];
+
+/** The actions the assistant is offered now. */
+export async function listActions(
+  family: Family,
+  { accessToken }: Pick<ConnectedAssistant, "accessToken">,
+): Promise<readonly ListedAction[]> {
+  const { tools } = listedActionsSchema.parse(await mcpResult(family, accessToken, "tools/list"));
+  return tools;
+}
+
+/** The result of an MCP request; throws for a protocol error, such as an action it doesn't have. */
+export async function mcpResult(
+  family: Family,
+  token: string,
+  method: string,
+  params: Readonly<Record<string, unknown>> = {},
+): Promise<unknown> {
+  const response = await callMcp(family, token, { payload: { method, params } });
+  assertStatus(response, 200, method);
+  // The older protocol versions answer as an event stream of one message.
+  const data = /^data: (?<json>\{.*\})$/mu.exec(response.body)?.groups?.["json"];
+  const { result } = mcpAnswerSchema.parse(JSON.parse(data ?? response.body));
+  if (result === undefined) throw new Error(`${method} failed: ${response.body}`);
+  return result;
 }
 
 function assertStatus(response: LightMyRequestResponse, status: number, what: string): void {

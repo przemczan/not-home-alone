@@ -134,6 +134,7 @@ describe("migrate", () => {
         "20261226091531_home_or_away",
         "20261226104151_connection_tasks",
         "20261226115551_ai_provider",
+        "20261226134534_chat_posted_by_module",
       ],
       snapshot: undefined,
     });
@@ -296,6 +297,7 @@ describe("migrate", () => {
       "20261226091531_home_or_away",
       "20261226104151_connection_tasks",
       "20261226115551_ai_provider",
+      "20261226134534_chat_posted_by_module",
     ]);
     database.sqlite.close();
   });
@@ -1172,6 +1174,7 @@ describe("migrate", () => {
           reply_to_id: null,
           link_module: null,
           link_item_id: null,
+          posted_by_module: null,
         })),
       );
       database.sqlite.exec(`
@@ -1242,7 +1245,12 @@ describe("migrate", () => {
       migrate(database, fileOptions(migrationsFolder));
 
       expect(database.sqlite.prepare("SELECT * FROM chat_messages").all()).toEqual(
-        messages.map((message) => ({ ...message, link_module: null, link_item_id: null })),
+        messages.map((message) => ({
+          ...message,
+          link_module: null,
+          link_item_id: null,
+          posted_by_module: null,
+        })),
       );
       // A message may be files alone, with no text.
       database.sqlite.exec(`
@@ -1303,7 +1311,12 @@ describe("migrate", () => {
       migrate(database, fileOptions(migrationsFolder));
 
       expect(database.sqlite.prepare("SELECT * FROM chat_messages").all()).toEqual(
-        messages.map((message) => ({ ...message, link_module: null, link_item_id: null })),
+        messages.map((message) => ({
+          ...message,
+          link_module: null,
+          link_item_id: null,
+          posted_by_module: null,
+        })),
       );
       // A message may be a link alone, with no text.
       database.sqlite.exec(`
@@ -1315,6 +1328,42 @@ describe("migrate", () => {
           .prepare("SELECT link_module, link_item_id FROM chat_messages WHERE id = 'link'")
           .get(),
       ).toEqual({ link_module: "notes", link_item_id: "note-1" });
+      database.sqlite.close();
+    });
+
+    it("marks the check-ins posted to General so far, by their link to a place", async () => {
+      const before = "20261226134534_chat_posted_by_module";
+      const previousRelease = join(root, "before-chat-posted-by-module");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, fileOptions(previousRelease));
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('parent', 'family', 'ola', 'Ola', 'parent', 1, 0, 'red');
+        INSERT INTO chat_conversations (id, family_id, kind, name, created_by, created_at, updated_at)
+          VALUES ('general', 'family', 'general', NULL, NULL, 0, 0),
+                 ('room', 'family', 'family-room', 'Holidays', 'parent', 0, 0);
+        INSERT INTO chat_messages (id, family_id, conversation_id, author_id, text, created_at, link_module, link_item_id)
+          VALUES ('check-in', 'family', 'general', 'parent', 'I''m home · At Home', 1, 'location', 'home'),
+                 ('place-in-room', 'family', 'room', 'parent', 'Here', 2, 'location', 'home'),
+                 ('note', 'family', 'general', 'parent', 'Look', 3, 'notes', 'note-1'),
+                 ('plain', 'family', 'general', 'parent', 'Hello', 4, NULL, NULL);
+      `);
+
+      migrate(database, fileOptions(migrationsFolder));
+
+      expect(
+        database.sqlite
+          .prepare("SELECT id, posted_by_module FROM chat_messages WHERE posted_by_module NOT NULL")
+          .all(),
+      ).toEqual([{ id: "check-in", posted_by_module: "location" }]);
       database.sqlite.close();
     });
 

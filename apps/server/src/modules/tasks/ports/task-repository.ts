@@ -28,6 +28,11 @@ export interface TaskRepository {
     after: CompletedPosition | undefined,
     limit: number,
   ): Task[];
+  /**
+   * Up to `limit` tasks the member sees whose title and description hold every word, each word
+   * typed the start of one of theirs: those not done yet first, then the latest made.
+   */
+  holding(familyId: string, viewerId: string, words: readonly string[], limit: number): Task[];
   find(familyId: string, taskId: string): Task | undefined;
   /** The series' open copies, whoever sees them, in no particular order; never a waiting one. */
   openCopies(familyId: string, seriesId: string): Task[];

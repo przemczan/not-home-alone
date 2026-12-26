@@ -8,6 +8,7 @@ import {
   type ModuleDefinition,
   type ModulePlatform,
 } from "../../platform/modules/index.ts";
+import { shoppingListAssistantActions } from "./adapters/assistant/shopping-list-actions.ts";
 import { shoppingListRouteHandlers } from "./adapters/http/shopping-list-handlers.ts";
 import { LiveShoppingListChanges } from "./adapters/live-updates/live-shopping-list-changes.ts";
 import {
@@ -37,6 +38,7 @@ import { RenameList } from "./application/rename-list.ts";
 import { RestoreList } from "./application/restore-list.ts";
 import { ShareList } from "./application/share-list.ts";
 import { ShoppingListLinkTarget } from "./application/shopping-list-link-target.ts";
+import { ShoppingListSearch } from "./application/shopping-list-search.ts";
 import { StarFavourite } from "./application/star-favourite.ts";
 import { TickItem } from "./application/tick-item.ts";
 import { UnpinList } from "./application/unpin-list.ts";
@@ -60,6 +62,9 @@ export function createShoppingListModule(platform: ModulePlatform): ModuleDefini
   // The history and favourites aren't live (docs/live-updates/spec.md), so their services get no
   // `changes`.
   const remembering = { history, transactions, clock: platform.clock };
+  const listLists = new ListLists(lists);
+  const getList = new GetList(lists);
+  const addItem = new AddItem(offline);
 
   return {
     key: SHOPPING_LIST_MODULE_KEY,
@@ -67,11 +72,11 @@ export function createShoppingListModule(platform: ModulePlatform): ModuleDefini
     // docs/accounts-and-access/spec.md, role defaults per module: everyone edits the lists.
     roleDefaults: { parent: "edit", child: "edit" },
     routes: shoppingListRouteHandlers({
-      listLists: new ListLists(lists),
-      getList: new GetList(lists),
+      listLists,
+      getList,
       createList: new CreateList(writing),
       renameList: new RenameList(writing),
-      addItem: new AddItem(offline),
+      addItem,
       tickItem: new TickItem({ ...offline, history }),
       untickItem: new UntickItem(offline),
       addItems: new AddItems(offline),
@@ -101,6 +106,8 @@ export function createShoppingListModule(platform: ModulePlatform): ModuleDefini
       },
     ],
     linkTarget: new ShoppingListLinkTarget(lists),
+    search: new ShoppingListSearch(lists, madeThrough),
+    assistant: shoppingListAssistantActions({ listLists, getList, addItem, madeThrough }),
     // A removed member's private lists go, with their items and pins, and so do their own pins.
     // Their shared lists and items stay under their name marked removed
     // (docs/modules/decisions/0012-removed-member-handler.md); those rows keep pointing at the

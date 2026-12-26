@@ -75,6 +75,8 @@ import {
 } from "./platform/live-updates/event-stream.ts";
 import type { ModuleAccess } from "./platform/live-updates/audience-filter.ts";
 import type { Logger } from "./platform/logger.ts";
+import { AssistantActions } from "./platform/mcp/assistant-actions-runner.ts";
+import { createAssistantServer } from "./platform/mcp/assistant-server.ts";
 import { registerMcpEndpoint } from "./platform/mcp/mcp-endpoint.ts";
 import { Ffmpeg, MediaPreparer, mediaLimit, SharpImages } from "./platform/media/index.ts";
 import {
@@ -877,6 +879,19 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     assistants: accounts.assistants,
     metadataAddress: protectedResourceMetadataAddress(origin),
     scope: ASSISTANT_SCOPE,
+    server: createAssistantServer({
+      actions: new AssistantActions({
+        registry: modules.registry,
+        members: platform.members,
+        madeThrough,
+        handledRequests,
+        origin,
+        logger: deps.logger,
+      }),
+      familyTimeZone: () => familyTimeZoneIn(deps.db.db),
+      release: deps.release,
+      logger: deps.logger,
+    }),
     clock,
     countRequest,
   });

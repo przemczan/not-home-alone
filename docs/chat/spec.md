@@ -486,7 +486,10 @@ item, in a conversation the member picks.
   never names chat: the post is checked before anything is sent (chat switched
   off, or no edit on it, refuses the check-in), it commits with the check-in's
   notification or not at all, and its live event and notifications go out after
-  that. General is made if nobody has listed the conversations yet
+  that. The message keeps the key of the module that posted it, and members'
+  assistants never see it
+  ([0017](decisions/0017-messages-another-module-posts.md)). General is made if
+  nobody has listed the conversations yet
   ([modules 0019](../modules/decisions/0019-slots-offered-through-the-shell-and-the-platform.md),
   [location spec](../location/spec.md#features)).
 - **How it is built:** chat offers the dialog through the web surface's

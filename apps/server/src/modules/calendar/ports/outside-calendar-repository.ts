@@ -36,6 +36,19 @@ export interface OutsideCalendarRepository {
     calendarIds: readonly string[],
     range: { readonly from: Date; readonly to: Date },
   ): readonly StoredOutsideOccurrence[];
+  /** The occurrence with the id, if it is one of these calendars'. */
+  findOccurrence(
+    familyId: string,
+    calendarIds: readonly string[],
+    id: string,
+  ): StoredOutsideOccurrence | undefined;
+  /** As `occurrencesNear`, of one calendar: the first `limit` by start. */
+  nextOccurrences(
+    familyId: string,
+    calendarId: string,
+    range: { readonly from: Date; readonly to: Date },
+    limit: number,
+  ): readonly StoredOutsideOccurrence[];
   /** The ids of the calendars the member hides. */
   hiddenBy(familyId: string, memberId: string): ReadonlySet<string>;
   setHidden(familyId: string, memberId: string, calendarId: string, hidden: boolean): void;

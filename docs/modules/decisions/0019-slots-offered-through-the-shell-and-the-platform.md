@@ -37,7 +37,8 @@ The using module names neither the filling module nor its parts.
   module that takes posts from others fills `ModuleDefinition.familyPost`, a
   `ModuleFamilyPostTarget`: `needs` (the permission the author must hold on it)
   and `post(post)`, which answers a `FamilyPosted`. A `FamilyPost` is
-  `familyId`, `author`, `text` and an optional `link` (a `StoredLink`). Chat
+  `familyId`, `author`, `postedByModule` (the posting module's own key), `text`
+  and an optional `link` (a `StoredLink`). Chat
   fills it with `needs: "edit"` (`apps/server/src/modules/chat/chat.module.ts`),
   and `PostToGeneral` posts the message to the family's General as its author,
   by the rules of a post of their own.

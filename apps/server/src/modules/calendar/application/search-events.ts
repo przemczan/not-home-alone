@@ -50,8 +50,16 @@ export class SearchEvents {
     this.#pageSize = pageSize;
   }
 
-  /** Throws `InvalidSearchCursor` for a cursor no page gave. */
-  execute(actor: Actor, query: string, cursor: string | undefined): FoundEventsPage {
+  /**
+   * Throws `InvalidSearchCursor` for a cursor no page gave. `placeLinks` are the links as they are
+   * searched, which for a member's assistant are fewer than the member's own.
+   */
+  execute(
+    actor: Actor,
+    query: string,
+    cursor: string | undefined,
+    placeLinks: PlaceLinks = this.#placeLinks,
+  ): FoundEventsPage {
     const present = this.#clock.now();
     const after = cursor === undefined ? undefined : parseSearchCursor(cursor, present);
     // Every page is worked out as of the first one's moment, so an event that ends between two
@@ -59,7 +67,7 @@ export class SearchEvents {
     const now = after?.now ?? present;
     const words = wordsOf(normalisedName(query));
     if (words.length === 0) return { items: [], total: 0, nextCursor: null };
-    const matches = this.#matcher(actor, words);
+    const matches = matcher(actor, words, placeLinks);
     const timeZone = this.#timeZones.family();
     const found = this.#events
       .seenFrom(actor.familyId, actor.memberId, EARLIEST_MOMENT)
@@ -79,21 +87,21 @@ export class SearchEvents {
           : null,
     };
   }
+}
 
-  #matcher(actor: Actor, words: readonly string[]): MatchesSearch {
-    const titles = new Map<string, string>();
-    const titleOf = (link: PlaceLink): string => {
-      const key = `${link.module}:${link.itemId}`;
-      const title = titles.get(key) ?? this.#placeLinks.availableTitle(actor, link) ?? "";
-      titles.set(key, title);
-      return title;
-    };
-    return ({ title, description, place, placeLink }) =>
-      textMatches(
-        [title, description, place, placeLink === null ? "" : titleOf(placeLink)].join("\n"),
-        words,
-      );
-  }
+function matcher(actor: Actor, words: readonly string[], placeLinks: PlaceLinks): MatchesSearch {
+  const titles = new Map<string, string>();
+  const titleOf = (link: PlaceLink): string => {
+    const key = `${link.module}:${link.itemId}`;
+    const title = titles.get(key) ?? placeLinks.availableTitle(actor, link) ?? "";
+    titles.set(key, title);
+    return title;
+  };
+  return ({ title, description, place, placeLink }) =>
+    textMatches(
+      [title, description, place, placeLink === null ? "" : titleOf(placeLink)].join("\n"),
+      words,
+    );
 }
 
 /**

@@ -42,7 +42,9 @@ members port and the time zones port (`ModulePlatform`), and it answers the `Mod
 | `memberRemoved` and `deleteData`: run in the platform's transaction, returning the files to remove after the commit | filled; `memberRemoved` called on every removal, `deleteData` called by `ModuleDataDeletion`, which has no caller yet |
 | `notificationTypes`: `name` (kebab-case), `titleKey`, optional `bodyKey`, `audience` (`members` or `admins`), optional `itemVisibleTo` and `nextReminders` | filled; `nextReminders` declared by no module, Tasks deliberately having none ([tasks 0012](../../tasks/decisions/0012-reminders-as-built.md)) ([notifications 0004](../../notifications/decisions/0004-delivery-as-built.md), [0006](../../notifications/decisions/0006-reminders-as-built.md)) |
 | `todayCards`: `key` (kebab-case, unique in the module) and `reads`, the module's own GET routes with view access the card calls | filled by calendar, tasks, shopping list and chat; checked at start-up (see the update of 2026-12-16 below) |
-| `search`, `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
+| `search`: the module's items holding the words, as an assistant may be told of them | filled by calendar, tasks, shopping list, notes, chat, documents and location; read by an assistant's `find` ([integrations](../../integrations/assistants.md#actions)) |
+| `assistant`: the module's actions for assistants, and the kinds of item `read` opens | actions filled by calendar, tasks, shopping list and notes, readers by those, chat and documents |
+| `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
 | `linkTarget`: one per module, resolving an item id for a member | filled by shopping list, notes, tasks and calendar ([0017](0017-links-as-built.md)) |
 
 The web surface (`apps/web/src/shell/surfaces.ts`, `WebSurface`) fills `key`,

@@ -8,6 +8,7 @@ export {
   type FamilyPost,
   type FamilyPosted,
   type FamilyPostRefusal,
+  type FoundItem,
   type ItemMadeThrough,
   type ItemsMadeThrough,
   type LinkedItem,
@@ -53,6 +54,18 @@ export {
   type SearchContext,
   type ThroughConnection,
 } from "./module-definition.ts";
+export {
+  assistantAction,
+  oldAndNew,
+  type AssistantAction,
+  type AssistantActionEffect,
+  type AssistantAnswer,
+  type AssistantContext,
+  type AssistantItemReader,
+  type ModuleAssistantActions,
+  type TextWriter,
+  type WrittenBy,
+} from "./assistant-actions.ts";
 export { createConnectionActionHandlers } from "./connection-action-routes.ts";
 export { HandledRequests } from "./handled-requests.ts";
 export { createWhoIsHomeHandlers } from "./who-is-home-routes.ts";

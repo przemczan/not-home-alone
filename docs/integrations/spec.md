@@ -14,8 +14,8 @@ own page, linked below. **Designed, not built yet**, but for:
   server. The web app names Home Assistant as who made its task; no app shows
   "Added by Home Assistant" yet;
 - an assistant's [sign-in](assistants.md#signing-in) on the server, its limits
-  and its end. The MCP server has no actions yet, and the web app has no screen
-  to connect one.
+  and its end, and the MCP server with its [actions](assistants.md#actions). The
+  web app has no screen to connect one yet.
 
 ## Connections
 
@@ -131,8 +131,8 @@ What the build must add, as the platform doesn't cover it today:
 |---|---|---|
 | A caller that isn't a member | Every caller has a `memberId`, and a `member` route would let a connection in | all; [api.md](api.md#which-routes-a-connection-may-call) |
 | Recording what an item was made through | Nothing | [above](#what-an-item-was-made-through) |
-| Search across modules | `ModuleSearch` is in the contract, but nothing calls it; only Location and Documents answer it | the `find` action |
-| Repeats of an add | Only the shopping list, and what an integration session sends, recognise a repeated request | assistants |
+| Search across modules | Built: every module an assistant can use answers `ModuleSearch`, which `find` calls | the `find` action |
+| Repeats of an add | Built: what an assistant adds is recognised as what an integration session sends is, in `handled_requests` | assistants |
 | Events recorded with the change | Events go out from memory after the commit, so a crash loses them | [webhooks.md](webhooks.md#none-lost) |
 | Arrived and left as events, and which place is Home | Presence is worked out, but dropped when nobody has an alert; "home" is only an icon | [home-assistant.md](home-assistant.md#home-or-away) |
 | Outgoing requests with a body | Built for the AI provider: `OutgoingRequests` sends to public addresses, or only to home ones when asked to; webhooks don't use it yet | webhooks |

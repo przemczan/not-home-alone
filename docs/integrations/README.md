@@ -7,7 +7,7 @@ see and change. **Designed, not built yet**, but for:
 - integration sessions on the server, with home or away, its events,
   notifications and tasks, and the web screen that manages them, Settings ›
   Integrations;
-- an assistant's sign-in on the server, which has no actions or screens yet;
+- an assistant's sign-in and its actions on the server, which have no screens yet;
 - the AI provider and "Just say it" on the server, which have no screens yet.
 
 With nothing connected, NotHomeAlone stays as private as it is today.
