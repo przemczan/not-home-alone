@@ -153,7 +153,7 @@ The logo is "Not alone": a roof over two dots, a grown-up and a child, in `indic
 - `src/tokens.css`: the tokens as CSS custom properties, all prefixed `--nha-`, plus the `--nha-type-*` font shorthands. Generated.
 - `src/theme.css`: the Tailwind 4 theme over the tokens, the `type-*` utilities, the fonts and the base element rules. Generated.
 - `src/member-colours.css`: the theme's amounts a custom member colour's tint and text tone are mixed by, and `success-subtle` as an opaque colour for avatar rings.
-- `src/fonts/`: Geist and Geist Mono (variable woff2), SIL OFL (`OFL.txt`).
+- `src/fonts/`: Geist and Geist Mono (variable woff2), the whole files of the npm package `geist` 1.10.0, SIL OFL (`OFL.txt`).
 - `src/components/`: one folder per component, `<Name>.tsx` with its props and usage as TSDoc, `<Name>.test.tsx`, `index.ts`.
 - `src/layouts/`: AuthLayout, AppShell.
 - `src/brand/`: Logo, the product name, the drawings of the mark and the name, the logo files, favicon and app icons.

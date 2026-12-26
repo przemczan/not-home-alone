@@ -108,7 +108,8 @@ not-unreachable's, unchanged ([0001](decisions/0001-ember-accent.md),
 - **Corners:** soft, on one scale ([Tokens](#tokens)): controls 12px, cards
   16px, dialogs and phone sheets 20px at the top, badges as pills
   ([0015](decisions/0015-redesign-direction.md)).
-- **Font:** Geist and Geist Mono, self-hosted.
+- **Font:** Geist and Geist Mono, self-hosted, as the whole files of the `geist`
+  npm package: a cut-down copy lacks the Polish letters.
 
 ## Layout
 

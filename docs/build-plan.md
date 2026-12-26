@@ -468,7 +468,9 @@ After 16.2, 16.4, 16.5, 16.6 and 16.7 can.
 **Outcome:** one design of the web and Android screens, in light and dark, approved by
 the user: Settings › Integrations, connecting an assistant, webhooks, the AI
 provider, "Just say it", the home or away choice, and how an item shows what it
-was made through. The user confirms the spec's open choices with it.
+was made through. The user confirms the spec's open choices with it. It is
+[integrations/design/integrations.html](integrations/design/integrations.html),
+one self-contained file that opens offline.
 
 **Cites:** [integrations/spec.md](integrations/spec.md); [› To confirm](integrations/spec.md#to-confirm); [design-system/spec.md](design-system/spec.md); [mobile-app/ui-guidelines.md](mobile-app/ui-guidelines.md).
 

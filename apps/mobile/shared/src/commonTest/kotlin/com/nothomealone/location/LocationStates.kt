@@ -45,8 +45,7 @@ object LocationStates {
 
     /**
      * Design 1.1: Ola at School, Tomek near Chmielna, Jan near Wilanowska with a low battery, and Anna herself, as the
-     * server lists her too. The design's streets have an "ł", which the pinned Geist the screenshots draw with lacks, so
-     * these are others.
+     * server lists her too.
      */
     val sharing =
         listOf(
