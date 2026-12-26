@@ -1,17 +1,23 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
+import type { ItemsMadeThrough } from "../../../../platform/modules/index.ts";
 import type { ChecklistItem } from "../../domain/checklist-item.ts";
 import type { ChecklistRepository } from "../../ports/checklist-repository.ts";
 import { noteChecklistItems } from "./schema.ts";
 
 type ChecklistItemRow = typeof noteChecklistItems.$inferSelect;
 
-/** Every query filters by `family_id`, so no call reads or changes another family's rows. */
+/**
+ * Every query filters by `family_id`, so no call reads or changes another family's rows. A change
+ * of an item is a change of its note in the made-through record.
+ */
 export class SqliteChecklistRepository implements ChecklistRepository {
   readonly #db: Db;
+  readonly #madeThrough: ItemsMadeThrough;
 
-  constructor(db: Db) {
+  constructor(db: Db, madeThrough: ItemsMadeThrough) {
     this.#db = db;
+    this.#madeThrough = madeThrough;
   }
 
   listOf(familyId: string, noteId: string): ChecklistItem[] {
@@ -35,6 +41,7 @@ export class SqliteChecklistRepository implements ChecklistRepository {
 
   add(item: ChecklistItem): void {
     this.#db.insert(noteChecklistItems).values(rowOf(item)).run();
+    this.#madeThrough.changed(item.noteId);
   }
 
   update(item: ChecklistItem): void {
@@ -46,6 +53,7 @@ export class SqliteChecklistRepository implements ChecklistRepository {
         and(eq(noteChecklistItems.familyId, item.familyId), eq(noteChecklistItems.id, item.id)),
       )
       .run();
+    this.#madeThrough.changed(item.noteId);
   }
 
   renumber(items: readonly ChecklistItem[]): void {
@@ -61,10 +69,12 @@ export class SqliteChecklistRepository implements ChecklistRepository {
   }
 
   delete(familyId: string, itemId: string): void {
-    this.#db
+    const deleted = this.#db
       .delete(noteChecklistItems)
       .where(and(eq(noteChecklistItems.familyId, familyId), eq(noteChecklistItems.id, itemId)))
-      .run();
+      .returning({ noteId: noteChecklistItems.noteId })
+      .get();
+    if (deleted !== undefined) this.#madeThrough.changed(deleted.noteId);
   }
 
   deleteForNote(familyId: string, noteId: string): void {

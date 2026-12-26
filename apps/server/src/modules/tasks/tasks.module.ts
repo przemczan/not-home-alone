@@ -70,7 +70,8 @@ import type { RewardsSwitch } from "./ports/rewards-switch.ts";
  * tasks never imports it, and reads only whether it is on.
  */
 export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
-  const tasks = new SqliteTaskRepository(platform.database.db);
+  const madeThrough = platform.madeThrough.of(TASKS_MODULE_KEY);
+  const tasks = new SqliteTaskRepository(platform.database.db, madeThrough);
   const comments = new SqliteCommentRepository(platform.database.db);
   const members: Members = {
     find: (memberId) => platform.members.find(memberId),
@@ -165,6 +166,7 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
         approveTask: new ApproveTask(writing),
         sendBackTask: new SendBackTask(writing),
         pointsAdded: new PointsAdded(writing.points),
+        madeThrough,
         listComments: new ListComments(tasks, comments),
         addComment: new AddComment(writing),
         deleteComment: new DeleteComment(writing),
@@ -198,7 +200,7 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     // Their comments on shared tasks stay, naming them; those on their private tasks go with the
     // tasks, by cascade, and nobody else was ever told of them, as only the owner sees the task.
     memberRemoved: ({ tx, familyId, memberId }) => {
-      deleteMemberPrivateTasks(tx, familyId, memberId);
+      madeThrough.removed(deleteMemberPrivateTasks(tx, familyId, memberId));
       deleteMemberReminderSetting(tx, familyId, memberId);
       return noFilesToRemove;
     },

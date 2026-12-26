@@ -20,7 +20,12 @@ import {
   type UpcomingBirthday,
 } from "@nothomealone/contracts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
-import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
+import {
+  moduleRoute,
+  type ItemMadeThrough,
+  type ItemsMadeThrough,
+  type ModuleRoute,
+} from "../../../../platform/modules/index.ts";
 import { actorOf, type Actor } from "../../application/actor.ts";
 import type { AddComment } from "../../application/add-comment.ts";
 import type { BirthdayItem, ListUpcomingBirthdays } from "../../application/birthdays.ts";
@@ -61,7 +66,7 @@ import {
 } from "../../domain/reminder-choices.ts";
 import type { Member, Members } from "../../ports/members.ts";
 import type { PlatformPlaceLinks } from "../links/platform-place-links.ts";
-import { callerOf } from "./caller.ts";
+import { callerOf, requireMember, viewerOf } from "./caller.ts";
 import { answeringProblems } from "./problems.ts";
 
 export interface CalendarServices {
@@ -80,6 +85,8 @@ export interface CalendarServices {
   readonly listComments: ListComments;
   readonly addComment: AddComment;
   readonly deleteComment: DeleteComment;
+  /** Which connection each event was added and last changed through. */
+  readonly madeThrough: Pick<ItemsMadeThrough, "of">;
 }
 
 type PlaceLinkResolver = Pick<PlatformPlaceLinks, "resolve">;
@@ -97,21 +104,30 @@ export function calendarRouteHandlers(
   placeLinks: PlaceLinkResolver,
 ): ModuleRoute[] {
   const actor = (context: RequestContext): Actor => actorOf(callerOf(context), members);
-  const linksOf = (caller: Actor): PlaceLinkOf => resolvedPlaceLinksFor(placeLinks, caller);
-  const shownBody = (caller: Actor, shown: ShownEvent): CalendarEventBody =>
-    eventBody(shown, linksOf(caller));
+  const linksOf = (context: RequestContext): PlaceLinkOf =>
+    context.connection === null
+      ? resolvedPlaceLinksFor(placeLinks, callerOf(context))
+      : notAvailableToConnections;
+  const shownBody = (context: RequestContext, shown: ShownEvent): CalendarEventBody =>
+    eventBody(
+      shown,
+      linksOf(context),
+      services.madeThrough.of([shown.event.id]).get(shown.event.id),
+    );
   return [
     moduleRoute(calendarRoutes.listCalendarOccurrences, async ({ query }, context) =>
       answeringProblems(() => {
-        const caller = actor(context);
-        const occurrences = services.listOccurrences.execute(caller, {
+        const takingPart = query.takingPart === "true";
+        const outside = query.outside === "true";
+        if (takingPart || outside) requireMember(context);
+        const occurrences = services.listOccurrences.execute(viewerOf(context), {
           from: query.from,
           to: query.to,
           timeZone: query.timeZone,
-          takingPart: query.takingPart === "true",
-          outside: query.outside === "true",
+          takingPart,
+          outside,
         });
-        const placeLinkOf = linksOf(caller);
+        const placeLinkOf = linksOf(context);
         return {
           status: 200,
           body: { occurrences: occurrences.map((item) => itemBody(item, placeLinkOf)) },
@@ -120,9 +136,8 @@ export function calendarRouteHandlers(
     ),
     moduleRoute(calendarRoutes.searchCalendarEvents, async ({ query }, context) =>
       answeringProblems(() => {
-        const caller = actor(context);
-        const page = services.searchEvents.execute(caller, query.query, query.cursor);
-        const placeLinkOf = linksOf(caller);
+        const page = services.searchEvents.execute(actor(context), query.query, query.cursor);
+        const placeLinkOf = linksOf(context);
         return {
           status: 200,
           body: {
@@ -150,8 +165,7 @@ export function calendarRouteHandlers(
     ),
     moduleRoute(calendarRoutes.createCalendarEvent, async ({ body }, context) =>
       answeringProblems(() => {
-        const caller = actor(context);
-        const shown = services.createEvent.execute(caller, {
+        const shown = services.createEvent.execute(actor(context), {
           title: body.title,
           description: body.description,
           place: body.place,
@@ -166,25 +180,27 @@ export function calendarRouteHandlers(
           repeat: body.repeat,
           birthYear: body.birthYear,
         });
-        return { status: 201, body: shownBody(caller, shown) };
+        return { status: 201, body: shownBody(context, shown) };
       }),
     ),
     moduleRoute(calendarRoutes.getCalendarEvent, async ({ params, query }, context) =>
       answeringProblems(() => {
-        const caller = actor(context);
-        const shown = services.getEvent.execute(caller, params.eventId, query.occurrence);
-        return { status: 200, body: shownBody(caller, shown) };
+        const shown = services.getEvent.execute(
+          viewerOf(context),
+          params.eventId,
+          query.occurrence,
+        );
+        return { status: 200, body: shownBody(context, shown) };
       }),
     ),
     moduleRoute(calendarRoutes.changeCalendarEvent, async ({ params, body }, context) =>
       answeringProblems(() => {
-        const caller = actor(context);
-        const shown = services.changeEvent.execute(caller, params.eventId, {
+        const shown = services.changeEvent.execute(actor(context), params.eventId, {
           scope: body.scope,
           occurrence: body.occurrence,
           changes: fieldChangesOf(body.changes),
         });
-        return { status: 200, body: shownBody(caller, shown) };
+        return { status: 200, body: shownBody(context, shown) };
       }),
     ),
     moduleRoute(calendarRoutes.deleteCalendarEvent, async ({ params, query }, context) =>
@@ -195,9 +211,8 @@ export function calendarRouteHandlers(
     ),
     moduleRoute(calendarRoutes.shareCalendarEvent, async ({ params }, context) =>
       answeringProblems(() => {
-        const caller = actor(context);
-        const shown = services.shareEvent.execute(caller, params.eventId);
-        return { status: 200, body: shownBody(caller, shown) };
+        const shown = services.shareEvent.execute(actor(context), params.eventId);
+        return { status: 200, body: shownBody(context, shown) };
       }),
     ),
     moduleRoute(calendarRoutes.getCalendarReminderSettings, async (_request, context) =>
@@ -307,7 +322,10 @@ function momentsOf(occurrence: Occurrence): { startsAt: string | null; endsAt: s
  * The caller's resolutions of the place links one answer shows, each item resolved once: never
  * the stored module key and item id, which another reader may see differently.
  */
-function resolvedPlaceLinksFor(placeLinks: PlaceLinkResolver, caller: Actor): PlaceLinkOf {
+function resolvedPlaceLinksFor(
+  placeLinks: PlaceLinkResolver,
+  caller: Omit<Actor, "permission">,
+): PlaceLinkOf {
   const resolved = new Map<string, ResolvedLink>();
   return (link) => {
     if (link === null) return null;
@@ -321,7 +339,19 @@ function resolvedPlaceLinksFor(placeLinks: PlaceLinkResolver, caller: Actor): Pl
   };
 }
 
-function eventBody(shown: ShownEvent, placeLinkOf: PlaceLinkOf): CalendarEventBody {
+/**
+ * A place's title comes from another module, which an integration session never reaches, so it
+ * learns only that there is a link.
+ */
+function notAvailableToConnections(link: PlaceLink | null): ResolvedLink | null {
+  return link === null ? null : { state: "not-available", module: link.module };
+}
+
+function eventBody(
+  shown: ShownEvent,
+  placeLinkOf: PlaceLinkOf,
+  madeThrough: ItemMadeThrough | undefined,
+): CalendarEventBody {
   const { event, occurrence } = shown;
   return {
     id: event.id,
@@ -348,6 +378,7 @@ function eventBody(shown: ShownEvent, placeLinkOf: PlaceLinkOf): CalendarEventBo
     birthYear: event.birthYear,
     createdAt: event.createdAt.toISOString(),
     updatedAt: shown.updatedAt.toISOString(),
+    ...madeThrough,
   };
 }
 

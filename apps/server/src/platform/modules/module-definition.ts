@@ -493,6 +493,45 @@ export interface ModuleSeals {
   of(moduleKey: string): ModuleSeal;
 }
 
+/** A connection an item was added or changed through, such as Home Assistant or a member's assistant. */
+export interface ThroughConnection {
+  readonly id: string;
+  /** Its name now, or its last one once it has ended. */
+  readonly name: string;
+  /** The member an assistant acts as; null for an integration session. */
+  readonly memberId: string | null;
+}
+
+/** The connections an item was added and last changed through; each left out when directly. */
+export interface ItemMadeThrough {
+  readonly addedThrough?: ThroughConnection;
+  readonly changedThrough?: ThroughConnection;
+}
+
+/**
+ * What a module's items were made through (docs/integrations/spec.md#what-an-item-was-made-through).
+ * A repository tells it of every item it writes, on the connection the module's transactions run
+ * on; the platform knows whether a connection asked for the write.
+ */
+export interface ItemsMadeThrough {
+  added(itemId: string): void;
+  /**
+   * An item made out of another, such as a repeating task's next copy: it keeps what that one was
+   * added through, whoever's change made it.
+   */
+  continued(itemId: string, fromItemId: string): void;
+  /** A change made directly takes away what the item was last changed through. */
+  changed(itemId: string): void;
+  removed(itemIds: readonly string[]): void;
+  /** What each of the items was made through; an item made directly has no entry. */
+  of(itemIds: readonly string[]): ReadonlyMap<string, ItemMadeThrough>;
+}
+
+export interface ModuleMadeThrough {
+  /** The record of the module's own items. */
+  of(moduleKey: string): ItemsMadeThrough;
+}
+
 /** The platform's ports, which it gives each module's composition root. */
 export interface ModulePlatform {
   /** The instance's database, which the module's SQLite adapters keep its own tables in. */
@@ -537,6 +576,8 @@ export interface ModulePlatform {
   readonly outgoingFetch: OutgoingFetch;
   /** Seals a module's own secrets, without giving it the instance's secret key. */
   readonly seals: ModuleSeals;
+  /** Which connection each of a module's items was added and last changed through. */
+  readonly madeThrough: ModuleMadeThrough;
   /** Reads the time zones a module's wall-clock dates are in. */
   readonly timeZones: ModuleTimeZones;
   /** Reads the family's members, their roles and their module permissions. */

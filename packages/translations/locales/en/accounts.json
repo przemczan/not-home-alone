@@ -638,6 +638,12 @@
       },
       "chat": {
         "history-cleared": "Chat history cleared"
+      },
+      "connection": {
+        "made": "Connection made",
+        "changed": "Connection changed",
+        "token-replaced": "Connection given a new token",
+        "ended": "Connection ended"
       }
     },
     "areas": {
@@ -658,7 +664,8 @@
       "passkey": "All passkey renames",
       "update": "All updates",
       "location": "All location history deletions",
-      "chat": "All chat history clearings"
+      "chat": "All chat history clearings",
+      "connection": "All connection events"
     },
     "outcomes": {
       "succeeded": "Succeeded",
@@ -835,7 +842,8 @@
       "emailVia": {
         "confirmation-link": "Confirmed by its link.",
         "linked-account": "Confirmed as a linked account's verified email."
-      }
+      },
+      "connection": "{{name}}"
     },
     "loadOlder": "Load older events",
     "loadOlderFailed": "Couldn't load older events. Try again.",

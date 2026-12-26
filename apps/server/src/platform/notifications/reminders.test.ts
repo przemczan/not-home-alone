@@ -208,6 +208,7 @@ describe("deleting a member's or a module's data", () => {
       familyId: setup.familyId,
       files: storage.files,
       notifications: setup.notifications,
+      madeThrough: { deleteForModule: () => undefined },
       logger: silentLogger,
     }).delete(NOTES);
 

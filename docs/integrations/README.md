@@ -2,7 +2,8 @@
 
 How a family connects NotHomeAlone to its own assistant (MCP), Home Assistant,
 other services through webhooks and an AI provider, and decides what each may
-see and change. **Designed, not built yet.** With nothing connected,
+see and change. **Designed, not built yet**, but for
+integration sessions on the server. With nothing connected,
 NotHomeAlone stays as private as it is today.
 
 - [spec.md](spec.md): the connections, who allows and makes them, what each may reach, how an item shows what it was made through, what ends when, the choices to confirm and the gaps in the platform.

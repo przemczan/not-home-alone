@@ -6,6 +6,8 @@ import {
   AppSignInCodeInvalid,
   AppSignInRedirectInvalid,
   AvatarUnusable,
+  ConnectionNotFound,
+  CreateTasksNeedsTasks,
   EmailConfirmationInvalid,
   EmailNotSet,
   EmailSendingFailed,
@@ -104,7 +106,16 @@ export function problemOf(error: unknown): unknown {
       detail: "The family needs at least one enabled admin. Mark another Parent as admin first.",
     });
   }
-  if (error instanceof MemberNotFound || error instanceof InvitationNotFound) {
+  if (error instanceof CreateTasksNeedsTasks) {
+    return new HttpProblem(400, problemTypes.createTasksNeedsTasks, {
+      detail: "Creating tasks needs view on Tasks.",
+    });
+  }
+  if (
+    error instanceof MemberNotFound ||
+    error instanceof InvitationNotFound ||
+    error instanceof ConnectionNotFound
+  ) {
     return new HttpProblem(404, problemTypes.notFound);
   }
   if (error instanceof ModuleNotFound) {

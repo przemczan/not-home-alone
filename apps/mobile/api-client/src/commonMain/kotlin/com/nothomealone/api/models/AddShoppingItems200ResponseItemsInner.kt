@@ -23,6 +23,8 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerAddedThrough
+import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerChangedThrough
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -41,6 +43,8 @@ import kotlinx.serialization.encoding.*
  * @param addedAt When the item was added.
  * @param boughtBy The member who ticked the item as bought, or null while it is not bought.
  * @param boughtAt When it was ticked, or null.
+ * @param addedThrough
+ * @param changedThrough
  */
 @Serializable
 
@@ -74,7 +78,11 @@ data class AddShoppingItems200ResponseItemsInner (
     @SerialName(value = "boughtBy") @Required val boughtBy: kotlin.String?,
 
     /* When it was ticked, or null. */
-    @SerialName(value = "boughtAt") @Required val boughtAt: kotlin.time.Instant?
+    @SerialName(value = "boughtAt") @Required val boughtAt: kotlin.time.Instant?,
+
+    @SerialName(value = "addedThrough") val addedThrough: GetShoppingList200ResponseItemsInnerAddedThrough? = null,
+
+    @SerialName(value = "changedThrough") val changedThrough: GetShoppingList200ResponseItemsInnerChangedThrough? = null
 
 ) {
 

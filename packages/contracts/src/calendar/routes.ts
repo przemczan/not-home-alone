@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { timeZoneSchema } from "../family-settings.ts";
 import { resolvedLinkSchema, storedLinkSchema } from "../links.ts";
+import { madeThroughFields } from "../made-through.ts";
 import { repeatSchema } from "../repeat.ts";
 import { defineRoute, noContent } from "../route.ts";
 import { searchCursorSchema, searchPageFields, searchQuerySchema } from "../search.ts";
@@ -172,6 +173,7 @@ export const calendarEventSchema = z
       .describe("A Birthday event's year of birth; null for none."),
     createdAt: z.iso.datetime().describe("When the event was made."),
     updatedAt: z.iso.datetime().describe("When the event was last changed."),
+    ...madeThroughFields,
   })
   .describe("An event, at one of its occurrences when it repeats.");
 export type CalendarEvent = z.infer<typeof calendarEventSchema>;
@@ -448,9 +450,10 @@ export const calendarRoutes = {
     path: "/api/v1/calendar/occurrences",
     operationId: "listCalendarOccurrences",
     description:
-      "Lists the occurrences of the events the caller sees that overlap the days `from` to `to`, at most 400 days, the days cut in `timeZone`.",
+      "Lists the occurrences of the events the caller sees that overlap the days `from` to `to`, at most 400 days, the days cut in `timeZone`. An integration session sees shared events only, and may not ask for `takingPart` or `outside`.",
     module: CALENDAR_MODULE_KEY,
     access: "view",
+    openToConnections: true,
     request: {
       query: z
         .strictObject({
@@ -559,6 +562,7 @@ export const calendarRoutes = {
       "Gives an event at one occurrence; another member's private event, or a key off its schedule, is `not-found`.",
     module: CALENDAR_MODULE_KEY,
     access: "view",
+    openToConnections: true,
     request: { params: eventParams, query: occurrenceQuery },
     responses: { 200: calendarEventSchema },
   }),

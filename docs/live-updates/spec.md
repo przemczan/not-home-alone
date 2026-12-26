@@ -54,8 +54,8 @@ From [0003](decisions/0003-permission-filter.md):
 - At sending and at replay, a member gets an event only if the module is on,
   their permission on it is at least view, and they are in the audience. At
   replay the filter uses the permission and the module's state now.
-- An integration session, designed and not built yet, gets only events for
-  everyone with view, in the modules it may view
+- An integration session gets only events for everyone with view, in the
+  modules it may view, and no platform event
   ([integrations](../integrations/home-assistant.md#events)).
 - Gaining or losing sight of an item sends that member an item-shown or
   item-hidden event, named by the module; the client refetches, or drops the

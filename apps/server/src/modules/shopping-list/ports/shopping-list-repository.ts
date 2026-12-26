@@ -12,9 +12,10 @@ import type {
 export interface ShoppingListRepository {
   /**
    * Every list of the family the viewer sees (shared, or their own private ones), archived ones
-   * included, oldest first, each with its item counts and whether the viewer pinned it.
+   * included, oldest first, each with its item counts and whether the viewer pinned it. Null, an
+   * integration session, sees shared lists only, none pinned.
    */
-  listSummaries(familyId: string, viewerId: string): ShoppingListSummary[];
+  listSummaries(familyId: string, viewerId: string | null): ShoppingListSummary[];
   /** The list whoever owns it; the caller decides who may see it. */
   findList(familyId: string, listId: string): ShoppingList | undefined;
   /** How many of the list's items are not bought yet, and how many are bought. */

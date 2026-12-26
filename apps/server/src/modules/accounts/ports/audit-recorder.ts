@@ -1,4 +1,5 @@
 import type { EmailSendingFailure } from "../domain/errors.ts";
+import type { ConnectionKind, ConnectionPermission } from "../domain/connection.ts";
 import type { SsoProviderKind } from "../domain/sso.ts";
 
 /** Where a request came from, as the audit log records it. */
@@ -44,6 +45,22 @@ export type SsoSignInFailureReason =
 
 /** The SSO provider fields a `sso-provider.changed` entry names; never their values. */
 export type SsoProviderField = "name" | "issuer" | "clientId" | "clientSecret" | "enabled";
+
+/** A connection's name and what it may reach, as its audit entries hold them. */
+export interface ConnectionReach {
+  readonly name: string;
+  readonly modules: { readonly module: string; readonly permission: ConnectionPermission }[];
+  readonly sendNotifications: boolean;
+  readonly createTasks: boolean;
+  readonly knowWhoIsHome: boolean;
+}
+
+/** The connection of an audit entry; never its token. */
+interface ConnectionDetails {
+  readonly connectionId: string;
+  readonly kind: ConnectionKind;
+  readonly name: string;
+}
 
 interface SsoProviderDetails {
   readonly providerId: string;
@@ -214,6 +231,21 @@ export type AccountsAuditEvent =
       readonly details: { readonly reason: "first-second-factor" | "regenerated" };
     }
   | { readonly type: "recovery-code.used"; readonly details: { readonly remaining: number } }
+  | {
+      readonly type: "connection.made";
+      readonly details: ConnectionDetails & { readonly reach: ConnectionReach };
+    }
+  | {
+      readonly type: "connection.changed";
+      readonly details: ConnectionDetails & {
+        readonly before: ConnectionReach;
+        readonly after: ConnectionReach;
+      };
+    }
+  | {
+      readonly type: "connection.token-replaced" | "connection.ended";
+      readonly details: ConnectionDetails;
+    }
   | {
       readonly type: "admin.reset";
       readonly details: { readonly reset: AdminResetPart[]; readonly sessionsEnded: number };

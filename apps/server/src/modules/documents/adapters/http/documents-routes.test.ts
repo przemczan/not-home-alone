@@ -725,6 +725,7 @@ describe("removing a member and deleting the data", () => {
       familyId: family.familyId,
       files: family.files,
       notifications: { deleteForModule: () => undefined },
+      madeThrough: { deleteForModule: () => undefined },
       logger: silentLogger,
     }).delete(DOCUMENTS_MODULE_KEY);
 

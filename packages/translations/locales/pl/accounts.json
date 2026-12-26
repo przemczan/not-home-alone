@@ -650,6 +650,12 @@
       },
       "chat": {
         "history-cleared": "Wyczyszczono historię czatu"
+      },
+      "connection": {
+        "made": "Utworzono połączenie",
+        "changed": "Zmieniono połączenie",
+        "token-replaced": "Nadano połączeniu nowy token",
+        "ended": "Zakończono połączenie"
       }
     },
     "areas": {
@@ -670,7 +676,8 @@
       "passkey": "Wszystkie zmiany nazw kluczy dostępu",
       "update": "Wszystkie aktualizacje",
       "location": "Wszystkie usunięcia historii lokalizacji",
-      "chat": "Wszystkie czyszczenia historii czatu"
+      "chat": "Wszystkie czyszczenia historii czatu",
+      "connection": "Wszystkie zdarzenia połączeń"
     },
     "outcomes": {
       "succeeded": "Powodzenie",
@@ -859,7 +866,8 @@
       "emailVia": {
         "confirmation-link": "Potwierdzono linkiem.",
         "linked-account": "Potwierdzono jako zweryfikowany e-mail połączonego konta."
-      }
+      },
+      "connection": "{{name}}"
     },
     "loadOlder": "Wczytaj starsze zdarzenia",
     "loadOlderFailed": "Nie udało się wczytać starszych zdarzeń. Spróbuj ponownie.",

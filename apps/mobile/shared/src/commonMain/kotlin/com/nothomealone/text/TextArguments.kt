@@ -9,6 +9,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "accounts_audit_details_admin_reset_reset" to listOf(TextArgument("parts")),
         "accounts_audit_details_admin_reset_sessions_ended" to listOf(TextArgument("count")),
         "accounts_audit_details_app_sign_in_code_issued" to listOf(TextArgument("redirectUri")),
+        "accounts_audit_details_connection" to listOf(TextArgument("name")),
         "accounts_audit_details_lifetime" to listOf(TextArgument("idle"), TextArgument("max")),
         "accounts_audit_details_locked_until" to listOf(TextArgument("time")),
         "accounts_audit_details_member_removed_files_removed" to listOf(TextArgument("count")),

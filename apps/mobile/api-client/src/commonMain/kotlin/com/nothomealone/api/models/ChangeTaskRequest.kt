@@ -37,7 +37,7 @@ import kotlinx.serialization.encoding.*
  * @param description The task's description, at most 2000 characters once trimmed; empty for none.
  * @param category The task's category, from a fixed list; `other` when not chosen.
  * @param priority The task's priority; `medium` when not chosen.
- * @param assigneeId The member the task is given to, or null for anyone.
+ * @param assigneeId The member an assistant acts as; null for an integration session.
  * @param dueDate The day the task is due, `YYYY-MM-DD`, on the family's wall clock.
  * @param dueTime The time the task is due, `HH:MM`, on the family's wall clock; needs a due date.
  * @param checklist Replaces the checklist's steps, in order, at most 50; kept ids keep their tick.
@@ -60,7 +60,7 @@ data class ChangeTaskRequest (
     /* The task's priority; `medium` when not chosen. */
     @SerialName(value = "priority") val priority: ChangeTaskRequest.Priority? = null,
 
-    /* The member the task is given to, or null for anyone. */
+    /* The member an assistant acts as; null for an integration session. */
     @SerialName(value = "assigneeId") val assigneeId: kotlin.String? = null,
 
     /* The day the task is due, `YYYY-MM-DD`, on the family's wall clock. */

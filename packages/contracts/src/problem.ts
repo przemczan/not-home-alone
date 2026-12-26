@@ -314,6 +314,13 @@ export const problemTypes = {
    */
   addressSearchUnavailable: "/problems/address-search-unavailable",
   /**
+   * The route doesn't take a connection's token, only a member's session
+   * (docs/integrations/api.md#which-routes-a-connection-may-call). Answered with 403.
+   */
+  notForConnections: "/problems/not-for-connections",
+  /** A connection may create tasks only with view on Tasks. Answered with 400. */
+  createTasksNeedsTasks: "/problems/create-tasks-needs-tasks",
+  /**
    * The folder can't be the files folder; `reasons` holds why, from `filesFolderRefusals`
    * (docs/architecture/decisions/0008-file-storage.md). Answered with 422.
    */

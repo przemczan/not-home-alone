@@ -94,7 +94,8 @@ export function createCalendarModule(
   platform: ModulePlatform,
   outsideFileReader: OutsideFileReader = createWorkerOutsideFileReader(),
 ): ModuleDefinition {
-  const events = new SqliteEventRepository(platform.database.db);
+  const madeThrough = platform.madeThrough.of(CALENDAR_MODULE_KEY);
+  const events = new SqliteEventRepository(platform.database.db, madeThrough);
   const members: Members = {
     find: (memberId) => platform.members.find(memberId),
     list: () => platform.members.list(),
@@ -242,6 +243,7 @@ export function createCalendarModule(
           listComments: new ListComments(events, comments),
           addComment: new AddComment(writing),
           deleteComment: new DeleteComment(writing),
+          madeThrough,
         },
         members,
         placeLinks,
@@ -308,7 +310,9 @@ export function createCalendarModule(
     // the member hid goes.
     memberRemoved: ({ tx, familyId, memberId }) => {
       deleteFeedLinks(tx, familyId, memberId);
-      commentNotifications.commentsDeleted(deleteMemberPrivateEvents(tx, familyId, memberId));
+      const deleted = deleteMemberPrivateEvents(tx, familyId, memberId);
+      madeThrough.removed(deleted.eventIds);
+      commentNotifications.commentsDeleted(deleted.commentIds);
       deleteMemberReminderSettings(tx, familyId, memberId);
       deleteMemberOwnReminders(tx, familyId, memberId);
       deleteMemberOutsideCalendars(tx, familyId, memberId);

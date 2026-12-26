@@ -16,6 +16,7 @@
   <string name="accounts_audit_areas_admin">All admin resets</string>
   <string name="accounts_audit_areas_app_sign_in">All app sign-in events</string>
   <string name="accounts_audit_areas_chat">All chat history clearings</string>
+  <string name="accounts_audit_areas_connection">All connection events</string>
   <string name="accounts_audit_areas_invitation">All invitation events</string>
   <string name="accounts_audit_areas_location">All location history deletions</string>
   <string name="accounts_audit_areas_member">All member changes</string>
@@ -44,6 +45,7 @@
   <string name="accounts_audit_details_app_sign_in_code_reused_ended_already">The code may have leaked; the app session it started had already ended.</string>
   <string name="accounts_audit_details_avatar_change_removed">Photo removed.</string>
   <string name="accounts_audit_details_avatar_change_set">Photo set.</string>
+  <string name="accounts_audit_details_connection">%1$s</string>
   <string name="accounts_audit_details_email_change_added">Email added.</string>
   <string name="accounts_audit_details_email_change_changed">Email changed.</string>
   <string name="accounts_audit_details_email_change_removed">Email removed.</string>
@@ -164,6 +166,10 @@
   <string name="accounts_audit_events_app_sign_in_code_issued">App sign-in code issued</string>
   <string name="accounts_audit_events_app_sign_in_code_reused">App sign-in code used again</string>
   <string name="accounts_audit_events_chat_history_cleared">Chat history cleared</string>
+  <string name="accounts_audit_events_connection_changed">Connection changed</string>
+  <string name="accounts_audit_events_connection_ended">Connection ended</string>
+  <string name="accounts_audit_events_connection_made">Connection made</string>
+  <string name="accounts_audit_events_connection_token_replaced">Connection given a new token</string>
   <string name="accounts_audit_events_invitation_accepted">Invitation accepted</string>
   <string name="accounts_audit_events_invitation_created">Invitation created</string>
   <string name="accounts_audit_events_invitation_emailed">Invitation emailed</string>

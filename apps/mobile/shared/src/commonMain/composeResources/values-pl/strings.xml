@@ -16,6 +16,7 @@
   <string name="accounts_audit_areas_admin">Wszystkie resety administratorów</string>
   <string name="accounts_audit_areas_app_sign_in">Wszystkie zdarzenia logowania w aplikacji</string>
   <string name="accounts_audit_areas_chat">Wszystkie czyszczenia historii czatu</string>
+  <string name="accounts_audit_areas_connection">Wszystkie zdarzenia połączeń</string>
   <string name="accounts_audit_areas_invitation">Wszystkie zdarzenia zaproszeń</string>
   <string name="accounts_audit_areas_location">Wszystkie usunięcia historii lokalizacji</string>
   <string name="accounts_audit_areas_member">Wszystkie zmiany członków</string>
@@ -46,6 +47,7 @@
   <string name="accounts_audit_details_app_sign_in_code_reused_ended_already">Kod mógł wyciec; sesja aplikacji, którą rozpoczął, była już zakończona.</string>
   <string name="accounts_audit_details_avatar_change_removed">Usunięto zdjęcie.</string>
   <string name="accounts_audit_details_avatar_change_set">Ustawiono zdjęcie.</string>
+  <string name="accounts_audit_details_connection">%1$s</string>
   <string name="accounts_audit_details_email_change_added">Dodano e-mail.</string>
   <string name="accounts_audit_details_email_change_changed">Zmieniono e-mail.</string>
   <string name="accounts_audit_details_email_change_removed">Usunięto e-mail.</string>
@@ -176,6 +178,10 @@
   <string name="accounts_audit_events_app_sign_in_code_issued">Wydano kod logowania do aplikacji</string>
   <string name="accounts_audit_events_app_sign_in_code_reused">Ponowne użycie kodu logowania do aplikacji</string>
   <string name="accounts_audit_events_chat_history_cleared">Wyczyszczono historię czatu</string>
+  <string name="accounts_audit_events_connection_changed">Zmieniono połączenie</string>
+  <string name="accounts_audit_events_connection_ended">Zakończono połączenie</string>
+  <string name="accounts_audit_events_connection_made">Utworzono połączenie</string>
+  <string name="accounts_audit_events_connection_token_replaced">Nadano połączeniu nowy token</string>
   <string name="accounts_audit_events_invitation_accepted">Przyjęto zaproszenie</string>
   <string name="accounts_audit_events_invitation_created">Utworzono zaproszenie</string>
   <string name="accounts_audit_events_invitation_emailed">Wysłano zaproszenie e-mailem</string>

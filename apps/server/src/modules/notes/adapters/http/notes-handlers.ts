@@ -11,7 +11,12 @@ import {
 } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
-import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
+import {
+  moduleRoute,
+  type ItemMadeThrough,
+  type ItemsMadeThrough,
+  type ModuleRoute,
+} from "../../../../platform/modules/index.ts";
 import type { Actor } from "../../application/actor.ts";
 import type { AddChecklistItem } from "../../application/add-checklist-item.ts";
 import type { ArchiveNote } from "../../application/archive-note.ts";
@@ -47,6 +52,7 @@ import type { NotesFilter } from "../../ports/note-repository.ts";
 import { answeringProblems } from "./problems.ts";
 
 export interface NotesServices {
+  readonly madeThrough: ItemsMadeThrough;
   readonly listNotes: ListNotes;
   readonly getNote: GetNote;
   readonly createNote: CreateNote;
@@ -88,29 +94,32 @@ export function notesRouteHandlers(services: NotesServices): ModuleRoute[] {
 function noteRoutes(services: NotesServices): ModuleRoute[] {
   return [
     moduleRoute(notesRoutes.listNotes, async ({ query }, context) =>
-      answeringProblems(() => ({
-        status: 200,
-        body: {
-          notes: services.listNotes.execute(actorOf(context), filterOf(query)).map(summaryBody),
-        },
-      })),
+      answeringProblems(() => {
+        const notes = services.listNotes.execute(actorOf(context), filterOf(query));
+        const madeThrough = services.madeThrough.of(notes.map((note) => note.id));
+        return {
+          status: 200,
+          body: { notes: notes.map((note) => summaryBody(note, madeThrough.get(note.id))) },
+        };
+      }),
     ),
     moduleRoute(notesRoutes.createNote, async ({ body }, context) =>
       answeringProblems(() => ({
         status: 201,
-        body: noteBody(services.createNote.execute(actorOf(context), body)),
+        body: noteAnswer(services, services.createNote.execute(actorOf(context), body)),
       })),
     ),
     moduleRoute(notesRoutes.getNote, async ({ params }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: noteBody(services.getNote.execute(actorOf(context), params.noteId)),
+        body: noteAnswer(services, services.getNote.execute(actorOf(context), params.noteId)),
       })),
     ),
     moduleRoute(notesRoutes.saveNote, async ({ params, body }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: noteBody(
+        body: noteAnswer(
+          services,
           services.saveNote.execute(
             actorOf(context),
             params.noteId,
@@ -123,13 +132,16 @@ function noteRoutes(services: NotesServices): ModuleRoute[] {
     moduleRoute(notesRoutes.shareNote, async ({ params }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: noteBody(services.shareNote.execute(actorOf(context), params.noteId)),
+        body: noteAnswer(services, services.shareNote.execute(actorOf(context), params.noteId)),
       })),
     ),
     moduleRoute(notesRoutes.makeNotePrivate, async ({ params }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: noteBody(services.makeNotePrivate.execute(actorOf(context), params.noteId)),
+        body: noteAnswer(
+          services,
+          services.makeNotePrivate.execute(actorOf(context), params.noteId),
+        ),
       })),
     ),
     moduleRoute(notesRoutes.deleteNote, async ({ params }, context) =>
@@ -141,7 +153,10 @@ function noteRoutes(services: NotesServices): ModuleRoute[] {
     moduleRoute(notesRoutes.recolourNote, async ({ params, body }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: noteBody(services.recolourNote.execute(actorOf(context), params.noteId, body.colour)),
+        body: noteAnswer(
+          services,
+          services.recolourNote.execute(actorOf(context), params.noteId, body.colour),
+        ),
       })),
     ),
   ];
@@ -152,31 +167,43 @@ function filingRoutes(services: NotesServices): ModuleRoute[] {
     moduleRoute(notesRoutes.fileNote, async ({ params, body }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: noteBody(services.fileNote.execute(actorOf(context), params.noteId, body.folderId)),
+        body: noteAnswer(
+          services,
+          services.fileNote.execute(actorOf(context), params.noteId, body.folderId),
+        ),
       })),
     ),
     moduleRoute(notesRoutes.pinNote, async ({ params }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: noteBody(services.pinNote.execute(actorOf(context), params.noteId, true)),
+        body: noteAnswer(services, services.pinNote.execute(actorOf(context), params.noteId, true)),
       })),
     ),
     moduleRoute(notesRoutes.unpinNote, async ({ params }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: noteBody(services.pinNote.execute(actorOf(context), params.noteId, false)),
+        body: noteAnswer(
+          services,
+          services.pinNote.execute(actorOf(context), params.noteId, false),
+        ),
       })),
     ),
     moduleRoute(notesRoutes.archiveNote, async ({ params }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: noteBody(services.archiveNote.execute(actorOf(context), params.noteId, true)),
+        body: noteAnswer(
+          services,
+          services.archiveNote.execute(actorOf(context), params.noteId, true),
+        ),
       })),
     ),
     moduleRoute(notesRoutes.unarchiveNote, async ({ params }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: noteBody(services.archiveNote.execute(actorOf(context), params.noteId, false)),
+        body: noteAnswer(
+          services,
+          services.archiveNote.execute(actorOf(context), params.noteId, false),
+        ),
       })),
     ),
   ];
@@ -295,7 +322,8 @@ function versionRoutes(services: NotesServices): ModuleRoute[] {
     moduleRoute(notesRoutes.restoreNoteVersion, async ({ params }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: noteBody(
+        body: noteAnswer(
+          services,
           services.restoreNoteVersion.execute(actorOf(context), params.noteId, params.versionId),
         ),
       })),
@@ -331,7 +359,12 @@ function filingBody(filing: Filing): Pick<NoteBody, "folderId" | "pinned" | "arc
   };
 }
 
-function noteBody({ note, filing }: FiledNote): NoteBody {
+function noteAnswer(services: NotesServices, filed: FiledNote): NoteBody {
+  const { id } = filed.note;
+  return noteBody(filed, services.madeThrough.of([id]).get(id));
+}
+
+function noteBody({ note, filing }: FiledNote, madeThrough?: ItemMadeThrough): NoteBody {
   return {
     id: note.id,
     ownerId: note.ownerId,
@@ -344,10 +377,11 @@ function noteBody({ note, filing }: FiledNote): NoteBody {
     colour: note.colour,
     ...filingBody(filing),
     version: note.version,
+    ...madeThrough,
   };
 }
 
-function summaryBody(summary: NoteSummary): NoteSummaryBody {
+function summaryBody(summary: NoteSummary, madeThrough?: ItemMadeThrough): NoteSummaryBody {
   return {
     id: summary.id,
     ownerId: summary.ownerId,
@@ -362,6 +396,7 @@ function summaryBody(summary: NoteSummary): NoteSummaryBody {
     preview: summary.preview,
     checklistCount: summary.checklistCount,
     checklistTickedCount: summary.checklistTickedCount,
+    ...madeThrough,
   };
 }
 

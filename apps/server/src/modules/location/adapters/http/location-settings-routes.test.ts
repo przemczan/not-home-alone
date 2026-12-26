@@ -300,6 +300,7 @@ describe("the hosted map in the web's Content Security Policy", () => {
       familyId: family.familyId,
       files: family.files,
       notifications: { deleteForModule: () => undefined },
+      madeThrough: { deleteForModule: () => undefined },
       logger: silentLogger,
     }).delete(LOCATION_MODULE_KEY);
     await switchLocation(true);

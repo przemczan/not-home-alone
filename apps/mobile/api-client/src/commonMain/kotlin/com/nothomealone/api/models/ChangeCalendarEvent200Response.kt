@@ -25,6 +25,8 @@ package com.nothomealone.api.models
 
 import com.nothomealone.api.models.CreateCalendarEvent201ResponseParticipantsInner
 import com.nothomealone.api.models.CreateCalendarEventRequestRepeat
+import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerAddedThrough
+import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerChangedThrough
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink
 
 import kotlinx.serialization.*
@@ -55,6 +57,8 @@ import kotlinx.serialization.encoding.*
  * @param birthYear A Birthday event's year of birth, for its age; from 1900 to the year it starts, else `birth-year-not-allowed`.
  * @param createdAt When the event was made.
  * @param updatedAt When the event was last changed.
+ * @param addedThrough
+ * @param changedThrough
  */
 @Serializable
 
@@ -119,7 +123,11 @@ data class ChangeCalendarEvent200Response (
     @SerialName(value = "createdAt") @Required val createdAt: kotlin.time.Instant,
 
     /* When the event was last changed. */
-    @SerialName(value = "updatedAt") @Required val updatedAt: kotlin.time.Instant
+    @SerialName(value = "updatedAt") @Required val updatedAt: kotlin.time.Instant,
+
+    @SerialName(value = "addedThrough") val addedThrough: GetShoppingList200ResponseItemsInnerAddedThrough? = null,
+
+    @SerialName(value = "changedThrough") val changedThrough: GetShoppingList200ResponseItemsInnerChangedThrough? = null
 
 ) {
 

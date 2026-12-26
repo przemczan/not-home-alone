@@ -201,6 +201,21 @@ export {
 } from "./family-settings.ts";
 export { filesRoutes } from "./files.ts";
 export {
+  CONNECTION_NAME_MAX_LENGTH,
+  connectionKinds,
+  connectionSchema,
+  connectionsRoutes,
+  integrationSessionModules,
+  integrationSessionPermissions,
+  integrationSessionRoutes,
+  type Connection,
+  type ConnectionAbilities,
+  type ConnectionKind,
+  type ConnectionWithToken,
+  type IntegrationSessionModule,
+  type IntegrationSessionPermission,
+} from "./integrations.ts";
+export {
   createdInvitationSchema,
   DEFAULT_INVITATION_LIFETIME_IN_DAYS,
   invitationLifetimesInDays,
@@ -260,6 +275,11 @@ export {
   type StoredLink,
 } from "./links.ts";
 export * from "./live-updates/index.ts";
+export {
+  madeThroughFields,
+  throughConnectionSchema,
+  type ThroughConnection,
+} from "./made-through.ts";
 export {
   MODULE_KEY_PATTERN,
   moduleEntrySchema,

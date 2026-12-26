@@ -23,6 +23,8 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerAddedThrough
+import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerChangedThrough
 import com.nothomealone.api.models.ListTasks200ResponseTasksInnerChecklistInner
 import com.nothomealone.api.models.ListTasks200ResponseTasksInnerRepeat
 import com.nothomealone.api.models.ListTasks200ResponseTasksInnerSentBack
@@ -58,6 +60,8 @@ import kotlinx.serialization.encoding.*
  * @param repeat
  * @param seriesId The series the task is a copy of, or null for a task that doesn't repeat.
  * @param nextTaskId The task's id.
+ * @param addedThrough
+ * @param changedThrough
  */
 @Serializable
 
@@ -131,7 +135,11 @@ data class MarkTaskDone200Response (
     @SerialName(value = "seriesId") @Required val seriesId: kotlin.String?,
 
     /* The task's id. */
-    @SerialName(value = "nextTaskId") @Required val nextTaskId: kotlin.String?
+    @SerialName(value = "nextTaskId") @Required val nextTaskId: kotlin.String?,
+
+    @SerialName(value = "addedThrough") val addedThrough: GetShoppingList200ResponseItemsInnerAddedThrough? = null,
+
+    @SerialName(value = "changedThrough") val changedThrough: GetShoppingList200ResponseItemsInnerChangedThrough? = null
 
 ) {
 

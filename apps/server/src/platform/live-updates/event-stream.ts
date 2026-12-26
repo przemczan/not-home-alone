@@ -24,6 +24,7 @@ import { ModuleSwitched } from "../modules/module-switched.ts";
 import type {
   Caller,
   CallerResolver,
+  ConnectionCaller,
   SessionCredential,
   SessionEndedHook,
 } from "../http/caller.ts";
@@ -32,6 +33,7 @@ import { SESSION_COOKIE } from "../http/session-cookie.ts";
 import { sessionCredentialOf, sessionTransportOf } from "../http/session-credential.ts";
 import {
   mayReach,
+  mayReachConnection,
   type Delivery,
   type ModuleAccess,
   type PlatformAudience,
@@ -82,9 +84,12 @@ export interface EventStreamDependencies extends LiveUpdatesTiming {
   readonly log: FastifyBaseLogger;
 }
 
-/** An open socket's member, session and subscription. */
-interface Connection {
-  caller: Caller;
+/** Whom a socket belongs to: a signed-in member, or an integration session. */
+type SocketHolder = Caller | ConnectionCaller;
+
+/** An open socket's holder, session and subscription. */
+interface OpenSocket {
+  holder: SocketHolder;
   readonly credential: SessionCredential;
   events: ReadonlySet<string>;
   /** Whether it answered the last ping. */
@@ -94,7 +99,8 @@ interface Connection {
 /**
  * The live-updates WebSocket at EVENTS_PATH (docs/live-updates/spec.md): one per open screen,
  * opened with the session cookie from the instance's own pages, or by the native app with its
- * bearer header (docs/architecture/decisions/0007-mobile-app-authentication.md). A client
+ * bearer header (docs/architecture/decisions/0007-mobile-app-authentication.md), or by an
+ * integration session with its token (docs/integrations/home-assistant.md). A client
  * subscribes to event types and gets each event of those types it may see, numbered by one
  * sequence for the whole server, in
  * a stream that starts anew with every process. A client that reconnects gets the events it missed
@@ -110,7 +116,7 @@ export class EventStream implements LiveEvents {
     perMessageDeflate: false,
     maxPayload: MAX_PAYLOAD_BYTES,
   });
-  readonly #connections = new Map<WebSocket, Connection>();
+  readonly #sockets = new Map<WebSocket, OpenSocket>();
   readonly #buffer: ReplayBuffer;
   readonly #eventTypes: ReadonlyMap<string, RoutedEventType>;
   readonly #timers: NodeJS.Timeout[] = [];
@@ -129,7 +135,7 @@ export class EventStream implements LiveEvents {
       headers.push(...headerLines(dependencies.apiVersionLifecycle.headersFor(request.url ?? "")));
     });
     this.#stopListening = dependencies.sessionEnded.onSessionEnded((sessionId) => {
-      this.#closeSessions((caller) => caller.sessionId === sessionId);
+      this.#closeSessions((holder) => sessionIdOf(holder) === sessionId);
     });
     this.#timers.push(
       setInterval(() => {
@@ -146,9 +152,9 @@ export class EventStream implements LiveEvents {
     );
   }
 
-  /** The sockets open now, from every member. */
+  /** The sockets open now, from every member and integration session. */
   openConnections(): number {
-    return this.#connections.size;
+    return this.#sockets.size;
   }
 
   /**
@@ -187,7 +193,7 @@ export class EventStream implements LiveEvents {
       // ws listens for the socket's errors from here on.
       socket.off("error", onSocketError);
       this.#server.handleUpgrade(request, socket, head, (client) => {
-        this.#connect(client, admitted.caller, admitted.credential);
+        this.#connect(client, admitted.holder, admitted.credential);
       });
     } catch (error) {
       this.#dependencies.log.error({ err: error }, "A live-updates upgrade failed");
@@ -195,11 +201,11 @@ export class EventStream implements LiveEvents {
     }
   };
 
-  /** The upgrade's member and session, or the status it is refused with. */
+  /** The upgrade's member or integration session, or the status it is refused with. */
   #admit(
     request: IncomingMessage,
     cookies: Readonly<Record<string, string | undefined>>,
-  ): { readonly caller: Caller; readonly credential: SessionCredential } | string {
+  ): { readonly holder: SocketHolder; readonly credential: SessionCredential } | string {
     const url = URL.parse(request.url ?? "", "http://localhost");
     if (url === null) return "400 Bad Request";
     if (url.pathname !== EVENTS_PATH) return "404 Not Found";
@@ -211,11 +217,16 @@ export class EventStream implements LiveEvents {
       return "403 Forbidden";
     }
     if (credential === undefined) return "401 Unauthorized";
-    const caller = this.#dependencies.callers.resolve(this.#dependencies.familyId, credential);
-    if (caller === null) return "401 Unauthorized";
+    const holder = this.#resolve(credential);
+    if (holder === null) return "401 Unauthorized";
     // Like every signed-in route, until a one-time password is replaced.
-    if (caller.passwordChangeRequired) return "403 Forbidden";
-    return { caller, credential };
+    if (!isConnection(holder) && holder.passwordChangeRequired) return "403 Forbidden";
+    return { holder, credential };
+  }
+
+  #resolve(credential: SessionCredential): SocketHolder | null {
+    const { callers, familyId } = this.#dependencies;
+    return callers.resolve(familyId, credential) ?? callers.resolveConnection(familyId, credential);
   }
 
   publish(event: LiveEventFields, options: PublishOptions): void {
@@ -244,7 +255,7 @@ export class EventStream implements LiveEvents {
   close(): void {
     for (const timer of this.#timers) clearInterval(timer);
     this.#stopListening();
-    for (const client of this.#connections.keys()) client.close(GOING_AWAY);
+    for (const client of this.#sockets.keys()) client.close(GOING_AWAY);
     this.#server.close();
   }
 
@@ -266,36 +277,37 @@ export class EventStream implements LiveEvents {
       this.#buffer.append({ ...event, sequence }, delivery);
     }
     const message = JSON.stringify({ type: "event", event } satisfies ServerMessage);
-    for (const [client, connection] of this.#connections) {
-      if (this.#receives(connection, event.type, delivery)) sendRaw(client, message);
+    for (const [client, openSocket] of this.#sockets) {
+      if (this.#receives(openSocket, event.type, delivery)) sendRaw(client, message);
     }
   }
 
-  #receives(connection: Connection, type: string, delivery: Delivery): boolean {
-    return (
-      connection.events.has(type) &&
-      mayReach(delivery, connection.caller, this.#dependencies.modules)
-    );
+  #receives({ events, holder }: OpenSocket, type: string, delivery: Delivery): boolean {
+    if (!events.has(type)) return false;
+    const { modules } = this.#dependencies;
+    return isConnection(holder)
+      ? mayReachConnection(delivery, holder, modules)
+      : mayReach(delivery, holder, modules);
   }
 
-  #connect(client: WebSocket, caller: Caller, credential: SessionCredential): void {
-    this.#connections.set(client, { caller, credential, events: new Set(), alive: true });
+  #connect(client: WebSocket, holder: SocketHolder, credential: SessionCredential): void {
+    this.#sockets.set(client, { holder, credential, events: new Set(), alive: true });
     client.on("message", (data, isBinary) => {
       this.#receive(client, data, isBinary);
     });
     client.on("pong", () => {
-      const connection = this.#connections.get(client);
-      if (connection !== undefined) connection.alive = true;
+      const openSocket = this.#sockets.get(client);
+      if (openSocket !== undefined) openSocket.alive = true;
     });
-    client.on("close", () => this.#connections.delete(client));
+    client.on("close", () => this.#sockets.delete(client));
     client.on("error", (error) => {
       this.#dependencies.log.warn({ err: error }, "A live-updates socket failed");
     });
   }
 
   #receive(client: WebSocket, data: RawData, isBinary: boolean): void {
-    const connection = this.#connections.get(client);
-    if (connection === undefined) return;
+    const openSocket = this.#sockets.get(client);
+    if (openSocket === undefined) return;
     // A text frame comes as one Buffer, as the server leaves `binaryType` at its default.
     const message =
       isBinary || !Buffer.isBuffer(data) ? undefined : parseClientMessage(data.toString("utf8"));
@@ -303,16 +315,16 @@ export class EventStream implements LiveEvents {
       send(client, { type: "refused", reason: "Not a subscribe message." });
       return;
     }
-    this.#subscribe(client, connection, message);
+    this.#subscribe(client, openSocket, message);
   }
 
   /**
    * Replaces the socket's subscription and catches it up, all in one synchronous run, so no event
    * is published between the answer and the replay.
    */
-  #subscribe(client: WebSocket, connection: Connection, message: ClientMessage): void {
+  #subscribe(client: WebSocket, openSocket: OpenSocket, message: ClientMessage): void {
     // An unknown type is left out rather than refused: the answer lists what the socket gets.
-    connection.events = new Set(message.events.filter((type) => this.#eventTypes.has(type)));
+    openSocket.events = new Set(message.events.filter((type) => this.#eventTypes.has(type)));
     const replay =
       message.resume === undefined
         ? undefined
@@ -325,12 +337,12 @@ export class EventStream implements LiveEvents {
       type: "subscribed",
       streamId: this.streamId,
       sequence: this.#sequence,
-      events: [...connection.events].toSorted(),
+      events: [...openSocket.events].toSorted(),
       catchUp,
     });
     if (replay?.kind !== "replay") return;
     for (const buffered of replay.events) {
-      if (this.#receives(connection, buffered.event.type, buffered)) {
+      if (this.#receives(openSocket, buffered.event.type, buffered)) {
         send(client, { type: "event", event: buffered.event });
       }
     }
@@ -338,12 +350,12 @@ export class EventStream implements LiveEvents {
 
   /** Terminates each socket that didn't answer the last ping, and pings the others. */
   #heartbeat(): void {
-    for (const [client, connection] of this.#connections) {
-      if (!connection.alive) {
+    for (const [client, openSocket] of this.#sockets) {
+      if (!openSocket.alive) {
         client.terminate();
         continue;
       }
-      connection.alive = false;
+      openSocket.alive = false;
       client.ping();
     }
   }
@@ -354,24 +366,21 @@ export class EventStream implements LiveEvents {
    * which also refreshes the member's role for the filter.
    */
   #checkSessions(): void {
-    const byToken = new Map<string, Caller | null>();
-    for (const connection of this.#connections.values()) {
-      const { token } = connection.credential;
+    const byToken = new Map<string, SocketHolder | null>();
+    for (const openSocket of this.#sockets.values()) {
+      const { token } = openSocket.credential;
       if (!byToken.has(token)) {
-        byToken.set(
-          token,
-          this.#dependencies.callers.resolve(this.#dependencies.familyId, connection.credential),
-        );
+        byToken.set(token, this.#resolve(openSocket.credential));
       }
-      const caller = byToken.get(token);
-      if (caller !== undefined && caller !== null) connection.caller = caller;
+      const holder = byToken.get(token);
+      if (holder !== undefined && holder !== null) openSocket.holder = holder;
     }
-    this.#closeSessions((_caller, credential) => byToken.get(credential.token) === null);
+    this.#closeSessions((_holder, credential) => byToken.get(credential.token) === null);
   }
 
-  #closeSessions(ended: (caller: Caller, credential: SessionCredential) => boolean): void {
-    for (const [client, connection] of this.#connections) {
-      if (ended(connection.caller, connection.credential)) {
+  #closeSessions(ended: (holder: SocketHolder, credential: SessionCredential) => boolean): void {
+    for (const [client, openSocket] of this.#sockets) {
+      if (ended(openSocket.holder, openSocket.credential)) {
         client.close(SESSION_ENDED_CLOSE_CODE, "Session ended");
       }
     }
@@ -427,6 +436,15 @@ export function registerEventStream(
     stream.close();
   });
   return stream;
+}
+
+function isConnection(holder: SocketHolder): holder is ConnectionCaller {
+  return "connectionId" in holder;
+}
+
+/** What {@link SessionEndedHook} names the holder's session by: a connection is its own session. */
+function sessionIdOf(holder: SocketHolder): string {
+  return isConnection(holder) ? holder.connectionId : holder.sessionId;
 }
 
 function parseClientMessage(text: string): ClientMessage | undefined {

@@ -64,6 +64,7 @@ describe("who sees a list", () => {
   it("is the owner alone for a private list", () => {
     expect(canSee(listOf("private"), "owner")).toBe(true);
     expect(canSee(listOf("private"), "someone else")).toBe(false);
+    expect(canSee(listOf("private"), null)).toBe(false);
   });
 });
 

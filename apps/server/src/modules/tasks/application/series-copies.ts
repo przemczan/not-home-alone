@@ -42,7 +42,7 @@ export function makeNextCopy(writing: TaskWriting, current: Task, at: Date): Tas
     },
     at,
   );
-  tasks.add(copy);
+  tasks.addNextCopy(copy, current.id);
   reminders.syncTask(copy);
   seriesRepository.update(withCopyMade(series, at));
   return copy;

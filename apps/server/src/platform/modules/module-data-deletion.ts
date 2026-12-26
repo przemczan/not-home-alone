@@ -3,6 +3,7 @@ import type { Logger } from "../logger.ts";
 import type { NotificationsPlatform } from "../notifications/notifications-platform.ts";
 import type { FileStorage } from "../storage/file-storage.ts";
 import { runModulesAfterCommit } from "./after-commit.ts";
+import type { MadeThroughRecord } from "./made-through.ts";
 import type { DataRemoved } from "./module-definition.ts";
 import type { ModuleRegistry } from "./module-registry.ts";
 
@@ -12,6 +13,7 @@ export interface ModuleDataDeletionDependencies {
   readonly familyId: string;
   readonly files: FileStorage;
   readonly notifications: Pick<NotificationsPlatform, "deleteForModule">;
+  readonly madeThrough: Pick<MadeThroughRecord, "deleteForModule">;
   readonly logger: Logger;
 }
 
@@ -31,12 +33,14 @@ export class ModuleDataDeletion {
 
   /** Throws for a module the registry doesn't know; a handler that throws rolls it all back. */
   async delete(moduleKey: string): Promise<void> {
-    const { registry, database, familyId, files, notifications, logger } = this.#dependencies;
+    const { registry, database, familyId, files, notifications, madeThrough, logger } =
+      this.#dependencies;
     const module = registry.get(moduleKey);
     if (module === undefined) throw new Error(`No module has the key ${moduleKey}`);
     const removed: DataRemoved = database.sqlite.transaction(() => {
       const dataRemoved = module.deleteData({ tx: database.db, familyId });
       notifications.deleteForModule(database.db, familyId, moduleKey);
+      madeThrough.deleteForModule(database.db, familyId, moduleKey);
       files.recordDeletions(database.db, familyId, dataRemoved.filesToRemove);
       return dataRemoved;
     })();

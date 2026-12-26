@@ -6,7 +6,7 @@ import {
   type SignedInSession,
 } from "@nothomealone/contracts";
 import type { Clock } from "../../../../platform/clock.ts";
-import type { Caller, CallerResolver } from "../../../../platform/http/caller.ts";
+import type { Caller, CallerResolver, ConnectionCaller } from "../../../../platform/http/caller.ts";
 import { clientAddressKey, RateLimiter } from "../../../../platform/http/rate-limit.ts";
 import { auditOriginOf, type RequestContext } from "../../../../platform/http/request-context.ts";
 import { handle, type RouteHandlers } from "../../../../platform/http/routes.ts";
@@ -18,6 +18,7 @@ import type { EndSession } from "../../application/end-session.ts";
 import type { InspectSetupLink } from "../../application/inspect-setup-link.ts";
 import type { ListMembers } from "../../application/list-members.ts";
 import type { ListSessions, MemberSession } from "../../application/list-sessions.ts";
+import type { ResolveConnection } from "../../application/connections.ts";
 import type { ResolveSession } from "../../application/resolve-session.ts";
 import type {
   PendingSecondFactor,
@@ -37,6 +38,7 @@ import type { FamilyProfile } from "../../ports/family-profile.ts";
 import { recentSignInUntil } from "../../domain/session.ts";
 import { createAppSignInHandlers, type AppSignInServices } from "./app-sign-in-handlers.ts";
 import { memberBody, signedInCaller, signedInSession, type SessionAnswer } from "./bodies.ts";
+import { createConnectionsHandlers, type ConnectionsServices } from "./connections-handlers.ts";
 import {
   createMemberPermissionsHandlers,
   type MemberPermissionsServices,
@@ -68,6 +70,7 @@ export interface AccountsServices
   extends
     MembersServices,
     MemberPermissionsServices,
+    ConnectionsServices,
     ProfileServices,
     SignInMethodsServices,
     PasskeysServices,
@@ -155,6 +158,7 @@ export function createAccountsHandlers(
     }),
     ...createProfileHandlers(services, clock),
     ...createMemberPermissionsHandlers(services),
+    ...createConnectionsHandlers(services),
     ...createSignInMethodsHandlers(services),
     ...createSsoHandlers(services, { usingSetupLink }),
     ...createPasskeysHandlers(services, { usingSetupLink, startSession }),
@@ -370,9 +374,23 @@ export function createAccountsHandlers(
   };
 }
 
-/** Binds the platform's callers to the accounts sessions. */
-export function sessionCallerResolver(resolveSession: ResolveSession): CallerResolver {
+/** Binds the platform's callers to the accounts sessions and integration sessions. */
+export function sessionCallerResolver(
+  resolveSession: ResolveSession,
+  resolveConnection: ResolveConnection,
+): CallerResolver {
   return {
+    resolveConnection(familyId, { token, transport }): ConnectionCaller | null {
+      if (transport !== "bearer") return null;
+      const connection = resolveConnection.execute(familyId, token);
+      if (connection === null) return null;
+      return {
+        connectionId: connection.id,
+        familyId: connection.familyId,
+        permissionFor: (moduleKey) =>
+          resolveConnection.permissionNow(familyId, connection.id, moduleKey),
+      };
+    },
     resolve(familyId, { token, transport }): Caller | null {
       const client = transport === "bearer" ? "app" : "browser";
       const resolved = resolveSession.execute(familyId, token, client);

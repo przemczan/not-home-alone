@@ -104,6 +104,8 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.mapSourceUnavailable]: "The map can't be downloaded now",
   [problemTypes.addressSearchUnavailable]: "The map's address search can't be reached now",
   [problemTypes.noPhoneToReach]: "The member's phone can't be asked now",
+  [problemTypes.notForConnections]: "This route isn't for connections",
+  [problemTypes.createTasksNeedsTasks]: "Creating tasks needs view on Tasks",
   [problemTypes.filesFolderRefused]: "The folder can't be the files folder",
 };
 

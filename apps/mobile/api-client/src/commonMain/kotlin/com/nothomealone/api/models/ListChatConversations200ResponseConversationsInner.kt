@@ -36,7 +36,7 @@ import kotlinx.serialization.encoding.*
  * @param id The conversation's id.
  * @param kind `general`, the family's one conversation; `family-room`, seen by everyone with view; `private-room`, seen by its members only; `direct`, between two members.
  * @param name The room's name; null for General and a direct message, which clients name.
- * @param createdBy The member the task is given to, or null for anyone.
+ * @param createdBy The member an assistant acts as; null for an integration session.
  * @param createdAt When the conversation was made.
  * @param lastMessageAt When it last signed in; null if never.
  * @param lastMessage
@@ -61,7 +61,7 @@ data class ListChatConversations200ResponseConversationsInner (
     /* The room's name; null for General and a direct message, which clients name. */
     @SerialName(value = "name") @Required val name: kotlin.String?,
 
-    /* The member the task is given to, or null for anyone. */
+    /* The member an assistant acts as; null for an integration session. */
     @SerialName(value = "createdBy") @Required val createdBy: kotlin.String?,
 
     /* When the conversation was made. */

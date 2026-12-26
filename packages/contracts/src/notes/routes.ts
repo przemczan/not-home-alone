@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { memberColours } from "../accounts.ts";
+import { madeThroughFields } from "../made-through.ts";
 import { defineRoute, noContent } from "../route.ts";
 
 /** The module's key, which its routes, events and translation namespace carry. */
@@ -130,6 +131,7 @@ const noteFields = {
   pinned: z.boolean().describe("Whether the caller pinned the note, for themselves only."),
   archived: z.boolean().describe("Whether the caller archived the note, for themselves only."),
   version: noteVersionSchema,
+  ...madeThroughFields,
 };
 
 export const noteSchema = z

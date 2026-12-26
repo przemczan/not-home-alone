@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { madeThroughFields } from "../made-through.ts";
 import { defineRoute, noContent } from "../route.ts";
 
 /** The module's key, which its routes, events and translation namespace carry. */
@@ -139,6 +140,7 @@ export const shoppingItemSchema = z
       .nullable()
       .describe("The member who ticked the item as bought, or null while it is not bought."),
     boughtAt: z.iso.datetime().nullable().describe("When it was ticked, or null."),
+    ...madeThroughFields,
   })
   .describe("An item on a list.");
 
@@ -282,9 +284,10 @@ export const shoppingListRoutes = {
     path: "/api/v1/shopping-list/lists",
     operationId: "listShoppingLists",
     description:
-      "Lists the family's shopping lists the caller sees, oldest first, each with its open item count and the caller's own pin. Archived lists are included; another member's private lists are not.",
+      "Lists the family's shopping lists the caller sees, oldest first, each with its open item count and the caller's own pin. Archived lists are included; another member's private lists are not. An integration session sees shared lists only, none of them pinned.",
     module: SHOPPING_LIST_MODULE_KEY,
     access: "view",
+    openToConnections: true,
     responses: {
       200: z
         .strictObject({
@@ -323,6 +326,7 @@ export const shoppingListRoutes = {
     description: `Gives a list with its items; a list of another family is \`not-found\`. ${PRIVATE_LIST_NOT_FOUND}`,
     module: SHOPPING_LIST_MODULE_KEY,
     access: "view",
+    openToConnections: true,
     request: { params: listParams },
     responses: { 200: shoppingListDetailsSchema },
   }),

@@ -10,6 +10,7 @@ import {
   temporaryFileStorage,
 } from "../../../../../test-support/test-app.ts";
 import { unusedDiskSpace } from "../../../../../test-support/unused-disk-space.ts";
+import { noMadeThrough, nothingMadeThrough } from "../../../../../test-support/no-made-through.ts";
 import { unusedOutgoingFetch, unusedSeals } from "../../../../../test-support/unused-outgoing.ts";
 import { unusedEmail } from "../../../../../test-support/unused-email.ts";
 import { unusedAppPush } from "../../../../../test-support/unused-app-push.ts";
@@ -93,7 +94,7 @@ function storedTask(opened: Database, family: FamilyRows, details: Partial<NewTa
     { title: "Tidy up", ...details },
     madeAt,
   );
-  new SqliteTaskRepository(opened.db).add(task);
+  new SqliteTaskRepository(opened.db, nothingMadeThrough).add(task);
   return task;
 }
 
@@ -102,7 +103,7 @@ function approvedTask(opened: Database, family: FamilyRows, task: Task): Task {
   const [parent, child] = family.memberIds;
   const waiting = markDone(task, { memberId: child, role: "child" }, "child", true, later(1)).task;
   const done = approve(waiting, parent, later(2)).task;
-  new SqliteTaskRepository(opened.db).update(done);
+  new SqliteTaskRepository(opened.db, nothingMadeThrough).update(done);
   return done;
 }
 
@@ -188,6 +189,7 @@ function definitionOn(
       diskSpace: unusedDiskSpace,
       outgoingFetch: unusedOutgoingFetch,
       seals: unusedSeals,
+      madeThrough: noMadeThrough,
       release: "0.0.0-test",
       logger: silentLogger,
       modules: { isOn: () => true },
@@ -285,7 +287,7 @@ describe("SqlitePointsRepository", () => {
     );
     new SqliteTaskPoints(opened.db).add(entry);
 
-    new SqliteTaskRepository(opened.db).delete(family.familyId, task.id);
+    new SqliteTaskRepository(opened.db, nothingMadeThrough).delete(family.familyId, task.id);
 
     expect(points.history(family.familyId, child, undefined, 10)).toEqual([
       { ...entry, taskId: null, reason: null, purchaseId: null, rewardName: null },
@@ -494,7 +496,7 @@ describe("the module's data handlers", () => {
     const opened = openDatabase();
     const rewards = new SqliteRewardRepository(opened.db);
     const points = new SqlitePointsRepository(opened.db);
-    const tasks = new SqliteTaskRepository(opened.db);
+    const tasks = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const ours = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
     const taskIds = new Map<string, string>();

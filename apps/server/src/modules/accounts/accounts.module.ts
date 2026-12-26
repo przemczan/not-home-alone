@@ -1,6 +1,7 @@
 import type { AndroidApp } from "@nothomealone/contracts";
 import type { Language } from "@nothomealone/translations";
 import type { Clock } from "../../platform/clock.ts";
+import type { ThroughConnection } from "../../platform/modules/index.ts";
 import type { Database } from "../../platform/database/open.ts";
 import type { Email } from "../../platform/email/index.ts";
 import type { CallerResolver } from "../../platform/http/caller.ts";
@@ -26,6 +27,7 @@ import { SqliteInvitationRepository } from "./adapters/sqlite/sqlite-invitation-
 import { SqliteMemberRepository } from "./adapters/sqlite/sqlite-member-repository.ts";
 import { SqliteRecoveryCodeRepository } from "./adapters/sqlite/sqlite-recovery-code-repository.ts";
 import { SqliteSecondFactorRepository } from "./adapters/sqlite/sqlite-second-factor-repository.ts";
+import { SqliteConnectionRepository } from "./adapters/sqlite/sqlite-connection-repository.ts";
 import { SqliteSessionRepository } from "./adapters/sqlite/sqlite-session-repository.ts";
 import { SqliteSetupLinkRepository } from "./adapters/sqlite/sqlite-setup-link-repository.ts";
 import { SqliteSignInChallengeRepository } from "./adapters/sqlite/sqlite-sign-in-challenge-repository.ts";
@@ -66,6 +68,11 @@ import { IssueFirstAdminSetupLink } from "./application/issue-first-admin-setup-
 import { IssueMemberSetupLink } from "./application/issue-member-setup-link.ts";
 import { ListInvitations } from "./application/list-invitations.ts";
 import { ListMembers } from "./application/list-members.ts";
+import {
+  ManageConnections,
+  ReadThisConnection,
+  ResolveConnection,
+} from "./application/connections.ts";
 import { ListSessions } from "./application/list-sessions.ts";
 import { ReadProfile } from "./application/read-profile.ts";
 import { GetMemberPermissions, SetMemberPermissions } from "./application/member-permissions.ts";
@@ -156,6 +163,8 @@ import {
 export interface AccountsModuleDependencies {
   readonly database: Database;
   readonly clock: Clock;
+  /** The running release's version, which an integration session's connection test answers. */
+  readonly release: string;
   /** Where members reach the instance, which set-up links point to. */
   readonly origin: string;
   readonly sessionEnded: SessionEndedNotifier;
@@ -288,6 +297,11 @@ export interface AccountsModule {
   readonly removeEndedSessions: RemoveEndedSessions;
   /** Every session's id, which the platform's sweeps of what a session holds check against. */
   sessionIds(familyId: string): readonly string[];
+  /** The connections of these ids, ended ones too, to name on what was made through them. */
+  connectionsById(
+    familyId: string,
+    connectionIds: readonly string[],
+  ): ReadonlyMap<string, ThroughConnection>;
   /** Sweeps the sign-ins that waited for a second factor too long; the server runs it every hour. */
   readonly signInChallenges: SignInChallenges;
   /** Sweeps the SSO flows used or expired; the server runs it every hour. */
@@ -312,6 +326,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     sessionLifetimesFromMinutes(securitySettings.sessionLifetimes());
   const members = new SqliteMemberRepository(database.db);
   const sessions = new SqliteSessionRepository(database.db);
+  const connections = new SqliteConnectionRepository(database.db);
   const links = new SqliteSetupLinkRepository(database.db);
   const invitations = new SqliteInvitationRepository(database.db);
   const transactions = new SqliteTransactionRunner(database.sqlite);
@@ -681,6 +696,16 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       permissions: dependencies.modulePermissions,
       clock,
     }),
+    release: dependencies.release,
+    manageConnections: new ManageConnections({
+      connections,
+      tokens,
+      notifier,
+      transactions,
+      clock,
+      audit,
+    }),
+    readThisConnection: new ReadThisConnection(connections),
     endMemberSessions: new EndMemberSessions({
       members,
       sessions,
@@ -844,6 +869,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
         clock,
         lifetimes,
       }),
+      new ResolveConnection({ connections, tokens, clock }),
     ),
     issueFirstAdminSetupLink: new IssueFirstAdminSetupLink({
       members,
@@ -876,6 +902,12 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       lifetimes,
     }),
     sessionIds: (familyId) => sessions.listIds(familyId),
+    connectionsById: (familyId, connectionIds) =>
+      new Map(
+        connections
+          .listByIds(familyId, connectionIds)
+          .map(({ id, name, memberId }) => [id, { id, name, memberId }]),
+      ),
     signInChallenges,
     removeEndedSsoFlows: new RemoveEndedSsoFlows({ flows: ssoFlowRepository, clock }),
     removeEndedEmailConfirmations: new RemoveEndedEmailConfirmations({

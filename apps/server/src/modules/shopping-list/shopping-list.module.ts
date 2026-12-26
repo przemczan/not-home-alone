@@ -48,7 +48,8 @@ import { UntickItem } from "./application/untick-item.ts";
  * family's history and favourites (docs/shopping-list/spec.md).
  */
 export function createShoppingListModule(platform: ModulePlatform): ModuleDefinition {
-  const lists = new SqliteShoppingListRepository(platform.database.db);
+  const madeThrough = platform.madeThrough.of(SHOPPING_LIST_MODULE_KEY);
+  const lists = new SqliteShoppingListRepository(platform.database.db, madeThrough);
   const transactions = new SqliteTransactionRunner(platform.database.sqlite);
   const changes = new LiveShoppingListChanges(platform.liveEvents);
   const history = new SqliteShoppingHistoryRepository(platform.database.db);
@@ -89,6 +90,7 @@ export function createShoppingListModule(platform: ModulePlatform): ModuleDefini
       removeHistoryEntry: new RemoveHistoryEntry(remembering),
       starFavourite: new StarFavourite(remembering),
       unstarFavourite: new UnstarFavourite(remembering),
+      madeThrough,
     }),
     eventTypes: shoppingListEvents,
     // The lists with items still to buy (docs/shopping-list/spec.md#today-card).
@@ -105,7 +107,7 @@ export function createShoppingListModule(platform: ModulePlatform): ModuleDefini
     // member, so removal must keep the member's row (marked removed) rather than delete it. It
     // keeps no files and sends no live events.
     memberRemoved: ({ tx, familyId, memberId }) => {
-      deleteMemberShoppingData(tx, familyId, memberId);
+      madeThrough.removed(deleteMemberShoppingData(tx, familyId, memberId));
       return noFilesToRemove;
     },
     deleteData: ({ tx, familyId }) => {

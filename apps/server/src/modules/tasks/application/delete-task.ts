@@ -40,9 +40,9 @@ export class DeleteTask {
         series.delete(actor.familyId, found.seriesId);
         return { deleted: gone, created: null };
       }
-      const gone = deleteTask(this.#writing, found);
+      // The next copy first, as it keeps what the deleted one was added through.
       const next = found.status === "open" ? makeNextCopy(this.#writing, found, clock.now()) : null;
-      return { deleted: [gone], created: next };
+      return { deleted: [deleteTask(this.#writing, found)], created: next };
     });
     for (const task of deleted) announceDeleted(this.#writing, task);
     if (created !== null) changes.taskCreated(created);

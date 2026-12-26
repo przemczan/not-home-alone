@@ -263,7 +263,7 @@ export class ChangeEvent {
     };
     // The new series first, so the changed occurrences it takes over are its own before the old
     // series lets go of the rest, the changed occurrences the move drops with their comments.
-    this.#writing.events.save(newSeries);
+    this.#writing.events.save(newSeries, event.id);
     const deletedCommentIds = this.#writing.events.save({
       event: ended,
       changedOccurrences: series.changedOccurrences.filter(

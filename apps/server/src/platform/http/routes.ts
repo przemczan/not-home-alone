@@ -17,8 +17,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { systemClock, type Clock } from "../clock.ts";
-import { accessRefusal, type ModuleAccessGuard } from "./access-guard.ts";
-import type { Caller } from "./caller.ts";
+import { accessRefusal, notForConnections, type ModuleAccessGuard } from "./access-guard.ts";
 import { HttpProblem } from "./problems.ts";
 import { requestContextOf, type RequestContext } from "./request-context.ts";
 
@@ -190,6 +189,9 @@ function assertRegistrable(
     if (access === "secret-link" && route.appOnly === true) {
       fail(`of module ${route.module} is app only, which a secret link can't be`);
     }
+    if (route.openToConnections === true && (access !== "view" || route.appOnly === true)) {
+      fail(`of module ${route.module} is open to connections, which only a view route may be`);
+    }
     if (moduleGuard === undefined) fail(`of module ${route.module} has no module guard`);
     return;
   }
@@ -201,16 +203,25 @@ function assertRegistrable(
   }
 }
 
-/** Why the caller may not call the route now, or undefined; a module route asks its guard. */
+/**
+ * Why the request's member or integration session may not call the route now, or undefined; a module
+ * route asks its guard. An integration session is refused every route not opened to it, the public
+ * ones included.
+ */
 function refusalFor(
   route: RouteDefinition,
-  caller: Caller | null,
+  { caller, connection }: Pick<RequestContext, "caller" | "connection">,
   now: Date,
   moduleGuard: ModuleAccessGuard | undefined,
 ): HttpProblem | undefined {
-  if (!isModuleRoute(route)) return accessRefusal(route, caller, now);
+  if (!isModuleRoute(route)) {
+    if (connection === null) return accessRefusal(route, caller, now);
+    return route.access === "connection" ? undefined : notForConnections();
+  }
   if (moduleGuard === undefined) throw new Error(`Module route ${route.operationId} has no guard`);
-  return moduleGuard.refusal(route, caller, now);
+  return connection === null
+    ? moduleGuard.refusal(route, caller, now)
+    : moduleGuard.connectionRefusal(route, connection);
 }
 
 /**
@@ -367,12 +378,7 @@ export function registerRoutes(
         response: bodySchemas(route),
       },
       onRequest: async (request) => {
-        const refusal = refusalFor(
-          route,
-          requestContextOf(request).caller,
-          clock.now(),
-          moduleGuard,
-        );
+        const refusal = refusalFor(route, requestContextOf(request), clock.now(), moduleGuard);
         if (refusal !== undefined) throw refusal;
       },
       ...(stream === undefined

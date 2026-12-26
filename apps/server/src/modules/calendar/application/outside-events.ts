@@ -38,7 +38,11 @@ export class OutsideEvents {
    * doesn't hide; only those from 1 year back to 2 years ahead
    * (docs/calendar/decisions/0014-outside-calendars.md).
    */
-  on(actor: Actor, requested: DateRange, timeZone: string): OutsideItem[] {
+  on(
+    actor: Pick<Actor, "familyId" | "memberId">,
+    requested: DateRange,
+    timeZone: string,
+  ): OutsideItem[] {
     const shown = outsideDaysShown(this.#clock.now(), timeZone);
     const days = {
       from: requested.from > shown.from ? requested.from : shown.from,

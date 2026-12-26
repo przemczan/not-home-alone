@@ -9,8 +9,10 @@ import {
   isNotNull,
   or,
   sql,
+  type SQL,
 } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
+import type { ItemsMadeThrough } from "../../../../platform/modules/index.ts";
 import {
   DEFAULT_CATEGORY,
   isCategoryKey,
@@ -52,26 +54,31 @@ const itemCountColumns = {
 /** Every query filters by `family_id`, so no call reads or changes another family's rows. */
 export class SqliteShoppingListRepository implements ShoppingListRepository {
   readonly #db: Db;
+  readonly #madeThrough: ItemsMadeThrough;
 
-  constructor(db: Db) {
+  constructor(db: Db, madeThrough: ItemsMadeThrough) {
     this.#db = db;
+    this.#madeThrough = madeThrough;
   }
 
-  listSummaries(familyId: string, viewerId: string): ShoppingListSummary[] {
+  listSummaries(familyId: string, viewerId: string | null): ShoppingListSummary[] {
     return this.#db
       .select({
         ...getTableColumns(shoppingLists),
         ...itemCountColumns,
-        pinned: exists(
-          this.#db
-            .select()
-            .from(shoppingListPins)
-            .where(
-              and(
-                eq(shoppingListPins.listId, shoppingLists.id),
-                eq(shoppingListPins.memberId, viewerId),
-              ),
-            ),
+        pinned: (viewerId === null
+          ? sql`0`
+          : exists(
+              this.#db
+                .select()
+                .from(shoppingListPins)
+                .where(
+                  and(
+                    eq(shoppingListPins.listId, shoppingLists.id),
+                    eq(shoppingListPins.memberId, viewerId),
+                  ),
+                ),
+            )
         ).mapWith(Boolean),
       })
       .from(shoppingLists)
@@ -82,12 +89,7 @@ export class SqliteShoppingListRepository implements ShoppingListRepository {
           eq(shoppingItems.listId, shoppingLists.id),
         ),
       )
-      .where(
-        and(
-          eq(shoppingLists.familyId, familyId),
-          or(eq(shoppingLists.visibility, "shared"), eq(shoppingLists.ownerId, viewerId)),
-        ),
-      )
+      .where(and(eq(shoppingLists.familyId, familyId), seenBy(viewerId)))
       .groupBy(shoppingLists.id)
       .orderBy(asc(shoppingLists.createdAt), asc(shoppingLists.id))
       .all()
@@ -135,7 +137,7 @@ export class SqliteShoppingListRepository implements ShoppingListRepository {
   }
 
   deleteList(familyId: string, listId: string): void {
-    deleteLists(this.#db, familyId, [listId]);
+    this.#madeThrough.removed(deleteLists(this.#db, familyId, [listId]));
   }
 
   isPinned(familyId: string, listId: string, memberId: string): boolean {
@@ -182,36 +184,30 @@ export class SqliteShoppingListRepository implements ShoppingListRepository {
 
   addItem(item: ShoppingItem): void {
     this.#db.insert(shoppingItems).values(toItemRow(item)).run();
+    this.#madeThrough.added(item.id);
   }
 
   updatePurchase(item: ShoppingItem): void {
     const { boughtBy, boughtAt, countedInHistory, updatedAt } = toItemRow(item);
-    this.#db
-      .update(shoppingItems)
-      .set({ boughtBy, boughtAt, countedInHistory, updatedAt })
-      .where(and(eq(shoppingItems.familyId, item.familyId), eq(shoppingItems.id, item.id)))
-      .run();
+    this.#updateItem(item, { boughtBy, boughtAt, countedInHistory, updatedAt });
   }
 
   updateFields(item: ShoppingItem): void {
     const { name, quantityThousandths, unit, category, note, updatedAt } = toItemRow(item);
-    this.#db
-      .update(shoppingItems)
-      .set({ name, quantityThousandths, unit, category, note, updatedAt })
-      .where(and(eq(shoppingItems.familyId, item.familyId), eq(shoppingItems.id, item.id)))
-      .run();
+    this.#updateItem(item, { name, quantityThousandths, unit, category, note, updatedAt });
   }
 
   deleteItem(familyId: string, itemId: string): void {
-    this.#db
+    const { changes } = this.#db
       .delete(shoppingItems)
       .where(and(eq(shoppingItems.familyId, familyId), eq(shoppingItems.id, itemId)))
       .run();
+    if (changes > 0) this.#madeThrough.removed([itemId]);
   }
 
   deleteBoughtItems(familyId: string, listId: string, itemIds?: readonly string[]): number {
     if (itemIds?.length === 0) return 0;
-    return this.#db
+    const deleted = this.#db
       .delete(shoppingItems)
       .where(
         and(
@@ -221,7 +217,10 @@ export class SqliteShoppingListRepository implements ShoppingListRepository {
           itemIds === undefined ? undefined : inArray(shoppingItems.id, [...itemIds]),
         ),
       )
-      .run().changes;
+      .returning({ id: shoppingItems.id })
+      .all();
+    this.#madeThrough.removed(deleted.map(({ id }) => id));
+    return deleted.length;
   }
 
   categoryOrder(familyId: string): readonly string[] | undefined {
@@ -239,6 +238,15 @@ export class SqliteShoppingListRepository implements ShoppingListRepository {
       .values({ familyId, ...saved })
       .onConflictDoUpdate({ target: shoppingCategoryOrder.familyId, set: saved })
       .run();
+  }
+
+  #updateItem(item: ShoppingItem, columns: Partial<ItemRow>): void {
+    const { changes } = this.#db
+      .update(shoppingItems)
+      .set(columns)
+      .where(and(eq(shoppingItems.familyId, item.familyId), eq(shoppingItems.id, item.id)))
+      .run();
+    if (changes > 0) this.#madeThrough.changed(item.id);
   }
 }
 
@@ -260,9 +268,10 @@ export function deleteShoppingListData(db: Db, familyId: string): void {
 /**
  * Deletes a removed member's private lists, with their items and pins, and the member's own pins,
  * through `db`, the platform's open transaction. Their shared lists and the items they added or
- * bought stay, still naming them (docs/modules/decisions/0012-removed-member-handler.md).
+ * bought stay, still naming them (docs/modules/decisions/0012-removed-member-handler.md). Answers the
+ * deleted items' ids.
  */
-export function deleteMemberShoppingData(db: Db, familyId: string, memberId: string): void {
+export function deleteMemberShoppingData(db: Db, familyId: string, memberId: string): string[] {
   const privateListIds = db
     .select({ id: shoppingLists.id })
     .from(shoppingLists)
@@ -275,24 +284,39 @@ export function deleteMemberShoppingData(db: Db, familyId: string, memberId: str
     )
     .all()
     .map(({ id }) => id);
-  deleteLists(db, familyId, privateListIds);
+  const deletedItemIds = deleteLists(db, familyId, privateListIds);
   db.delete(shoppingListPins)
     .where(and(eq(shoppingListPins.familyId, familyId), eq(shoppingListPins.memberId, memberId)))
     .run();
+  return deletedItemIds;
 }
 
-/** Deletes the family's lists with these ids, their items and pins first, as they point at them. */
-function deleteLists(db: Db, familyId: string, listIds: readonly string[]): void {
-  if (listIds.length === 0) return;
+/**
+ * Deletes the family's lists with these ids, their items and pins first, as they point at them.
+ * Answers the deleted items' ids.
+ */
+function deleteLists(db: Db, familyId: string, listIds: readonly string[]): string[] {
+  if (listIds.length === 0) return [];
   db.delete(shoppingListPins)
     .where(and(eq(shoppingListPins.familyId, familyId), inArray(shoppingListPins.listId, listIds)))
     .run();
-  db.delete(shoppingItems)
+  const deletedItems = db
+    .delete(shoppingItems)
     .where(and(eq(shoppingItems.familyId, familyId), inArray(shoppingItems.listId, listIds)))
-    .run();
+    .returning({ id: shoppingItems.id })
+    .all();
   db.delete(shoppingLists)
     .where(and(eq(shoppingLists.familyId, familyId), inArray(shoppingLists.id, listIds)))
     .run();
+  return deletedItems.map(({ id }) => id);
+}
+
+/** Shared, or the member's own private list; shared only for null, an integration session. */
+function seenBy(memberId: string | null): SQL {
+  if (memberId === null) return eq(shoppingLists.visibility, "shared");
+  const seen = or(eq(shoppingLists.visibility, "shared"), eq(shoppingLists.ownerId, memberId));
+  if (seen === undefined) throw new Error("A visibility condition came out empty");
+  return seen;
 }
 
 /** The one pin of the member on the list, in the family. */

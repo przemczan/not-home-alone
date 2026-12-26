@@ -80,6 +80,26 @@ export const memberModulePermissions = sqliteTable(
 );
 
 /**
+ * The connection an item was added through and the one it was last changed through
+ * (docs/integrations/spec.md#what-an-item-was-made-through); no row for an item made directly.
+ */
+export const madeThrough = sqliteTable(
+  "made_through",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    moduleKey: text("module_key").notNull(),
+    /** No foreign key, as the platform sits below the modules; each forgets an item it deletes. */
+    itemId: text("item_id").notNull(),
+    /** No foreign keys, as the platform sits below accounts, which keeps ended connections. */
+    addedThrough: text("added_through"),
+    changedThrough: text("changed_through"),
+  },
+  (table) => [primaryKey({ columns: [table.familyId, table.moduleKey, table.itemId] })],
+);
+
+/**
  * The stored files' details, one row per file in `<data>/files/<id>`, which the storage port writes
  * once and never changes (docs/architecture/decisions/0017-write-once-storage-port.md).
  */

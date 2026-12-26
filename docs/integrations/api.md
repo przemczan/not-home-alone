@@ -24,7 +24,7 @@ Each has `family_id`.
 | `connection_modules` | the modules it may reach, and for an assistant whether outside calendars count |
 | `connection_tokens` | hashes only: an integration session's token; an assistant's access and refresh tokens, with their ends |
 | `oauth_clients`, `oauth_codes` | registered apps with their ways back; codes, hashed |
-| `made_through` | module, item, connection, and whether it was added or last changed through it |
+| `made_through` | module, item, the connection it was added through and the one it was last changed through |
 | `handled_requests` | repeats recognised: connection, key, result; deleted after a day |
 | `webhooks` | name, address, home-network tick, events, sealed secret, state |
 | `webhook_outbox`, `webhook_deliveries` | each event once; its tries per webhook, next try and result |
@@ -106,7 +106,8 @@ An assistant's token opens none of them: only `/mcp`.
 ## Made through, in answers
 
 Items gain optional `addedThrough` and `changedThrough`, each with the
-connection's `id` and `name`. That is additive, so it stays in `v1`
+connection's `id` and `name`, and the `memberId` an assistant acts as, null for
+an integration session. That is additive, so it stays in `v1`
 ([architecture 0006](../architecture/decisions/0006-api-shape-and-versioning.md)).
 A task made by an integration session answers the connection's id as `ownerId`:
 the field can't become null in `v1`, and an older app shows an id it doesn't

@@ -496,9 +496,12 @@ used, makes an integration session and ends any of them.
 ### 16.4 Assistant: sign-in with OAuth
 
 **Outcome:** the server's own OAuth sign-in for assistants, both ways to register,
-short tokens that work only for `/mcp`, and the `/.well-known` metadata.
+short tokens that work only for `/mcp`, and the `/.well-known` metadata. With the
+first assistants comes what ends them, as the server has none before: their
+member is removed, disabled or becomes a Child, all of the member's sessions end
+for safety (a password reset, `reset-admin`), or the admin turns assistants off.
 
-**Cites:** [integrations/assistants.md › Signing in](integrations/assistants.md#signing-in); [api › Assistant sign-in](integrations/api.md#assistant-sign-in); [integrations 0002](integrations/decisions/0002-assistant-sign-in.md); [research](integrations/research/mcp-and-claude.md); [architecture 0022](architecture/decisions/0022-webhooks-and-connections.md).
+**Cites:** [integrations/assistants.md › Signing in](integrations/assistants.md#signing-in); [spec › What ends when](integrations/spec.md#what-ends-when); [api › Assistant sign-in](integrations/api.md#assistant-sign-in); [integrations 0002](integrations/decisions/0002-assistant-sign-in.md); [research](integrations/research/mcp-and-claude.md); [architecture 0022](architecture/decisions/0022-webhooks-and-connections.md).
 
 **Waits for:** 16.2. **Size:** S. **Task:** [Assistant on the server: sign-in with OAuth](/tasks/fa3f52db-1b4f-4116-8361-0a2f09da0255).
 

@@ -8,6 +8,8 @@ export {
   type FamilyPost,
   type FamilyPosted,
   type FamilyPostRefusal,
+  type ItemMadeThrough,
+  type ItemsMadeThrough,
   type LinkedItem,
   type LinkTargetContext,
   type MemberProfilesChangedContext,
@@ -23,6 +25,7 @@ export {
   type ModuleFiles,
   type ModuleLinks,
   type ModuleLinkTarget,
+  type ModuleMadeThrough,
   type ModuleMember,
   type ModuleMemberBirthday,
   type ModuleMemberHolder,
@@ -42,6 +45,7 @@ export {
   type PermissionChangedContext,
   type RoleDefaults,
   type SearchContext,
+  type ThroughConnection,
 } from "./module-definition.ts";
 export type { AppPushRequest, ModuleAppPush } from "../notifications/web-push/app-push.ts";
 export type {
@@ -60,6 +64,7 @@ export {
   type ModuleMedia,
   type PreparedMedia,
 } from "../media/index.ts";
+export { MadeThroughRecord } from "./made-through.ts";
 export { MemberProfilesChange } from "./member-profiles-change.ts";
 export { MemberRemoval } from "./member-removal.ts";
 export { MemberTimeZonesChange } from "./member-time-zones-change.ts";

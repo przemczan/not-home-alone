@@ -92,6 +92,47 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
     fileCount: 5,
     bytes: 12000,
   },
+  "connection.made": {
+    connectionId: "c1",
+    kind: "integration-session",
+    name: "Home Assistant",
+    reach: {
+      name: "Home Assistant",
+      modules: [{ module: "tasks", permission: "view" }],
+      sendNotifications: false,
+      createTasks: false,
+      knowWhoIsHome: false,
+    },
+  },
+  "connection.changed": {
+    connectionId: "c1",
+    kind: "integration-session",
+    name: "Home Assistant",
+    before: {
+      name: "Home Assistant",
+      modules: [{ module: "tasks", permission: "view" }],
+      sendNotifications: false,
+      createTasks: false,
+      knowWhoIsHome: false,
+    },
+    after: {
+      name: "Home Assistant",
+      modules: [{ module: "tasks", permission: "view" }],
+      sendNotifications: false,
+      createTasks: false,
+      knowWhoIsHome: false,
+    },
+  },
+  "connection.token-replaced": {
+    connectionId: "c1",
+    kind: "integration-session",
+    name: "Home Assistant",
+  },
+  "connection.ended": {
+    connectionId: "c1",
+    kind: "integration-session",
+    name: "Home Assistant",
+  },
 };
 
 function entryOf(type: string, details: unknown): unknown {

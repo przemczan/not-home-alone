@@ -41,6 +41,14 @@ platform's ports, and its web surface; it never imports a module's internals.
   edit) it needs ([architecture 0006](../architecture/decisions/0006-api-shape-and-versioning.md)).
   A GET may instead be `secret-link`, answered with no session to whoever
   holds a secret in its path ([0015](decisions/0015-secret-link-access.md)).
+  A route refuses an integration session unless it is marked
+  `openToConnections`, which only a view route may be; it then answers shared
+  items only
+  ([integrations](../integrations/api.md#which-routes-a-connection-may-call)).
+- [ ] **Made through:** its repositories tell the platform's `madeThrough` of
+  each item they add, change and remove, and its answers carry `addedThrough`
+  and `changedThrough`
+  ([integrations](../integrations/spec.md#what-an-item-was-made-through)).
 - [ ] **Live update event types** that reach screens, with the item-shown and
   item-hidden events for its private items; each event's audience is given
   when it is published

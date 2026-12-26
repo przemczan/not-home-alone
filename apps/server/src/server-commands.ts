@@ -265,6 +265,7 @@ export function createServerCommands(dependencies: ServerCommandsDependencies): 
   });
   const accounts = createAccountsModule({
     database,
+    release: dependencies.release,
     clock,
     origin: dependencies.origin,
     sessionEnded,

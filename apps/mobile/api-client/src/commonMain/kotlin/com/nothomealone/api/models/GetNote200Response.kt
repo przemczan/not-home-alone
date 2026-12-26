@@ -23,6 +23,8 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerAddedThrough
+import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerChangedThrough
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -44,6 +46,8 @@ import kotlinx.serialization.encoding.*
  * @param archived Whether the caller archived the note, for themselves only.
  * @param version The version of the note's title and text, 1 when made and one higher with each save; checklist changes leave it.
  * @param text The note's text in Markdown.
+ * @param addedThrough
+ * @param changedThrough
  */
 @Serializable
 
@@ -86,7 +90,11 @@ data class GetNote200Response (
     @SerialName(value = "version") @Required val version: kotlin.Long,
 
     /* The note's text in Markdown. */
-    @SerialName(value = "text") @Required val text: kotlin.String
+    @SerialName(value = "text") @Required val text: kotlin.String,
+
+    @SerialName(value = "addedThrough") val addedThrough: GetShoppingList200ResponseItemsInnerAddedThrough? = null,
+
+    @SerialName(value = "changedThrough") val changedThrough: GetShoppingList200ResponseItemsInnerChangedThrough? = null
 
 ) {
 

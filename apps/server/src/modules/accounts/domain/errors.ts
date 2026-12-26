@@ -322,3 +322,13 @@ export class GoogleAccountSignInNotOffered extends AccountsError {
 export class SecondFactorRequired extends AccountsError {
   override readonly name = "SecondFactorRequired";
 }
+
+/** No connection of the family has this id, it has ended, or the change isn't for its kind. */
+export class ConnectionNotFound extends AccountsError {
+  override readonly name = "ConnectionNotFound";
+}
+
+/** An integration session may create tasks only with view on Tasks. */
+export class CreateTasksNeedsTasks extends AccountsError {
+  override readonly name = "CreateTasksNeedsTasks";
+}

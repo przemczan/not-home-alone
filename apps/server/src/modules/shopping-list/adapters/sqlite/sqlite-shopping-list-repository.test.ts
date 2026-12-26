@@ -8,6 +8,7 @@ import {
   temporaryFileStorage,
 } from "../../../../test-support/test-app.ts";
 import { unusedDiskSpace } from "../../../../test-support/unused-disk-space.ts";
+import { noMadeThrough, nothingMadeThrough } from "../../../../test-support/no-made-through.ts";
 import { unusedOutgoingFetch, unusedSeals } from "../../../../test-support/unused-outgoing.ts";
 import { unusedEmail } from "../../../../test-support/unused-email.ts";
 import { unusedAppPush } from "../../../../test-support/unused-app-push.ts";
@@ -169,7 +170,7 @@ describe("a list's visibility", () => {
   it("makes a list there before it shared and not archived, and refuses any other visibility", () => {
     const opened = openDatabase();
     const rows = familyWithRows(opened, "old");
-    const repository = new SqliteShoppingListRepository(opened.db);
+    const repository = new SqliteShoppingListRepository(opened.db, nothingMadeThrough);
     expect(repository.findList(rows.familyId, rows.listId)).toEqual(
       expect.objectContaining({ visibility: "shared", archivedAt: null }),
     );
@@ -185,7 +186,7 @@ describe("a list's visibility", () => {
   it("saves the visibility and the archive time", () => {
     const opened = openDatabase();
     const rows = familyWithRows(opened, "saver");
-    const repository = new SqliteShoppingListRepository(opened.db);
+    const repository = new SqliteShoppingListRepository(opened.db, nothingMadeThrough);
     const listId = listOwnedBy(opened, rows, rows.memberId);
     const list = repository.findList(rows.familyId, listId);
     if (list === undefined) throw new Error("No list");
@@ -201,16 +202,18 @@ describe("the lists a member sees", () => {
     const opened = openDatabase();
     const rows = familyWithRows(opened, "owner");
     const otherId = anotherMember(opened, rows, "other");
-    const repository = new SqliteShoppingListRepository(opened.db);
+    const repository = new SqliteShoppingListRepository(opened.db, nothingMadeThrough);
     const privateId = listOwnedBy(opened, rows, rows.memberId);
     const list = repository.findList(rows.familyId, rows.listId);
     if (list === undefined) throw new Error("No list");
     repository.updateList({ ...list, archivedAt: new Date(5) });
 
-    const idsFor = (viewerId: string): Set<string> =>
+    const idsFor = (viewerId: string | null): Set<string> =>
       new Set(repository.listSummaries(rows.familyId, viewerId).map((each) => each.list.id));
     expect(idsFor(rows.memberId)).toEqual(new Set([rows.listId, privateId]));
     expect(idsFor(otherId)).toEqual(new Set([rows.listId]));
+    // An integration session.
+    expect(idsFor(null)).toEqual(new Set([rows.listId]));
     expect(repository.listSummaries(rows.familyId, rows.memberId)).toEqual([
       expect.objectContaining({ openItemCount: 1, boughtItemCount: 0, pinned: false }),
       expect.objectContaining({ openItemCount: 1, boughtItemCount: 1, pinned: false }),
@@ -223,7 +226,7 @@ describe("a list's item counts", () => {
     const opened = openDatabase();
     const rows = familyWithRows(opened, "counter");
     const emptyId = anotherList(opened, rows);
-    const repository = new SqliteShoppingListRepository(opened.db);
+    const repository = new SqliteShoppingListRepository(opened.db, nothingMadeThrough);
     const countsOfList = (listId: string): unknown => {
       const summary = repository
         .listSummaries(rows.familyId, rows.memberId)
@@ -261,7 +264,7 @@ describe("pins", () => {
     const opened = openDatabase();
     const rows = familyWithRows(opened, "pinner");
     const otherId = anotherMember(opened, rows, "other");
-    const repository = new SqliteShoppingListRepository(opened.db);
+    const repository = new SqliteShoppingListRepository(opened.db, nothingMadeThrough);
 
     repository.pin(rows.familyId, rows.listId, rows.memberId, new Date(1));
     repository.pin(rows.familyId, rows.listId, rows.memberId, new Date(2));
@@ -269,6 +272,7 @@ describe("pins", () => {
     expect(repository.isPinned(rows.familyId, rows.listId, otherId)).toBe(false);
     expect(repository.listSummaries(rows.familyId, rows.memberId)[0]?.pinned).toBe(true);
     expect(repository.listSummaries(rows.familyId, otherId)[0]?.pinned).toBe(false);
+    expect(repository.listSummaries(rows.familyId, null)[0]?.pinned).toBe(false);
     expect(pinCount(opened, rows.familyId)).toBe(1);
 
     repository.unpin(rows.familyId, rows.listId, rows.memberId);
@@ -280,7 +284,7 @@ describe("pins", () => {
     const opened = openDatabase();
     const ours = familyWithRows(opened, "ours");
     const theirs = familyWithRows(opened, "theirs");
-    const repository = new SqliteShoppingListRepository(opened.db);
+    const repository = new SqliteShoppingListRepository(opened.db, nothingMadeThrough);
     repository.pin(theirs.familyId, theirs.listId, theirs.memberId, new Date(1));
     expect(repository.isPinned(ours.familyId, theirs.listId, theirs.memberId)).toBe(false);
     repository.unpin(ours.familyId, theirs.listId, theirs.memberId);
@@ -294,7 +298,7 @@ describe("deleting a list", () => {
     const ours = familyWithRows(opened, "ours");
     const theirs = familyWithRows(opened, "theirs");
     const otherId = anotherMember(opened, ours, "other");
-    const repository = new SqliteShoppingListRepository(opened.db);
+    const repository = new SqliteShoppingListRepository(opened.db, nothingMadeThrough);
     const keptId = anotherList(opened, ours);
     repository.pin(ours.familyId, ours.listId, ours.memberId, new Date(1));
     repository.pin(ours.familyId, ours.listId, otherId, new Date(1));
@@ -315,7 +319,7 @@ describe("the item fields", () => {
   it("give an item there before them quantity 1, no unit, category other and no note", () => {
     const opened = openDatabase();
     const rows = familyWithRows(opened, "old");
-    const repository = new SqliteShoppingListRepository(opened.db);
+    const repository = new SqliteShoppingListRepository(opened.db, nothingMadeThrough);
     for (const each of repository.itemsOf(rows.familyId, rows.listId)) {
       expect(each).toEqual(
         expect.objectContaining({ quantity: 1, unit: null, category: "other", note: null }),
@@ -333,7 +337,7 @@ describe("the item fields", () => {
   it("store the quantity exactly as thousandths, and save each field", () => {
     const opened = openDatabase();
     const rows = familyWithRows(opened, "fields");
-    const repository = new SqliteShoppingListRepository(opened.db);
+    const repository = new SqliteShoppingListRepository(opened.db, nothingMadeThrough);
     const at = new Date("2026-03-01T09:00:00.000Z");
     const added = newItem({
       id: randomUUID(),
@@ -386,7 +390,7 @@ describe("deleting items", () => {
     const opened = openDatabase();
     const ours = familyWithRows(opened, "ours");
     const theirs = familyWithRows(opened, "theirs");
-    const repository = new SqliteShoppingListRepository(opened.db);
+    const repository = new SqliteShoppingListRepository(opened.db, nothingMadeThrough);
     const [ourItem] = repository.itemsOf(ours.familyId, ours.listId);
     const [theirItem] = repository.itemsOf(theirs.familyId, theirs.listId);
     if (ourItem === undefined || theirItem === undefined) throw new Error("No items");
@@ -403,7 +407,7 @@ describe("deleting items", () => {
     const opened = openDatabase();
     const ours = familyWithRows(opened, "ours");
     const theirs = familyWithRows(opened, "theirs");
-    const repository = new SqliteShoppingListRepository(opened.db);
+    const repository = new SqliteShoppingListRepository(opened.db, nothingMadeThrough);
     const otherListId = anotherList(opened, ours);
     const at = new Date();
     const boughtElsewhere = {
@@ -434,12 +438,56 @@ describe("deleting items", () => {
   });
 });
 
+describe("the record of what items were made through", () => {
+  it("hears of every item written and deleted, a deleted list's too, and of no write that changed nothing", () => {
+    const opened = openDatabase();
+    const rows = familyWithRows(opened, "record");
+    const told: [string, ...string[]][] = [];
+    const repository = new SqliteShoppingListRepository(opened.db, {
+      ...nothingMadeThrough,
+      added: (id) => told.push(["added", id]),
+      changed: (id) => told.push(["changed", id]),
+      removed: (ids) => told.push(["removed", ...ids.toSorted()]),
+    });
+    const items = repository.itemsOf(rows.familyId, rows.listId);
+    const open = items.find((item) => item.bought === null);
+    const bought = items.find((item) => item.bought !== null);
+    if (open === undefined || bought === undefined) throw new Error("No items");
+    const [first, second] = ["first", "second"] as const;
+    const at = new Date();
+    const { familyId, listId, memberId: addedBy } = rows;
+    const jam = newItem({ id: first, familyId, listId, name: "jam", addedBy, at });
+
+    repository.addItem(jam);
+    repository.addItem({ ...jam, id: second });
+    repository.updateFields({ ...jam, name: "honey" });
+    repository.updatePurchase(tick(jam, addedBy, at).item);
+    repository.updatePurchase(untick(jam, at).item);
+    repository.updateFields({ ...jam, id: randomUUID() });
+    repository.deleteItem(familyId, open.id);
+    repository.deleteItem(familyId, open.id);
+    repository.deleteBoughtItems(familyId, listId);
+    repository.deleteList(familyId, listId);
+
+    expect(told).toEqual([
+      ["added", first],
+      ["added", second],
+      ["changed", first],
+      ["changed", first],
+      ["changed", first],
+      ["removed", open.id],
+      ["removed", bought.id],
+      ["removed", first, second],
+    ]);
+  });
+});
+
 describe("the category order", () => {
   it("is none until saved, then read as saved, per family", () => {
     const opened = openDatabase();
     const ours = familyWithRows(opened, "ours");
     const theirs = familyWithRows(opened, "theirs");
-    const repository = new SqliteShoppingListRepository(opened.db);
+    const repository = new SqliteShoppingListRepository(opened.db, nothingMadeThrough);
 
     expect(repository.categoryOrder(ours.familyId)).toBeUndefined();
     repository.saveCategoryOrder(ours.familyId, ["frozen", "produce"], new Date(1));
@@ -456,7 +504,7 @@ describe("deleting the module's data", () => {
     const opened = openDatabase();
     const ours = familyWithRows(opened, "ours");
     const theirs = familyWithRows(opened, "theirs");
-    const repository = new SqliteShoppingListRepository(opened.db);
+    const repository = new SqliteShoppingListRepository(opened.db, nothingMadeThrough);
     repository.saveCategoryOrder(ours.familyId, ["dairy"], new Date());
     repository.saveCategoryOrder(theirs.familyId, ["dairy"], new Date());
     repository.pin(ours.familyId, ours.listId, ours.memberId, new Date());
@@ -484,6 +532,7 @@ describe("deleting the module's data", () => {
       diskSpace: unusedDiskSpace,
       outgoingFetch: unusedOutgoingFetch,
       seals: unusedSeals,
+      madeThrough: noMadeThrough,
       release: "0.0.0-test",
       logger: silentLogger,
       modules: { isOn: () => true },
@@ -516,7 +565,7 @@ describe("a removed member's data", () => {
     const rows = familyWithRows(opened, "stays");
     const theirs = familyWithRows(opened, "theirs");
     const leavingId = anotherMember(opened, rows, "leaving");
-    const repository = new SqliteShoppingListRepository(opened.db);
+    const repository = new SqliteShoppingListRepository(opened.db, nothingMadeThrough);
     const privateId = listOwnedBy(opened, rows, leavingId);
     const sharedId = listOwnedBy(opened, rows, leavingId, "shared");
     const keptPrivateId = listOwnedBy(opened, rows, rows.memberId);

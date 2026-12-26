@@ -33,6 +33,10 @@ function iconOf(entry: AuditEntry): IconName {
       return "log-out";
     case "setup-link.issued":
     case "setup-link.used":
+    case "connection.made":
+    case "connection.changed":
+    case "connection.token-replaced":
+    case "connection.ended":
       return "link";
     case "module.switched":
       return "layout-dashboard";
@@ -415,6 +419,11 @@ function detailsOf(
       }
       return undefined;
     }
+    case "connection.made":
+    case "connection.changed":
+    case "connection.token-replaced":
+    case "connection.ended":
+      return t("audit.details.connection", { name: entry.details.name });
     case "admin.reset":
       return `${t("audit.details.adminReset.reset", {
         parts: entry.details.reset

@@ -65,6 +65,10 @@ export const auditEventTypes = [
   "update.branch-switched",
   "location.history-deleted",
   "chat.history-cleared",
+  "connection.made",
+  "connection.changed",
+  "connection.token-replaced",
+  "connection.ended",
 ] as const;
 export type AuditEventType = (typeof auditEventTypes)[number];
 
@@ -94,6 +98,7 @@ export const auditEventAreas = [
   "update",
   "location",
   "chat",
+  "connection",
 ] as const satisfies readonly [AuditEventArea, ...AuditEventArea[]];
 
 /** Whether an event type belongs to an area: its own name, or its part before the dot. */
@@ -268,6 +273,30 @@ const ssoLinkDetails = {
   linkId: z.string().describe("The linked sign-in's id."),
   providerId: ssoProviderIdSchema,
 };
+
+const connectionDetails = {
+  connectionId: z.string().describe("The connection's id."),
+  kind: z
+    .enum(["assistant", "integration-session"])
+    .describe("An assistant or an integration session."),
+  name: z.string().describe("The connection's name then."),
+};
+
+const connectionReachSchema = z
+  .strictObject({
+    name: z.string().describe("The connection's name."),
+    modules: z
+      .array(
+        z
+          .strictObject({ module: moduleKeySchema, permission: permissionSchema })
+          .describe("One module and the permission on it."),
+      )
+      .describe("Its permission on each module it may be given."),
+    sendNotifications: z.boolean().describe("Whether it may send notifications."),
+    createTasks: z.boolean().describe("Whether it may create tasks."),
+    knowWhoIsHome: z.boolean().describe("Whether it may know who is home."),
+  })
+  .describe("The connection's name and what it may reach.");
 
 function settingChange<const Setting extends string, Values extends z.ZodObject>(
   setting: Setting,
@@ -684,6 +713,22 @@ export const auditEventSchemas = {
     .describe(
       "An admin cleared chat history from every conversation: what, and how much it took (docs/chat/spec.md#clearing-chat-history).",
     ),
+  "connection.made": z
+    .strictObject({ ...connectionDetails, reach: connectionReachSchema })
+    .describe("A connection made, never its token."),
+  "connection.changed": z
+    .strictObject({
+      ...connectionDetails,
+      before: connectionReachSchema,
+      after: connectionReachSchema,
+    })
+    .describe("A connection's name, permissions or abilities changed."),
+  "connection.token-replaced": z
+    .strictObject(connectionDetails)
+    .describe("An integration session got a new token, and the old one ended; never the token."),
+  "connection.ended": z
+    .strictObject(connectionDetails)
+    .describe("A connection ended, its tokens and open sockets with it."),
 } as const satisfies Record<AuditEventType, z.ZodType>;
 
 /** An event's type and details, as {@link auditEventSchemas} has them. */

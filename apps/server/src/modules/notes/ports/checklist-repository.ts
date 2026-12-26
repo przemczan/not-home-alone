@@ -16,6 +16,9 @@ export interface ChecklistRepository {
   delete(familyId: string, itemId: string): void;
   /** Deletes the note's items, before the note itself is deleted. */
   deleteForNote(familyId: string, noteId: string): void;
-  /** Replaces the note's items with `items`, as a restored version holds them. */
+  /**
+   * Replaces the note's items with `items`, those of a new note or of a restored version. It goes
+   * with a write of the note, which alone records what the note was made through.
+   */
   replaceChecklistItems(familyId: string, noteId: string, items: readonly ChecklistItem[]): void;
 }

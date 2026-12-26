@@ -1,6 +1,6 @@
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from "fastify";
 import type { AuditOrigin } from "../audit/audit-entry.ts";
-import type { Caller, CallerResolver, SessionTransport } from "./caller.ts";
+import type { Caller, CallerResolver, ConnectionCaller, SessionTransport } from "./caller.ts";
 import {
   challengeTokenOf,
   clearChallengeCookie,
@@ -57,6 +57,11 @@ export interface RequestContext {
   readonly familyId: string;
   /** The signed-in member the request comes from, or null when signed out. */
   readonly caller: Caller | null;
+  /**
+   * The integration session the request comes from, or null; never together with a caller. Only a
+   * route open to connections ever runs with one.
+   */
+  readonly connection: ConnectionCaller | null;
   /** How the request carries its session: a browser's cookie or the native app's bearer header. */
   readonly transport: SessionTransport;
   /** The client's address, through a proxy on loopback; for per-address limits. */
@@ -96,10 +101,15 @@ export function registerRequestContext(app: FastifyInstance, options: RequestCon
       : undefined;
     const caller =
       credential === undefined ? null : options.callers.resolve(options.familyId, credential);
+    const connection =
+      credential === undefined || caller !== null
+        ? null
+        : options.callers.resolveConnection(options.familyId, credential);
     const transport = sessionTransportOf(request.headers);
     request.requestContext = {
       familyId: caller?.familyId ?? options.familyId,
       caller,
+      connection,
       transport,
       clientAddress: request.ip,
       userAgent: userAgentOf(request),
@@ -141,9 +151,20 @@ export function registerRequestContext(app: FastifyInstance, options: RequestCon
           clearWebauthnCookie(reply);
         },
       },
-      log: caller === null ? request.log : request.log.child({ memberId: caller.memberId }),
+      log: loggerOf(request, caller, connection),
     };
   });
+}
+
+/** The request's logger, whose lines name the member or the connection it comes from. */
+function loggerOf(
+  request: FastifyRequest,
+  caller: Caller | null,
+  connection: ConnectionCaller | null,
+): FastifyBaseLogger {
+  if (caller !== null) return request.log.child({ memberId: caller.memberId });
+  if (connection !== null) return request.log.child({ connectionId: connection.connectionId });
+  return request.log;
 }
 
 /** A bearer request's session lives in the app, never in a cookie. */

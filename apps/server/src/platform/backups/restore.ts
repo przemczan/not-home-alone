@@ -111,6 +111,8 @@ export interface RestoreResult {
    * one is in {@link keptAs}.
    */
   readonly keyPending: boolean;
+  /** How many connections the backup brought back, their tokens working again, even ones ended since. */
+  readonly connections: number;
 }
 
 type RestoreSource =
@@ -168,11 +170,13 @@ export async function restoreBackup(dependencies: RestoreDependencies): Promise<
   let kept: Snapshot;
   let staged: StagedData;
   let keyChange: KeyChange;
+  let connections: number;
   try {
     await checkFreeSpace(dependencies, source);
     staged = await stage(source, staging);
     checkStagedDatabase(staged.database, dependencies.migrationsFolder);
     clearBackupLock(staged.database);
+    connections = countConnections(staged.database);
     checkCurrentDatabase(dependencies);
     keyChange = await keyChangeFor(staged.key, dependencies.keySource);
     kept = await keepCurrentData(dependencies, source, keyChange);
@@ -200,6 +204,7 @@ export async function restoreBackup(dependencies: RestoreDependencies): Promise<
     keptAs: kept.path,
     keyReplaced: keyChange === "replace",
     keyPending: keyChange === "pending",
+    connections,
   };
 }
 
@@ -477,14 +482,32 @@ function checkStagedDatabase(file: string, migrationsFolder: string): void {
 function clearBackupLock(file: string): void {
   const sqlite = new BetterSqlite3(file, { fileMustExist: true });
   try {
-    const hasLock =
-      sqlite
-        .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'backup_lock'")
-        .get() !== undefined;
-    if (hasLock) sqlite.exec("DELETE FROM backup_lock");
+    if (hasTable(sqlite, "backup_lock")) sqlite.exec("DELETE FROM backup_lock");
   } finally {
     sqlite.close();
   }
+}
+
+/** The connections not ended in the restored database; none in one from before they were built. */
+function countConnections(file: string): number {
+  const sqlite = new BetterSqlite3(file, { fileMustExist: true, readonly: true });
+  try {
+    if (!hasTable(sqlite, "connections")) return 0;
+    const count = sqlite
+      .prepare("SELECT count(*) FROM connections WHERE ended_at IS NULL")
+      .pluck()
+      .get();
+    return Number(count);
+  } finally {
+    sqlite.close();
+  }
+}
+
+function hasTable(sqlite: BetterSqlite3.Database, name: string): boolean {
+  return (
+    sqlite.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name) !==
+    undefined
+  );
 }
 
 /** A damaged current database can't be kept, and a restore must never lose data unkept. */

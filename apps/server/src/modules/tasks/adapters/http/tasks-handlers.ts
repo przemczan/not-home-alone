@@ -10,10 +10,16 @@ import {
   type TaskReminderSetting as TaskReminderSettingBody,
   type TaskRepeat,
 } from "@nothomealone/contracts";
+import { notForConnections } from "../../../../platform/http/access-guard.ts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
-import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
-import { actorOf, type Actor } from "../../application/actor.ts";
+import {
+  moduleRoute,
+  type ItemMadeThrough,
+  type ItemsMadeThrough,
+  type ModuleRoute,
+} from "../../../../platform/modules/index.ts";
+import { actorOf, type Actor, type Viewer } from "../../application/actor.ts";
 import type { AddComment } from "../../application/add-comment.ts";
 import type { ApproveTask } from "../../application/approve-task.ts";
 import type { ListAssignees } from "../../application/assignees.ts";
@@ -54,6 +60,8 @@ export interface TasksServices {
   readonly approveTask: ApproveTask;
   readonly sendBackTask: SendBackTask;
   readonly pointsAdded: PointsAdded;
+  /** Which connection each task was added and last changed through. */
+  readonly madeThrough: Pick<ItemsMadeThrough, "of">;
   readonly listComments: ListComments;
   readonly addComment: AddComment;
   readonly deleteComment: DeleteComment;
@@ -67,19 +75,23 @@ export function tasksRouteHandlers(
   members: Pick<Members, "permissionOf">,
 ): ModuleRoute[] {
   const actor = (context: RequestContext): Actor => actorOf(callerOf(context), members);
-  // Each task with the points it added, read for all of them at once.
+  // Each task with the points it added and what it was made through, read for all of them at once.
   const bodiesOf = (context: RequestContext, tasks: readonly Task[]): TaskBody[] => {
-    const addedBy = services.pointsAdded.of(callerOf(context).familyId, tasks);
-    return tasks.map((task) => taskBody(task, addedBy(task)));
+    const addedBy = services.pointsAdded.of(context.familyId, tasks);
+    const madeThrough = services.madeThrough.of(tasks.map((task) => task.id));
+    return tasks.map((task) => taskBody(task, addedBy(task), madeThrough.get(task.id)));
   };
   const bodyOf = (context: RequestContext, task: Task): TaskBody => {
-    const addedBy = services.pointsAdded.of(callerOf(context).familyId, [task]);
-    return taskBody(task, addedBy(task));
+    const addedBy = services.pointsAdded.of(context.familyId, [task]);
+    return taskBody(task, addedBy(task), services.madeThrough.of([task.id]).get(task.id));
   };
   return [
     moduleRoute(tasksRoutes.listTasks, async ({ query }, context) =>
       answeringProblems(() => {
-        const page = services.listTasks.execute(actor(context), query.view, query.cursor);
+        const page =
+          query.view === "mine"
+            ? services.listTasks.givenTo(memberOf(context))
+            : services.listTasks.execute(viewerOf(context), query.view, query.cursor);
         return {
           status: 200,
           body: { tasks: bodiesOf(context, page.tasks), nextCursor: page.nextCursor },
@@ -115,7 +127,7 @@ export function tasksRouteHandlers(
     moduleRoute(tasksRoutes.getTask, async ({ params }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: bodyOf(context, services.getTask.execute(actor(context), params.taskId)),
+        body: bodyOf(context, services.getTask.execute(viewerOf(context), params.taskId)),
       })),
     ),
     moduleRoute(tasksRoutes.changeTask, async ({ params, body }, context) =>
@@ -224,7 +236,23 @@ function callerOf(context: RequestContext): Omit<Actor, "permission"> {
   return { familyId, memberId, role, isAdmin };
 }
 
-function taskBody(task: Task, pointsAdded: number): TaskBody {
+/** The member, for what only a member has; an integration session is refused. */
+function memberOf(context: RequestContext): Omit<Actor, "permission"> {
+  if (context.connection !== null) throw notForConnections();
+  return callerOf(context);
+}
+
+/** Who a route open to connections answers: the member, or the integration session. */
+function viewerOf(context: RequestContext): Viewer {
+  if (context.connection === null) return callerOf(context);
+  return { familyId: context.connection.familyId, memberId: null };
+}
+
+function taskBody(
+  task: Task,
+  pointsAdded: number,
+  madeThrough: ItemMadeThrough | undefined,
+): TaskBody {
   return {
     id: task.id,
     title: task.title,
@@ -260,6 +288,7 @@ function taskBody(task: Task, pointsAdded: number): TaskBody {
     })),
     repeat: task.repeat === null ? null : repeatBody(task.repeat),
     seriesId: task.seriesId,
+    ...madeThrough,
   };
 }
 

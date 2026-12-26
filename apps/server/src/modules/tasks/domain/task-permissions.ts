@@ -3,6 +3,11 @@ import type { Task } from "./task.ts";
 /** A member's permission on tasks (docs/modules/decisions/0010-permissions-and-role-defaults.md). */
 export type TaskPermission = "none" | "view" | "edit";
 
+/** Who reads tasks: a member, or null for an integration session, which is nobody's owner. */
+export interface TaskViewer {
+  readonly memberId: string | null;
+}
+
 /** The member who reads or changes tasks, as the rules below need them. */
 export interface TaskActor {
   readonly memberId: string;
@@ -17,10 +22,11 @@ export interface TaskActor {
 
 /**
  * Whether the member sees the task at all: a shared task, or their own private one. Anyone else,
- * a Parent or an admin included, never does (docs/tasks/decisions/0007-private-tasks.md).
+ * a Parent or an admin included, never does (docs/tasks/decisions/0007-private-tasks.md); an
+ * integration session sees shared tasks only.
  */
-export function maySee(actor: TaskActor, task: Task): boolean {
-  return !task.private || task.ownerId === actor.memberId;
+export function maySee(viewer: TaskViewer, task: Task): boolean {
+  return !task.private || (viewer.memberId !== null && task.ownerId === viewer.memberId);
 }
 
 /** Making a task needs edit. */

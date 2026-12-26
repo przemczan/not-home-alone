@@ -23,6 +23,8 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerAddedThrough
+import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerChangedThrough
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -46,6 +48,8 @@ import kotlinx.serialization.encoding.*
  * @param preview The first 280 characters of the note's text.
  * @param checklistCount How many items the note's checklist has.
  * @param checklistTickedCount How many of its checklist items are ticked.
+ * @param addedThrough
+ * @param changedThrough
  */
 @Serializable
 
@@ -94,7 +98,11 @@ data class ListNotes200ResponseNotesInner (
     @SerialName(value = "checklistCount") @Required val checklistCount: kotlin.Long,
 
     /* How many of its checklist items are ticked. */
-    @SerialName(value = "checklistTickedCount") @Required val checklistTickedCount: kotlin.Long
+    @SerialName(value = "checklistTickedCount") @Required val checklistTickedCount: kotlin.Long,
+
+    @SerialName(value = "addedThrough") val addedThrough: GetShoppingList200ResponseItemsInnerAddedThrough? = null,
+
+    @SerialName(value = "changedThrough") val changedThrough: GetShoppingList200ResponseItemsInnerChangedThrough? = null
 
 ) {
 

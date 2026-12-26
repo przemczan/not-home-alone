@@ -1,5 +1,5 @@
 import type { Permission } from "@nothomealone/contracts";
-import type { Caller } from "../http/caller.ts";
+import type { Caller, ConnectionCaller } from "../http/caller.ts";
 
 /**
  * Who a module event is for, which the module sets when it publishes
@@ -47,5 +47,23 @@ export function mayReach(delivery: Delivery, recipient: Recipient, modules: Modu
   return (
     modules.isOn(delivery.moduleKey) &&
     modules.permissionFor(recipient, delivery.moduleKey) !== "none"
+  );
+}
+
+/**
+ * Whether an event may reach an integration session now: only a module's event for everyone with
+ * view on it, with the module on and the session's own permission view. An event for a list of
+ * members is about a private item or a member, and a platform event is the members' alone.
+ */
+export function mayReachConnection(
+  delivery: Delivery,
+  connection: ConnectionCaller,
+  modules: Pick<ModuleAccess, "isOn">,
+): boolean {
+  return (
+    delivery.moduleKey !== null &&
+    delivery.audience.kind === "module" &&
+    modules.isOn(delivery.moduleKey) &&
+    connection.permissionFor(delivery.moduleKey) !== "none"
   );
 }

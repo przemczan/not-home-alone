@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
   uniqueIndex,
@@ -128,6 +129,91 @@ export const sessions = sqliteTable(
     check(
       "sessions_app_own_device_check",
       sql`${table.client} = 'browser' OR ${table.sharedDevice} = 0`,
+    ),
+  ],
+);
+
+/**
+ * The family's connections (docs/integrations/api.md#tables): members' assistants and integration
+ * sessions. An ended row stays, for its name on what was made through it.
+ */
+export const connections = sqliteTable(
+  "connections",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    kind: text("kind", { enum: ["assistant", "integration-session"] }).notNull(),
+    name: text("name").notNull(),
+    madeBy: text("made_by")
+      .notNull()
+      .references(() => members.id),
+    /** The member an assistant acts as; null for an integration session, which acts as itself. */
+    memberId: text("member_id").references(() => members.id),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** Moves at most once a minute, as a session's; null until first used. */
+    lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+    endedAt: integer("ended_at", { mode: "timestamp_ms" }),
+    sendNotifications: integer("send_notifications", { mode: "boolean" }).notNull().default(false),
+    createTasks: integer("create_tasks", { mode: "boolean" }).notNull().default(false),
+    knowWhoIsHome: integer("know_who_is_home", { mode: "boolean" }).notNull().default(false),
+  },
+  (table) => [
+    index("connections_family_member_idx").on(table.familyId, table.memberId),
+    // An assistant always acts as a member, and an integration session never does.
+    check(
+      "connections_kind_member_check",
+      sql`(${table.kind} = 'assistant' AND ${table.memberId} IS NOT NULL) OR (${table.kind} = 'integration-session' AND ${table.memberId} IS NULL)`,
+    ),
+  ],
+);
+
+/** The modules a connection may reach, with its permission on each; no row is none. */
+export const connectionModules = sqliteTable(
+  "connection_modules",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    connectionId: text("connection_id")
+      .notNull()
+      .references(() => connections.id, { onDelete: "cascade" }),
+    moduleKey: text("module_key").notNull(),
+    permission: text("permission", { enum: ["edit", "view", "none"] }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.familyId, table.connectionId, table.moduleKey] }),
+    check(
+      "connection_modules_permission_check",
+      sql`${table.permission} IN ('edit', 'view', 'none')`,
+    ),
+  ],
+);
+
+/** The tokens connections are opened with, only as hashes; ending a connection deletes its own. */
+export const connectionTokens = sqliteTable(
+  "connection_tokens",
+  {
+    /** The SHA-256 of the token; the token itself is never stored. */
+    tokenHash: blob("token_hash", { mode: "buffer" }).primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    connectionId: text("connection_id")
+      .notNull()
+      .references(() => connections.id, { onDelete: "cascade" }),
+    /** What it opens: the REST API and live events, or an assistant's MCP access or refresh. */
+    kind: text("kind", {
+      enum: ["integration-session", "assistant-access", "assistant-refresh"],
+    }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("connection_tokens_family_connection_idx").on(table.familyId, table.connectionId),
+    check(
+      "connection_tokens_kind_check",
+      sql`${table.kind} IN ('integration-session', 'assistant-access', 'assistant-refresh')`,
     ),
   ],
 );

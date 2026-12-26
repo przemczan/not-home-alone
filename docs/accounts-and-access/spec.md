@@ -433,6 +433,9 @@ open screens reload their members
 - **Invitation emails:** `invitation.emailed`, with the invitation and, when it
   failed, the reason; outcome succeeded or failed. Never the address or the
   link. Nothing is recorded when no mail server is set, as nothing was tried.
+- **Connections** ([0031](decisions/0031-connections.md)): `connection.made`,
+  `connection.changed` (what it may reach, before and after),
+  `connection.token-replaced` and `connection.ended`; never a token.
 - **Email:** `member.email-confirmation-requested` (sent or not) and
   `member.email-changed` (change, via); never the address.
 - Admins read it with filters; each member sees their own sign-ins and
@@ -456,10 +459,11 @@ open screens reload their members
 
 ## Connections
 
-Designed, not built yet. Two kinds of connection call the server, and both are
-kept beside sessions ([0023](decisions/0023-integration-session.md),
+Two kinds of connection call the server, and both are kept beside sessions
+([0023](decisions/0023-integration-session.md),
 [0031](decisions/0031-connections.md)); the whole of it is in
-[integrations](../integrations/spec.md).
+[integrations](../integrations/spec.md). The integration session is built on
+the server; the assistant is designed, not built yet.
 
 - **An integration session**, made by an admin for Home Assistant or a script:
   - It has view or none on Calendar, Shopping list and Tasks, and three

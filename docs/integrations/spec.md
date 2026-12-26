@@ -2,7 +2,8 @@
 
 What a family can connect, who allows it, what each connection may reach, how
 an item shows what it was made through, and what ends when. Each kind has its
-own page, linked below. **Designed, not built yet.**
+own page, linked below. **Designed, not built yet**, but for integration
+sessions on the server, with their modules and what an item was made through.
 
 ## Connections
 

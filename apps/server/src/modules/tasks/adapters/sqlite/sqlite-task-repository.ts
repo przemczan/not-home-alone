@@ -12,6 +12,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
+import type { ItemsMadeThrough } from "../../../../platform/modules/index.ts";
 import {
   taskCategories,
   taskPriorities,
@@ -31,12 +32,18 @@ type StepRow = typeof taskChecklistSteps.$inferSelect;
 /** Every query filters by `family_id`, so no call reads or changes another family's rows. */
 export class SqliteTaskRepository implements TaskRepository {
   readonly #db: Db;
+  readonly #madeThrough: ItemsMadeThrough;
 
-  constructor(db: Db) {
+  constructor(db: Db, madeThrough: ItemsMadeThrough) {
     this.#db = db;
+    this.#madeThrough = madeThrough;
   }
 
-  openTasks(familyId: string, viewerId: string, filter?: { readonly assigneeId: string }): Task[] {
+  openTasks(
+    familyId: string,
+    viewerId: string | null,
+    filter?: { readonly assigneeId: string },
+  ): Task[] {
     // Waiting tasks show with the open ones, so a Child sees what waits and a Parent what to approve.
     const conditions = [
       eq(tasks.familyId, familyId),
@@ -56,7 +63,7 @@ export class SqliteTaskRepository implements TaskRepository {
 
   completedTasks(
     familyId: string,
-    viewerId: string,
+    viewerId: string | null,
     after: CompletedPosition | undefined,
     limit: number,
   ): Task[] {
@@ -115,8 +122,13 @@ export class SqliteTaskRepository implements TaskRepository {
   }
 
   add(task: Task): void {
-    this.#db.insert(tasks).values(toTaskRow(task)).run();
-    this.#insertSteps(task);
+    this.#insert(task);
+    this.#madeThrough.added(task.id);
+  }
+
+  addNextCopy(copy: Task, previousId: string): void {
+    this.#insert(copy);
+    this.#madeThrough.continued(copy.id, previousId);
   }
 
   update(task: Task): void {
@@ -133,6 +145,7 @@ export class SqliteTaskRepository implements TaskRepository {
       )
       .run();
     this.#insertSteps(task);
+    this.#madeThrough.changed(task.id);
   }
 
   delete(familyId: string, taskId: string): void {
@@ -141,6 +154,7 @@ export class SqliteTaskRepository implements TaskRepository {
       .delete(tasks)
       .where(and(eq(tasks.familyId, familyId), eq(tasks.id, taskId)))
       .run();
+    this.#madeThrough.removed([taskId]);
   }
 
   /**
@@ -161,6 +175,11 @@ export class SqliteTaskRepository implements TaskRepository {
       )
       .get();
     return row !== undefined;
+  }
+
+  #insert(task: Task): void {
+    this.#db.insert(tasks).values(toTaskRow(task)).run();
+    this.#insertSteps(task);
   }
 
   #insertSteps(task: Task): void {
@@ -237,13 +256,16 @@ export function deleteTasksData(db: Db, familyId: string): void {
  * Deletes a removed member's private tasks, their steps and comments with them by the foreign
  * keys' cascade, through `db`, the removal's transaction. Their shared tasks stay, still naming
  * them, and so do their comments on any shared task
- * (docs/modules/decisions/0012-removed-member-handler.md).
+ * (docs/modules/decisions/0012-removed-member-handler.md). Answers the deleted tasks' ids.
  */
-export function deleteMemberPrivateTasks(db: Db, familyId: string, memberId: string): void {
-  db.delete(tasks)
+export function deleteMemberPrivateTasks(db: Db, familyId: string, memberId: string): string[] {
+  const deleted = db
+    .delete(tasks)
     .where(and(eq(tasks.familyId, familyId), eq(tasks.ownerId, memberId), eq(tasks.private, true)))
-    .run();
+    .returning({ id: tasks.id })
+    .all();
   deleteMemberPrivateSeries(db, familyId, memberId);
+  return deleted.map(({ id }) => id);
 }
 
 /**
@@ -267,8 +289,9 @@ function deleteMemberPrivateSeries(db: Db, familyId: string, memberId: string): 
     .run();
 }
 
-/** Shared, or the member's own private task. */
-function seenBy(memberId: string): SQL {
+/** Shared, or the member's own private task; shared only for null, an integration session. */
+function seenBy(memberId: string | null): SQL {
+  if (memberId === null) return eq(tasks.private, false);
   const seen = or(eq(tasks.private, false), eq(tasks.ownerId, memberId));
   if (seen === undefined) throw new Error("A visibility condition came out empty");
   return seen;

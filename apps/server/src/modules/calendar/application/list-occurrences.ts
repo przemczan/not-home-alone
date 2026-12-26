@@ -4,7 +4,7 @@ import { expandOccurrences, type Occurrence } from "../domain/recurrence.ts";
 import type { EventRepository } from "../ports/event-repository.ts";
 import type { Members } from "../ports/members.ts";
 import type { TimeZones } from "../ports/time-zones.ts";
-import type { Actor } from "./actor.ts";
+import type { Viewer } from "./actor.ts";
 import { profileBirthdayItems, type ProfileBirthdayItem } from "./birthdays.ts";
 import { checkedRange, momentsOf } from "./occurrence-range.ts";
 import type { OutsideEvents, OutsideItem } from "./outside-events.ts";
@@ -15,9 +15,9 @@ export interface OccurrenceRangeRequest {
   readonly to: string;
   /** The zone the days are cut in; the family's when left out. */
   readonly timeZone?: string | undefined;
-  /** Only the occurrences the caller takes part in. */
+  /** Only the occurrences the caller takes part in; none for an integration session. */
   readonly takingPart?: boolean | undefined;
-  /** Whether to add outside calendars' events, which nobody takes part in. */
+  /** Whether to add outside calendars' events, which nobody takes part in; a member's only. */
   readonly outside?: boolean | undefined;
 }
 
@@ -35,7 +35,7 @@ export interface EventItem {
 export type CalendarItem = EventItem | ProfileBirthdayItem | OutsideItem;
 
 /**
- * The occurrences of the events the actor sees that overlap the days `from` to `to`, and the
+ * The occurrences of the events the viewer sees that overlap the days `from` to `to`, and the
  * members' profile birthdays on them, by start, an all-day one first on its day: the days are cut
  * in the zone, and all-day occurrences sit on its days. Storage only narrows the events down; each
  * occurrence is worked out by the domain. "Only events I take part in" keeps profile birthdays,
@@ -64,22 +64,24 @@ export class ListOccurrences {
   }
 
   /** Throws `InvalidOccurrenceRange` for a range that ends before it starts, or longer than the most days. */
-  execute(actor: Actor, request: OccurrenceRangeRequest): CalendarItem[] {
+  execute(viewer: Viewer, request: OccurrenceRangeRequest): CalendarItem[] {
     checkedRange(request, this.#maxDays);
+    const { familyId, memberId } = viewer;
     const timeZone = request.timeZone ?? this.#timeZones.family();
     const range = { ...momentsOf(request, timeZone), timeZone };
     const events = this.#events
-      .inRange(actor.familyId, actor.memberId, range)
+      .inRange(familyId, memberId, range)
       .flatMap((series) => expandOccurrences(series, range))
       .filter(
         (occurrence) =>
-          request.takingPart !== true || occurrence.participantIds.includes(actor.memberId),
+          request.takingPart !== true ||
+          (memberId !== null && occurrence.participantIds.includes(memberId)),
       )
       .map(eventItemOf);
     const birthdays = profileBirthdayItems(this.#members.list(), request);
     const outside =
-      request.outside === true && request.takingPart !== true
-        ? this.#outsideEvents.on(actor, request, timeZone)
+      request.outside === true && request.takingPart !== true && memberId !== null
+        ? this.#outsideEvents.on({ familyId, memberId }, request, timeZone)
         : [];
     const startOf = (item: CalendarItem): Date => {
       if (item.kind === "birthday") return instantOf(item.date, timeZone);

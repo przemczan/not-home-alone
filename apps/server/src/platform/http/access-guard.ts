@@ -3,7 +3,7 @@ import {
   type ModuleRouteDefinition,
   type PlatformRouteDefinition,
 } from "@nothomealone/contracts";
-import type { Caller } from "./caller.ts";
+import type { Caller, ConnectionCaller } from "./caller.ts";
 import { HttpProblem } from "./problems.ts";
 
 export type RouteAccess = Pick<
@@ -39,6 +39,19 @@ export function accessRefusal(
 export interface ModuleAccessGuard {
   /** Why the caller may not call the module route now, as the problem to answer, or undefined. */
   refusal(route: ModuleRouteDefinition, caller: Caller | null, now: Date): HttpProblem | undefined;
+  /**
+   * Why an integration session may not call the module route now, or undefined when the route is
+   * open to connections, its module on and the session's permission on it at least view.
+   */
+  connectionRefusal(
+    route: ModuleRouteDefinition,
+    connection: ConnectionCaller,
+  ): HttpProblem | undefined;
+}
+
+/** 403 `not-for-connections`: the route takes a member's session, never a connection's token. */
+export function notForConnections(): HttpProblem {
+  return new HttpProblem(403, problemTypes.notForConnections);
 }
 
 export function signInRequired(): HttpProblem {
@@ -83,6 +96,7 @@ function roleRefusal(
 }
 
 function hasRole(access: Exclude<RouteAccess["access"], "public">, caller: Caller): boolean {
+  if (access === "connection") return false;
   if (access === "member") return true;
   if (caller.role !== "parent") return false;
   return access === "parent" || caller.isAdmin;

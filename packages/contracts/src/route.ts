@@ -9,8 +9,12 @@ export type HttpMethod = "get" | "head" | "post" | "put" | "patch" | "delete";
  * - `member`: any signed-in member.
  * - `parent`: a signed-in Parent, admin or not.
  * - `admin`: a signed-in Parent marked admin.
+ * - `connection`: an integration session, never a member (docs/integrations/api.md).
+ *
+ * An integration session is refused every route but those of `connection` access and the module
+ * routes marked `openToConnections`, the public ones included.
  */
-export const accessLevels = ["public", "member", "parent", "admin"] as const;
+export const accessLevels = ["public", "member", "parent", "admin", "connection"] as const;
 export type Access = (typeof accessLevels)[number];
 
 /**
@@ -183,6 +187,13 @@ export interface ModuleRouteDefinition extends RouteShape {
    * the phone calls (docs/location/api.md#who-may-call). Only with `view` or `edit` access.
    */
   readonly appOnly?: true;
+  /**
+   * An integration session with view on the module may call the route too; any other route refuses
+   * it with 403 `not-for-connections`
+   * (docs/integrations/api.md#which-routes-a-connection-may-call). Only with `view` access. Its
+   * handler gets no caller but `context.connection`, and answers shared items only.
+   */
+  readonly openToConnections?: true;
 }
 
 /**

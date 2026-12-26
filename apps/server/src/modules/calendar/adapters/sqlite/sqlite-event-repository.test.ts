@@ -9,6 +9,7 @@ import {
   temporaryFileStorage,
 } from "../../../../test-support/test-app.ts";
 import { unusedDiskSpace } from "../../../../test-support/unused-disk-space.ts";
+import { noMadeThrough, nothingMadeThrough } from "../../../../test-support/no-made-through.ts";
 import { unusedOutgoingFetch, unusedSeals } from "../../../../test-support/unused-outgoing.ts";
 import { unusedEmail } from "../../../../test-support/unused-email.ts";
 import { unusedAppPush } from "../../../../test-support/unused-app-push.ts";
@@ -152,6 +153,7 @@ function definitionOn(opened: Database): Promise<ModuleDefinition> {
       diskSpace: unusedDiskSpace,
       outgoingFetch: unusedOutgoingFetch,
       seals: unusedSeals,
+      madeThrough: noMadeThrough,
       release: "0.0.0-test",
       logger: silentLogger,
       modules: { isOn: () => true },
@@ -195,7 +197,7 @@ describe("the calendar migration", () => {
     const opened = openDatabase();
     const family = familyWithMembers(opened, "ours");
     const series = event(family, { repeat: daily });
-    new SqliteEventRepository(opened.db).save(alone(series));
+    new SqliteEventRepository(opened.db, nothingMadeThrough).save(alone(series));
     const insert = (
       seriesId: string | null,
       originalStart: string | null,
@@ -217,7 +219,7 @@ describe("the calendar migration", () => {
 describe("SqliteEventRepository", () => {
   it("keeps an event with its changed occurrences, deleted keys and participants, and saves each change", () => {
     const opened = openDatabase();
-    const repository = new SqliteEventRepository(opened.db);
+    const repository = new SqliteEventRepository(opened.db, nothingMadeThrough);
     const family = familyWithMembers(opened, "ours");
     const series = event(family, {
       repeat: daily,
@@ -251,9 +253,40 @@ describe("SqliteEventRepository", () => {
     expect(countOf(opened, "calendar_events", family.familyId)).toBe(1);
   });
 
+  it("records what is made through a connection by the event, a series split off as made out of it", () => {
+    const opened = openDatabase();
+    const recorded: string[][] = [];
+    const repository = new SqliteEventRepository(opened.db, {
+      added: (id) => recorded.push(["added", id]),
+      continued: (id, fromId) => recorded.push(["continued", id, fromId]),
+      changed: (id) => recorded.push(["changed", id]),
+      removed: (ids) => recorded.push(["removed", ...ids]),
+      of: () => new Map(),
+    });
+    const family = familyWithMembers(opened, "ours");
+    const series = event(family, { repeat: daily });
+    const following = event(family, { repeat: daily });
+    repository.save(alone(series));
+    repository.save({
+      event: series,
+      changedOccurrences: [changedAt(series, "2026-03-12T17:00", { title: "Moved" })],
+      exclusions: [],
+    });
+    repository.save(alone(following), series.id);
+    repository.delete(family.familyId, [series.id]);
+
+    expect(recorded).toEqual([
+      ["added", series.id],
+      ["changed", series.id],
+      ["continued", following.id, series.id],
+      ["changed", following.id],
+      ["removed", series.id],
+    ]);
+  });
+
   it("keeps a place link on an event and on a changed occurrence, and clears it", () => {
     const opened = openDatabase();
-    const repository = new SqliteEventRepository(opened.db);
+    const repository = new SqliteEventRepository(opened.db, nothingMadeThrough);
     const family = familyWithMembers(opened, "ours");
     const series = event(family, {
       repeat: daily,
@@ -278,7 +311,7 @@ describe("SqliteEventRepository", () => {
 
   it("finds no event of another family, and keeps the stored range up to date", () => {
     const opened = openDatabase();
-    const repository = new SqliteEventRepository(opened.db);
+    const repository = new SqliteEventRepository(opened.db, nothingMadeThrough);
     const ours = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
     const one = event(ours, {
@@ -310,7 +343,7 @@ describe("SqliteEventRepository", () => {
 
   it("narrows events down to those that may have an occurrence in the range, that the member sees", () => {
     const opened = openDatabase();
-    const repository = new SqliteEventRepository(opened.db);
+    const repository = new SqliteEventRepository(opened.db, nothingMadeThrough);
     const family = familyWithMembers(opened, "ours");
     const [me, other] = family.memberIds;
     const inMarch = event(family);
@@ -368,7 +401,7 @@ describe("SqliteEventRepository", () => {
 
   it("finds the events a member sees from a moment on, a series with an occurrence moved past its end too", () => {
     const opened = openDatabase();
-    const repository = new SqliteEventRepository(opened.db);
+    const repository = new SqliteEventRepository(opened.db, nothingMadeThrough);
     const family = familyWithMembers(opened, "ours");
     const [me, other] = family.memberIds;
     const past = event(family, { startLocal: "2026-02-10T17:00", endLocal: "2026-02-10T18:00" });
@@ -399,7 +432,7 @@ describe("SqliteEventRepository", () => {
 
   it("moves a changed occurrence to another series and drops the ones a series no longer holds", () => {
     const opened = openDatabase();
-    const repository = new SqliteEventRepository(opened.db);
+    const repository = new SqliteEventRepository(opened.db, nothingMadeThrough);
     const family = familyWithMembers(opened, "ours");
     const old = event(family, { repeat: daily });
     const kept = changedAt(old, "2026-03-11T17:00", { title: "Kept" });
@@ -432,7 +465,7 @@ describe("SqliteEventRepository", () => {
 
   it("deletes events with everything of theirs, only in the family", () => {
     const opened = openDatabase();
-    const repository = new SqliteEventRepository(opened.db);
+    const repository = new SqliteEventRepository(opened.db, nothingMadeThrough);
     const ours = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
     const one = event(ours, { repeat: daily, participantIds: [ours.memberIds[1]] });
@@ -459,7 +492,7 @@ describe("SqliteEventRepository", () => {
 
   it("keeps a comment on the row it is on, and answers the ids of the comments a delete takes", () => {
     const opened = openDatabase();
-    const repository = new SqliteEventRepository(opened.db);
+    const repository = new SqliteEventRepository(opened.db, nothingMadeThrough);
     const comments = new SqliteCommentRepository(opened.db);
     const family = familyWithMembers(opened, "ours");
     const series = event(family, { repeat: daily });
@@ -504,7 +537,7 @@ describe("SqliteEventRepository", () => {
 
   it("keeps a changed occurrence's comments when it moves to another series", () => {
     const opened = openDatabase();
-    const repository = new SqliteEventRepository(opened.db);
+    const repository = new SqliteEventRepository(opened.db, nothingMadeThrough);
     const comments = new SqliteCommentRepository(opened.db);
     const family = familyWithMembers(opened, "ours");
     const old = event(family, { repeat: daily });
@@ -546,7 +579,7 @@ describe("SqliteEventRepository", () => {
 
   it("tells whether a member sees an event, only in their own family", () => {
     const opened = openDatabase();
-    const repository = new SqliteEventRepository(opened.db);
+    const repository = new SqliteEventRepository(opened.db, nothingMadeThrough);
     const ours = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
     const shared = event(ours);
@@ -587,7 +620,7 @@ describe("SqliteEventRepository", () => {
 describe("the module's data handlers", () => {
   it("delete every calendar row of the family, and leave another family's", async () => {
     const opened = openDatabase();
-    const repository = new SqliteEventRepository(opened.db);
+    const repository = new SqliteEventRepository(opened.db, nothingMadeThrough);
     const ours = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
     for (const family of [ours, theirs]) {
@@ -616,7 +649,7 @@ describe("the module's data handlers", () => {
 
   it("delete a removed member's private events, and keep their shared ones and their taking part", async () => {
     const opened = openDatabase();
-    const repository = new SqliteEventRepository(opened.db);
+    const repository = new SqliteEventRepository(opened.db, nothingMadeThrough);
     const family = familyWithMembers(opened, "ours");
     const [leaving, staying] = family.memberIds;
     const own = event(family, { ownerId: leaving, private: true, repeat: daily });

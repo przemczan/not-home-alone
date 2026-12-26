@@ -124,6 +124,7 @@ import {
 } from "./platform/updates/index.ts";
 import {
   createModulesPlatform,
+  MadeThroughRecord,
   MemberProfilesChange,
   MemberRemoval,
   MemberTimeZonesChange,
@@ -318,6 +319,12 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   });
   const familyTimeZoneIn = (tx: Db): string =>
     new FamilySettings({ db: tx, familyId: deps.familyId }).current().timeZone;
+  const madeThrough = new MadeThroughRecord({
+    db: deps.db.db,
+    familyId: deps.familyId,
+    // Accounts is built below; an item is read only once serving.
+    connections: (connectionIds) => accounts.connectionsById(deps.familyId, connectionIds),
+  });
   const platform: ModulePlatform = {
     database: deps.db,
     clock,
@@ -365,6 +372,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ofMember: (tx, memberId) =>
         memberOwnTimeZone(tx, deps.familyId, memberId) ?? familyTimeZoneIn(tx),
     },
+    madeThrough,
     // Accounts and the module permissions are built below; modules read members only once serving.
     members: accountMembers(
       () => accounts.listMembers,
@@ -463,6 +471,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   });
   const accounts = createAccountsModule({
     database: deps.db,
+    release: deps.release,
     clock,
     origin,
     sessionEnded,

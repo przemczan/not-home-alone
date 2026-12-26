@@ -16,6 +16,7 @@ import { familySettingsRoutes } from "./family-settings.ts";
 import { fileSettingsRoutes } from "./file-settings.ts";
 import { filesFolderRoutes } from "./files-folder.ts";
 import { filesRoutes } from "./files.ts";
+import { connectionsRoutes, integrationSessionRoutes } from "./integrations.ts";
 import { invitationsRoutes } from "./invitations.ts";
 import { memberManagementRoutes } from "./member-management.ts";
 import { memberPermissionsRoutes } from "./member-permissions.ts";
@@ -63,6 +64,8 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(securitySettingsRoutes),
   ...Object.values(sessionLifetimesRoutes),
   ...Object.values(auditLogRoutes),
+  ...Object.values(connectionsRoutes),
+  ...Object.values(integrationSessionRoutes),
   ...Object.values(notificationsRoutes),
   ...Object.values(notificationSettingsRoutes),
   ...Object.values(webPushRoutes),
