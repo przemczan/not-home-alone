@@ -656,6 +656,12 @@
         "changed": "Zmieniono połączenie",
         "token-replaced": "Nadano połączeniu nowy token",
         "ended": "Zakończono połączenie"
+      },
+      "webhook": {
+        "made": "Utworzono webhook",
+        "changed": "Zmieniono webhook",
+        "secret-replaced": "Nadano webhookowi nowy klucz podpisu",
+        "ended": "Zakończono webhook"
       }
     },
     "areas": {
@@ -677,7 +683,8 @@
       "update": "Wszystkie aktualizacje",
       "location": "Wszystkie usunięcia historii lokalizacji",
       "chat": "Wszystkie czyszczenia historii czatu",
-      "connection": "Wszystkie zdarzenia połączeń"
+      "connection": "Wszystkie zdarzenia połączeń",
+      "webhook": "Wszystkie zdarzenia webhooków"
     },
     "outcomes": {
       "succeeded": "Powodzenie",
@@ -888,7 +895,8 @@
         "confirmation-link": "Potwierdzono linkiem.",
         "linked-account": "Potwierdzono jako zweryfikowany e-mail połączonego konta."
       },
-      "connection": "{{name}}"
+      "connection": "{{name}}",
+      "webhook": "{{name}}"
     },
     "loadOlder": "Wczytaj starsze zdarzenia",
     "loadOlderFailed": "Nie udało się wczytać starszych zdarzeń. Spróbuj ponownie.",

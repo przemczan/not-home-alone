@@ -49,7 +49,6 @@ import { SqlitePositionRepository } from "./adapters/sqlite/sqlite-position-repo
 import { SqliteSharingPeriodRepository } from "./adapters/sqlite/sqlite-sharing-period-repository.ts";
 import { SqliteSharingSettingsRepository } from "./adapters/sqlite/sqlite-sharing-settings-repository.ts";
 import { SqliteTemporaryShareRepository } from "./adapters/sqlite/sqlite-temporary-share-repository.ts";
-import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import { SearchAddresses } from "./application/address-search.ts";
 import { ChangeLocationSharing } from "./application/change-location-sharing.ts";
 import { FamilySharing } from "./application/family-sharing.ts";
@@ -125,7 +124,7 @@ export function createLocationModule(
   const settings = new SqliteSharingSettingsRepository(platform.database.db);
   const temporaryShares = new SqliteTemporaryShareRepository(platform.database.db);
   const periods = new SqliteSharingPeriodRepository(platform.database.db);
-  const transactions = new SqliteTransactionRunner(platform.database.sqlite);
+  const transactions = platform.transactions;
   const changes = new LiveLocationChanges(platform.liveEvents);
   const sharing = new FamilySharing({ members, settings, temporaryShares, periods });
   const familySettings = new SqliteLocationSettingsRepository(platform.database.db);

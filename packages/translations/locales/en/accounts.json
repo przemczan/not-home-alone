@@ -644,6 +644,12 @@
         "changed": "Connection changed",
         "token-replaced": "Connection given a new token",
         "ended": "Connection ended"
+      },
+      "webhook": {
+        "made": "Webhook made",
+        "changed": "Webhook changed",
+        "secret-replaced": "Webhook given a new signing secret",
+        "ended": "Webhook ended"
       }
     },
     "areas": {
@@ -665,7 +671,8 @@
       "update": "All updates",
       "location": "All location history deletions",
       "chat": "All chat history clearings",
-      "connection": "All connection events"
+      "connection": "All connection events",
+      "webhook": "All webhook events"
     },
     "outcomes": {
       "succeeded": "Succeeded",
@@ -864,7 +871,8 @@
         "confirmation-link": "Confirmed by its link.",
         "linked-account": "Confirmed as a linked account's verified email."
       },
-      "connection": "{{name}}"
+      "connection": "{{name}}",
+      "webhook": "{{name}}"
     },
     "loadOlder": "Load older events",
     "loadOlderFailed": "Couldn't load older events. Try again.",

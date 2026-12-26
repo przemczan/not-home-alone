@@ -15,7 +15,8 @@ own page, linked below. **Designed, not built yet**, but for:
   "Added by Home Assistant" yet;
 - an assistant's [sign-in](assistants.md#signing-in) on the server, its limits
   and its end, and the MCP server with its [actions](assistants.md#actions). The
-  web app has no screen to connect one yet.
+  web app has no screen to connect one yet;
+- [webhooks](webhooks.md) on the server. The web app has no screen for them yet.
 
 ## Connections
 
@@ -133,10 +134,10 @@ What the build must add, as the platform doesn't cover it today:
 | Recording what an item was made through | Nothing | [above](#what-an-item-was-made-through) |
 | Search across modules | Built: every module an assistant can use answers `ModuleSearch`, which `find` calls | the `find` action |
 | Repeats of an add | Built: what an assistant adds is recognised as what an integration session sends is, in `handled_requests` | assistants |
-| Events recorded with the change | Events go out from memory after the commit, so a crash loses them | [webhooks.md](webhooks.md#none-lost) |
+| Events recorded with the change | Built: a module publishes an event in its change's transaction, which keeps it for the webhooks and sends it live after the commit | [webhooks.md](webhooks.md#none-lost) |
 | Arrived and left as events, and which place is Home | Presence is worked out, but dropped when nobody has an alert; "home" is only an icon | [home-assistant.md](home-assistant.md#home-or-away) |
-| Outgoing requests with a body | Built for the AI provider: `OutgoingRequests` sends to public addresses, or only to home ones when asked to; webhooks don't use it yet | webhooks |
-| Admin routes in a module | A module's routes need view, edit or a secret link | the Webhooks module |
+| Outgoing requests with a body | Built: `OutgoingRequests` sends to public addresses, or only to home ones when asked to | the AI provider, webhooks |
+| Admin routes in a module | Built: a module's route may ask for an admin | the Webhooks module |
 
 **Memory:** nothing here may add a process or a model. The build measures the
 server with everything connected against the

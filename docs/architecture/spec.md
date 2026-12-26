@@ -131,8 +131,9 @@ is in [notifications 0008](../notifications/decisions/0008-mobile-app-push.md).
 
 ## Connections to outside services
 
-Designed, not built yet. What a family can connect is in
-[integrations](../integrations/spec.md); this is what the architecture gives it
+Built on the server, but for Home Assistant's integration. What a family can
+connect is in [integrations](../integrations/spec.md); this is what the
+architecture gives it
 ([0018](decisions/0018-webhooks-and-home-assistant-later.md),
 [0022](decisions/0022-webhooks-and-connections.md)):
 

@@ -2,7 +2,7 @@ import { sendBack, type Task } from "../domain/task.ts";
 import { maySendBack } from "../domain/task-permissions.ts";
 import type { Actor } from "./actor.ts";
 import { removeUnchangedNextCopy } from "./series-copies.ts";
-import { announceDeleted } from "./task-deletion.ts";
+import { withdrawDeleted } from "./task-deletion.ts";
 import { requireAllowed, visibleTask } from "./visible-task.ts";
 import type { TaskWriting } from "./writing.ts";
 
@@ -33,11 +33,12 @@ export class SendBackTask {
       const removed = removeUnchangedNextCopy(this.#writing, actor.familyId, found.nextCopyId, at);
       tasks.update(sent);
       reminders.syncTask(sent);
+      changes.taskStatusChanged(sent);
+      changes.taskSentBack(sent);
+      if (removed.removed !== null) changes.taskDeleted(removed.removed.task);
       return { before: found, task: sent, removal: removed };
     });
-    changes.taskStatusChanged(task);
-    changes.taskSentBack(task);
-    if (removal.removed !== null) announceDeleted(this.#writing, removal.removed);
+    if (removal.removed !== null) withdrawDeleted(this.#writing, removal.removed);
     const memberId = before.pointsMemberId;
     if (memberId !== null && memberId !== actor.memberId && task.sentBack !== null) {
       await notifications.taskSentBack(task, memberId, task.sentBack.reason);

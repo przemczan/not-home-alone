@@ -45,15 +45,19 @@ async function listen(
   return address.port;
 }
 
+function requestsTo(url: string, addresses: readonly ResolvedAddress[]): PinnedOutgoingRequests {
+  const resolver = new FakeHostResolver();
+  resolver.answer(new URL(url).hostname, addresses);
+  return new PinnedOutgoingRequests({ resolver, trustedCertificates: cert });
+}
+
 /** Sends to a host that resolves to `addresses`; a short time limit, as nothing should need more. */
 function send(
   url: string,
   addresses: readonly ResolvedAddress[],
   extra: Partial<OutgoingRequest> = {},
 ) {
-  const resolver = new FakeHostResolver();
-  resolver.answer(new URL(url).hostname, addresses);
-  return new PinnedOutgoingRequests({ resolver, trustedCertificates: cert }).send({
+  return requestsTo(url, addresses).send({
     url: new URL(url),
     reach: "home-network-or-own-machine",
     method: "GET",
@@ -161,6 +165,22 @@ describe("PinnedOutgoingRequests", () => {
       kind: "failed",
       reason: "too-large",
     });
+  });
+
+  it("answers a status with its Retry-After, without waiting for the body", async () => {
+    const port = await listen((_request, response) => {
+      response.writeHead(503, { "retry-after": "120" }).write("a body that never ends");
+    });
+    const url = `http://hook.test:${String(port)}/`;
+    const result = await requestsTo(url, [loopback]).sendForStatus({
+      url: new URL(url),
+      reach: "home-network-or-own-machine",
+      method: "POST",
+      headers: {},
+      body: "{}",
+      timeoutMs: 5000,
+    });
+    expect(result).toEqual({ kind: "answered", status: 503, retryAfter: "120" });
   });
 
   it("answers unreachable for a host with no address or nothing listening", async () => {

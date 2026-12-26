@@ -28,6 +28,11 @@
     "body_twiceReserve": "{{free, number}} GB left on the data volume, under twice the free-space reserve of {{reserve, number}} GB. Free up space before uploads stop.",
     "body_reserve": "{{free, number}} GB left on the data volume, under the free-space reserve of {{reserve, number}} GB. Uploads are refused until more space is free."
   },
+  "webhook-switched-off": {
+    "title": "A webhook was switched off",
+    "body_gone": "The webhook “{{name}}” was switched off: its address answered that it is gone for good. Open Settings › Integrations to change it.",
+    "body_failing": "The webhook “{{name}}” was switched off: nothing got through to its address for 5 days. Open Settings › Integrations to switch it on again."
+  },
   "ai-provider-needs-admin": {
     "title": "The AI provider needs your attention",
     "body_address-not-allowed": "“Just say it” stopped working: its address leads outside what is allowed. Open Settings › Integrations to fix it.",
@@ -110,6 +115,7 @@
     "backup-failed": "Backup failed",
     "backups-work-again": "Backups work again",
     "ai-provider-needs-admin": "AI provider needs an admin",
+    "webhook-switched-off": "Webhook switched off",
     "assistant-connected": "Assistant connected",
     "connection-message": "Messages from connections"
   },

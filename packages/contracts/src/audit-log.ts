@@ -7,6 +7,7 @@ import { defineRoute } from "./route.ts";
 import { secondFactorKinds, secondFactorMethods } from "./sign-in-methods.ts";
 import { ssoProviderKinds } from "./sso-link.ts";
 import { devOrReleaseVersionSchema, updateRunReasons } from "./updates.ts";
+import { webhookEventChoiceSchema } from "./webhooks.ts";
 
 /**
  * The security audit log (docs/accounts-and-access/decisions/0015-audit-log.md): security events
@@ -70,6 +71,10 @@ export const auditEventTypes = [
   "connection.changed",
   "connection.token-replaced",
   "connection.ended",
+  "webhook.made",
+  "webhook.changed",
+  "webhook.secret-replaced",
+  "webhook.ended",
 ] as const;
 export type AuditEventType = (typeof auditEventTypes)[number];
 
@@ -100,6 +105,7 @@ export const auditEventAreas = [
   "location",
   "chat",
   "connection",
+  "webhook",
 ] as const satisfies readonly [AuditEventArea, ...AuditEventArea[]];
 
 /** Whether an event type belongs to an area: its own name, or its part before the dot. */
@@ -322,6 +328,23 @@ const connectionReachSchema = z
       .describe("Whether an assistant also reads outside calendars; only for an assistant."),
   })
   .describe("The connection's name and what it may reach.");
+
+const webhookDetails = {
+  webhookId: z.string().describe("The webhook's id."),
+  name: z.string().describe("The webhook's name then."),
+};
+
+const webhookSetupSchema = z
+  .strictObject({
+    name: z.string().describe("The webhook's name."),
+    addressOrigin: z
+      .string()
+      .describe("Where its address leads, such as `https://example.com`, never the path."),
+    inHomeNetwork: z.boolean().describe("Whether the address is in the home network."),
+    events: z.array(webhookEventChoiceSchema).describe("The events it is sent."),
+    on: z.boolean().describe("Whether it is sent events."),
+  })
+  .describe("How the webhook is set up.");
 
 function settingChange<const Setting extends string, Values extends z.ZodObject>(
   setting: Setting,
@@ -764,6 +787,21 @@ export const auditEventSchemas = {
   "connection.ended": z
     .strictObject(connectionDetails)
     .describe("A connection ended, its tokens and open sockets with it."),
+  "webhook.made": z
+    .strictObject({ ...webhookDetails, setup: webhookSetupSchema })
+    .describe("A webhook made, never its secret."),
+  "webhook.changed": z
+    .strictObject({
+      ...webhookDetails,
+      before: webhookSetupSchema,
+      after: webhookSetupSchema,
+      addressChanged: z.boolean().describe("Whether the address changed, its path alone included."),
+    })
+    .describe("A webhook changed, or switched on or off by an admin."),
+  "webhook.secret-replaced": z
+    .strictObject(webhookDetails)
+    .describe("A webhook got a new signing secret; never the secret."),
+  "webhook.ended": z.strictObject(webhookDetails).describe("A webhook ended for good."),
 } as const satisfies Record<AuditEventType, z.ZodType>;
 
 /** An event's type and details, as {@link auditEventSchemas} has them. */

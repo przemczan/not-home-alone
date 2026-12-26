@@ -39,6 +39,12 @@ export const BACKUPS_WORK_AGAIN = "backups-work-again";
 export const AI_PROVIDER_NEEDS_ADMIN = "ai-provider-needs-admin";
 
 /**
+ * The server switched a webhook off by itself (docs/integrations/webhooks.md#retries-and-giving-up).
+ * Params: `context`, the reason, one of the contracts' `webhookEndReasons`; `name`, the webhook's.
+ */
+export const WEBHOOK_SWITCHED_OFF = "webhook-switched-off";
+
+/**
  * An assistant was connected to a member's account, so one they didn't make is noticed
  * (docs/integrations/assistants.md#connecting). Param: `name`, which the app gave itself.
  */
@@ -77,6 +83,7 @@ export const platformNotificationTypes: readonly ModuleNotificationType[] = [
   platformType(BACKUP_FAILED, "admins"),
   platformType(BACKUPS_WORK_AGAIN, "admins"),
   platformType(AI_PROVIDER_NEEDS_ADMIN, "admins"),
+  platformType(WEBHOOK_SWITCHED_OFF, "admins"),
   platformType(ASSISTANT_CONNECTED, "members"),
   {
     // No body of its own, as a connection may send a title alone.

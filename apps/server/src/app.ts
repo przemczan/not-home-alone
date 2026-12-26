@@ -16,6 +16,7 @@ import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod
 import { accountMembers } from "./account-members.ts";
 import { accountRecipients } from "./account-recipients.ts";
 import { deliveredAdminResetAlert } from "./admin-reset-alert.ts";
+import { sendWebhookSwitchedOffAlert } from "./webhook-switched-off-alert.ts";
 import { deliveredAssistantConnectedNotice } from "./assistant-connected-notice.ts";
 import {
   ASSISTANT_SCOPE,
@@ -74,6 +75,8 @@ import {
   type LiveUpdatesTiming,
 } from "./platform/live-updates/event-stream.ts";
 import type { ModuleAccess } from "./platform/live-updates/audience-filter.ts";
+import { RecordedLiveEvents } from "./platform/live-updates/recorded-live-events.ts";
+import { Transactions } from "./platform/database/transactions.ts";
 import type { Logger } from "./platform/logger.ts";
 import { AssistantActions } from "./platform/mcp/assistant-actions-runner.ts";
 import { createAssistantServer } from "./platform/mcp/assistant-server.ts";
@@ -142,7 +145,9 @@ import {
   MemberRemoval,
   MemberTimeZonesChange,
   type ModuleFactory,
+  type ModuleHomeOrAway,
   type ModulePlatform,
+  type NamedConnection,
 } from "./platform/modules/index.ts";
 
 export const BODY_LIMIT_BYTES = 1024 * 1024;
@@ -348,19 +353,36 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     });
   const outgoingRequests =
     deps.outgoingRequests ?? new PinnedOutgoingRequests({ resolver: systemHostResolver });
+  const transactions = new Transactions(deps.db.sqlite);
+  // At most one module keeps the members' home or away choice; asked only once serving.
+  const homeOrAway = (): ModuleHomeOrAway | undefined =>
+    modules.registry.all().find((module) => module.homeOrAway)?.homeOrAway;
+  const connectionMayKnow = (connection: NamedConnection): void => {
+    homeOrAway()
+      ?.connectionMayKnow(deps.familyId, connection)
+      .catch((error: unknown) => {
+        deps.logger.error(
+          { err: error, connectionId: connection.id },
+          "The notice that a connection may know who is home couldn't be sent",
+        );
+      });
+  };
   const platform: ModulePlatform = {
     database: deps.db,
     clock,
+    transactions,
     files: deps.files,
     // Beside TusUploads below: the uploads it finishes are what modules claim.
     uploads: new UploadClaims(clock),
     media,
-    liveEvents: {
-      publish: (event, options) => {
+    liveEvents: new RecordedLiveEvents({
+      transactions,
+      webhooks: () => modules.registry.webhooks(),
+      stream: () => {
         if (eventStream === undefined) throw new Error("A live event was published before start");
-        eventStream.publish(event, options);
+        return eventStream;
       },
-    },
+    }),
     notifications: {
       // Not async: an undeclared type or a bad link throws at the call, as delivery does.
       notify: (request) => startedNotifications().modulePort.notify(request),
@@ -384,6 +406,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       },
     },
     outgoingFetch,
+    outgoingRequests,
     seals: moduleSeals(deps.secretKey),
     timeZones: {
       family: familyTimeZoneIn,
@@ -393,7 +416,19 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     madeThrough,
     // As the record's: accounts is built below, and a module asks only once serving.
     connections: {
-      thatMayKnowWhoIsHome: () => accounts.connectionsThatMayKnowWhoIsHome(deps.familyId),
+      thatMayKnowWhoIsHome: () => [
+        ...accounts.connectionsThatMayKnowWhoIsHome(deps.familyId),
+        ...(modules.registry.webhooks()?.thatMayKnowWhoIsHome() ?? []),
+      ],
+    },
+    homeOrAway: {
+      mayKnowWhenHome: (memberId) => homeOrAway()?.mayKnowWhenHome(memberId) ?? false,
+      connectionMayKnow,
+    },
+    adminAlerts: {
+      webhookSwitchedOff: (webhook) => {
+        void sendWebhookSwitchedOffAlert(startedNotifications().delivery, deps.logger, webhook);
+      },
     },
     // Accounts and the module permissions are built below; modules read members only once serving.
     members: accountMembers(
@@ -431,8 +466,6 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     clock,
     auditLog,
   });
-  // At most one module keeps the members' home or away choice.
-  const homeOrAway = modules.registry.all().find((module) => module.homeOrAway)?.homeOrAway;
   const moduleAccess: ModuleAccess = {
     isOn: (moduleKey) => modules.switches.isOn(moduleKey),
     permissionFor: (member, moduleKey) => modules.permissions.permissionFor(member, moduleKey),
@@ -543,13 +576,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       connected: deliveredAssistantConnectedNotice(notifications.delivery, deps.logger),
     },
     homeOrAway: {
-      connectionMayKnow: (familyId, connection) => {
-        homeOrAway?.connectionMayKnow(familyId, connection).catch((error: unknown) => {
-          deps.logger.error(
-            { err: error, connectionId: connection.id },
-            "The notice that a connection may know who is home couldn't be sent",
-          );
-        });
+      connectionMayKnow: (_familyId, connection) => {
+        connectionMayKnow(connection);
       },
     },
   });
@@ -711,6 +739,9 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   });
   // It sets no timer while the check is off or there is no repository to ask about.
   releaseCheckTimer.start();
+  const backgroundWork = modules.registry
+    .all()
+    .flatMap(({ backgroundWork: work }) => (work === undefined ? [] : [work]));
   app.addHook("onClose", async () => {
     hourlyChores.stop();
     // Before the caller closes the file storage and the database, which a running backup uses.
@@ -719,6 +750,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     await releaseCheckTimer.stop();
     await updates.stop();
     await startedNotifications().reminderTimer.stop();
+    await Promise.all(backgroundWork.map((work) => work.stop()));
   });
   registerRequestOriginCheck(app, { origin });
   registerRequestContext(app, { familyId: deps.familyId, callers: accounts.callers });
@@ -750,6 +782,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   // Only once the stream is registered: a reminder already due fires at once, and its delivery
   // tells the recipients' screens through it.
   void notifications.reminderTimer.start();
+  for (const work of backgroundWork) work.start();
 
   const uploads = new TusUploads({
     files: deps.files,
@@ -779,9 +812,9 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       }),
       ...accounts.handlers,
       ...modules.handlers,
-      ...createWhoIsHomeHandlers(homeOrAway),
+      ...createWhoIsHomeHandlers(homeOrAway()),
       ...createConnectionActionHandlers({
-        database: deps.db,
+        transactions,
         clock,
         delivery: notifications.delivery,
         members: platform.members,

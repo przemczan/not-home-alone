@@ -7,7 +7,7 @@ import { memberModulePermissions } from "../database/schema.ts";
 import type { DomainEventBus } from "../events/domain-event-bus.ts";
 import type { Caller } from "../http/caller.ts";
 import { MemberPermissionChanged } from "./member-permission-changed.ts";
-import type { Permission } from "./module-definition.ts";
+import type { ModuleDefinition, Permission } from "./module-definition.ts";
 import type { ModuleRegistry } from "./module-registry.ts";
 
 /** Who a permission is looked up for. */
@@ -78,18 +78,24 @@ export class ModulePermissions {
 
   /**
    * The member's permission on the module: the one set for them, otherwise their role's default.
-   * Being an admin changes nothing by itself; an unknown module is `none`.
+   * Being an admin changes nothing by itself, except on a module only admins have; an unknown
+   * module is `none`.
    */
   permissionFor(member: PermissionHolder, moduleKey: string): Permission {
-    if (this.#registry.get(moduleKey) === undefined) return "none";
+    const module = this.#registry.get(moduleKey);
+    if (module === undefined) return "none";
+    if (module.adminsOnly === true) return member.isAdmin ? "edit" : "none";
     return (
       this.#overrides.get(member.memberId)?.get(moduleKey) ?? this.#roleDefault(member, moduleKey)
     );
   }
 
-  /** The member's permission on every module, in the order the registry has them. */
+  /**
+   * The member's permission on every module one can be set on, in the order the registry has them:
+   * a module only admins have isn't among them.
+   */
   listFor(member: PermissionHolder): readonly MemberModulePermission[] {
-    return this.#registry.all().map((module) => {
+    return this.#settable().map((module) => {
       const roleDefault = this.#roleDefault(member, module.key);
       const override = this.#overrides.get(member.memberId)?.get(module.key);
       return {
@@ -102,11 +108,11 @@ export class ModulePermissions {
   }
 
   /**
-   * Sets the member's permission on each module given, skipping unknown modules and those already
-   * at that permission. One that matches the role's default removes the member's own, so they follow
-   * any later change to the default. Saves the changes with one audit entry, calling each changed
-   * module's `accessLost` (for none) and `permissionChanged` in the same transaction, then publishes
-   * a {@link MemberPermissionChanged} for each changed module.
+   * Sets the member's permission on each module given, skipping unknown modules, those only admins
+   * have and those already at that permission. One that matches the role's default removes the
+   * member's own, so they follow any later change to the default. Saves the changes with one audit
+   * entry, calling each changed module's `accessLost` (for none) and `permissionChanged` in the same
+   * transaction, then publishes a {@link MemberPermissionChanged} for each changed module.
    *
    * @returns the member's permission on every module, as it is now.
    */
@@ -116,7 +122,7 @@ export class ModulePermissions {
     { actorMemberId, origin }: PermissionChangeOrigin,
   ): Promise<readonly MemberModulePermission[]> {
     const changed = Object.entries(changes)
-      .filter(([moduleKey]) => this.#registry.get(moduleKey) !== undefined)
+      .filter(([moduleKey]) => this.#settable().some(({ key }) => key === moduleKey))
       .map(([moduleKey, after]) => ({
         moduleKey,
         before: this.permissionFor(member, moduleKey),
@@ -202,6 +208,10 @@ export class ModulePermissions {
   /** Forgets the permissions set for a removed member, whose rows are gone. */
   forget(memberId: string): void {
     this.#overrides.delete(memberId);
+  }
+
+  #settable(): readonly ModuleDefinition[] {
+    return this.#registry.all().filter((module) => module.adminsOnly !== true);
   }
 
   #roleDefault(member: PermissionHolder, moduleKey: string): Permission {

@@ -104,6 +104,7 @@ export class ModuleSwitches {
             this.#registry
               .get(key)
               ?.accessLost?.({ tx: this.#db, familyId: this.#familyId, memberId: null });
+            this.#registry.webhooks()?.moduleSwitchedOff(key);
           }
         }
       },

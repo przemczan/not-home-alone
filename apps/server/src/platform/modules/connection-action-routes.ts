@@ -5,7 +5,7 @@ import {
   type ConnectionNotification,
 } from "@nothomealone/contracts";
 import type { Clock } from "../clock.ts";
-import type { Database } from "../database/open.ts";
+import type { Transactions } from "../database/transactions.ts";
 import type { ConnectionCaller } from "../http/caller.ts";
 import { HttpProblem } from "../http/problems.ts";
 import { RateLimiter, type RateLimitRule } from "../http/rate-limit.ts";
@@ -40,7 +40,7 @@ const NOTIFICATION_LIMITS: readonly RateLimitRule[] = [
 const TASK_LIMITS: readonly RateLimitRule[] = [{ limit: 50, windowMs: 24 * HOUR_MS }];
 
 export interface ConnectionActionHandlersDependencies {
-  readonly database: Pick<Database, "sqlite">;
+  readonly transactions: Pick<Transactions, "run">;
   readonly clock: Clock;
   readonly delivery: Pick<NotificationDelivery, "deliver">;
   readonly members: Pick<ModuleMembers, "list">;
@@ -61,7 +61,7 @@ export interface ConnectionActionHandlersDependencies {
 export function createConnectionActionHandlers(
   dependencies: ConnectionActionHandlersDependencies,
 ): RouteHandlers {
-  const { database, clock, delivery, handledRequests, madeThrough } = dependencies;
+  const { transactions, clock, delivery, handledRequests, madeThrough } = dependencies;
   const notificationLimiter = new RateLimiter(NOTIFICATION_LIMITS, clock);
   const taskLimiter = new RateLimiter(TASK_LIMITS, clock);
   const { sendConnectionNotification, createConnectionTask } = integrationSessionActionRoutes;
@@ -125,13 +125,11 @@ export function createConnectionActionHandlers(
         details: body,
       };
       const added = madeThrough.during(caller.connectionId, () =>
-        database.sqlite
-          .transaction(() => {
-            const adding = tasks.add(task);
-            if (request !== undefined) handledRequests.record(request, adding.taskId);
-            return adding;
-          })
-          .immediate(),
+        transactions.run(() => {
+          const adding = tasks.add(task);
+          if (request !== undefined) handledRequests.record(request, adding.taskId);
+          return adding;
+        }),
       );
       taskLimiter.record(caller.connectionId);
       await added.afterCommit();

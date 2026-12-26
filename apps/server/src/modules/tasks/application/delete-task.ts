@@ -1,7 +1,7 @@
 import { mayDelete } from "../domain/task-permissions.ts";
 import type { Actor } from "./actor.ts";
 import { makeNextCopy } from "./series-copies.ts";
-import { announceDeleted, deleteTask } from "./task-deletion.ts";
+import { deleteTask, withdrawDeleted } from "./task-deletion.ts";
 import { requireAllowed, visibleTask } from "./visible-task.ts";
 import type { TaskWriting } from "./writing.ts";
 
@@ -29,7 +29,7 @@ export class DeleteTask {
   /** Throws `TaskNotFound` for a task the actor doesn't see, `TaskActionNotAllowed` for one they may not delete. */
   execute(actor: Actor, taskId: string, scope: DeleteScope = "this"): void {
     const { tasks, series, transactions, changes, clock } = this.#writing;
-    const { deleted, created } = transactions.run(() => {
+    const deleted = transactions.run(() => {
       const found = visibleTask(tasks, actor, taskId);
       requireAllowed(mayDelete(actor, found));
       if (scope === "series" && found.seriesId !== null) {
@@ -38,13 +38,16 @@ export class DeleteTask {
           .filter((copy) => copy.id !== found.id);
         const gone = [found, ...openCopies].map((task) => deleteTask(this.#writing, task));
         series.delete(actor.familyId, found.seriesId);
-        return { deleted: gone, created: null };
+        for (const { task } of gone) changes.taskDeleted(task);
+        return gone;
       }
       // The next copy first, as it keeps what the deleted one was added through.
       const next = found.status === "open" ? makeNextCopy(this.#writing, found, clock.now()) : null;
-      return { deleted: [deleteTask(this.#writing, found)], created: next };
+      const gone = deleteTask(this.#writing, found);
+      changes.taskDeleted(gone.task);
+      if (next !== null) changes.taskCreated(next);
+      return [gone];
     });
-    for (const task of deleted) announceDeleted(this.#writing, task);
-    if (created !== null) changes.taskCreated(created);
+    for (const task of deleted) withdrawDeleted(this.#writing, task);
   }
 }

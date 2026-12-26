@@ -36,11 +36,15 @@ platform's ports, and its web surface; it never imports a module's internals.
   can't work without ([0016](decisions/0016-required-modules.md)).
 - [ ] **Permissions:** a default of edit, view or none for each role, Parent
   and Child; no permissions of its own
-  ([0010](decisions/0010-permissions-and-role-defaults.md)).
+  ([0010](decisions/0010-permissions-and-role-defaults.md)). A module with
+  `adminsOnly`, such as Webhooks, is every admin's and nobody else's, and no
+  member's permission on it can be set.
 - [ ] **Routes** from the contract table, each with the access level (view or
   edit) it needs ([architecture 0006](../architecture/decisions/0006-api-shape-and-versioning.md)).
   A GET may instead be `secret-link`, answered with no session to whoever
-  holds a secret in its path ([0015](decisions/0015-secret-link-access.md)).
+  holds a secret in its path ([0015](decisions/0015-secret-link-access.md)),
+  and any route may ask for `admin`
+  ([architecture 0022](../architecture/decisions/0022-webhooks-and-connections.md)).
   A route refuses an integration session unless it is marked
   `openToConnections`, which only a view route may be; it then answers shared
   items only

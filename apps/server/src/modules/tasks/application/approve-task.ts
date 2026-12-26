@@ -40,11 +40,11 @@ export class ApproveTask {
       const added: TaskPointsEntry | null =
         toAdd > 0 ? taskApprovedEntry(approved, toAdd, actor.memberId, randomUUID(), at) : null;
       if (added !== null) points.add(added);
+      changes.taskStatusChanged(approved);
+      changes.taskApproved(approved);
+      if (added !== null) changes.pointsChanged(added.memberId);
       return { task: approved, entry: added };
     });
-    changes.taskStatusChanged(task);
-    changes.taskApproved(task);
-    if (entry !== null) changes.pointsChanged(entry.memberId);
     if (task.pointsMemberId !== null && task.pointsMemberId !== actor.memberId) {
       // The points it added, which are none while Rewards is off.
       await notifications.taskApproved(

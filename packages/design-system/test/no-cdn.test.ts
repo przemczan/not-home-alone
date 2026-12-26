@@ -146,6 +146,12 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
       "The example in the contracts' description of an AI provider's address: text, never fetched.",
   },
   {
+    url: /^https:\/\/example\.com$/,
+    files: /\.js$/,
+    reason:
+      "The example in the contracts' description of where a webhook's address leads: text, never fetched.",
+  },
+  {
     url: "https://example.invalid",
     files: /\.test\.tsx?$/,
     reason: "A test's link address (a reserved .invalid name): text, never fetched.",

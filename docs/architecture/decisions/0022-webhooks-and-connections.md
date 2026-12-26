@@ -4,7 +4,7 @@
 module, a durable outbox, HMAC, ids only, and Home Assistant's integration in a
 repository of its own. This adds what it left open, and what assistants need.
 
-- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7). Amends [0018](0018-webhooks-and-home-assistant-later.md). **Designed, not built yet.**
+- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7). Amends [0018](0018-webhooks-and-home-assistant-later.md). **Built on the server.**
 
 ## Context
 

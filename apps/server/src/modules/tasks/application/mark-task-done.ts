@@ -58,14 +58,14 @@ export class MarkTaskDone {
       const added: TaskPointsEntry | null =
         toAdd > 0 ? taskApprovedEntry(done, toAdd, actor.memberId, randomUUID(), at) : null;
       if (added !== null) points.add(added);
+      changes.taskDone(done);
+      if (done.status === "waiting-for-approval") changes.taskWaitingForApproval(done);
+      else if (done.approval !== null) changes.taskApproved(done);
+      if (next !== null) changes.taskCreated(next);
+      if (added !== null) changes.pointsChanged(added.memberId);
       return { task: done, nextCopy: next, entry: added, changed: true };
     });
     if (!changed) return { task, nextCopy };
-    changes.taskDone(task);
-    if (task.status === "waiting-for-approval") changes.taskWaitingForApproval(task);
-    else if (task.approval !== null) changes.taskApproved(task);
-    if (nextCopy !== null) changes.taskCreated(nextCopy);
-    if (entry !== null) changes.pointsChanged(entry.memberId);
     if (task.status === "waiting-for-approval") {
       const parentIds = members.parents().map((parent) => parent.memberId);
       await notifications.taskWaitingForApproval(task, actor.memberId, parentIds);

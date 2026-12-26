@@ -436,6 +436,10 @@ open screens reload their members
 - **Connections** ([0031](decisions/0031-connections.md)): `connection.made`,
   `connection.changed` (what it may reach, before and after),
   `connection.token-replaced` and `connection.ended`; never a token.
+- **Webhooks** ([integrations](../integrations/webhooks.md)): `webhook.made`,
+  `webhook.changed` (how it is set up, before and after),
+  `webhook.secret-replaced` and `webhook.ended`; never the secret, and of its
+  address only where it leads, not the path.
 - **Email:** `member.email-confirmation-requested` (sent or not) and
   `member.email-changed` (change, via); never the address.
 - Admins read it with filters; each member sees their own sign-ins and

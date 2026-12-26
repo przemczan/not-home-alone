@@ -4,7 +4,7 @@ import { undoDone, type Task } from "../domain/task.ts";
 import { mayUndoDone } from "../domain/task-permissions.ts";
 import type { Actor } from "./actor.ts";
 import { removeUnchangedNextCopy, type NextCopyOutcome } from "./series-copies.ts";
-import { announceDeleted } from "./task-deletion.ts";
+import { withdrawDeleted } from "./task-deletion.ts";
 import { requireAllowed, visibleTask } from "./visible-task.ts";
 import type { TaskWriting } from "./writing.ts";
 
@@ -53,7 +53,10 @@ export class UndoTaskDone {
     });
     changes.taskUndone(task);
     if (entry !== null) changes.pointsChanged(entry.memberId);
-    if (removal.removed !== null) announceDeleted(this.#writing, removal.removed);
+    if (removal.removed !== null) {
+      changes.taskDeleted(removal.removed.task);
+      withdrawDeleted(this.#writing, removal.removed);
+    }
     return { task, nextCopy: removal.outcome };
   }
 }

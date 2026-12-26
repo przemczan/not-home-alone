@@ -93,6 +93,7 @@ import com.nothomealone.api.models.ChangeShoppingCategoryOrderRequest
 import com.nothomealone.api.models.ChangeSsoProviderRequest
 import com.nothomealone.api.models.ChangeTask200Response
 import com.nothomealone.api.models.ChangeTaskRequest
+import com.nothomealone.api.models.ChangeWebhookRequest
 import com.nothomealone.api.models.CheckForUpdates200Response
 import com.nothomealone.api.models.CheckSetupSecondFactor200Response
 import com.nothomealone.api.models.CheckSetupSecondFactorRequest
@@ -128,6 +129,9 @@ import com.nothomealone.api.models.CreateTask201Response
 import com.nothomealone.api.models.CreateTaskRequest
 import com.nothomealone.api.models.CreateTemporaryShare201Response
 import com.nothomealone.api.models.CreateTemporaryShareRequest
+import com.nothomealone.api.models.CreateWebhook201Response
+import com.nothomealone.api.models.CreateWebhook201ResponseWebhook
+import com.nothomealone.api.models.CreateWebhookRequest
 import com.nothomealone.api.models.EditChatMessage200Response
 import com.nothomealone.api.models.EditChatMessageRequest
 import com.nothomealone.api.models.EditShoppingItem200Response
@@ -247,6 +251,8 @@ import com.nothomealone.api.models.ListTaskAssignees200Response
 import com.nothomealone.api.models.ListTaskComments200Response
 import com.nothomealone.api.models.ListTasks200Response
 import com.nothomealone.api.models.ListUpcomingBirthdays200Response
+import com.nothomealone.api.models.ListWebhookDeliveries200Response
+import com.nothomealone.api.models.ListWebhooks200Response
 import com.nothomealone.api.models.MakeCalendarFeedLink201Response
 import com.nothomealone.api.models.MakeCalendarFeedLinkRequest
 import com.nothomealone.api.models.MakeNoteFolder201Response
@@ -334,6 +340,7 @@ import com.nothomealone.api.models.SwitchUpdateBranchRequest
 import com.nothomealone.api.models.TakeBackup201Response
 import com.nothomealone.api.models.TestAiProvider200Response
 import com.nothomealone.api.models.TestAiProviderRequest
+import com.nothomealone.api.models.TestWebhook200Response
 import com.nothomealone.api.models.UndoTaskDone200Response
 import com.nothomealone.api.models.UpdateMemberProfileRequest
 import com.nothomealone.api.models.UpdateOwnProfile200Response
@@ -2044,6 +2051,40 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Changes a webhook, or switches it on or off. Switched off, what waits is dropped; switched on again, it starts with new events. Admins only, with a recent sign-in.
+     * @param webhookId The webhook&#39;s id.
+     * @param changeWebhookRequest What to change; what is left out stays.
+     * @return CreateWebhook201ResponseWebhook
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeWebhook(webhookId: kotlin.String, changeWebhookRequest: ChangeWebhookRequest): HttpResponse<CreateWebhook201ResponseWebhook> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeWebhookRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PATCH,
+            "/api/v1/webhooks/{webhookId}".replace("{" + "webhookId" + "}", "$webhookId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Asks GitHub for the latest release now, or in git mode runs the git check of the branch, and answers the overview; a failed check still answers 200, with the failure. Once a minute and 10 times an hour per instance: &#x60;rate-limited&#x60; with &#x60;Retry-After&#x60; beyond that. &#x60;release-check-off&#x60; under &#x60;UPDATE_CHECK&#x3D;false&#x60;. Admins only.
      * @return CheckForUpdates200Response
      */
@@ -2825,6 +2866,39 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Makes a webhook and answers its signing secret, once. An &#x60;http://&#x60; address outside the home network is &#x60;webhook-address-not-allowed&#x60;; past the most a family may have it is &#x60;too-many-webhooks&#x60;. Admins only, with a recent sign-in.
+     * @param createWebhookRequest The webhook to make.
+     * @return CreateWebhook201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun createWebhook(createWebhookRequest: CreateWebhookRequest): HttpResponse<CreateWebhook201Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = createWebhookRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/webhooks",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
 
@@ -3998,6 +4072,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.DELETE,
             "/api/v1/account/sessions/{sessionId}".replace("{" + "sessionId" + "}", "$sessionId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Ends a webhook for good and drops what waits for it. Admins only, with a recent sign-in.
+     * @param webhookId The webhook&#39;s id.
+     * @return void
+     */
+    open suspend fun endWebhook(webhookId: kotlin.String): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/webhooks/{webhookId}".replace("{" + "webhookId" + "}", "$webhookId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -6399,7 +6505,19 @@ open class DefaultApi : ApiClient {
         connectionPeriodTokenMinusReplaced("connection.token-replaced"),
         
         @SerialName(value = "connection.ended")
-        connectionPeriodEnded("connection.ended");
+        connectionPeriodEnded("connection.ended"),
+        
+        @SerialName(value = "webhook.made")
+        webhookPeriodMade("webhook.made"),
+        
+        @SerialName(value = "webhook.changed")
+        webhookPeriodChanged("webhook.changed"),
+        
+        @SerialName(value = "webhook.secret-replaced")
+        webhookPeriodSecretMinusReplaced("webhook.secret-replaced"),
+        
+        @SerialName(value = "webhook.ended")
+        webhookPeriodEnded("webhook.ended");
         
         override fun toString(): kotlin.String = value
     }
@@ -6472,7 +6590,10 @@ open class DefaultApi : ApiClient {
         chat("chat"),
         
         @SerialName(value = "connection")
-        connection("connection");
+        connection("connection"),
+        
+        @SerialName(value = "webhook")
+        webhook("webhook");
         
         override fun toString(): kotlin.String = value
     }
@@ -7987,6 +8108,71 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Lists a webhook&#39;s last 50 deliveries, tests included. Admins only.
+     * @param webhookId The webhook&#39;s id.
+     * @return ListWebhookDeliveries200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listWebhookDeliveries(webhookId: kotlin.String): HttpResponse<ListWebhookDeliveries200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/webhooks/{webhookId}/deliveries".replace("{" + "webhookId" + "}", "$webhookId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Lists the family&#39;s webhooks with how each is doing. Admins only.
+     * @return ListWebhooks200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listWebhooks(): HttpResponse<ListWebhooks200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/webhooks",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * \&quot;Locate now\&quot;: asks the member&#39;s phone for a fresh position by a push of its own, outside quiet hours and the notification settings, which puts the phone in live mode for a few minutes. At most one per caller and member a minute, &#x60;rate-limited&#x60; past it. A member who doesn&#39;t share with the caller now, or the caller themselves, is &#x60;not-shared-with-you&#x60;; a member with no phone signed in to the app with push on is &#x60;no-phone-to-reach&#x60;, and the position updates when their phone next sends.
      * @param memberId A member&#39;s id.
      * @return void
@@ -9320,6 +9506,39 @@ open class DefaultApi : ApiClient {
         ).wrap()
     }
 
+
+
+    /**
+     * 
+     * Gives a webhook a new signing secret, answered once. For a day each request is signed with both the old and the new. Admins only, with a recent sign-in.
+     * @param webhookId The webhook&#39;s id.
+     * @return CreateWebhook201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun replaceWebhookSecret(webhookId: kotlin.String): HttpResponse<CreateWebhook201Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/webhooks/{webhookId}/secret".replace("{" + "webhookId" + "}", "$webhookId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
 
 
     /**
@@ -11447,6 +11666,39 @@ open class DefaultApi : ApiClient {
         ).wrap()
     }
 
+
+
+    /**
+     * 
+     * Sends a &#x60;webhooks.test&#x60; event once, now, and answers how it went; it changes nothing about how the webhook is doing. Admins only, with a recent sign-in.
+     * @param webhookId The webhook&#39;s id.
+     * @return TestWebhook200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun testWebhook(webhookId: kotlin.String): HttpResponse<TestWebhook200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/webhooks/{webhookId}/test".replace("{" + "webhookId" + "}", "$webhookId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
 
 
     /**

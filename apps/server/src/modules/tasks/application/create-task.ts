@@ -70,8 +70,8 @@ export class CreateTask {
       if (newOne !== null) series.add(newOne);
       tasks.add(task);
       reminders.syncTask(task);
+      changes.taskCreated(task);
     });
-    changes.taskCreated(task);
     if (task.assigneeId !== null && task.assigneeId !== actor.memberId) {
       await notifications.taskGiven(task, task.assigneeId, actor.memberId);
     }

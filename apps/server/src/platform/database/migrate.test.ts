@@ -135,6 +135,7 @@ describe("migrate", () => {
         "20261226104151_connection_tasks",
         "20261226115551_ai_provider",
         "20261226134534_chat_posted_by_module",
+        "20261226151348_webhooks",
       ],
       snapshot: undefined,
     });
@@ -217,6 +218,9 @@ describe("migrate", () => {
         "document_viewers",
         "document_reminders",
         "document_reminded_members",
+        "webhooks",
+        "webhook_outbox",
+        "webhook_deliveries",
       ]),
     );
     expect(migrate(database, options).applied).toEqual([]);
@@ -298,6 +302,7 @@ describe("migrate", () => {
       "20261226104151_connection_tasks",
       "20261226115551_ai_provider",
       "20261226134534_chat_posted_by_module",
+      "20261226151348_webhooks",
     ]);
     database.sqlite.close();
   });

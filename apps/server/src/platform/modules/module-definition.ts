@@ -6,15 +6,18 @@ import type {
   ResolvedLink,
   StoredLink,
   WhoIsHome,
+  WebhookEndReason,
 } from "@nothomealone/contracts";
 import type { Language } from "@nothomealone/translations";
 import type { AuditLog } from "../audit/audit-log.ts";
 import type { Clock } from "../clock.ts";
 import type { Database, Db } from "../database/open.ts";
+import type { Transactions } from "../database/transactions.ts";
 import type { Email } from "../email/index.ts";
 import type { HourlyChore } from "../hourly-chores.ts";
 import { untypedHandler, type AnyRouteHandler, type RouteHandler } from "../http/routes.ts";
-import type { LiveEvents } from "../live-updates/live-events.ts";
+import type { ModuleAudience } from "../live-updates/audience-filter.ts";
+import type { LiveEventFields, LiveEvents } from "../live-updates/live-events.ts";
 import type { Logger } from "../logger.ts";
 import type { ModuleMedia } from "../media/module-media.ts";
 import type {
@@ -24,6 +27,7 @@ import type {
 import type { ModuleReminders, ReminderEntry } from "../notifications/reminders.ts";
 import type { ModuleAppPush } from "../notifications/web-push/app-push.ts";
 import type { OutgoingFetch } from "../outgoing-requests/outgoing-fetch.ts";
+import type { OutgoingRequests } from "../outgoing-requests/outgoing-request.ts";
 import type { FileStorage } from "../storage/file-storage.ts";
 import type { ModuleUploads } from "../storage/uploads/module-uploads.ts";
 import type { ModuleAssistantActions, TextWriter } from "./assistant-actions.ts";
@@ -279,15 +283,52 @@ export interface ModuleHomeOrAway {
   connectionMayKnow(familyId: string, connection: NamedConnection): Promise<void>;
 }
 
+/** The home or away choice as another module reads it; nobody chose it without the module that keeps it. */
+export interface ModuleHomeOrAwayChoice {
+  /** Whether connections may know when the member is home now. */
+  mayKnowWhenHome(memberId: string): boolean;
+  /** Tells the members who chose it that one more connection may know; never throws. */
+  connectionMayKnow(connection: NamedConnection): void;
+}
+
+/**
+ * How the module that sends events to other addresses takes them (docs/integrations/webhooks.md),
+ * so the modules that publish them never know of it.
+ */
+export interface ModuleWebhooks {
+  /** Whether an admin can choose events of the type for a webhook. */
+  canChoose(eventType: string): boolean;
+  /** Keeps the event, in the open transaction of its change, for each webhook that wants it. */
+  record(event: LiveEventFields, audience: ModuleAudience): void;
+  /** The webhooks told of home or away now, by when they were made. */
+  thatMayKnowWhoIsHome(): readonly NamedConnection[];
+  /** Drops what waits from a module being switched off, in the transaction of the switch. */
+  moduleSwitchedOff(moduleKey: string): void;
+}
+
+/** Work a module does in the background for as long as the server serves. */
+export interface ModuleBackgroundWork {
+  /** Called once, when the app is ready to serve. */
+  start(): void;
+  /** Resolves once nothing of it runs any more; the database closes after it. */
+  stop(): Promise<void>;
+}
+
+/** Alerts a module sends to the admins, which the platform words and delivers. */
+export interface ModuleAdminAlerts {
+  /** A webhook was switched off by the server itself; never throws. */
+  webhookSwitchedOff(webhook: { readonly name: string; readonly reason: WebhookEndReason }): void;
+}
+
 /** A connection, as members are told of it. */
 export interface NamedConnection {
   readonly id: string;
   readonly name: string;
 }
 
-/** The family's connections, as a module reads them. */
+/** The family's connections, webhooks included, as a module reads them. */
 export interface ModuleConnections {
-  /** The connections with the ability "Know who is home" now, by when they were made. */
+  /** Those with the ability "Know who is home" now, by when they were made, then the webhooks. */
   thatMayKnowWhoIsHome(): readonly NamedConnection[];
 }
 
@@ -367,6 +408,12 @@ export interface ModuleDefinition {
   readonly nameKey: string;
   readonly roleDefaults: RoleDefaults;
   /**
+   * Only admins have the module (docs/architecture/decisions/0022-webhooks-and-connections.md):
+   * edit for each of them and none for everyone else, whatever `roleDefaults` says, and nobody can
+   * set a member's permission on it.
+   */
+  readonly adminsOnly?: true;
+  /**
    * The keys of the modules it can only be on with (docs/modules/decisions/0016-required-modules.md):
    * switching it on while one of them is off is refused, and switching one of them off switches it
    * off too, in the same transaction.
@@ -439,6 +486,10 @@ export interface ModuleDefinition {
   readonly homeOrAway?: ModuleHomeOrAway;
   /** Takes tasks from connections; at most one module fills it. */
   readonly connectionTasks?: ModuleConnectionTasks;
+  /** Sends the modules' events to other addresses; at most one module fills it. */
+  readonly webhooks?: ModuleWebhooks;
+  /** Work that runs from the server's start to its stop, whether the module is on or off. */
+  readonly backgroundWork?: ModuleBackgroundWork;
   readonly settings?: ModuleSettings;
   readonly partSwitches?: readonly ModulePartSwitch[];
   /** The files the module keeps, for a module that stores files. */
@@ -626,7 +677,12 @@ export interface ModulePlatform {
   /** The instance's database, which the module's SQLite adapters keep its own tables in. */
   readonly database: Database;
   readonly clock: Clock;
-  /** Sends the module's events to open screens, filtered by permission. */
+  /**
+   * Runs the module's work in one transaction on the shared connection. A change whose event a
+   * webhook may choose publishes it in here.
+   */
+  readonly transactions: Transactions;
+  /** Sends the module's events to open screens and connections, filtered by permission. */
   readonly liveEvents: LiveEvents;
   /** The storage port: the module's only way to store, read and delete files. */
   readonly files: FileStorage;
@@ -663,12 +719,18 @@ export interface ModulePlatform {
    * admin listed the host.
    */
   readonly outgoingFetch: OutgoingFetch;
+  /** Sends requests to addresses an admin named, such as a webhook's. */
+  readonly outgoingRequests: OutgoingRequests;
   /** Seals a module's own secrets, without giving it the instance's secret key. */
   readonly seals: ModuleSeals;
   /** Which connection each of a module's items was added and last changed through. */
   readonly madeThrough: ModuleMadeThrough;
   /** Reads the family's connections, for the module that keeps the home or away choice. */
   readonly connections: ModuleConnections;
+  /** The members' home or away choice, for a module that tells others of it. */
+  readonly homeOrAway: ModuleHomeOrAwayChoice;
+  /** Alerts the admins of what the module had to stop. */
+  readonly adminAlerts: ModuleAdminAlerts;
   /** Reads the time zones a module's wall-clock dates are in. */
   readonly timeZones: ModuleTimeZones;
   /** Reads the family's members, their roles and their module permissions. */

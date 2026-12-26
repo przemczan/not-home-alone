@@ -467,6 +467,7 @@ are in the `notifications` namespace, under the type's name.
 | `backup-failed` | `context`: `target-missing`, `not-mounted`, `not-writable`, `out-of-space` or `snapshot-failed`; `day`: `YYYY-MM-DD` | set by part 12 | part 12's backup run |
 | `backups-work-again` | none | set by part 12 | part 12's backup run |
 | `ai-provider-needs-admin` | `context`: why calls fail, one of `aiProviderAdminReasons` | `/settings/integrations` | the first ["Just say it"](../integrations/ai-provider.md#when-it-fails) that fails so, until a call works again |
+| `webhook-switched-off` | `context`: `gone` or `failing`; `name`: the webhook's | `/settings/integrations` | a [webhook](../integrations/webhooks.md#retries-and-giving-up) that answered 410 Gone or failed for 5 days |
 
 The texts show numbers with `{{free, number}}`, so each language writes them
 its own way (`3,5` in Polish).

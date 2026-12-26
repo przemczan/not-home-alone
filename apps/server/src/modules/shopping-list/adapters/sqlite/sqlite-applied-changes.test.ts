@@ -18,6 +18,8 @@ import { unusedMapsFolder } from "../../../../test-support/unused-maps-folder.ts
 import { unusedMedia } from "../../../../test-support/unused-media.ts";
 import { shoppingListModule } from "../../index.ts";
 import { SqliteAppliedChanges } from "./sqlite-applied-changes.ts";
+import { Transactions } from "../../../../platform/database/transactions.ts";
+import { unusedWebhookPorts } from "../../../../test-support/unused-webhook-ports.ts";
 import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const databases: Database[] = [];
@@ -109,6 +111,7 @@ describe("the applied changes", () => {
     onTestFinished(() => storage.close());
     const definition = shoppingListModule({
       database: opened,
+      transactions: new Transactions(opened.sqlite),
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
@@ -122,6 +125,7 @@ describe("the applied changes", () => {
       },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
       connections: { thatMayKnowWhoIsHome: () => [] },
+      ...unusedWebhookPorts,
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       audit: { record: () => undefined },
       instanceOrigin: "http://localhost:3000",

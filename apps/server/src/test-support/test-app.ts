@@ -163,6 +163,8 @@ export async function buildTestApp(
     readonly events?: DomainEventBus;
     /** A database of its own, migrated, when left out; it stays open after `close()`. */
     readonly database?: Database;
+    /** One of its own when left out; a restarted server opens what was sealed with the first's. */
+    readonly secretKey?: Buffer;
     /** A storage of its own on a temporary data folder when left out; it stays open after `close()`. */
     readonly files?: FileStorage;
     /** A silent one when left out; a test reading the server's log lines passes its own. */
@@ -191,7 +193,7 @@ export async function buildTestApp(
     ffmpegDir,
   };
   // The server and its commands share the instance's secret key, as they do from its file.
-  const secretKey = randomBytes(SECRET_KEY_BYTES);
+  const secretKey = options.secretKey ?? randomBytes(SECRET_KEY_BYTES);
   const pushSender = options.pushSender ?? new FakePushSender();
   const pushResolver = options.pushResolver ?? new FakeHostResolver();
   const app = await buildApp(config, {

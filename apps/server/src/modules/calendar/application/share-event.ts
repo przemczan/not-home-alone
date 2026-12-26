@@ -32,9 +32,9 @@ export class ShareEvent {
       };
       events.save(shared);
       reminders.syncEvent(actor.familyId, eventId);
+      changes.eventShown(shared.event);
       return shownAt(members, shared, firstOccurrence(shared));
     });
-    changes.eventShown(shown.event);
     return shown;
   }
 }

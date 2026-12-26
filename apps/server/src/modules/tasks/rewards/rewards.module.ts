@@ -5,7 +5,6 @@ import {
   type ModuleNotificationType,
   type ModulePlatform,
 } from "../../../platform/modules/index.ts";
-import { SqliteTransactionRunner } from "../adapters/sqlite/sqlite-transaction-runner.ts";
 import { rewardsRouteHandlers } from "./adapters/http/rewards-handlers.ts";
 import { LiveRewardChanges } from "./adapters/live-updates/live-reward-changes.ts";
 import {
@@ -53,7 +52,7 @@ export function createRewardsModule(platform: ModulePlatform): ModuleDefinition 
   const writing: RewardsWriting = {
     points,
     rewards,
-    transactions: new SqliteTransactionRunner(platform.database.sqlite),
+    transactions: platform.transactions,
     changes: new LiveRewardChanges(platform.liveEvents, members),
     notifications,
     members,

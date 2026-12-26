@@ -180,7 +180,7 @@ function assertRegistrable(
     const access: unknown = route.access;
     if (!(moduleAccessLevels as readonly unknown[]).includes(access)) {
       fail(
-        `of module ${route.module} needs view or edit access, or secret-link on a GET, not ${String(access)}`,
+        `of module ${route.module} needs view, edit or admin access, or secret-link on a GET, not ${String(access)}`,
       );
     }
     if (access === "secret-link" && route.method !== "get") {

@@ -37,6 +37,10 @@ function iconOf(entry: AuditEntry): IconName {
     case "connection.changed":
     case "connection.token-replaced":
     case "connection.ended":
+    case "webhook.made":
+    case "webhook.changed":
+    case "webhook.secret-replaced":
+    case "webhook.ended":
       return "link";
     case "module.switched":
       return "layout-dashboard";
@@ -467,6 +471,11 @@ function detailsOf(
     case "connection.token-replaced":
     case "connection.ended":
       return t("audit.details.connection", { name: entry.details.name });
+    case "webhook.made":
+    case "webhook.changed":
+    case "webhook.secret-replaced":
+    case "webhook.ended":
+      return t("audit.details.webhook", { name: entry.details.name });
     case "admin.reset":
       return `${t("audit.details.adminReset.reset", {
         parts: entry.details.reset

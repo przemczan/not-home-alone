@@ -51,6 +51,7 @@ import { tasksRoutes } from "./tasks/routes.ts";
 import { updatesRoutes } from "./updates.ts";
 import { uploadsRoutes } from "./uploads.ts";
 import { webPushRoutes } from "./web-push.ts";
+import { webhooksRoutes } from "./webhooks.ts";
 
 /** Every route of the API, which the server registers and the OpenAPI file is generated from. */
 export const routeTable: readonly RouteDefinition[] = [
@@ -106,4 +107,5 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(locationCheckInRoutes),
   ...Object.values(locationHomeOrAwayRoutes),
   ...Object.values(documentsRoutes),
+  ...Object.values(webhooksRoutes),
 ];

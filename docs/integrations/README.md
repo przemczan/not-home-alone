@@ -8,7 +8,8 @@ see and change. **Designed, not built yet**, but for:
   notifications and tasks, and the web screen that manages them, Settings ›
   Integrations;
 - an assistant's sign-in and its actions on the server, which have no screens yet;
-- the AI provider and "Just say it" on the server, which have no screens yet.
+- the AI provider and "Just say it" on the server, which have no screens yet;
+- webhooks on the server, which have no screens yet.
 
 With nothing connected, NotHomeAlone stays as private as it is today.
 

@@ -29,7 +29,7 @@ export class AddConnectionTask {
    * `InvalidTaskText` for fields the rules refuse.
    */
   add(connection: TaskConnection, details: ConnectionTaskDetails): Task {
-    const { tasks, transactions, members, clock, reminders } = this.#writing;
+    const { tasks, transactions, changes, members, clock, reminders } = this.#writing;
     const task = newTask(
       {
         id: randomUUID(),
@@ -45,14 +45,14 @@ export class AddConnectionTask {
       if (task.assigneeId !== null) checkAssignee(members, task.assigneeId);
       tasks.add(task);
       reminders.syncTask(task);
+      changes.taskCreated(task);
     });
     return task;
   }
 
-  /** Tells open screens and the assignee, once the task is committed. */
+  /** Tells the assignee, once the task is committed. */
   async announce(task: Task, connectionName: string): Promise<void> {
-    const { changes, notifications } = this.#writing;
-    changes.taskCreated(task);
+    const { notifications } = this.#writing;
     if (task.assigneeId !== null) {
       await notifications.taskGivenByConnection(task, task.assigneeId, connectionName);
     }

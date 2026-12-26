@@ -59,10 +59,10 @@ export interface SharingFromThePhoneDependencies {
 /**
  * Stores a batch of the phone's queue (docs/location/api.md#routes, location 0004 and 0006): every
  * position is refused while the member doesn't share, one refused on its own is named, and the
- * newest updates the member's newest position, which the viewers hear of after it commits. The
- * positions newer than the member's previous newest are checked against the family's places in the
- * order they were taken, and the arrive and leave alerts go once it commits (location 0009), with
- * what connections hear of who is home.
+ * newest updates the member's newest position. The positions newer than the member's previous
+ * newest are checked against the family's places in the order they were taken, and the arrive and
+ * leave alerts go once it commits (location 0009). What the viewers hear of the position, and
+ * connections of who is home, is published in the transaction, sent once it commits.
  */
 export class UploadPositions {
   readonly #dependencies: SharingFromThePhoneDependencies;
@@ -87,10 +87,8 @@ export class UploadPositions {
           refused,
           state,
           viewerIds,
-          changed: false,
           member,
           transitions: [],
-          homeNews: null,
         };
       }
       const historyDays = this.#dependencies.settings.historyDays(familyId);
@@ -127,10 +125,10 @@ export class UploadPositions {
         fixes,
         latest,
       );
-      return { refused, state, viewerIds, changed, member, transitions, homeNews };
+      if (changed) changes.positionChanged(viewerIds, memberId);
+      if (homeNews !== null) publishHomeNews(changes, homeNews);
+      return { refused, state, viewerIds, member, transitions };
     });
-    if (outcome.changed) changes.positionChanged(outcome.viewerIds, memberId);
-    if (outcome.homeNews !== null) publishHomeNews(changes, outcome.homeNews);
     await this.#tell(outcome.member.displayName, outcome.transitions);
     return {
       refused: outcome.refused,

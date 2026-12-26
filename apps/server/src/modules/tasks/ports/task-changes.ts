@@ -5,8 +5,8 @@ export type ChangedTask = Pick<Task, "id" | "ownerId" | "private">;
 
 /**
  * Tells open screens what changed, by ids only, so they fetch what they show again: a private
- * task's changes reach its owner alone. Called after the change has committed, never for a change
- * that didn't happen.
+ * task's changes reach its owner alone. Called in the change's transaction or after it, sent once
+ * it commits, never for a change that didn't happen.
  */
 export interface TaskChanges {
   taskCreated(task: ChangedTask): void;

@@ -18244,7 +18244,11 @@
                 "connection.made",
                 "connection.changed",
                 "connection.token-replaced",
-                "connection.ended"
+                "connection.ended",
+                "webhook.made",
+                "webhook.changed",
+                "webhook.secret-replaced",
+                "webhook.ended"
               ],
               "description": "The event's type."
             }
@@ -18278,7 +18282,8 @@
                 "update",
                 "location",
                 "chat",
-                "connection"
+                "connection",
+                "webhook"
               ]
             }
           },
@@ -23700,6 +23705,489 @@
                             ],
                             "additionalProperties": false,
                             "description": "A connection.ended entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "webhook.made",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "webhookId": {
+                                    "type": "string",
+                                    "description": "The webhook's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The webhook's name then."
+                                  },
+                                  "setup": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "description": "The webhook's name."
+                                      },
+                                      "addressOrigin": {
+                                        "type": "string",
+                                        "description": "Where its address leads, such as `https://example.com`, never the path."
+                                      },
+                                      "inHomeNetwork": {
+                                        "type": "boolean",
+                                        "description": "Whether the address is in the home network."
+                                      },
+                                      "events": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "task-added",
+                                            "task-done",
+                                            "chore-approval",
+                                            "calendar-event-added",
+                                            "calendar-event-changed",
+                                            "calendar-event-deleted",
+                                            "shopping-item-added",
+                                            "shopping-item-bought",
+                                            "someone-gets-home-or-leaves",
+                                            "everyone-is-out",
+                                            "first-one-is-back"
+                                          ],
+                                          "description": "Events an admin can choose for a webhook."
+                                        },
+                                        "description": "The events it is sent."
+                                      },
+                                      "on": {
+                                        "type": "boolean",
+                                        "description": "Whether it is sent events."
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "addressOrigin",
+                                      "inHomeNetwork",
+                                      "events",
+                                      "on"
+                                    ],
+                                    "additionalProperties": false,
+                                    "description": "How the webhook is set up."
+                                  }
+                                },
+                                "required": ["webhookId", "name", "setup"],
+                                "additionalProperties": false,
+                                "description": "A webhook made, never its secret."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A webhook.made entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "webhook.changed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "webhookId": {
+                                    "type": "string",
+                                    "description": "The webhook's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The webhook's name then."
+                                  },
+                                  "before": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "description": "The webhook's name."
+                                      },
+                                      "addressOrigin": {
+                                        "type": "string",
+                                        "description": "Where its address leads, such as `https://example.com`, never the path."
+                                      },
+                                      "inHomeNetwork": {
+                                        "type": "boolean",
+                                        "description": "Whether the address is in the home network."
+                                      },
+                                      "events": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "task-added",
+                                            "task-done",
+                                            "chore-approval",
+                                            "calendar-event-added",
+                                            "calendar-event-changed",
+                                            "calendar-event-deleted",
+                                            "shopping-item-added",
+                                            "shopping-item-bought",
+                                            "someone-gets-home-or-leaves",
+                                            "everyone-is-out",
+                                            "first-one-is-back"
+                                          ],
+                                          "description": "Events an admin can choose for a webhook."
+                                        },
+                                        "description": "The events it is sent."
+                                      },
+                                      "on": {
+                                        "type": "boolean",
+                                        "description": "Whether it is sent events."
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "addressOrigin",
+                                      "inHomeNetwork",
+                                      "events",
+                                      "on"
+                                    ],
+                                    "additionalProperties": false,
+                                    "description": "How the webhook is set up."
+                                  },
+                                  "after": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "description": "The webhook's name."
+                                      },
+                                      "addressOrigin": {
+                                        "type": "string",
+                                        "description": "Where its address leads, such as `https://example.com`, never the path."
+                                      },
+                                      "inHomeNetwork": {
+                                        "type": "boolean",
+                                        "description": "Whether the address is in the home network."
+                                      },
+                                      "events": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "task-added",
+                                            "task-done",
+                                            "chore-approval",
+                                            "calendar-event-added",
+                                            "calendar-event-changed",
+                                            "calendar-event-deleted",
+                                            "shopping-item-added",
+                                            "shopping-item-bought",
+                                            "someone-gets-home-or-leaves",
+                                            "everyone-is-out",
+                                            "first-one-is-back"
+                                          ],
+                                          "description": "Events an admin can choose for a webhook."
+                                        },
+                                        "description": "The events it is sent."
+                                      },
+                                      "on": {
+                                        "type": "boolean",
+                                        "description": "Whether it is sent events."
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "addressOrigin",
+                                      "inHomeNetwork",
+                                      "events",
+                                      "on"
+                                    ],
+                                    "additionalProperties": false,
+                                    "description": "How the webhook is set up."
+                                  },
+                                  "addressChanged": {
+                                    "type": "boolean",
+                                    "description": "Whether the address changed, its path alone included."
+                                  }
+                                },
+                                "required": [
+                                  "webhookId",
+                                  "name",
+                                  "before",
+                                  "after",
+                                  "addressChanged"
+                                ],
+                                "additionalProperties": false,
+                                "description": "A webhook changed, or switched on or off by an admin."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A webhook.changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "webhook.secret-replaced",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "webhookId": {
+                                    "type": "string",
+                                    "description": "The webhook's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The webhook's name then."
+                                  }
+                                },
+                                "required": ["webhookId", "name"],
+                                "additionalProperties": false,
+                                "description": "A webhook got a new signing secret; never the secret."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A webhook.secret-replaced entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "webhook.ended",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "webhookId": {
+                                    "type": "string",
+                                    "description": "The webhook's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The webhook's name then."
+                                  }
+                                },
+                                "required": ["webhookId", "name"],
+                                "additionalProperties": false,
+                                "description": "A webhook ended for good."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A webhook.ended entry."
                           }
                         ],
                         "description": "One security event."
@@ -29138,6 +29626,489 @@
                             ],
                             "additionalProperties": false,
                             "description": "A connection.ended entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "webhook.made",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "webhookId": {
+                                    "type": "string",
+                                    "description": "The webhook's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The webhook's name then."
+                                  },
+                                  "setup": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "description": "The webhook's name."
+                                      },
+                                      "addressOrigin": {
+                                        "type": "string",
+                                        "description": "Where its address leads, such as `https://example.com`, never the path."
+                                      },
+                                      "inHomeNetwork": {
+                                        "type": "boolean",
+                                        "description": "Whether the address is in the home network."
+                                      },
+                                      "events": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "task-added",
+                                            "task-done",
+                                            "chore-approval",
+                                            "calendar-event-added",
+                                            "calendar-event-changed",
+                                            "calendar-event-deleted",
+                                            "shopping-item-added",
+                                            "shopping-item-bought",
+                                            "someone-gets-home-or-leaves",
+                                            "everyone-is-out",
+                                            "first-one-is-back"
+                                          ],
+                                          "description": "Events an admin can choose for a webhook."
+                                        },
+                                        "description": "The events it is sent."
+                                      },
+                                      "on": {
+                                        "type": "boolean",
+                                        "description": "Whether it is sent events."
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "addressOrigin",
+                                      "inHomeNetwork",
+                                      "events",
+                                      "on"
+                                    ],
+                                    "additionalProperties": false,
+                                    "description": "How the webhook is set up."
+                                  }
+                                },
+                                "required": ["webhookId", "name", "setup"],
+                                "additionalProperties": false,
+                                "description": "A webhook made, never its secret."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A webhook.made entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "webhook.changed",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "webhookId": {
+                                    "type": "string",
+                                    "description": "The webhook's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The webhook's name then."
+                                  },
+                                  "before": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "description": "The webhook's name."
+                                      },
+                                      "addressOrigin": {
+                                        "type": "string",
+                                        "description": "Where its address leads, such as `https://example.com`, never the path."
+                                      },
+                                      "inHomeNetwork": {
+                                        "type": "boolean",
+                                        "description": "Whether the address is in the home network."
+                                      },
+                                      "events": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "task-added",
+                                            "task-done",
+                                            "chore-approval",
+                                            "calendar-event-added",
+                                            "calendar-event-changed",
+                                            "calendar-event-deleted",
+                                            "shopping-item-added",
+                                            "shopping-item-bought",
+                                            "someone-gets-home-or-leaves",
+                                            "everyone-is-out",
+                                            "first-one-is-back"
+                                          ],
+                                          "description": "Events an admin can choose for a webhook."
+                                        },
+                                        "description": "The events it is sent."
+                                      },
+                                      "on": {
+                                        "type": "boolean",
+                                        "description": "Whether it is sent events."
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "addressOrigin",
+                                      "inHomeNetwork",
+                                      "events",
+                                      "on"
+                                    ],
+                                    "additionalProperties": false,
+                                    "description": "How the webhook is set up."
+                                  },
+                                  "after": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "description": "The webhook's name."
+                                      },
+                                      "addressOrigin": {
+                                        "type": "string",
+                                        "description": "Where its address leads, such as `https://example.com`, never the path."
+                                      },
+                                      "inHomeNetwork": {
+                                        "type": "boolean",
+                                        "description": "Whether the address is in the home network."
+                                      },
+                                      "events": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "task-added",
+                                            "task-done",
+                                            "chore-approval",
+                                            "calendar-event-added",
+                                            "calendar-event-changed",
+                                            "calendar-event-deleted",
+                                            "shopping-item-added",
+                                            "shopping-item-bought",
+                                            "someone-gets-home-or-leaves",
+                                            "everyone-is-out",
+                                            "first-one-is-back"
+                                          ],
+                                          "description": "Events an admin can choose for a webhook."
+                                        },
+                                        "description": "The events it is sent."
+                                      },
+                                      "on": {
+                                        "type": "boolean",
+                                        "description": "Whether it is sent events."
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "addressOrigin",
+                                      "inHomeNetwork",
+                                      "events",
+                                      "on"
+                                    ],
+                                    "additionalProperties": false,
+                                    "description": "How the webhook is set up."
+                                  },
+                                  "addressChanged": {
+                                    "type": "boolean",
+                                    "description": "Whether the address changed, its path alone included."
+                                  }
+                                },
+                                "required": [
+                                  "webhookId",
+                                  "name",
+                                  "before",
+                                  "after",
+                                  "addressChanged"
+                                ],
+                                "additionalProperties": false,
+                                "description": "A webhook changed, or switched on or off by an admin."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A webhook.changed entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "webhook.secret-replaced",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "webhookId": {
+                                    "type": "string",
+                                    "description": "The webhook's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The webhook's name then."
+                                  }
+                                },
+                                "required": ["webhookId", "name"],
+                                "additionalProperties": false,
+                                "description": "A webhook got a new signing secret; never the secret."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A webhook.secret-replaced entry."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": { "type": "string", "description": "The entry's id." },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "description": "When it happened."
+                              },
+                              "actor": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["member", "server-command", "anonymous"],
+                                    "description": "Who did it: a member, a server command or anonymous."
+                                  },
+                                  "memberId": {
+                                    "description": "The member who did it, when a member did.",
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["kind", "memberId"],
+                                "additionalProperties": false,
+                                "description": "Who did it."
+                              },
+                              "targetMemberId": {
+                                "description": "The member it was done to, or null, such as for an unknown username.",
+                                "type": ["string", "null"]
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["succeeded", "failed", "refused"],
+                                "description": "How the attempt ended."
+                              },
+                              "ip": {
+                                "description": "The client's address, when it came through the API.",
+                                "type": ["string", "null"]
+                              },
+                              "userAgent": {
+                                "description": "The client's user agent, at most 512 characters, when it sent one.",
+                                "type": ["string", "null"]
+                              },
+                              "type": {
+                                "type": "string",
+                                "const": "webhook.ended",
+                                "description": "The event's type."
+                              },
+                              "details": {
+                                "type": "object",
+                                "properties": {
+                                  "webhookId": {
+                                    "type": "string",
+                                    "description": "The webhook's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The webhook's name then."
+                                  }
+                                },
+                                "required": ["webhookId", "name"],
+                                "additionalProperties": false,
+                                "description": "A webhook ended for good."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "at",
+                              "actor",
+                              "targetMemberId",
+                              "outcome",
+                              "ip",
+                              "userAgent",
+                              "type",
+                              "details"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A webhook.ended entry."
                           }
                         ],
                         "description": "One security event."
@@ -79197,6 +80168,1061 @@
                   "type": "string",
                   "const": "private, no-cache",
                   "description": "Kept by the browser alone, and checked again before each use."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks": {
+      "get": {
+        "operationId": "listWebhooks",
+        "description": "Lists the family's webhooks with how each is doing. Admins only.",
+        "x-module": "webhooks",
+        "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "The family's webhooks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "webhooks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string", "description": "The webhook's id." },
+                          "name": { "type": "string", "description": "The webhook's name." },
+                          "address": {
+                            "type": "string",
+                            "description": "Where the events are sent."
+                          },
+                          "inHomeNetwork": {
+                            "type": "boolean",
+                            "description": "Whether the address is in the home network, the only place it may then lead to."
+                          },
+                          "events": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "task-added",
+                                "task-done",
+                                "chore-approval",
+                                "calendar-event-added",
+                                "calendar-event-changed",
+                                "calendar-event-deleted",
+                                "shopping-item-added",
+                                "shopping-item-bought",
+                                "someone-gets-home-or-leaves",
+                                "everyone-is-out",
+                                "first-one-is-back"
+                              ],
+                              "description": "Events an admin can choose for a webhook."
+                            },
+                            "description": "The events it is sent."
+                          },
+                          "madeBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The admin who made it."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When it was made."
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": ["working", "failing", "switched-off"],
+                            "description": "Working, failing since `failingSince`, or switched off and sent nothing."
+                          },
+                          "failingSince": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The first failure since something was last delivered; null when none."
+                          },
+                          "switchedOffBecause": {
+                            "anyOf": [
+                              { "type": "string", "enum": ["admin", "gone", "failing"] },
+                              { "type": "null" }
+                            ],
+                            "description": "Why it is off: an admin switched it off, the address answered 410 Gone, or it failed for 5 days; null while it is on."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "address",
+                          "inHomeNetwork",
+                          "events",
+                          "madeBy",
+                          "createdAt",
+                          "state",
+                          "failingSince",
+                          "switchedOffBecause"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A webhook; never its signing secret."
+                      },
+                      "description": "Oldest made first."
+                    }
+                  },
+                  "required": ["webhooks"],
+                  "additionalProperties": false,
+                  "description": "The family's webhooks."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createWebhook",
+        "description": "Makes a webhook and answers its signing secret, once. An `http://` address outside the home network is `webhook-address-not-allowed`; past the most a family may have it is `too-many-webhooks`. Admins only, with a recent sign-in.",
+        "x-module": "webhooks",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The webhook to make.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The webhook's name."
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "format": "uri",
+                    "description": "Where the events are sent: `https://`, or `http://` only in the home network."
+                  },
+                  "inHomeNetwork": {
+                    "type": "boolean",
+                    "description": "Whether the address is in the home network, the only place it may then lead to."
+                  },
+                  "events": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "task-added",
+                        "task-done",
+                        "chore-approval",
+                        "calendar-event-added",
+                        "calendar-event-changed",
+                        "calendar-event-deleted",
+                        "shopping-item-added",
+                        "shopping-item-bought",
+                        "someone-gets-home-or-leaves",
+                        "everyone-is-out",
+                        "first-one-is-back"
+                      ],
+                      "description": "Events an admin can choose for a webhook."
+                    },
+                    "description": "The events it is sent."
+                  }
+                },
+                "required": ["name", "address", "inHomeNetwork", "events"],
+                "additionalProperties": false,
+                "description": "The webhook to make."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The webhook with its signing secret, which no other answer holds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "webhook": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "string", "description": "The webhook's id." },
+                        "name": { "type": "string", "description": "The webhook's name." },
+                        "address": {
+                          "type": "string",
+                          "description": "Where the events are sent."
+                        },
+                        "inHomeNetwork": {
+                          "type": "boolean",
+                          "description": "Whether the address is in the home network, the only place it may then lead to."
+                        },
+                        "events": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "task-added",
+                              "task-done",
+                              "chore-approval",
+                              "calendar-event-added",
+                              "calendar-event-changed",
+                              "calendar-event-deleted",
+                              "shopping-item-added",
+                              "shopping-item-bought",
+                              "someone-gets-home-or-leaves",
+                              "everyone-is-out",
+                              "first-one-is-back"
+                            ],
+                            "description": "Events an admin can choose for a webhook."
+                          },
+                          "description": "The events it is sent."
+                        },
+                        "madeBy": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The admin who made it."
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "When it was made."
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["working", "failing", "switched-off"],
+                          "description": "Working, failing since `failingSince`, or switched off and sent nothing."
+                        },
+                        "failingSince": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The first failure since something was last delivered; null when none."
+                        },
+                        "switchedOffBecause": {
+                          "anyOf": [
+                            { "type": "string", "enum": ["admin", "gone", "failing"] },
+                            { "type": "null" }
+                          ],
+                          "description": "Why it is off: an admin switched it off, the address answered 410 Gone, or it failed for 5 days; null while it is on."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "address",
+                        "inHomeNetwork",
+                        "events",
+                        "madeBy",
+                        "createdAt",
+                        "state",
+                        "failingSince",
+                        "switchedOffBecause"
+                      ],
+                      "additionalProperties": false,
+                      "description": "A webhook; never its signing secret."
+                    },
+                    "secret": {
+                      "type": "string",
+                      "description": "The signing secret, `whsec_` and base64, in the Standard Webhooks form; shown once."
+                    }
+                  },
+                  "required": ["webhook", "secret"],
+                  "additionalProperties": false,
+                  "description": "The webhook with its signing secret, which no other answer holds."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/{webhookId}": {
+      "patch": {
+        "operationId": "changeWebhook",
+        "description": "Changes a webhook, or switches it on or off. Switched off, what waits is dropped; switched on again, it starts with new events. Admins only, with a recent sign-in.",
+        "x-module": "webhooks",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "webhookId",
+            "in": "path",
+            "description": "The webhook's id.",
+            "required": true,
+            "schema": { "type": "string", "maxLength": 64, "description": "The webhook's id." }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "What to change; what is left out stays.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "The webhook's name."
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "format": "uri",
+                    "description": "Where the events are sent: `https://`, or `http://` only in the home network."
+                  },
+                  "inHomeNetwork": {
+                    "type": "boolean",
+                    "description": "Whether the address is in the home network, the only place it may then lead to."
+                  },
+                  "events": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "task-added",
+                        "task-done",
+                        "chore-approval",
+                        "calendar-event-added",
+                        "calendar-event-changed",
+                        "calendar-event-deleted",
+                        "shopping-item-added",
+                        "shopping-item-bought",
+                        "someone-gets-home-or-leaves",
+                        "everyone-is-out",
+                        "first-one-is-back"
+                      ],
+                      "description": "Events an admin can choose for a webhook."
+                    },
+                    "description": "The events it is sent."
+                  },
+                  "on": { "description": "Whether it is sent events.", "type": "boolean" }
+                },
+                "additionalProperties": false,
+                "description": "What to change; what is left out stays."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A webhook; never its signing secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "description": "The webhook's id." },
+                    "name": { "type": "string", "description": "The webhook's name." },
+                    "address": { "type": "string", "description": "Where the events are sent." },
+                    "inHomeNetwork": {
+                      "type": "boolean",
+                      "description": "Whether the address is in the home network, the only place it may then lead to."
+                    },
+                    "events": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "task-added",
+                          "task-done",
+                          "chore-approval",
+                          "calendar-event-added",
+                          "calendar-event-changed",
+                          "calendar-event-deleted",
+                          "shopping-item-added",
+                          "shopping-item-bought",
+                          "someone-gets-home-or-leaves",
+                          "everyone-is-out",
+                          "first-one-is-back"
+                        ],
+                        "description": "Events an admin can choose for a webhook."
+                      },
+                      "description": "The events it is sent."
+                    },
+                    "madeBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The admin who made it."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was made."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["working", "failing", "switched-off"],
+                      "description": "Working, failing since `failingSince`, or switched off and sent nothing."
+                    },
+                    "failingSince": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The first failure since something was last delivered; null when none."
+                    },
+                    "switchedOffBecause": {
+                      "anyOf": [
+                        { "type": "string", "enum": ["admin", "gone", "failing"] },
+                        { "type": "null" }
+                      ],
+                      "description": "Why it is off: an admin switched it off, the address answered 410 Gone, or it failed for 5 days; null while it is on."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "address",
+                    "inHomeNetwork",
+                    "events",
+                    "madeBy",
+                    "createdAt",
+                    "state",
+                    "failingSince",
+                    "switchedOffBecause"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A webhook; never its signing secret."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "endWebhook",
+        "description": "Ends a webhook for good and drops what waits for it. Admins only, with a recent sign-in.",
+        "x-module": "webhooks",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "webhookId",
+            "in": "path",
+            "description": "The webhook's id.",
+            "required": true,
+            "schema": { "type": "string", "maxLength": 64, "description": "The webhook's id." }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The webhook has ended." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/{webhookId}/secret": {
+      "post": {
+        "operationId": "replaceWebhookSecret",
+        "description": "Gives a webhook a new signing secret, answered once. For a day each request is signed with both the old and the new. Admins only, with a recent sign-in.",
+        "x-module": "webhooks",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "webhookId",
+            "in": "path",
+            "description": "The webhook's id.",
+            "required": true,
+            "schema": { "type": "string", "maxLength": 64, "description": "The webhook's id." }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The webhook with its signing secret, which no other answer holds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "webhook": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "string", "description": "The webhook's id." },
+                        "name": { "type": "string", "description": "The webhook's name." },
+                        "address": {
+                          "type": "string",
+                          "description": "Where the events are sent."
+                        },
+                        "inHomeNetwork": {
+                          "type": "boolean",
+                          "description": "Whether the address is in the home network, the only place it may then lead to."
+                        },
+                        "events": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "task-added",
+                              "task-done",
+                              "chore-approval",
+                              "calendar-event-added",
+                              "calendar-event-changed",
+                              "calendar-event-deleted",
+                              "shopping-item-added",
+                              "shopping-item-bought",
+                              "someone-gets-home-or-leaves",
+                              "everyone-is-out",
+                              "first-one-is-back"
+                            ],
+                            "description": "Events an admin can choose for a webhook."
+                          },
+                          "description": "The events it is sent."
+                        },
+                        "madeBy": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The admin who made it."
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "description": "When it was made."
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["working", "failing", "switched-off"],
+                          "description": "Working, failing since `failingSince`, or switched off and sent nothing."
+                        },
+                        "failingSince": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "The first failure since something was last delivered; null when none."
+                        },
+                        "switchedOffBecause": {
+                          "anyOf": [
+                            { "type": "string", "enum": ["admin", "gone", "failing"] },
+                            { "type": "null" }
+                          ],
+                          "description": "Why it is off: an admin switched it off, the address answered 410 Gone, or it failed for 5 days; null while it is on."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "address",
+                        "inHomeNetwork",
+                        "events",
+                        "madeBy",
+                        "createdAt",
+                        "state",
+                        "failingSince",
+                        "switchedOffBecause"
+                      ],
+                      "additionalProperties": false,
+                      "description": "A webhook; never its signing secret."
+                    },
+                    "secret": {
+                      "type": "string",
+                      "description": "The signing secret, `whsec_` and base64, in the Standard Webhooks form; shown once."
+                    }
+                  },
+                  "required": ["webhook", "secret"],
+                  "additionalProperties": false,
+                  "description": "The webhook with its signing secret, which no other answer holds."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/{webhookId}/test": {
+      "post": {
+        "operationId": "testWebhook",
+        "description": "Sends a `webhooks.test` event once, now, and answers how it went; it changes nothing about how the webhook is doing. Admins only, with a recent sign-in.",
+        "x-module": "webhooks",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "webhookId",
+            "in": "path",
+            "description": "The webhook's id.",
+            "required": true,
+            "schema": { "type": "string", "maxLength": 64, "description": "The webhook's id." }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How the test went.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "delivered": {
+                      "type": "boolean",
+                      "description": "Whether a 2xx was answered in time."
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The HTTP status last answered; null when nothing answered."
+                    },
+                    "failure": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "address-not-allowed",
+                            "unreachable",
+                            "timed-out",
+                            "secret-unreadable"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why nothing answered the last try; null when something did, or before a try. `secret-unreadable`: nothing was sent, as the server can't read the signing secret, which a new one mends."
+                    }
+                  },
+                  "required": ["delivered", "status", "failure"],
+                  "additionalProperties": false,
+                  "description": "How the test went."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/{webhookId}/deliveries": {
+      "get": {
+        "operationId": "listWebhookDeliveries",
+        "description": "Lists a webhook's last 50 deliveries, tests included. Admins only.",
+        "x-module": "webhooks",
+        "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "webhookId",
+            "in": "path",
+            "description": "The webhook's id.",
+            "required": true,
+            "schema": { "type": "string", "maxLength": 64, "description": "The webhook's id." }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The webhook's last deliveries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deliveries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string", "description": "The delivery's id." },
+                          "eventType": {
+                            "type": "string",
+                            "description": "The event's type, such as `tasks.task-done`."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When the event happened."
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": ["waiting", "delivered", "given-up"],
+                            "description": "Waiting for a try, delivered or given up."
+                          },
+                          "tries": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "How many times it was tried."
+                          },
+                          "status": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The HTTP status last answered; null when nothing answered."
+                          },
+                          "failure": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "address-not-allowed",
+                                  "unreachable",
+                                  "timed-out",
+                                  "secret-unreadable"
+                                ]
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "Why nothing answered the last try; null when something did, or before a try. `secret-unreadable`: nothing was sent, as the server can't read the signing secret, which a new one mends."
+                          },
+                          "lastTriedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "When it was last tried; null for never."
+                          },
+                          "nextTryAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "When it is tried next; null once delivered or given up."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "eventType",
+                          "createdAt",
+                          "state",
+                          "tries",
+                          "status",
+                          "failure",
+                          "lastTriedAt",
+                          "nextTryAt"
+                        ],
+                        "additionalProperties": false,
+                        "description": "One event sent to the webhook."
+                      },
+                      "description": "The newest event first."
+                    }
+                  },
+                  "required": ["deliveries"],
+                  "additionalProperties": false,
+                  "description": "The webhook's last deliveries."
                 }
               }
             }

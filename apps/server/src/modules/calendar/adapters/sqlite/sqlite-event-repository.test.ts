@@ -22,6 +22,8 @@ import { calendarModule } from "../../index.ts";
 import { SqliteCommentRepository } from "./sqlite-comment-repository.ts";
 import { deleteEvents, SqliteEventRepository } from "./sqlite-event-repository.ts";
 import { memberNamesOf } from "./sqlite-member-names.ts";
+import { Transactions } from "../../../../platform/database/transactions.ts";
+import { unusedWebhookPorts } from "../../../../test-support/unused-webhook-ports.ts";
 import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const databases: Database[] = [];
@@ -134,6 +136,7 @@ function definitionOn(opened: Database): Promise<ModuleDefinition> {
     onTestFinished(() => storage.close());
     return calendarModule({
       database: opened,
+      transactions: new Transactions(opened.sqlite),
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
@@ -147,6 +150,7 @@ function definitionOn(opened: Database): Promise<ModuleDefinition> {
       },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
       connections: { thatMayKnowWhoIsHome: () => [] },
+      ...unusedWebhookPorts,
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       audit: { record: () => undefined },
       instanceOrigin: "http://localhost:3000",

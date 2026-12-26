@@ -21,9 +21,11 @@ export type Access = (typeof accessLevels)[number];
  * The permission a module route needs (docs/modules/decisions/0010-permissions-and-role-defaults.md):
  * `view` lets a member read the module, `edit` change it too. `secret-link` is for a GET answered
  * to whoever holds a secret in its path, with no session, such as the calendar's iCal feed
- * (docs/modules/decisions/0015-secret-link-access.md): the route checks the secret itself.
+ * (docs/modules/decisions/0015-secret-link-access.md): the route checks the secret itself. `admin`
+ * is for a signed-in Parent marked admin, such as the webhooks' routes
+ * (docs/architecture/decisions/0022-webhooks-and-connections.md).
  */
-export const moduleAccessLevels = ["view", "edit", "secret-link"] as const;
+export const moduleAccessLevels = ["view", "edit", "admin", "secret-link"] as const;
 export type ModuleAccess = (typeof moduleAccessLevels)[number];
 
 /**

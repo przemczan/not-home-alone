@@ -39,7 +39,6 @@ import {
 } from "./adapters/sqlite/sqlite-task-repository.ts";
 import { SqliteSeriesRepository } from "./adapters/sqlite/sqlite-series-repository.ts";
 import { SqliteTaskPoints } from "./adapters/sqlite/sqlite-task-points.ts";
-import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import { AddConnectionTask } from "./application/add-connection-task.ts";
 import { AddComment } from "./application/add-comment.ts";
 import { ApproveTask } from "./application/approve-task.ts";
@@ -88,7 +87,7 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     today: () => todayIn(platform.timeZones.family(platform.database.db), platform.clock.now()),
   };
   const reminderSettings = new SqliteReminderSettingRepository(platform.database.db);
-  const transactions = new SqliteTransactionRunner(platform.database.sqlite);
+  const transactions = platform.transactions;
   // Read and written on the connection the repositories share, so inside a change's transaction.
   const reminders = new TaskReminders({
     tasks,

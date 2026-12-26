@@ -39,7 +39,7 @@ export interface EventChangeRequest {
   readonly changes: FieldChanges;
 }
 
-/** What a change did, for the live events and the notifications once it commits, and the event to open. */
+/** What a change did, for the live events and the notifications, and the event to open. */
 interface ChangeOutcome {
   readonly shown: ShownEvent;
   readonly changed: CalendarEvent;
@@ -74,10 +74,10 @@ export class ChangeEvent {
       const changed = this.#change(actor, eventId, request);
       if (changed.created === null) reminders.syncEvent(actor.familyId, changed.changed.id);
       else reminders.seriesSplit(actor.familyId, changed.changed.id, changed.created.id);
+      changes.eventChanged(changed.changed);
+      if (changed.created !== null) changes.eventCreated(changed.created);
       return changed;
     });
-    changes.eventChanged(outcome.changed);
-    if (outcome.created !== null) changes.eventCreated(outcome.created);
     commentNotifications.commentsDeleted(outcome.deletedCommentIds);
     return outcome.shown;
   }

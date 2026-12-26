@@ -18,7 +18,6 @@ import {
 } from "./adapters/sqlite/sqlite-shopping-list-repository.ts";
 import { SqliteAppliedChanges } from "./adapters/sqlite/sqlite-applied-changes.ts";
 import { SqliteShoppingHistoryRepository } from "./adapters/sqlite/sqlite-shopping-history-repository.ts";
-import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import { AddItem } from "./application/add-item.ts";
 import { AddItems } from "./application/add-items.ts";
 import { ArchiveList } from "./application/archive-list.ts";
@@ -52,7 +51,7 @@ import { UntickItem } from "./application/untick-item.ts";
 export function createShoppingListModule(platform: ModulePlatform): ModuleDefinition {
   const madeThrough = platform.madeThrough.of(SHOPPING_LIST_MODULE_KEY);
   const lists = new SqliteShoppingListRepository(platform.database.db, madeThrough);
-  const transactions = new SqliteTransactionRunner(platform.database.sqlite);
+  const transactions = platform.transactions;
   const changes = new LiveShoppingListChanges(platform.liveEvents);
   const history = new SqliteShoppingHistoryRepository(platform.database.db);
   const writing = { lists, transactions, changes, clock: platform.clock };

@@ -24,6 +24,8 @@ import {
   type RegisteredNotificationType,
 } from "./notification-types.ts";
 import { platformNotificationTypes } from "./platform-notification-types.ts";
+import { Transactions } from "../database/transactions.ts";
+import { unusedWebhookPorts } from "../../test-support/unused-webhook-ports.ts";
 import { UploadClaims } from "../storage/uploads/module-uploads.ts";
 
 function declared(
@@ -46,6 +48,7 @@ async function instanceRegistry(): Promise<NotificationTypeRegistry> {
   storages.push(storage);
   const platform: ModulePlatform = {
     database,
+    transactions: new Transactions(database.sqlite),
     clock: new FakeClock(),
     liveEvents: { publish: () => undefined },
     files: storage.files,
@@ -59,6 +62,7 @@ async function instanceRegistry(): Promise<NotificationTypeRegistry> {
     },
     reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
     connections: { thatMayKnowWhoIsHome: () => [] },
+    ...unusedWebhookPorts,
     timeZones: { family: () => "UTC", ofMember: () => "UTC" },
     audit: { record: () => undefined },
     instanceOrigin: "http://localhost:3000",

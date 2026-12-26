@@ -77,9 +77,9 @@ export class CreateEvent {
       const series = { event, changedOccurrences: [], exclusions: [] };
       events.save(series);
       reminders.syncEvent(actor.familyId, event.id);
+      changes.eventCreated(event);
       return shownAt(members, series, firstOccurrence(series));
     });
-    changes.eventCreated(shown.event);
     return shown;
   }
 }

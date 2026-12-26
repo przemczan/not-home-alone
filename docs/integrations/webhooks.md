@@ -4,7 +4,8 @@ How an admin sends chosen events to another address, how a receiver checks and
 uses them, and when the server retries or gives up. Webhooks is a module, as
 [architecture 0018](../architecture/decisions/0018-webhooks-and-home-assistant-later.md)
 says; only admins see it. Like every module it starts on, and it sends nothing
-until an admin makes a webhook.
+until an admin makes a webhook. **Built on the server; the web app has no screen
+for it yet.**
 
 ## Making one
 
@@ -60,7 +61,8 @@ webhook-signature: v1,K5oZ…
   an [integration session](home-assistant.md)'s token. One that only needs to
   know that something happened needs no token. A home or away event reads
   `/api/v1/integrations/home-or-away`, and has `memberId` unless everyone is
-  out. An event about a deleted item has no `read`.
+  out. A shopping item's `read` is its list. An event about a deleted item has
+  no `read`.
 - **Home Assistant's own webhook trigger** can receive these, but checks no
   signature and answers 200 even for an unknown address. The
   [integration](home-assistant.md) is the better way.
@@ -82,6 +84,8 @@ webhook-signature: v1,K5oZ…
   tells about, and only if a webhook wants it. A restart goes on from there.
 - Delivery is **at least once** and in no promised order. A receiver skips a
   `webhook-id` it has seen.
+- **A restored backup** drops what waited in it: that happened long ago, and may
+  have been sent since.
 
 ## Retries and giving up
 
@@ -92,9 +96,13 @@ webhook-signature: v1,K5oZ…
 - **Home or away events are given up after 10 minutes**, a restart included, as
   a late "someone is home" does harm.
 - **410 Gone** switches the webhook off at once.
-- **Failing for 5 days** with nothing delivered switches it off. In both cases
+- **Failing for 5 days** with nothing delivered switches it off, at the first
+  try that fails after them. In both cases
   admins get an [admin alert](../notifications/spec.md#admin-alerts), and
   switching it on again starts with new events.
+- **A secret that can't be opened**, such as after the server's secret key was
+  replaced, counts as a failed try (`secret-unreadable`) and nothing is sent. A
+  new secret mends it.
 - At most 1,000 events wait per webhook; past that the oldest is given up.
 - The screen shows Working, Failing since …, or Switched off, and the last 50
   deliveries with their event type, time, tries and status.

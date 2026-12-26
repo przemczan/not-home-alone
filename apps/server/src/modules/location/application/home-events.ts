@@ -11,7 +11,7 @@ import type { PhoneStateRepository } from "../ports/position-repository.ts";
 import type { PlaceTransition } from "./place-presence.ts";
 import type { HomeOrAwaySharer, WhoIsHome } from "./who-is-home.ts";
 
-/** What connections hear of one member's new positions, to publish once they are stored. */
+/** What connections hear of one member's new positions, to publish with them. */
 export interface HomeNews {
   readonly memberId: string;
   /** Each arrival home and leave worth telling, oldest first. */

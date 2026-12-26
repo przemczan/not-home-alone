@@ -325,6 +325,15 @@ export const problemTypes = {
   connectionAbilityNeeded: "/problems/connection-ability-needed",
   /** A connection may create tasks only with view on Tasks. Answered with 400. */
   createTasksNeedsTasks: "/problems/create-tasks-needs-tasks",
+  /** No webhook has this id. Answered with 404. */
+  webhookNotFound: "/problems/webhook-not-found",
+  /** The family has as many webhooks as it may. Answered with 409. */
+  tooManyWebhooks: "/problems/too-many-webhooks",
+  /**
+   * A webhook's address is `http://` outside the home network, or holds a user name or password
+   * (docs/integrations/webhooks.md#addresses). Answered with 422.
+   */
+  webhookAddressNotAllowed: "/problems/webhook-address-not-allowed",
   /**
    * An app's request to connect as an assistant can't be trusted, so the member isn't sent back to
    * it; `reasons` holds why, from `assistantSignInInvalidReasons`. Answered with 400.

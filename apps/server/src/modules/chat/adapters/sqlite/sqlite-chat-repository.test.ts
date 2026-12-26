@@ -27,6 +27,8 @@ import type { Message, MessageFile } from "../../domain/message.ts";
 import type { ReadPosition } from "../../domain/read-position.ts";
 import { chatModule } from "../../index.ts";
 import { deleteChatData, SqliteChatRepository } from "./sqlite-chat-repository.ts";
+import { Transactions } from "../../../../platform/database/transactions.ts";
+import { unusedWebhookPorts } from "../../../../test-support/unused-webhook-ports.ts";
 import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const databases: Database[] = [];
@@ -233,6 +235,7 @@ async function definitionOn(
   onTestFinished(() => storage.close());
   return chatModule({
     database: opened,
+    transactions: new Transactions(opened.sqlite),
     clock: new FakeClock(),
     liveEvents: { publish: (event, options) => published.push({ event, options }) },
     files: storage.files,
@@ -246,6 +249,7 @@ async function definitionOn(
     },
     reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
     connections: { thatMayKnowWhoIsHome: () => [] },
+    ...unusedWebhookPorts,
     timeZones: { family: () => "UTC", ofMember: () => "UTC" },
     audit: { record: () => undefined },
     instanceOrigin: "http://localhost:3000",

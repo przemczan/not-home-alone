@@ -32,6 +32,7 @@
   <string name="accounts_audit_areas_sign_in">All sign-in events</string>
   <string name="accounts_audit_areas_sign_out">All sign-outs</string>
   <string name="accounts_audit_areas_update">All updates</string>
+  <string name="accounts_audit_areas_webhook">All webhook events</string>
   <string name="accounts_audit_by">By: %1$s</string>
   <string name="accounts_audit_details_admin_reset_parts_password">password</string>
   <string name="accounts_audit_details_admin_reset_parts_second_factor">second factor</string>
@@ -175,6 +176,7 @@
   <string name="accounts_audit_details_update_results_succeeded">Installed.</string>
   <string name="accounts_audit_details_update_versions">From %1$s to %2$s.</string>
   <string name="accounts_audit_details_username_changed">Username %1$s → %2$s.</string>
+  <string name="accounts_audit_details_webhook">%1$s</string>
   <string name="accounts_audit_details_with_app_code">In the NotHomeAlone app.</string>
   <string name="accounts_audit_details_with_google_account">In the NotHomeAlone app, with the phone's Google account.</string>
   <string name="accounts_audit_details_with_passkey">With a passkey.</string>
@@ -227,6 +229,10 @@
   <string name="accounts_audit_events_update_branch_switched">Branch switched</string>
   <string name="accounts_audit_events_update_finished">Update finished</string>
   <string name="accounts_audit_events_update_requested">Update requested</string>
+  <string name="accounts_audit_events_webhook_changed">Webhook changed</string>
+  <string name="accounts_audit_events_webhook_ended">Webhook ended</string>
+  <string name="accounts_audit_events_webhook_made">Webhook made</string>
+  <string name="accounts_audit_events_webhook_secret_replaced">Webhook given a new signing secret</string>
   <string name="accounts_audit_ip">IP: %1$s</string>
   <string name="accounts_audit_load_older">Load older events</string>
   <string name="accounts_audit_load_older_failed">Couldn't load older events. Try again.</string>
@@ -5259,6 +5265,10 @@
   <string name="notifications_types_backups_work_again">Backups work again</string>
   <string name="notifications_types_connection_message">Messages from connections</string>
   <string name="notifications_types_free_space_low">Free space running low</string>
+  <string name="notifications_types_webhook_switched_off">Webhook switched off</string>
+  <string name="notifications_webhook_switched_off_body_failing">The webhook “%1$s” was switched off: nothing got through to its address for 5 days. Open Settings › Integrations to switch it on again.</string>
+  <string name="notifications_webhook_switched_off_body_gone">The webhook “%1$s” was switched off: its address answered that it is gone for good. Open Settings › Integrations to change it.</string>
+  <string name="notifications_webhook_switched_off_title">A webhook was switched off</string>
   <string name="rewards_errors_failed">That didn't work. Try again.</string>
   <string name="rewards_errors_forbidden">Only a Parent can do that.</string>
   <string name="rewards_mobile_add_typed">Add “%1$s” as a reward</string>
@@ -6273,4 +6283,5 @@
   <string name="tasks_views_completed">Completed</string>
   <string name="tasks_views_label">Which tasks</string>
   <string name="tasks_views_mine">My tasks</string>
+  <string name="webhooks_name">Webhooks</string>
 </resources>

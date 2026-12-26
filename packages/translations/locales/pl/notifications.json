@@ -30,6 +30,11 @@
     "body_twiceReserve": "Na dysku z danymi zostało {{free, number}} GB, mniej niż dwukrotność rezerwy wolnego miejsca ({{reserve, number}} GB). Zwolnij miejsce, zanim przesyłanie zostanie wstrzymane.",
     "body_reserve": "Na dysku z danymi zostało {{free, number}} GB, mniej niż rezerwa wolnego miejsca ({{reserve, number}} GB). Przesyłanie będzie odrzucane, dopóki nie zwolni się więcej miejsca."
   },
+  "webhook-switched-off": {
+    "title": "Webhook został wyłączony",
+    "body_gone": "Webhook „{{name}}” został wyłączony: jego adres odpowiedział, że już nie istnieje. Otwórz Ustawienia › Integracje, aby go zmienić.",
+    "body_failing": "Webhook „{{name}}” został wyłączony: od 5 dni nic nie dotarło pod jego adres. Otwórz Ustawienia › Integracje, aby włączyć go ponownie."
+  },
   "ai-provider-needs-admin": {
     "title": "Dostawca AI wymaga twojej uwagi",
     "body_address-not-allowed": "„Po prostu powiedz” przestało działać: jego adres prowadzi poza dozwolone miejsca. Otwórz Ustawienia › Integracje, aby to naprawić.",
@@ -112,6 +117,7 @@
     "backup-failed": "Nieudana kopia zapasowa",
     "backups-work-again": "Kopie zapasowe znów działają",
     "ai-provider-needs-admin": "Dostawca AI wymaga uwagi administratora",
+    "webhook-switched-off": "Webhook wyłączony",
     "assistant-connected": "Połączony asystent",
     "connection-message": "Wiadomości od połączeń"
   },

@@ -34,6 +34,8 @@ import { SqliteFilingRepository } from "./sqlite-filing-repository.ts";
 import { SqliteFolderRepository } from "./sqlite-folder-repository.ts";
 import { SqliteNoteRepository } from "./sqlite-note-repository.ts";
 import { SqliteNoteVersionRepository } from "./sqlite-note-version-repository.ts";
+import { Transactions } from "../../../../platform/database/transactions.ts";
+import { unusedWebhookPorts } from "../../../../test-support/unused-webhook-ports.ts";
 import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const everyNote: NotesFilter = { folder: "all", archived: false };
@@ -159,6 +161,7 @@ async function definitionOn(opened: Database): Promise<ModuleDefinition> {
   onTestFinished(() => storage.close());
   return notesModule({
     database: opened,
+    transactions: new Transactions(opened.sqlite),
     clock: new FakeClock(),
     liveEvents: { publish: () => undefined },
     files: storage.files,
@@ -172,6 +175,7 @@ async function definitionOn(opened: Database): Promise<ModuleDefinition> {
     },
     reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
     connections: { thatMayKnowWhoIsHome: () => [] },
+    ...unusedWebhookPorts,
     timeZones: { family: () => "UTC", ofMember: () => "UTC" },
     audit: { record: () => undefined },
     instanceOrigin: "http://localhost:3000",

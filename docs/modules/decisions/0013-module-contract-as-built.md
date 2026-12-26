@@ -230,8 +230,10 @@ form `<key>.<name>`. The server also refuses to start if the contracts'
 **Live update events.** A module defines its event types in
 `packages/contracts` with `defineLiveEvent`, ids only, and lists them in
 `eventTypes`. Its composition root gets the `LiveEvents` port. The module
-publishes after the commit, and it gives each event's audience when it
-publishes: `{kind: "module"}` for everyone with view, or `{kind: "members"}`
+publishes in its change's transaction: the event is kept for the webhooks that
+want it there, and sent live after the commit
+([architecture 0022](../../architecture/decisions/0022-webhooks-and-connections.md)).
+It gives each event's audience when it publishes: `{kind: "module"}` for everyone with view, or `{kind: "members"}`
 for chosen members. The permission filter drops every event of a module that
 is off, and every event for a member whose permission is `none`. Every
 shopping-list event goes to `{kind: "module"}`, since every list is shared in

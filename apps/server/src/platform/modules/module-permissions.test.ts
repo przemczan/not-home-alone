@@ -25,7 +25,9 @@ const by = {
 };
 
 /** The fixture's hooks a test gives it. */
-type FixtureHooks = Pick<ModuleDefinition, "accessLost" | "permissionChanged">;
+type FixtureHooks = Partial<
+  Pick<ModuleDefinition, "accessLost" | "permissionChanged" | "adminsOnly">
+>;
 
 /**
  * The fixture (Parents edit, Children view), with the hooks given, and a second module (Parents
@@ -72,6 +74,21 @@ function rows(database: Database): unknown[] {
 }
 
 describe("ModulePermissions", () => {
+  it("gives a module only admins have to admins alone, and lets nobody set it", async () => {
+    const { permissions, published } = setup(undefined, { adminsOnly: true });
+    expect(permissions.permissionFor(parent, FIXTURE_MODULE_KEY)).toBe("none");
+    expect(permissions.permissionFor(admin, FIXTURE_MODULE_KEY)).toBe("edit");
+
+    const listed = await permissions.setFor(
+      parent,
+      { [FIXTURE_MODULE_KEY]: "edit" },
+      { actorMemberId: "a1", origin: { ip: null, userAgent: null } },
+    );
+    expect(listed.map(({ key }) => key)).toEqual([OTHER_MODULE_KEY]);
+    expect(permissions.permissionFor(parent, FIXTURE_MODULE_KEY)).toBe("none");
+    expect(published).toEqual([]);
+  });
+
   it("answers the role's default for a member with none of their own, whether admin or not", () => {
     const { permissions } = setup();
     expect(permissions.permissionFor(child, FIXTURE_MODULE_KEY)).toBe("view");

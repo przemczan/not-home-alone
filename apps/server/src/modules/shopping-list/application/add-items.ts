@@ -49,7 +49,7 @@ export class AddItems {
    * longer sees.
    */
   execute(actor: Actor, listId: string, entries: readonly QuickAddEntry[]): ShoppingItem[] {
-    const { list, items, added } = this.#transactions.run(() => {
+    return this.#transactions.run(() => {
       const at = this.#clock.now();
       // Checked once a name is new: a batch sent again answers its items as they are now, as a
       // single add does, wherever their list is.
@@ -78,9 +78,8 @@ export class AddItems {
         answered.push(item);
         made.push(item);
       }
-      return { list: found, items: answered, added: made };
+      if (found !== undefined) for (const item of made) this.#changes.itemAdded(found, item.id);
+      return answered;
     });
-    if (list !== undefined) for (const item of added) this.#changes.itemAdded(list, item.id);
-    return items;
   }
 }

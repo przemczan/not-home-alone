@@ -176,6 +176,7 @@ export async function restoreBackup(dependencies: RestoreDependencies): Promise<
     staged = await stage(source, staging);
     checkStagedDatabase(staged.database, dependencies.migrationsFolder);
     clearBackupLock(staged.database);
+    dropWaitingWebhookDeliveries(staged.database);
     connections = countConnections(staged.database);
     checkCurrentDatabase(dependencies);
     keyChange = await keyChangeFor(staged.key, dependencies.keySource);
@@ -483,6 +484,22 @@ function clearBackupLock(file: string): void {
   const sqlite = new BetterSqlite3(file, { fileMustExist: true });
   try {
     if (hasTable(sqlite, "backup_lock")) sqlite.exec("DELETE FROM backup_lock");
+  } finally {
+    sqlite.close();
+  }
+}
+
+/**
+ * What waited for a webhook when the backup was made happened long ago, and may have been sent since
+ * (docs/integrations/webhooks.md#none-lost); the hourly chores then delete the events left with no
+ * delivery.
+ */
+function dropWaitingWebhookDeliveries(file: string): void {
+  const sqlite = new BetterSqlite3(file, { fileMustExist: true });
+  try {
+    if (hasTable(sqlite, "webhook_deliveries")) {
+      sqlite.exec("DELETE FROM webhook_deliveries WHERE state = 'waiting'");
+    }
   } finally {
     sqlite.close();
   }

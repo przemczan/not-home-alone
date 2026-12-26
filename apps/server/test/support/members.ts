@@ -89,6 +89,7 @@ export type FamilyOptions = Pick<
   | "modules"
   | "events"
   | "database"
+  | "secretKey"
   | "liveUpdatesTiming"
   | "freeSpace"
   | "files"

@@ -10,6 +10,7 @@ import { NotificationTypeRegistry } from "../notification-types.ts";
 import {
   ADMIN_RESET,
   AI_PROVIDER_NEEDS_ADMIN,
+  WEBHOOK_SWITCHED_OFF,
   BACKUP_FAILED,
   BACKUPS_WORK_AGAIN,
   FREE_SPACE_LOW,
@@ -34,6 +35,7 @@ const ADMIN_TYPES = [
   BACKUP_FAILED,
   BACKUPS_WORK_AGAIN,
   AI_PROVIDER_NEEDS_ADMIN,
+  WEBHOOK_SWITCHED_OFF,
 ];
 
 const parent = recipient("parent-1", "parent");

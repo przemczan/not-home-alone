@@ -34,6 +34,8 @@ import { SqliteCommentRepository } from "./sqlite-comment-repository.ts";
 import { SqliteSeriesRepository } from "./sqlite-series-repository.ts";
 import { SqliteTaskPoints } from "./sqlite-task-points.ts";
 import { SqliteTaskRepository } from "./sqlite-task-repository.ts";
+import { Transactions } from "../../../../platform/database/transactions.ts";
+import { unusedWebhookPorts } from "../../../../test-support/unused-webhook-ports.ts";
 import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const databases: Database[] = [];
@@ -155,6 +157,7 @@ function definitionOn(
     onTestFinished(() => storage.close());
     return tasksModule({
       database: opened,
+      transactions: new Transactions(opened.sqlite),
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
@@ -170,6 +173,7 @@ function definitionOn(
       },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
       connections: { thatMayKnowWhoIsHome: () => [] },
+      ...unusedWebhookPorts,
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       audit: { record: () => undefined },
       instanceOrigin: "http://localhost:3000",

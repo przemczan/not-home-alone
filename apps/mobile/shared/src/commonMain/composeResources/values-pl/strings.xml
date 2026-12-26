@@ -32,6 +32,7 @@
   <string name="accounts_audit_areas_sign_in">Wszystkie zdarzenia logowania</string>
   <string name="accounts_audit_areas_sign_out">Wszystkie wylogowania</string>
   <string name="accounts_audit_areas_update">Wszystkie aktualizacje</string>
+  <string name="accounts_audit_areas_webhook">Wszystkie zdarzenia webhooków</string>
   <string name="accounts_audit_by">Kto: %1$s</string>
   <string name="accounts_audit_details_admin_reset_parts_password">hasło</string>
   <string name="accounts_audit_details_admin_reset_parts_second_factor">drugi składnik</string>
@@ -187,6 +188,7 @@
   <string name="accounts_audit_details_update_results_succeeded">Zainstalowano.</string>
   <string name="accounts_audit_details_update_versions">Z wersji %1$s na %2$s.</string>
   <string name="accounts_audit_details_username_changed">Nazwa użytkownika %1$s → %2$s.</string>
+  <string name="accounts_audit_details_webhook">%1$s</string>
   <string name="accounts_audit_details_with_app_code">W aplikacji NotHomeAlone.</string>
   <string name="accounts_audit_details_with_google_account">W aplikacji NotHomeAlone, kontem Google z telefonu.</string>
   <string name="accounts_audit_details_with_passkey">Kluczem dostępu.</string>
@@ -239,6 +241,10 @@
   <string name="accounts_audit_events_update_branch_switched">Zmieniono gałąź</string>
   <string name="accounts_audit_events_update_finished">Zakończono aktualizację</string>
   <string name="accounts_audit_events_update_requested">Zlecono aktualizację</string>
+  <string name="accounts_audit_events_webhook_changed">Zmieniono webhook</string>
+  <string name="accounts_audit_events_webhook_ended">Zakończono webhook</string>
+  <string name="accounts_audit_events_webhook_made">Utworzono webhook</string>
+  <string name="accounts_audit_events_webhook_secret_replaced">Nadano webhookowi nowy klucz podpisu</string>
   <string name="accounts_audit_ip">IP: %1$s</string>
   <string name="accounts_audit_load_older">Wczytaj starsze zdarzenia</string>
   <string name="accounts_audit_load_older_failed">Nie udało się wczytać starszych zdarzeń. Spróbuj ponownie.</string>
@@ -5519,6 +5525,10 @@
   <string name="notifications_types_backups_work_again">Kopie zapasowe znów działają</string>
   <string name="notifications_types_connection_message">Wiadomości od połączeń</string>
   <string name="notifications_types_free_space_low">Kończy się wolne miejsce</string>
+  <string name="notifications_types_webhook_switched_off">Webhook wyłączony</string>
+  <string name="notifications_webhook_switched_off_body_failing">Webhook „%1$s” został wyłączony: od 5 dni nic nie dotarło pod jego adres. Otwórz Ustawienia › Integracje, aby włączyć go ponownie.</string>
+  <string name="notifications_webhook_switched_off_body_gone">Webhook „%1$s” został wyłączony: jego adres odpowiedział, że już nie istnieje. Otwórz Ustawienia › Integracje, aby go zmienić.</string>
+  <string name="notifications_webhook_switched_off_title">Webhook został wyłączony</string>
   <string name="rewards_errors_failed">Nie udało się. Spróbuj ponownie.</string>
   <string name="rewards_errors_forbidden">Tylko rodzic może to zrobić.</string>
   <string name="rewards_mobile_add_typed">Dodaj nagrodę „%1$s”</string>
@@ -6676,4 +6686,5 @@
   <string name="tasks_views_completed">Zrobione</string>
   <string name="tasks_views_label">Które zadania</string>
   <string name="tasks_views_mine">Moje zadania</string>
+  <string name="webhooks_name">Webhooki</string>
 </resources>

@@ -34,9 +34,9 @@ export class DeleteEvent {
       const left = this.#delete(actor, eventId, scope, key);
       // Re-timed from what is left, or removed with the series, own reminders going by cascade.
       reminders.syncEvent(actor.familyId, eventId);
+      changes.eventDeleted(left.event);
       return left;
     });
-    changes.eventDeleted(deleted.event);
     commentNotifications.commentsDeleted(deleted.commentIds);
   }
 
@@ -85,7 +85,7 @@ export class DeleteEvent {
   }
 }
 
-/** What a delete did, for the live events and the notifications once it commits. */
+/** What a delete did, for the live events and the notifications. */
 interface Deletion {
   /** The event as it is left, or as it was when it is gone. */
   readonly event: CalendarEvent;

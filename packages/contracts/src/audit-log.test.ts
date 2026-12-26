@@ -9,6 +9,14 @@ import {
   type AuditEventType,
 } from "./audit-log.ts";
 
+const webhookSetup = {
+  name: "Lights",
+  addressOrigin: "https://example.com",
+  inHomeNetwork: false,
+  events: ["task-done"],
+  on: true,
+};
+
 const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
   "sign-in.succeeded": { sessionId: "session-1", sharedDevice: true },
   "sign-in.failed": {},
@@ -133,6 +141,16 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
     kind: "integration-session",
     name: "Home Assistant",
   },
+  "webhook.made": { webhookId: "w1", name: "Lights", setup: webhookSetup },
+  "webhook.changed": {
+    webhookId: "w1",
+    name: "Lights",
+    before: webhookSetup,
+    after: { ...webhookSetup, on: false },
+    addressChanged: false,
+  },
+  "webhook.secret-replaced": { webhookId: "w1", name: "Lights" },
+  "webhook.ended": { webhookId: "w1", name: "Lights" },
 };
 
 function entryOf(type: string, details: unknown): unknown {

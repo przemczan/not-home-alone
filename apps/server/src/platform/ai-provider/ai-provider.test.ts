@@ -55,6 +55,10 @@ class FakeProvider implements OutgoingRequests {
     this.requests.push(request);
     return Promise.resolve(this.answer(request));
   }
+
+  sendForStatus(): Promise<never> {
+    return Promise.reject(new Error("A provider's answer is always read"));
+  }
 }
 
 function answered(status: number, body: unknown): OutgoingRequestResult {

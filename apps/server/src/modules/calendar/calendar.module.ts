@@ -55,7 +55,6 @@ import {
   deleteMemberReminderSettings,
   SqliteReminderSettingsRepository,
 } from "./adapters/sqlite/sqlite-reminder-settings-repository.ts";
-import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import { AddComment } from "./application/add-comment.ts";
 import { ListUpcomingBirthdays } from "./application/birthdays.ts";
 import { CalendarLinkTarget } from "./application/calendar-link-target.ts";
@@ -110,7 +109,7 @@ export function createCalendarModule(
     family: () => platform.timeZones.family(platform.database.db),
     ofMember: (memberId) => platform.timeZones.ofMember(platform.database.db, memberId),
   };
-  const transactions = new SqliteTransactionRunner(platform.database.sqlite);
+  const transactions = platform.transactions;
   const reminderSettings = new SqliteReminderSettingsRepository(platform.database.db);
   const ownReminders = new SqliteOwnRemindersRepository(platform.database.db);
   const comments = new SqliteCommentRepository(platform.database.db);

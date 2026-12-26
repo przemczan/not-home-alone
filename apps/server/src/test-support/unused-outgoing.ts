@@ -22,6 +22,7 @@ export const unreachableOutgoingFetch: OutgoingFetch = {
 /** Outgoing requests for a whole app's tests: they reach nothing. */
 export const unreachableOutgoingRequests: OutgoingRequests = {
   send: () => Promise.resolve({ kind: "failed", reason: "unreachable" }),
+  sendForStatus: () => Promise.resolve({ kind: "failed", reason: "unreachable" }),
 };
 
 /** Seals for a module test that seals nothing. */

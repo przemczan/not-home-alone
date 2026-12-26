@@ -4,7 +4,7 @@ A webhook event is written in the same transaction as its change, signed in the
 Standard Webhooks form and tried 8 times in about 45 hours. Addresses in the
 home network are allowed when the admin says so for that webhook.
 
-- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Designed, not built yet.** It builds on [architecture 0018](../../architecture/decisions/0018-webhooks-and-home-assistant-later.md).
+- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Built on the server; the screens aren't yet.** It builds on [architecture 0018](../../architecture/decisions/0018-webhooks-and-home-assistant-later.md).
 
 ## Context
 

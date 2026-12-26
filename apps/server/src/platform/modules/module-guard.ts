@@ -1,5 +1,6 @@
 import { problemTypes, type ModuleRouteDefinition } from "@nothomealone/contracts";
 import {
+  accessRefusal,
   notForConnections,
   passwordChangeRefusal,
   recentSignInRefusal,
@@ -19,8 +20,8 @@ import type { ModuleSwitches } from "./module-switches.ts";
  *    (docs/modules/decisions/0015-secret-link-access.md);
  * 3. signed out: 401 `sign-in-required`;
  * 4. a one-time password still to replace: 403 `password-change-required`;
- * 5. the caller's permission is `none`, or `view` on an `edit` route: 403
- *    `module-permission-too-low`;
+ * 5. an `admin` route: answered as the platform's own admin routes are; otherwise the caller's
+ *    permission is `none`, or `view` on an `edit` route: 403 `module-permission-too-low`;
  * 6. an `appOnly` route called with a session the native app didn't sign in with: 403
  *    `mobile-app-only` (docs/location/api.md#who-may-call);
  * 7. the route needs a recent sign-in the caller lacks: 403 `recent-sign-in-required`.
@@ -41,6 +42,10 @@ export class ModuleRouteGuard implements ModuleAccessGuard {
     if (caller === null) return signInRequired();
     const passwordChange = passwordChangeRefusal(route, caller);
     if (passwordChange !== undefined) return passwordChange;
+    if (route.access === "admin") {
+      // The platform's own check, so an admin without a second factor learns what lets them.
+      return accessRefusal({ ...route, access: "admin" }, caller, now);
+    }
     const permission = this.#permissions.permissionFor(caller, route.module);
     if (permission === "none" || (permission === "view" && route.access === "edit")) {
       return permissionTooLow(route.module, route.access, permission);

@@ -41,6 +41,8 @@ import {
 import { changeReward, newReward, type Reward } from "../../domain/reward.ts";
 import { rewardsModule } from "../../index.ts";
 import { SqlitePointsRepository } from "./sqlite-points-repository.ts";
+import { Transactions } from "../../../../../platform/database/transactions.ts";
+import { unusedWebhookPorts } from "../../../../../test-support/unused-webhook-ports.ts";
 import { SqliteRewardRepository } from "./sqlite-reward-repository.ts";
 
 // Rewards' tables are tasks' (`task_*`), so the tasks migration makes them; these test rewards'
@@ -164,6 +166,7 @@ function definitionOn(
     onTestFinished(() => storage.close());
     return rewardsModule({
       database: opened,
+      transactions: new Transactions(opened.sqlite),
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
@@ -183,6 +186,7 @@ function definitionOn(
       },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
       connections: { thatMayKnowWhoIsHome: () => [] },
+      ...unusedWebhookPorts,
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       audit: { record: () => undefined },
       instanceOrigin: "http://localhost:3000",

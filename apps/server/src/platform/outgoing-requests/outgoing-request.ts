@@ -36,8 +36,25 @@ export type OutgoingRequestResult =
   | { readonly kind: "answered"; readonly status: number; readonly body: Buffer }
   | { readonly kind: "failed"; readonly reason: OutgoingRequestFailure };
 
+/** A request whose answer's body nobody needs. */
+export type OutgoingStatusRequest = Omit<OutgoingRequest, "maxBytes">;
+
+export type OutgoingStatusResult =
+  | {
+      readonly kind: "answered";
+      readonly status: number;
+      /** The answer's `Retry-After` header, as it was sent. */
+      readonly retryAfter: string | null;
+    }
+  | {
+      readonly kind: "failed";
+      readonly reason: Exclude<OutgoingRequestFailure, "too-large" | "unexpected-answer">;
+    };
+
 /** Sends requests to a service an admin named. */
 export interface OutgoingRequests {
   /** Never rejects: a failure is a result. Any status is an answer, as no redirect is followed. */
   send(request: OutgoingRequest): Promise<OutgoingRequestResult>;
+  /** As `send`, but the answer ends with its headers: its body is never read. */
+  sendForStatus(request: OutgoingStatusRequest): Promise<OutgoingStatusResult>;
 }
