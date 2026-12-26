@@ -9,9 +9,9 @@ its ADR.
 - A family shares its everyday life in one place: what to buy, what to
   remember, what to do, when things happen, and talking about it.
 - It runs on the family's own server, installed with one script, so the data
-  stays with them. Nothing sends the family's data to an outside service, so
-  AI features are out ([0009](decisions/0009-tasks-scope.md),
-  [0010](decisions/0010-calendar-scope.md)).
+  stays with them. Nothing goes to an outside service unless the family turns
+  it on: an assistant, Home Assistant, a webhook or an AI provider
+  ([0018](decisions/0018-outside-services-off-until-turned-on.md)).
 - The model is [familyhub.pl](https://familyhub.pl): its modules and core
   flows, adapted to self-hosting, without copying its screens. A module keeps
   familyhub.pl's flow unless a stated reason changes it
@@ -86,7 +86,9 @@ The ADR holds the full list and the reasons.
   *(adapted)*; chores approved by a parent, earning points that buy rewards.
 - Later: streaks, levels, badges, leaderboard; chores by when last done
   (Grocy); natural-language dates (Todoist); tasks on the calendar
-  (Nextcloud); smart lists (Microsoft To Do). Out: "Plan with AI".
+  (Nextcloud); smart lists (Microsoft To Do). Not planned: "Plan with AI",
+  which privacy no longer rules out
+  ([0018](decisions/0018-outside-services-off-until-turned-on.md)).
 
 **Calendar** ([0010](decisions/0010-calendar-scope.md))
 
@@ -94,7 +96,9 @@ The ADR holds the full list and the reasons.
   member (Cozi, FamilyWall); repeats with one, following or all changed;
   reminders by web push; birthdays; comments; send to chat; an iCal feed per
   member; subscribing to outside calendars.
-- Later: surprise events, event memories, gift planning, CalDAV. Out: "Plan with AI".
+- Later: surprise events, event memories, gift planning, CalDAV. Not planned:
+  "Plan with AI", as for Tasks
+  ([0018](decisions/0018-outside-services-off-until-turned-on.md)).
 
 **Documents** ([0017](decisions/0017-documents-module.md)), added after the
 initial five; its domain is [documents](../documents/spec.md)
@@ -124,14 +128,17 @@ Across every module:
   only ([0011](decisions/0011-across-modules.md)).
 - Changes show up live on every open screen
   ([live-updates](../live-updates/spec.md)).
+- **Integrations**, designed and not built yet: a member's own assistant, Home
+  Assistant, webhooks, and an AI provider for "Just say it", each off until the
+  family turns it on ([integrations](../integrations/spec.md)).
 
 ## Later modules
 
 Meals, Budget, Photos, Contacts, Kitchen screen, Location, Stock and Games
 are planned as later modules; familyhub.pl's swipe game never
 ([0012](decisions/0012-later-modules.md)). Other later features: permissions
-per device, switches for parts of a module, webhooks and Home Assistant,
-home-screen widgets, several families on one instance; voice assistants never
+per device, switches for parts of a module, home-screen widgets, several
+families on one instance; voice assistants never
 ([0013](decisions/0013-accounts-modules-platform-candidates.md)).
 
 ## Platforms
@@ -177,7 +184,14 @@ domain's spec; this list links there.
 | [**Shared device**](../accounts-and-access/decisions/0007-shared-devices.md) | A device a member marks at sign-in as used by others, which gives a short session. |
 | [**Member colour**](../accounts-and-access/decisions/0013-profile-and-avatar.md) | A member's own colour, used by the calendar and their avatar. |
 | [**Audit log**](../accounts-and-access/decisions/0015-audit-log.md) | The record of security events that admins read. |
-| [**Integration session**](../accounts-and-access/decisions/0023-integration-session.md) | A named token an admin makes for an outside integration, with its own module permissions; built later. |
+| [**Connection**](../integrations/spec.md#connections) | Anything outside NotHomeAlone that the family lets in or sends to: an assistant, an integration session, a webhook or the AI provider. |
+| [**Assistant**](../integrations/assistants.md) | A member's own AI app, such as Claude, connected to act as that member in the modules they ticked. |
+| [**Integration session**](../integrations/home-assistant.md) | A connection an admin makes for Home Assistant or a script, with a name, a token and permissions of its own. |
+| [**Webhook**](../integrations/webhooks.md) | An address an admin chose, which the server tells about chosen events. |
+| [**AI provider**](../integrations/ai-provider.md) | The AI service an admin connects, in the home or outside it. At most one. |
+| [**Just say it**](../integrations/ai-provider.md#just-say-it) | Typing one sentence and confirming the event, shopping item and task suggested from it. |
+| [**Home**](../integrations/home-assistant.md#home-or-away) | The one place of the family's marked as where it lives. |
+| [**Home or away**](../integrations/home-assistant.md#home-or-away) | Whether a member is at Home, told to connections only when that member chose it. |
 | [**Module**](../modules/spec.md) | A feature that can be switched on or off for the whole instance. |
 | [**Today**](decisions/0011-across-modules.md) | The home screen: what is on today across the modules. |
 | [**Shopping list**](../shopping-list/spec.md) | The module for things to buy; also one named list in it. |

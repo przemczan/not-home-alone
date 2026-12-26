@@ -3,7 +3,7 @@
 NotHomeAlone's stack and code architecture, starting from the-office's, and
 an API that a future native mobile app can use.
 
-- [spec.md](spec.md): the chosen stack, code layout and data, the storage port, the API lifecycle, how the mobile app uses the API, and later extension points.
+- [spec.md](spec.md): the chosen stack, code layout and data, the storage port, the API lifecycle, how the mobile app uses the API, and connections to outside services.
 - [migrations.md](migrations.md): adding a database migration, and rebuilding drizzle-kit's snapshots after merging main into a branch.
 
 ## Decisions
@@ -25,10 +25,11 @@ an API that a future native mobile app can use.
 - [0015-openapi-file-published.md](decisions/0015-openapi-file-published.md): the OpenAPI file attached to each release and served by the instance.
 - [0016-api-documented-for-others.md](decisions/0016-api-documented-for-others.md): the API documented for others by its described OpenAPI file.
 - [0017-write-once-storage-port.md](decisions/0017-write-once-storage-port.md): files written once, deletions held during a snapshot.
-- [0018-webhooks-and-home-assistant-later.md](decisions/0018-webhooks-and-home-assistant-later.md): three rules keep webhooks and Home Assistant possible later.
+- [0018-webhooks-and-home-assistant-later.md](decisions/0018-webhooks-and-home-assistant-later.md): three rules keep webhooks and Home Assistant possible later; 0022 builds on them.
 - [0019-memory-baseline.md](decisions/0019-memory-baseline.md): the memory baseline in a 2 GB container, and the 50 MB rule for later parts.
 - [0020-email.md](decisions/0020-email.md): email goes out only when an admin has set a mail server; three uses, one port, one layout.
 - [0021-migration-tags-and-snapshot-chain.md](decisions/0021-migration-tags-and-snapshot-chain.md): timestamp migration tags, a tag that has run never changes, one head snapshot after a merge.
+- [0022-webhooks-and-connections.md](decisions/0022-webhooks-and-connections.md): one call records an event for the socket and the outbox; routes closed to connections; `/mcp` and OAuth outside `/api/`.
 - Live updates transport: [live-updates 0001](../live-updates/decisions/0001-websocket-with-replay.md).
 
 ## Research

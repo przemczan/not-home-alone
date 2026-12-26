@@ -43,7 +43,7 @@ later; the design only keeps it possible.
 
 ## Build plan
 
-- [build-plan.md](build-plan.md): the build in 15 parts, in order, each with its outcome, the docs it cites and what it waits for.
+- [build-plan.md](build-plan.md): the build in 16 parts, in order, each with its outcome, the docs it cites and what it waits for.
 
 ## Guides
 
@@ -71,6 +71,7 @@ later; the design only keeps it possible.
   - [location/api.md](location/api.md): the routes and the live-update events.
   - [location/maps.md](location/maps.md): the map file, the hosted map, map libraries and place names.
   - [location/android.md](location/android.md): collecting and sending positions on Android, and "locate now".
+- [integrations](integrations/README.md): a member's own assistant (MCP), Home Assistant, webhooks and an AI provider, each off until the family turns it on, designed as part 16 of the build plan.
 - [architecture](architecture/README.md): stack and code architecture, from the-office's; an API a future mobile app can use.
 - [design-system](design-system/README.md): the design system, from not-unreachable's, and the logo.
 - [installation](installation/README.md): the install script and the helper service, like not-unreachable's.

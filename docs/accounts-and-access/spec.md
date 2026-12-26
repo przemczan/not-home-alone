@@ -2,7 +2,7 @@
 
 How members join and sign in, what roles and permissions they hold, which
 account options they have, what the audit log records, family settings and
-integration sessions. Each fact links its ADR.
+connections. Each fact links its ADR.
 
 ## Sign-in
 
@@ -331,7 +331,9 @@ admin):
 | Manage a Parent's account; mark or unmark an admin | no | no | yes |
 | Delete their own account | no | yes | yes, unless the last admin |
 | Set up sign-in providers, session lifetimes, audit log retention, the sign-in rate limit | no | no | yes |
-| Set the family name and time zone; make and revoke integration sessions | no | no | yes |
+| Set the family name and time zone | no | no | yes |
+| Allow assistants; make and end integration sessions, webhooks and the AI provider ([0031](decisions/0031-connections.md)) | no | no | yes |
+| Connect an assistant of their own, once allowed ([0031](decisions/0031-connections.md)) | no | yes | yes |
 | Read the whole audit log (each member sees their own sign-ins) | no | no | yes |
 
 Any Parent approves a Child's finished task with points; a Parent's is done
@@ -452,14 +454,24 @@ open screens reload their members
   zone ([0021](decisions/0021-family-time-zone.md)), both first given by the
   first admin at set-up.
 
-## Integration sessions
+## Connections
 
-The shape a later build follows; nothing is built now
-([0023](decisions/0023-integration-session.md)).
+Designed, not built yet. Two kinds of connection call the server, and both are
+kept beside sessions ([0023](decisions/0023-integration-session.md),
+[0031](decisions/0031-connections.md)); the whole of it is in
+[integrations](../integrations/spec.md).
 
-- An admin makes one in Settings › Integrations, with a name and its own
-  permission per module, by default view, never edit on chat.
-- It sees shared items only, never private ones, and never reaches account
-  or admin routes.
-- Its long-lived token is shown once and stored hashed. Any admin revokes
-  it. Making and revoking it are in the audit log.
+- **An integration session**, made by an admin for Home Assistant or a script:
+  - It has view or none on Calendar, Shopping list and Tasks, and three
+    abilities, off by default: send notifications, create tasks, know who is
+    home.
+  - It sees shared items only, never private ones, and never reaches account or
+    admin routes. A route refuses it unless the route table opens it.
+  - Its long-lived token is shown once and stored hashed.
+- **A member's assistant**, connected by a Parent or an admin once an admin
+  allows assistants:
+  - It has that member's permissions in the modules they ticked, private items
+    included, and never deletes.
+  - It signs in with OAuth on this server. Its tokens work only for `/mcp`.
+- Any admin ends either at once. Making, changing and ending one are in the
+  audit log.

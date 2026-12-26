@@ -4,7 +4,7 @@ NotHomeAlone keeps familyhub.pl's modules and core flows, adapted to a family's
 own server; its shared-service, ad and AI parts are left out, and its screens
 are not copied one by one.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: product scope](/tasks/d47f6b64-016d-453b-85dc-2bd5eea22390).
+- **Status:** Amended by [0018](0018-outside-services-off-until-turned-on.md) (AI is allowed once the family turns it on), 2026-12-26. Agreed, 2026-12-12, in [Grilling: product scope](/tasks/d47f6b64-016d-453b-85dc-2bd5eea22390).
 
 ## Context
 

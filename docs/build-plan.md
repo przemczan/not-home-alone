@@ -1,12 +1,14 @@
 # Build plan
 
-The build is split into 15 parts, in the order they're built. Each part
+The build is split into 16 parts, in the order they're built. Each part
 becomes one follow-up Initiative, captured as an Idea in The Office; part 14,
 Location, was built by the Initiative
 [Location: build](/work/initiatives/c78bbd61-7979-482a-9343-4b1d3722ee2d), in
-sub-parts of one Task each, and part 15, Documents, is built the same way by
-[Home documents](/work/initiatives/d08ab46e-646c-42b9-8d34-d4f08ecc78e3). The walking skeleton comes first and proves the
-module contract and the memory budget with code that stays.
+sub-parts of one Task each. Part 15, Documents, is built the same way by
+[Home documents](/work/initiatives/d08ab46e-646c-42b9-8d34-d4f08ecc78e3), and
+part 16 by [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1).
+The walking skeleton comes first and proves the module contract and the memory
+budget with code that stays.
 
 Sizes are rough: **S** is one Task, **M** a few, **L** several. Each part
 cites the docs it builds by path. A part's Initiative reads them, and does not
@@ -447,6 +449,154 @@ photos taken or picked and PDFs picked on the phone.
 
 **Waits for:** 15.1, 15.3. **Size:** S. **Task:** [Documents in the Android app, with the Today card](/tasks/b55a5dae-7c71-4a72-876e-5cbb17f0cdbb).
 
+## 16. Integrations
+
+**Outcome:** a family connects NotHomeAlone to its own assistant, to Home
+Assistant, to other services through webhooks and to an AI provider, and
+decides what each may see and change. With nothing connected, NotHomeAlone stays
+as private as it is today. It is built in the sub-parts below, one Task each.
+
+**Cites:** [integrations/spec.md](integrations/spec.md), [integrations/api.md](integrations/api.md) and the [integrations ADRs](integrations/README.md#decisions); [product 0018](product/decisions/0018-outside-services-off-until-turned-on.md); [architecture 0022](architecture/decisions/0022-webhooks-and-connections.md); [accounts 0031](accounts-and-access/decisions/0031-connections.md).
+
+**Waits for:** 3 to 11 and 14, all built. **Size:** L. **Initiative:** [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1).
+
+**Running alongside each other:** 16.1 and 16.2 can run at the same time.
+After 16.2, 16.4, 16.5, 16.6 and 16.7 can.
+
+### 16.1 Screen design
+
+**Outcome:** one design of the web and Android screens, in light and dark, approved by
+the user: Settings › Integrations, connecting an assistant, webhooks, the AI
+provider, "Just say it", the home or away choice, and how an item shows what it
+was made through. The user confirms the spec's open choices with it.
+
+**Cites:** [integrations/spec.md](integrations/spec.md); [› To confirm](integrations/spec.md#to-confirm); [design-system/spec.md](design-system/spec.md); [mobile-app/ui-guidelines.md](mobile-app/ui-guidelines.md).
+
+**Waits for:** nothing in this part. **Size:** S. **Task:** [Integrations: screen design for the web app and the mobile app](/tasks/80dcc188-447c-4329-b7a2-f9bac1f43663).
+
+### 16.2 Connections with their own permissions
+
+**Outcome:** integration sessions on the server, with their token, modules and
+abilities; every route closed to a connection unless opened, proved by a test;
+the record of what an item was made through; and what ends when.
+
+**Cites:** [integrations/api.md](integrations/api.md); [spec › What ends when](integrations/spec.md#what-ends-when); [integrations 0001](integrations/decisions/0001-connections-and-who-allows-them.md); [integrations 0004](integrations/decisions/0004-what-an-integration-session-may-do.md); [accounts 0031](accounts-and-access/decisions/0031-connections.md); [architecture 0022](architecture/decisions/0022-webhooks-and-connections.md).
+
+**Waits for:** nothing in this part. **Size:** S. **Task:** [Integrations on the server: connections with their own permissions](/tasks/a7fcea95-3827-42f6-90cc-f3226a67c9cd).
+
+### 16.3 Settings › Integrations
+
+**Outcome:** an admin sees every connection, what it may reach and when it was last
+used, makes an integration session and ends any of them.
+
+**Cites:** [integrations/spec.md › Settings › Integrations](integrations/spec.md#settings--integrations); the screen design.
+
+**Waits for:** 16.1, 16.2. **Size:** S. **Task:** [Settings › Integrations in the web app](/tasks/0e2323ea-b4cb-437d-a462-6d1ef224000c).
+
+### 16.4 Assistant: sign-in with OAuth
+
+**Outcome:** the server's own OAuth sign-in for assistants, both ways to register,
+short tokens that work only for `/mcp`, and the `/.well-known` metadata.
+
+**Cites:** [integrations/assistants.md › Signing in](integrations/assistants.md#signing-in); [api › Assistant sign-in](integrations/api.md#assistant-sign-in); [integrations 0002](integrations/decisions/0002-assistant-sign-in.md); [research](integrations/research/mcp-and-claude.md); [architecture 0022](architecture/decisions/0022-webhooks-and-connections.md).
+
+**Waits for:** 16.2. **Size:** S. **Task:** [Assistant on the server: sign-in with OAuth](/tasks/fa3f52db-1b4f-4116-8361-0a2f09da0255).
+
+### 16.5 Home Assistant: events and home or away
+
+**Outcome:** the new task events, and home or away with one place marked Home, each
+member's choice and a Parent's for a Child, sent only to connections that may
+know; the socket open to integration sessions.
+
+**Cites:** [integrations/home-assistant.md › Home or away](integrations/home-assistant.md#home-or-away); [› Events](integrations/home-assistant.md#events); [integrations 0005](integrations/decisions/0005-home-or-away.md); [location 0002](location/decisions/0002-child-control-and-consent.md).
+
+**Waits for:** 16.2. **Size:** S. **Task:** [Home Assistant on the server: events, with each member's home or away choice](/tasks/edf5d93b-7bbc-4e2d-a19e-3d87abd4fb80).
+
+### 16.6 Home Assistant: notifications and tasks
+
+**Outcome:** a connection sends a notification to chosen members and creates a shared
+task under its own name, with limits and repeats recognised.
+
+**Cites:** [integrations/home-assistant.md › Sending a notification](integrations/home-assistant.md#sending-a-notification); [› Creating a task](integrations/home-assistant.md#creating-a-task); [integrations 0004](integrations/decisions/0004-what-an-integration-session-may-do.md); [notifications/spec.md](notifications/spec.md).
+
+**Waits for:** 16.2. **Size:** S. **Task:** [Home Assistant on the server: notifications and tasks under its own name](/tasks/13fe6cb5-8a43-4a82-9059-ab41499ecf33).
+
+### 16.7 AI provider and "Just say it" on the server
+
+**Outcome:** an OpenAI-compatible service or Claude connected by an admin, its key
+sealed, and the route that turns one sentence into suggestions, sending only
+what the spec lists.
+
+**Cites:** [integrations/ai-provider.md](integrations/ai-provider.md); [integrations 0007](integrations/decisions/0007-ai-provider-and-just-say-it.md); [research](integrations/research/ai-apis.md); [architecture 0022](architecture/decisions/0022-webhooks-and-connections.md).
+
+**Waits for:** 16.2. **Size:** S. **Task:** [AI provider on the server: the connection and "Just say it"](/tasks/6094edf0-9481-4499-8393-8b18041467e3).
+
+### 16.8 Assistant: the MCP server and its actions
+
+**Outcome:** `/mcp` with the 14 actions, brought by the modules, each checked against
+the member's permissions and ticked modules; text from outside marked; none
+deletes.
+
+**Cites:** [integrations/assistants.md › Actions](integrations/assistants.md#actions); [› Text from outside](integrations/assistants.md#text-from-outside); [integrations 0003](integrations/decisions/0003-assistant-actions.md); [architecture 0022](architecture/decisions/0022-webhooks-and-connections.md).
+
+**Waits for:** 16.4. **Size:** S. **Task:** [Assistant on the server: the MCP server and its actions](/tasks/fc3354fa-c711-49be-a914-8d1101e31779).
+
+### 16.9 Webhooks on the server
+
+**Outcome:** the Webhooks module: events recorded with their change, signed, retried
+and given up as the spec says, and none lost in a restart, proved by a test.
+
+**Cites:** [integrations/webhooks.md](integrations/webhooks.md); [integrations 0006](integrations/decisions/0006-webhook-delivery.md); [architecture 0018](architecture/decisions/0018-webhooks-and-home-assistant-later.md); [architecture 0022](architecture/decisions/0022-webhooks-and-connections.md).
+
+**Waits for:** 16.5. **Size:** S. **Task:** [Webhooks on the server: signed, and none lost in a restart](/tasks/8085f327-7748-40b6-80c5-8985c40a2efa).
+
+### 16.10 AI provider and "Just say it" in the web app
+
+**Outcome:** an admin connects, tests and removes the provider; a member types a
+sentence and confirms, changes or drops each suggestion, and sees what to do
+when the provider fails.
+
+**Cites:** [integrations/ai-provider.md](integrations/ai-provider.md); the screen design.
+
+**Waits for:** 16.3, 16.7. **Size:** S. **Task:** [AI provider in the web app: its settings and "Just say it"](/tasks/4df35ab4-a0a7-436e-a997-cb1034f1a12c).
+
+### 16.11 Assistant in the web app
+
+**Outcome:** the page where a member allows an assistant and ticks its modules,
+Account › Assistants, and the "through Claude" line on items.
+
+**Cites:** [integrations/assistants.md › Connecting](integrations/assistants.md#connecting); [spec › What an item was made through](integrations/spec.md#what-an-item-was-made-through); the screen design.
+
+**Waits for:** 16.3, 16.8. **Size:** S. **Task:** [Assistant in the web app: connect one, and see what was made through a connection](/tasks/dc71619b-11d6-4fe8-8420-7d7f2c1cddae).
+
+### 16.12 Webhooks and home or away in the web app
+
+**Outcome:** an admin makes a webhook, tests it and sees its deliveries; each member
+chooses whether connections may know they are home.
+
+**Cites:** [integrations/webhooks.md](integrations/webhooks.md); [integrations/home-assistant.md › Who chooses](integrations/home-assistant.md#who-chooses); the screen design.
+
+**Waits for:** 16.3, 16.9. **Size:** S. **Task:** [Webhooks and the home or away choice in the web app](/tasks/0c60d4af-fba9-4b2a-8835-8d85e0a2d5e7).
+
+### 16.13 Mobile app
+
+**Outcome:** "Just say it", the home or away choice and the made-through line in the
+mobile app. Connections themselves are managed on the web only.
+
+**Cites:** [integrations/spec.md](integrations/spec.md); the screen design; [mobile-app/ui-guidelines.md](mobile-app/ui-guidelines.md).
+
+**Waits for:** 16.1, 16.5, 16.6, 16.7, 16.8. **Size:** S. **Task:** [Integrations in the mobile app: "Just say it", the home or away choice, and what was made through a connection](/tasks/08fbaff8-dea2-4f71-826e-859fffa46242).
+
+### 16.14 Guides, memory and a try-out
+
+**Outcome:** a guide for each kind of connection, the memory measured with everything
+connected against the baseline, and a real Claude connected on the web, on a
+phone and on a computer.
+
+**Cites:** [integrations/assistants.md › What it needs](integrations/assistants.md#what-it-needs); [integrations/home-assistant.md](integrations/home-assistant.md); [integrations/webhooks.md](integrations/webhooks.md); [integrations/ai-provider.md](integrations/ai-provider.md); [architecture 0019](architecture/decisions/0019-memory-baseline.md); [guides](guides/README.md).
+
+**Waits for:** 16.10, 16.11, 16.12, 16.13. **Size:** S. **Task:** [Integrations: guides, a memory check and a try-out with real Claude](/tasks/43393b78-c5d1-40ee-8467-20ff072f8870).
+
 ## Left for later
 
 These are not build parts. A later Initiative picks each one up:
@@ -458,10 +608,6 @@ These are not build parts. A later Initiative picks each one up:
   Its foundations are decided in [mobile-app](mobile-app/README.md). Picked
   up by the [Native mobile app](/work/initiatives/0f0fec75-8c9f-4a67-8fba-62a9203f5480)
   Initiative, done.
-- **Webhooks and Home Assistant**
-  ([architecture 0018](architecture/decisions/0018-webhooks-and-home-assistant-later.md)).
-- **Integration sessions**
-  ([accounts 0023](accounts-and-access/decisions/0023-integration-session.md)).
 - **Household devices**
   ([accounts 0007](accounts-and-access/decisions/0007-shared-devices.md)).
 - **Later modules**

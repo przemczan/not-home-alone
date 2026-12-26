@@ -129,15 +129,21 @@ the server when they share no API version. Its stack and how it does each of
 these is in [mobile-app/spec.md](../mobile-app/spec.md); how push reaches it
 is in [notifications 0008](../notifications/decisions/0008-mobile-app-push.md).
 
-## Extension points, later
+## Connections to outside services
 
-Outgoing webhooks and Home Assistant are not built now
-([0018](decisions/0018-webhooks-and-home-assistant-later.md)):
+Designed, not built yet. What a family can connect is in
+[integrations](../integrations/spec.md); this is what the architecture gives it
+([0018](decisions/0018-webhooks-and-home-assistant-later.md),
+[0022](decisions/0022-webhooks-and-connections.md)):
 
 - Event shapes are public, versioned with the API in `packages/contracts`,
   and carry IDs, not whole records.
-- Webhooks would be a module delivering domain events from a durable outbox,
-  signed with HMAC.
-- Home Assistant would be an outside integration on the REST API and
-  `/api/v1/events`, with an integration session an admin makes
-  ([accounts 0023](../accounts-and-access/decisions/0023-integration-session.md)).
+- One platform call, made in the module's transaction, records an event for
+  webhooks and publishes it live after the commit.
+- Webhooks is a module that delivers from a durable outbox, signed with HMAC.
+- Home Assistant's integration lives in its own repository, on the REST API and
+  `/api/v1/events`, with an integration session
+  ([accounts 0031](../accounts-and-access/decisions/0031-connections.md)).
+- A route refuses connections unless the route table opens it.
+- The MCP server for assistants runs in the same process at `/mcp`, with its
+  sign-in at `/oauth/` and `/.well-known/`. Each module brings its own actions.
