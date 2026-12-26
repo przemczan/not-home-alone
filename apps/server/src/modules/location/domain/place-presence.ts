@@ -18,17 +18,19 @@ export const PRESENCE_MAX_ACCURACY_M = 250;
  */
 export const PRESENCE_LEAVE_MARGIN_M = 50;
 
+export type PlaceTransitionKind = "arrived" | "left";
+
 /** A position as the check reads it. */
 export interface PresenceFix extends Point {
   readonly accuracyM: number;
 }
 
 /** Where the member is after a fix, and how that changed. */
-export interface PresenceStep {
+export interface PresenceStep<Each extends Place> {
   /** The ids of the places the member is inside after the fix. */
   readonly inside: ReadonlySet<string>;
-  readonly arrived: readonly Place[];
-  readonly left: readonly Place[];
+  readonly arrived: readonly Each[];
+  readonly left: readonly Each[];
 }
 
 /**
@@ -37,14 +39,14 @@ export interface PresenceStep {
  * lies within its radius, and left only once it lies more than {@link PRESENCE_LEAVE_MARGIN_M}
  * past it. An id of a place that no longer exists is dropped without a leave.
  */
-export function presenceAfter(
+export function presenceAfter<Each extends Place>(
   insideBefore: ReadonlySet<string>,
   fix: PresenceFix,
-  places: readonly Place[],
-): PresenceStep {
+  places: readonly Each[],
+): PresenceStep<Each> {
   const inside = new Set<string>();
-  const arrived: Place[] = [];
-  const left: Place[] = [];
+  const arrived: Each[] = [];
+  const left: Each[] = [];
   for (const place of places) {
     const wasInside = insideBefore.has(place.id);
     const isInside = staysInside(wasInside, fix, place);
@@ -61,4 +63,13 @@ export function staysInside(wasInside: boolean, fix: PresenceFix, place: Place):
   const distanceM = distanceInMetres(fix, place);
   if (wasInside) return distanceM <= place.radiusM + PRESENCE_LEAVE_MARGIN_M;
   return distanceM <= place.radiusM;
+}
+
+/**
+ * Whether the fix is too inaccurate to place the member, who isn't known to be inside, outside the
+ * place: a phone that gives its approximate location alone never enters one.
+ */
+export function mayBeInside(fix: PresenceFix, place: Place): boolean {
+  if (fix.accuracyM <= PRESENCE_MAX_ACCURACY_M) return false;
+  return distanceInMetres(fix, place) <= place.radiusM + fix.accuracyM;
 }

@@ -16,6 +16,7 @@ export {
   type MemberRemovedContext,
   type MemberStorageUse,
   type MemberTimeZonesChangedContext,
+  type ModuleConnections,
   type ModuleDataContext,
   type ModuleDefinition,
   type ModuleDiskSpace,
@@ -23,6 +24,7 @@ export {
   type ModuleFamilyPosts,
   type ModuleFamilyPostTarget,
   type ModuleFiles,
+  type ModuleHomeOrAway,
   type ModuleLinks,
   type ModuleLinkTarget,
   type ModuleMadeThrough,
@@ -41,12 +43,14 @@ export {
   type ModuleSwitchStates,
   type ModuleTimeZones,
   type ModuleTodayCard,
+  type NamedConnection,
   type Permission,
   type PermissionChangedContext,
   type RoleDefaults,
   type SearchContext,
   type ThroughConnection,
 } from "./module-definition.ts";
+export { createWhoIsHomeHandlers } from "./who-is-home-routes.ts";
 export type { AppPushRequest, ModuleAppPush } from "../notifications/web-push/app-push.ts";
 export type {
   ByteRange,

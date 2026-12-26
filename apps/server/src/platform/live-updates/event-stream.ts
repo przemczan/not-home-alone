@@ -34,6 +34,7 @@ import { sessionCredentialOf, sessionTransportOf } from "../http/session-credent
 import {
   mayReach,
   mayReachConnection,
+  type ConnectionModuleAccess,
   type Delivery,
   type ModuleAccess,
   type PlatformAudience,
@@ -75,7 +76,7 @@ export interface EventStreamDependencies extends LiveUpdatesTiming {
   readonly origin: string;
   readonly callers: CallerResolver;
   readonly sessionEnded: SessionEndedHook;
-  readonly modules: ModuleAccess;
+  readonly modules: ModuleAccess & ConnectionModuleAccess;
   /** Every module's event types. */
   readonly eventTypes: readonly DeclaredEventType[];
   readonly clock: Clock;
@@ -284,9 +285,9 @@ export class EventStream implements LiveEvents {
 
   #receives({ events, holder }: OpenSocket, type: string, delivery: Delivery): boolean {
     if (!events.has(type)) return false;
-    const { modules } = this.#dependencies;
+    const { modules, clock } = this.#dependencies;
     return isConnection(holder)
-      ? mayReachConnection(delivery, holder, modules)
+      ? mayReachConnection(delivery, holder, modules, clock.now())
       : mayReach(delivery, holder, modules);
   }
 

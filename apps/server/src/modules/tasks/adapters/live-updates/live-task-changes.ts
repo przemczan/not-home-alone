@@ -2,13 +2,16 @@ import {
   commentAddedEvent,
   commentDeletedEvent,
   pointsChangedEvent,
+  taskApprovedEvent,
   taskChangedEvent,
   taskCreatedEvent,
   taskDeletedEvent,
   taskDoneEvent,
+  taskSentBackEvent,
   taskShownEvent,
   taskStatusChangedEvent,
   taskUndoneEvent,
+  taskWaitingForApprovalEvent,
   type LiveEventPayload,
   type TasksLiveEvent,
 } from "@nothomealone/contracts";
@@ -65,6 +68,21 @@ export class LiveTaskChanges implements TaskChanges {
 
   taskStatusChanged(task: ChangedTask): void {
     this.#events.publish({ type: taskStatusChangedEvent.type, taskId: task.id }, audienceOf(task));
+  }
+
+  taskWaitingForApproval(task: ChangedTask): void {
+    this.#events.publish(
+      { type: taskWaitingForApprovalEvent.type, taskId: task.id },
+      audienceOf(task),
+    );
+  }
+
+  taskApproved(task: ChangedTask): void {
+    this.#events.publish({ type: taskApprovedEvent.type, taskId: task.id }, audienceOf(task));
+  }
+
+  taskSentBack(task: ChangedTask): void {
+    this.#events.publish({ type: taskSentBackEvent.type, taskId: task.id }, audienceOf(task));
   }
 
   /** Rewards' audience for it: the member and every Parent, each once. */

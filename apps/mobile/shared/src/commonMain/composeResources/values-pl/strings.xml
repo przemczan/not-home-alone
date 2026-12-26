@@ -4152,6 +4152,17 @@
   <string name="location_notifications_control_taken_back_child_body">%1$s znowu decyduje o twojej lokalizacji</string>
   <string name="location_notifications_control_taken_back_settings_label">Rodzic przejmuje decyzję z powrotem</string>
   <string name="location_notifications_control_taken_back_title">%1$s przejmuje z powrotem decyzję o lokalizacji</string>
+  <string name="location_notifications_home_or_away_child_decides_body">Teraz to ty decydujesz, czy połączenia mogą wiedzieć, kiedy jesteś w domu. W tej chwili mogą.</string>
+  <string name="location_notifications_home_or_away_connection_may_know_body">%1$s może teraz wiedzieć, kiedy jesteś w domu</string>
+  <string name="location_notifications_home_or_away_home_deleted_body">%1$s usuwa miejsce %2$s, czyli Dom. Połączenia nie wiedzą teraz, kiedy jesteś w domu.</string>
+  <string name="location_notifications_home_or_away_home_marked_body">%1$s oznacza %2$s jako Dom. Po tym miejscu połączenia poznają, kiedy jesteś w domu.</string>
+  <string name="location_notifications_home_or_away_home_moved_body">%1$s zmienia położenie Domu: %2$s. Po tym miejscu połączenia poznają, kiedy jesteś w domu.</string>
+  <string name="location_notifications_home_or_away_home_unmarked_body">%1$s usuwa oznaczenie Dom z miejsca %2$s. Połączenia nie wiedzą teraz, kiedy jesteś w domu.</string>
+  <string name="location_notifications_home_or_away_parents_decide_body">Rodzice znowu decydują, czy połączenia mogą wiedzieć, kiedy dziecko %1$s jest w domu. W tej chwili mogą.</string>
+  <string name="location_notifications_home_or_away_settings_label">Co połączenia mogą wiedzieć o tym, kto jest w domu</string>
+  <string name="location_notifications_home_or_away_title">Kto jest w domu</string>
+  <string name="location_notifications_home_or_away_turned_off_body">%1$s nie pozwala już połączeniom wiedzieć, kiedy jesteś w domu</string>
+  <string name="location_notifications_home_or_away_turned_on_body">%1$s pozwala połączeniom wiedzieć, kiedy jesteś w domu</string>
   <string name="location_notifications_left_body">%1$s nie jest już w miejscu %2$s</string>
   <string name="location_notifications_left_settings_label">Ktoś opuszcza miejsce</string>
   <string name="location_notifications_left_title">%1$s opuszcza: %2$s</string>
@@ -4984,6 +4995,7 @@
   <string name="mobile_push_types_tasks_given">Zadania dla Ciebie</string>
   <string name="mobile_push_types_tasks_sent_back">Zadania do poprawy</string>
   <string name="mobile_push_types_tasks_to_approve">Czekają na Twoją akceptację</string>
+  <string name="mobile_push_types_who_is_home">Kto jest w domu</string>
   <string name="mobile_shell_more_nothing_new">Nic nowego</string>
   <string name="mobile_shell_more_profile">Profil i wylogowanie</string>
   <string name="mobile_shell_more_profile_in_family">%1$s · profil i wylogowanie</string>

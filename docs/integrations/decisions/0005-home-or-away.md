@@ -4,7 +4,7 @@ A Parent marks one place as Home. Connections learn home, away or unknown for
 members who chose to share it, and nothing more. "Everyone is out" counts only
 them, and an unknown member keeps it from being true.
 
-- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Designed, not built yet.** The points marked "to confirm" hold once the user approves the screen design ([list](../spec.md#to-confirm)).
+- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Built on the server; the apps have no screens for it yet.** The points marked "to confirm" hold once the user approves the screen design ([list](../spec.md#to-confirm)).
 
 ## Context
 

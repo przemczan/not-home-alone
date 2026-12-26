@@ -233,6 +233,7 @@ phone by push ([notifications 0008](../notifications/decisions/0008-mobile-app-p
 | `child-location-off` | every Parent with view or edit, for a Child without control | the Child's location went off and why, if known | [0002](decisions/0002-child-control-and-consent.md) |
 | `control-handed-over` | every other Parent | which Parent let which Child decide about their own location | [0002](decisions/0002-child-control-and-consent.md) |
 | `control-taken-back` | the Child and every other Parent | which Parent took the decision back | [0002](decisions/0002-child-control-and-consent.md) |
+| `home-or-away` | a Child whose choice a Parent changed; whoever decides for a Child once control passes, while the choice is on; the members who share it, but not whoever did it, when Home is marked, unmarked, moved or deleted; every member who shares it, when a connection gets "Know who is home" | what changed in what connections may know | [integrations 0005](../integrations/decisions/0005-home-or-away.md) |
 
 - **Designed, not built yet:** a type for the member's own reminders at a place,
   sent only to the member who set one ([reminders.md](reminders.md#when-it-comes)).

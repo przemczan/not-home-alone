@@ -27,8 +27,10 @@ and its migrations run at start whether the module is on or off
 
 - `location_sharing`, one row per member who ever opened the module: paused
   until, stopped, "Decides about their own location" for a Child, when the
-  one-time notice was shown, the default check-in recipients, and the newest
-  state the phone reported (location off, permission revoked) with when.
+  one-time notice was shown, the default check-in recipients, the newest
+  state the phone reported (location off, permission revoked) with when, and
+  `connections_may_know_when_home`, off until chosen
+  ([integrations](../integrations/home-assistant.md#who-chooses)).
 - `location_sharing_choices`: (`member_id`, `viewer_id`) for each member a
   Parent, or a Child with control, chose to share with, and each other Child a
   Child without control chose.
@@ -50,7 +52,8 @@ and its migrations run at start whether the module is on or off
 - `location_places`: `id`, `family_id`, `name`, `latitude`, `longitude`,
   `radius_m` (an integer, 50–1000, 150 by default), `icon` (one of the eight
   in [places.md](places.md), `pin` by default), `created_by`,
-  `created_at`, `updated_at`.
+  `created_at`, `updated_at`, and `is_home`, which a unique index allows on one
+  place of a family at most.
 - `location_place_alerts`: (`member_id` who is told, `place_id`,
   `subject_member_id` they are told about, `on_arrive`, `on_leave`).
 - `location_place_presence`: (`member_id`, `place_id`, `since`), the places a

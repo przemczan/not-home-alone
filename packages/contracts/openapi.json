@@ -30004,6 +30004,96 @@
         }
       }
     },
+    "/api/v1/integrations/home-or-away": {
+      "get": {
+        "operationId": "getWhoIsHome",
+        "description": "Tells a connection with \"Know who is home\" whether each member who chose to share it is home; without the ability it is `connection-ability-needed`. A member who hasn't chosen it isn't in the answer, by name or as a count. With Location switched off, everyone is `unknown`.",
+        "x-access": "connection",
+        "security": [{ "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "Who is home, of the members who chose to share it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A member's id."
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": ["home", "away", "unknown"],
+                            "description": "Whether a member is home: `home`, `away` or `unknown`, and nothing else."
+                          }
+                        },
+                        "required": ["memberId", "state"],
+                        "additionalProperties": false,
+                        "description": "A member who chose to share it."
+                      },
+                      "description": "Only the members who chose to share it."
+                    },
+                    "everyoneOut": {
+                      "type": "boolean",
+                      "description": "Whether at least one member shares it and every one of them is `away`. Someone who doesn't share it may still be home."
+                    }
+                  },
+                  "required": ["members", "everyoneOut"],
+                  "additionalProperties": false,
+                  "description": "Who is home, of the members who chose to share it."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/integrations/assistant-settings": {
       "get": {
         "operationId": "getAssistantSettings",
@@ -71421,6 +71511,10 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "description": "The member who added it; a removed member's id stays, shown as removed."
+                          },
+                          "isHome": {
+                            "description": "Whether a Parent marked it as the family's Home, at most one place; left out by an older server.",
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -71593,6 +71687,10 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The member who added it; a removed member's id stays, shown as removed."
+                    },
+                    "isHome": {
+                      "description": "Whether a Parent marked it as the family's Home, at most one place; left out by an older server.",
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -71773,6 +71871,10 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The member who added it; a removed member's id stays, shown as removed."
+                    },
+                    "isHome": {
+                      "description": "Whether a Parent marked it as the family's Home, at most one place; left out by an older server.",
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -72357,6 +72459,818 @@
         },
         "responses": {
           "201": { "description": "The check-in is sent." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/home-or-away/me": {
+      "get": {
+        "operationId": "getOwnHomeOrAway",
+        "description": "Gives the caller's choice whether connections may know when they are home, what is told now, and which connections there are. A Child without control reads it too.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "A member's choice \"Connections may know when I'm home\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "connectionsMayKnow": {
+                      "type": "boolean",
+                      "description": "Whether connections may know when the member is home; false until chosen."
+                    },
+                    "decidedBy": {
+                      "type": "string",
+                      "enum": ["member", "parent"],
+                      "description": "Who chooses: the member, or a Parent for a Child without control."
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["home", "away", "unknown"],
+                          "description": "Whether a member is home: `home`, `away` or `unknown`, and nothing else."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "What connections are told now; null while off."
+                    },
+                    "unknownBecause": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "not-sharing",
+                            "paused",
+                            "shares-with-nobody",
+                            "no-home",
+                            "location-off",
+                            "no-recent-position",
+                            "position-not-precise"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why they are told `unknown`; null for any other state. Connections never get it."
+                    },
+                    "connections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string", "description": "The connection's id." },
+                          "name": { "type": "string", "description": "The connection's name." }
+                        },
+                        "required": ["id", "name"],
+                        "additionalProperties": false,
+                        "description": "A connection."
+                      },
+                      "description": "The connections that may know who is home now."
+                    }
+                  },
+                  "required": [
+                    "connectionsMayKnow",
+                    "decidedBy",
+                    "state",
+                    "unknownBecause",
+                    "connections"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's choice \"Connections may know when I'm home\"."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setOwnHomeOrAway",
+        "description": "Sets the caller's choice. Turning it off works at once: connections no longer get the caller in any answer or event. A Child without control is `child-without-control`: a Parent chooses.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The choice to set.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connectionsMayKnow": {
+                    "type": "boolean",
+                    "description": "Whether connections may know when the member is home."
+                  }
+                },
+                "required": ["connectionsMayKnow"],
+                "additionalProperties": false,
+                "description": "The choice to set."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A member's choice \"Connections may know when I'm home\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "connectionsMayKnow": {
+                      "type": "boolean",
+                      "description": "Whether connections may know when the member is home; false until chosen."
+                    },
+                    "decidedBy": {
+                      "type": "string",
+                      "enum": ["member", "parent"],
+                      "description": "Who chooses: the member, or a Parent for a Child without control."
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["home", "away", "unknown"],
+                          "description": "Whether a member is home: `home`, `away` or `unknown`, and nothing else."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "What connections are told now; null while off."
+                    },
+                    "unknownBecause": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "not-sharing",
+                            "paused",
+                            "shares-with-nobody",
+                            "no-home",
+                            "location-off",
+                            "no-recent-position",
+                            "position-not-precise"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why they are told `unknown`; null for any other state. Connections never get it."
+                    },
+                    "connections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string", "description": "The connection's id." },
+                          "name": { "type": "string", "description": "The connection's name." }
+                        },
+                        "required": ["id", "name"],
+                        "additionalProperties": false,
+                        "description": "A connection."
+                      },
+                      "description": "The connections that may know who is home now."
+                    }
+                  },
+                  "required": [
+                    "connectionsMayKnow",
+                    "decidedBy",
+                    "state",
+                    "unknownBecause",
+                    "connections"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's choice \"Connections may know when I'm home\"."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/home-or-away/{memberId}": {
+      "get": {
+        "operationId": "getHomeOrAwayOf",
+        "description": "Gives the choice of a Child without control, for a Parent. Any other caller or member is `forbidden`; an unknown or removed member is `not-found`.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "A Child without control of their own location.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "A Child without control of their own location."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A member's choice \"Connections may know when I'm home\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "connectionsMayKnow": {
+                      "type": "boolean",
+                      "description": "Whether connections may know when the member is home; false until chosen."
+                    },
+                    "decidedBy": {
+                      "type": "string",
+                      "enum": ["member", "parent"],
+                      "description": "Who chooses: the member, or a Parent for a Child without control."
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["home", "away", "unknown"],
+                          "description": "Whether a member is home: `home`, `away` or `unknown`, and nothing else."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "What connections are told now; null while off."
+                    },
+                    "unknownBecause": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "not-sharing",
+                            "paused",
+                            "shares-with-nobody",
+                            "no-home",
+                            "location-off",
+                            "no-recent-position",
+                            "position-not-precise"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why they are told `unknown`; null for any other state. Connections never get it."
+                    },
+                    "connections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string", "description": "The connection's id." },
+                          "name": { "type": "string", "description": "The connection's name." }
+                        },
+                        "required": ["id", "name"],
+                        "additionalProperties": false,
+                        "description": "A connection."
+                      },
+                      "description": "The connections that may know who is home now."
+                    }
+                  },
+                  "required": [
+                    "connectionsMayKnow",
+                    "decidedBy",
+                    "state",
+                    "unknownBecause",
+                    "connections"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's choice \"Connections may know when I'm home\"."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setHomeOrAwayOf",
+        "description": "Sets the choice of a Child without control, for a Parent; the Child is told when it changes. Any other caller or member is `forbidden`; an unknown or removed member is `not-found`.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "description": "A Child without control of their own location.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "A Child without control of their own location."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The choice to set.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connectionsMayKnow": {
+                    "type": "boolean",
+                    "description": "Whether connections may know when the member is home."
+                  }
+                },
+                "required": ["connectionsMayKnow"],
+                "additionalProperties": false,
+                "description": "The choice to set."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A member's choice \"Connections may know when I'm home\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "connectionsMayKnow": {
+                      "type": "boolean",
+                      "description": "Whether connections may know when the member is home; false until chosen."
+                    },
+                    "decidedBy": {
+                      "type": "string",
+                      "enum": ["member", "parent"],
+                      "description": "Who chooses: the member, or a Parent for a Child without control."
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["home", "away", "unknown"],
+                          "description": "Whether a member is home: `home`, `away` or `unknown`, and nothing else."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "What connections are told now; null while off."
+                    },
+                    "unknownBecause": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "not-sharing",
+                            "paused",
+                            "shares-with-nobody",
+                            "no-home",
+                            "location-off",
+                            "no-recent-position",
+                            "position-not-precise"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why they are told `unknown`; null for any other state. Connections never get it."
+                    },
+                    "connections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string", "description": "The connection's id." },
+                          "name": { "type": "string", "description": "The connection's name." }
+                        },
+                        "required": ["id", "name"],
+                        "additionalProperties": false,
+                        "description": "A connection."
+                      },
+                      "description": "The connections that may know who is home now."
+                    }
+                  },
+                  "required": [
+                    "connectionsMayKnow",
+                    "decidedBy",
+                    "state",
+                    "unknownBecause",
+                    "connections"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A member's choice \"Connections may know when I'm home\"."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/places/{placeId}/home": {
+      "put": {
+        "operationId": "markLocationHome",
+        "description": "Marks the place as the family's Home, in place of any other; Parents only, anyone else is `forbidden`. The members who let connections know when they are home are told. An unknown place is `not-found`.",
+        "x-module": "location",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "placeId",
+            "in": "path",
+            "description": "A place's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "A place's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The place as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "A place's id."
+                    },
+                    "name": { "type": "string", "description": "The place's name." },
+                    "latitude": {
+                      "type": "number",
+                      "description": "The pin's latitude, in degrees."
+                    },
+                    "longitude": {
+                      "type": "number",
+                      "description": "The pin's longitude, in degrees."
+                    },
+                    "radiusM": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "The place's radius around the pin, in metres."
+                    },
+                    "icon": {
+                      "type": "string",
+                      "enum": [
+                        "pin",
+                        "home",
+                        "family-home",
+                        "school",
+                        "work",
+                        "sport",
+                        "swimming",
+                        "shopping"
+                      ],
+                      "description": "The place's icon on the map and in the lists, one of eight."
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who added it; a removed member's id stays, shown as removed."
+                    },
+                    "isHome": {
+                      "description": "Whether a Parent marked it as the family's Home, at most one place; left out by an older server.",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "latitude",
+                    "longitude",
+                    "radiusM",
+                    "icon",
+                    "createdBy"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The place as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unmarkLocationHome",
+        "description": "Takes the Home mark off the place, so everyone is `unknown` to connections; Parents only, anyone else is `forbidden`. A place that isn't Home stays as it is. An unknown place is `not-found`.",
+        "x-module": "location",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "placeId",
+            "in": "path",
+            "description": "A place's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "A place's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The place as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "A place's id."
+                    },
+                    "name": { "type": "string", "description": "The place's name." },
+                    "latitude": {
+                      "type": "number",
+                      "description": "The pin's latitude, in degrees."
+                    },
+                    "longitude": {
+                      "type": "number",
+                      "description": "The pin's longitude, in degrees."
+                    },
+                    "radiusM": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "The place's radius around the pin, in metres."
+                    },
+                    "icon": {
+                      "type": "string",
+                      "enum": [
+                        "pin",
+                        "home",
+                        "family-home",
+                        "school",
+                        "work",
+                        "sport",
+                        "swimming",
+                        "shopping"
+                      ],
+                      "description": "The place's icon on the map and in the lists, one of eight."
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "The member who added it; a removed member's id stays, shown as removed."
+                    },
+                    "isHome": {
+                      "description": "Whether a Parent marked it as the family's Home, at most one place; left out by an older server.",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "latitude",
+                    "longitude",
+                    "radiusM",
+                    "icon",
+                    "createdBy"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The place as it is now."
+                }
+              }
+            }
+          },
           "default": {
             "description": "An error, as RFC 9457 problem details.",
             "content": {

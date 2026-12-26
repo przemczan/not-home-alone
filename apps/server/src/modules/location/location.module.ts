@@ -25,6 +25,7 @@ import {
   CHILD_LOCATION_OFF,
   CONTROL_HANDED_OVER,
   CONTROL_TAKEN_BACK,
+  HOME_OR_AWAY,
   LEFT,
   PlatformLocationNotifications,
   PlatformLocationOffReminders,
@@ -35,6 +36,7 @@ import {
 } from "./adapters/sqlite/location-data.ts";
 import {
   SqliteFamilies,
+  SqliteHomeOrAwayChoiceRepository,
   SqliteLocationSettingsRepository,
   SqlitePhoneStateRepository,
 } from "./adapters/sqlite/sqlite-location-family-repositories.ts";
@@ -52,6 +54,8 @@ import { SearchAddresses } from "./application/address-search.ts";
 import { ChangeLocationSharing } from "./application/change-location-sharing.ts";
 import { FamilySharing } from "./application/family-sharing.ts";
 import { GetLocationSharing } from "./application/get-location-sharing.ts";
+import { HomeEvents } from "./application/home-events.ts";
+import { HomeOrAwayChoices } from "./application/home-or-away-choice.ts";
 import { LOCATE_ASKS_PER_MEMBER, LocateMember } from "./application/locate-now.ts";
 import { LocationOffWatch } from "./application/location-off.ts";
 import { MarkLocationNoticeShown } from "./application/mark-location-notice-shown.ts";
@@ -62,6 +66,7 @@ import {
   DeletePlace,
   GetPlaceAlerts,
   ListPlaces,
+  MarkHome,
   SetPlaceAlerts,
 } from "./application/places.ts";
 import { PlacesLinkTarget, PlacesSearch } from "./application/places-links.ts";
@@ -79,6 +84,7 @@ import {
   SetLocationWatching,
 } from "./application/the-map.ts";
 import { Watching } from "./application/watching.ts";
+import { WhoIsHome } from "./application/who-is-home.ts";
 import {
   internetMapSources,
   sweepMapsFolder,
@@ -139,16 +145,29 @@ export function createLocationModule(
   const watching = new Watching();
   const places = new SqlitePlaceRepository(platform.database.db);
   const placeAlerts = new SqlitePlaceAlertRepository(platform.database.db);
+  const presences = new SqlitePlacePresenceRepository(platform.database.db);
   const presence = new PlacePresence({
     places,
     alerts: placeAlerts,
-    presence: new SqlitePlacePresenceRepository(platform.database.db),
+    presence: presences,
     positions,
+  });
+  const homeOrAwayChoices = new SqliteHomeOrAwayChoiceRepository(platform.database.db);
+  const whoIsHome = new WhoIsHome({
+    sharing,
+    choices: homeOrAwayChoices,
+    positions,
+    phoneStates,
+    places,
+    presence: presences,
+    isOn: () => platform.modules.isOn(LOCATION_MODULE_KEY),
+    clock: platform.clock,
   });
   const placeServices = {
     members,
     places,
     alerts: placeAlerts,
+    choices: homeOrAwayChoices,
     presence,
     transactions,
     changes,
@@ -176,6 +195,7 @@ export function createLocationModule(
     changes,
     notifications,
     presence,
+    homeEvents: new HomeEvents({ whoIsHome, phoneStates, clock: platform.clock }),
     clock: platform.clock,
   };
   // One family per instance, so one map file, kept in `<data>/maps/` and read in place. What a
@@ -246,7 +266,11 @@ export function createLocationModule(
       deleteTemporaryShare: new DeleteTemporaryShare(changing),
       markLocationNoticeShown: new MarkLocationNoticeShown(changing),
       getLocationControl: new GetLocationControl({ members, sharing }),
-      setLocationControl: new SetLocationControl({ ...changing, notifications }),
+      setLocationControl: new SetLocationControl({
+        ...changing,
+        choices: homeOrAwayChoices,
+        notifications,
+      }),
       uploadLocationPositions: new UploadPositions(fromThePhone),
       setLocationPhoneState: new SetPhoneState(fromThePhone),
       listLocationMembers: new ListLocationMembers({
@@ -298,6 +322,7 @@ export function createLocationModule(
         addLocationPlace: new AddPlace(placeServices),
         changeLocationPlace: new ChangePlace(placeServices),
         deleteLocationPlace: new DeletePlace(placeServices),
+        markLocationHome: new MarkHome(placeServices),
         getLocationPlaceAlerts: new GetPlaceAlerts(placeServices),
         setLocationPlaceAlerts: new SetPlaceAlerts(placeServices),
       },
@@ -314,6 +339,15 @@ export function createLocationModule(
         places,
         nearNames,
         chat: new PlatformCheckInChat(platform.familyPosts, platform.members),
+        notifications,
+        transactions,
+      }),
+      homeOrAwayChoices: new HomeOrAwayChoices({
+        members,
+        sharing,
+        choices: homeOrAwayChoices,
+        whoIsHome,
+        connections: platform.connections,
         notifications,
         transactions,
       }),
@@ -342,10 +376,28 @@ export function createLocationModule(
         settingsLabelKey: "notifications.checkIn.settingsLabel",
         audience: "members",
       },
+      // Each names the body of its news itself.
+      {
+        name: HOME_OR_AWAY,
+        titleKey: "notifications.homeOrAway.title",
+        settingsLabelKey: "notifications.homeOrAway.settingsLabel",
+        audience: "members",
+      },
     ],
     todayCards: [{ key: "who-is-where", reads: [locationRoutes.listLocationMembers] }],
     search: new PlacesSearch(places),
     linkTarget: new PlacesLinkTarget(places),
+    homeOrAway: {
+      mayKnowWhenHome: (memberId) => {
+        const familyId = families.familyOf(memberId);
+        return familyId !== undefined && homeOrAwayChoices.chosenBy(familyId).has(memberId);
+      },
+      whoIsHome: (familyId) => whoIsHome.execute(familyId),
+      connectionMayKnow: (familyId, connection) =>
+        notifications.homeOrAway({ kind: "connection-may-know", connectionName: connection.name }, [
+          ...homeOrAwayChoices.chosenBy(familyId),
+        ]),
+    },
     hourlyChores: [{ name: "location history purge", run: () => purge.run() }],
     // A position is personal, never a shared item kept under their name: everything of the
     // member's goes, as sharer and as viewer; the places they created stay

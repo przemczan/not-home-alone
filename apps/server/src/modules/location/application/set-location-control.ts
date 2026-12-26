@@ -5,6 +5,7 @@ import {
   type SharingSettings,
 } from "../domain/who-sees-whom.ts";
 import type { Clock } from "../ports/clock.ts";
+import type { HomeOrAwayChoiceRepository } from "../ports/home-or-away-choice-repository.ts";
 import type { LocationChanges } from "../ports/location-changes.ts";
 import type { ControlChange, LocationNotifications } from "../ports/location-notifications.ts";
 import type { Members, NamedLocationMember } from "../ports/members.ts";
@@ -22,6 +23,7 @@ export class SetLocationControl {
   readonly #members: Members;
   readonly #settings: SharingSettingsRepository;
   readonly #sharing: FamilySharing;
+  readonly #choices: HomeOrAwayChoiceRepository;
   readonly #transactions: TransactionRunner;
   readonly #changes: LocationChanges;
   readonly #notifications: LocationNotifications;
@@ -31,6 +33,7 @@ export class SetLocationControl {
     readonly members: Members;
     readonly settings: SharingSettingsRepository;
     readonly sharing: FamilySharing;
+    readonly choices: HomeOrAwayChoiceRepository;
     readonly transactions: TransactionRunner;
     readonly changes: LocationChanges;
     readonly notifications: LocationNotifications;
@@ -39,6 +42,7 @@ export class SetLocationControl {
     this.#members = dependencies.members;
     this.#settings = dependencies.settings;
     this.#sharing = dependencies.sharing;
+    this.#choices = dependencies.choices;
     this.#transactions = dependencies.transactions;
     this.#changes = dependencies.changes;
     this.#notifications = dependencies.notifications;
@@ -70,6 +74,27 @@ export class SetLocationControl {
     const change = controlChange(parent, child, this.#members.list());
     if (decidesOwnLocation) await this.#notifications.controlHandedOver(change);
     else await this.#notifications.controlTakenBack(change);
+    await this.#tellWhoDecidesNow(actor.familyId, change, decidesOwnLocation);
+  }
+
+  /**
+   * What connections may know of the Child stays as it was, so whoever decides about it now is told
+   * while they may know (docs/integrations/home-assistant.md#who-chooses).
+   */
+  async #tellWhoDecidesNow(
+    familyId: string,
+    { parentId, parentName, childId, childName, otherParentIds }: ControlChange,
+    decidesOwnLocation: boolean,
+  ): Promise<void> {
+    if (!this.#choices.chosenBy(familyId).has(childId)) return;
+    if (decidesOwnLocation) {
+      await this.#notifications.homeOrAway({ kind: "child-decides", parentName }, [childId]);
+    } else {
+      await this.#notifications.homeOrAway({ kind: "parents-decide", childName }, [
+        parentId,
+        ...otherParentIds,
+      ]);
+    }
   }
 }
 

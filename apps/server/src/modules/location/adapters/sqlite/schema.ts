@@ -1,4 +1,13 @@
-import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import {
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { hostedMapProviders, placeIcons } from "@nothomealone/contracts";
 import { families } from "../../../../platform/database/schema.ts";
 
@@ -95,6 +104,10 @@ export const locationSharing = sqliteTable(
     /** The newest state the phone reported (location off, permission revoked); null for none. */
     phoneState: text("phone_state"),
     phoneStateAt: integer("phone_state_at", { mode: "timestamp_ms" }),
+    /** "Connections may know when I'm home". */
+    connectionsMayKnowWhenHome: integer("connections_may_know_when_home", { mode: "boolean" })
+      .notNull()
+      .default(false),
   },
   (table) => [primaryKey({ columns: [table.familyId, table.memberId] })],
 );
@@ -171,25 +184,35 @@ export const locationSharingPeriods = sqliteTable(
 );
 
 /** The family's saved places. */
-export const locationPlaces = sqliteTable("location_places", {
-  id: text("id").primaryKey(),
-  familyId: text("family_id")
-    .notNull()
-    .references(() => families.id),
-  name: text("name").notNull(),
-  latitude: real("latitude").notNull(),
-  longitude: real("longitude").notNull(),
-  /** 50 to 1000 metres. */
-  radiusM: integer("radius_m").notNull().default(150),
-  /** One of the contract's place icons; `pin` by default. */
-  icon: text("icon", { enum: placeIcons }).notNull().default("pin"),
-  /** Kept when its creator is removed: a place is a shared item. */
-  createdBy: text("created_by")
-    .notNull()
-    .references(() => membersTable.id),
-  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
-});
+export const locationPlaces = sqliteTable(
+  "location_places",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    name: text("name").notNull(),
+    latitude: real("latitude").notNull(),
+    longitude: real("longitude").notNull(),
+    /** 50 to 1000 metres. */
+    radiusM: integer("radius_m").notNull().default(150),
+    /** One of the contract's place icons; `pin` by default. */
+    icon: text("icon", { enum: placeIcons }).notNull().default("pin"),
+    /** Kept when its creator is removed: a place is a shared item. */
+    createdBy: text("created_by")
+      .notNull()
+      .references(() => membersTable.id),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+    /** Marked by a Parent as the family's Home; at most one place of a family is. */
+    isHome: integer("is_home", { mode: "boolean" }).notNull().default(false),
+  },
+  (table) => [
+    uniqueIndex("location_places_family_home_idx")
+      .on(table.familyId)
+      .where(sql`${table.isHome} = 1`),
+  ],
+);
 
 /** Who is told when whom arrives at or leaves a place. */
 export const locationPlaceAlerts = sqliteTable(

@@ -4,6 +4,7 @@ import type {
   Permission,
   ResolvedLink,
   StoredLink,
+  WhoIsHome,
 } from "@nothomealone/contracts";
 import type { Language } from "@nothomealone/translations";
 import type { AuditLog } from "../audit/audit-log.ts";
@@ -239,6 +240,38 @@ export interface FamilyPosted {
   afterCommit(): Promise<void>;
 }
 
+/**
+ * What connections, such as Home Assistant, may know of who is home, for the module that keeps the
+ * members' choice (docs/integrations/home-assistant.md#home-or-away).
+ */
+export interface ModuleHomeOrAway {
+  /**
+   * The member's choice now; false for a member who never chose, and an unknown or removed one. The
+   * module's events with the `home-or-away` audience reach a connection only while it holds for
+   * each member they tell of.
+   */
+  mayKnowWhenHome(memberId: string): boolean;
+  /** The members who chose it and whether each is home; everyone `unknown` with the module off. */
+  whoIsHome(familyId: string): WhoIsHome;
+  /**
+   * Tells the members who chose it that one more connection may know. A failure is the caller's to
+   * log.
+   */
+  connectionMayKnow(familyId: string, connection: NamedConnection): Promise<void>;
+}
+
+/** A connection, as members are told of it. */
+export interface NamedConnection {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** The family's connections, as a module reads them. */
+export interface ModuleConnections {
+  /** The connections with the ability "Know who is home" now, by when they were made. */
+  thatMayKnowWhoIsHome(): readonly NamedConnection[];
+}
+
 /** One member's files in a module, removed members included. */
 export interface MemberStorageUse {
   readonly memberId: string;
@@ -350,6 +383,8 @@ export interface ModuleDefinition {
   readonly linkTarget?: ModuleLinkTarget;
   /** Takes family posts from the other modules; at most one module fills it. */
   readonly familyPost?: ModuleFamilyPostTarget;
+  /** The members' choice that connections may know when they are home. */
+  readonly homeOrAway?: ModuleHomeOrAway;
   readonly settings?: ModuleSettings;
   readonly partSwitches?: readonly ModulePartSwitch[];
   /** The files the module keeps, for a module that stores files. */
@@ -578,6 +613,8 @@ export interface ModulePlatform {
   readonly seals: ModuleSeals;
   /** Which connection each of a module's items was added and last changed through. */
   readonly madeThrough: ModuleMadeThrough;
+  /** Reads the family's connections, for the module that keeps the home or away choice. */
+  readonly connections: ModuleConnections;
   /** Reads the time zones a module's wall-clock dates are in. */
   readonly timeZones: ModuleTimeZones;
   /** Reads the family's members, their roles and their module permissions. */

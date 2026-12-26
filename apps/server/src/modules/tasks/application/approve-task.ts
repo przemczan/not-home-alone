@@ -43,6 +43,7 @@ export class ApproveTask {
       return { task: approved, entry: added };
     });
     changes.taskStatusChanged(task);
+    changes.taskApproved(task);
     if (entry !== null) changes.pointsChanged(entry.memberId);
     if (task.pointsMemberId !== null && task.pointsMemberId !== actor.memberId) {
       // The points it added, which are none while Rewards is off.

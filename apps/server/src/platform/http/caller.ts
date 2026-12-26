@@ -46,6 +46,8 @@ export interface ConnectionCaller {
    * once; `none` for a module it can't be given, and once it has ended.
    */
   permissionFor(moduleKey: string): "view" | "none";
+  /** Whether it has the ability "Know who is home" now, read at every call as its permissions are. */
+  mayKnowWhoIsHome(): boolean;
 }
 
 /**

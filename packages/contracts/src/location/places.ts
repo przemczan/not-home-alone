@@ -73,6 +73,12 @@ export const placeSchema = z
     createdBy: locationMemberIdSchema.describe(
       "The member who added it; a removed member's id stays, shown as removed.",
     ),
+    isHome: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether a Parent marked it as the family's Home, at most one place; left out by an older server.",
+      ),
   })
   .describe("One of the family's places, which everyone with view or edit sees.");
 export type Place = z.infer<typeof placeSchema>;
@@ -126,7 +132,7 @@ export const placeAlertsSchema = z
   .describe("The caller's own arrive and leave alerts; only the caller gets them.");
 export type PlaceAlerts = z.infer<typeof placeAlertsSchema>;
 
-const placeParamsSchema = z.strictObject({ placeId: placeIdSchema });
+export const placeParamsSchema = z.strictObject({ placeId: placeIdSchema });
 
 /** The Location module's places and alerts routes (docs/location/api.md#routes, › Places). */
 export const locationPlaceRoutes = {

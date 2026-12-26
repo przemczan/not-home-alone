@@ -24,6 +24,7 @@ import type {
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
 import type { FamilySharing } from "./family-sharing.ts";
+import { publishHomeNews, type HomeEvents } from "./home-events.ts";
 import { isWatchedForLocationOff, parentsWhoSee, type LocationOffWatch } from "./location-off.ts";
 import { memberOf } from "./own-sharing.ts";
 import type { PlacePresence, PlaceTransition } from "./place-presence.ts";
@@ -51,6 +52,7 @@ export interface SharingFromThePhoneDependencies {
   readonly changes: LocationChanges;
   readonly notifications: LocationNotifications;
   readonly presence: PlacePresence;
+  readonly homeEvents: HomeEvents;
   readonly clock: Clock;
 }
 
@@ -59,7 +61,8 @@ export interface SharingFromThePhoneDependencies {
  * position is refused while the member doesn't share, one refused on its own is named, and the
  * newest updates the member's newest position, which the viewers hear of after it commits. The
  * positions newer than the member's previous newest are checked against the family's places in the
- * order they were taken, and the arrive and leave alerts go once it commits (location 0009).
+ * order they were taken, and the arrive and leave alerts go once it commits (location 0009), with
+ * what connections hear of who is home.
  */
 export class UploadPositions {
   readonly #dependencies: SharingFromThePhoneDependencies;
@@ -80,7 +83,15 @@ export class UploadPositions {
       const viewerIds = sharingViewerIds(member, memberSharing, snapshot.members, now);
       if (state !== "on") {
         const refused = uploaded.map(({ id }) => ({ id, reason: "not-sharing" as const }));
-        return { refused, state, viewerIds, changed: false, member, transitions: [] };
+        return {
+          refused,
+          state,
+          viewerIds,
+          changed: false,
+          member,
+          transitions: [],
+          homeNews: null,
+        };
       }
       const historyDays = this.#dependencies.settings.historyDays(familyId);
       const refused: { id: string; reason: PositionRefusal }[] = [];
@@ -96,12 +107,8 @@ export class UploadPositions {
       const latest = positions.latestOf(familyId, memberId);
       const changed =
         newest !== undefined && (latest === undefined || newest.recordedAt > latest.recordedAt);
-      const transitions = this.#dependencies.presence.follow(
-        familyId,
-        memberId,
-        takenAfter(accepted, latest),
-        viewerIds,
-      );
+      const fixes = takenAfter(accepted, latest);
+      const transitions = this.#dependencies.presence.follow(familyId, memberId, fixes, viewerIds);
       if (changed) {
         positions.saveLatest(familyId, newest);
         this.#dependencies.locationOff.follow(
@@ -112,9 +119,18 @@ export class UploadPositions {
           now,
         );
       }
-      return { refused, state, viewerIds, changed, member, transitions };
+      // Read once the newest position is stored, as whether everyone is out depends on it.
+      const homeNews = this.#dependencies.homeEvents.newsOf(
+        familyId,
+        memberId,
+        transitions,
+        fixes,
+        latest,
+      );
+      return { refused, state, viewerIds, changed, member, transitions, homeNews };
     });
     if (outcome.changed) changes.positionChanged(outcome.viewerIds, memberId);
+    if (outcome.homeNews !== null) publishHomeNews(changes, outcome.homeNews);
     await this.#tell(outcome.member.displayName, outcome.transitions);
     return {
       refused: outcome.refused,

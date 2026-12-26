@@ -74,7 +74,9 @@ it changes what is known about them.
 - `home` while the member's newest position is inside Home, `away` while it is
   outside.
 - `unknown` when their newest position is more than 2 hours old, they paused
-  or stopped sharing, their location is off, or Location is switched off.
+  or stopped sharing, their location is off, or Location is switched off. Also
+  when it is too inaccurate to tell that they are outside, as with a phone that
+  gives its approximate location only.
 - **No event tells of `unknown`, or of a changed choice.** So that an old state
   doesn't stay on show, an integration also reads the answer again every
   5 minutes.
@@ -92,7 +94,7 @@ it changes what is known about them.
   ([location 0002](../location/decisions/0002-child-control-and-consent.md)), a
   Parent chooses. The Child sees the choice and is told when it changes. A
   Child **with control** chooses alone. When control passes either way the
-  choice stays as it was, and whoever decides now is told.
+  choice stays as it was, and while it is on, whoever decides now is told.
 - Turning it off works at once: the member is gone from the answer, and no
   event says so.
 - A member who hasn't chosen it is never in the answer, by name or as a count.
@@ -127,6 +129,7 @@ unreachable since answers 404.
   `location.someone-home`, the first one back.
 - A got-home or left-home event is sent only for a position at most 30 minutes
   old. An older one changes the state silently, so a phone that was offline
-  doesn't open a door hours late.
+  doesn't open a door hours late. That holds for all four home or away events,
+  and for the ones missed before a reconnect too.
 - "An event starts" has no event of ours: Home Assistant's calendar has that
   trigger itself.

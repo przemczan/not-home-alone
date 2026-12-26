@@ -461,6 +461,19 @@
         "ok": "I'm OK"
       },
       "settingsLabel": "Someone checks in"
+    },
+    "homeOrAway": {
+      "title": "Who is home",
+      "turnedOnBody": "{{parentName}} lets connections know when you're home",
+      "turnedOffBody": "{{parentName}} no longer lets connections know when you're home",
+      "childDecidesBody": "You decide now whether connections may know when you're home. They may know at the moment.",
+      "parentsDecideBody": "Parents decide again whether connections may know when {{childName}} is home. They may know at the moment.",
+      "homeMarkedBody": "{{memberName}} marked {{placeName}} as Home. Connections go by it to know when you're home.",
+      "homeUnmarkedBody": "{{memberName}} took the Home mark off {{placeName}}. Connections can't tell when you're home now.",
+      "homeMovedBody": "{{memberName}} changed where Home is: {{placeName}}. Connections go by it to know when you're home.",
+      "homeDeletedBody": "{{memberName}} deleted {{placeName}}, which was Home. Connections can't tell when you're home now.",
+      "connectionMayKnowBody": "{{connectionName}} may now know when you're home",
+      "settingsLabel": "What connections may know of who is home"
     }
   },
   "locate": {

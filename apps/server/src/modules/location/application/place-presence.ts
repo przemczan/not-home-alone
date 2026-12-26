@@ -1,5 +1,6 @@
-import { presenceAfter, staysInside } from "../domain/place-presence.ts";
+import { presenceAfter, staysInside, type PlaceTransitionKind } from "../domain/place-presence.ts";
 import type { Place } from "../domain/place-names.ts";
+import type { StoredPlace } from "../domain/places.ts";
 import type { Position } from "../domain/positions.ts";
 import type {
   PlaceAlertRepository,
@@ -11,8 +12,10 @@ import type { PositionRepository } from "../ports/position-repository.ts";
 
 /** An arrival or a leave, with the members to tell of it. */
 export interface PlaceTransition {
-  readonly kind: "arrived" | "left";
-  readonly place: Place;
+  readonly kind: PlaceTransitionKind;
+  readonly place: StoredPlace;
+  /** The time of the position that made it. */
+  readonly at: Date;
   readonly recipientIds: readonly string[];
 }
 
@@ -40,9 +43,8 @@ export class PlacePresence {
 
   /**
    * Checks the member's new positions, oldest taken first, against the family's places, stores
-   * where they are after the last, and answers each arrival and leave with the members to tell:
-   * those whose alert asks for it and to whom the member shows now, `viewerIds`. A transition with
-   * nobody to tell is left out.
+   * where they are after the last, and answers each arrival and leave, oldest first, with the
+   * members to tell: those whose alert asks for it and to whom the member shows now, `viewerIds`.
    */
   follow(
     familyId: string,
@@ -55,12 +57,12 @@ export class PlacePresence {
     let insideSince = new Map(
       this.#presence.of(familyId, memberId).map((each) => [each.placeId, each.since]),
     );
-    const changes: { readonly kind: PlaceTransition["kind"]; readonly place: Place }[] = [];
+    const changes: Omit<PlaceTransition, "recipientIds">[] = [];
     for (const fix of fixes) {
       const step = presenceAfter(new Set(insideSince.keys()), fix, places);
       changes.push(
-        ...step.arrived.map((place) => ({ kind: "arrived" as const, place })),
-        ...step.left.map((place) => ({ kind: "left" as const, place })),
+        ...step.arrived.map((place) => ({ kind: "arrived" as const, place, at: fix.recordedAt })),
+        ...step.left.map((place) => ({ kind: "left" as const, place, at: fix.recordedAt })),
       );
       insideSince = new Map(
         [...step.inside].map((placeId) => [placeId, insideSince.get(placeId) ?? fix.recordedAt]),
@@ -69,19 +71,17 @@ export class PlacePresence {
     this.#presence.replaceOf(familyId, memberId, presenceOf(memberId, insideSince));
     if (changes.length === 0) return [];
     const alerts = this.#alerts.about(familyId, memberId);
-    return changes
-      .map((change) => ({
-        ...change,
-        recipientIds: alerts
-          .filter(
-            (alert) =>
-              alert.placeId === change.place.id &&
-              (change.kind === "arrived" ? alert.onArrive : alert.onLeave) &&
-              viewerIds.has(alert.recipientId),
-          )
-          .map((alert) => alert.recipientId),
-      }))
-      .filter((transition) => transition.recipientIds.length > 0);
+    return changes.map((change) => ({
+      ...change,
+      recipientIds: alerts
+        .filter(
+          (alert) =>
+            alert.placeId === change.place.id &&
+            (change.kind === "arrived" ? alert.onArrive : alert.onLeave) &&
+            viewerIds.has(alert.recipientId),
+        )
+        .map((alert) => alert.recipientId),
+    }));
   }
 
   /**

@@ -1,11 +1,15 @@
 export {
+  everyoneOutEvent,
   locationEvents,
   mapChangedEvent,
+  memberGotHomeEvent,
   memberHiddenEvent,
+  memberLeftHomeEvent,
   memberShownEvent,
   placeChangedEvent,
   placeDeletedEvent,
   positionChangedEvent,
+  someoneHomeEvent,
   type LocationLiveEvent,
 } from "./events.ts";
 export {
@@ -15,6 +19,20 @@ export {
   type CheckIn,
   type CheckInText,
 } from "./check-ins.ts";
+export {
+  homeOrAwayChoiceSchema,
+  homeOrAwaySchema,
+  homeOrAwayStates,
+  homeOrAwayUnknownReasons,
+  locationHomeOrAwayRoutes,
+  setHomeOrAwayChoiceSchema,
+  whoIsHomeRoutes,
+  whoIsHomeSchema,
+  type HomeOrAway,
+  type HomeOrAwayChoice,
+  type HomeOrAwayUnknownReason,
+  type WhoIsHome,
+} from "./home-or-away.ts";
 export {
   addPlaceSchema,
   changePlaceSchema,

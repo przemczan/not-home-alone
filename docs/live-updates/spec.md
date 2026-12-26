@@ -39,7 +39,7 @@ From [0002](decisions/0002-live-changes-per-module.md):
 | Shopping list | Lists and items | The history and suggestions |
 | Notes | The notes list, checklist items, a banner on an open note | — |
 | Chat | Messages, their edits, deletes, reactions, pins and polls; read positions; typing (ephemeral) | — |
-| Tasks | Tasks, their status, checklists and comments, points, rewards and purchases (`tasks.task-created`, `task-changed`, `task-done`, `task-undone`, `task-deleted`, `task-shown`, `task-status-changed`, `points-changed`, `reward-changed`, `purchase-changed`, `comment-added`, `comment-deleted`) | — |
+| Tasks | Tasks, their status, checklists and comments, points, rewards and purchases (`tasks.task-created`, `task-changed`, `task-done`, `task-undone`, `task-deleted`, `task-shown`, `task-status-changed`, `task-waiting-for-approval`, `task-approved`, `task-sent-back`, `points-changed`, `reward-changed`, `purchase-changed`, `comment-added`, `comment-deleted`) | — |
 | Calendar | Events and their comments (`calendar.event-created`, `event-changed`, `event-deleted`, `event-shown`, [calendar 0008](../calendar/decisions/0008-events-core-as-built.md); `calendar.comment-added`, `comment-deleted`, `{ eventId, commentId }`, [calendar 0012](../calendar/decisions/0012-comments-as-built.md)) | — |
 | Today | Its cards, from the same events | — |
 
@@ -57,6 +57,10 @@ From [0003](decisions/0003-permission-filter.md):
 - An integration session gets only events for everyone with view, in the
   modules it may view, and no platform event
   ([integrations](../integrations/home-assistant.md#events)).
+- An event of who gets home or leaves has an audience of its own: integration
+  sessions with "Know who is home", never a member. It names every member it
+  tells something of, and is left out, at replay too, once one of them no longer
+  lets connections know or its position is over 30 minutes old.
 - Gaining or losing sight of an item sends that member an item-shown or
   item-hidden event, named by the module; the client refetches, or drops the
   item from its screens and offline copy.

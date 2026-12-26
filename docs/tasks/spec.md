@@ -234,7 +234,10 @@ As built ([0012](decisions/0012-reminders-as-built.md)):
 
 - Events, ids only: `tasks.task-created`, `task-changed` (fields, checklist,
   giving, ticking a step), `task-done`, `task-undone`, `task-deleted`,
-  `task-shown`, `task-status-changed` (approve and send back), and
+  `task-shown`, `task-status-changed` (approve and send back),
+  `task-waiting-for-approval`, `task-approved` and `task-sent-back` (beside
+  `task-done` or `task-status-changed`, for
+  [connections](../integrations/home-assistant.md#events)), and
   `comment-added` and `comment-deleted`, each with the task's and the
   comment's ids ([live-updates](../live-updates/spec.md)). The points, reward
   and purchase events are [rewards](../rewards/spec.md#live-updates)'.

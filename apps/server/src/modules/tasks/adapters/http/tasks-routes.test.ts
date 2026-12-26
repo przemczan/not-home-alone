@@ -5,13 +5,16 @@ import {
   problemMediaType,
   problemTypes,
   TASKS_MODULE_KEY,
+  taskApprovedEvent,
   taskChangedEvent,
   taskCreatedEvent,
   taskDeletedEvent,
   taskDoneEvent,
+  taskSentBackEvent,
   taskShownEvent,
   taskStatusChangedEvent,
   taskUndoneEvent,
+  taskWaitingForApprovalEvent,
   type MarkTaskDoneResult,
   type NotificationPage,
   type Permission,
@@ -1765,17 +1768,31 @@ describe("approval and points", () => {
     };
     expect(family.published).toEqual([
       { event: { type: taskStatusChangedEvent.type, taskId: task.id }, options: toModule },
+      { event: { type: taskApprovedEvent.type, taskId: task.id }, options: toModule },
       points,
       { event: { type: taskUndoneEvent.type, taskId: task.id }, options: toModule },
       points,
       { event: { type: taskDoneEvent.type, taskId: task.id }, options: toModule },
+      { event: { type: taskWaitingForApprovalEvent.type, taskId: task.id }, options: toModule },
       { event: { type: taskStatusChangedEvent.type, taskId: task.id }, options: toModule },
+      { event: { type: taskSentBackEvent.type, taskId: task.id }, options: toModule },
     ]);
     // Every Parent once, the founding admin too, and the member.
-    const audience = family.published[1]?.options.audience;
+    const audience = family.published[2]?.options.audience;
     const memberIds = audience?.kind === "members" ? audience.memberIds : [];
     expect(new Set(memberIds).size).toBe(memberIds.length);
     expect(memberIds).toHaveLength(4);
+  });
+
+  it("publish the approval of a Child's task a Parent marks done", async () => {
+    const { family, parent, task } = await withChildTask();
+    family.published.splice(0);
+    await markedDone(family, parent, task.id);
+    expect(family.published.map(({ event }) => event.type)).toEqual([
+      taskDoneEvent.type,
+      taskApprovedEvent.type,
+      pointsChangedEvent.type,
+    ]);
   });
 
   it("keep the points given once the done task is deleted, with its title", async () => {

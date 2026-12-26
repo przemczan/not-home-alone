@@ -11,10 +11,12 @@ export class LocationMemberNotAllowed extends LocationError {
   }
 }
 
-/** A Child without control asked to pause or stop sharing. */
+/** A Child without control asked to pause or stop sharing, or to choose what connections know. */
 export class ChildWithoutControl extends LocationError {
   constructor() {
-    super("A Parent decides about this Child's location: they can't pause or stop sharing.");
+    super(
+      "A Parent decides about this Child's location: they can't pause or stop sharing, or choose what connections may know.",
+    );
   }
 }
 
@@ -141,6 +143,13 @@ export class PlaceNotFound extends LocationError {
 export class PlaceDeletionNotAllowed extends LocationError {
   constructor() {
     super("Only the member who added this place, a Parent or an admin deletes it.");
+  }
+}
+
+/** Only a Parent marks which place is Home, as it changes what connections know of everyone. */
+export class HomeMarkNotAllowed extends LocationError {
+  constructor() {
+    super("Only a Parent marks which place is Home.");
   }
 }
 

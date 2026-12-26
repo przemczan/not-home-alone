@@ -40,7 +40,8 @@ test("an admin connects an app, whose token works until they end it", async ({ b
   });
 
   await test.step("end it, which refuses its token at once", async () => {
-    const row = admin.getByRole("listitem").filter({ hasText: name });
+    // Only in the page: the notice that the connection ended is a list item with its name too.
+    const row = admin.getByRole("main").getByRole("listitem").filter({ hasText: name });
     await row.getByRole("button").click();
     await admin
       .getByRole("dialog", { name })

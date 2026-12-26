@@ -6,6 +6,7 @@ import {
   ChildWithoutControl,
   ControlNotAllowed,
   HistoryDeletionNotAllowed,
+  HomeMarkNotAllowed,
   InvalidHistoryRange,
   InvalidMapArea,
   InvalidPlaceAlerts,
@@ -53,6 +54,7 @@ export function problemOf(error: unknown): unknown {
   if (
     error instanceof ControlNotAllowed ||
     error instanceof HistoryDeletionNotAllowed ||
+    error instanceof HomeMarkNotAllowed ||
     error instanceof LocationAdminOnly ||
     error instanceof PlaceDeletionNotAllowed
   ) {

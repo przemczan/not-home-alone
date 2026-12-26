@@ -3952,6 +3952,17 @@
   <string name="location_notifications_control_taken_back_child_body">%1$s decides about your location again</string>
   <string name="location_notifications_control_taken_back_settings_label">A Parent takes the decision back</string>
   <string name="location_notifications_control_taken_back_title">%1$s took back the decision about location</string>
+  <string name="location_notifications_home_or_away_child_decides_body">You decide now whether connections may know when you're home. They may know at the moment.</string>
+  <string name="location_notifications_home_or_away_connection_may_know_body">%1$s may now know when you're home</string>
+  <string name="location_notifications_home_or_away_home_deleted_body">%1$s deleted %2$s, which was Home. Connections can't tell when you're home now.</string>
+  <string name="location_notifications_home_or_away_home_marked_body">%1$s marked %2$s as Home. Connections go by it to know when you're home.</string>
+  <string name="location_notifications_home_or_away_home_moved_body">%1$s changed where Home is: %2$s. Connections go by it to know when you're home.</string>
+  <string name="location_notifications_home_or_away_home_unmarked_body">%1$s took the Home mark off %2$s. Connections can't tell when you're home now.</string>
+  <string name="location_notifications_home_or_away_parents_decide_body">Parents decide again whether connections may know when %1$s is home. They may know at the moment.</string>
+  <string name="location_notifications_home_or_away_settings_label">What connections may know of who is home</string>
+  <string name="location_notifications_home_or_away_title">Who is home</string>
+  <string name="location_notifications_home_or_away_turned_off_body">%1$s no longer lets connections know when you're home</string>
+  <string name="location_notifications_home_or_away_turned_on_body">%1$s lets connections know when you're home</string>
   <string name="location_notifications_left_body">%1$s is no longer at %2$s</string>
   <string name="location_notifications_left_settings_label">Someone leaves a place</string>
   <string name="location_notifications_left_title">%1$s left %2$s</string>
@@ -4738,6 +4749,7 @@
   <string name="mobile_push_types_tasks_given">Tasks given to you</string>
   <string name="mobile_push_types_tasks_sent_back">Tasks sent back</string>
   <string name="mobile_push_types_tasks_to_approve">Waiting for your approval</string>
+  <string name="mobile_push_types_who_is_home">Who is home</string>
   <string name="mobile_shell_more_nothing_new">Nothing new</string>
   <string name="mobile_shell_more_profile">Profile and sign-out</string>
   <string name="mobile_shell_more_profile_in_family">%1$s · profile and sign-out</string>

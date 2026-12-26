@@ -16,6 +16,7 @@ import type {
 } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { ConnectionRepository } from "../ports/connection-repository.ts";
+import type { HomeOrAwayNotice } from "../ports/home-or-away-notice.ts";
 import type { SessionEndedNotifier } from "../ports/session-ended-notifier.ts";
 import type { TokenGenerator } from "../ports/token-generator.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
@@ -32,6 +33,8 @@ export interface ConnectionsDependencies {
   readonly tokens: TokenGenerator;
   /** Told a connection's id when its token stops working, so its open sockets close. */
   readonly notifier: SessionEndedNotifier;
+  /** Told of a connection that gained "Know who is home". */
+  readonly homeOrAway: HomeOrAwayNotice;
   readonly transactions: TransactionRunner;
   readonly clock: Clock;
   readonly audit: AuditRecorder;
@@ -59,7 +62,7 @@ export class ManageConnections {
     origin: AuditOrigin,
   ): ConnectionWithToken {
     const { connections, tokens, clock } = this.#dependencies;
-    return this.#changing(actor, () => {
+    const made = this.#changing(actor, () => {
       const { familyId, memberId } = actor;
       const connection = newIntegrationSession(
         { id: randomUUID(), familyId, name, madeBy: memberId, createdAt: clock.now() },
@@ -74,6 +77,8 @@ export class ManageConnections {
       });
       return { connection, token };
     });
+    if (made.connection.abilities.knowWhoIsHome) this.#tellMayKnow(made.connection);
+    return made;
   }
 
   /** Throws `ConnectionNotFound` for an assistant too, whose modules are its member's to change. */
@@ -83,18 +88,25 @@ export class ManageConnections {
     change: ConnectionChange,
     origin: AuditOrigin,
   ): Connection {
-    return this.#changing(actor, () => {
+    const { changed, gainedWhoIsHome } = this.#changing(actor, () => {
       const before = this.#integrationSession(actor, connectionId);
       const after = changedIntegrationSession(before, change);
       const reach = { before: reachOf(before), after: reachOf(after) };
-      if (JSON.stringify(reach.before) === JSON.stringify(reach.after)) return before;
+      if (JSON.stringify(reach.before) === JSON.stringify(reach.after)) {
+        return { changed: before, gainedWhoIsHome: false };
+      }
       this.#dependencies.connections.update(after);
       this.#record(actor, after, origin, {
         type: "connection.changed",
         details: { ...namedIn(after), ...reach },
       });
-      return after;
+      return {
+        changed: after,
+        gainedWhoIsHome: after.abilities.knowWhoIsHome && !before.abilities.knowWhoIsHome,
+      };
     });
+    if (gainedWhoIsHome) this.#tellMayKnow(changed);
+    return changed;
   }
 
   replaceToken(actor: Actor, connectionId: string, origin: AuditOrigin): ConnectionWithToken {
@@ -126,6 +138,10 @@ export class ManageConnections {
       });
     });
     notifier.sessionEnded(connectionId);
+  }
+
+  #tellMayKnow({ familyId, id, name }: Connection): void {
+    this.#dependencies.homeOrAway.connectionMayKnow(familyId, { id, name });
   }
 
   #changing<Result>(actor: Actor, change: () => Result): Result {
@@ -199,6 +215,11 @@ export class ResolveConnection {
     const connection = this.#connections.findActive(familyId, connectionId);
     if (connection === undefined) return "none";
     return permissionOn(connection, moduleKey) === "none" ? "none" : "view";
+  }
+
+  /** Whether the integration session has "Know who is home" now: never once it has ended. */
+  mayKnowWhoIsHomeNow(familyId: string, connectionId: string): boolean {
+    return this.#connections.findActive(familyId, connectionId)?.abilities.knowWhoIsHome ?? false;
   }
 }
 

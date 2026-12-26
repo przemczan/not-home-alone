@@ -1,9 +1,10 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { phoneStates, type PhoneState } from "@nothomealone/contracts";
 import type { Db } from "../../../../platform/database/open.ts";
 import { families } from "../../../../platform/database/schema.ts";
 import type { HostedMap } from "../../domain/hosted-maps.ts";
 import type { PhoneStateReport } from "../../domain/positions.ts";
+import type { HomeOrAwayChoiceRepository } from "../../ports/home-or-away-choice-repository.ts";
 import type {
   Families,
   LocationSettingsChange,
@@ -55,6 +56,42 @@ export class SqlitePhoneStateRepository implements PhoneStateRepository {
   save(familyId: string, memberId: string, report: PhoneStateReport): void {
     // A member whose phone reports before they ever opened the module gets the default settings.
     const values = { phoneState: report.state, phoneStateAt: report.at };
+    this.#db
+      .insert(locationSharing)
+      .values({ familyId, memberId, ...values })
+      .onConflictDoUpdate({
+        target: [locationSharing.familyId, locationSharing.memberId],
+        set: values,
+      })
+      .run();
+  }
+}
+
+/** Every query filters by `family_id`, so no call reads or changes another family's rows. */
+export class SqliteHomeOrAwayChoiceRepository implements HomeOrAwayChoiceRepository {
+  readonly #db: Db;
+
+  constructor(db: Db) {
+    this.#db = db;
+  }
+
+  chosenBy(familyId: string): ReadonlySet<string> {
+    const rows = this.#db
+      .select({ memberId: locationSharing.memberId })
+      .from(locationSharing)
+      .where(
+        and(
+          eq(locationSharing.familyId, familyId),
+          eq(locationSharing.connectionsMayKnowWhenHome, true),
+        ),
+      )
+      .all();
+    return new Set(rows.map((row) => row.memberId));
+  }
+
+  save(familyId: string, memberId: string, connectionsMayKnow: boolean): void {
+    // A member who never opened the module gets the default settings, as with a phone's report.
+    const values = { connectionsMayKnowWhenHome: connectionsMayKnow };
     this.#db
       .insert(locationSharing)
       .values({ familyId, memberId, ...values })

@@ -127,6 +127,7 @@ import {
   type UpdateService,
 } from "./platform/updates/index.ts";
 import {
+  createWhoIsHomeHandlers,
   createModulesPlatform,
   MadeThroughRecord,
   MemberProfilesChange,
@@ -378,6 +379,10 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         memberOwnTimeZone(tx, deps.familyId, memberId) ?? familyTimeZoneIn(tx),
     },
     madeThrough,
+    // As the record's: accounts is built below, and a module asks only once serving.
+    connections: {
+      thatMayKnowWhoIsHome: () => accounts.connectionsThatMayKnowWhoIsHome(deps.familyId),
+    },
     // Accounts and the module permissions are built below; modules read members only once serving.
     members: accountMembers(
       () => accounts.listMembers,
@@ -414,6 +419,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     clock,
     auditLog,
   });
+  // At most one module keeps the members' home or away choice.
+  const homeOrAway = modules.registry.all().find((module) => module.homeOrAway)?.homeOrAway;
   const moduleAccess: ModuleAccess = {
     isOn: (moduleKey) => modules.switches.isOn(moduleKey),
     permissionFor: (member, moduleKey) => modules.permissions.permissionFor(member, moduleKey),
@@ -520,6 +527,16 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       access: moduleAccess,
       outgoingFetch,
       connected: deliveredAssistantConnectedNotice(notifications.delivery, deps.logger),
+    },
+    homeOrAway: {
+      connectionMayKnow: (familyId, connection) => {
+        homeOrAway?.connectionMayKnow(familyId, connection).catch((error: unknown) => {
+          deps.logger.error(
+            { err: error, connectionId: connection.id },
+            "The notice that a connection may know who is home couldn't be sent",
+          );
+        });
+      },
     },
   });
   const fileSettings = new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock });
@@ -694,7 +711,11 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     origin,
     callers: accounts.callers,
     sessionEnded,
-    modules: moduleAccess,
+    modules: {
+      ...moduleAccess,
+      mayKnowWhenHome: (moduleKey, memberId) =>
+        modules.registry.get(moduleKey)?.homeOrAway?.mayKnowWhenHome(memberId) ?? false,
+    },
     eventTypes: modules.registry
       .all()
       .flatMap((module) =>
@@ -737,6 +758,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       }),
       ...accounts.handlers,
       ...modules.handlers,
+      ...createWhoIsHomeHandlers(homeOrAway),
       ...createFileSettingsHandlers({
         fileSettings,
         freeSpace,

@@ -19,6 +19,12 @@ export interface TaskChanges {
   taskShown(task: ChangedTask): void;
   /** It was approved or sent back, so its status changed apart from marking done or undoing it. */
   taskStatusChanged(task: ChangedTask): void;
+  /** Marked done, it waits for a Parent's approval; told beside `taskDone`. */
+  taskWaitingForApproval(task: ChangedTask): void;
+  /** A Parent approved it; told beside `taskStatusChanged`, or `taskDone` when they marked it done. */
+  taskApproved(task: ChangedTask): void;
+  /** A Parent sent it back; told beside `taskStatusChanged`. */
+  taskSentBack(task: ChangedTask): void;
   /**
    * Approving or undoing a task changed the member's points: they and every Parent see them. It is
    * rewards' event, so it reaches nobody while Rewards is off (docs/rewards/spec.md, Live updates).

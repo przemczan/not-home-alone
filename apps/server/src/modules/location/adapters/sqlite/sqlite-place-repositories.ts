@@ -18,6 +18,7 @@ const placeColumns = {
   radiusM: locationPlaces.radiusM,
   icon: locationPlaces.icon,
   createdBy: locationPlaces.createdBy,
+  isHome: locationPlaces.isHome,
 };
 
 /** Every query filters by `family_id`, so no call reads or changes another family's rows. */
@@ -57,6 +58,20 @@ export class SqlitePlaceRepository implements PlaceRepository {
       .update(locationPlaces)
       .set({ name, latitude, longitude, radiusM, icon, updatedAt: at })
       .where(and(eq(locationPlaces.familyId, familyId), eq(locationPlaces.id, place.id)))
+      .run();
+  }
+
+  setHome(familyId: string, placeId: string | null, at: Date): void {
+    this.#db
+      .update(locationPlaces)
+      .set({ isHome: false, updatedAt: at })
+      .where(and(eq(locationPlaces.familyId, familyId), eq(locationPlaces.isHome, true)))
+      .run();
+    if (placeId === null) return;
+    this.#db
+      .update(locationPlaces)
+      .set({ isHome: true, updatedAt: at })
+      .where(and(eq(locationPlaces.familyId, familyId), eq(locationPlaces.id, placeId)))
       .run();
   }
 

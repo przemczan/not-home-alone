@@ -17,6 +17,7 @@ import com.nothomealone.resources.ic_database_backup
 import com.nothomealone.resources.ic_files
 import com.nothomealone.resources.ic_gift
 import com.nothomealone.resources.ic_hard_drive
+import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_log_out
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_map_pin_check
@@ -49,6 +50,7 @@ import com.nothomealone.resources.mobile_push_types_tasks_due
 import com.nothomealone.resources.mobile_push_types_tasks_given
 import com.nothomealone.resources.mobile_push_types_tasks_sent_back
 import com.nothomealone.resources.mobile_push_types_tasks_to_approve
+import com.nothomealone.resources.mobile_push_types_who_is_home
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
@@ -99,6 +101,7 @@ private val looks: Map<String, NotificationTypeLook> =
         "location.child-location-off" to NotificationTypeLook(Res.drawable.ic_map_pin_off),
         "location.control-handed-over" to NotificationTypeLook(Res.drawable.ic_user, Res.string.mobile_push_types_control_handed_over),
         "location.control-taken-back" to NotificationTypeLook(Res.drawable.ic_users, Res.string.mobile_push_types_control_taken_back),
+        "location.home-or-away" to NotificationTypeLook(Res.drawable.ic_house, Res.string.mobile_push_types_who_is_home),
         "rewards.reward-purchase-waiting" to NotificationTypeLook(Res.drawable.ic_trophy, Res.string.mobile_push_types_rewards_waiting),
         "rewards.purchase-given" to NotificationTypeLook(Res.drawable.ic_gift, Res.string.mobile_push_types_rewards_given),
         "rewards.purchase-turned-down" to NotificationTypeLook(Res.drawable.ic_ban, Res.string.mobile_push_types_rewards_turned_down),

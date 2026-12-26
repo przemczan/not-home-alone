@@ -3,6 +3,7 @@ import type { Place } from "./place-names.ts";
 import {
   PRESENCE_LEAVE_MARGIN_M,
   PRESENCE_MAX_ACCURACY_M,
+  mayBeInside,
   presenceAfter,
   staysInside,
   type PresenceFix,
@@ -100,5 +101,13 @@ describe("presenceAfter", () => {
       arrived: [],
       left: [],
     });
+  });
+});
+
+describe("mayBeInside", () => {
+  it("doubts only a fix too inaccurate for the check whose circle reaches the place", () => {
+    expect(mayBeInside(northOfHome(160, PRESENCE_MAX_ACCURACY_M), home)).toBe(false);
+    expect(mayBeInside(northOfHome(2_100, 2_000), home)).toBe(true);
+    expect(mayBeInside(northOfHome(2_200, 2_000), home)).toBe(false);
   });
 });

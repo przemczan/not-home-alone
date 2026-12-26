@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { customMemberColourSchema, memberColourSchema, memberIdSchema } from "./accounts.ts";
+import { connectionIdSchema } from "./connection-id.ts";
 import { moduleKeySchema, permissionSchema } from "./modules.ts";
 import { defineRoute, noContent } from "./route.ts";
 
@@ -19,8 +20,6 @@ export const integrationSessionPermissions = ["view", "none"] as const;
 export type IntegrationSessionPermission = (typeof integrationSessionPermissions)[number];
 
 export const CONNECTION_NAME_MAX_LENGTH = 60;
-
-const connectionIdSchema = z.string().describe("The connection's id.");
 
 const connectionNameSchema = z
   .string()

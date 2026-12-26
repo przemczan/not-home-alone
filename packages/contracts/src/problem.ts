@@ -318,6 +318,11 @@ export const problemTypes = {
    * (docs/integrations/api.md#which-routes-a-connection-may-call). Answered with 403.
    */
   notForConnections: "/problems/not-for-connections",
+  /**
+   * The route needs an ability an admin hasn't given the connection, such as "Know who is home"
+   * (docs/integrations/api.md#which-routes-a-connection-may-call). Answered with 403.
+   */
+  connectionAbilityNeeded: "/problems/connection-ability-needed",
   /** A connection may create tasks only with view on Tasks. Answered with 400. */
   createTasksNeedsTasks: "/problems/create-tasks-needs-tasks",
   /**

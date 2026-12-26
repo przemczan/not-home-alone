@@ -131,6 +131,7 @@ describe("migrate", () => {
         "20261224150557_backup_retention",
         "20261226005749_connections",
         "20261226074513_assistant_sign_in",
+        "20261226091531_home_or_away",
       ],
       snapshot: undefined,
     });
@@ -290,6 +291,7 @@ describe("migrate", () => {
       "20261224150557_backup_retention",
       "20261226005749_connections",
       "20261226074513_assistant_sign_in",
+      "20261226091531_home_or_away",
     ]);
     database.sqlite.close();
   });

@@ -6,6 +6,9 @@ own page, linked below. **Designed, not built yet**, but for:
 
 - integration sessions on the server, with their modules and what an item was
   made through, and Settings › Integrations in the web app, which manages them;
+- [home or away](home-assistant.md#home-or-away) on the server, with the
+  [events](home-assistant.md#events) for connections. No app has a screen yet to
+  choose it or to mark Home;
 - an assistant's [sign-in](assistants.md#signing-in) on the server, its limits
   and its end. The MCP server has no actions yet, and the web app has no screen
   to connect one.

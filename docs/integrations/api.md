@@ -89,7 +89,8 @@ requests a minute, beside [its own](assistants.md#signing-in).
 ### Which routes a connection may call
 
 A route refuses an integration session with 403 `not-for-connections` unless
-the route table opens it. These are open:
+the route table opens it. A route that needs an ability the connection lacks
+refuses it with 403 `connection-ability-needed`. These are open:
 
 | Route | Needs |
 |---|---|

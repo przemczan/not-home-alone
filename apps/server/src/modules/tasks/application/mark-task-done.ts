@@ -62,6 +62,8 @@ export class MarkTaskDone {
     });
     if (!changed) return { task, nextCopy };
     changes.taskDone(task);
+    if (task.status === "waiting-for-approval") changes.taskWaitingForApproval(task);
+    else if (task.approval !== null) changes.taskApproved(task);
     if (nextCopy !== null) changes.taskCreated(nextCopy);
     if (entry !== null) changes.pointsChanged(entry.memberId);
     if (task.status === "waiting-for-approval") {

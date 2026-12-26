@@ -38,6 +38,7 @@ import kotlinx.serialization.encoding.*
  * @param radiusM The place's radius around the pin, in metres.
  * @param icon The place's icon on the map and in the lists, one of eight.
  * @param createdBy The member who added it; a removed member's id stays, shown as removed.
+ * @param isHome Whether a Parent marked it as the family's Home, at most one place; left out by an older server.
  */
 @Serializable
 
@@ -62,7 +63,10 @@ data class ListLocationPlaces200ResponsePlacesInner (
     @SerialName(value = "icon") @Required val icon: ListLocationPlaces200ResponsePlacesInner.Icon,
 
     /* The member who added it; a removed member's id stays, shown as removed. */
-    @SerialName(value = "createdBy") @Required val createdBy: kotlin.String
+    @SerialName(value = "createdBy") @Required val createdBy: kotlin.String,
+
+    /* Whether a Parent marked it as the family's Home, at most one place; left out by an older server. */
+    @SerialName(value = "isHome") val isHome: kotlin.Boolean? = null
 
 ) {
 

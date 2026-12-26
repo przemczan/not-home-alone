@@ -1,6 +1,7 @@
 import {
   historyDayChoices,
   locationCheckInRoutes,
+  locationHomeOrAwayRoutes,
   locationMapRoutes,
   locationPlaceRoutes,
   locationRoutes,
@@ -11,6 +12,7 @@ import {
   problemTypes,
   type HistoryDays,
   type HistoryPosition,
+  type HomeOrAwayChoice as HomeOrAwayChoiceBody,
   type LatestPosition,
   type LocationMember as LocationMemberBody,
   type LocationSettings as LocationSettingsBody,
@@ -34,6 +36,7 @@ import type {
   LocationSettings,
   SettingsCaller,
 } from "../../application/location-settings.ts";
+import type { HomeOrAwayChoice, HomeOrAwayChoices } from "../../application/home-or-away-choice.ts";
 import type { LocateMember } from "../../application/locate-now.ts";
 import type { MapDownloadState } from "../../application/map-downloads.ts";
 import type { MarkLocationNoticeShown } from "../../application/mark-location-notice-shown.ts";
@@ -45,6 +48,7 @@ import type {
   DeletePlace,
   GetPlaceAlerts,
   ListPlaces,
+  MarkHome,
   SetPlaceAlerts,
 } from "../../application/places.ts";
 import type {
@@ -92,6 +96,7 @@ export interface LocationServices {
   readonly places: PlaceServices;
   readonly searchLocationAddresses: SearchAddresses;
   readonly sendLocationCheckIn: SendCheckIn;
+  readonly homeOrAwayChoices: HomeOrAwayChoices;
 }
 
 /** The services of the places and alerts routes (docs/location/places.md). */
@@ -100,6 +105,7 @@ export interface PlaceServices {
   readonly addLocationPlace: AddPlace;
   readonly changeLocationPlace: ChangePlace;
   readonly deleteLocationPlace: DeletePlace;
+  readonly markLocationHome: MarkHome;
   readonly getLocationPlaceAlerts: GetPlaceAlerts;
   readonly setLocationPlaceAlerts: SetPlaceAlerts;
 }
@@ -283,7 +289,51 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
     ),
     ...settingsRouteHandlers(services.locationSettings),
     ...placeRouteHandlers(services.places),
+    ...homeOrAwayRouteHandlers(services.homeOrAwayChoices),
   ];
+}
+
+/** Whether connections may know when each member is home (docs/integrations/api.md). */
+function homeOrAwayRouteHandlers(choices: HomeOrAwayChoices): ModuleRoute[] {
+  return [
+    moduleRoute(locationHomeOrAwayRoutes.getOwnHomeOrAway, async (_request, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: homeOrAwayBody(choices.own(actorOf(context))),
+      })),
+    ),
+    moduleRoute(locationHomeOrAwayRoutes.setOwnHomeOrAway, async ({ body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: homeOrAwayBody(choices.setOwn(actorOf(context), body.connectionsMayKnow)),
+      })),
+    ),
+    moduleRoute(locationHomeOrAwayRoutes.getHomeOrAwayOf, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: homeOrAwayBody(choices.ofChild(actorOf(context), params.memberId)),
+      })),
+    ),
+    moduleRoute(locationHomeOrAwayRoutes.setHomeOrAwayOf, async ({ params, body }, context) =>
+      answeringProblems(async () => ({
+        status: 200,
+        body: homeOrAwayBody(
+          await choices.setOfChild(actorOf(context), params.memberId, body.connectionsMayKnow),
+        ),
+      })),
+    ),
+  ];
+}
+
+function homeOrAwayBody(choice: HomeOrAwayChoice): HomeOrAwayChoiceBody {
+  const { connectionsMayKnow, decidedBy, now, connections } = choice;
+  return {
+    connectionsMayKnow,
+    decidedBy,
+    state: now?.state ?? null,
+    unknownBecause: now?.unknownBecause ?? null,
+    connections: connections.map(({ id, name }) => ({ id, name })),
+  };
 }
 
 /** The caller as a check-in's sender: whether they are an admin counts for the chat it posts to. */
@@ -314,16 +364,30 @@ function placeRouteHandlers(places: PlaceServices): ModuleRoute[] {
       })),
     ),
     moduleRoute(locationPlaceRoutes.changeLocationPlace, async ({ params, body }, context) =>
-      answeringProblems(() => ({
+      answeringProblems(async () => ({
         status: 200,
-        body: placeBody(places.changeLocationPlace.execute(actorOf(context), params.placeId, body)),
+        body: placeBody(
+          await places.changeLocationPlace.execute(actorOf(context), params.placeId, body),
+        ),
       })),
     ),
     moduleRoute(locationPlaceRoutes.deleteLocationPlace, async ({ params }, context) =>
-      answeringProblems(() => {
-        places.deleteLocationPlace.execute(placeDeleterOf(context), params.placeId);
+      answeringProblems(async () => {
+        await places.deleteLocationPlace.execute(placeDeleterOf(context), params.placeId);
         return { status: 204 };
       }),
+    ),
+    moduleRoute(locationHomeOrAwayRoutes.markLocationHome, async ({ params }, context) =>
+      answeringProblems(async () => ({
+        status: 200,
+        body: placeBody(await places.markLocationHome.mark(actorOf(context), params.placeId)),
+      })),
+    ),
+    moduleRoute(locationHomeOrAwayRoutes.unmarkLocationHome, async ({ params }, context) =>
+      answeringProblems(async () => ({
+        status: 200,
+        body: placeBody(await places.markLocationHome.unmark(actorOf(context), params.placeId)),
+      })),
     ),
     moduleRoute(locationPlaceRoutes.getLocationPlaceAlerts, async (_request, context) =>
       answeringProblems(() => ({
@@ -351,8 +415,8 @@ function placeDeleterOf(context: RequestContext): Actor & PlaceDeleter {
 }
 
 function placeBody(place: StoredPlace): PlaceBody {
-  const { id, name, latitude, longitude, radiusM, icon, createdBy } = place;
-  return { id, name, latitude, longitude, radiusM, icon, createdBy };
+  const { id, name, latitude, longitude, radiusM, icon, createdBy, isHome } = place;
+  return { id, name, latitude, longitude, radiusM, icon, createdBy, isHome };
 }
 
 function alertBody(alert: PlaceAlert): PlaceAlertBody {

@@ -105,6 +105,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.addressSearchUnavailable]: "The map's address search can't be reached now",
   [problemTypes.noPhoneToReach]: "The member's phone can't be asked now",
   [problemTypes.notForConnections]: "This route isn't for connections",
+  [problemTypes.connectionAbilityNeeded]: "The connection hasn't been given this ability",
   [problemTypes.createTasksNeedsTasks]: "Creating tasks needs view on Tasks",
   [problemTypes.assistantSignInInvalid]: "The assistant's request can't be trusted",
   [problemTypes.assistantModuleNotOffered]: "The module isn't on offer to an assistant",

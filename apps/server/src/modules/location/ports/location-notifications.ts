@@ -38,6 +38,25 @@ export interface CheckInNotice {
   readonly recipientIds: readonly string[];
 }
 
+/**
+ * News of what connections may know of who is home (docs/integrations/home-assistant.md), for the
+ * members it concerns: the names their bodies give, by the news.
+ */
+export type HomeOrAwayNews =
+  /** A Parent set the choice of the Child told. */
+  | { readonly kind: "turned-on" | "turned-off"; readonly parentName: string }
+  /** The Child told decides about it from now on. */
+  | { readonly kind: "child-decides"; readonly parentName: string }
+  /** The Parents told decide about the Child's from now on. */
+  | { readonly kind: "parents-decide"; readonly childName: string }
+  /** What Home is changed, and so what is known of those told. */
+  | {
+      readonly kind: "home-marked" | "home-unmarked" | "home-moved" | "home-deleted";
+      readonly memberName: string;
+      readonly placeName: string;
+    }
+  | { readonly kind: "connection-may-know"; readonly connectionName: string };
+
 /** The module's notifications (docs/location/spec.md#notifications). */
 export interface LocationNotifications {
   /** Tells the other Parents that the Parent let the Child decide about their own location. */
@@ -56,6 +75,8 @@ export interface LocationNotifications {
    * settles once every channel has, never rejecting for a channel's failure.
    */
   checkIn(notice: CheckInNotice): Promise<void>;
+  /** Tells the recipients the news of what connections may know of them, or of their Child. */
+  homeOrAway(news: HomeOrAwayNews, recipientIds: readonly string[]): Promise<void>;
   /** Takes back the notifications about a deleted place. */
   placeDeleted(placeId: string): void;
 }

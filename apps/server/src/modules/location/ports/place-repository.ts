@@ -13,8 +13,10 @@ export interface PlaceRepository extends PlaceList {
   /** The place, or undefined for an unknown or deleted one. */
   find(familyId: string, placeId: string): StoredPlace | undefined;
   add(familyId: string, place: StoredPlace, at: Date): void;
-  /** Sets the place's name, pin, radius and icon as given. */
+  /** Sets the place's name, pin, radius and icon as given; which place is Home stays. */
   change(familyId: string, place: StoredPlace, at: Date): void;
+  /** Makes the place the family's only Home; null leaves none. */
+  setHome(familyId: string, placeId: string | null, at: Date): void;
   /** Deletes the place with everyone's alerts for it and everyone's presence in it. */
   delete(familyId: string, placeId: string): void;
 }

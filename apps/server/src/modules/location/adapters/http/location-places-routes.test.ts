@@ -184,6 +184,7 @@ describe("the places routes", () => {
       radiusM: 150,
       icon: "pin",
       createdBy: ola.member.id,
+      isHome: false,
     });
     expect(family.published).toEqual([
       {

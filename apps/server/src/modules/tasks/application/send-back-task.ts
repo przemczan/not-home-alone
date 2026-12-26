@@ -36,6 +36,7 @@ export class SendBackTask {
       return { before: found, task: sent, removal: removed };
     });
     changes.taskStatusChanged(task);
+    changes.taskSentBack(task);
     if (removal.removed !== null) announceDeleted(this.#writing, removal.removed);
     const memberId = before.pointsMemberId;
     if (memberId !== null && memberId !== actor.memberId && task.sentBack !== null) {

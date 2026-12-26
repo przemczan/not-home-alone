@@ -162,6 +162,7 @@ import com.nothomealone.api.models.GetNote200Response
 import com.nothomealone.api.models.GetNoteVersion200Response
 import com.nothomealone.api.models.GetNotificationSettings200Response
 import com.nothomealone.api.models.GetNotificationSettings200ResponseQuietHours
+import com.nothomealone.api.models.GetOwnHomeOrAway200Response
 import com.nothomealone.api.models.GetOwnProfile200Response
 import com.nothomealone.api.models.GetOwnSignInMethods200Response
 import com.nothomealone.api.models.GetOwnSignInMethods200ResponseMethodsInnerOneOf1Passkey
@@ -183,6 +184,7 @@ import com.nothomealone.api.models.GetUpdateRun200Response
 import com.nothomealone.api.models.GetUpdateSettings200Response
 import com.nothomealone.api.models.GetUpdates200Response
 import com.nothomealone.api.models.GetWebPush200Response
+import com.nothomealone.api.models.GetWhoIsHome200Response
 import com.nothomealone.api.models.GivePurchase200Response
 import com.nothomealone.api.models.HideOutsideCalendar200Response
 import com.nothomealone.api.models.HideOutsideCalendarRequest
@@ -291,6 +293,7 @@ import com.nothomealone.api.models.SetMyEventRemindersRequest
 import com.nothomealone.api.models.SetNotificationTypeSettingRequest
 import com.nothomealone.api.models.SetOneTimePasswordRequest
 import com.nothomealone.api.models.SetOwnAvatarRequest
+import com.nothomealone.api.models.SetOwnHomeOrAwayRequest
 import com.nothomealone.api.models.SetTaskReminderSetting200Response
 import com.nothomealone.api.models.ShareCalendarEvent200Response
 import com.nothomealone.api.models.ShareDocumentRequest
@@ -4484,6 +4487,39 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Gives the choice of a Child without control, for a Parent. Any other caller or member is &#x60;forbidden&#x60;; an unknown or removed member is &#x60;not-found&#x60;.
+     * @param memberId A Child without control of their own location.
+     * @return GetOwnHomeOrAway200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getHomeOrAwayOf(memberId: kotlin.String): HttpResponse<GetOwnHomeOrAway200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/home-or-away/{memberId}".replace("{" + "memberId" + "}", "$memberId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Answers the instance&#39;s default language, which the app shows before sign-in, and whether it runs in demo mode.
      * @return GetInstance200Response
      */
@@ -5023,6 +5059,38 @@ open class DefaultApi : ApiClient {
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Gives the caller&#39;s choice whether connections may know when they are home, what is told now, and which connections there are. A Child without control reads it too.
+     * @return GetOwnHomeOrAway200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getOwnHomeOrAway(): HttpResponse<GetOwnHomeOrAway200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/home-or-away/me",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
         )
 
         return request(
@@ -5648,6 +5716,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/notifications/push",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Tells a connection with \&quot;Know who is home\&quot; whether each member who chose to share it is home; without the ability it is &#x60;connection-ability-needed&#x60;. A member who hasn&#39;t chosen it isn&#39;t in the answer, by name or as a count. With Location switched off, everyone is &#x60;unknown&#x60;.
+     * @return GetWhoIsHome200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getWhoIsHome(): HttpResponse<GetWhoIsHome200Response> {
+
+        val localVariableAuthNames = listOf<String>("bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/integrations/home-or-away",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -7906,6 +8006,39 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Marks the place as the family&#39;s Home, in place of any other; Parents only, anyone else is &#x60;forbidden&#x60;. The members who let connections know when they are home are told. An unknown place is &#x60;not-found&#x60;.
+     * @param placeId A place&#39;s id.
+     * @return ChangeLocationPlace200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun markLocationHome(placeId: kotlin.String): HttpResponse<ChangeLocationPlace200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/places/{placeId}/home".replace("{" + "placeId" + "}", "$placeId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Records that the app showed the caller the one-time notice that their sharing started, and with whom. Only the mobile app calls it.
      * @return void
      */
@@ -9522,6 +9655,40 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Sets the choice of a Child without control, for a Parent; the Child is told when it changes. Any other caller or member is &#x60;forbidden&#x60;; an unknown or removed member is &#x60;not-found&#x60;.
+     * @param memberId A Child without control of their own location.
+     * @param setOwnHomeOrAwayRequest The choice to set.
+     * @return GetOwnHomeOrAway200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun setHomeOrAwayOf(memberId: kotlin.String, setOwnHomeOrAwayRequest: SetOwnHomeOrAwayRequest): HttpResponse<GetOwnHomeOrAway200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = setOwnHomeOrAwayRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/home-or-away/{memberId}".replace("{" + "memberId" + "}", "$memberId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Sets a Child&#39;s \&quot;Decides about their own location\&quot;; Parents only. Handing it over keeps the Child sharing with every Parent until they change it, and tells every other Parent; taking it back tells the Child and every other Parent. A caller who isn&#39;t a Parent, or a member who isn&#39;t a Child, is &#x60;forbidden&#x60;; an unknown or removed member is &#x60;not-found&#x60;.
      * @param childId A member&#39;s id.
      * @param setLocationControlRequest A Child&#39;s \&quot;Decides about their own location\&quot;.
@@ -9941,6 +10108,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/account/avatar",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Sets the caller&#39;s choice. Turning it off works at once: connections no longer get the caller in any answer or event. A Child without control is &#x60;child-without-control&#x60;: a Parent chooses.
+     * @param setOwnHomeOrAwayRequest The choice to set.
+     * @return GetOwnHomeOrAway200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun setOwnHomeOrAway(setOwnHomeOrAwayRequest: SetOwnHomeOrAwayRequest): HttpResponse<GetOwnHomeOrAway200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = setOwnHomeOrAwayRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/home-or-away/me",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -11224,6 +11424,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.DELETE,
             "/api/v1/account/sso-links/{linkId}".replace("{" + "linkId" + "}", "$linkId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Takes the Home mark off the place, so everyone is &#x60;unknown&#x60; to connections; Parents only, anyone else is &#x60;forbidden&#x60;. A place that isn&#39;t Home stays as it is. An unknown place is &#x60;not-found&#x60;.
+     * @param placeId A place&#39;s id.
+     * @return ChangeLocationPlace200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun unmarkLocationHome(placeId: kotlin.String): HttpResponse<ChangeLocationPlace200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/location/places/{placeId}/home".replace("{" + "placeId" + "}", "$placeId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,

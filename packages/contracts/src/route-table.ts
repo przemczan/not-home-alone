@@ -28,6 +28,7 @@ import { memberPermissionsRoutes } from "./member-permissions.ts";
 import { modulesRoutes } from "./modules.ts";
 import { notesRoutes } from "./notes/routes.ts";
 import { locationCheckInRoutes } from "./location/check-ins.ts";
+import { locationHomeOrAwayRoutes, whoIsHomeRoutes } from "./location/home-or-away.ts";
 import { locationMapRoutes, locationSettingsRoutes } from "./location/maps.ts";
 import { locationPlaceRoutes } from "./location/places.ts";
 import { locationSearchRoutes } from "./location/search.ts";
@@ -71,6 +72,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(auditLogRoutes),
   ...Object.values(connectionsRoutes),
   ...Object.values(integrationSessionRoutes),
+  ...Object.values(whoIsHomeRoutes),
   ...Object.values(assistantSettingsRoutes),
   ...Object.values(ownAssistantsRoutes),
   ...Object.values(assistantSignInRoutes),
@@ -93,5 +95,6 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(locationPlaceRoutes),
   ...Object.values(locationSearchRoutes),
   ...Object.values(locationCheckInRoutes),
+  ...Object.values(locationHomeOrAwayRoutes),
   ...Object.values(documentsRoutes),
 ];

@@ -146,6 +146,7 @@ function definitionOn(opened: Database): Promise<ModuleDefinition> {
         markRead: () => undefined,
       },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
+      connections: { thatMayKnowWhoIsHome: () => [] },
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       audit: { record: () => undefined },
       instanceOrigin: "http://localhost:3000",

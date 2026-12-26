@@ -44,6 +44,28 @@ export const placeDeletedEvent = defineLiveEvent("location.place-deleted", {
  */
 export const mapChangedEvent = defineLiveEvent("location.map-changed", {});
 
+/**
+ * A member who lets connections know when they are home got home. Only connections with "Know who is
+ * home" hear it and the three below, never a member
+ * (docs/integrations/home-assistant.md#home-or-away).
+ */
+export const memberGotHomeEvent = defineLiveEvent("location.member-got-home", {
+  memberId: locationMemberIdSchema,
+});
+
+/** A member who lets connections know when they are home left home. */
+export const memberLeftHomeEvent = defineLiveEvent("location.member-left-home", {
+  memberId: locationMemberIdSchema,
+});
+
+/** Someone left, and now every member who lets connections know is away. */
+export const everyoneOutEvent = defineLiveEvent("location.everyone-out", {});
+
+/** The first one is back after every member who lets connections know was away. */
+export const someoneHomeEvent = defineLiveEvent("location.someone-home", {
+  memberId: locationMemberIdSchema,
+});
+
 /** Every live event of Location; they carry ids only. */
 export const locationEvents = [
   memberShownEvent,
@@ -52,6 +74,10 @@ export const locationEvents = [
   placeChangedEvent,
   placeDeletedEvent,
   mapChangedEvent,
+  memberGotHomeEvent,
+  memberLeftHomeEvent,
+  everyoneOutEvent,
+  someoneHomeEvent,
 ] as const;
 
 export type LocationLiveEvent = LiveEventPayload<(typeof locationEvents)[number]>;

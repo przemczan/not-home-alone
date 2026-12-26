@@ -137,16 +137,30 @@ unless the platform has them.
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
-| `GET /api/v1/location/places` | view | → `{ places: [{ id, name, latitude, longitude, radiusM, icon, createdBy }] }` |
+| `GET /api/v1/location/places` | view | → `{ places: [{ id, name, latitude, longitude, radiusM, icon, createdBy, isHome }] }` |
 | `POST /api/v1/location/places` | edit | `{ name, latitude, longitude, radiusM, icon }` (50–1000, 150 when left out; `pin` when left out) → 201, the place |
 | `PATCH /api/v1/location/places/:placeId` | edit | any of the same → 200 |
 | `DELETE /api/v1/location/places/:placeId` | edit; creator, Parent or admin | → 204; others 403 `forbidden` |
+| `PUT /api/v1/location/places/:placeId/home` | edit, Parent | marks it as Home in place of any other → 200, the place; others 403 `forbidden` |
+| `DELETE /api/v1/location/places/:placeId/home` | edit, Parent | takes the mark off → 200, the place; others 403 `forbidden` |
 | `GET /api/v1/location/place-alerts` | view | → `{ alerts: [{ placeId, memberId, onArrive, onLeave }] }` |
 | `PUT /api/v1/location/place-alerts` | view | the whole list → 200 |
 | `GET /api/v1/location/search?q=&lang=` | edit | 3–100 characters → `{ source: map-file \| maptiler \| stadia \| null, results: [{ name, area, kind, latitude, longitude }] }`, at most 20; a hosted search unreachable is 502 `address-search-unavailable` ([maps.md](maps.md#address-search)) |
 
 - An alert about a member who doesn't share with the caller now is kept but
   sends nothing ([0009](decisions/0009-places-and-alerts.md#decision)).
+
+**Home or away for connections** ([integrations](../integrations/home-assistant.md#home-or-away))
+
+| Route | Access | Request → answer |
+| --- | --- | --- |
+| `GET /api/v1/location/home-or-away/me` | view | → `{ connectionsMayKnow, decidedBy: member \| parent, state, unknownBecause, connections: [{ id, name }] }`; `state` is what connections are told now, null while off |
+| `PUT /api/v1/location/home-or-away/me` | view | `{ connectionsMayKnow }` → 200, the same shape; 403 `child-without-control` |
+| `GET`, `PUT /api/v1/location/home-or-away/:memberId` | view, Parent | the same for a Child without control; any other caller or member is 403 `forbidden` |
+
+A connection reads who is home at `GET /api/v1/integrations/home-or-away`
+([integrations api](../integrations/api.md)), which answers with Location
+switched off too.
 
 **The map's source and the family settings** ([maps.md](maps.md))
 
@@ -169,6 +183,8 @@ unless the platform has them.
 | `location.place-changed` | `placeId` | everyone with view | places are shared items, live as other modules' ([live-updates 0002](../live-updates/decisions/0002-live-changes-per-module.md)) |
 | `location.place-deleted` | `placeId` | everyone with view | the same |
 | `location.map-changed` | none | everyone with view | an admin changed the map's source, or a map file finished downloading; the apps refetch `GET /api/v1/location/map` and draw the map again ([location-fixes](design/location-fixes.html#a-source)) |
+| `location.member-got-home`, `location.member-left-home`, `location.someone-home` | `memberId` | connections with "Know who is home", while every member it tells of lets them; never a member | [integrations](../integrations/home-assistant.md#events) |
+| `location.everyone-out` | none | the same | [integrations](../integrations/home-assistant.md#events) |
 
 - `position-changed` goes at most once per upload, when the member's newest
   position changed. A state change seen by a viewer ("Paused until …", location

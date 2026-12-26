@@ -495,6 +495,19 @@
         "ok": "Wszystko OK"
       },
       "settingsLabel": "Ktoś się melduje"
+    },
+    "homeOrAway": {
+      "title": "Kto jest w domu",
+      "turnedOnBody": "{{parentName}} pozwala połączeniom wiedzieć, kiedy jesteś w domu",
+      "turnedOffBody": "{{parentName}} nie pozwala już połączeniom wiedzieć, kiedy jesteś w domu",
+      "childDecidesBody": "Teraz to ty decydujesz, czy połączenia mogą wiedzieć, kiedy jesteś w domu. W tej chwili mogą.",
+      "parentsDecideBody": "Rodzice znowu decydują, czy połączenia mogą wiedzieć, kiedy dziecko {{childName}} jest w domu. W tej chwili mogą.",
+      "homeMarkedBody": "{{memberName}} oznacza {{placeName}} jako Dom. Po tym miejscu połączenia poznają, kiedy jesteś w domu.",
+      "homeUnmarkedBody": "{{memberName}} usuwa oznaczenie Dom z miejsca {{placeName}}. Połączenia nie wiedzą teraz, kiedy jesteś w domu.",
+      "homeMovedBody": "{{memberName}} zmienia położenie Domu: {{placeName}}. Po tym miejscu połączenia poznają, kiedy jesteś w domu.",
+      "homeDeletedBody": "{{memberName}} usuwa miejsce {{placeName}}, czyli Dom. Połączenia nie wiedzą teraz, kiedy jesteś w domu.",
+      "connectionMayKnowBody": "{{connectionName}} może teraz wiedzieć, kiedy jesteś w domu",
+      "settingsLabel": "Co połączenia mogą wiedzieć o tym, kto jest w domu"
     }
   },
   "locate": {
