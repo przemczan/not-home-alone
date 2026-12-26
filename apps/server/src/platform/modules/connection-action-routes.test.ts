@@ -102,6 +102,7 @@ describe("a connection's notification", () => {
     ]);
     expect(await notificationsOf(admin)).toEqual([]);
 
+    family.clock.advance({ minutes: 1 });
     await send(connection, NOTIFICATIONS, { title: "Rain", text: "Bring it in", memberIds: null });
     for (const member of [admin, child]) {
       expect((await notificationsOf(member))[0]).toMatchObject({

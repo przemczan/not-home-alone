@@ -36,7 +36,7 @@ import kotlinx.serialization.encoding.*
  * @param text The item's text.
  * @param indent How far the item is indented: 0 for none, 1 for one level.
  * @param position Where the item is in the checklist, 0 for the first.
- * @param tickedBy The member an assistant acts as; null for an integration session.
+ * @param tickedBy The member who ticked the item as bought, or null while it is not bought.
  * @param tickedAt When it last signed in; null if never.
  * @param addedBy The member who added the item.
  * @param addedAt When the item was added.
@@ -62,7 +62,7 @@ data class ListChecklistItems200ResponseItemsInner (
     /* Where the item is in the checklist, 0 for the first. */
     @SerialName(value = "position") @Required val position: kotlin.Long,
 
-    /* The member an assistant acts as; null for an integration session. */
+    /* The member who ticked the item as bought, or null while it is not bought. */
     @SerialName(value = "tickedBy") @Required val tickedBy: kotlin.String?,
 
     /* When it last signed in; null if never. */

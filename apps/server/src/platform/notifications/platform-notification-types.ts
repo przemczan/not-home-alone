@@ -32,6 +32,13 @@ export const BACKUP_FAILED = "backup-failed";
 export const BACKUPS_WORK_AGAIN = "backups-work-again";
 
 /**
+ * The AI provider refuses calls until an admin does something, sent once until a call works again
+ * (docs/integrations/ai-provider.md#when-it-fails). Params: `context`, the reason, one of the
+ * contracts' `aiProviderAdminReasons`.
+ */
+export const AI_PROVIDER_NEEDS_ADMIN = "ai-provider-needs-admin";
+
+/**
  * An assistant was connected to a member's account, so one they didn't make is noticed
  * (docs/integrations/assistants.md#connecting). Param: `name`, which the app gave itself.
  */
@@ -69,6 +76,7 @@ export const platformNotificationTypes: readonly ModuleNotificationType[] = [
   platformType(FREE_SPACE_LOW, "admins"),
   platformType(BACKUP_FAILED, "admins"),
   platformType(BACKUPS_WORK_AGAIN, "admins"),
+  platformType(AI_PROVIDER_NEEDS_ADMIN, "admins"),
   platformType(ASSISTANT_CONNECTED, "members"),
   {
     // No body of its own, as a connection may send a title alone.

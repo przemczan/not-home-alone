@@ -28,6 +28,15 @@
     "body_twiceReserve": "{{free, number}} GB left on the data volume, under twice the free-space reserve of {{reserve, number}} GB. Free up space before uploads stop.",
     "body_reserve": "{{free, number}} GB left on the data volume, under the free-space reserve of {{reserve, number}} GB. Uploads are refused until more space is free."
   },
+  "ai-provider-needs-admin": {
+    "title": "The AI provider needs your attention",
+    "body_address-not-allowed": "“Just say it” stopped working: its address leads outside what is allowed. Open Settings › Integrations to fix it.",
+    "body_key-refused": "“Just say it” stopped working: the provider refuses the key. Open Settings › Integrations to fix it.",
+    "body_key-unreadable": "“Just say it” stopped working: the saved key can't be read on this server any more. Open Settings › Integrations to fix it.",
+    "body_no-credit": "“Just say it” stopped working: the provider's credit is used up. Open Settings › Integrations to fix it.",
+    "body_not-found": "“Just say it” stopped working: the model or the address isn't there any more. Open Settings › Integrations to fix it.",
+    "body_request-refused": "“Just say it” stopped working: the provider refuses requests, perhaps because of a spending limit. Open Settings › Integrations to fix it."
+  },
   "backup-failed": {
     "title": "A backup failed",
     "body_target-missing": "The backup of {{day}} wasn't copied off the server: the backup destination wasn't found.",
@@ -100,6 +109,7 @@
     "free-space-low": "Free space running low",
     "backup-failed": "Backup failed",
     "backups-work-again": "Backups work again",
+    "ai-provider-needs-admin": "AI provider needs an admin",
     "assistant-connected": "Assistant connected",
     "connection-message": "Messages from connections"
   },

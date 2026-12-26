@@ -7,7 +7,7 @@ export type SettingsChange = AuditEventDetails<"settings.changed">;
 /**
  * Records an admin's change of settings as one `settings.changed` entry, with the values before and
  * after; saving the same values again changes nothing, so it records nothing, unless it saved a new
- * password, which the values show only as set.
+ * password or key, which the values show only as set.
  */
 export function recordSettingsChange(
   auditLog: Pick<AuditLog, "record">,
@@ -15,8 +15,10 @@ export function recordSettingsChange(
   change: SettingsChange,
 ): void {
   if (context.caller === null) throw new Error("A settings change ran without a caller");
-  const passwordChanged = change.setting === "email" && change.passwordChanged;
-  if (!passwordChanged && sameValues(change.before, change.after)) return;
+  const secretChanged =
+    (change.setting === "email" && change.passwordChanged) ||
+    (change.setting === "ai-provider" && change.keyChanged);
+  if (!secretChanged && sameValues(change.before, change.after)) return;
   auditLog.record({
     type: "settings.changed",
     details: change,

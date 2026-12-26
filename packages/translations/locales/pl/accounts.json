@@ -722,7 +722,22 @@
         "email": "E-mail: serwer poczty {{before}} → {{after}}, hasło {{beforePassword}} → {{afterPassword}}.",
         "files-folder": "Folder plików: {{before}} → {{after}}.",
         "backup-retention": "Przechowywane kopie zapasowe: codzienne i ręczne {{beforeDailyAndManual}} → {{afterDailyAndManual}}, przed aktualizacją {{beforePreUpdate}} → {{afterPreUpdate}}, przed przywróceniem {{beforePreRestore}} → {{afterPreRestore}}, kopie poza serwerem {{beforeArchives}} → {{afterArchives}}.",
-        "assistants": "Asystenci: {{before}} → {{after}}."
+        "assistants": "Asystenci: {{before}} → {{after}}.",
+        "ai-provider": "Dostawca AI: {{before}} → {{after}}."
+      },
+      "aiProvider": {
+        "none": "brak",
+        "claude": "Claude",
+        "summary": "{{provider}}, {{model}} ({{details}})",
+        "on": "włączony",
+        "off": "wyłączony",
+        "homeNetwork": "sieć domowa",
+        "keySet": "klucz zapisany",
+        "keyNotSet": "bez klucza",
+        "newKey": "nowy klucz",
+        "modules": "podpowiada dla: {{modules}}",
+        "noModules": "niczego nie podpowiada",
+        "children": "dzieci mogą używać"
       },
       "assistants": {
         "allowed": "dozwoleni ({{modules}})",

@@ -3,7 +3,8 @@
  * arithmetic, so these read the zone's wall clock through `Intl` and search around it.
  */
 
-const HOUR_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -45,18 +46,23 @@ export function localDay(instant: Date, timeZone: string): string {
   return new Date(wallClockMs(instant.getTime(), timeZone)).toISOString().slice(0, 10);
 }
 
+/** The time on the zone's clock at `instant`, `HH:MM`. */
+export function localTime(instant: Date, timeZone: string): string {
+  return new Date(wallClockMs(instant.getTime(), timeZone)).toISOString().slice(11, 16);
+}
+
 /** The date `days` after `day`, both `YYYY-MM-DD`. */
 export function addDays(day: string, days: number): string {
   return new Date(dayStartUtc(day) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
 /**
- * The instant the zone's clock shows `hour`:00 on `day`. When it shows it twice, as the clocks go
- * back, the first; when it skips it, as the clocks go forward, the first instant after the gap,
- * which is the first one at or after that wall time.
+ * The instant the zone's clock shows `hour`:`minute` on `day`. When it shows it twice, as the
+ * clocks go back, the first; when it skips it, as the clocks go forward, the first instant after
+ * the gap, which is the first one at or after that wall time.
  */
-export function zonedTime(day: string, hour: number, timeZone: string): Date {
-  const wanted = dayStartUtc(day) + hour * HOUR_MS;
+export function zonedTime(day: string, hour: number, timeZone: string, minute = 0): Date {
+  const wanted = dayStartUtc(day) + hour * HOUR_MS + minute * MINUTE_MS;
   // The offsets a day either side: a zone changes its offset at most once in between.
   const candidates = [-DAY_MS, 0, DAY_MS]
     .map((shift) => wanted - offsetAt(wanted + shift, timeZone))

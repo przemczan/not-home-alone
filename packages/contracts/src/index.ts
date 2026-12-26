@@ -152,6 +152,8 @@ export {
   type Snapshot,
   type SnapshotKind,
 } from "./backups.ts";
+export * from "./ai-provider.ts";
+export * from "./just-say-it.ts";
 export {
   EMAIL_ADDRESS_MAX_LENGTH,
   emailAddressSchema,

@@ -140,6 +140,12 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
       "The link in marked's error message, which Tiptap's Markdown support bundles: text, never fetched.",
   },
   {
+    url: /^http:\/\/192\.168\.1\.20:11434\/v1$/,
+    files: /\.js$/,
+    reason:
+      "The example in the contracts' description of an AI provider's address: text, never fetched.",
+  },
+  {
     url: "https://example.invalid",
     files: /\.test\.tsx?$/,
     reason: "A test's link address (a reserved .invalid name): text, never fetched.",

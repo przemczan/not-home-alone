@@ -31,7 +31,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * Whether members may connect an assistant, or the modules offered, changed.
+ * How many backups are kept changed.
  *
  * @param setting Which settings changed.
  * @param before
@@ -53,11 +53,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf8 (
     /**
      * Which settings changed.
      *
-     * Values: assistants
+     * Values: backupMinusRetention
      */
     @Serializable
     enum class Setting(val value: kotlin.String) {
-        @SerialName(value = "assistants") assistants("assistants");
+        @SerialName(value = "backup-retention") backupMinusRetention("backup-retention");
         override fun toString(): kotlin.String = value
     }
 

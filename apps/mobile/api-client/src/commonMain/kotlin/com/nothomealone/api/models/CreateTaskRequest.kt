@@ -37,7 +37,7 @@ import kotlinx.serialization.encoding.*
  * @param description The task's description, at most 2000 characters once trimmed; empty for none.
  * @param category The task's category, from a fixed list; `other` when not chosen.
  * @param priority The task's priority; `medium` when not chosen.
- * @param assigneeId The member an assistant acts as; null for an integration session.
+ * @param assigneeId The member who ticked the item as bought, or null while it is not bought.
  * @param `private` Whether only the caller sees the task; shared when left out.
  * @param dueDate The day the task is due, `YYYY-MM-DD`, on the family's wall clock.
  * @param dueTime The time the task is due, `HH:MM`, on the family's wall clock; needs a due date.
@@ -61,7 +61,7 @@ data class CreateTaskRequest (
     /* The task's priority; `medium` when not chosen. */
     @SerialName(value = "priority") val priority: CreateTaskRequest.Priority? = null,
 
-    /* The member an assistant acts as; null for an integration session. */
+    /* The member who ticked the item as bought, or null while it is not bought. */
     @SerialName(value = "assigneeId") val assigneeId: kotlin.String? = null,
 
     /* Whether only the caller sees the task; shared when left out. */

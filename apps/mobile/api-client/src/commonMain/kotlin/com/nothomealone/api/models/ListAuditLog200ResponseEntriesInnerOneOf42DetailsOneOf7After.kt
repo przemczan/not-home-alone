@@ -31,26 +31,14 @@ import kotlinx.serialization.encoding.*
 /**
  * The settings after the change.
  *
- * @param dailyAndManual How many daily and manual snapshots are kept.
- * @param preUpdate How many pre-update snapshots are kept.
- * @param preRestore How many pre-restore snapshots are kept.
- * @param archives How many copies off the server are kept.
+ * @param folder The folder the files are kept in from the next start.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf7After (
 
-    /* How many daily and manual snapshots are kept. */
-    @SerialName(value = "dailyAndManual") @Required val dailyAndManual: kotlin.Long,
-
-    /* How many pre-update snapshots are kept. */
-    @SerialName(value = "preUpdate") @Required val preUpdate: kotlin.Long,
-
-    /* How many pre-restore snapshots are kept. */
-    @SerialName(value = "preRestore") @Required val preRestore: kotlin.Long,
-
-    /* How many copies off the server are kept. */
-    @SerialName(value = "archives") @Required val archives: kotlin.Long
+    /* The folder the files are kept in from the next start. */
+    @SerialName(value = "folder") @Required val folder: kotlin.String
 
 ) {
 

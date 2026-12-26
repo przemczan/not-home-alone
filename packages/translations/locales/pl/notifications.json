@@ -30,6 +30,15 @@
     "body_twiceReserve": "Na dysku z danymi zostało {{free, number}} GB, mniej niż dwukrotność rezerwy wolnego miejsca ({{reserve, number}} GB). Zwolnij miejsce, zanim przesyłanie zostanie wstrzymane.",
     "body_reserve": "Na dysku z danymi zostało {{free, number}} GB, mniej niż rezerwa wolnego miejsca ({{reserve, number}} GB). Przesyłanie będzie odrzucane, dopóki nie zwolni się więcej miejsca."
   },
+  "ai-provider-needs-admin": {
+    "title": "Dostawca AI wymaga twojej uwagi",
+    "body_address-not-allowed": "„Po prostu powiedz” przestało działać: jego adres prowadzi poza dozwolone miejsca. Otwórz Ustawienia › Integracje, aby to naprawić.",
+    "body_key-refused": "„Po prostu powiedz” przestało działać: dostawca odrzuca klucz. Otwórz Ustawienia › Integracje, aby to naprawić.",
+    "body_key-unreadable": "„Po prostu powiedz” przestało działać: zapisanego klucza nie da się już odczytać na tym serwerze. Otwórz Ustawienia › Integracje, aby to naprawić.",
+    "body_no-credit": "„Po prostu powiedz” przestało działać: środki u dostawcy się skończyły. Otwórz Ustawienia › Integracje, aby to naprawić.",
+    "body_not-found": "„Po prostu powiedz” przestało działać: modelu lub adresu już nie ma. Otwórz Ustawienia › Integracje, aby to naprawić.",
+    "body_request-refused": "„Po prostu powiedz” przestało działać: dostawca odrzuca zapytania, być może z powodu limitu wydatków. Otwórz Ustawienia › Integracje, aby to naprawić."
+  },
   "backup-failed": {
     "title": "Kopia zapasowa się nie udała",
     "body_target-missing": "Kopia z {{day}} nie została skopiowana poza serwer: nie znaleziono miejsca docelowego kopii.",
@@ -102,6 +111,7 @@
     "free-space-low": "Kończy się wolne miejsce",
     "backup-failed": "Nieudana kopia zapasowa",
     "backups-work-again": "Kopie zapasowe znów działają",
+    "ai-provider-needs-admin": "Dostawca AI wymaga uwagi administratora",
     "assistant-connected": "Połączony asystent",
     "connection-message": "Wiadomości od połączeń"
   },

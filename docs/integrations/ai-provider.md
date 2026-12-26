@@ -16,14 +16,19 @@ Settings › Integrations › AI provider. Off by default, and one at a time.
 - **Models** are listed from the provider, and can be typed when it lists none.
 - **Test** sends the made-up sentence "buy milk" and shows whether a usable
   answer came, how long it took, or what is wrong. It must pass before the
-  provider can be turned on. It also finds which form of request the service
-  takes, and saves it.
+  provider can be turned on, for this very address, key and model; else turning
+  it on answers `ai-provider-not-tested`. It also finds which form of request the
+  service takes, and saves it. A test can come before saving: the server keeps
+  the last one that passed in memory, so after a restart an unsaved connection
+  is tested again.
 - **The key** is stored sealed with the instance's secret key, as the mail
   server's password is. It is never shown again: the screen says only that one
   is set. Changing the address clears it, so a key never goes to a new address.
 - **The home network** is allowed with the same tick as for
   [webhooks](webhooks.md#addresses), with `http://` only there. The server's
-  own machine is allowed too, as a local model often listens only there.
+  own machine is allowed too, as a local model often listens only there. With
+  the tick on, **nothing outside the home network is reached**, so the note
+  below holds.
 - **What it may suggest:** Calendar, Shopping list and Tasks, each of which the
   admin can switch off. **Chat, Documents and Location are off**, and nothing
   uses them yet, so no switch is shown for them.
@@ -84,5 +89,13 @@ hand.
 | Too many tries | "Too many tries. Wait a few minutes." | |
 
 - **Limits:** 30 sentences an hour per member, one at a time per member and 4 in
-  all.
+  all. A member's second at once counts as too many tries; a fifth in all, as a
+  provider that is busy. An admin tests or lists models 10 times a minute.
+- **A refused request (400):** Claude also answers it when the account's spend
+  limit is reached, and the test already proved the form of request, so it needs
+  an admin. Another service may refuse the sentence itself, so there the answer
+  counts as not usable.
+- When the member leaves or taps Stop, the call is ended.
+- The audit log and the admin alert say what changed and why calls fail, never
+  the key.
 - A failed call isn't repeated by itself, as it may cost money.

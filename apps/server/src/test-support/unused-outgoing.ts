@@ -1,5 +1,6 @@
 import type { ModuleSeals } from "../platform/modules/index.ts";
 import type { OutgoingFetch } from "../platform/outgoing-requests/outgoing-fetch.ts";
+import type { OutgoingRequests } from "../platform/outgoing-requests/outgoing-request.ts";
 
 /** An outgoing fetch for a module test that fetches nothing: any call fails. */
 export const unusedOutgoingFetch: OutgoingFetch = {
@@ -16,6 +17,11 @@ export const unreachableOutgoingFetch: OutgoingFetch = {
     return /^https:\/\//i.test(address) && URL.canParse(address) ? new URL(address) : undefined;
   },
   fetch: () => Promise.resolve({ kind: "failed", reason: "unreachable" }),
+};
+
+/** Outgoing requests for a whole app's tests: they reach nothing. */
+export const unreachableOutgoingRequests: OutgoingRequests = {
+  send: () => Promise.resolve({ kind: "failed", reason: "unreachable" }),
 };
 
 /** Seals for a module test that seals nothing. */

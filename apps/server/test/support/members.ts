@@ -100,6 +100,7 @@ export type FamilyOptions = Pick<
   | "gitCheckTiming"
   | "fetch"
   | "outgoingFetch"
+  | "outgoingRequests"
   | "random"
   | "apiRateLimit"
   | "logger"

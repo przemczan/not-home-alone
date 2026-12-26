@@ -710,7 +710,22 @@
         "email": "Email: mail server {{before}} → {{after}}, password {{beforePassword}} → {{afterPassword}}.",
         "files-folder": "Files folder: {{before}} → {{after}}.",
         "backup-retention": "Backups to keep: daily and by hand {{beforeDailyAndManual}} → {{afterDailyAndManual}}, before an update {{beforePreUpdate}} → {{afterPreUpdate}}, before a restore {{beforePreRestore}} → {{afterPreRestore}}, copies off the server {{beforeArchives}} → {{afterArchives}}.",
-        "assistants": "Assistants: {{before}} → {{after}}."
+        "assistants": "Assistants: {{before}} → {{after}}.",
+        "ai-provider": "AI provider: {{before}} → {{after}}."
+      },
+      "aiProvider": {
+        "none": "none",
+        "claude": "Claude",
+        "summary": "{{provider}}, {{model}} ({{details}})",
+        "on": "on",
+        "off": "off",
+        "homeNetwork": "home network",
+        "keySet": "key saved",
+        "keyNotSet": "no key",
+        "newKey": "new key",
+        "modules": "suggests for {{modules}}",
+        "noModules": "suggests nothing",
+        "children": "Children may use it"
       },
       "assistants": {
         "allowed": "allowed ({{modules}})",

@@ -31,17 +31,64 @@ import kotlinx.serialization.encoding.*
 /**
  * The settings before the change.
  *
- * @param folder The folder the files are kept in from the next start.
+ * @param kind The provider's kind; null for none.
+ * @param on Whether it is on.
+ * @param address Its base address; null for Claude or none.
+ * @param homeNetwork Whether the address is in the home network.
+ * @param keySet Whether a key is saved; never the key itself.
+ * @param model The model; null for none.
+ * @param calendar Whether it may suggest events.
+ * @param shoppingList Whether it may suggest shopping items.
+ * @param tasks Whether it may suggest tasks.
+ * @param childrenMayUse Whether Children may use it.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf6Before (
 
-    /* The folder the files are kept in from the next start. */
-    @SerialName(value = "folder") @Required val folder: kotlin.String
+    /* The provider's kind; null for none. */
+    @SerialName(value = "kind") @Required val kind: ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf6Before.Kind?,
+
+    /* Whether it is on. */
+    @SerialName(value = "on") @Required val on: kotlin.Boolean,
+
+    /* Its base address; null for Claude or none. */
+    @SerialName(value = "address") @Required val address: kotlin.String?,
+
+    /* Whether the address is in the home network. */
+    @SerialName(value = "homeNetwork") @Required val homeNetwork: kotlin.Boolean,
+
+    /* Whether a key is saved; never the key itself. */
+    @SerialName(value = "keySet") @Required val keySet: kotlin.Boolean,
+
+    /* The model; null for none. */
+    @SerialName(value = "model") @Required val model: kotlin.String?,
+
+    /* Whether it may suggest events. */
+    @SerialName(value = "calendar") @Required val calendar: kotlin.Boolean,
+
+    /* Whether it may suggest shopping items. */
+    @SerialName(value = "shoppingList") @Required val shoppingList: kotlin.Boolean,
+
+    /* Whether it may suggest tasks. */
+    @SerialName(value = "tasks") @Required val tasks: kotlin.Boolean,
+
+    /* Whether Children may use it. */
+    @SerialName(value = "childrenMayUse") @Required val childrenMayUse: kotlin.Boolean
 
 ) {
 
+    /**
+     * The provider's kind; null for none.
+     *
+     * Values: openaiMinusCompatible,claude
+     */
+    @Serializable
+    enum class Kind(val value: kotlin.String) {
+        @SerialName(value = "openai-compatible") openaiMinusCompatible("openai-compatible"),
+        @SerialName(value = "claude") claude("claude");
+        override fun toString(): kotlin.String = value
+    }
 
 }
 

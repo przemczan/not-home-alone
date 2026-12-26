@@ -2,11 +2,15 @@
 
 How a family connects NotHomeAlone to its own assistant (MCP), Home Assistant,
 other services through webhooks and an AI provider, and decides what each may
-see and change. **Designed, not built yet**, but for integration sessions on
-the server, with home or away, its events, notifications and tasks, the web
-screen that manages them, Settings › Integrations, and an assistant's sign-in on
-the server, which has no actions or screens yet. With nothing connected,
-NotHomeAlone stays as private as it is today.
+see and change. **Designed, not built yet**, but for:
+
+- integration sessions on the server, with home or away, its events,
+  notifications and tasks, and the web screen that manages them, Settings ›
+  Integrations;
+- an assistant's sign-in on the server, which has no actions or screens yet;
+- the AI provider and "Just say it" on the server, which have no screens yet.
+
+With nothing connected, NotHomeAlone stays as private as it is today.
 
 - [spec.md](spec.md): the connections, who allows and makes them, what each may reach, how an item shows what it was made through, what ends when, the choices to confirm and the gaps in the platform.
 - [assistants.md](assistants.md): connecting an assistant, its sign-in, the 14 actions, and text from outside.

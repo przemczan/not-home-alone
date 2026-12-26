@@ -332,6 +332,16 @@ export const problemTypes = {
   assistantSignInInvalid: "/problems/assistant-sign-in-invalid",
   /** A module ticked for an assistant isn't on offer to the member. Answered with 409. */
   assistantModuleNotOffered: "/problems/assistant-module-not-offered",
+  /** No AI provider is on. Answered with 409. */
+  aiProviderOff: "/problems/ai-provider-off",
+  /** Turning the AI provider on needs a passed test of the same connection. Answered with 409. */
+  aiProviderNotTested: "/problems/ai-provider-not-tested",
+  /** The AI provider can't be reached, is busy or took too long. Answered with 502. */
+  aiProviderNotAnswering: "/problems/ai-provider-not-answering",
+  /** The AI provider refuses calls until an admin does something. Answered with 502. */
+  aiProviderNeedsAdmin: "/problems/ai-provider-needs-admin",
+  /** The AI provider's answer was cut, refused or makes no sense. Answered with 502. */
+  aiAnswerNotUsable: "/problems/ai-answer-not-usable",
   /**
    * The folder can't be the files folder; `reasons` holds why, from `filesFolderRefusals`
    * (docs/architecture/decisions/0008-file-storage.md). Answered with 422.

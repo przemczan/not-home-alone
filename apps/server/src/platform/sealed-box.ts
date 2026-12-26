@@ -12,6 +12,7 @@ export type SecretKeyPurpose =
   | "sso-flow"
   | "vapid"
   | "smtp-password"
+  | "ai-provider-key"
   /** One module's own values, such as the calendar's outside links. */
   | `module/${string}`;
 

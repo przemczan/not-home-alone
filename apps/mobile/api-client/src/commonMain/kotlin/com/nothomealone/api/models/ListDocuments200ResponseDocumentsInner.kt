@@ -42,7 +42,7 @@ import kotlinx.serialization.encoding.*
  * @param version The document's version, 1 when added and one higher with each edit or Renew; changing who sees it or its reminders leaves it.
  * @param createdAt When the document was added.
  * @param updatedAt When it was last edited or renewed; changing who sees it isn't an edit.
- * @param updatedBy The member an assistant acts as; null for an integration session.
+ * @param updatedBy The member who ticked the item as bought, or null while it is not bought.
  * @param actions
  * @param fileCount How many files it has now, earlier versions' left out.
  */
@@ -80,7 +80,7 @@ data class ListDocuments200ResponseDocumentsInner (
     /* When it was last edited or renewed; changing who sees it isn't an edit. */
     @SerialName(value = "updatedAt") @Required val updatedAt: kotlin.time.Instant,
 
-    /* The member an assistant acts as; null for an integration session. */
+    /* The member who ticked the item as bought, or null while it is not bought. */
     @SerialName(value = "updatedBy") @Required val updatedBy: kotlin.String?,
 
     @SerialName(value = "actions") @Required val actions: ListDocuments200ResponseDocumentsInnerActions,

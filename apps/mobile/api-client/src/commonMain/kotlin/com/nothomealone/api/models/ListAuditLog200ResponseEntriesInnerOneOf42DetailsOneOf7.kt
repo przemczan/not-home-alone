@@ -31,7 +31,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * How many backups are kept changed.
+ * The files folder chosen for the next start changed.
  *
  * @param setting Which settings changed.
  * @param before
@@ -53,11 +53,11 @@ data class ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf7 (
     /**
      * Which settings changed.
      *
-     * Values: backupMinusRetention
+     * Values: filesMinusFolder
      */
     @Serializable
     enum class Setting(val value: kotlin.String) {
-        @SerialName(value = "backup-retention") backupMinusRetention("backup-retention");
+        @SerialName(value = "files-folder") filesMinusFolder("files-folder");
         override fun toString(): kotlin.String = value
     }
 

@@ -466,6 +466,7 @@ are in the `notifications` namespace, under the type's name.
 | `free-space-low` | `context`: `twiceReserve` or `reserve`; `free` and `reserve` in GB, one decimal | `/settings/files` | the free-space watch |
 | `backup-failed` | `context`: `target-missing`, `not-mounted`, `not-writable`, `out-of-space` or `snapshot-failed`; `day`: `YYYY-MM-DD` | set by part 12 | part 12's backup run |
 | `backups-work-again` | none | set by part 12 | part 12's backup run |
+| `ai-provider-needs-admin` | `context`: why calls fail, one of `aiProviderAdminReasons` | `/settings/integrations` | the first ["Just say it"](../integrations/ai-provider.md#when-it-fails) that fails so, until a call works again |
 
 The texts show numbers with `{{free, number}}`, so each language writes them
 its own way (`3,5` in Polish).

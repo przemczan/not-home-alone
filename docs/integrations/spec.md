@@ -135,7 +135,7 @@ What the build must add, as the platform doesn't cover it today:
 | Repeats of an add | Only the shopping list, and what an integration session sends, recognise a repeated request | assistants |
 | Events recorded with the change | Events go out from memory after the commit, so a crash loses them | [webhooks.md](webhooks.md#none-lost) |
 | Arrived and left as events, and which place is Home | Presence is worked out, but dropped when nobody has an alert; "home" is only an icon | [home-assistant.md](home-assistant.md#home-or-away) |
-| Outgoing requests with a body | `OutgoingFetch` only does GET, and allows a home-network host only by `CALENDAR_HOME_NETWORK_HOSTS` | webhooks, the AI provider |
+| Outgoing requests with a body | Built for the AI provider: `OutgoingRequests` sends to public addresses, or only to home ones when asked to; webhooks don't use it yet | webhooks |
 | Admin routes in a module | A module's routes need view, edit or a secret link | the Webhooks module |
 
 **Memory:** nothing here may add a process or a model. The build measures the

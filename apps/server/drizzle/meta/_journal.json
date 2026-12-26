@@ -526,6 +526,13 @@
       "when": 1798281711893,
       "tag": "20261226104151_connection_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "6",
+      "when": 1798286151759,
+      "tag": "20261226115551_ai_provider",
+      "breakpoints": true
     }
   ]
 }

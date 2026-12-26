@@ -1,13 +1,5 @@
-import { request as httpRequest, type IncomingMessage, type OutgoingHttpHeaders } from "node:http";
-import { request as httpsRequest } from "node:https";
-import { isIP } from "node:net";
-import { addAbortSignal, pipeline, type Readable, type Transform } from "node:stream";
-import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
-import {
-  comparableHostname,
-  isHomeNetworkUrl,
-  type HomeNetworkHost,
-} from "./home-network-hosts.ts";
+import type { IncomingMessage } from "node:http";
+import { isHomeNetworkUrl, type HomeNetworkHost } from "./home-network-hosts.ts";
 import type {
   FetchValidators,
   OutgoingFetch,
@@ -15,7 +7,7 @@ import type {
   OutgoingFetchRequest,
   OutgoingFetchResult,
 } from "./outgoing-fetch.ts";
-import { pinnedLookup } from "./pinned-lookup.ts";
+import { readBody, sendPinned, unlessAborted } from "./pinned-connection.ts";
 import {
   addressesOf,
   hostnameOf,
@@ -119,7 +111,6 @@ export class PinnedOutgoingFetch implements OutgoingFetch {
     return addresses.every(({ address }) => isAllowed(address));
   }
 
-  /** The response, its body unread; the TLS name and `Host` are the URL's host. */
   #send(
     url: URL,
     addresses: ResolvedAddresses,
@@ -127,42 +118,19 @@ export class PinnedOutgoingFetch implements OutgoingFetch {
     validators: FetchValidators,
     signal: AbortSignal,
   ): Promise<IncomingMessage> {
-    const headers: OutgoingHttpHeaders = {
-      accept,
-      "accept-encoding": "gzip, br, deflate",
-      // Neither the version nor the instance's address, which would tell a stranger's server both.
-      "user-agent": "NotHomeAlone",
-      ...(validators.etag === null ? {} : { "if-none-match": validators.etag }),
-      ...(validators.lastModified === null ? {} : { "if-modified-since": validators.lastModified }),
-    };
-    const options = {
-      host: hostnameOf(url),
-      ...(url.port === "" ? {} : { port: Number(url.port) }),
-      path: `${url.pathname}${url.search}`,
-      headers,
-      lookup: pinnedLookup(addresses),
-      // A pooled connection could have been made to another address.
-      agent: false,
+    return sendPinned({
+      url,
+      addresses,
+      method: "GET",
+      headers: {
+        accept,
+        ...(validators.etag === null ? {} : { "if-none-match": validators.etag }),
+        ...(validators.lastModified === null
+          ? {}
+          : { "if-modified-since": validators.lastModified }),
+      },
       signal,
-    } as const;
-    return new Promise((resolve, reject) => {
-      const tlsName = comparableHostname(url);
-      const outgoing =
-        url.protocol === "http:"
-          ? httpRequest(options, resolve)
-          : httpsRequest(
-              {
-                ...options,
-                // A TLS name is a host name; an IP address's certificate is checked against it.
-                ...(isIP(tlsName) === 0 ? { servername: tlsName } : {}),
-                ...(this.#trustedCertificates === undefined
-                  ? {}
-                  : { ca: this.#trustedCertificates }),
-              },
-              resolve,
-            );
-      outgoing.on("error", reject);
-      outgoing.end();
+      trustedCertificates: this.#trustedCertificates,
     });
   }
 }
@@ -208,69 +176,6 @@ async function resultOf(
     default:
       return failed("unexpected-answer");
   }
-}
-
-/** The decompressed body, or why there is none; rejects when the connection drops or time is up. */
-async function readBody(
-  response: IncomingMessage,
-  maxBytes: number,
-  signal: AbortSignal,
-): Promise<Buffer | OutgoingFetchFailure> {
-  const encoding = response.headers["content-encoding"]?.trim().toLowerCase() ?? "";
-  let body: Readable = response;
-  let isCorrupt = false;
-  if (encoding !== "" && encoding !== "identity") {
-    const decompressor = decompressorFor(encoding);
-    if (decompressor === undefined) return "unexpected-answer";
-    let hasDropped = false;
-    response.once("error", () => {
-      hasDropped = true;
-    });
-    // A dropped connection fails the decompressor too, but only after the response.
-    decompressor.once("error", () => {
-      isCorrupt = !hasDropped;
-    });
-    // Each failure is seen by the loop below; the pipeline only ends one stream with the other.
-    body = pipeline(response, decompressor, () => undefined);
-  }
-  addAbortSignal(signal, body);
-  const chunks: Buffer[] = [];
-  let size = 0;
-  try {
-    // Stops reading, and so decompressing, at the first chunk over the limit.
-    for await (const chunk of body as AsyncIterable<Buffer>) {
-      size += chunk.length;
-      if (size > maxBytes) return "too-large";
-      chunks.push(chunk);
-    }
-  } catch (error) {
-    if (isCorrupt && !signal.aborted) return "unexpected-answer";
-    throw error;
-  }
-  return Buffer.concat(chunks, size);
-}
-
-function decompressorFor(encoding: string): Transform | undefined {
-  switch (encoding) {
-    case "gzip":
-    case "x-gzip":
-      return createGunzip();
-    case "br":
-      return createBrotliDecompress();
-    case "deflate":
-      return createInflate();
-    default:
-      return undefined;
-  }
-}
-
-/** The work's outcome, or a rejection once aborted: a DNS lookup itself can't be stopped. */
-function unlessAborted<Outcome>(work: Promise<Outcome>, signal: AbortSignal): Promise<Outcome> {
-  return new Promise((resolve, reject) => {
-    signal.throwIfAborted();
-    signal.addEventListener("abort", () => reject(new Error("Out of time")), { once: true });
-    work.then(resolve, reject);
-  });
 }
 
 function failed(reason: OutgoingFetchFailure): OutgoingFetchResult {

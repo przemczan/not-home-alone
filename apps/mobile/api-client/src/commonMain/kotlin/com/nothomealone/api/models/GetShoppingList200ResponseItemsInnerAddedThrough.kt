@@ -33,7 +33,7 @@ import kotlinx.serialization.encoding.*
  *
  * @param id The connection's id.
  * @param name The connection's name now, or its last one once it has ended.
- * @param memberId The member an assistant acts as; null for an integration session.
+ * @param memberId The member who ticked the item as bought, or null while it is not bought.
  */
 @Serializable
 
@@ -45,7 +45,7 @@ data class GetShoppingList200ResponseItemsInnerAddedThrough (
     /* The connection's name now, or its last one once it has ended. */
     @SerialName(value = "name") @Required val name: kotlin.String,
 
-    /* The member an assistant acts as; null for an integration session. */
+    /* The member who ticked the item as bought, or null while it is not bought. */
     @SerialName(value = "memberId") @Required val memberId: kotlin.String?
 
 ) {

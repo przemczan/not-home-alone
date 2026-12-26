@@ -23,7 +23,7 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf8After
+import com.nothomealone.api.models.ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf9After
 import com.nothomealone.api.models.ListOwnSignIns200ResponseEntriesInnerOneOf1DetailsOneOfBefore
 
 import kotlinx.serialization.*
@@ -46,7 +46,7 @@ data class ListOwnSignIns200ResponseEntriesInnerOneOf1DetailsOneOf (
 
     @SerialName(value = "before") @Required val before: ListOwnSignIns200ResponseEntriesInnerOneOf1DetailsOneOfBefore,
 
-    @SerialName(value = "after") @Required val after: ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf8After
+    @SerialName(value = "after") @Required val after: ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf9After
 
 ) {
 

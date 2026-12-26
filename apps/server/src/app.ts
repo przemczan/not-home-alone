@@ -10,6 +10,7 @@ import {
   type RouteDefinition,
 } from "@nothomealone/contracts";
 import { openApiFiles } from "@nothomealone/contracts/openapi-files";
+import type { Language } from "@nothomealone/translations";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import { accountMembers } from "./account-members.ts";
@@ -29,6 +30,7 @@ import {
   type PasswordHasher,
   type SsoProtocol,
 } from "./modules/accounts/index.ts";
+import { createAiProviderPlatform } from "./platform/ai-provider/index.ts";
 import { AuditLog } from "./platform/audit/audit-log.ts";
 import { createAuditLogHandlers } from "./platform/audit/audit-log-routes.ts";
 import { AuditRetention } from "./platform/audit/audit-retention.ts";
@@ -83,7 +85,9 @@ import {
   type PushSender,
 } from "./platform/notifications/index.ts";
 import type { OutgoingFetch } from "./platform/outgoing-requests/outgoing-fetch.ts";
+import type { OutgoingRequests } from "./platform/outgoing-requests/outgoing-request.ts";
 import { PinnedOutgoingFetch } from "./platform/outgoing-requests/pinned-outgoing-fetch.ts";
+import { PinnedOutgoingRequests } from "./platform/outgoing-requests/pinned-outgoing-requests.ts";
 import {
   systemHostResolver,
   type HostResolver,
@@ -245,6 +249,8 @@ export interface AppDependencies {
    * config lists by default; tests pass a fake, which reaches nothing.
    */
   readonly outgoingFetch?: OutgoingFetch;
+  /** Sends requests to services an admin named; the real one when left out. */
+  readonly outgoingRequests?: OutgoingRequests;
   /** The built web app's folder; without it, the server answers the API alone. */
   readonly webRoot?: string;
   readonly extraRoutes?: ExtraRoutes;
@@ -338,6 +344,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       homeNetworkHosts: config.calendarHomeNetworkHosts,
       resolver: systemHostResolver,
     });
+  const outgoingRequests =
+    deps.outgoingRequests ?? new PinnedOutgoingRequests({ resolver: systemHostResolver });
   const platform: ModulePlatform = {
     database: deps.db,
     clock,
@@ -434,6 +442,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     config.defaultLanguage,
     () => familySettings.current().timeZone,
   );
+  const languageOf = (memberId: string): Language =>
+    recipients.find([memberId])[0]?.language ?? config.defaultLanguage;
   const webPush = createWebPushPlatform({
     db: deps.db.db,
     familyId: deps.familyId,
@@ -794,10 +804,24 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         emailSettings: email.settings,
         sender: email.sender,
         layout: email.layout,
-        languageOf: (memberId) =>
-          recipients.find([memberId])[0]?.language ?? config.defaultLanguage,
+        languageOf,
         auditLog,
         clock,
+      }),
+      ...createAiProviderPlatform({
+        db: deps.db.db,
+        familyId: deps.familyId,
+        clock,
+        secretKey: deps.secretKey,
+        requests: outgoingRequests,
+        moduleAccess,
+        members: platform.members,
+        languageOf,
+        timeZoneOf: (memberId) => platform.timeZones.ofMember(deps.db.db, memberId),
+        familyTimeZone: () => familyTimeZoneIn(deps.db.db),
+        delivery: notifications.delivery,
+        auditLog,
+        logger: deps.logger,
       }),
       ...createBackupsHandlers({
         backups,

@@ -1,0 +1,22 @@
+CREATE TABLE `ai_provider` (
+	`family_id` text PRIMARY KEY NOT NULL,
+	`connection_version` text NOT NULL,
+	`kind` text NOT NULL,
+	`address` text,
+	`home_network` integer NOT NULL,
+	`sealed_key` blob,
+	`model` text NOT NULL,
+	`request_form` text,
+	`is_on` integer NOT NULL,
+	`calendar` integer NOT NULL,
+	`shopping_list` integer NOT NULL,
+	`tasks` integer NOT NULL,
+	`children_may_use` integer NOT NULL,
+	`needs_admin_reason` text,
+	`needs_admin_since` integer,
+	`changed_at` integer NOT NULL,
+	`changed_by_member_id` text NOT NULL,
+	FOREIGN KEY (`family_id`) REFERENCES `families`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "ai_provider_kind_check" CHECK("ai_provider"."kind" IN ('openai-compatible', 'claude')),
+	CONSTRAINT "ai_provider_on_only_tested_check" CHECK("ai_provider"."is_on" = 0 OR "ai_provider"."request_form" IS NOT NULL)
+);

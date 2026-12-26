@@ -31,18 +31,26 @@ import kotlinx.serialization.encoding.*
 /**
  * The settings before the change.
  *
- * @param allowed Whether members may connect an assistant.
- * @param modules The modules an assistant may be offered.
+ * @param dailyAndManual How many daily and manual snapshots are kept.
+ * @param preUpdate How many pre-update snapshots are kept.
+ * @param preRestore How many pre-restore snapshots are kept.
+ * @param archives How many copies off the server are kept.
  */
 @Serializable
 
 data class ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf8Before (
 
-    /* Whether members may connect an assistant. */
-    @SerialName(value = "allowed") @Required val allowed: kotlin.Boolean,
+    /* How many daily and manual snapshots are kept. */
+    @SerialName(value = "dailyAndManual") @Required val dailyAndManual: kotlin.Long,
 
-    /* The modules an assistant may be offered. */
-    @SerialName(value = "modules") @Required val modules: kotlin.collections.List<kotlin.String?>
+    /* How many pre-update snapshots are kept. */
+    @SerialName(value = "preUpdate") @Required val preUpdate: kotlin.Long,
+
+    /* How many pre-restore snapshots are kept. */
+    @SerialName(value = "preRestore") @Required val preRestore: kotlin.Long,
+
+    /* How many copies off the server are kept. */
+    @SerialName(value = "archives") @Required val archives: kotlin.Long
 
 ) {
 

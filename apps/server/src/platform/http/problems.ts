@@ -109,6 +109,11 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.createTasksNeedsTasks]: "Creating tasks needs view on Tasks",
   [problemTypes.assistantSignInInvalid]: "The assistant's request can't be trusted",
   [problemTypes.assistantModuleNotOffered]: "The module isn't on offer to an assistant",
+  [problemTypes.aiProviderOff]: "No AI provider is on",
+  [problemTypes.aiProviderNotTested]: "The AI provider hasn't passed a test yet",
+  [problemTypes.aiProviderNotAnswering]: "The AI provider isn't answering",
+  [problemTypes.aiProviderNeedsAdmin]: "The AI provider needs an admin's attention",
+  [problemTypes.aiAnswerNotUsable]: "The AI provider's answer can't be used",
   [problemTypes.filesFolderRefused]: "The folder can't be the files folder",
 };
 

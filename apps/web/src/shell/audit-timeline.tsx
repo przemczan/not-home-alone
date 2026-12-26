@@ -400,6 +400,35 @@ function detailsOf(
               : afterPassword,
           });
         }
+        case "ai-provider": {
+          // Never a key: only whether one is saved, and whether a new one was.
+          const summary = (provider: typeof change.before, isNewKey: boolean) => {
+            if (provider.kind === null) return t("audit.details.aiProvider.none");
+            const modules = [
+              ...(provider.calendar ? ["calendar"] : []),
+              ...(provider.shoppingList ? ["shopping-list"] : []),
+              ...(provider.tasks ? ["tasks"] : []),
+            ].map(format.moduleName);
+            const key = isNewKey ? "newKey" : provider.keySet ? "keySet" : "keyNotSet";
+            return t("audit.details.aiProvider.summary", {
+              provider: provider.address ?? t("audit.details.aiProvider.claude"),
+              model: provider.model ?? "",
+              details: [
+                t(provider.on ? "audit.details.aiProvider.on" : "audit.details.aiProvider.off"),
+                ...(provider.homeNetwork ? [t("audit.details.aiProvider.homeNetwork")] : []),
+                t(`audit.details.aiProvider.${key}`),
+                modules.length === 0
+                  ? t("audit.details.aiProvider.noModules")
+                  : t("audit.details.aiProvider.modules", { modules: modules.join(", ") }),
+                ...(provider.childrenMayUse ? [t("audit.details.aiProvider.children")] : []),
+              ].join(", "),
+            });
+          };
+          return t("audit.details.settings.ai-provider", {
+            before: summary(change.before, false),
+            after: summary(change.after, change.keyChanged),
+          });
+        }
         case "files-folder":
           return t("audit.details.settings.files-folder", {
             before: change.before.folder,

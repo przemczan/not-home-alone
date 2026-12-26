@@ -23,7 +23,7 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerAddedThrough
+import com.nothomealone.api.models.AddShoppingItem201ResponseAddedThrough
 import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerChangedThrough
 import com.nothomealone.api.models.ListTasks200ResponseTasksInnerChecklistInner
 import com.nothomealone.api.models.ListTasks200ResponseTasksInnerRepeat
@@ -137,7 +137,7 @@ data class UndoTaskDone200Response (
     /* What became of the next copy marking the task done made: `removed`, as nobody had changed it; `kept`, as someone had; `none` when there was none. */
     @SerialName(value = "nextTask") @Required val nextTask: UndoTaskDone200Response.NextTask,
 
-    @SerialName(value = "addedThrough") val addedThrough: GetShoppingList200ResponseItemsInnerAddedThrough? = null,
+    @SerialName(value = "addedThrough") val addedThrough: AddShoppingItem201ResponseAddedThrough? = null,
 
     @SerialName(value = "changedThrough") val changedThrough: GetShoppingList200ResponseItemsInnerChangedThrough? = null
 

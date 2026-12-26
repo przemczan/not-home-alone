@@ -52,6 +52,8 @@ import com.nothomealone.api.models.AdjustPointsRequest
 import com.nothomealone.api.models.AllowAssistantSignIn200Response
 import com.nothomealone.api.models.AllowAssistantSignInRequest
 import com.nothomealone.api.models.BuyReward201Response
+import com.nothomealone.api.models.ChangeAiProvider200Response
+import com.nothomealone.api.models.ChangeAiProviderRequest
 import com.nothomealone.api.models.ChangeBackupRetention200Response
 import com.nothomealone.api.models.ChangeBackupRetentionRequest
 import com.nothomealone.api.models.ChangeCalendarEvent200Response
@@ -135,6 +137,7 @@ import com.nothomealone.api.models.ExchangeAppSignInCode200Response
 import com.nothomealone.api.models.ExchangeAppSignInCodeRequest
 import com.nothomealone.api.models.FileNote200Response
 import com.nothomealone.api.models.FileNoteRequest
+import com.nothomealone.api.models.GetAiProvider200Response
 import com.nothomealone.api.models.GetApiMeta200Response
 import com.nothomealone.api.models.GetAssistantSettings200Response
 import com.nothomealone.api.models.GetBackupRetention200Response
@@ -151,6 +154,7 @@ import com.nothomealone.api.models.GetFilesFolder200Response
 import com.nothomealone.api.models.GetHealth200Response
 import com.nothomealone.api.models.GetHealthDefaultResponse
 import com.nothomealone.api.models.GetInstance200Response
+import com.nothomealone.api.models.GetJustSayIt200Response
 import com.nothomealone.api.models.GetLocationControl200Response
 import com.nothomealone.api.models.GetLocationHistory200Response
 import com.nothomealone.api.models.GetLocationMap200Response
@@ -199,6 +203,8 @@ import com.nothomealone.api.models.InstallUpdateRequest
 import com.nothomealone.api.models.IssueAppSignInCode200Response
 import com.nothomealone.api.models.IssueAppSignInCodeRequest
 import com.nothomealone.api.models.IssueGoogleSignInNonce200Response
+import com.nothomealone.api.models.ListAiProviderModels200Response
+import com.nothomealone.api.models.ListAiProviderModelsRequest
 import com.nothomealone.api.models.ListAuditLog200Response
 import com.nothomealone.api.models.ListCalendarEventComments200Response
 import com.nothomealone.api.models.ListCalendarFeedLinks200Response
@@ -320,10 +326,14 @@ import com.nothomealone.api.models.StartSsoConfirmRequest
 import com.nothomealone.api.models.StartSsoJoinRequest
 import com.nothomealone.api.models.StartSsoSignIn200Response
 import com.nothomealone.api.models.StartSsoSignInRequest
+import com.nothomealone.api.models.SuggestFromSentence200Response
+import com.nothomealone.api.models.SuggestFromSentenceRequest
 import com.nothomealone.api.models.SwitchModule200Response
 import com.nothomealone.api.models.SwitchModuleRequest
 import com.nothomealone.api.models.SwitchUpdateBranchRequest
 import com.nothomealone.api.models.TakeBackup201Response
+import com.nothomealone.api.models.TestAiProvider200Response
+import com.nothomealone.api.models.TestAiProviderRequest
 import com.nothomealone.api.models.UndoTaskDone200Response
 import com.nothomealone.api.models.UpdateMemberProfileRequest
 import com.nothomealone.api.models.UpdateOwnProfile200Response
@@ -1162,6 +1172,39 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Connects an AI provider or changes its settings. Turning it on needs a passed test of the same connection, else &#x60;ai-provider-not-tested&#x60;. A key is never kept for another kind or address. Admins only, with a recent sign-in.
+     * @param changeAiProviderRequest The AI provider to connect, or its changed settings.
+     * @return ChangeAiProvider200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeAiProvider(changeAiProviderRequest: ChangeAiProviderRequest): HttpResponse<ChangeAiProvider200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeAiProviderRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/integrations/ai-provider",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
     /**
@@ -4037,6 +4080,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Answers the family&#39;s AI provider, never its key. Admins only.
+     * @return GetAiProvider200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getAiProvider(): HttpResponse<GetAiProvider200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/integrations/ai-provider",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Answers the API versions the server speaks and its release, outside every version, so an app can check before signing in whether it speaks one of them, and tell the member to update the app or the server when it doesn&#39;t.
      * @return GetApiMeta200Response
      */
@@ -4578,6 +4653,38 @@ open class DefaultApi : ApiClient {
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Answers whether the caller may use \&quot;Just say it\&quot; now, what it may suggest to them and who a sentence is sent to.
+     * @return GetJustSayIt200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getJustSayIt(): HttpResponse<GetJustSayIt200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/just-say-it",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
         )
 
         return request(
@@ -6093,6 +6200,39 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Lists the models of the connection. At most 10 a minute per admin, with the tests. Admins only, with a recent sign-in.
+     * @param listAiProviderModelsRequest The connection to list the models of, saved or not.
+     * @return ListAiProviderModels200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listAiProviderModels(listAiProviderModelsRequest: ListAiProviderModelsRequest): HttpResponse<ListAiProviderModels200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = listAiProviderModelsRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/integrations/ai-provider/models",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
 
@@ -8662,6 +8802,37 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Removes the AI provider and its key; does nothing when there is none. Admins only, with a recent sign-in.
+     * @return void
+     */
+    open suspend fun removeAiProvider(): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/integrations/ai-provider",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Takes the caller&#39;s reaction with the emoji off the message; one that isn&#39;t there changes nothing. A deleted message is &#x60;not-found&#x60;; a closed direct message is &#x60;conversation-closed&#x60;.
      * @param messageId The message&#39;s id.
      * @param emoji One emoji of the fixed set, URL-encoded in a path: 😂 😮 😢 😀 😊 😍 🥰 😎 🤔 😅 🙃 😴 🤗 😡 🥺 ❤️ 🧡 💛 💚 💙 💜 💔 💕 👍 🙏 👎 👏 🙌 👋 💪 🤝 ✌️ 👌 🎉 🎂 🎁 🥳 ✨ 🔥 ⭐ 🏆 ✅ ❌ ❓ 👀 💯 ☕ 🍕 🏠. Any other is &#x60;validation-failed&#x60;, with the reason &#x60;unknown-reaction&#x60;.
@@ -11115,6 +11286,39 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Sends the sentence to the AI provider and answers what it suggests adding; it adds nothing and keeps nothing. Fails with &#x60;ai-provider-off&#x60;, &#x60;ai-provider-not-answering&#x60;, &#x60;ai-provider-needs-admin&#x60; or &#x60;ai-answer-not-usable&#x60;. At most 30 an hour per member, one at a time.
+     * @param suggestFromSentenceRequest The sentence to find suggestions in.
+     * @return SuggestFromSentence200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun suggestFromSentence(suggestFromSentenceRequest: SuggestFromSentenceRequest): HttpResponse<SuggestFromSentence200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = suggestFromSentenceRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/just-say-it",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Switches a module on or off for the whole instance, at once and with no restart. Admins only, with a recent sign-in; an unknown key is &#x60;module-not-found&#x60;. Switching on a module while one it requires is off is &#x60;module-requires-module&#x60;; switching a module off also switches off every module that requires it, in one change.
      * @param key The module&#39;s key.
      * @param switchModuleRequest The module&#39;s new switch.
@@ -11210,6 +11414,39 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Sends the made-up sentence \&quot;buy milk\&quot; to the connection and answers whether a usable answer came, or what is wrong. It saves no settings. At most 10 a minute per admin, with the model lists. Admins only, with a recent sign-in.
+     * @param testAiProviderRequest The connection to test, saved or not.
+     * @return TestAiProvider200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun testAiProvider(testAiProviderRequest: TestAiProviderRequest): HttpResponse<TestAiProvider200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = testAiProviderRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/integrations/ai-provider/test",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
     /**

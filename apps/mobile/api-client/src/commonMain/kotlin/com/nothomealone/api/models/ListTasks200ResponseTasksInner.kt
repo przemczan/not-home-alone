@@ -23,7 +23,7 @@
 
 package com.nothomealone.api.models
 
-import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerAddedThrough
+import com.nothomealone.api.models.AddShoppingItem201ResponseAddedThrough
 import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerChangedThrough
 import com.nothomealone.api.models.ListTasks200ResponseTasksInnerChecklistInner
 import com.nothomealone.api.models.ListTasks200ResponseTasksInnerRepeat
@@ -41,24 +41,24 @@ import kotlinx.serialization.encoding.*
  * @param description The task's description; empty for none.
  * @param category The task's category, from a fixed list; `other` when not chosen.
  * @param priority The task's priority; `medium` when not chosen.
- * @param assigneeId The member an assistant acts as; null for an integration session.
+ * @param assigneeId The member who ticked the item as bought, or null while it is not bought.
  * @param `private` Whether only its owner sees the task; a private task is given to its owner.
  * @param ownerId The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names.
  * @param dueDate The day the task is due, `YYYY-MM-DD`, on the family's wall clock.
  * @param dueTime The time the task is due, `HH:MM`, on the family's wall clock; needs a due date.
  * @param points The task's points, 0–100; only a Parent sets them, and a private task has 0.
  * @param status Whether the task is still to do, `open`; marked done by a Child and waiting for a Parent, `waiting-for-approval`; or `done`.
- * @param doneBy The member an assistant acts as; null for an integration session.
+ * @param doneBy The member who ticked the item as bought, or null while it is not bought.
  * @param doneAt When it last signed in; null if never.
- * @param pointsMemberId The member an assistant acts as; null for an integration session.
+ * @param pointsMemberId The member who ticked the item as bought, or null while it is not bought.
  * @param pointsAdded The points the task added to its points member that no undo has taken back, as its points history shows: 0 while it is open or waiting, and for a task done while Rewards was off. Above 0, only a Parent undoes it.
- * @param approvedBy The member an assistant acts as; null for an integration session.
+ * @param approvedBy The member who ticked the item as bought, or null while it is not bought.
  * @param approvedAt When it last signed in; null if never.
  * @param sentBack
  * @param createdAt When the task was made.
  * @param checklist The task's checklist steps, in order.
  * @param repeat
- * @param seriesId The member an assistant acts as; null for an integration session.
+ * @param seriesId The member who ticked the item as bought, or null while it is not bought.
  * @param addedThrough
  * @param changedThrough
  */
@@ -81,7 +81,7 @@ data class ListTasks200ResponseTasksInner (
     /* The task's priority; `medium` when not chosen. */
     @SerialName(value = "priority") @Required val priority: ListTasks200ResponseTasksInner.Priority,
 
-    /* The member an assistant acts as; null for an integration session. */
+    /* The member who ticked the item as bought, or null while it is not bought. */
     @SerialName(value = "assigneeId") @Required val assigneeId: kotlin.String?,
 
     /* Whether only its owner sees the task; a private task is given to its owner. */
@@ -102,19 +102,19 @@ data class ListTasks200ResponseTasksInner (
     /* Whether the task is still to do, `open`; marked done by a Child and waiting for a Parent, `waiting-for-approval`; or `done`. */
     @SerialName(value = "status") @Required val status: ListTasks200ResponseTasksInner.Status,
 
-    /* The member an assistant acts as; null for an integration session. */
+    /* The member who ticked the item as bought, or null while it is not bought. */
     @SerialName(value = "doneBy") @Required val doneBy: kotlin.String?,
 
     /* When it last signed in; null if never. */
     @SerialName(value = "doneAt") @Required val doneAt: kotlin.time.Instant?,
 
-    /* The member an assistant acts as; null for an integration session. */
+    /* The member who ticked the item as bought, or null while it is not bought. */
     @SerialName(value = "pointsMemberId") @Required val pointsMemberId: kotlin.String?,
 
     /* The points the task added to its points member that no undo has taken back, as its points history shows: 0 while it is open or waiting, and for a task done while Rewards was off. Above 0, only a Parent undoes it. */
     @SerialName(value = "pointsAdded") @Required val pointsAdded: kotlin.Long,
 
-    /* The member an assistant acts as; null for an integration session. */
+    /* The member who ticked the item as bought, or null while it is not bought. */
     @SerialName(value = "approvedBy") @Required val approvedBy: kotlin.String?,
 
     /* When it last signed in; null if never. */
@@ -130,10 +130,10 @@ data class ListTasks200ResponseTasksInner (
 
     @SerialName(value = "repeat") @Required val repeat: ListTasks200ResponseTasksInnerRepeat?,
 
-    /* The member an assistant acts as; null for an integration session. */
+    /* The member who ticked the item as bought, or null while it is not bought. */
     @SerialName(value = "seriesId") @Required val seriesId: kotlin.String?,
 
-    @SerialName(value = "addedThrough") val addedThrough: GetShoppingList200ResponseItemsInnerAddedThrough? = null,
+    @SerialName(value = "addedThrough") val addedThrough: AddShoppingItem201ResponseAddedThrough? = null,
 
     @SerialName(value = "changedThrough") val changedThrough: GetShoppingList200ResponseItemsInnerChangedThrough? = null
 

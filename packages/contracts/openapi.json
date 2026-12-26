@@ -22309,6 +22309,152 @@
                                     "properties": {
                                       "setting": {
                                         "type": "string",
+                                        "const": "ai-provider",
+                                        "description": "Which settings changed."
+                                      },
+                                      "before": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": ["openai-compatible", "claude"]
+                                              },
+                                              { "type": "null" }
+                                            ],
+                                            "description": "The provider's kind; null for none."
+                                          },
+                                          "on": {
+                                            "type": "boolean",
+                                            "description": "Whether it is on."
+                                          },
+                                          "address": {
+                                            "description": "Its base address; null for Claude or none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "homeNetwork": {
+                                            "type": "boolean",
+                                            "description": "Whether the address is in the home network."
+                                          },
+                                          "keySet": {
+                                            "type": "boolean",
+                                            "description": "Whether a key is saved; never the key itself."
+                                          },
+                                          "model": {
+                                            "description": "The model; null for none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "calendar": {
+                                            "type": "boolean",
+                                            "description": "Whether it may suggest events."
+                                          },
+                                          "shoppingList": {
+                                            "type": "boolean",
+                                            "description": "Whether it may suggest shopping items."
+                                          },
+                                          "tasks": {
+                                            "type": "boolean",
+                                            "description": "Whether it may suggest tasks."
+                                          },
+                                          "childrenMayUse": {
+                                            "type": "boolean",
+                                            "description": "Whether Children may use it."
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "on",
+                                          "address",
+                                          "homeNetwork",
+                                          "keySet",
+                                          "model",
+                                          "calendar",
+                                          "shoppingList",
+                                          "tasks",
+                                          "childrenMayUse"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings before the change."
+                                      },
+                                      "after": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": ["openai-compatible", "claude"]
+                                              },
+                                              { "type": "null" }
+                                            ],
+                                            "description": "The provider's kind; null for none."
+                                          },
+                                          "on": {
+                                            "type": "boolean",
+                                            "description": "Whether it is on."
+                                          },
+                                          "address": {
+                                            "description": "Its base address; null for Claude or none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "homeNetwork": {
+                                            "type": "boolean",
+                                            "description": "Whether the address is in the home network."
+                                          },
+                                          "keySet": {
+                                            "type": "boolean",
+                                            "description": "Whether a key is saved; never the key itself."
+                                          },
+                                          "model": {
+                                            "description": "The model; null for none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "calendar": {
+                                            "type": "boolean",
+                                            "description": "Whether it may suggest events."
+                                          },
+                                          "shoppingList": {
+                                            "type": "boolean",
+                                            "description": "Whether it may suggest shopping items."
+                                          },
+                                          "tasks": {
+                                            "type": "boolean",
+                                            "description": "Whether it may suggest tasks."
+                                          },
+                                          "childrenMayUse": {
+                                            "type": "boolean",
+                                            "description": "Whether Children may use it."
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "on",
+                                          "address",
+                                          "homeNetwork",
+                                          "keySet",
+                                          "model",
+                                          "calendar",
+                                          "shoppingList",
+                                          "tasks",
+                                          "childrenMayUse"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings after the change."
+                                      },
+                                      "keyChanged": {
+                                        "type": "boolean",
+                                        "description": "Whether a new key was saved, which the values alone can't show."
+                                      }
+                                    },
+                                    "required": ["setting", "before", "after", "keyChanged"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "setting": {
+                                        "type": "string",
                                         "const": "files-folder",
                                         "description": "Which settings changed."
                                       },
@@ -27601,6 +27747,152 @@
                                     "properties": {
                                       "setting": {
                                         "type": "string",
+                                        "const": "ai-provider",
+                                        "description": "Which settings changed."
+                                      },
+                                      "before": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": ["openai-compatible", "claude"]
+                                              },
+                                              { "type": "null" }
+                                            ],
+                                            "description": "The provider's kind; null for none."
+                                          },
+                                          "on": {
+                                            "type": "boolean",
+                                            "description": "Whether it is on."
+                                          },
+                                          "address": {
+                                            "description": "Its base address; null for Claude or none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "homeNetwork": {
+                                            "type": "boolean",
+                                            "description": "Whether the address is in the home network."
+                                          },
+                                          "keySet": {
+                                            "type": "boolean",
+                                            "description": "Whether a key is saved; never the key itself."
+                                          },
+                                          "model": {
+                                            "description": "The model; null for none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "calendar": {
+                                            "type": "boolean",
+                                            "description": "Whether it may suggest events."
+                                          },
+                                          "shoppingList": {
+                                            "type": "boolean",
+                                            "description": "Whether it may suggest shopping items."
+                                          },
+                                          "tasks": {
+                                            "type": "boolean",
+                                            "description": "Whether it may suggest tasks."
+                                          },
+                                          "childrenMayUse": {
+                                            "type": "boolean",
+                                            "description": "Whether Children may use it."
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "on",
+                                          "address",
+                                          "homeNetwork",
+                                          "keySet",
+                                          "model",
+                                          "calendar",
+                                          "shoppingList",
+                                          "tasks",
+                                          "childrenMayUse"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings before the change."
+                                      },
+                                      "after": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": ["openai-compatible", "claude"]
+                                              },
+                                              { "type": "null" }
+                                            ],
+                                            "description": "The provider's kind; null for none."
+                                          },
+                                          "on": {
+                                            "type": "boolean",
+                                            "description": "Whether it is on."
+                                          },
+                                          "address": {
+                                            "description": "Its base address; null for Claude or none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "homeNetwork": {
+                                            "type": "boolean",
+                                            "description": "Whether the address is in the home network."
+                                          },
+                                          "keySet": {
+                                            "type": "boolean",
+                                            "description": "Whether a key is saved; never the key itself."
+                                          },
+                                          "model": {
+                                            "description": "The model; null for none.",
+                                            "type": ["string", "null"]
+                                          },
+                                          "calendar": {
+                                            "type": "boolean",
+                                            "description": "Whether it may suggest events."
+                                          },
+                                          "shoppingList": {
+                                            "type": "boolean",
+                                            "description": "Whether it may suggest shopping items."
+                                          },
+                                          "tasks": {
+                                            "type": "boolean",
+                                            "description": "Whether it may suggest tasks."
+                                          },
+                                          "childrenMayUse": {
+                                            "type": "boolean",
+                                            "description": "Whether Children may use it."
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "on",
+                                          "address",
+                                          "homeNetwork",
+                                          "keySet",
+                                          "model",
+                                          "calendar",
+                                          "shoppingList",
+                                          "tasks",
+                                          "childrenMayUse"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "The settings after the change."
+                                      },
+                                      "keyChanged": {
+                                        "type": "boolean",
+                                        "description": "Whether a new key was saved, which the values alone can't show."
+                                      }
+                                    },
+                                    "required": ["setting", "before", "after", "keyChanged"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "setting": {
+                                        "type": "string",
                                         "const": "files-folder",
                                         "description": "Which settings changed."
                                       },
@@ -30416,6 +30708,1124 @@
                   "required": ["members", "everyoneOut"],
                   "additionalProperties": false,
                   "description": "Who is home, of the members who chose to share it."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/ai-provider": {
+      "get": {
+        "operationId": "getAiProvider",
+        "description": "Answers the family's AI provider, never its key. Admins only.",
+        "x-access": "admin",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "The AI provider's settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["openai-compatible", "claude"],
+                              "description": "An OpenAI-compatible service, such as a local model, or Claude."
+                            },
+                            "address": {
+                              "description": "An OpenAI-compatible service's base address; null for Claude.",
+                              "type": ["string", "null"]
+                            },
+                            "homeNetwork": {
+                              "type": "boolean",
+                              "description": "Whether the address is in the home network or on the server's own machine: only there is `http://` allowed, and with this on, nothing outside it is reached. False for Claude."
+                            },
+                            "keySet": {
+                              "type": "boolean",
+                              "description": "Whether a key is saved; the key itself is never answered."
+                            },
+                            "model": {
+                              "type": "string",
+                              "description": "The model's id, as the provider names it."
+                            },
+                            "on": {
+                              "type": "boolean",
+                              "description": "Whether \"Just say it\" may use the provider."
+                            },
+                            "modules": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": ["calendar", "shopping-list", "tasks"]
+                              },
+                              "description": "The modules it may suggest something for."
+                            },
+                            "childrenMayUse": {
+                              "type": "boolean",
+                              "description": "Whether Children may use \"Just say it\"."
+                            },
+                            "tested": {
+                              "type": "boolean",
+                              "description": "Whether a test of this connection passed, which turning it on needs."
+                            },
+                            "needsAdmin": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "reason": {
+                                      "type": "string",
+                                      "enum": [
+                                        "address-not-allowed",
+                                        "key-refused",
+                                        "key-unreadable",
+                                        "no-credit",
+                                        "not-found",
+                                        "request-refused"
+                                      ],
+                                      "description": "Why calls fail."
+                                    },
+                                    "since": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                      "description": "When the first of them failed."
+                                    }
+                                  },
+                                  "required": ["reason", "since"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Set while calls fail until an admin does something; null otherwise."
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "address",
+                            "homeNetwork",
+                            "keySet",
+                            "model",
+                            "on",
+                            "modules",
+                            "childrenMayUse",
+                            "tested",
+                            "needsAdmin"
+                          ],
+                          "additionalProperties": false,
+                          "description": "The family's AI provider, never its key."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The AI provider; null until an admin connects one."
+                    }
+                  },
+                  "required": ["provider"],
+                  "additionalProperties": false,
+                  "description": "The AI provider's settings."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "changeAiProvider",
+        "description": "Connects an AI provider or changes its settings. Turning it on needs a passed test of the same connection, else `ai-provider-not-tested`. A key is never kept for another kind or address. Admins only, with a recent sign-in.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The AI provider to connect, or its changed settings.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["openai-compatible", "claude"],
+                    "description": "An OpenAI-compatible service, such as a local model, or Claude."
+                  },
+                  "address": {
+                    "anyOf": [{ "type": "string", "maxLength": 500 }, { "type": "null" }],
+                    "description": "An OpenAI-compatible service's base address, such as `http://192.168.1.20:11434/v1`; null for Claude, whose address is fixed."
+                  },
+                  "homeNetwork": {
+                    "type": "boolean",
+                    "description": "Whether the address is in the home network or on the server's own machine: only there is `http://` allowed, and with this on, nothing outside it is reached. False for Claude."
+                  },
+                  "key": {
+                    "description": "The provider's key: left out for the saved one, which is only kept for the same kind and address; null for none.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000,
+                        "pattern": "^[\\x21-\\x7e]+$"
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "The model's id, as the provider names it."
+                  },
+                  "on": {
+                    "type": "boolean",
+                    "description": "Whether \"Just say it\" may use the provider."
+                  },
+                  "modules": {
+                    "type": "array",
+                    "items": { "type": "string", "enum": ["calendar", "shopping-list", "tasks"] },
+                    "description": "The modules it may suggest something for."
+                  },
+                  "childrenMayUse": {
+                    "type": "boolean",
+                    "description": "Whether Children may use \"Just say it\"."
+                  }
+                },
+                "required": [
+                  "kind",
+                  "address",
+                  "homeNetwork",
+                  "model",
+                  "on",
+                  "modules",
+                  "childrenMayUse"
+                ],
+                "additionalProperties": false,
+                "description": "The AI provider to connect, or its changed settings."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The settings as they are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["openai-compatible", "claude"],
+                              "description": "An OpenAI-compatible service, such as a local model, or Claude."
+                            },
+                            "address": {
+                              "description": "An OpenAI-compatible service's base address; null for Claude.",
+                              "type": ["string", "null"]
+                            },
+                            "homeNetwork": {
+                              "type": "boolean",
+                              "description": "Whether the address is in the home network or on the server's own machine: only there is `http://` allowed, and with this on, nothing outside it is reached. False for Claude."
+                            },
+                            "keySet": {
+                              "type": "boolean",
+                              "description": "Whether a key is saved; the key itself is never answered."
+                            },
+                            "model": {
+                              "type": "string",
+                              "description": "The model's id, as the provider names it."
+                            },
+                            "on": {
+                              "type": "boolean",
+                              "description": "Whether \"Just say it\" may use the provider."
+                            },
+                            "modules": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": ["calendar", "shopping-list", "tasks"]
+                              },
+                              "description": "The modules it may suggest something for."
+                            },
+                            "childrenMayUse": {
+                              "type": "boolean",
+                              "description": "Whether Children may use \"Just say it\"."
+                            },
+                            "tested": {
+                              "type": "boolean",
+                              "description": "Whether a test of this connection passed, which turning it on needs."
+                            },
+                            "needsAdmin": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "reason": {
+                                      "type": "string",
+                                      "enum": [
+                                        "address-not-allowed",
+                                        "key-refused",
+                                        "key-unreadable",
+                                        "no-credit",
+                                        "not-found",
+                                        "request-refused"
+                                      ],
+                                      "description": "Why calls fail."
+                                    },
+                                    "since": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                      "description": "When the first of them failed."
+                                    }
+                                  },
+                                  "required": ["reason", "since"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ],
+                              "description": "Set while calls fail until an admin does something; null otherwise."
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "address",
+                            "homeNetwork",
+                            "keySet",
+                            "model",
+                            "on",
+                            "modules",
+                            "childrenMayUse",
+                            "tested",
+                            "needsAdmin"
+                          ],
+                          "additionalProperties": false,
+                          "description": "The family's AI provider, never its key."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The AI provider; null until an admin connects one."
+                    }
+                  },
+                  "required": ["provider"],
+                  "additionalProperties": false,
+                  "description": "The settings as they are now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeAiProvider",
+        "description": "Removes the AI provider and its key; does nothing when there is none. Admins only, with a recent sign-in.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "204": { "description": "There is no AI provider now." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/ai-provider/test": {
+      "post": {
+        "operationId": "testAiProvider",
+        "description": "Sends the made-up sentence \"buy milk\" to the connection and answers whether a usable answer came, or what is wrong. It saves no settings. At most 10 a minute per admin, with the model lists. Admins only, with a recent sign-in.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The connection to test, saved or not.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["openai-compatible", "claude"],
+                    "description": "An OpenAI-compatible service, such as a local model, or Claude."
+                  },
+                  "address": {
+                    "anyOf": [{ "type": "string", "maxLength": 500 }, { "type": "null" }],
+                    "description": "An OpenAI-compatible service's base address, such as `http://192.168.1.20:11434/v1`; null for Claude, whose address is fixed."
+                  },
+                  "homeNetwork": {
+                    "type": "boolean",
+                    "description": "Whether the address is in the home network or on the server's own machine: only there is `http://` allowed, and with this on, nothing outside it is reached. False for Claude."
+                  },
+                  "key": {
+                    "description": "The provider's key: left out for the saved one, which is only kept for the same kind and address; null for none.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000,
+                        "pattern": "^[\\x21-\\x7e]+$"
+                      },
+                      { "type": "null" }
+                    ]
+                  },
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "The model's id, as the provider names it."
+                  }
+                },
+                "required": ["kind", "address", "homeNetwork", "model"],
+                "additionalProperties": false,
+                "description": "The connection to test, saved or not."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How the test went.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "passed": { "type": "boolean", "description": "Whether a usable answer came." },
+                    "milliseconds": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How long the last request took."
+                    },
+                    "failure": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "address-not-allowed",
+                            "unreachable",
+                            "timed-out",
+                            "busy",
+                            "key-refused",
+                            "key-unreadable",
+                            "no-credit",
+                            "not-found",
+                            "request-refused",
+                            "answer-not-usable"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "What is wrong; null if nothing."
+                    }
+                  },
+                  "required": ["passed", "milliseconds", "failure"],
+                  "additionalProperties": false,
+                  "description": "How the test went."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/ai-provider/models": {
+      "post": {
+        "operationId": "listAiProviderModels",
+        "description": "Lists the models of the connection. At most 10 a minute per admin, with the tests. Admins only, with a recent sign-in.",
+        "x-access": "admin",
+        "x-recent-sign-in": true,
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The connection to list the models of, saved or not.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["openai-compatible", "claude"],
+                    "description": "An OpenAI-compatible service, such as a local model, or Claude."
+                  },
+                  "address": {
+                    "anyOf": [{ "type": "string", "maxLength": 500 }, { "type": "null" }],
+                    "description": "An OpenAI-compatible service's base address, such as `http://192.168.1.20:11434/v1`; null for Claude, whose address is fixed."
+                  },
+                  "homeNetwork": {
+                    "type": "boolean",
+                    "description": "Whether the address is in the home network or on the server's own machine: only there is `http://` allowed, and with this on, nothing outside it is reached. False for Claude."
+                  },
+                  "key": {
+                    "description": "The provider's key: left out for the saved one, which is only kept for the same kind and address; null for none.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000,
+                        "pattern": "^[\\x21-\\x7e]+$"
+                      },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "required": ["kind", "address", "homeNetwork"],
+                "additionalProperties": false,
+                "description": "The connection to list the models of, saved or not."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The models the provider lists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string", "description": "The model's id." },
+                          "name": {
+                            "type": "string",
+                            "description": "The model's name, or its id when it has none."
+                          }
+                        },
+                        "required": ["id", "name"],
+                        "additionalProperties": false,
+                        "description": "One model."
+                      },
+                      "description": "The provider's models, in its order; empty when it lists none."
+                    },
+                    "failure": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "address-not-allowed",
+                            "unreachable",
+                            "timed-out",
+                            "busy",
+                            "key-refused",
+                            "key-unreadable",
+                            "no-credit",
+                            "not-found",
+                            "request-refused",
+                            "answer-not-usable"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "What is wrong; null if nothing."
+                    }
+                  },
+                  "required": ["models", "failure"],
+                  "additionalProperties": false,
+                  "description": "The models the provider lists."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/just-say-it": {
+      "get": {
+        "operationId": "getJustSayIt",
+        "description": "Answers whether the caller may use \"Just say it\" now, what it may suggest to them and who a sentence is sent to.",
+        "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "Whether the caller may use \"Just say it\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "available": {
+                      "type": "boolean",
+                      "description": "Whether the caller may use it now: a provider is on and `kinds` isn't empty."
+                    },
+                    "kinds": {
+                      "type": "array",
+                      "items": { "type": "string", "enum": ["event", "shopping-item", "task"] },
+                      "description": "What may be suggested to the caller: only what they may add."
+                    },
+                    "sentTo": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "receiver": {
+                              "type": "string",
+                              "enum": ["claude", "openai", "home-network", "other"],
+                              "description": "Claude, OpenAI, a model in the home network, or another service."
+                            },
+                            "host": {
+                              "description": "Another service's host; null for the others.",
+                              "type": ["string", "null"]
+                            }
+                          },
+                          "required": ["receiver", "host"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Who a sentence is sent to; null while it isn't available."
+                    },
+                    "needsAdmin": {
+                      "type": "boolean",
+                      "description": "Whether calls fail until an admin does something."
+                    }
+                  },
+                  "required": ["available", "kinds", "sentTo", "needsAdmin"],
+                  "additionalProperties": false,
+                  "description": "Whether the caller may use \"Just say it\"."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "suggestFromSentence",
+        "description": "Sends the sentence to the AI provider and answers what it suggests adding; it adds nothing and keeps nothing. Fails with `ai-provider-off`, `ai-provider-not-answering`, `ai-provider-needs-admin` or `ai-answer-not-usable`. At most 30 an hour per member, one at a time.",
+        "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The sentence to find suggestions in.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sentence": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "description": "What the member typed, 1–500 characters once trimmed."
+                  }
+                },
+                "required": ["sentence"],
+                "additionalProperties": false,
+                "description": "The sentence to find suggestions in."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the sentence suggests adding. Nothing was added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "suggestions": {
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "event",
+                                "description": "An event."
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120,
+                                "description": "The event's title, 1–120 characters once trimmed."
+                              },
+                              "place": {
+                                "type": "string",
+                                "maxLength": 200,
+                                "description": "Where the event is, at most 200 characters once trimmed; empty for none."
+                              },
+                              "allDay": {
+                                "type": "boolean",
+                                "description": "Whether the event takes whole days."
+                              },
+                              "start": {
+                                "type": "string",
+                                "description": "When it starts, as `POST /calendar/events` takes it."
+                              },
+                              "end": {
+                                "type": "string",
+                                "description": "When it ends; for an all-day event its last day."
+                              },
+                              "timeZone": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64,
+                                    "description": "An IANA time zone, such as \"Europe/Warsaw\", or \"UTC\"."
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "The caller's time zone, which the times are in; null for an all-day event."
+                              },
+                              "people": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string",
+                                      "description": "The name as the provider read it."
+                                    },
+                                    "memberId": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        { "type": "null" }
+                                      ],
+                                      "description": "The member it names; null when none or more than one does, for the caller to pick."
+                                    }
+                                  },
+                                  "required": ["name", "memberId"],
+                                  "additionalProperties": false,
+                                  "description": "Someone the sentence names."
+                                },
+                                "description": "Who takes part, as the sentence names them."
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "title",
+                              "place",
+                              "allDay",
+                              "start",
+                              "end",
+                              "timeZone",
+                              "people"
+                            ],
+                            "additionalProperties": false,
+                            "description": "An event to add to the calendar."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "shopping-item",
+                                "description": "A shopping item."
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120,
+                                "description": "The item's name, 1–120 characters once trimmed; two items may share one."
+                              },
+                              "quantity": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9999,
+                                    "multipleOf": 0.001,
+                                    "description": "How much the sentence says to buy."
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "How much to buy; null when not said."
+                              },
+                              "unit": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "pieces",
+                                      "pack",
+                                      "bag",
+                                      "can",
+                                      "bottle",
+                                      "jar",
+                                      "g",
+                                      "dag",
+                                      "kg",
+                                      "ml",
+                                      "l"
+                                    ],
+                                    "description": "The quantity's unit, as a stable key; the label comes from the translations."
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "The quantity's unit; null for none."
+                              }
+                            },
+                            "required": ["kind", "name", "quantity", "unit"],
+                            "additionalProperties": false,
+                            "description": "An item to add to a shopping list, which the caller picks."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "task",
+                                "description": "A task."
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120,
+                                "description": "The task's title, 1–120 characters once trimmed."
+                              },
+                              "dueDate": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                    "description": "The day the task is due, `YYYY-MM-DD`, on the family's wall clock."
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "The day it is due, on the family's clock."
+                              },
+                              "dueTime": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                                    "description": "The time the task is due, `HH:MM`, on the family's wall clock; needs a due date."
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "The time it is due, on the family's clock; null for none."
+                              },
+                              "person": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "description": "The name as the provider read it."
+                                      },
+                                      "memberId": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                          },
+                                          { "type": "null" }
+                                        ],
+                                        "description": "The member it names; null when none or more than one does, for the caller to pick."
+                                      }
+                                    },
+                                    "required": ["name", "memberId"],
+                                    "additionalProperties": false,
+                                    "description": "Someone the sentence names."
+                                  },
+                                  { "type": "null" }
+                                ],
+                                "description": "Who it is for; null for anyone."
+                              }
+                            },
+                            "required": ["kind", "title", "dueDate", "dueTime", "person"],
+                            "additionalProperties": false,
+                            "description": "A task to add."
+                          }
+                        ],
+                        "description": "One thing the caller may add, change or leave out."
+                      },
+                      "description": "At most 10, in the sentence's order; empty when nothing to add was found."
+                    }
+                  },
+                  "required": ["suggestions"],
+                  "additionalProperties": false,
+                  "description": "What the sentence suggests adding. Nothing was added."
                 }
               }
             }

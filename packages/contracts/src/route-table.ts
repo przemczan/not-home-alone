@@ -1,4 +1,5 @@
 import { accountsRoutes } from "./accounts.ts";
+import { aiProviderRoutes } from "./ai-provider.ts";
 import { appSignInRoutes } from "./app-sign-in.ts";
 import {
   assistantSettingsRoutes,
@@ -27,6 +28,7 @@ import {
   integrationSessionRoutes,
 } from "./integrations.ts";
 import { invitationsRoutes } from "./invitations.ts";
+import { justSayItRoutes } from "./just-say-it.ts";
 import { memberManagementRoutes } from "./member-management.ts";
 import { memberPermissionsRoutes } from "./member-permissions.ts";
 import { modulesRoutes } from "./modules.ts";
@@ -78,6 +80,8 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(integrationSessionRoutes),
   ...Object.values(integrationSessionActionRoutes),
   ...Object.values(whoIsHomeRoutes),
+  ...Object.values(aiProviderRoutes),
+  ...Object.values(justSayItRoutes),
   ...Object.values(assistantSettingsRoutes),
   ...Object.values(ownAssistantsRoutes),
   ...Object.values(assistantSignInRoutes),

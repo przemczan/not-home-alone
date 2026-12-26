@@ -23,9 +23,9 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.AddShoppingItem201ResponseAddedThrough
 import com.nothomealone.api.models.CreateCalendarEvent201ResponseParticipantsInner
 import com.nothomealone.api.models.CreateCalendarEventRequestRepeat
-import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerAddedThrough
 import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerChangedThrough
 import com.nothomealone.api.models.ListCalendarOccurrences200ResponseOccurrencesInnerOneOfPlaceLink
 
@@ -125,7 +125,7 @@ data class ChangeCalendarEvent200Response (
     /* When the event was last changed. */
     @SerialName(value = "updatedAt") @Required val updatedAt: kotlin.time.Instant,
 
-    @SerialName(value = "addedThrough") val addedThrough: GetShoppingList200ResponseItemsInnerAddedThrough? = null,
+    @SerialName(value = "addedThrough") val addedThrough: AddShoppingItem201ResponseAddedThrough? = null,
 
     @SerialName(value = "changedThrough") val changedThrough: GetShoppingList200ResponseItemsInnerChangedThrough? = null
 

@@ -1,7 +1,9 @@
+import { aiProviderAdminReasons } from "@nothomealone/contracts";
 import { languages, resources } from "@nothomealone/translations";
 import { describe, expect, it } from "vitest";
 import {
   ADMIN_RESET,
+  AI_PROVIDER_NEEDS_ADMIN,
   ASSISTANT_CONNECTED,
   BACKUP_FAILED,
   BACKUPS_WORK_AGAIN,
@@ -24,6 +26,7 @@ const contexts: Readonly<Record<string, readonly string[]>> = {
     "snapshot-failed",
   ],
   [BACKUPS_WORK_AGAIN]: [],
+  [AI_PROVIDER_NEEDS_ADMIN]: aiProviderAdminReasons,
   [ASSISTANT_CONNECTED]: [],
   [CONNECTION_MESSAGE]: [],
 };

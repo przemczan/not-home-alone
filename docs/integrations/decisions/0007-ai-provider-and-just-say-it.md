@@ -4,7 +4,7 @@ An admin connects one OpenAI-compatible service or Claude. "Just say it" sends
 it the member's sentence, the date, the time zone and the language, and nothing
 the family stored. It suggests; the member confirms.
 
-- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Designed, not built yet.** The points marked "to confirm" hold once the user approves the screen design ([list](../spec.md#to-confirm)). It follows [product 0018](../../product/decisions/0018-outside-services-off-until-turned-on.md).
+- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Built on the server; the screens aren't yet.** The points marked "to confirm" hold once the user approves the screen design ([list](../spec.md#to-confirm)). It follows [product 0018](../../product/decisions/0018-outside-services-off-until-turned-on.md).
 
 ## Context
 

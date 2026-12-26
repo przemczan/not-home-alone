@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { aiProviderKinds } from "./ai-provider.ts";
 import { chatHistoryClearingSchema, chatHistoryClearingSizeSchema } from "./chat/routes.ts";
 import { emailSendingFailures, mailServerSecurities } from "./email-settings.ts";
 import { moduleKeySchema, permissionSchema } from "./modules.ts";
@@ -187,6 +188,21 @@ const emailValuesSchema = z
   })
   .describe("The email settings; every value null while email is off.");
 
+const aiProviderValuesSchema = z
+  .strictObject({
+    kind: z.enum(aiProviderKinds).nullable().describe("The provider's kind; null for none."),
+    on: z.boolean().describe("Whether it is on."),
+    address: z.string().nullable().describe("Its base address; null for Claude or none."),
+    homeNetwork: z.boolean().describe("Whether the address is in the home network."),
+    keySet: z.boolean().describe("Whether a key is saved; never the key itself."),
+    model: z.string().nullable().describe("The model; null for none."),
+    calendar: z.boolean().describe("Whether it may suggest events."),
+    shoppingList: z.boolean().describe("Whether it may suggest shopping items."),
+    tasks: z.boolean().describe("Whether it may suggest tasks."),
+    childrenMayUse: z.boolean().describe("Whether Children may use it."),
+  })
+  .describe("The AI provider's settings.");
+
 const signInLimitsValuesSchema = z
   .strictObject({
     failuresPerMinute: z.number().int().describe("Failed sign-ins allowed per address a minute."),
@@ -336,6 +352,11 @@ const settingsChangedDetails = z
       passwordChanged: z
         .boolean()
         .describe("Whether a new password was saved, which the values alone can't show."),
+    }),
+    settingChange("ai-provider", aiProviderValuesSchema, "The AI provider changed.").extend({
+      keyChanged: z
+        .boolean()
+        .describe("Whether a new key was saved, which the values alone can't show."),
     }),
     settingChange(
       "files-folder",
