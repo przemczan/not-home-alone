@@ -1113,7 +1113,143 @@
         "endTitle": "Zakończyć połączenie z {{name}}?",
         "endBody": "Jego token od razu przestanie działać i nie da się go przywrócić. Dodane przez niego zadania zostają, z tą informacją."
       },
-      "endConfirm": "Zakończ połączenie"
+      "endConfirm": "Zakończ połączenie",
+      "aiProvider": {
+        "title": "Dostawca AI",
+        "loadFailed": "Nie udało się wczytać dostawcy AI.",
+        "empty": "Nie połączono",
+        "emptyBody": "Dzięki niemu wystarczy wpisać zdanie, a NotHomeAlone zaproponuje wydarzenia, zakupy i zadania.",
+        "connect": "Połącz dostawcę",
+        "test": "Sprawdź",
+        "testAgain": "Sprawdź ponownie",
+        "stop": "Przerwij",
+        "change": "Zmień",
+        "changeKey": "Zmień klucz",
+        "summary": {
+          "goesTo": "{{model}} · zdania trafiają do {{to}}",
+          "home": "{{model}} · zdania zostają w twojej sieci"
+        },
+        "on": "Włączony",
+        "onHint": "„Po prostu powiedz” widzi każdy, kto może dodawać wydarzenia, zakupy lub zadania.",
+        "childrenMayUse": "Dzieci mogą z niego korzystać",
+        "childrenMayUseOn": "Włączone, więc Dziecko też widzi „Po prostu powiedz”.",
+        "childrenMayUseOff": "Wyłączone, więc Dziecko nie widzi „Po prostu powiedz”.",
+        "modules": "Co może proponować",
+        "remove": "Usuń dostawcę",
+        "removeTitle": "Usunąć {{name}} jako dostawcę AI?",
+        "removeBody": "Jego klucz zostanie usunięty, a „Po prostu powiedz” zniknie u wszystkich. To, co dodano, zostaje.",
+        "removed": "Usunięto: {{name}}",
+        "notTested": "Najpierw go sprawdź. Włączysz go, gdy sprawdzenie się powiedzie.",
+        "needsAdmin": {
+          "address-not-allowed": "{{name}}: adres jest niedozwolony od {{since}}",
+          "key-refused": "{{name}} odrzuca klucz od {{since}}",
+          "key-unreadable": "{{name}}: klucza nie da się odczytać od {{since}}",
+          "no-credit": "{{name}}: brak środków od {{since}}",
+          "not-found": "{{name}}: nie znaleziono modelu od {{since}}",
+          "request-refused": "{{name}} odrzuca zapytania od {{since}}",
+          "changeKey": "Domownicy widzą, że musi się tym zająć administrator. Zmień klucz i sprawdź go.",
+          "addCredit": "Domownicy widzą, że musi się tym zająć administrator. Doładuj konto u dostawcy lub zwiększ limit i sprawdź ponownie.",
+          "change": "Domownicy widzą, że musi się tym zająć administrator. Popraw adres lub model i sprawdź ponownie.",
+          "checkAccount": "Domownicy widzą, że musi się tym zająć administrator. Zajrzyj na konto u dostawcy, także do limitu wydatków, i sprawdź ponownie."
+        },
+        "form": {
+          "connectTitle": "Połącz dostawcę AI",
+          "changeTitle": "Zmień dostawcę AI",
+          "connectHint": "Włączysz go, gdy sprawdzenie się powiedzie.",
+          "changeOnHint": "Zapisze się, gdy sprawdzenie się powiedzie. Do tego czasu działa {{name}}.",
+          "changeOffHint": "Po zapisaniu pozostanie wyłączony. Włączysz go, gdy sprawdzenie się powiedzie.",
+          "kind": "Dostawca",
+          "claude": "Claude",
+          "claudeHint": "Od Anthropic",
+          "openaiCompatible": "Zgodny z OpenAI",
+          "openaiCompatibleHint": "OpenAI albo model w domu przez Ollama, LM Studio, llama.cpp lub vLLM",
+          "address": "Adres",
+          "addressInvalid": "Podaj cały adres, z http:// lub https:// na początku.",
+          "addressNeedsHome": "Adres z http:// działa tylko w sieci domowej. Zaznacz to poniżej albo użyj https:// zamiast niego.",
+          "homeNetwork": "Ten adres jest w mojej sieci domowej",
+          "key": "Klucz",
+          "keyOptional": "Klucz, jeśli jest potrzebny",
+          "keyNone": "Brak",
+          "keyForAddress": "Wpisz klucz do tego adresu",
+          "keyHint": "Przechowywany w postaci zaszyfrowanej i nigdy więcej nie pokazywany.",
+          "keySavedHint": "Klucz jest zapisany. Zostaw puste, aby go zachować.",
+          "keyCleared": "Zapisany klucz został wyczyszczony, żeby nigdy nie trafił pod nowy adres.",
+          "keyRequired": "Wpisz klucz.",
+          "keyInvalid": "Klucz składa się tylko z liter, cyfr i znaków, bez spacji.",
+          "model": "Model",
+          "modelHint": "Lista pochodzi od dostawcy. Możesz też wpisać własny.",
+          "modelRequired": "Wybierz lub wpisz model.",
+          "listModels": "Pokaż modele",
+          "listingModels": "Wczytuję modele…",
+          "noModels": "Dostawca nie podał żadnych modeli. Wpisz własny.",
+          "modelsFailed": "{{problem}}. Nadal możesz wpisać model.",
+          "turnOn": "Włącz",
+          "save": "Zapisz zmiany",
+          "turnedOn": "{{name}} jest włączony. „Po prostu powiedz” jest teraz na stronie Dziś.",
+          "saved": "Zapisano: {{name}}"
+        },
+        "sentTo": {
+          "home": "Zdania zostają w twojej sieci",
+          "elsewhere": "Zdania trafiają do {{to}}",
+          "what": "Wysyłane są: zdanie, data, godzina i strefa czasowa, język oraz to, co można zaproponować. Nigdy imiona, rzeczy ani adresy rodziny, chyba że ktoś je wpisze.",
+          "operator": "Obowiązują zasady jego operatora. Sprawdź, co przechowuje.",
+          "terms": "Zasady {{to}} dotyczące danych"
+        },
+        "testing": {
+          "title": "Sprawdzam na zdaniu „kup mleko”",
+          "body": "To potrwa kilka sekund. Model w domu może się najpierw wczytywać, nawet przez minutę."
+        },
+        "passed": {
+          "title": "Działa",
+          "body": "Zdanie „kup mleko” zamieniło się w pozycję na liście w {{time}}.",
+          "canTurnOn": "Możesz go włączyć."
+        },
+        "failures": {
+          "address-not-allowed": {
+            "title": "Tego adresu nie można użyć",
+            "body": "Prowadzi do sieci domowej. Jeśli tak ma być, zaznacz, że jest w twojej sieci domowej.",
+            "homeBody": "Nie jest w sieci domowej. Odznacz to albo podaj adres, który w niej jest."
+          },
+          "unreachable": {
+            "title": "Brak odpowiedzi z {{to}}",
+            "body": "Sprawdź adres i to, czy ten serwer ma dostęp do internetu.",
+            "homeBody": "Sprawdź, czy serwer modelu działa i nasłuchuje w sieci domowej, a nie tylko na swoim komputerze."
+          },
+          "timed-out": {
+            "title": "Zbyt długie oczekiwanie na odpowiedź z {{to}}",
+            "body": "Sprawdź ponownie za chwilę.",
+            "homeBody": "Model może się jeszcze wczytywać. Sprawdź ponownie za minutę albo wybierz mniejszy."
+          },
+          "busy": {
+            "title": "Dostawca jest zajęty lub nie działa",
+            "body": "Sprawdź ponownie za chwilę."
+          },
+          "key-refused": {
+            "title": "Klucz został odrzucony",
+            "body": "Sprawdź, czy jest skopiowany w całości i czy nie został unieważniony."
+          },
+          "key-unreadable": {
+            "title": "Nie da się odczytać zapisanego klucza",
+            "body": "Od jego zapisania zmienił się tajny klucz tego serwera. Wpisz klucz dostawcy jeszcze raz."
+          },
+          "no-credit": {
+            "title": "Skończyły się środki",
+            "body": "Doładuj konto u dostawcy lub zwiększ limit, a potem sprawdź ponownie."
+          },
+          "not-found": {
+            "title": "Nie znaleziono modelu lub adresu",
+            "body": "Sprawdź nazwę modelu i adres, a potem spróbuj ponownie."
+          },
+          "request-refused": {
+            "title": "Zapytanie zostało odrzucone",
+            "body": "Sprawdź model i limit wydatków na koncie u dostawcy."
+          },
+          "answer-not-usable": {
+            "title": "Odpowiedział, ale nie da się tego użyć",
+            "body": "Mniejsze modele często tego nie potrafią. Wybierz większy i sprawdź ponownie."
+          }
+        }
+      }
     }
   },
   "confirmSignIn": {
@@ -1326,6 +1462,99 @@
       "copy": "Skopiuj tekst",
       "copied": "Skopiowano tekst",
       "notLoaded": "Nie udało się wczytać komentarzy"
+    }
+  },
+  "justSayIt": {
+    "title": "Po prostu powiedz",
+    "placeholder": "Po prostu powiedz: dentysta w poniedziałek o 17, kup mleko",
+    "suggest": "Zaproponuj",
+    "stop": "Przerwij",
+    "goesTo": "Trafia do {{name}}. Nic nie zostanie dodane bez twojego potwierdzenia.",
+    "staysHome": "Zdanie zostaje w twojej sieci. Nic nie zostanie dodane bez twojego potwierdzenia.",
+    "reading": "{{name}} czyta twoje zdanie",
+    "readingHome": "AI w twojej sieci czyta twoje zdanie",
+    "offline": "Brak połączenia. Zadziała, gdy wrócisz do sieci.",
+    "tooLong_few": "To {{count}} znaki. Najwyżej może być {{max}}.",
+    "tooLong_many": "To {{count}} znaków. Najwyżej może być {{max}}.",
+    "tooLong_other": "To {{count}} znaku. Najwyżej może być {{max}}.",
+    "tooLongHint": "Powiedz to na dwa razy.",
+    "failures": {
+      "notAnswering": "Dostawca AI nie odpowiada. Spróbuj ponownie za chwilę.",
+      "needsAdmin": "Dostawcą AI musi zająć się administrator.",
+      "notUsable": "To się nie udało. Spróbuj powiedzieć to inaczej.",
+      "nothingFound": "Nie ma w tym nic do dodania.",
+      "tooManyTries": "Za dużo prób. Poczekaj kilka minut."
+    },
+    "nothingFoundHint": "Nazwij rzecz, dzień lub zadanie.",
+    "byHand": "Zdanie zostało, a rzeczy możesz dodać ręcznie.",
+    "byHandEmpty": "Rzeczy możesz dodać ręcznie.",
+    "quoted": "„{{sentence}}”",
+    "kinds": {
+      "event": "Wydarzenie",
+      "shopping-item": "Pozycja na liście",
+      "task": "Zadanie"
+    },
+    "thingsToAdd_one": "{{count}} rzecz do dodania",
+    "thingsToAdd_few": "{{count}} rzeczy do dodania",
+    "thingsToAdd_many": "{{count}} rzeczy do dodania",
+    "thingsToAdd_other": "{{count}} rzeczy do dodania",
+    "partlyAdded": "Dodano {{added}}, zostało {{left}}",
+    "nothingYet": "Nic jeszcze nie dodano.",
+    "add": "Dodaj {{count}}",
+    "adding": "Dodawanie",
+    "tryAgain": "Spróbuj ponownie",
+    "leaveRest_one": "Pomiń",
+    "leaveRest_few": "Pomiń",
+    "leaveRest_many": "Pomiń",
+    "leaveRest_other": "Pomiń",
+    "done": "Gotowe",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "change": "Zmień: {{title}}",
+    "leaveOut": "Pomiń: {{title}}",
+    "putBack": "Przywróć",
+    "putBackNamed": "Przywróć: {{title}}",
+    "added_one": "Dodano {{count}}: {{titles}}",
+    "added_few": "Dodano {{count}}: {{titles}}",
+    "added_many": "Dodano {{count}}: {{titles}}",
+    "added_other": "Dodano {{count}}: {{titles}}",
+    "allDay": "{{date}}, cały dzień",
+    "forName": "Dla: {{name}}",
+    "forYou": "Dla ciebie",
+    "forAnyone": "Dla każdego",
+    "due": "termin: {{when}}",
+    "anyone": "Ktokolwiek",
+    "nobody": "Nikt",
+    "unknownPerson": "W rodzinie nie ma tu osoby „{{name}}”.",
+    "unclearPerson": "„{{name}}” to może być więcej niż jedna osoba.",
+    "notAllowedPerson": "Osoby „{{name}}” nie można tu wybrać.",
+    "whoIsItFor": "Dla kogo to jest?",
+    "whoTakesPart": "Kto bierze udział?",
+    "peopleFailed": "Nie udało się wczytać osób do wyboru.",
+    "listsFailed": "Nie udało się wczytać list.",
+    "noLists": "Nie ma listy zakupów, na którą można to dodać.",
+    "makeList": "Utwórz listę",
+    "blocked": {
+      "task": "Wybierz, dla kogo jest zadanie, albo je pomiń.",
+      "event": "Wybierz, kto bierze udział, albo pomiń wydarzenie.",
+      "list": "Wybierz listę albo pomiń pozycję.",
+      "fields": "Popraw to, co zaznaczone, albo to pomiń."
+    },
+    "fields": {
+      "title": "Tytuł",
+      "date": "Data",
+      "lastDay": "Ostatni dzień",
+      "who": "Kto",
+      "name": "Nazwa",
+      "amount": "Ilość",
+      "list": "Lista",
+      "chooseList": "Wybierz listę",
+      "needsName": "Podaj nazwę pozycji."
+    },
+    "refused": {
+      "listArchived": "Lista „{{list}}” została przed chwilą zarchiwizowana. Wybierz inną.",
+      "listGone": "Listy „{{list}}” już nie ma. Wybierz inną.",
+      "noAnswer": "Serwer nie odpowiedział, więc to może być już dodane. Sprawdź, zanim spróbujesz ponownie."
     }
   }
 }

@@ -2,8 +2,8 @@ import { shownMemberColour } from "@nothomealone/contracts";
 import { Avatar, Badge, Checkbox, cn, Icon, IconButton } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import type { ShownItem } from "../../api/offline/overlay.ts";
+import { amountOf } from "../../shell/item-amount.ts";
 import { rowClasses } from "./content-card.tsx";
-import { amountOf } from "./item-text.ts";
 import type { MemberLookup } from "./use-member-lookup.ts";
 
 export interface ItemRowProps {

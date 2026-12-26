@@ -20,6 +20,7 @@ import {
   createBrowserLiveUpdatesClient,
   type LiveUpdatesClientFactory,
 } from "../api/live-updates-client.ts";
+import { justSayItQueryKey } from "../api/just-say-it.ts";
 import { membersQueryKey } from "../api/members.ts";
 import { modulesQueryKey } from "../api/modules.ts";
 import { notificationsQueryKey } from "../api/notifications.ts";
@@ -66,6 +67,7 @@ function invalidateFor(
         : undefined;
   if (moduleChanged?.success === true) {
     void queryClient.invalidateQueries({ queryKey: modulesQueryKey });
+    void queryClient.invalidateQueries({ queryKey: justSayItQueryKey });
     void queryClient.invalidateQueries({ queryKey: [moduleChanged.data.moduleKey] });
   }
   // The list and the unread count leave out a module's notifications while it is off or the

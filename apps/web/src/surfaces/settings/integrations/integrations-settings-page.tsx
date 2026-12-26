@@ -5,6 +5,7 @@ import { useMembers } from "../../../api/members.ts";
 import type { WebSurface } from "../../../shell/surfaces.ts";
 import { useOnline } from "../../../shell/use-online.ts";
 import { SettingsLayout } from "../settings-layout.tsx";
+import { AiProviderSection } from "./ai-provider-section.tsx";
 import { AppsSection } from "./apps-section.tsx";
 import { AssistantsSection } from "./assistants-section.tsx";
 import { OfflineAlert } from "./connection-parts.tsx";
@@ -79,11 +80,12 @@ function Connections({ surfaces }: { readonly surfaces: readonly WebSurface[] })
   const all = connections.data.connections;
   const assistants = all.filter(({ kind }) => kind === "assistant");
   const shared = { members: members.data?.members ?? [], moduleName };
-  // In the design's order: Assistants, the apps, then Webhooks and the AI provider once built.
+  // In the design's order: Assistants, the apps, then Webhooks once built, and the AI provider.
   return (
     <>
       {assistants.length === 0 ? null : <AssistantsSection assistants={assistants} {...shared} />}
       <AppsSection apps={all.filter(({ kind }) => kind === "integration-session")} {...shared} />
+      <AiProviderSection moduleName={moduleName} />
     </>
   );
 }

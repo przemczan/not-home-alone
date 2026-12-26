@@ -30,8 +30,9 @@ export function shoppingListQueryKey(listId: string) {
 }
 
 /** The family's lists, oldest first, each with how many of its items are still to buy. */
-export function useShoppingLists() {
+export function useShoppingLists({ enabled = true }: { readonly enabled?: boolean } = {}) {
   return useQuery({
+    enabled,
     queryKey: shoppingListsQueryKey,
     queryFn: () => callRoute(shoppingListRoutes.listShoppingLists),
   });
@@ -210,6 +211,26 @@ export function useAddShoppingItem(listId: string) {
   return useOutboxMutation((item: NewShoppingItem, memberId) => [
     { ...entryBase(memberId, listId, item.name, undefined), kind: "add", fields: item },
   ]);
+}
+
+/** An item to add now, with the id that makes trying it again safe. */
+export interface ShoppingItemToAdd extends NewShoppingItem {
+  readonly id: string;
+  readonly listId: string;
+}
+
+/**
+ * Adds an item without the outbox, so a refusal, such as a list archived meanwhile, reaches the
+ * caller. It needs the server, and never makes a second item of an id it already added.
+ */
+export function useAddShoppingItemOnline() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ listId, ...item }: ShoppingItemToAdd) =>
+      callRoute(shoppingListRoutes.addShoppingItem, { params: { listId }, body: item }),
+    // After a refusal too: the list may be archived or gone.
+    onSettled: (_item, _error, { listId }) => invalidateList(queryClient, listId),
+  });
 }
 
 /** The key two names of a quick add match by: trimmed, in Unicode NFC and lower case. */

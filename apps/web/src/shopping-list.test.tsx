@@ -31,8 +31,8 @@ import { addToOutbox, outboxEntries } from "./api/offline/outbox.ts";
 import { tickEntry } from "./api/offline/testing.ts";
 import { shoppingListQueryKey, shoppingListsQueryKey } from "./api/shopping-list.ts";
 import { i18n } from "./shell/i18n.ts";
+import { amountOf } from "./shell/item-amount.ts";
 import { surfaces } from "./surfaces.ts";
-import { amountOf } from "./surfaces/shopping-list/item-text.ts";
 import { shoppingListSurface } from "./surfaces/shopping-list/shopping-list-surface.tsx";
 import {
   problem,

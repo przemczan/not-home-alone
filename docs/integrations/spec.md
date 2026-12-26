@@ -16,6 +16,8 @@ own page, linked below. **Designed, not built yet**, but for:
 - an assistant's [sign-in](assistants.md#signing-in) on the server, its limits
   and its end, and the MCP server with its [actions](assistants.md#actions). The
   web app has no screen to connect one yet;
+- the [AI provider](ai-provider.md) and "Just say it", on the server and in the
+  web app;
 - [webhooks](webhooks.md) on the server. The web app has no screen for them yet.
 
 ## Connections
@@ -40,8 +42,8 @@ sends to. There are four kinds:
 ## Settings › Integrations
 
 An admin screen, with a recent sign-in for every change. Built for integration
-sessions, which it calls apps; assistants, webhooks and the AI provider add
-their own sections with their own parts.
+sessions, which it calls apps, and for the AI provider; assistants and webhooks
+add their own sections with their own parts.
 
 - It lists every connection: its name and kind, who made it, what it may reach
   and when it was last used. Members' assistants are listed too, but never what

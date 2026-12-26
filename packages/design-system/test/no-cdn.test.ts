@@ -143,7 +143,19 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
     url: /^http:\/\/192\.168\.1\.20:11434\/v1$/,
     files: /\.js$/,
     reason:
-      "The example in the contracts' description of an AI provider's address: text, never fetched.",
+      "The example of an AI provider's address, in the contracts' description and the web form's placeholder: text, never fetched.",
+  },
+  {
+    url: /^https:\/\/developers\.openai\.com\/api\/docs\/guides\/your-data$/,
+    files: /\.js$/,
+    reason:
+      "OpenAI's data terms, linked where an admin connects an AI provider and opened only when the admin follows it: never fetched.",
+  },
+  {
+    url: /^https:\/\/privacy\.claude\.com\/en\/articles\/7996866-how-long-do-you-store-my-organization-s-data$/,
+    files: /\.js$/,
+    reason:
+      "Anthropic's data terms, linked where an admin connects an AI provider and opened only when the admin follows it: never fetched.",
   },
   {
     url: /^https:\/\/example\.com$/,

@@ -20,10 +20,10 @@ import {
   useUnstarFavourite,
 } from "../../api/shopping-list.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
+import { amountOf, formatQuantity } from "../../shell/item-amount.ts";
 import { useOnline } from "../../shell/use-online.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { changesOf, draftOf, ItemFields, readDraft } from "./item-form.tsx";
-import { amountOf, formatQuantity } from "./item-text.ts";
 import { listErrorText } from "./list-errors.ts";
 import { NeedsConnection } from "./needs-connection.tsx";
 import { favouriteNamed } from "./suggestions.ts";

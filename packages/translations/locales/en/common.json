@@ -1087,7 +1087,143 @@
         "endTitle": "End the connection with {{name}}?",
         "endBody": "Its token stops working at once and can't be brought back. The tasks it added stay, and still say so."
       },
-      "endConfirm": "End the connection"
+      "endConfirm": "End the connection",
+      "aiProvider": {
+        "title": "AI provider",
+        "loadFailed": "The AI provider couldn't be loaded.",
+        "empty": "Not connected",
+        "emptyBody": "With one, a member types a sentence and NotHomeAlone suggests the event, the shopping and the tasks in it.",
+        "connect": "Connect a provider",
+        "test": "Test",
+        "testAgain": "Test again",
+        "stop": "Stop",
+        "change": "Change",
+        "changeKey": "Change the key",
+        "summary": {
+          "goesTo": "{{model}} · sentences go to {{to}}",
+          "home": "{{model}} · sentences stay on your network"
+        },
+        "on": "Turned on",
+        "onHint": "“Just say it” shows for everyone who may add events, shopping items or tasks.",
+        "childrenMayUse": "Children may use it",
+        "childrenMayUseOn": "On, so a Child sees “Just say it” too.",
+        "childrenMayUseOff": "Off, so a Child doesn't see “Just say it”.",
+        "modules": "What it may suggest",
+        "remove": "Remove the provider",
+        "removeTitle": "Remove {{name}} as the AI provider?",
+        "removeBody": "Its key is deleted and “Just say it” goes away for everyone. What was added with it stays.",
+        "removed": "{{name}} removed",
+        "notTested": "Test it first. It can be turned on once the test passes.",
+        "needsAdmin": {
+          "address-not-allowed": "{{name}}'s address hasn't been allowed since {{since}}",
+          "key-refused": "{{name}} has refused the key since {{since}}",
+          "key-unreadable": "The key for {{name}} hasn't been readable since {{since}}",
+          "no-credit": "{{name}} has been out of credit since {{since}}",
+          "not-found": "{{name}} hasn't been found since {{since}}",
+          "request-refused": "{{name}} has refused requests since {{since}}",
+          "changeKey": "Members see that it needs an admin. Change the key, then test it.",
+          "addCredit": "Members see that it needs an admin. Add credit or raise the limit with the provider, then test it.",
+          "change": "Members see that it needs an admin. Check the address and the model, then test it.",
+          "checkAccount": "Members see that it needs an admin. Check your account with the provider and its spending limit, then test it."
+        },
+        "form": {
+          "connectTitle": "Connect an AI provider",
+          "changeTitle": "Change the AI provider",
+          "connectHint": "Turn it on once the test passes.",
+          "changeOnHint": "Saved once the test passes. Until then {{name}} stays on.",
+          "changeOffHint": "It stays off when you save. It needs a passed test before it can be turned on.",
+          "kind": "Provider",
+          "claude": "Claude",
+          "claudeHint": "By Anthropic",
+          "openaiCompatible": "OpenAI-compatible",
+          "openaiCompatibleHint": "OpenAI, or a model at home through Ollama, LM Studio, llama.cpp or vLLM",
+          "address": "Address",
+          "addressInvalid": "Give the whole address, with http:// or https:// at the start.",
+          "addressNeedsHome": "An http:// address works only in the home network. Tick that below, or use https:// instead.",
+          "homeNetwork": "This address is in my home network",
+          "key": "Key",
+          "keyOptional": "Key, if it needs one",
+          "keyNone": "None",
+          "keyForAddress": "Type the key for this address",
+          "keyHint": "Kept encrypted and never shown again.",
+          "keySavedHint": "A key is saved. Leave this empty to keep it.",
+          "keyCleared": "The saved key was cleared, so that it never goes to a new address.",
+          "keyRequired": "Type the key.",
+          "keyInvalid": "A key has only letters, digits and signs, with no spaces.",
+          "model": "Model",
+          "modelHint": "Listed by the provider. You can also type one.",
+          "modelRequired": "Choose or type a model.",
+          "listModels": "List the models",
+          "listingModels": "Listing the models…",
+          "noModels": "The provider listed no models. Type one.",
+          "modelsFailed": "{{problem}}. You can still type a model.",
+          "turnOn": "Turn it on",
+          "save": "Save changes",
+          "turnedOn": "{{name}} is on. “Just say it” now shows on Today.",
+          "saved": "{{name}} saved"
+        },
+        "sentTo": {
+          "home": "Sentences stay on your network",
+          "elsewhere": "Sentences go to {{to}}",
+          "what": "Sent: the sentence, the date, time and time zone, the language, and what may be suggested. Never your family's names, items or addresses, unless someone types them.",
+          "operator": "Its operator's terms apply. Check what they keep.",
+          "terms": "{{to}}'s data terms"
+        },
+        "testing": {
+          "title": "Trying “buy milk”",
+          "body": "This takes a few seconds. A model at home may need a minute to load first."
+        },
+        "passed": {
+          "title": "It works",
+          "body": "“buy milk” came back as a shopping item in {{time}}.",
+          "canTurnOn": "You can turn it on."
+        },
+        "failures": {
+          "address-not-allowed": {
+            "title": "This address can't be used",
+            "body": "It leads into the home network. If that is right, tick that it is in your home network.",
+            "homeBody": "It isn't in the home network. Untick that, or give an address that is."
+          },
+          "unreachable": {
+            "title": "No answer from {{to}}",
+            "body": "Check the address, and that this server can reach the internet.",
+            "homeBody": "Check that the model's server is running and listens on the home network, not only on its own machine."
+          },
+          "timed-out": {
+            "title": "{{to}} took too long to answer",
+            "body": "Test again in a moment.",
+            "homeBody": "The model may still be loading. Test again in a minute, or choose a smaller one."
+          },
+          "busy": {
+            "title": "{{to}} is busy or down",
+            "body": "Test again in a moment."
+          },
+          "key-refused": {
+            "title": "The key was refused",
+            "body": "Check that you copied all of it and that it hasn't been revoked."
+          },
+          "key-unreadable": {
+            "title": "The saved key can't be read",
+            "body": "This server's secret key has changed since it was saved. Type the provider's key again."
+          },
+          "no-credit": {
+            "title": "There is no credit left",
+            "body": "Add credit or raise the limit in your account with the provider, then test again."
+          },
+          "not-found": {
+            "title": "The model or the address wasn't found",
+            "body": "Check the model's name and the address, then test again."
+          },
+          "request-refused": {
+            "title": "The request was refused",
+            "body": "Check the model, and your account's spending limit with the provider."
+          },
+          "answer-not-usable": {
+            "title": "It answered, but not in a usable way",
+            "body": "Smaller models often can't do this. Choose a larger one and test again."
+          }
+        }
+      }
     }
   },
   "confirmSignIn": {
@@ -1282,6 +1418,91 @@
       "copy": "Copy the text",
       "copied": "Text copied",
       "notLoaded": "The comments didn't load"
+    }
+  },
+  "justSayIt": {
+    "title": "Just say it",
+    "placeholder": "Just say it: dentist Monday at 5, buy milk",
+    "suggest": "Suggest",
+    "stop": "Stop",
+    "goesTo": "Goes to {{name}}. Nothing is added until you confirm.",
+    "staysHome": "Your sentence stays on your network. Nothing is added until you confirm.",
+    "reading": "{{name}} is reading your sentence",
+    "readingHome": "The AI on your network is reading your sentence",
+    "offline": "You're offline. This works again once you're back.",
+    "tooLong_other": "That's {{count}} characters. {{max}} is the most.",
+    "tooLongHint": "Say it in two goes.",
+    "failures": {
+      "notAnswering": "The AI provider isn't answering. Try again in a moment.",
+      "needsAdmin": "The AI provider needs an admin's attention.",
+      "notUsable": "That didn't work. Try saying it another way.",
+      "nothingFound": "Nothing to add was found in that.",
+      "tooManyTries": "Too many tries. Wait a few minutes."
+    },
+    "nothingFoundHint": "Name a thing, a day or a job.",
+    "byHand": "Your sentence is still here, and you can add things by hand.",
+    "byHandEmpty": "You can add things by hand.",
+    "quoted": "“{{sentence}}”",
+    "kinds": {
+      "event": "Event",
+      "shopping-item": "Shopping item",
+      "task": "Task"
+    },
+    "thingsToAdd_one": "{{count}} thing to add",
+    "thingsToAdd_other": "{{count}} things to add",
+    "partlyAdded": "{{added}} added, {{left}} left",
+    "nothingYet": "Nothing is added yet.",
+    "add": "Add {{count}}",
+    "adding": "Adding",
+    "tryAgain": "Try again",
+    "leaveRest_one": "Leave it out",
+    "leaveRest_other": "Leave them out",
+    "done": "Done",
+    "cancel": "Cancel",
+    "close": "Close",
+    "change": "Change {{title}}",
+    "leaveOut": "Leave out {{title}}",
+    "putBack": "Put back",
+    "putBackNamed": "Put back {{title}}",
+    "added_one": "{{count}} added: {{titles}}",
+    "added_other": "{{count}} added: {{titles}}",
+    "allDay": "{{date}}, all day",
+    "forName": "For {{name}}",
+    "forYou": "For you",
+    "forAnyone": "For anyone",
+    "due": "due {{when}}",
+    "anyone": "Anyone",
+    "nobody": "Nobody",
+    "unknownPerson": "“{{name}}” isn't in your family here.",
+    "unclearPerson": "“{{name}}” could be more than one of you.",
+    "notAllowedPerson": "“{{name}}” can't be chosen for this.",
+    "whoIsItFor": "Who is it for?",
+    "whoTakesPart": "Who takes part?",
+    "peopleFailed": "The people to choose from didn't load.",
+    "listsFailed": "The lists didn't load.",
+    "noLists": "There's no shopping list to add it to.",
+    "makeList": "Make a list",
+    "blocked": {
+      "task": "Choose who the task is for, or leave it out.",
+      "event": "Choose who takes part, or leave it out.",
+      "list": "Choose a list, or leave it out.",
+      "fields": "Put right what is marked, or leave it out."
+    },
+    "fields": {
+      "title": "Title",
+      "date": "Date",
+      "lastDay": "Last day",
+      "who": "Who",
+      "name": "Name",
+      "amount": "Amount",
+      "list": "List",
+      "chooseList": "Choose a list",
+      "needsName": "Give the item a name."
+    },
+    "refused": {
+      "listArchived": "{{list}} was archived a moment ago. Choose another list.",
+      "listGone": "{{list}} isn't there any more. Choose another list.",
+      "noAnswer": "The server didn't answer, so this may be added already. Check before you try again."
     }
   }
 }

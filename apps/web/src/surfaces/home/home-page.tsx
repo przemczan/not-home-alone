@@ -20,12 +20,14 @@ import { OpenModulesLink } from "../../shell/module-gate.tsx";
 import { moduleDestination, todayDestination } from "../../shell/navigation.ts";
 import { surfacePath, visibleSurfaces, type WebSurface } from "../../shell/surfaces.ts";
 import { UnreadBadge, useUnreadCounts } from "../../shell/unread-counts.tsx";
+import { JustSayItCard } from "./just-say-it/just-say-it-card.tsx";
 
 /**
- * Today (docs/modules/spec.md#today-cards): a greeting with the date, then the Today card of each
- * module the member sees that brings one, in the navigation's order, then a link card for each of
- * the others, with the unread count the navigation shows. It imports no module: each card is its
- * surface's `todayCard`, so a module switched off or set to none drops out with its surface.
+ * Today (docs/modules/spec.md#today-cards): a greeting with the date, "Just say it" for a member who
+ * may use it, then the Today card of each module the member sees that brings one, in the
+ * navigation's order, then a link card for each of the others, with the unread count the navigation
+ * shows. It imports no module: each card is its surface's `todayCard`, so a module switched off or
+ * set to none drops out with its surface.
  */
 export function HomePage({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
   const { t, i18n } = useTranslation();
@@ -93,6 +95,7 @@ export function HomePage({ surfaces }: { readonly surfaces: readonly WebSurface[
         </Card>
       ) : (
         <div className="flex flex-col gap-3">
+          <JustSayItCard />
           {withCard.length === 0 ? null : (
             <ul
               aria-label={t("home.cardsLabel")}
