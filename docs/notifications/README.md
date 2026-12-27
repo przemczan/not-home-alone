@@ -34,10 +34,10 @@ reminders.
 
 None.
 
-## Later: mobile app
+## The mobile app
 
 How the native mobile app's push reaches phones from a self-hosted server is
 answered by [0008](decisions/0008-mobile-app-push.md): UnifiedPush on
-Android with no relay, and a publisher relay for iOS later. The server side is
-built ([spec](spec.md#the-mobile-apps-push)); the app's side and the iOS relay
-are still to come.
+Android with no relay, which is built ([spec](spec.md#the-mobile-apps-push)), and
+a publisher relay for iOS, which isn't. Until then the iOS app says that push
+isn't available ([iphone-and-ipad.md](../mobile-app/iphone-and-ipad.md)).

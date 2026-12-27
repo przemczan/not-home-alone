@@ -96,10 +96,12 @@ server what arrived. The journey:
 - pauses, moves, resumes, and finds none of the paused way on the server.
 
 The two outcomes written down are notes in the run's results, as the Simulator may
-differ from a phone there.
+differ from a phone there. In the run below, iOS started the ended app again and it sent its
+position, and iOS didn't suspend the resting app, so waking a suspended one is still to
+be tried.
 
-The journey needs a Mac, so it first runs when this change reaches the
-Initiative's branch. Until a run passes, sharing is only known to compile.
+All of it passed in
+[the run](https://github.com/przemczan/not-home-alone/actions/runs/52171575798) on 2026-12-27.
 It doesn't refuse a permission or choose approximate location; only the JVM tests
 cover those.
 

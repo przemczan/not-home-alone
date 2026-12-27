@@ -31,6 +31,9 @@ The rules a screen follows are in
   both phones. The library's own would slide the screens. On Today a swipe does
   nothing: iOS has no Back that leaves an app, so "Press Back again to exit"
   ([0035](0035-two-backs-leave-the-app.md)) is Android's only.
+  While a member writes in the page itself, such as a note's text, one swipe
+  leaves the screen with its keyboard, and the note is saved. Android puts its
+  keyboard away first by itself.
 - **The keyboard:** the shared screens make room for it. Compose's own way on
   iOS, which moves the whole view, is off.
 - **Time** is picked on iOS's wheels, in a sheet with Cancel and Done. **Days**

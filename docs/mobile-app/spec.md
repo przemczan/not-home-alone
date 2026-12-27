@@ -1,8 +1,7 @@
 # Mobile app spec
 
-NotHomeAlone's native mobile app: an Android app in Kotlin Multiplatform and
-Compose Multiplatform, with iOS under way ([0033](decisions/0033-ios-app.md)), on the same `/api/v1` as the web
-app. The Foundations below set how it is built; the Design sets how it looks
+NotHomeAlone's native mobile app for Android and iOS, in Kotlin Multiplatform
+and Compose Multiplatform, on the same `/api/v1` as the web app. The Foundations below set how it is built; the Design sets how it looks
 and behaves.
 
 ## The app
@@ -13,9 +12,10 @@ and behaves.
   app, and no mobile-only API.
 - It lives in `apps/mobile`, a Gradle build inside the pnpm monorepo
   ([0001](decisions/0001-kmp-project-layout.md)).
-- Android comes first, from the Play Store and from F-Droid
-  ([0011](decisions/0011-play-and-fdroid-flavors.md)). iOS reuses the same
-  shared code ([0033](decisions/0033-ios-app.md)) and isn't released yet.
+- Android's app comes from the Play Store and from F-Droid
+  ([0011](decisions/0011-play-and-fdroid-flavors.md)). The iOS app shares its
+  code ([0033](decisions/0033-ios-app.md)) and isn't released yet: what it can
+  do is in [iphone-and-ipad.md](iphone-and-ipad.md).
 - It shows what the web app shows, in the same words and the same look:
   texts and tokens are generated from the web's own sources.
 

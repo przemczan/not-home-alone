@@ -41,7 +41,7 @@ Ktus is a KMP client with one maintainer
 - **When it's open:** while the app is in the foreground. It closes in the
   background and reconnects on return and on a network change, with
   exponential backoff and jitter. Background delivery is push, which is the
-  [notifications](../../notifications/README.md#later-mobile-app) domain's
+  [notifications](../../notifications/README.md#the-mobile-app) domain's
   question.
 - **Uploads:** our own tus client in `shared` on the app's Ktor client, about
   150 lines: `POST` to create, `PATCH` chunks streamed from the file with

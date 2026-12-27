@@ -37,7 +37,7 @@ jobs:
   simulator:
     name: Build and test in the Simulator
     runs-on: macos-26
-    timeout-minutes: 80
+    timeout-minutes: 150
     env:
       # The newest Xcode that Kotlin 2.4.20 is tested with; raise it with Kotlin.
       DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer

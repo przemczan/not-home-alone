@@ -94,9 +94,9 @@ From [0001](decisions/0001-notifications-domain.md):
   ([web push](#web-push)).
 - **The mobile app's push:** web push to UnifiedPush endpoints, through the
   same channel, with an APNs relay for iOS later
-  ([0008](decisions/0008-mobile-app-push.md)). The server side is built
-  ([the mobile app's push](#the-mobile-apps-push)); the app's side and the iOS
-  relay are not yet.
+  ([0008](decisions/0008-mobile-app-push.md)). It is built for
+  Android ([the mobile app's push](#the-mobile-apps-push)); the iOS app has no
+  push until the relay is built.
 - **Email** only when an admin has set a mail server, and then only for types a
   member opted into, never chat
   ([0009](decisions/0009-email-channel.md),

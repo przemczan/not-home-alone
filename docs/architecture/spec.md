@@ -1,8 +1,8 @@
 # Architecture spec
 
 NotHomeAlone's stack and code architecture: one Node process with one SQLite
-file and one data volume, serving a versioned API that the web app and a
-future native mobile app share. What only code can answer is in the
+file and one data volume, serving a versioned API that the web app and
+the native mobile app share. What only code can answer is in the
 [README](README.md#handed-to-the-build).
 
 ## Target
@@ -120,7 +120,7 @@ The port lives in `apps/server/src/platform/storage/`, and modules get it as
 
 ## The mobile app
 
-A native mobile app comes later; its code is out of scope. It uses the same
+The native mobile app, for Android and iOS, has a spec of its own. It uses the same
 `/api/v1` as the web app, with a client generated from the published OpenAPI
 file, a bearer token on the same sessions, the same live updates socket and
 tus uploads ([0006](decisions/0006-api-shape-and-versioning.md#how-a-native-mobile-app-uses-it)).

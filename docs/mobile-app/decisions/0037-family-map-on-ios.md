@@ -39,8 +39,8 @@ The test then checks that each tile request had the session's token, and that
 none came after signing out. What the map looks like is only in the run's
 screenshots.
 
-The journey needs a Mac, so it first runs when this change reaches the
-Initiative's branch. Until a run passes, the map is only known to compile.
+All of it passed in
+[the run](https://github.com/przemczan/not-home-alone/actions/runs/52171575798) on 2026-12-27.
 
 ## Known limits
 
