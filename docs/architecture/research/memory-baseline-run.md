@@ -137,6 +137,84 @@ window `tools/load` uses now.
   answer, and it was timed from the item's previous write. Its p50 holds.
 - The arm64 stress row is read from the console's progress lines at 600 s.
 
+## Everything connected, 2026-12-26
+
+The figures of [architecture 0019](../decisions/0019-memory-baseline.md#everything-connected-measured-on-the-built-server).
+
+- **Server:** built from the branch of
+  [its Task](/tasks/43393b78-c5d1-40ee-8467-20ff072f8870), `dist/main.js`,
+  `NODE_ENV=production`, Node v24.24.0, in a container with 12 CPUs and an 8 GB
+  limit, without systemd. V8's heap limit was 2,240 MiB.
+- **Idle after start and after warm-up** come from two runs side by side that
+  ended early in steady, when the container was stopped. Two short rehearsals of
+  the connections ran on the same machine during the warm-up.
+- **Steady, and stress with idle after load,** come from four more runs, each on
+  a new server and all at once: `--steps steady` and
+  `--steps stress,idle-after-load`, with and without `--connect-everything`. So
+  stress didn't follow the family load, as it does in the baseline.
+- **Not run:** idle sockets and media, which connecting doesn't change.
+
+| Figure, MiB | VmRSS | RssAnon | RssFile | Heap used | Heap total | External |
+| --- | --- | --- | --- | --- | --- | --- |
+| Idle after start, alone | 172.1 | 106.9 | 65.2 | 66.0 | 68.0 | 8.6 |
+| Idle after start, before connecting | 170.1 | 104.8 | 65.3 | 66.0 | 68.0 | 8.6 |
+| Idle after warm-up, alone | 190.0 | 125.0 | 64.9 | 70.4 | 79.0 | 8.6 |
+| Idle after warm-up, connected | 316.5 | 249.8 | 66.8 | 75.5 | 210.8 | 8.7 |
+| Steady, alone | 309.3 | 243.7 | 65.6 | 91.4 | 207.0 | 8.7 |
+| Steady, connected | 258.0 | 191.0 | 67.0 | 82.1 | 144.3 | 8.7 |
+| Peak, alone | 311.5 | 246.0 | 65.9 | 118.8 | 207.5 | 10.3 |
+| Peak, connected | 332.2 | 265.2 | 67.4 | 123.9 | 218.8 | 9.2 |
+| Stress peak, alone | 437.5 | 371.4 | 66.4 | 158.9 | 250.3 | 8.8 |
+| Stress peak, connected | 615.5 | 548.9 | 67.0 | 186.8 | 316.0 | 9.2 |
+| Idle after load, alone | 217.2 | 151.2 | 66.1 | 69.6 | 75.0 | 8.7 |
+| Idle after load, connected | 289.2 | 222.5 | 66.7 | 82.4 | 86.5 | 8.7 |
+
+VmHWM by the end of steady, set at start-up: 345.8 MiB alone, 349.2 MiB
+connected.
+
+| Load | Writes a second (target) | Write p50 / p95 / max | Events | Missed | Write to event p50 / p95 / max | Errors |
+| --- | --- | --- | --- | --- | --- | --- |
+| Steady, alone | 0.59 (0.6) | 3.5 / 7.2 / 19.6 ms | 8,448 | 0 | 2.7 / 6.1 / 15.9 ms | 0 |
+| Steady, connected | 0.59 (0.6) | 7.2 / 17.5 / 67.4 ms | 8,976 | 0 | 6.5 / 15.9 / 66.8 ms | 0 |
+| Stress, alone | 7.87 (8) | 27.0 / 164.1 / 652.1 ms | 281,280 | 0 | 25.2 / 159.1 / 651.3 ms | 0 |
+| Stress, connected | 7.55 (8) | 80.9 / 489.4 / 62,960 ms | 268,920 | 0 | 77.9 / 475.7 / 1,252 ms | 0 |
+
+| Connected, beside the load | Steady | Stress |
+| --- | --- | --- |
+| Assistant calls answered, p50 / p95 | 350, 7.9 / 38.3 ms | 1,574, 84.7 / 474.1 ms |
+| Sentences answered, p50 / p95 | 19, 4.6 / 23.2 ms | 58, 255 / 1,994 ms |
+| Events to the 3 apps | 2,244 | 13,446 |
+| Events to each of the 10 webhooks | 467 of 467 | 2,367 of 2,367 |
+| Most webhook events waiting | 1 | 281 |
+
+The 63 s write under stress is most likely the API's limit of 600 requests a
+minute for a session: the load tool waits as long as the answer says and tries
+again, and counts the wait. The run doesn't record which answer it got.
+
+### With a V8 heap cap
+
+Three more runs, each on a new server and all at once, with everything
+connected: `--steps stress,idle-after-load`, with Node's `--max-old-space-size`
+at 256 and at 384, and without it.
+
+| Figure | No cap | 384 MB | 256 MB |
+| --- | --- | --- | --- |
+| Stress peak, VmRSS | 562.0 MiB | 479.9 MiB | 468.3 MiB |
+| Stress peak, RssAnon | 494.0 MiB | 411.7 MiB | 400.3 MiB |
+| Stress peak, heap used / total | 223.1 / 291.5 MiB | 157.1 / 252.8 MiB | 153.7 / 246.0 MiB |
+| Idle after load, VmRSS | 298.6 MiB | 280.6 MiB | 283.5 MiB |
+| Writes a second (target 8) | 7.43 | 7.46 | 7.41 |
+| Write to event p50 / p95 / max | 84 / 689 / 2,738 ms | 90 / 698 / 2,472 ms | 88 / 767 / 15,044 ms |
+| Events missed | 0 | 0 | 0 |
+| Failed reads after an event | 0 of 264,120 | 0 of 267,240 | 42 of 264,887, connection reset |
+| Events to each of the 10 webhooks | 2,339 of 2,339 | 2,352 of 2,352 | 2,360 of 2,360 |
+
+- **Runs differ:** with no cap the peak was 562.0 MiB here and 615.5 MiB in the
+  earlier run. One run of each value can't tell 256 and 384 apart in memory.
+- **Not shown:** whether the 256 MB cap caused its 42 resets and its 15 s write.
+- **Not measured with a cap:** the family load, a backup, a restore, media and a
+  large outside calendar, whose reader has its own 256 MB heap limit.
+
 ## Notes
 
 - **The container cgroup** counts the journal too. The server logs every

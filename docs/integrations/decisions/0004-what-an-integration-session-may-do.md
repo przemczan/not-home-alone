@@ -4,7 +4,7 @@ An integration session has view or none on Calendar, Shopping list and Tasks,
 never edit. Sending notifications, creating tasks and knowing who is home are
 abilities an admin turns on one by one. A task it makes belongs to no member.
 
-- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Designed, not built yet.** The points marked "to confirm" hold once the user approves the screen design ([list](../spec.md#to-confirm)). It narrows [accounts 0023](../../accounts-and-access/decisions/0023-integration-session.md).
+- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Built.** The points marked "product choice" were accepted by the CTO in the user's place, and the user can still change them ([list](../spec.md#product-choices)). It narrows [accounts 0023](../../accounts-and-access/decisions/0023-integration-session.md).
 
 ## Context
 
@@ -17,7 +17,7 @@ abilities an admin turns on one by one. A task it makes belongs to no member.
 
 ## Decision
 
-- **View or none**, for Calendar, Shopping list and Tasks (to confirm).
+- **View or none**, for Calendar, Shopping list and Tasks (product choice).
 - **Three abilities**, off by default: send notifications, create tasks, know who
   is home. Each has its own route and limits
   ([home-assistant.md](../home-assistant.md)).

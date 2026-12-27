@@ -2,7 +2,8 @@
 
 Step-by-step guides for a family that runs NotHomeAlone on its own server:
 installing it, keeping it up to date and backed up, reaching it from outside
-the home, and letting a locked-out admin back in.
+the home, letting a locked-out admin back in, and connecting it to Claude, Home
+Assistant and other services.
 
 ## Which install to choose
 
@@ -25,6 +26,10 @@ NotHomeAlone is always reached through a proxy with a real certificate.
 - **You have no domain:** use Tailscale. Only devices on your tailnet can open
   it, with no open ports on the router.
 
+If a member wants to use Claude on the web or the phone with it, choose the
+domain: Claude reaches only a server that is open to the internet
+([Connect Claude](connect-claude.md#what-address-it-needs)).
+
 Choose before you install: the address you pick becomes `PUBLIC_ORIGIN`, and
 passkeys work only at that address.
 
@@ -36,6 +41,10 @@ passkeys work only at that address.
 - [reach-it-with-a-domain-caddy.md](reach-it-with-a-domain-caddy.md): HTTPS at your own domain with Caddy, or with your own proxy.
 - [reach-it-with-tailscale.md](reach-it-with-tailscale.md): HTTPS without a domain, with `tailscale serve`.
 - [regain-access.md](regain-access.md): let a locked-out admin back in from the server's shell, with `reset-admin`.
+- [connect-claude.md](connect-claude.md): let Claude on the web, on the phone or on a computer read and add things as you.
+- [connect-home-assistant-or-a-script.md](connect-home-assistant-or-a-script.md): make a connection with a token, read and send with it, hear live events, and who is home.
+- [receive-a-webhook.md](receive-a-webhook.md): have the server call an address of yours, and check the signature.
+- [connect-an-ai-provider.md](connect-an-ai-provider.md): Claude, OpenAI or a model at home, for "Just say it".
 - [demo-mode.md](demo-mode.md): a separate demo server with `DEMO_MODE`, where an app store's reviewers sign in without a second factor.
 
 ## Reference

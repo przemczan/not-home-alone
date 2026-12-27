@@ -4,7 +4,7 @@ A Parent marks one place as Home. Connections learn home, away or unknown for
 members who chose to share it, and nothing more. "Everyone is out" counts only
 them, and an unknown member keeps it from being true.
 
-- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Built on the server; the apps have no screens for it yet.** The points marked "to confirm" hold once the user approves the screen design ([list](../spec.md#to-confirm)).
+- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Built.** The points marked "product choice" were accepted by the CTO in the user's place, and the user can still change them ([list](../spec.md#product-choices)).
 
 ## Context
 
@@ -25,7 +25,7 @@ In short:
 - One Home, marked by a Parent. Members who share are told when it changes.
 - One choice per member for all connections, off to start; location 0002 says who
   makes it for a Child, who is always told.
-- It needs the member to share their location with someone (to confirm).
+- It needs the member to share their location with someone (product choice).
 - "Everyone is out" is true only when all who share are away. No event comes from
   someone changing their choice.
 

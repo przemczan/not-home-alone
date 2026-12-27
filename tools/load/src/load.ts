@@ -4,7 +4,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { ShoppingItem, ShoppingListDetails } from "@nothomealone/contracts";
 import type { ApiSession } from "./api.ts";
 import type { LoadProfile } from "./arguments.ts";
-import { LiveSocket } from "./live-socket.ts";
+import { LiveSocket, SHOPPING_LIST_EVENT_TYPES, shoppingListIdsIn } from "./live-socket.ts";
 import { eventKey, Recorder, type LoadReport } from "./recorder.ts";
 import { signedIn, type Credentials, type Family } from "./seed.ts";
 import { chooseAction, fellBehind, jitteredDelaySeconds, pick, type Random } from "./stats.ts";
@@ -35,18 +35,18 @@ const PROGRESS_EVERY_MS = 30_000;
 /** A signed-in member and the lists as their screens last fetched them. */
 class Member {
   readonly session: ApiSession;
-  readonly username: string;
+  readonly credentials: Credentials;
   readonly lists = new Map<string, ShoppingListDetails>();
   #added = 0;
 
-  constructor(session: ApiSession, username: string) {
+  constructor(session: ApiSession, credentials: Credentials) {
     this.session = session;
-    this.username = username;
+    this.credentials = credentials;
   }
 
   nextItemName(): string {
     this.#added++;
-    return `${this.username} item ${String(this.#added)}`;
+    return `${this.credentials.username} item ${String(this.#added)}`;
   }
 }
 
@@ -54,10 +54,16 @@ function signIn(run: LoadRun, credentials: Credentials): Promise<ApiSession> {
   return signedIn(credentials, run.baseUrl, run.origin);
 }
 
-async function refetch(member: Member, listId: string, recorder: Recorder): Promise<void> {
+/** Refetches a list on one of the member's screens, each a device with a session of its own. */
+async function refetch(
+  screen: ApiSession,
+  member: Member,
+  listId: string,
+  recorder: Recorder,
+): Promise<void> {
   recorder.refetches++;
   try {
-    member.lists.set(listId, await member.session.getList(listId));
+    member.lists.set(listId, await screen.getList(listId));
   } catch (error) {
     recorder.recordRefetchError(error);
   }
@@ -98,18 +104,18 @@ async function act(
   }
 }
 
-async function actUntil(
-  member: Member,
-  run: LoadRun,
+/** Acts again and again until the deadline, `intervalSeconds` apart on average. */
+export async function actUntil(
   deadline: number,
-  recorder: Recorder,
+  intervalSeconds: number,
   random: Random,
+  action: () => Promise<void>,
 ): Promise<void> {
   for (;;) {
-    const waitMs = jitteredDelaySeconds(run.profile.actionIntervalSeconds, random) * 1000;
+    const waitMs = jitteredDelaySeconds(intervalSeconds, random) * 1000;
     if (performance.now() + waitMs >= deadline) return;
     await sleep(waitMs);
-    await act(member, run.profile.itemsPerList, recorder, random);
+    await action();
   }
 }
 
@@ -130,8 +136,8 @@ export async function runLoad(run: LoadRun): Promise<LoadResult> {
     run.log(`Signing in ${String(profile.members)} members`);
     const members: Member[] = [];
     for (const credentials of family.members.slice(0, profile.members)) {
-      const member = new Member(await signIn(run, credentials), credentials.username);
-      for (const listId of listIds) await refetch(member, listId, recorder);
+      const member = new Member(await signIn(run, credentials), credentials);
+      for (const listId of listIds) await refetch(member.session, member, listId, recorder);
       members.push(member);
     }
 
@@ -140,11 +146,16 @@ export async function runLoad(run: LoadRun): Promise<LoadResult> {
     );
     for (const member of members) {
       for (let index = 0; index < profile.socketsPerMember; index++) {
+        const screen = index === 0 ? member.session : await signIn(run, member.credentials);
         const socket = new LiveSocket({
-          session: member.session,
+          session: screen,
           recorder,
+          eventTypes: SHOPPING_LIST_EVENT_TYPES,
           onEvent: (event) => {
-            if (listIds.includes(event.listId)) void refetch(member, event.listId, recorder);
+            const listId = shoppingListIdsIn(event)?.listId;
+            if (listId !== undefined && listIds.includes(listId)) {
+              void refetch(screen, member, listId, recorder);
+            }
           },
         });
         await socket.open();
@@ -154,7 +165,12 @@ export async function runLoad(run: LoadRun): Promise<LoadResult> {
     if (run.idleSockets > 0) {
       const admin = await signIn(run, family.admin);
       for (let index = 0; index < run.idleSockets; index++) {
-        const socket = new LiveSocket({ session: admin, recorder, onEvent: () => undefined });
+        const socket = new LiveSocket({
+          session: admin,
+          recorder,
+          eventTypes: SHOPPING_LIST_EVENT_TYPES,
+          onEvent: () => undefined,
+        });
         await socket.open();
         sockets.push(socket);
       }
@@ -170,7 +186,11 @@ export async function runLoad(run: LoadRun): Promise<LoadResult> {
     }, PROGRESS_EVERY_MS);
     try {
       await Promise.all([
-        ...members.map((member) => actUntil(member, run, deadline, recorder, random)),
+        ...members.map((member) =>
+          actUntil(deadline, profile.actionIntervalSeconds, random, () =>
+            act(member, profile.itemsPerList, recorder, random),
+          ),
+        ),
         sleep(Math.max(0, deadline - performance.now())),
       ]);
       await sleep(SETTLE_MS);
@@ -183,7 +203,7 @@ export async function runLoad(run: LoadRun): Promise<LoadResult> {
       profile.members === 0 ? 0 : profile.members / profile.actionIntervalSeconds;
     if (fellBehind(report.writesPerSecond, targetWritesPerSecond)) {
       run.log(
-        `Fell behind: ${report.writesPerSecond.toFixed(2)} of ${targetWritesPerSecond.toFixed(2)} writes/s; the server was too slow for this load`,
+        `Fell behind: ${report.writesPerSecond.toFixed(2)} of ${targetWritesPerSecond.toFixed(2)} writes/s; the server was too slow for this load, or held it back with a rate limit`,
       );
     }
     return {

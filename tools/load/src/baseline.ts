@@ -1,6 +1,6 @@
 // Runs the memory baseline's steps against a container that runs the release under its systemd
-// unit, sampling it from the host all along, and writes the figures. container/run-baseline.sh
-// starts the container and calls this; see tools/load/README.md.
+// unit, or a server process on this machine, sampling it from outside all along, and writes the
+// figures. container/run-baseline.sh starts the container and calls this; see tools/load/README.md.
 //
 //   node --conditions=@nothomealone/source tools/load/src/baseline.ts --container NAME --base-url http://127.0.0.1:18080 \
 //     --setup-link '<link>' --out tools/load/out/<run> [--steps media]
@@ -24,9 +24,11 @@ import {
   type Figures,
   type Phase,
 } from "./figures.ts";
+import { Connections } from "./connections.ts";
 import { runLoad } from "./load.ts";
 import { describeSamples, runMedia, type MediaReport } from "./media.ts";
 import { MEDIA_DIRECTORY } from "./media-samples.ts";
+import { containerServer, processServer } from "./sampled-server.ts";
 import { startSampler } from "./sampler.ts";
 import type { Sample } from "./samples.ts";
 import { ensureFamily, type Family } from "./seed.ts";
@@ -50,6 +52,7 @@ function profileFor(args: BaselineArguments, name: keyof typeof profiles): LoadP
 async function runPhase(
   args: BaselineArguments,
   family: Family | undefined,
+  connections: Connections | undefined,
   phase: Phase,
   seconds: number,
 ): Promise<unknown> {
@@ -77,7 +80,12 @@ async function runPhase(
     });
   }
   if (phase.load.kind === "profile") {
-    return runLoad({ ...common, profile: profileFor(args, phase.load.profile), idleSockets: 0 });
+    const { profile } = phase.load;
+    const [result, use] = await Promise.all([
+      runLoad({ ...common, profile: profileFor(args, profile), idleSockets: 0 }),
+      connections?.use(profile, seconds),
+    ]);
+    return use === undefined ? result : { ...result, connections: use };
   }
   return runLoad({
     ...common,
@@ -116,7 +124,10 @@ async function main(): Promise<void> {
     at: new Date().toISOString(),
   });
   const stopSampler = startSampler({
-    container: args.container,
+    server:
+      args.sampled.kind === "container"
+        ? containerServer(args.sampled.name)
+        : processServer(args.sampled.pid, args.sampled.reportDirectory),
     startedAt,
     memoryEveryMs: MEMORY_EVERY_MS,
     heapEveryMs: HEAP_EVERY_MS,
@@ -126,6 +137,7 @@ async function main(): Promise<void> {
 
   const loads: Record<string, unknown> = {};
   let family: Family | undefined;
+  let connections: Connections | undefined;
   try {
     for (const phase of phases.filter((candidate) => args.steps.includes(candidate.name))) {
       if (phase.load.kind !== "rest" && family === undefined) {
@@ -142,6 +154,14 @@ async function main(): Promise<void> {
           },
           log,
         );
+        if (args.connectEverything) {
+          connections = await Connections.connect({
+            baseUrl: args.baseUrl,
+            origin: args.origin,
+            family,
+            log,
+          });
+        }
       }
       const seconds = phase.seconds * args.timeScale;
       log(
@@ -154,7 +174,7 @@ async function main(): Promise<void> {
       // are the baseline, and an hour's run shouldn't be lost to one load report.
       let result: unknown;
       try {
-        result = await runPhase(args, family, phase, seconds);
+        result = await runPhase(args, family, connections, phase, seconds);
       } catch (error) {
         const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
         log(`Step ${phase.name} failed: ${message}`);
@@ -166,8 +186,19 @@ async function main(): Promise<void> {
         await writeFile(join(args.out, `load-${phase.name}.json`), JSON.stringify(result, null, 2));
       }
     }
+    if (connections !== undefined) {
+      const report = await connections.report();
+      loads["connections"] = report;
+      await writeFile(join(args.out, "connections.json"), JSON.stringify(report, null, 2));
+    }
   } finally {
     await stopSampler();
+    // The figures shouldn't be lost to a server that no longer answers; the next run ends the rest.
+    await connections?.end().catch((error: unknown) => {
+      log(
+        `Ending the connections failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    });
     await new Promise((resolve) => samplesFile.end(resolve));
   }
 

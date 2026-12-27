@@ -12,6 +12,8 @@ A scripted family's load on a NotHomeAlone instance, and the memory baseline bui
   and replayed, reconnects, and p50/p95 from a write to its event.
 - `src/baseline.ts` runs the memory baseline's steps against a container that runs the release
   under its systemd unit, sampling its memory from the host all along.
+- `src/home-assistant-check.ts` uses an instance as Home Assistant's integration does, to check that
+  a connection works.
 - `container/` holds the Debian trixie image, the install that follows
   [deploy/README.md](../../deploy/README.md), the container-only drop-in for the unit, and
   `run-baseline.sh`, which runs one architecture's baseline from start to end.
@@ -36,11 +38,48 @@ pnpm --filter @nothomealone/load family-load --base-url http://<host>:8470 \
 | Profile  | Members | Sockets each | Lists × items | Each member acts every |
 | -------- | ------- | ------------ | ------------- | ---------------------- |
 | `family` | 6       | 2            | 3 × 40        | 10 s on average        |
-| `stress` | 20      | 3            | 3 × 40        | 2 s on average         |
+| `stress` | 20      | 3            | 3 × 40        | 2.5 s on average       |
+
+Each screen signs in on its own, as a device does, and refetches on every event. The API allows a
+session 600 requests a minute, so 8 writes a second is close to the most the screens can follow.
 
 A wrong option prints every option. On a real Pi, get the set-up link with the release's `setup-link`
 command (see [deploy/README.md](../../deploy/README.md)) and point `--base-url` at the Pi.
 `--origin` is needed only when the address used differs from the instance's `PUBLIC_ORIGIN`.
+
+### With everything connected
+
+`--connect-everything`, for both `family-load` and `baseline`, connects what a family may
+([docs/integrations](../../docs/integrations/README.md)) and uses it beside the load:
+
+- **3 apps**, as Home Assistant is, each with a socket on live updates, reading a changed list again
+  at most once a second;
+- **3 assistants**, signed in with OAuth, each calling `/mcp` every 10 s (stress: every 1 s);
+- **10 webhooks**, the most there may be, sent every item added or bought;
+- **an AI provider**, asked by "Just say it" every 60 s (stress: every 10 s).
+
+The receiver and the provider are stand-ins inside the tool, which must run on the server's own
+machine, and that machine needs a private IPv4 address, as webhooks never call loopback. The report
+gives each kind's calls and errors, and for the webhooks the events expected, received, repeated and
+badly signed. Everything is ended again when the run ends; "Members can connect an assistant" stays
+on. The server registers at most 10 assistants an hour from one address, so a fourth run within an hour
+is refused.
+
+## Checking a connection as Home Assistant uses it
+
+With the token of a connection made in Settings › Integrations, this reads everything the connection
+may, follows live events and reads what each names, loses its socket halfway to catch up, and checks
+that the server refuses the rest:
+
+```sh
+read -rs CONNECTION_TOKEN && export CONNECTION_TOKEN
+pnpm --filter @nothomealone/load home-assistant-check --base-url https://<address> --duration 2m
+```
+
+Use NotHomeAlone meanwhile, such as adding a shopping item, to see its events. It changes nothing
+unless told to: `--notify` sends every member a notification and `--create-task` makes a task, each
+sent twice with one `Idempotency-Key`, so only one of each may show. It prints a line for each check
+and exits with 1 when one fails.
 
 ## The memory baseline
 
@@ -65,6 +104,20 @@ link, records the environment, and runs these steps (about 1 h, longer under emu
 
 ```sh
 tools/load/container/run-baseline.sh x64 --steps media
+```
+
+### Without a container
+
+`src/baseline.ts` also samples a server process on the machine it runs on, through `/proc`, such as
+a built server or a real Pi's service. It gives no service or container figures, and the 2 GB cap
+and the unit are whatever that process runs under. The server needs the report options for the
+heap figures, with `<reports>` an absolute path to an existing folder:
+
+```sh
+NODE_OPTIONS="--report-on-signal --report-signal=SIGUSR2 --report-exclude-network --report-directory=<reports>" \
+  node apps/server/dist/main.js
+pnpm --filter @nothomealone/load baseline --pid <its pid> --report-directory <reports> \
+  --base-url http://127.0.0.1:8470 --setup-link '<link from setup-link>' --out out/<run>
 ```
 
 ### The media samples

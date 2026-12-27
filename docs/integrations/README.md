@@ -2,28 +2,21 @@
 
 How a family connects NotHomeAlone to its own assistant (MCP), Home Assistant,
 other services through webhooks and an AI provider, and decides what each may
-see and change. **Designed, not built yet**, but for:
-
-- integration sessions on the server, with home or away events,
-  notifications and tasks, and the web screen that manages them, Settings ›
-  Integrations;
-- assistants, on the server and in the web app;
-- what an item was made through, on the server, in the web app and in the mobile app;
-- the AI provider, on the server and in the web app, and "Just say it", in the
-  mobile app too;
-- webhooks, on the server and in the web app, and home or away, in the mobile app too.
+see and change. **Built** on the server, in the web app and in the mobile app;
+[try-out.md](try-out.md) says what is still to be tried.
 
 The mobile app manages no connections: that stays on the web.
 
 With nothing connected, NotHomeAlone stays as private as it is today.
 
-- [spec.md](spec.md): the connections, who allows and makes them, what each may reach, how an item shows what it was made through, what ends when, the choices to confirm and the gaps in the platform.
+- [spec.md](spec.md): the connections, who allows and makes them, what each may reach, how an item shows what it was made through, what ends when, the product choices the user can still change, and the gaps in the platform.
 - [assistants.md](assistants.md): connecting an assistant, its sign-in, the 14 actions, and text from outside.
 - [home-assistant.md](home-assistant.md): the integration session, notifications and tasks under its own name, home or away, and events.
 - [webhooks.md](webhooks.md): addresses, the request and its signature, retries and giving up.
 - [ai-provider.md](ai-provider.md): the two kinds of provider, "Just say it", what is sent, and what a member sees when it fails.
 - [api.md](api.md): the tables, routes and live-update events.
-- [design/integrations.html](design/integrations.html): the screens for the web app and the Android app, in light and dark, English and Polish: Settings › Integrations, connecting an assistant, webhooks, the AI provider, "Just say it", home or away, how an item shows what it was made through, and the notifications, with their empty, loading, error and offline states. It ends with the new shared parts, the spec's choices to confirm and what the design assumed where the spec is silent. **Built in the web app: Settings › Integrations for apps, assistants, webhooks and the AI provider, connecting an assistant, "Just say it", home or away, and how an item shows what it was made through. Built in the mobile app: "Just say it", home or away, how an item shows what it was made through, and the notifications.** One self-contained file that opens offline.
+- [try-out.md](try-out.md): what was tried on a running server, what wasn't, and the steps to try it with real Claude.
+- [design/integrations.html](design/integrations.html): the screens for the web app and the Android app, in light and dark, English and Polish: Settings › Integrations, connecting an assistant, webhooks, the AI provider, "Just say it", home or away, how an item shows what it was made through, and the notifications, with their empty, loading, error and offline states. It ends with the new shared parts, the spec's eight product choices and what the design assumed where the spec is silent. **Built in the web app: Settings › Integrations for apps, assistants, webhooks and the AI provider, connecting an assistant, "Just say it", home or away, and how an item shows what it was made through. Built in the mobile app: "Just say it", home or away, how an item shows what it was made through, and the notifications.** One self-contained file that opens offline.
 
 ## Decisions
 
@@ -44,6 +37,7 @@ With nothing connected, NotHomeAlone stays as private as it is today.
 ## Links
 
 - [Docs index](../README.md)
+- The guides: [connect Claude](../guides/connect-claude.md), [Home Assistant or a script](../guides/connect-home-assistant-or-a-script.md), [receive a webhook](../guides/receive-a-webhook.md) and [connect an AI provider](../guides/connect-an-ai-provider.md).
 - [architecture 0018](../architecture/decisions/0018-webhooks-and-home-assistant-later.md) and [accounts 0023](../accounts-and-access/decisions/0023-integration-session.md): what this builds on, with what changes in them in [architecture 0022](../architecture/decisions/0022-webhooks-and-connections.md) and [accounts 0031](../accounts-and-access/decisions/0031-connections.md).
 - [location 0002](../location/decisions/0002-child-control-and-consent.md): who decides about a Child's location.
 - [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1): the Initiative that builds it.
@@ -51,6 +45,9 @@ With nothing connected, NotHomeAlone stays as private as it is today.
 
 ## Open questions
 
-None. The choices the user confirms with the screen design are in
-[spec.md › To confirm](spec.md#to-confirm); what the platform doesn't cover is in
+- Does it work with real Claude, a real Home Assistant, a real AI provider and on
+  a real Pi? [try-out.md](try-out.md) has the steps.
+
+The product choices the user hasn't confirmed personally are in
+[spec.md › Product choices](spec.md#product-choices); what the build added to the platform is in
 [spec.md › Gaps in the platform](spec.md#gaps-in-the-platform).

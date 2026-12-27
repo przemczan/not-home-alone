@@ -105,6 +105,10 @@ wouldn't need the Tailscale app. This guide leaves it out: a server open to
 anyone needs the domain and proxy set-up of
 [the Caddy guide](reach-it-with-a-domain-caddy.md).
 
+For the same reason Claude on the web and on the phone can't connect to a server
+only on your tailnet, while an app on a computer in it, such as Claude Code, can
+([Connect Claude](connect-claude.md#what-address-it-needs)).
+
 ## Reference
 
 - [Reaching it from outside the home](../installation/spec.md#reaching-it-from-outside-the-home)

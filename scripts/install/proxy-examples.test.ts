@@ -29,4 +29,12 @@ describe("the proxy examples", () => {
     expect(locations).toEqual(["/"]);
     expect(config).toMatch(/location \/ \{\n\s+proxy_pass http:\/\/127\.0\.0\.1:8470;/);
   });
+
+  // Caddy passes a WebSocket on by itself; nginx drops the upgrade unless both headers are set.
+  it("nginx.conf.example passes the live-updates WebSocket on", () => {
+    const config = proxyFile("nginx.conf.example");
+    expect(config).toMatch(/proxy_set_header Upgrade\s+\$http_upgrade;/);
+    expect(config).toMatch(/proxy_set_header Connection\s+\$nothomealone_connection;/);
+    expect(config).toMatch(/map \$http_upgrade \$nothomealone_connection \{\n\s+default upgrade;/);
+  });
 });

@@ -456,6 +456,9 @@ Assistant, to other services through webhooks and to an AI provider, and
 decides what each may see and change. With nothing connected, NotHomeAlone stays
 as private as it is today. It is built in the sub-parts below, one Task each.
 
+**Built.** Real Claude, a real Home Assistant, a real AI provider and a real Pi
+are still to be tried ([integrations/try-out.md](integrations/try-out.md)).
+
 **Cites:** [integrations/spec.md](integrations/spec.md), [integrations/api.md](integrations/api.md) and the [integrations ADRs](integrations/README.md#decisions); [product 0018](product/decisions/0018-outside-services-off-until-turned-on.md); [architecture 0022](architecture/decisions/0022-webhooks-and-connections.md); [accounts 0031](accounts-and-access/decisions/0031-connections.md).
 
 **Waits for:** 3 to 11 and 14, all built. **Size:** L. **Initiative:** [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1).
@@ -465,14 +468,15 @@ After 16.2, 16.4, 16.5, 16.6 and 16.7 can.
 
 ### 16.1 Screen design
 
-**Outcome:** one design of the web and Android screens, in light and dark, approved by
-the user: Settings › Integrations, connecting an assistant, webhooks, the AI
+**Outcome:** one design of the web and Android screens, in light and dark, approved at
+its Gate: Settings › Integrations, connecting an assistant, webhooks, the AI
 provider, "Just say it", the home or away choice, and how an item shows what it
-was made through. The user confirms the spec's open choices with it. It is
+was made through. The [spec's product choices](integrations/spec.md#product-choices) were
+accepted with it, by the CTO in the user's place. It is
 [integrations/design/integrations.html](integrations/design/integrations.html),
 one self-contained file that opens offline.
 
-**Cites:** [integrations/spec.md](integrations/spec.md); [› To confirm](integrations/spec.md#to-confirm); [design-system/spec.md](design-system/spec.md); [mobile-app/ui-guidelines.md](mobile-app/ui-guidelines.md).
+**Cites:** [integrations/spec.md](integrations/spec.md); [› Product choices](integrations/spec.md#product-choices); [design-system/spec.md](design-system/spec.md); [mobile-app/ui-guidelines.md](mobile-app/ui-guidelines.md).
 
 **Waits for:** nothing in this part. **Size:** S. **Task:** [Integrations: screen design for the web app and the mobile app](/tasks/80dcc188-447c-4329-b7a2-f9bac1f43663).
 
@@ -596,7 +600,9 @@ mobile app. Connections themselves are managed on the web only.
 
 **Outcome:** a guide for each kind of connection, the memory measured with everything
 connected against the baseline, and a real Claude connected on the web, on a
-phone and on a computer.
+phone and on a computer. The try-out with real Claude waits for a server with
+this part installed; its steps are in
+[integrations/try-out.md](integrations/try-out.md).
 
 **Cites:** [integrations/assistants.md › What it needs](integrations/assistants.md#what-it-needs); [integrations/home-assistant.md](integrations/home-assistant.md); [integrations/webhooks.md](integrations/webhooks.md); [integrations/ai-provider.md](integrations/ai-provider.md); [architecture 0019](architecture/decisions/0019-memory-baseline.md); [guides](guides/README.md).
 

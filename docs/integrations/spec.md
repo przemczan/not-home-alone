@@ -2,24 +2,11 @@
 
 What a family can connect, who allows it, what each connection may reach, how
 an item shows what it was made through, and what ends when. Each kind has its
-own page, linked below. **Designed, not built yet**, but for:
-
-- integration sessions on the server, with their modules and what an item was
-  made through, and Settings › Integrations in the web app, which manages them;
-- [home or away](home-assistant.md#home-or-away) on the server, with the
-  [events](home-assistant.md#events) for connections, and in the web app, where
-  each member chooses it and a Parent marks Home;
-- [notifications](home-assistant.md#sending-a-notification) and
-  [tasks](home-assistant.md#creating-a-task) from an integration session, on the
-  server;
-- [assistants](assistants.md) on the server and in the web app: allowing them,
-  connecting, changing and ending one, and the MCP server with its
-  [actions](assistants.md#actions);
-- [what an item was made through](#what-an-item-was-made-through) in the web
-  app;
-- the [AI provider](ai-provider.md) and "Just say it", on the server and in the
-  web app;
-- [webhooks](webhooks.md) on the server and in the web app.
+own page, linked below. **Built** on the server and in the web app. The mobile
+app has "Just say it", the home or away choice, what an item was made through and
+the notifications; connections themselves are managed on the web only.
+[try-out.md](try-out.md) says what was tried, and what wasn't yet: real Claude, a
+real Home Assistant and a real AI provider.
 
 ## Connections
 
@@ -42,9 +29,8 @@ sends to. There are four kinds:
 
 ## Settings › Integrations
 
-An admin screen, with a recent sign-in for every change. Built for integration
-sessions, which it calls apps, for assistants and for the AI provider; webhooks
-add their own section with their own parts.
+An admin screen, with a recent sign-in for every change. It calls integration
+sessions apps; webhooks add their own section with their own parts.
 
 - It lists every connection: its name and kind, who made it, what it may reach
   and when it was last used. Members' assistants are listed too, but never what
@@ -108,10 +94,13 @@ add their own section with their own parts.
   even one ended since. The restore's result says so and links to Settings ›
   Integrations. Webhook events waiting in a backup are dropped on a restore.
 
-## To confirm
+## Product choices
 
-These are product choices this spec made where nothing was agreed yet. They hold
-once the user approves the [screen design](/tasks/80dcc188-447c-4329-b7a2-f9bac1f43663).
+This spec made these choices where nothing was agreed with the user. All eight
+are built. The CTO accepted them in the user's place (Auto mode) at the design
+Gate of the [screen design](/tasks/80dcc188-447c-4329-b7a2-f9bac1f43663)
+on 2026-12-26. The user hasn't confirmed them personally, and can still change
+any of them.
 
 1. An admin must allow assistants first, and picks which modules they may use.
 2. A Child can't connect an assistant, and uses "Just say it" only if an admin
@@ -129,19 +118,19 @@ once the user approves the [screen design](/tasks/80dcc188-447c-4329-b7a2-f9bac1
 
 ## Gaps in the platform
 
-What the build must add, as the platform doesn't cover it today:
+What the platform didn't cover before, and how the build closed each:
 
-| Gap | Today | Needed by |
+| Gap | Now | Needed by |
 |---|---|---|
-| A caller that isn't a member | Every caller has a `memberId`, and a `member` route would let a connection in | all; [api.md](api.md#which-routes-a-connection-may-call) |
-| Recording what an item was made through | Nothing | [above](#what-an-item-was-made-through) |
+| A caller that isn't a member | Built: a caller is a member or a connection, and only a route whose access says so lets a connection in | all; [api.md](api.md#which-routes-a-connection-may-call) |
+| Recording what an item was made through | Built: the `made_through` table, one for every module | [above](#what-an-item-was-made-through) |
 | Search across modules | Built: every module an assistant can use answers `ModuleSearch`, which `find` calls | the `find` action |
 | Repeats of an add | Built: what an assistant adds is recognised as what an integration session sends is, in `handled_requests` | assistants |
 | Events recorded with the change | Built: a module publishes an event in its change's transaction, which keeps it for the webhooks and sends it live after the commit | [webhooks.md](webhooks.md#none-lost) |
-| Arrived and left as events, and which place is Home | Presence is worked out, but dropped when nobody has an alert; "home" is only an icon | [home-assistant.md](home-assistant.md#home-or-away) |
+| Arrived and left as events, and which place is Home | Built: Location publishes them, and a Parent marks one place as Home | [home-assistant.md](home-assistant.md#home-or-away) |
 | Outgoing requests with a body | Built: `OutgoingRequests` sends to public addresses, or only to home ones when asked to | the AI provider, webhooks |
 | Admin routes in a module | Built: a module's route may ask for an admin | the Webhooks module |
 
-**Memory:** nothing here may add a process or a model. The build measures the
-server with everything connected against the
-[memory baseline](../architecture/decisions/0019-memory-baseline.md).
+**Memory:** nothing here adds a process or a model. The server was
+[measured with everything connected](../architecture/decisions/0019-memory-baseline.md#everything-connected-measured-on-the-built-server)
+against the memory baseline.

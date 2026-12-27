@@ -61,11 +61,14 @@ in [`deploy/proxy/`](../../deploy/proxy/), also on the server in
   with a certificate you get yourself, such as from Let's Encrypt.
 
 Replace `home.example.org` with your host, and `8470` with `LISTEN_PORT` if
-you changed it. Whatever proxy you use, keep two things from the examples:
+you changed it. Whatever proxy you use, keep three things from the examples:
 
+- **WebSockets passed on.** Live updates, and Home Assistant's, are a WebSocket
+  at `/api/v1/events`. Caddy passes it on by itself; nginx only with the
+  `Upgrade` and `Connection` headers of the example. If you set nginx up from
+  an example without them, add them, or screens change only when reopened.
 - **No buffering of responses** (`flush_interval -1` in Caddy,
-  `proxy_buffering off` in nginx): live updates are server-sent events, which
-  must reach the browser as they are sent.
+  `proxy_buffering off` in nginx), so answers arrive as they are sent.
 - **No limit on the request body** (`client_max_body_size 0` and
   `proxy_request_buffering off` in nginx): uploads come in tus chunks that
   the server checks itself.

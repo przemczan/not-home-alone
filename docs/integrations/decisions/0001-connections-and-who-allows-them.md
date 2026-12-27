@@ -4,7 +4,7 @@ A member's assistant acts as that member, but reads and changes what the whole
 family shares. So an admin turns assistants on for the family first and picks
 the modules they may use, then each Parent connects their own.
 
-- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Designed, not built yet.** The points marked "to confirm" hold once the user approves the screen design ([list](../spec.md#to-confirm)).
+- **Status:** settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Built.** The points marked "product choice" were accepted by the CTO in the user's place, and the user can still change them ([list](../spec.md#product-choices)).
 
 ## Context
 
@@ -18,10 +18,10 @@ the modules they may use, then each Parent connects their own.
 
 ## Decision
 
-- **"Members can connect an assistant"** is off until an admin turns it on (to
-  confirm). The admin also picks which modules may be offered; the member ticks
-  among those.
-- **A Child can't connect one** (to confirm). A member who becomes a Child loses
+- **"Members can connect an assistant"** is off until an admin turns it on
+  (product choice). The admin also picks which modules may be offered; the
+  member ticks among those.
+- **A Child can't connect one** (product choice). A member who becomes a Child loses
   theirs.
 - An admin sees and ends every assistant, but not what it did or read.
 - Everything else that is connected, an integration session, a webhook or the AI
