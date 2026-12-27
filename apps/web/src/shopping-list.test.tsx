@@ -483,9 +483,11 @@ describe("the list screen", () => {
     const changes = calls.filter((call) => call.path.endsWith("/bought"));
     expect(changes.map((call) => call.method)).toEqual(["PUT", "DELETE"]);
     // Neither change waits nor was refused.
+    await waitFor(async () => {
+      expect(await outboxEntries(ANNA)).toEqual([]);
+    });
     expect(screen.queryByText(/couldn't be applied/)).toBeNull();
     expect(screen.queryByText(/offline/)).toBeNull();
-    expect(await outboxEntries(ANNA)).toEqual([]);
   });
 
   it("shows the amount, unit and note on the row, and who bought it in its details", async () => {
@@ -622,6 +624,10 @@ async function boughtOpen(): Promise<HTMLElement> {
 const EGGS_ID = "83e1c596-a4b5-4d34-a576-8192a3b4c5d6";
 const APPLES_ID = "94f2d6a7-b5c6-4e45-b687-92a3b4c5d6e7";
 
+/** What each PATCH sent, in order. */
+const patchBodies = (calls: readonly ApiCall[]) =>
+  calls.filter((call) => call.method === "PATCH").map((call) => call.body);
+
 describe("an item's details", () => {
   it("sends only the fields that changed, and nothing when none did", async () => {
     let item = milk({ quantity: 2, unit: "l", note: "Organic" });
@@ -645,7 +651,6 @@ describe("an item's details", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
-    expect(calls.some((call) => call.method === "PATCH")).toBe(false);
 
     await user.click(screen.getByRole("button", { name: "Details of Milk" }));
     details = screen.getByRole("dialog", { name: "Milk" });
@@ -663,11 +668,11 @@ describe("an item's details", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
-    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
-      quantity: 1.5,
-      unit: null,
-      category: "beverages",
-      note: null,
+    // The outbox sends it after the dialog closes. The first save sent nothing, so it is the only one.
+    await waitFor(() => {
+      expect(patchBodies(calls)).toEqual([
+        { quantity: 1.5, unit: null, category: "beverages", note: null },
+      ]);
     });
     expect(await screen.findByRole("list", { name: "Beverages" })).toBeVisible();
   });
@@ -699,7 +704,9 @@ describe("an item's details", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
-    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ note: "Lactose-free" });
+    await waitFor(() => {
+      expect(patchBodies(calls)).toEqual([{ note: "Lactose-free" }]);
+    });
   });
 
   it("says when the quantity isn't a valid one", async () => {

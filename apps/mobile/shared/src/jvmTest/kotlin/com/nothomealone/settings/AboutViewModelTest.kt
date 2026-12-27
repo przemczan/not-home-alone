@@ -168,7 +168,9 @@ class AboutViewModelTest {
                 model.onCheckForUpdates()
                 assertEquals(AboutNotice.NewerApp, awaitItem())
             }
-            assertEquals("v1", model.uiState.value.apiVersion)
+            // The notice and the state come by separate paths, so either may be first.
+            val state = model.uiState.first { it.apiVersion != null }
+            assertEquals("v1", state.apiVersion)
         }
 
     @Test
