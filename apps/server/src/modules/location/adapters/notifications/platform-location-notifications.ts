@@ -1,6 +1,7 @@
 import { LOCATION_MODULE_KEY } from "@nothomealone/contracts";
 import type { ModulePlatform } from "../../../../platform/modules/index.ts";
 import { placePath } from "../../domain/places.ts";
+import { reminderPath } from "../../domain/reminders.ts";
 import type { CheckInPlace } from "../../domain/check-ins.ts";
 import type {
   CheckInNotice,
@@ -10,6 +11,7 @@ import type {
   LocationNotifications,
   LocationOffReminders,
   PlaceAlertNotice,
+  ReminderNotice,
 } from "../../ports/location-notifications.ts";
 
 // The notification types' names, `location.<name>` in full, as location.module.ts declares them.
@@ -27,6 +29,8 @@ export const LEFT = "left";
 export const CHECK_IN = "check-in";
 /** What connections may know of who is home; each notification names the body of its news. */
 export const HOME_OR_AWAY = "home-or-away";
+/** A member's own reminder; it names the body of who arrived or left itself. */
+export const REMINDER = "reminder";
 /** What the Child reads when a Parent takes the decision back: their own words, not the Parents'. */
 export const CONTROL_TAKEN_BACK_CHILD_BODY_KEY = "notifications.controlTakenBack.childBody";
 
@@ -145,6 +149,22 @@ export class PlatformLocationNotifications implements LocationNotifications {
       bodyKey: HOME_OR_AWAY_BODY_KEYS[kind],
       link: LOCATION_PATH,
     });
+  }
+
+  reminderCame(notice: ReminderNotice): Promise<void> {
+    const who = notice.aboutOwner ? "you" : "other";
+    return this.#notifications.notify({
+      type: `${LOCATION_MODULE_KEY}.${REMINDER}`,
+      recipients: { kind: "members", memberIds: [notice.ownerId] },
+      itemId: notice.reminderId,
+      params: { text: notice.text, memberName: notice.memberName, placeName: notice.placeName },
+      bodyKey: `notifications.reminder.${who}.${notice.when === "arrive" ? "arrived" : "left"}`,
+      link: reminderPath(notice.reminderId),
+    });
+  }
+
+  reminderDeleted(reminderId: string): void {
+    this.#notifications.withdraw({ moduleKey: LOCATION_MODULE_KEY, itemId: reminderId });
   }
 
   placeDeleted(placeId: string): void {

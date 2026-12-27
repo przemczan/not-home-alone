@@ -919,6 +919,87 @@ describe("grouping and display", () => {
   });
 });
 
+describe("selecting items", () => {
+  it("deletes the picked items after one question, one already gone among them", async () => {
+    let items: ShoppingItem[] = [milk(), bread, { ...bread, id: EGGS_ID, name: "Eggs" }];
+    const calls = stubApi(
+      listScreen(() => items, {
+        [`DELETE /api/v1/shopping-list/items/${MILK_ID}`]: () =>
+          problem("/problems/not-found", 404),
+        [`DELETE /api/v1/shopping-list/items/${BREAD_ID}`]: () => {
+          items = items.filter((item) => item.id === EGGS_ID);
+          return new Response(null, { status: 204 });
+        },
+      }),
+    );
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    await menuItems(user);
+    await user.click(screen.getByRole("menuitem", { name: "Select items" }));
+    expect(screen.queryByLabelText("Item name")).toBeNull();
+    expect(screen.getByRole("button", { name: "Pick items to delete" })).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: "Select Milk" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select Bread" }));
+    expect(screen.getByText("2 selected")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Delete 2 items" }));
+    const confirm = screen.getByRole("dialog", { name: "Delete 2 items?" });
+    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+
+    // Selecting is over: the checkboxes tick items off again.
+    expect(await screen.findByRole("checkbox", { name: "Eggs" })).toBeChecked();
+    await waitFor(() => {
+      expect(screen.queryByRole("checkbox", { name: "Bread" })).toBeNull();
+    });
+    expect(calls.filter((call) => call.method !== "GET").map((call) => call.method)).toEqual([
+      "DELETE",
+      "DELETE",
+    ]);
+    expect(screen.getByRole("button", { name: "List actions" })).toHaveFocus();
+  });
+
+  it("lets a Child pick only the items they added", async () => {
+    let items: ShoppingItem[] = [milk(), bread];
+    stubApi(
+      listScreen(
+        () => items,
+        {
+          [`DELETE /api/v1/shopping-list/items/${MILK_ID}`]: () => {
+            items = [bread];
+            return new Response(null, { status: 204 });
+          },
+        },
+        signedInAs({ id: BEN, displayName: "Ben", role: "child", isAdmin: false }),
+      ),
+    );
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    await menuItems(user);
+    await user.click(screen.getByRole("menuitem", { name: "Select items" }));
+    await user.click(screen.getByRole("button", { name: "Select all" }));
+    expect(screen.getByRole("checkbox", { name: "Select Milk" })).toBeChecked();
+    const others = screen.getByRole("checkbox", { name: "Select Bread" });
+    expect(others).toBeDisabled();
+    expect(others).not.toBeChecked();
+    expect(others).toHaveAccessibleDescription(/^Someone else added it/);
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("checkbox", { name: "Milk" })).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "List actions" })).toHaveFocus();
+
+    // Deleting the last one they may pick ends selecting too.
+    await menuItems(user);
+    await user.click(screen.getByRole("menuitem", { name: "Select items" }));
+    await user.click(screen.getByRole("button", { name: "Select all" }));
+    await user.click(screen.getByRole("button", { name: "Delete 1 item" }));
+    const confirm = screen.getByRole("dialog", { name: "Delete 1 item?" });
+    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(screen.getByRole("button", { name: "List actions" })).toHaveFocus();
+  });
+});
+
 /** Opens Add several items from the list's menu; answers its field. */
 async function openAddSeveral(user: ReturnType<typeof renderApp>["user"]): Promise<HTMLElement> {
   await menuItems(user);

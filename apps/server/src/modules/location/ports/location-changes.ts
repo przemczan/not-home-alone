@@ -14,6 +14,8 @@ export interface LocationChanges {
   placeChanged(placeId: string): void;
   /** A place was deleted, with everyone's alerts for it. */
   placeDeleted(placeId: string): void;
+  /** The member's own reminders, or what makes them work, changed: for that member alone. */
+  remindersChanged(ownerId: string): void;
   /** The map the apps draw changed: another source, or a new map file. */
   mapChanged(): void;
   /**

@@ -348,7 +348,9 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   screen, Back and signing in. With reduced motion screens cut
   ([0034](decisions/0034-calm-motion-and-loading.md)).
 - **Back** closes the keyboard, then a panel, then a pushed screen;
-  on a tab root it goes to Today, and on Today it leaves the app.
+  on a tab root it goes to Today, and on Today the first
+  one says "Press Back again to exit" and the second leaves the app
+  ([0035](decisions/0035-two-backs-leave-the-app.md)).
 - **A push notification** opens its item with the module's root under it.
 - **A share from another app** opens a screen over that app to pick the
   conversation and add a message; Send opens the conversation, where the files

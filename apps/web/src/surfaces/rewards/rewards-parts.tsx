@@ -86,31 +86,24 @@ export function RewardsHeader({
     >
       <Tabs
         aria-label={t("rewards.title")}
+        moreLabel={t("tabs.more", { ns: "common" })}
         value={current}
         tabs={[
           {
             value: "rewards",
             href: rewardsPath,
-            label: (
-              <>
-                <Icon name="gift" size={16} />
-                {t("tabs.rewards")}
-              </>
-            ),
+            icon: <Icon name="gift" size={16} />,
+            label: t("tabs.rewards"),
           },
           {
             value: "points",
             href: pointsPath,
-            label: (
-              <>
-                <Icon name="star" size={16} />
-                {t("tabs.points")}
-              </>
-            ),
+            icon: <Icon name="star" size={16} />,
+            label: t("tabs.points"),
           },
         ]}
         renderLink={({ href, children, ...rest }) => (
-          <Link to={href} {...rest}>
+          <Link to={href} activeOptions={{ exact: true }} {...rest}>
             {children}
           </Link>
         )}

@@ -18,7 +18,6 @@ import { useTranslation } from "react-i18next";
 import { useEndSessions, useOwnSessions, type SessionsToEnd } from "../../api/sessions.ts";
 import { commonErrorKey } from "../../shell/errors.ts";
 import { useLeaveSignedOut } from "../../shell/use-leave-signed-out.ts";
-import { AccountLayout } from "./account-layout.tsx";
 import { describeDevice } from "./describe-device.ts";
 
 /** What the member is asked to confirm: one device signed out, or every one. */
@@ -77,7 +76,7 @@ export function SessionsPage() {
     endSessions.error === null ? undefined : t(commonErrorKey(endSessions.error), { ns: "common" });
 
   return (
-    <AccountLayout current="sessions" intro={t("sessions.intro")}>
+    <>
       <Section
         title={
           <>
@@ -180,7 +179,7 @@ export function SessionsPage() {
           </>
         }
       />
-    </AccountLayout>
+    </>
   );
 }
 

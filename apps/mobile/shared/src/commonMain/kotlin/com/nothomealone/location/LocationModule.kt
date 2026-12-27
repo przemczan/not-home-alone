@@ -11,9 +11,11 @@ import com.nothomealone.links.AppLink
 import com.nothomealone.live.LiveProtocol
 import com.nothomealone.location.checkin.CheckInViewModel
 import com.nothomealone.location.data.ApiLocationRepository
+import com.nothomealone.location.data.ApiRemindersRepository
 import com.nothomealone.location.data.LocationQueries
 import com.nothomealone.location.data.LocationRepository
 import com.nothomealone.location.data.MapWatching
+import com.nothomealone.location.data.RemindersRepository
 import com.nothomealone.location.homeoraway.ChildHomeOrAway
 import com.nothomealone.location.homeoraway.HomeOrAwayViewModel
 import com.nothomealone.location.phone.LocationSharingStarter
@@ -24,9 +26,16 @@ import com.nothomealone.location.places.NewPlaceFrom
 import com.nothomealone.location.places.PlaceFormViewModel
 import com.nothomealone.location.places.PlaceViewModel
 import com.nothomealone.location.places.PlacesViewModel
+import com.nothomealone.location.reminders.RemindAtPlaceAction
+import com.nothomealone.location.reminders.ReminderFamily
+import com.nothomealone.location.reminders.RemindersViewModel
+import com.nothomealone.location.reminders.reminderFamily
 import com.nothomealone.location.setup.LocationSetupViewModel
+import com.nothomealone.location.setup.OwnRemindersSwitchedOn
+import com.nothomealone.location.setup.SetupPurpose
 import com.nothomealone.location.setup.SharingMayStopViewModel
 import com.nothomealone.location.setup.SharingSwitchedOn
+import com.nothomealone.location.setup.StepsBeforeOwnReminders
 import com.nothomealone.location.setup.StepsBeforeSharing
 import com.nothomealone.location.setup.StepsOnFirstOpen
 import com.nothomealone.location.setup.childWithoutControl
@@ -41,6 +50,7 @@ import com.nothomealone.location.ui.today.LocationTodayViewModel
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.ChildSettingsSlot
 import com.nothomealone.modules.EnabledModules
+import com.nothomealone.modules.ItemActionSlot
 import com.nothomealone.modules.MemberMapSlot
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
@@ -76,18 +86,23 @@ object LocationEvents {
     const val PLACE_CHANGED = "location.place-changed"
     const val PLACE_DELETED = "location.place-deleted"
     const val MAP_CHANGED = "location.map-changed"
+    const val REMINDERS_CHANGED = "location.reminders-changed"
 }
 
 /**
  * Location in the shell (design 1): its More row, its screens, who is where and Check in on Today, the picker of the
- * family's places it offers other modules' forms, and what each live event loads again, as the web's
+ * family's places it offers other modules' forms, "Remind me at a place" on their items, and what each live event loads again, as the web's
  * location-surface.tsx maps them. A member's event is about one member, whose position or whose state shown to the
  * caller changed: the map's list and every history, as the app's invalidations are by event type. A place's event
  * loads the places again, the caller's alerts (a deleted place's go with it) and the map's list, whose lines name the
- * places, and what connections are told of who is home. The map's event, as an admin changes its source or its map file is made, loads the map's description again,
+ * places, and what connections are told of who is home. The caller's reminders load again with their own event, and as a
+ * place or whom they are shown changes, since either may stop one working. The map's event, as an admin changes its
+ * source or its map file is made, loads the map's description again,
  * in every look.
  */
-object LocationModuleEntry : ModuleEntry {
+class LocationModuleEntry(
+    remindAtPlace: RemindAtPlaceAction,
+) : ModuleEntry {
     override val key: String = ModuleKeys.LOCATION
 
     override val tab: ModuleTab = ModuleTab(Res.string.location_name, Res.drawable.ic_map_pin, TabPlace.More, order = 3)
@@ -105,6 +120,8 @@ object LocationModuleEntry : ModuleEntry {
 
     /** The family's places, for another module's form, such as a Calendar event's place. */
     override val placePicker: PlacePickerSlot = LocationPlacePicker
+
+    override val itemAction: ItemActionSlot = remindAtPlace
 
     /** Someone who may be seen on the family map, for another module's screen of them, such as an admin's. */
     override val memberMap: MemberMapSlot =
@@ -125,16 +142,22 @@ object LocationModuleEntry : ModuleEntry {
     override val childSettings: ChildSettingsSlot = ChildHomeOrAway
 
     override val invalidations: Map<String, Set<String>> =
-        listOf(
-            LocationEvents.MEMBER_SHOWN,
-            LocationEvents.MEMBER_HIDDEN,
-            LocationEvents.POSITION_CHANGED,
-        ).associateWith { setOf(LocationQueries.MEMBERS, LocationQueries.HISTORY) } +
+        mapOf(LocationEvents.POSITION_CHANGED to setOf(LocationQueries.MEMBERS, LocationQueries.HISTORY)) +
+            listOf(LocationEvents.MEMBER_SHOWN, LocationEvents.MEMBER_HIDDEN).associateWith {
+                setOf(LocationQueries.MEMBERS, LocationQueries.HISTORY, LocationQueries.REMINDERS)
+            } +
             listOf(LocationEvents.PLACE_CHANGED, LocationEvents.PLACE_DELETED).associateWith {
-                setOf(LocationQueries.PLACES, LocationQueries.PLACE_ALERTS, LocationQueries.MEMBERS, LocationQueries.HOME_OR_AWAY)
+                setOf(
+                    LocationQueries.PLACES,
+                    LocationQueries.PLACE_ALERTS,
+                    LocationQueries.MEMBERS,
+                    LocationQueries.HOME_OR_AWAY,
+                    LocationQueries.REMINDERS,
+                )
             } +
             mapOf(
                 LocationEvents.MAP_CHANGED to setOf(LocationQueries.MAP),
+                LocationEvents.REMINDERS_CHANGED to setOf(LocationQueries.REMINDERS),
                 // A Parent's change, a connection added and control passing are each told in a notification.
                 LiveProtocol.NOTIFICATIONS_CHANGED to setOf(LocationQueries.HOME_OR_AWAY),
                 LiveProtocol.MODULE_SWITCHED to setOf(LocationQueries.ROOT),
@@ -146,28 +169,36 @@ object LocationModuleEntry : ModuleEntry {
     /**
      * `/location/members/<id>/history` opens the member's history; `/location/places/<id>` the place,
      * as an arrive or leave alert opens it, and `/location/sharing` the map with Your location open, as the
-     * ongoing notification opens it; `/location`, with or without a member, and the admins' settings open the map.
+     * ongoing notification opens it; `/location/reminders` the member's own reminders, and `/location/reminders/<id>` with
+     * that one open, as its notification opens it; `/location`, with or without a member, and the admins' settings open the map.
      */
     override fun routeForLink(link: AppLink): Any? {
         val segments = link.segmentsAfter(webPath)
         return when {
             segments == listOf(SHARING_PATH) -> LocationSharingRoute
+            segments == listOf(REMINDERS_PATH) -> LocationRemindersRoute
+            segments.size == 2 && segments[0] == REMINDERS_PATH -> LocationReminderRoute(segments[1])
             segments.size == 2 && segments[0] == PLACES_PATH -> LocationPlaceRoute(segments[1])
             segments.size == 3 && segments[0] == MEMBERS_PATH && segments[2] == HISTORY_PATH -> LocationHistoryRoute(segments[1])
             else -> null
         }
     }
 
-    private const val SHARING_PATH = "sharing"
-    private const val PLACES_PATH = "places"
-    private const val MEMBERS_PATH = "members"
-    private const val HISTORY_PATH = "history"
+    private companion object {
+        const val SHARING_PATH = "sharing"
+        const val REMINDERS_PATH = "reminders"
+        const val PLACES_PATH = "places"
+        const val MEMBERS_PATH = "members"
+        const val HISTORY_PATH = "history"
+    }
 }
 
 val locationModule: Module =
     module {
-        single { LocationModuleEntry } bind ModuleEntry::class
+        single { RemindAtPlaceAction(repository = get(), family = reminderFamilyFrom(this), sending = get(), clock = get()) }
+        single { LocationModuleEntry(get()) } bind ModuleEntry::class
         single<LocationRepository> { ApiLocationRepository(get(), get(), get(), get<AuthRepository>().session, get()) }
+        single<RemindersRepository> { ApiRemindersRepository(get(), get(), get<LocationSharingStarter>()::remindersChanged) }
         // Sends in the app's scope, so the empty list a closing map sends still goes.
         single { MapWatching(get(), get<AppScope>()) }
         // Your own dot follows the phone's own position, read here and never sent (design 1.5).
@@ -226,6 +257,14 @@ val locationModule: Module =
                 asHome = params.getOrNull<Boolean>() ?: false,
             )
         }
+        viewModel {
+            RemindersViewModel(
+                repository = get(),
+                locationRepository = get(),
+                family = reminderFamilyFrom(this),
+                sending = get(),
+            )
+        }
         // The search for a place to add.
         viewModel { AddPlaceViewModel(get()) }
         viewModel {
@@ -246,10 +285,17 @@ val locationModule: Module =
             val starter = get<LocationSharingStarter>()
             SharingSwitchedOff { pausedUntil -> starter.switchedOff(pausedUntil) }
         }
-        viewModel {
+        // The same once the member's own reminders may use their location, which starts sending for them alone.
+        single<OwnRemindersSwitchedOn> { StepsBeforeOwnReminders(get(), get<LocationSharingStarter>()::startForOwnReminders) }
+        // The steps, by the route's purpose. Own reminders never forget a pause, as only the sharing switch ends one.
+        viewModel { params ->
+            val purpose = params.get<SetupPurpose>()
+            val starter = get<LocationSharingStarter>()
             LocationSetupViewModel(
                 phone = get(),
-                startSharing = get<LocationSharingStarter>()::switchedOn,
+                purpose = purpose,
+                startSending = if (purpose == SetupPurpose.Sharing) starter::switchedOn else starter::startForOwnReminders,
+                useOwnLocation = { get<RemindersRepository>().useOwnLocation(true) },
                 childWithoutControl = childWithoutControl(get<AuthRepository>().session, get<LocationRepository>().sharing),
             )
         }
@@ -272,6 +318,17 @@ val locationModule: Module =
                     },
             )
         }
+    }
+
+/** Whom and where the member's reminders can be about, for their screen and for "Remind me at a place". */
+private fun reminderFamilyFrom(scope: Scope): Flow<ReminderFamily> =
+    with(scope) {
+        reminderFamily(
+            repository = get(),
+            membersRepository = get(),
+            session = get<AuthRepository>().session,
+            permission = get<EnabledModules>().permissionOnceKnown(ModuleKeys.LOCATION),
+        )
     }
 
 private fun phoneShouldShareFrom(scope: Scope): Flow<Boolean> =

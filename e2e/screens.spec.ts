@@ -106,6 +106,7 @@ const signedInScreens: readonly Screen[] = [
   { name: "document", path: (made) => `/documents/${made.documentId}` },
   { name: "location-sharing", path: () => "/location/sharing" },
   { name: "location-places", path: () => "/location/places" },
+  { name: "location-reminders", path: () => "/location/reminders" },
   { name: "not-found", path: () => "/no-such-page" },
 ];
 

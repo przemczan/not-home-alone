@@ -6,7 +6,7 @@ them. This file holds the module, who sees whom and the features; the data,
 the API, the maps and the Android app are in the topic files it links.
 
 - [places.md](places.md): places, their arrive and leave alerts, search, links, Chat and Calendar.
-- [reminders.md](reminders.md): a member's own reminders at a place. Designed, not built yet.
+- [reminders.md](reminders.md): a member's own reminders at a place.
 - [data.md](data.md): the tables, how long history is kept, who deletes it, and backups.
 - [api.md](api.md): the routes and the live-update events.
 - [maps.md](maps.md): the map file, the hosted map, the map libraries and place names.
@@ -45,7 +45,7 @@ instance ([product 0012](../product/decisions/0012-later-modules.md)).
 | Today card | `who-is-where` ([Today card](#today-card)) |
 | Search | the family's places, by name ([places.md](places.md)) |
 | Link target | a place ([places.md](places.md)) |
-| Item action | none of its own; places take Chat's "Send to chat". Designed, not built yet: "Remind me at a place" on other modules' items ([reminders.md](reminders.md)) |
+| Item action | none of its own; places take Chat's "Send to chat". "Remind me at a place" on other modules' items, private ones included ([reminders.md](reminders.md)) |
 | Settings | [Settings](#settings) |
 | Part switches | none ([0008](decisions/0008-first-version-and-later.md#decision)) |
 | Member-removed handler | [data.md](data.md#a-removed-member) |
@@ -70,9 +70,9 @@ A Parent sets a Child's permission, an admin anyone else's
 ([accounts 0012](../accounts-and-access/decisions/0012-parent-manages-child.md)).
 Setting a Child's to view or none is how a Parent stops the Child's sharing.
 
-A member's own reminders at a place ([reminders.md](reminders.md), designed and
-not built yet) follow the same levels: view for one about someone who shares
-with you, edit for one about yourself.
+A member's own reminders at a place ([reminders.md](reminders.md)) follow the
+same levels: view for one about someone who shares with you, edit for one about
+yourself.
 
 ## Who sees whom
 
@@ -144,8 +144,7 @@ The first version ([0008](decisions/0008-first-version-and-later.md#decision)):
   shows "Locating…" until a newer position arrives, then "No answer yet" with
   the last time seen after 60 seconds.
 - **Places with arrive and leave alerts:** [places.md](places.md).
-- **Reminders at a place,** designed and not built yet, after the first version:
-  [reminders.md](reminders.md).
+- **Reminders at a place:** [reminders.md](reminders.md).
 - **Check-ins:** a member with edit taps one check-in in the Android app ("I've
   arrived", "I'm home"); the members they pick, with view or edit, get a
   notification with the position and its place name. Quiet hours and each
@@ -236,9 +235,8 @@ phone by push ([notifications 0008](../notifications/decisions/0008-mobile-app-p
 | `control-handed-over` | every other Parent | which Parent let which Child decide about their own location | [0002](decisions/0002-child-control-and-consent.md) |
 | `control-taken-back` | the Child and every other Parent | which Parent took the decision back | [0002](decisions/0002-child-control-and-consent.md) |
 | `home-or-away` | a Child whose choice a Parent changed; whoever decides for a Child once control passes, while the choice is on; the members who share it, but not whoever did it, when Home is marked, unmarked, moved or deleted; every member who shares it, when a connection gets "Know who is home" | what changed in what connections may know | [integrations 0005](../integrations/decisions/0005-home-or-away.md) |
+| `reminder` | the member who set it, alone | the reminder's text, then who arrived or left where, never the linked item's title; opens the reminder (`/location/reminders/<id>`) | [0011](decisions/0011-reminders-at-a-place.md) |
 
-- **Designed, not built yet:** a type for the member's own reminders at a place,
-  sent only to the member who set one ([reminders.md](reminders.md#when-it-comes)).
 - **2 hours without a new position** counts as a Child's location going off;
   the phone reporting location off or the permission revoked counts at once
   ([0002](decisions/0002-child-control-and-consent.md#decision)).
@@ -254,9 +252,8 @@ From [0008](decisions/0008-first-version-and-later.md#decision):
   ([data.md](data.md#history)); the map area and the hosted map
   ([maps.md](maps.md)).
 - **Member:** whom they share with, pause, "Share my location for a while",
-  alerts per place and person, and default check-in recipients.
-  With reminders, designed and not built yet: "Use my location for my own
-  reminders" ([reminders.md](reminders.md#using-your-location)).
+  alerts per place and person, default check-in recipients, and "Use my
+  location for my own reminders" ([reminders.md](reminders.md#using-your-location)).
 - **On a Child's page, for Parents:** "Decides about their own location", and,
   while the Child doesn't, whether connections may know when they are home. The
   Android app has only the second.

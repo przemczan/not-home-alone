@@ -272,14 +272,18 @@ export const problemTypes = {
   /**
    * A Child without "Decides about their own location" can't pause or stop sharing; a Parent
    * stops it by the Child's permission (docs/location/decisions/0002-child-control-and-consent.md).
+   * They always share, so can't switch their location on for their own reminders either.
    * Answered with 403.
    */
   childWithoutControl: "/problems/child-without-control",
   /**
    * A session signed in as a shared device can't switch a location's sharing on, nor share it with
-   * anyone new (docs/location/android.md#the-location-service). Answered with 403.
+   * anyone new (docs/location/android.md#the-location-service), nor switch their location on for
+   * their own reminders. Answered with 403.
    */
   sharedDevice: "/problems/shared-device",
+  /** The member has the most reminders at a place set that they can. Answered with 409. */
+  tooManyReminders: "/problems/too-many-reminders",
   /**
    * The member doesn't share their location with the caller now, so their history isn't the
    * caller's to see (docs/location/api.md#who-may-call). Answered with 403.

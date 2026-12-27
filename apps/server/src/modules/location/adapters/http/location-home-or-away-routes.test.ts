@@ -70,7 +70,10 @@ const calls = {
     url: `/api/v1/location/home-or-away/${of}`,
     payload: { connectionsMayKnow },
   }),
-  shareWith: (viewer: SignedInTestMember): Call => ({
+  shareWith: (
+    viewer: SignedInTestMember,
+    change: { readonly pausedUntil?: string; readonly stopped?: boolean } = {},
+  ): Call => ({
     method: "PUT",
     url: "/api/v1/location/sharing",
     payload: {
@@ -78,6 +81,7 @@ const calls = {
       pausedUntil: null,
       stopped: false,
       checkInRecipients: [],
+      ...change,
     },
   }),
   addPlace: (name: string): Call => ({
@@ -106,6 +110,21 @@ const calls = {
     method: "PUT",
     url: `/api/v1/location/members/${child.member.id}/control`,
     payload: { decidesOwnLocation },
+  }),
+  useOwnLocation: (): Call => ({
+    method: "PUT",
+    url: "/api/v1/location/reminders/own-location",
+    payload: { on: true },
+  }),
+  remindOnLeaving: (member: SignedInTestMember, placeId: string): Call => ({
+    method: "POST",
+    url: "/api/v1/location/reminders",
+    payload: {
+      text: "Take the keys",
+      memberId: member.member.id,
+      when: "leave",
+      place: { kind: "place", placeId },
+    },
   }),
   makeConnection: (name: string, knowWhoIsHome: boolean): Call => ({
     method: "POST",
@@ -350,6 +369,64 @@ describe("the home events", () => {
     later(family, 5);
     await isAt(family, family.dad, { latitude: 50.06, longitude: 19.94 }, { accuracyM: 2000 });
     expect((await whoIsHome(family)).everyoneOut).toBe(true);
+  });
+
+  it("never come from a position sent for the member's own reminders alone", async () => {
+    const family = await homeFamily();
+    const { dad, mum, home } = family;
+    for (const member of [dad, mum]) await choose(family, member);
+    await isAt(family, dad, HOME);
+    await isAt(family, mum, WORK);
+    await expectStatus(call(family, dad, calls.useOwnLocation()), 200);
+    await expectStatus(call(family, dad, calls.remindOnLeaving(dad, home.id)), 201);
+    await expectStatus(call(family, dad, calls.shareWith(mum, { stopped: true })), 200);
+    later(family, 1);
+    await isAt(family, dad, HOME);
+    family.published.splice(0);
+
+    later(family, 5);
+    await isAt(family, dad, WORK);
+    // Webhooks and connections are told only what is published, and this is for Dad alone.
+    expect(family.published.splice(0)).toEqual([
+      {
+        event: { type: "location.reminders-changed" },
+        options: { audience: { kind: "members", memberIds: [dad.member.id] } },
+      },
+    ]);
+    expect(await locationNotificationsOf(family, dad)).toContainEqual(
+      expect.objectContaining({ type: "location.reminder" }),
+    );
+
+    // Sharing again, he is where the family last saw him, not where his own reminders did.
+    await expectStatus(call(family, dad, calls.shareWith(mum)), 200);
+    expect((await whoIsHome(family)).members).toContainEqual({
+      memberId: dad.member.id,
+      state: "home",
+    });
+  });
+
+  it("don't tell of a member who is paused when a position from before it comes late", async () => {
+    const family = await homeFamily();
+    const { dad, mum } = family;
+    for (const member of [dad, mum]) await choose(family, member);
+    await isAt(family, dad, HOME);
+    await isAt(family, mum, WORK);
+    later(family, 10);
+    const pausedUntil = new Date(family.clock.now().getTime() + 60 * MINUTE_MS).toISOString();
+    await expectStatus(call(family, dad, calls.shareWith(mum, { pausedUntil })), 200);
+    heard(family);
+
+    later(family, 5);
+    await isAt(family, dad, WORK, { minutesAgo: 10 });
+    expect(heard(family)).toEqual([]);
+    expect((await whoIsHome(family)).everyoneOut).toBe(false);
+
+    // It was stored all the same, so the state follows it once he shares again.
+    await expectStatus(call(family, dad, calls.shareWith(mum)), 200);
+    expect((await whoIsHome(family)).members).toContainEqual({
+      memberId: dad.member.id,
+      state: "away",
+    });
   });
 
   it("aren't sent after a reconnect once the position is over 30 minutes old", async () => {

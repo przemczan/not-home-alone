@@ -12,6 +12,7 @@ import com.nothomealone.resources.shopping_list_clear_bought_cleared
 import com.nothomealone.resources.shopping_list_item_panel_gone
 import com.nothomealone.resources.shopping_list_list_screen_deleted
 import com.nothomealone.resources.shopping_list_list_screen_saved
+import com.nothomealone.resources.shopping_list_select_items_deleted
 import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.shoppinglist.data.FieldChange
 import com.nothomealone.shoppinglist.data.ItemChanges
@@ -132,6 +133,12 @@ class ShoppingListViewModel(
             repository.deleteItem(listId, item.id)
         }
     }
+
+    /** Hides the picked items at once and offers Undo. */
+    fun onDeleteItems(itemIds: Set<String>) =
+        removal.remove(itemIds, NoticeText.Counted(Res.plurals.shopping_list_select_items_deleted, itemIds.size)) {
+            repository.deleteItems(listId, itemIds)
+        }
 
     /** Someone deleted the item the member had open. */
     fun onItemGone() = changes.say(NoticeText.Words(Res.string.shopping_list_item_panel_gone))

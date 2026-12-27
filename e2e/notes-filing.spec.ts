@@ -3,6 +3,7 @@ import { expect, test } from "./support/test.ts";
 import { memberIdByUsername, signedInFamily } from "./support/family.ts";
 import { apiHeaders, ORIGIN } from "./support/instance.ts";
 import { expectTouchFriendly, isPhone } from "./support/layout.ts";
+import { currentTab, openTab } from "./support/navigation.ts";
 import { makeNote, noteCard, shareNote } from "./support/notes.ts";
 import { displayNameOf, openLive, unique } from "./support/shopping-list.ts";
 
@@ -37,7 +38,7 @@ async function makeFolder(page: Page, name: string, colour: string): Promise<voi
   await dialog.getByRole("button", { name: "Utwórz folder" }).click();
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(new RegExp(`^${ORIGIN}/notes\\?folder=`));
-  await expect(folderBar(page).getByRole("link", { name })).toHaveAttribute("aria-current", "page");
+  await expect(currentTab(folderBar(page))).toContainText(name);
 }
 
 /** A form opens as a bottom sheet on a phone and as a centred dialog from 768px (spec.md › Forms). */
@@ -91,7 +92,7 @@ test("one member files a shared note for themselves alone, and its owner's colou
     await makeFolder(ben, folder, "Zielony");
     await expect(ben.getByText(`Folder ${folder} jest pusty`)).toBeVisible();
 
-    await folderBar(ben).getByRole("link", { name: "Wszystkie notatki" }).click();
+    await openTab(folderBar(ben), "Wszystkie notatki");
     await moveToFolder(ben, title, folder);
 
     await openNoteActions(ben, title);
@@ -104,15 +105,12 @@ test("one member files a shared note for themselves alone, and its owner's colou
     await ben.getByRole("menuitem", { name: "Archiwizuj" }).click();
     await expect(ben.getByRole("link", { name: benOwn })).toHaveCount(0);
     await expect(ben.getByText(`Zarchiwizowano notatkę ${benOwn}.`)).toBeVisible();
-    await folderBar(ben).getByRole("link", { name: "Archiwum" }).click();
-    await expect(folderBar(ben).getByRole("link", { name: "Archiwum" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await openTab(folderBar(ben), "Archiwum");
+    await expect(currentTab(folderBar(ben))).toContainText("Archiwum");
     await expect(ben.getByRole("link", { name: benOwn })).toBeVisible();
     await expect(ben.getByRole("link", { name: title })).toHaveCount(0);
 
-    await folderBar(ben).getByRole("link", { name: folder }).click();
+    await openTab(folderBar(ben), folder);
     await expect(
       ben.getByRole("region", { name: "Przypięte" }).getByRole("link", { name: title }),
     ).toBeVisible();
@@ -124,7 +122,7 @@ test("one member files a shared note for themselves alone, and its owner's colou
       anna.getByRole("list", { name: "Notatki" }).getByRole("link", { name: title }),
     ).toBeVisible();
     await expect(anna.getByRole("region", { name: "Przypięte" })).toHaveCount(0);
-    await expect(folderBar(anna).getByRole("link", { name: folder })).toHaveCount(0);
+    await expect(anna.getByText(folder)).toHaveCount(0);
     await expect(anna.getByRole("button", { name: `Folder ${folder}` })).toHaveCount(0);
   });
 
@@ -173,9 +171,9 @@ test("a member who may only view notes files one in a folder, but has no say on 
 
   await test.step("they make a folder and file the note in it", async () => {
     await makeFolder(cara, folder, "Pomarańczowy");
-    await folderBar(cara).getByRole("link", { name: "Wszystkie notatki" }).click();
+    await openTab(folderBar(cara), "Wszystkie notatki");
     await moveToFolder(cara, title, folder);
-    await folderBar(cara).getByRole("link", { name: folder }).click();
+    await openTab(folderBar(cara), folder);
     await expect(
       cara.getByRole("list", { name: "Notatki" }).getByRole("link", { name: title }),
     ).toBeVisible();

@@ -17,7 +17,7 @@ import com.nothomealone.ui.components.questionPanel
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Which panel one list has open, at most one: an item's, the list's, the question before clearing, or the dropped changes. */
+/** Which panel one list has open, at most one: an item's, the list's, a question before clearing or deleting, or the dropped changes. */
 @Stable
 internal class OneListPanels {
     var item: ItemPanel? by mutableStateOf(null)
@@ -25,10 +25,13 @@ internal class OneListPanels {
 
     /** The bought items the member is asked about clearing, fixed as the question opens: one bought later isn't cleared. */
     var clearing: Set<String>? by mutableStateOf(null)
+
+    /** The picked items the member is asked about deleting. */
+    var deleting: Set<String>? by mutableStateOf(null)
     var dropped by mutableStateOf(false)
 
     fun isOpen(uiState: ShoppingListUiState): Boolean =
-        item != null || list != null || clearing != null || (dropped && uiState.outbox.dropped.isNotEmpty())
+        item != null || list != null || clearing != null || deleting != null || (dropped && uiState.outbox.dropped.isNotEmpty())
 }
 
 @Composable
@@ -42,10 +45,12 @@ internal fun openPanel(
     uiState: ShoppingListUiState,
     actions: ShoppingListActions,
     itemActions: ItemActions?,
+    selection: ItemSelection,
 ): DockPanel? {
     val item = panels.item
     val listPanel = panels.list
     val clearing = panels.clearing
+    val deleting = panels.deleting
     return when {
         item != null -> {
             itemPanel(item, uiState, actions, onClose = { panels.item = null })
@@ -61,12 +66,24 @@ internal fun openPanel(
                 links = actions.links,
                 itemActions = itemActions,
                 onPanel = { panels.list = it },
+                onSelectItems = selection::start.takeIf { selection.deletable.isNotEmpty() },
                 onClearBought = askToClearBought(panels, uiState),
             )
         }
 
         clearing != null -> {
             clearBoughtPanel(clearing.size, onClear = { actions.onClearBought(clearing) }, onClose = { panels.clearing = null })
+        }
+
+        deleting != null -> {
+            deleteItemsPanel(
+                count = deleting.size,
+                onDelete = {
+                    selection.end()
+                    actions.onDeleteItems(deleting)
+                },
+                onClose = { panels.deleting = null },
+            )
         }
 
         panels.dropped && uiState.outbox.dropped.isNotEmpty() -> {

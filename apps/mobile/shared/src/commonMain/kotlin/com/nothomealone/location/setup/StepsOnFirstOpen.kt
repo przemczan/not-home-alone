@@ -35,7 +35,7 @@ class StepsOnFirstOpen(
             .distinctUntilChanged()
             .flatMapLatest { child -> if (child) childShares else flowOf(false) }
             .firstOrNull { it } ?: return
-        if (dueSteps(phone.read()).isNotEmpty()) navigator.push(LocationSetupRoute)
+        if (dueSteps(phone.read()).isNotEmpty()) navigator.push(LocationSetupRoute())
         phone.recordStepsOpenedOnFirstOpen()
     }
 }

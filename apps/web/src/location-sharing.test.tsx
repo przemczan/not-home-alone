@@ -1,12 +1,15 @@
 import {
   changeLocationSharingSchema,
   createTemporaryShareSchema,
+  ownLocationForRemindersSchema,
   problemTypes,
   setHomeOrAwayChoiceSchema,
   type HomeOrAwayChoice,
   type LocationSharing,
   type Member,
+  type OwnLocationForReminders,
   type Permission,
+  type Reminder,
 } from "@nothomealone/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -149,6 +152,100 @@ function card(name: string) {
 function openSharing() {
   return renderApp("/location/sharing", [locationSurface]);
 }
+
+const ownSwitchSchema = ownLocationForRemindersSchema.pick({ on: true });
+
+/** The member's own reminders: one about themselves, set, and their switch. */
+function ownReminders(ownLocation: OwnLocationForReminders): ApiRoutes {
+  const batteries: Reminder = {
+    id: SHARE_ID,
+    text: "Buy batteries",
+    memberId: ANNA,
+    when: "arrive",
+    place: { kind: "any", icon: "shopping" },
+    repeat: "once",
+    link: null,
+    group: "set",
+    setAt: "2026-12-12T10:00:00.000Z",
+    lastCameAt: null,
+    notWorking: null,
+  };
+  let current = ownLocation;
+  return {
+    "GET /api/v1/location/reminders": () => ({ reminders: [batteries], ownLocation: current }),
+    "PUT /api/v1/location/reminders/own-location": (call) => {
+      current = { ...current, ...ownSwitchSchema.parse(call.body) };
+      return current;
+    },
+  };
+}
+
+const OWN_SWITCH = "Use my location for my own reminders";
+
+describe("the member's own reminders on the Sharing tab", () => {
+  it("says that pausing and stopping don't stop them", async () => {
+    locationApi(sharing(), { routes: ownReminders({ on: true, blockedBy: null }) });
+    const { user } = openSharing();
+
+    expect(await screen.findByRole("switch", { name: OWN_SWITCH })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Pause" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Pause sharing" }));
+    expect(dialog.getByRole("switch", { name: OWN_SWITCH })).toBeChecked();
+    expect(
+      dialog.getByText("Your phone still sends for 1 reminder. Nobody else sees it."),
+    ).toBeVisible();
+    await user.click(dialog.getByRole("button", { name: "Cancel" }));
+
+    await user.click(screen.getByRole("button", { name: "Stop sharing" }));
+    expect(
+      await notifications().findByText(
+        'Tomek and Ewa see "Not sharing". Still used for your own reminders.',
+      ),
+    ).toBeVisible();
+    expect(
+      await screen.findByText(
+        'Tomek and Ewa see "Not sharing". Your phone still sends for 1 of your own reminders, and nobody else sees it.',
+      ),
+    ).toBeVisible();
+  });
+
+  it("switches the member's location for them off, and the phone then takes none", async () => {
+    locationApi(sharing({ stopped: true }), {
+      routes: ownReminders({ on: true, blockedBy: null }),
+    });
+    const { user } = openSharing();
+    await user.click(await screen.findByRole("switch", { name: OWN_SWITCH }));
+    expect(await screen.findByText(/Your phone takes no positions\.$/)).toBeVisible();
+    expect(screen.getByRole("switch", { name: OWN_SWITCH })).not.toBeChecked();
+  });
+
+  it("has no switch on a shared device", async () => {
+    const calls = locationApi(sharing(), {
+      routes: ownReminders({ on: false, blockedBy: "shared-device" }),
+    });
+    openSharing();
+    await screen.findByRole("heading", { name: "You're sharing with Tomek and Ewa" });
+    await waitFor(() => {
+      expect(calls.some((call) => call.path === "/api/v1/location/reminders")).toBe(true);
+    });
+    expect(screen.queryByRole("switch", { name: OWN_SWITCH })).toBeNull();
+  });
+
+  it("still says on a shared device that the phone goes on sending", async () => {
+    locationApi(sharing(), { routes: ownReminders({ on: true, blockedBy: "shared-device" }) });
+    const { user } = openSharing();
+    await user.click(await screen.findByRole("button", { name: "Pause" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Pause sharing" }));
+    expect(
+      await dialog.findByText("Your phone still sends for 1 reminder. Nobody else sees it."),
+    ).toBeVisible();
+    expect(dialog.queryByRole("switch")).toBeNull();
+    await user.click(dialog.getByRole("button", { name: "Cancel" }));
+
+    await user.click(screen.getByRole("button", { name: "Stop sharing" }));
+    expect(await screen.findByText(/Your phone still sends for 1 of your own/)).toBeVisible();
+  });
+});
 
 describe("the Sharing tab", () => {
   it("says whom a Parent shares with, and lets them choose who sees them", async () => {

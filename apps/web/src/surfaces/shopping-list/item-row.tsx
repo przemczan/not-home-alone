@@ -17,43 +17,72 @@ export interface ItemRowProps {
   readonly highlighted: boolean;
   readonly onTick: (bought: boolean) => void;
   readonly onOpen: () => void;
+  /** Given while the member selects items to delete: the checkbox then picks the item. */
+  readonly picking?: ItemPicking;
+}
+
+export interface ItemPicking {
+  readonly picked: boolean;
+  /** False for an item the member may not delete, which can't be picked. */
+  readonly allowed: boolean;
+  readonly onToggle: () => void;
 }
 
 /**
  * One item: its checkbox named by the item, how much to buy and its note under the name, a quiet
  * mark while the member's change to it waits to be sent, the avatar of who added it, and a button
- * to its details.
+ * to its details. While selecting, the checkbox is named "Select" and the item, and the button to
+ * its details goes.
  */
-export function ItemRow({ item, members, canTick, highlighted, onTick, onOpen }: ItemRowProps) {
+export function ItemRow({
+  item,
+  members,
+  canTick,
+  highlighted,
+  onTick,
+  onOpen,
+  picking,
+}: ItemRowProps) {
   const { t, i18n } = useTranslation("shopping-list");
   const bought = item.boughtBy !== null;
   const amount = amountOf(item, t, i18n.language);
   const adder = members.memberOf(item.addedBy);
-  const details = [amount, item.note ?? ""].filter((part) => part !== "");
   // The mark then says who added it, so the avatar doesn't say it again.
   const markNamesAdder = item.addedThrough !== undefined && item.changedThrough === undefined;
+  const cantPick = picking?.allowed === false ? t("selectItems.addedByOther") : "";
+  const details = [cantPick, amount, item.note ?? ""].filter((part) => part !== "");
+  const name = (
+    <span
+      className={bought ? "wrap-anywhere text-subtle-foreground line-through" : "wrap-anywhere"}
+    >
+      {item.name}
+    </span>
+  );
 
   return (
     <li
       className={cn(
         rowClasses,
-        "flex items-center gap-2 pr-2 transition-colors duration-fast ease-out",
+        "flex items-center gap-2 transition-colors duration-fast ease-out",
+        // The details button brings its own space; without it the avatar keeps the row's.
+        picking === undefined ? "pr-2" : "pr-4",
         highlighted ? "bg-brand-subtle" : "hover:bg-accent",
       )}
     >
       {/* The label alone names the checkbox; the amount and note only describe it. */}
       <Checkbox
-        checked={bought}
-        disabled={!canTick}
-        onChange={onTick}
+        checked={picking === undefined ? bought : picking.picked}
+        disabled={picking === undefined ? !canTick : !picking.allowed}
+        onChange={picking === undefined ? onTick : picking.onToggle}
         label={
-          <span
-            className={
-              bought ? "wrap-anywhere text-subtle-foreground line-through" : "wrap-anywhere"
-            }
-          >
-            {item.name}
-          </span>
+          picking === undefined ? (
+            name
+          ) : (
+            <>
+              <span className="sr-only">{t("selectItems.selectNamed", { name: item.name })}</span>
+              <span aria-hidden="true">{name}</span>
+            </>
+          )
         }
         description={
           details.length > 0 ? (
@@ -99,11 +128,13 @@ export function ItemRow({ item, members, canTick, highlighted, onTick, onOpen }:
           </span>
         </span>
       ) : null}
-      <IconButton
-        label={t("item.openDetails", { name: item.name })}
-        icon={<Icon name="chevron-right" size={16} />}
-        onClick={onOpen}
-      />
+      {picking === undefined ? (
+        <IconButton
+          label={t("item.openDetails", { name: item.name })}
+          icon={<Icon name="chevron-right" size={16} />}
+          onClick={onOpen}
+        />
+      ) : null}
     </li>
   );
 }

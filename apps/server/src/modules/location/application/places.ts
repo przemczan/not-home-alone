@@ -18,9 +18,11 @@ import type { HomeOrAwayChoiceRepository } from "../ports/home-or-away-choice-re
 import type { HomeOrAwayNews, LocationNotifications } from "../ports/location-notifications.ts";
 import type { Members } from "../ports/members.ts";
 import type { PlaceAlertRepository, PlaceRepository } from "../ports/place-repository.ts";
+import type { ReminderRepository } from "../ports/reminder-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
 import { allowedViewerIds, memberOf } from "./own-sharing.ts";
+import type { OwnTrack } from "./own-track.ts";
 import type { PlacePresence } from "./place-presence.ts";
 
 /** What the places' services work with. */
@@ -30,6 +32,8 @@ export interface PlacesDependencies {
   readonly alerts: PlaceAlertRepository;
   readonly choices: HomeOrAwayChoiceRepository;
   readonly presence: PlacePresence;
+  readonly ownTrack: OwnTrack;
+  readonly reminders: Pick<ReminderRepository, "forgetNotYetToldAt">;
   readonly transactions: TransactionRunner;
   readonly changes: LocationChanges;
   readonly notifications: LocationNotifications;
@@ -70,7 +74,7 @@ export class AddPlace {
   }
 
   execute(actor: Actor, request: NewPlace): StoredPlace {
-    const { places, presence, transactions, changes, clock } = this.#dependencies;
+    const { places, transactions, changes, clock } = this.#dependencies;
     const place: StoredPlace = {
       id: randomUUID(),
       name: request.name,
@@ -83,7 +87,7 @@ export class AddPlace {
     };
     transactions.run(() => {
       places.add(actor.familyId, place, clock.now());
-      presence.settle(actor.familyId, place);
+      settle(this.#dependencies, actor.familyId, place);
     });
     changes.placeChanged(place.id);
     return place;
@@ -103,14 +107,14 @@ export class ChangePlace {
 
   /** Throws `PlaceNotFound` for an unknown place. */
   async execute(actor: Actor, placeId: string, change: PlaceChange): Promise<StoredPlace> {
-    const { places, presence, transactions, changes, clock } = this.#dependencies;
+    const { places, transactions, changes, clock } = this.#dependencies;
     const { changed, moved } = transactions.run(() => {
       const place = places.find(actor.familyId, placeId);
       if (place === undefined) throw new PlaceNotFound();
       const after = changedPlace(place, change);
       places.change(actor.familyId, after, clock.now());
       const edgeMoved = movesTheEdge(place, after);
-      if (edgeMoved) presence.settle(actor.familyId, after);
+      if (edgeMoved) settle(this.#dependencies, actor.familyId, after);
       return { changed: after, moved: edgeMoved };
     });
     changes.placeChanged(changed.id);
@@ -119,6 +123,20 @@ export class ChangePlace {
     }
     return changed;
   }
+}
+
+/**
+ * Sets who is inside a place just added, moved or resized, on both tracks: nobody arrived or left,
+ * so no alert goes and no reminder comes.
+ */
+function settle(
+  { presence, ownTrack, reminders }: PlacesDependencies,
+  familyId: string,
+  place: StoredPlace,
+): void {
+  presence.settle(familyId, place);
+  ownTrack.settle(familyId, place);
+  reminders.forgetNotYetToldAt(familyId, place.id);
 }
 
 /** Deletes a place for the whole family, with everyone's alerts for it and presence in it. */

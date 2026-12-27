@@ -49,7 +49,7 @@ interface PhoneLocationMonitor {
     val state: StateFlow<PhoneLocationState>
 }
 
-/** Starts and stops the platform's `location` foreground service, which runs while the member shares. */
+/** Starts and stops the platform's `location` foreground service, which runs while the member shares or their own reminders need it. */
 interface LocationServiceControl {
     /** Whether the service runs now. */
     val running: StateFlow<Boolean>

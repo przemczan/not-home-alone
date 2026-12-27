@@ -27,6 +27,18 @@ export interface PlaceAlertNotice {
   readonly recipientIds: readonly string[];
 }
 
+/** A reminder that comes, for its owner alone. It never names the linked item. */
+export interface ReminderNotice {
+  readonly reminderId: string;
+  readonly ownerId: string;
+  readonly text: string;
+  readonly when: "arrive" | "leave";
+  /** Whether the owner is who arrived or left. */
+  readonly aboutOwner: boolean;
+  readonly memberName: string;
+  readonly placeName: string;
+}
+
 /** A check-in, for the members the sender picked. */
 export interface CheckInNotice {
   readonly senderId: string;
@@ -77,6 +89,13 @@ export interface LocationNotifications {
   checkIn(notice: CheckInNotice): Promise<void>;
   /** Tells the recipients the news of what connections may know of them, or of their Child. */
   homeOrAway(news: HomeOrAwayNews, recipientIds: readonly string[]): Promise<void>;
+  /**
+   * Tells the owner that their reminder comes. As a check-in's, it is called inside the transaction
+   * that detects the arrival, so the reminder is marked used and told, or neither.
+   */
+  reminderCame(notice: ReminderNotice): Promise<void>;
+  /** Takes back the notifications of a deleted reminder. */
+  reminderDeleted(reminderId: string): void;
   /** Takes back the notifications about a deleted place. */
   placeDeleted(placeId: string): void;
 }

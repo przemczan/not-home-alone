@@ -204,6 +204,7 @@ internal fun TodayContent(
     justSayIt: TodayJustSayIt? = null,
 ) {
     val snackbar = rememberSnackbarHostState()
+    PressBackAgainToExit(snackbar)
     val sections =
         uiState.enabled
             .mapNotNull { entry -> entry.todaySection?.let { entry.key to it } }

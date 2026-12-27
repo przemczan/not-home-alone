@@ -13,37 +13,23 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiProblem } from "../../api/client.ts";
 import { useModules, useSwitchModule } from "../../api/modules.ts";
-import { AdminGate } from "../../shell/admin-gate.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { goingOffWith, requiredOff } from "./module-requirements.ts";
-import { SettingsLayout } from "./settings-layout.tsx";
 import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 
 /** Settings › Modules: an admin switches each module on or off for the whole family. */
 export function ModulesSettingsPage() {
-  return (
-    <AdminGate>
-      <ModulesSettings />
-    </AdminGate>
-  );
-}
-
-function ModulesSettings() {
   const { t } = useTranslation();
   const modules = useModules();
-  return (
-    <SettingsLayout current="modules" intro={t("settings.modules.intro")}>
-      {modules.isSuccess ? (
-        <ModuleSwitches modules={modules.data.modules} />
-      ) : (
-        <SettingsLoadState
-          title={t("settings.modules.title")}
-          query={modules}
-          loadFailed={t("settings.modules.loadFailed")}
-          rows={4}
-        />
-      )}
-    </SettingsLayout>
+  return modules.isSuccess ? (
+    <ModuleSwitches modules={modules.data.modules} />
+  ) : (
+    <SettingsLoadState
+      title={t("settings.modules.title")}
+      query={modules}
+      loadFailed={t("settings.modules.loadFailed")}
+      rows={4}
+    />
   );
 }
 

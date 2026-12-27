@@ -26,6 +26,7 @@ light variants.
 - [0016-one-page-width.md](decisions/0016-one-page-width.md): every web page wide, the narrow column only for a short message page.
 - [0017-chat-messages-in-one-column.md](decisions/0017-chat-messages-in-one-column.md): every chat message in one column, the viewer's own included.
 - [0018-two-tone-logo.md](decisions/0018-two-tone-logo.md): the web app's logo with the lowercase two-tone name; the mobile app keeps the earlier one.
+- [0019-tabs-that-do-not-fit.md](decisions/0019-tabs-that-do-not-fit.md): tab bars never scroll; the tabs that don't fit go in a More menu at the end.
 
 ## Logo
 
@@ -40,6 +41,7 @@ light variants.
 - [research/logo-options.html](research/logo-options.html): the five logo options in light and dark, at favicon, icon and header sizes.
 - [research/redesign-direction.html](research/redesign-direction.html): the redesign direction in light and dark, at 360px and desktop widths: tokens, every interaction state, motion, the Settings page layout, the event form in a dialog and a phone sheet, and feedback.
 - [research/remaining-screens.html](research/remaining-screens.html): the signed-out screens, Today, Notifications, the Account page and its five tabs, the 404 and not-available screens, their states, and the consistency rules the final pass and its checks enforce.
+- [research/tabs-overflow.html](research/tabs-overflow.html): the More tab, live in Settings, Notes and Tasks at 360px, 768px and 1280px, in light and dark, beside the alternatives.
 
 ## Links
 

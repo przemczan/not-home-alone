@@ -2,6 +2,7 @@ package com.nothomealone.location.phone
 
 import com.nothomealone.api.models.GetLocationSharing200Response
 import com.nothomealone.api.models.SetLocationPhoneStateRequest
+import com.nothomealone.api.models.SetReminderPhoneRequest
 import com.nothomealone.api.models.UploadLocationPositions200Response
 import com.nothomealone.api.models.UploadLocationPositionsRequest
 import com.nothomealone.data.api.SignedInApi
@@ -19,6 +20,9 @@ interface LocationPhoneApi {
     suspend fun sharing(): GetLocationSharing200Response
 
     suspend fun markNoticeShown()
+
+    /** Tells whether this phone can send for the member's own reminders; answers whether it should now. */
+    suspend fun setReminderPhone(canSend: Boolean): Boolean
 }
 
 /** [LocationPhoneApi] on the signed-in server, with the session's bearer token. */
@@ -37,4 +41,11 @@ class ApiLocationPhoneApi(
     override suspend fun markNoticeShown() {
         signedInApi.api().markLocationNoticeShown()
     }
+
+    override suspend fun setReminderPhone(canSend: Boolean): Boolean =
+        signedInApi
+            .api()
+            .setReminderPhone(SetReminderPhoneRequest(canSend))
+            .body()
+            .sendForOwnReminders
 }

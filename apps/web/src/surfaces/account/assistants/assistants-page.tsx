@@ -24,7 +24,6 @@ import { useModuleName, type ModuleName } from "../../../shell/connections/conne
 import { RouterButtonLink } from "../../../shell/router-button-link.tsx";
 import type { WebSurface } from "../../../shell/surfaces.ts";
 import { useOnline } from "../../../shell/use-online.ts";
-import { AccountLayout } from "../account-layout.tsx";
 import { AddressCard } from "./address-card.tsx";
 import { AssistantDialog } from "./assistant-dialog.tsx";
 
@@ -33,16 +32,10 @@ import { AssistantDialog } from "./assistant-dialog.tsx";
  * connects another (docs/integrations/spec.md#settings--integrations).
  */
 export function AssistantsPage({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
-  const { t } = useTranslation("accounts");
   const session = useSession();
   const moduleName = useModuleName(surfaces);
-  return (
-    <AccountLayout current="assistants" intro={t("assistants.intro")}>
-      {session.data?.signedIn === true ? (
-        <OwnAssistants member={session.data.member} moduleName={moduleName} />
-      ) : null}
-    </AccountLayout>
-  );
+  if (session.data?.signedIn !== true) return null;
+  return <OwnAssistants member={session.data.member} moduleName={moduleName} />;
 }
 
 interface OwnAssistantsProps {

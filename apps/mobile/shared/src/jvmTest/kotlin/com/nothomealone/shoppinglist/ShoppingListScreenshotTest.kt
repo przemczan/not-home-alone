@@ -3,12 +3,14 @@ package com.nothomealone.shoppinglist
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
@@ -57,6 +59,15 @@ class ShoppingListScreenshotTest {
         waitFor(hasText("Category"))
     }
 
+    private val selectBananas: ComposeUiTest.() -> Unit = {
+        onNode(hasContentDescription("More options") and hasRole(Role.Button)).performClick()
+        waitFor(hasText("Select items"))
+        onNode(button("Select items")).performScrollTo().performClick()
+        waitFor(button("Select all"))
+        onNode(button("Bananas")).performClick()
+        waitForIdle()
+    }
+
     private val cleared = ShoppingNotice.Done(NoticeText.Counted(Res.plurals.shopping_list_clear_bought_cleared, 3))
 
     private val batteries =
@@ -87,6 +98,9 @@ class ShoppingListScreenshotTest {
                 ),
             "one-list-cleared" to
                 Scene(ShoppingStates.listState(removedItemIds = setOf("i8", "i9", "i10")), notice = cleared),
+            "one-list-selecting" to Scene(ShoppingStates.listState(permissions = ShoppingStates.child), act = selectBananas),
+            "one-list-selecting-text-200" to
+                Scene(ShoppingStates.listState(permissions = ShoppingStates.child), fontScale = 2f, act = selectBananas),
             "one-list-found" to
                 Scene {
                     onNode(hasSetTextAction()).performTextInput("b")

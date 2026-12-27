@@ -28,7 +28,7 @@ From [0009](decisions/0009-places-and-alerts.md#decision):
   pause or "Not sharing" stops the alerts; nobody is alerted that someone
   paused.
 - **Reminders** tie something to do to such a moment, for the member who set it
-  ([reminders.md](reminders.md)). Designed, not built yet.
+  ([reminders.md](reminders.md)).
 - **Home:** a Parent may mark one place as Home, which tells connections who is
   home, for members who chose it
   ([integrations](../integrations/home-assistant.md#home-or-away)). In the

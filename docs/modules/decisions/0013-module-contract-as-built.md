@@ -205,6 +205,12 @@ the member's `mobile-app` registrations only, its title in their language,
 with high urgency and a TTL of 2 minutes, and answers at once how many it
 queued: 0 for none or a disabled member. Location's "locate now" uses it.
 
+**Update, 2026-12-27** ([location 0011](../../location/decisions/0011-reminders-at-a-place.md)):
+`ModulePlatform.appSessions` is a read-only `ModuleAppSessions` with one call,
+`liveOf(memberId)`: the ids of the member's app sessions that haven't ended.
+`app.ts` wires it to accounts, so no module imports accounts. Location's
+reminders use it to tell a phone whose app is too old from no phone at all.
+
 **The registries.** There are two lists, one per side:
 
 - `apps/server/src/modules.ts` lists the server's modules, and it is the only

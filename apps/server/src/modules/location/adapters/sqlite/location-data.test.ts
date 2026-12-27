@@ -5,10 +5,15 @@ import { migratedDatabase } from "../../../../test-support/test-app.ts";
 import { deleteLocationData, deleteRemovedMembersLocation } from "./location-data.ts";
 import {
   locationLatest,
+  locationOwnLatest,
+  locationOwnPlacePresence,
+  locationOwnReminderConsents,
   locationPlaceAlerts,
   locationPlacePresence,
   locationPlaces,
   locationPositions,
+  locationReminderPhones,
+  locationReminders,
   locationSettings,
   locationSharing,
   locationSharingChoices,
@@ -170,6 +175,49 @@ function familyWithLocationData(): Family {
       { familyId, memberId: family.mum, placeId: "home", since: at },
     ])
     .run();
+  const reminder = (id: string, memberId: string, subjectMemberId: string) => ({
+    id,
+    familyId,
+    memberId,
+    subjectMemberId,
+    text: "Buy batteries",
+    when: "arrive" as const,
+    placeId: "home",
+    repeat: "once" as const,
+    status: "set" as const,
+    setAt: at,
+  });
+  db.insert(locationReminders)
+    .values([
+      reminder("kids-own", family.kid, family.kid),
+      reminder("kids-about-mum", family.kid, family.mum),
+      reminder("mums-about-kid", family.mum, family.kid),
+      reminder("mums-own", family.mum, family.mum),
+    ])
+    .run();
+  for (const memberId of [family.kid, family.mum]) {
+    db.insert(locationOwnLatest)
+      .values({
+        familyId,
+        memberId,
+        recordedAt: at,
+        latitude: 52.1,
+        longitude: 21.0,
+        accuracyM: 10,
+      })
+      .run();
+    db.insert(locationOwnPlacePresence).values({ familyId, memberId, placeId: "home" }).run();
+    db.insert(locationOwnReminderConsents).values({ familyId, memberId, since: at }).run();
+    db.insert(locationReminderPhones)
+      .values({
+        familyId,
+        memberId,
+        sessionId: `${memberId}-phone`,
+        canSend: true,
+        toldToSend: true,
+      })
+      .run();
+  }
   db.insert(locationSettings).values({ familyId, historyDays: 14 }).run();
   return family;
 }
@@ -177,6 +225,14 @@ function familyWithLocationData(): Family {
 function memberIds(rows: readonly { memberId: string }[]): string[] {
   return [...new Set(rows.map((row) => row.memberId))].toSorted();
 }
+
+/** What the server keeps for a member's own reminders beside them. */
+const ownTrackTables = [
+  locationOwnLatest,
+  locationOwnPlacePresence,
+  locationOwnReminderConsents,
+  locationReminderPhones,
+];
 
 describe("deleteRemovedMembersLocation", () => {
   it("deletes the member's own rows and keeps the others'", () => {
@@ -216,6 +272,24 @@ describe("deleteRemovedMembersLocation", () => {
         .map((row) => [row.memberId, row.subjectMemberId]),
     ).toEqual([[mum, dad]]);
     expect(db.select().from(locationSettings).all()).toHaveLength(1);
+  });
+
+  it("deletes the member's reminders, those about them and their own track", () => {
+    const { database, familyId, mum, kid } = familyWithLocationData();
+    const { db } = database;
+
+    deleteRemovedMembersLocation(db, familyId, kid);
+
+    expect(
+      db
+        .select()
+        .from(locationReminders)
+        .all()
+        .map((row) => row.id),
+    ).toEqual(["mums-own"]);
+    for (const table of ownTrackTables) {
+      expect(memberIds(db.select().from(table).all())).toEqual([mum]);
+    }
   });
 
   it("removes the member from the others' lists and drops a temporary share left with no viewer", () => {
@@ -283,6 +357,8 @@ describe("deleteLocationData", () => {
       locationPlaceAlerts,
       locationPlacePresence,
       locationSettings,
+      locationReminders,
+      ...ownTrackTables,
     ];
     for (const table of tables) expect(database.db.select().from(table).all()).toEqual([]);
   });

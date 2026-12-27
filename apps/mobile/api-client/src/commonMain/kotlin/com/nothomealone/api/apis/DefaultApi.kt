@@ -33,6 +33,8 @@ import com.nothomealone.api.models.AddDocument201Response
 import com.nothomealone.api.models.AddDocumentRequest
 import com.nothomealone.api.models.AddLocationPlace201Response
 import com.nothomealone.api.models.AddLocationPlaceRequest
+import com.nothomealone.api.models.AddLocationReminder201Response
+import com.nothomealone.api.models.AddLocationReminderRequest
 import com.nothomealone.api.models.AddMember201Response
 import com.nothomealone.api.models.AddMember201ResponseSetupLink
 import com.nothomealone.api.models.AddMemberRequest
@@ -72,6 +74,8 @@ import com.nothomealone.api.models.ChangeFilesFolderRequest
 import com.nothomealone.api.models.ChangeIntegrationSessionRequest
 import com.nothomealone.api.models.ChangeLocationPlace200Response
 import com.nothomealone.api.models.ChangeLocationPlaceRequest
+import com.nothomealone.api.models.ChangeLocationReminder200Response
+import com.nothomealone.api.models.ChangeLocationReminderRequest
 import com.nothomealone.api.models.ChangeLocationSettings200Response
 import com.nothomealone.api.models.ChangeLocationSettingsRequest
 import com.nothomealone.api.models.ChangeLocationSharing200Response
@@ -229,6 +233,7 @@ import com.nothomealone.api.models.ListFolderSuggestions200Response
 import com.nothomealone.api.models.ListInvitations200Response
 import com.nothomealone.api.models.ListLocationMembers200Response
 import com.nothomealone.api.models.ListLocationPlaces200Response
+import com.nothomealone.api.models.ListLocationReminders200Response
 import com.nothomealone.api.models.ListMemberSsoLinks200Response
 import com.nothomealone.api.models.ListMembers200Response
 import com.nothomealone.api.models.ListMembers200ResponseMembersInner
@@ -309,6 +314,10 @@ import com.nothomealone.api.models.SetNotificationTypeSettingRequest
 import com.nothomealone.api.models.SetOneTimePasswordRequest
 import com.nothomealone.api.models.SetOwnAvatarRequest
 import com.nothomealone.api.models.SetOwnHomeOrAwayRequest
+import com.nothomealone.api.models.SetOwnLocationForReminders200Response
+import com.nothomealone.api.models.SetOwnLocationForRemindersRequest
+import com.nothomealone.api.models.SetReminderPhone200Response
+import com.nothomealone.api.models.SetReminderPhoneRequest
 import com.nothomealone.api.models.SetTaskReminderSetting200Response
 import com.nothomealone.api.models.ShareCalendarEvent200Response
 import com.nothomealone.api.models.ShareDocumentRequest
@@ -602,6 +611,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.POST,
             "/api/v1/location/places",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Adds a reminder for the caller. One about themselves needs edit: with view it is &#x60;module-permission-too-low&#x60;. A person the caller&#39;s map doesn&#39;t show is &#x60;location-member-not-allowed&#x60;, an unknown place &#x60;not-found&#x60;, a link the caller may not open, a private note&#39;s included, &#x60;validation-failed&#x60; with the reason &#x60;link-not-available&#x60;, and one more than 100 set &#x60;too-many-reminders&#x60;. It may be added while it can&#39;t work.
+     * @param addLocationReminderRequest A reminder to add, for the caller alone.
+     * @return AddLocationReminder201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun addLocationReminder(addLocationReminderRequest: AddLocationReminderRequest): HttpResponse<AddLocationReminder201Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = addLocationReminderRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/location/reminders",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -1568,6 +1610,40 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PATCH,
             "/api/v1/location/places/{placeId}".replace("{" + "placeId" + "}", "$placeId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Changes one of the caller&#39;s reminders, each field on its own, refused as adding is; a person, place or link sent as it already is isn&#39;t checked again. A new person, moment or place counts as setting it now. One that came stays so until it is set again. An unknown reminder, or another member&#39;s, is &#x60;not-found&#x60;.
+     * @param reminderId A reminder&#39;s id.
+     * @param changeLocationReminderRequest The fields to change, at least one; a field left out stays as it is.
+     * @return ChangeLocationReminder200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeLocationReminder(reminderId: kotlin.String, changeLocationReminderRequest: ChangeLocationReminderRequest): HttpResponse<ChangeLocationReminder200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeLocationReminderRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PATCH,
+            "/api/v1/location/reminders/{reminderId}".replace("{" + "reminderId" + "}", "$reminderId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -3168,6 +3244,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.DELETE,
             "/api/v1/location/places/{placeId}".replace("{" + "placeId" + "}", "$placeId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Deletes one of the caller&#39;s reminders, or clears one that came, with its notifications. It can be restored for a day. An unknown one, or another member&#39;s, is &#x60;not-found&#x60;.
+     * @param reminderId A reminder&#39;s id.
+     * @return void
+     */
+    open suspend fun deleteLocationReminder(reminderId: kotlin.String): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/location/reminders/{reminderId}".replace("{" + "reminderId" + "}", "$reminderId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -7393,6 +7501,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Lists the caller&#39;s own reminders at a place, each with why it can&#39;t work now, and their switch for using their location. Nobody else can read them.
+     * @return ListLocationReminders200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listLocationReminders(): HttpResponse<ListLocationReminders200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/reminders",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Answers a member&#39;s SSO sign-ins, to a Parent who manages them: a Child&#39;s, or an admin for anyone.
      * @param memberId The member&#39;s id.
      * @return ListMemberSsoLinks200Response
@@ -9578,6 +9718,39 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Brings back a reminder the caller deleted or cleared, as it was, for Undo; its notifications stay gone. One that isn&#39;t deleted is answered as it is. An unknown one, or another member&#39;s, is &#x60;not-found&#x60;, and one more than 100 set is &#x60;too-many-reminders&#x60;.
+     * @param reminderId A reminder&#39;s id.
+     * @return ChangeLocationReminder200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun restoreLocationReminder(reminderId: kotlin.String): HttpResponse<ChangeLocationReminder200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/location/reminders/{reminderId}/restore".replace("{" + "reminderId" + "}", "$reminderId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Restores a version of a note: its title, text and checklist items, as saved by the caller, with the note&#39;s version one higher. The version it replaces stays in the history, and the restore adds a version of its own. A private note&#39;s version is restored by its owner only.
      * @param noteId The note&#39;s id.
      * @param versionId The id of one of the note&#39;s versions.
@@ -10249,6 +10422,39 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Sets one of the caller&#39;s reminders again after it came, from now on. One about themselves needs edit. One already set is answered as it is. An unknown one, or another member&#39;s, is &#x60;not-found&#x60;, and one more than 100 set is &#x60;too-many-reminders&#x60;.
+     * @param reminderId A reminder&#39;s id.
+     * @return ChangeLocationReminder200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun setLocationReminderAgain(reminderId: kotlin.String): HttpResponse<ChangeLocationReminder200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/location/reminders/{reminderId}/set-again".replace("{" + "reminderId" + "}", "$reminderId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Tells the server which members an open map shows, again every minute while it is open; a map that stops renewing is forgotten. A member&#39;s phone stays live while a map that may see them watches.
      * @param setLocationWatchingRequest What the map shows.
      * @return void
@@ -10619,6 +10825,39 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Switches \&quot;Use my location for my own reminders\&quot; on or off. Nobody else ever sees what the phone sends for it, and switching it off deletes it. Switching it on from a session signed in as a shared device is &#x60;shared-device&#x60;, and for a Child without control &#x60;child-without-control&#x60;.
+     * @param setOwnLocationForRemindersRequest The switch.
+     * @return SetOwnLocationForReminders200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun setOwnLocationForReminders(setOwnLocationForRemindersRequest: SetOwnLocationForRemindersRequest): HttpResponse<SetOwnLocationForReminders200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = setOwnLocationForRemindersRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/reminders/own-location",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Sets the caller&#39;s quiet hours; answers the caller&#39;s settings now. &#x60;from&#x60; and &#x60;to&#x60; the same time is &#x60;validation-failed&#x60;.
      * @param getNotificationSettings200ResponseQuietHours The caller&#39;s quiet hours, during which nothing is pushed or emailed to them.
      * @return GetNotificationSettings200Response
@@ -10636,6 +10875,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/account/notification-settings/quiet-hours",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Reports whether this phone can send its location for the member&#39;s own reminders, and asks whether to send now; only the mobile app calls it, at start and whenever the reminders or the switch change. An app that never calls it counts as too old for them.
+     * @param setReminderPhoneRequest What the phone can do.
+     * @return SetReminderPhone200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun setReminderPhone(setReminderPhoneRequest: SetReminderPhoneRequest): HttpResponse<SetReminderPhone200Response> {
+
+        val localVariableAuthNames = listOf<String>("bearer")
+
+        val localVariableBody = setReminderPhoneRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/reminders/phone",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -12332,7 +12604,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Stores a batch of the phone&#39;s positions; only the mobile app calls it. A position whose id is already stored is ignored, and one refused on its own is named in &#x60;refused&#x60; with why, while the rest are stored. The answer says whether an open map shows the caller and whether they share now, so the phone stops its service when they paused or stopped elsewhere.
+     * Stores a batch of the phone&#39;s positions; only the mobile app calls it. Each is sorted by when it was taken: while the caller shared, or for their own reminders alone, which nobody else ever sees; one taken for neither is refused as &#x60;not-sharing&#x60;. A position whose id is already stored is ignored, and one refused on its own is named in &#x60;refused&#x60; with why, while the rest are accepted. The answer says whether an open map shows the caller and whether they share now, so the phone stops its service when they paused or stopped elsewhere, and whether to go on sending for their own reminders.
      * @param uploadLocationPositionsRequest A batch of the phone&#39;s queue.
      * @return UploadLocationPositions200Response
      */

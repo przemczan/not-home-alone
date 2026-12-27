@@ -1,7 +1,7 @@
 import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
-import { goTo } from "./support/navigation.ts";
+import { goTo, openTab } from "./support/navigation.ts";
 
 const settingsPath = "/api/v1/settings/files";
 
@@ -16,10 +16,7 @@ test("Settings › Files shows the limits and the free space, and checks what an
   const loaded = admin.waitForResponse(
     (response) => response.url().endsWith(settingsPath) && response.request().method() === "GET",
   );
-  await admin
-    .getByRole("navigation", { name: "Sekcje ustawień" })
-    .getByRole("link", { name: "Pliki" })
-    .click();
+  await openTab(admin.getByRole("navigation", { name: "Sekcje ustawień" }), "Pliki");
   const settings: unknown = await (await loaded).json();
 
   await expect(admin.getByRole("heading", { name: "Ustawienia", level: 1 })).toBeVisible();

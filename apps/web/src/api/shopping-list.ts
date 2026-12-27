@@ -305,6 +305,30 @@ export function useDeleteShoppingItem(listId: string) {
 }
 
 /**
+ * Deletes several items for good, one after another. One already gone, deleted by another member
+ * meanwhile, counts as deleted. A failure stops there, and the list is read again either way, as
+ * some may have gone before it.
+ */
+export function useDeleteShoppingItems(listId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (itemIds: readonly string[]) =>
+      whenOutboxEmpty(async () => {
+        for (const itemId of itemIds) {
+          try {
+            await callRoute(shoppingListRoutes.deleteShoppingItem, { params: { itemId } });
+          } catch (error) {
+            const alreadyGone =
+              error instanceof ApiProblem && error.problem.type === problemTypes.notFound;
+            if (!alreadyGone) throw error;
+          }
+        }
+      }),
+    onSettled: () => invalidateList(queryClient, listId),
+  });
+}
+
+/**
  * Clears the bought items the member chose from a list, by their ids, and answers how many went:
  * an item ticked off since, by another member too, stays. More than `CLEAR_BOUGHT_MAX_ITEMS` go
  * in several clears.

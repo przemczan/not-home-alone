@@ -19,6 +19,8 @@ import com.nothomealone.auth.testServer
 import com.nothomealone.clickOnUiThread
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.data.SharingSettings
+import com.nothomealone.location.reminders.RemindersUiState
+import com.nothomealone.location.reminders.sendingForOwnReminders
 import com.nothomealone.location.sharing.LocationSharingActions
 import com.nothomealone.location.sharing.LocationSharingViewModel
 import com.nothomealone.location.ui.map.LocationMapActions
@@ -48,6 +50,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalTestApi::class)
 class LocationSharingScreenTest {
     private val switchedOnFrom = mutableListOf<ShellNavigator>()
+    private val usedOwnLocation = mutableListOf<Boolean>()
     private val back = SystemBack()
     private lateinit var repository: FakeLocationRepository
     private lateinit var model: LocationSharingViewModel
@@ -58,6 +61,7 @@ class LocationSharingScreenTest {
     private fun ComposeUiTest.showYourLocation(
         sharing: SharingSettings = LocationStates.annasSharing,
         me: SignedInMember = LocationStates.annaSignedIn,
+        reminders: RemindersUiState = RemindersUiState(),
     ) {
         repository = FakeLocationRepository(sharing = sharing)
         val members =
@@ -80,7 +84,7 @@ class LocationSharingScreenTest {
                     LocationMapContent(
                         uiState = mapState(),
                         map = LoadState.Content(LocationStates.readyMap, LocationStates.LOADED_AT),
-                        panelsUiState = MapPanelsUiState(uiState),
+                        panelsUiState = MapPanelsUiState(uiState, reminders = reminders),
                         canSetUpMap = false,
                         now = LocationStates.NOW,
                         renderers = plainRenderers,
@@ -94,13 +98,21 @@ class LocationSharingScreenTest {
                                         onTurnOn = model::onTurnOn,
                                         onTurnOff = model::onStop,
                                         onStopSharingForAWhile = model::onStopSharingForAWhile,
+                                        onUseOwnLocation = { usedOwnLocation += it },
                                     ),
                             ),
                         timeZone = TimeZone.UTC,
                         snackbar = snackbar,
                         panels = panels,
                     )
-                    SharingNotices(NoNavigation, panels, snackbar, model, switchedOn = { switchedOnFrom += it })
+                    SharingNotices(
+                        NoNavigation,
+                        panels,
+                        snackbar,
+                        model,
+                        stillUsedForReminders = reminders.sendsFor > 0,
+                        switchedOn = { switchedOnFrom += it },
+                    )
                 }
             }
         }
@@ -197,6 +209,37 @@ class LocationSharingScreenTest {
             waitFor(hasTestTag("location-your-mode"))
 
             assertEquals(listOf("m3", "m4", "m5"), shown.checkInRecipients)
+        }
+
+    /** Paused or off, the phone goes on sending for them: the header says so, and the switch that ends it is at hand. */
+    @Test
+    fun whileOffTheOwnRemindersKeepTheirSwitch() =
+        runComposeUiTest {
+            showYourLocation(LocationStates.annasSharing.copy(stopped = true), reminders = sendingForOwnReminders)
+            onNode(hasText("Your phone still sends for 1 reminder. Nobody else sees it.")).assertExists()
+
+            onNode(hasTestTag("location-own-reminders-switch")).performClick()
+            waitForIdle()
+
+            assertEquals(listOf(false), usedOwnLocation)
+            onNode(hasText("You're not sharing · used for your reminders")).assertExists()
+            onAllNodes(hasTestTag("location-your-mode")).assertCountEquals(0)
+        }
+
+    @Test
+    fun turningOffSaysThatTheLocationIsStillUsed() =
+        runComposeUiTest {
+            showYourLocation(reminders = sendingForOwnReminders)
+            onAllNodes(hasTestTag("location-own-reminders-switch")).assertCountEquals(0)
+            // The snackbar's own time would run out while the test waits for idle.
+            mainClock.autoAdvance = false
+
+            onNode(hasText("Off")).performClick()
+
+            waitUntil(timeoutMillis = 5_000) {
+                mainClock.advanceTimeByFrame()
+                onAllNodes(hasText("Nobody sees you. Still used for your reminders.")).fetchSemanticsNodes().isNotEmpty()
+            }
         }
 
     @Test

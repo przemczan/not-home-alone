@@ -9,6 +9,7 @@ import { ItemDetails } from "./item-details.tsx";
 import { ItemRow } from "./item-row.tsx";
 import { groupByCategory } from "./item-text.ts";
 import { listErrorText } from "./list-errors.ts";
+import type { ItemSelection } from "./use-item-selection.ts";
 import { useMemberLookup } from "./use-member-lookup.ts";
 
 export interface ItemsProps {
@@ -23,11 +24,14 @@ export interface ItemsProps {
   readonly isNew: (item: ShownItem) => boolean;
   /** The member ticked or opened the item: it no longer stands out. */
   readonly onSeen: (itemId: string) => void;
+  /** The items picked to delete, while the member selects them. */
+  readonly selection: ItemSelection;
 }
 
 /**
  * The items: those to buy under their categories, in the family's order; then those bought, in a
- * group the member opens and closes. Each opens its details.
+ * group the member opens and closes. Each opens its details. While selecting, a checkbox picks its
+ * item instead, and the bought items all show, so none is picked unseen.
  */
 export function Items({
   listId,
@@ -37,6 +41,7 @@ export function Items({
   onShowBoughtChange,
   isNew,
   onSeen,
+  selection,
 }: ItemsProps) {
   const { t } = useTranslation("shopping-list");
   const headingId = useId();
@@ -65,6 +70,17 @@ export function Items({
           onSeen(item.id);
           setOpenItemId(item.id);
         }}
+        {...(selection.active
+          ? {
+              picking: {
+                picked: selection.isPicked(item),
+                allowed: selection.mayPick(item),
+                onToggle: () => {
+                  selection.toggle(item);
+                },
+              },
+            }
+          : {})}
       />
     );
   }
@@ -96,7 +112,10 @@ export function Items({
           {group.items.map(row)}
         </Group>
       ))}
-      {bought.length > 0 ? (
+      {selection.active && bought.length > 0 ? (
+        <Group title={t("list.bought")}>{bought.map(row)}</Group>
+      ) : null}
+      {!selection.active && bought.length > 0 ? (
         <BoughtGroup
           count={bought.length}
           open={showBought}

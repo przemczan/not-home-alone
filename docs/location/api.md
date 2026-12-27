@@ -32,7 +32,7 @@ unless the platform has them.
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
-| `POST /api/v1/location/positions` | edit, app only | `{ positions: [{ id, recordedAt, latitude, longitude, accuracyM, mode, moving?, batteryPercent }] }`, 1–100, oldest first → 200 `{ refused: [{ id, reason }], watched, sharing }` |
+| `POST /api/v1/location/positions` | edit, app only | `{ positions: [{ id, recordedAt, latitude, longitude, accuracyM, mode, moving?, batteryPercent }] }`, 1–100, oldest first → 200 `{ refused: [{ id, reason }], watched, sharing, sendForOwnReminders }` |
 | `PUT /api/v1/location/phone-state` | edit, app only | `{ state: "ok" \| "location-off" \| "permission-revoked" }` → 204 |
 
 - **Positions** ([0004](decisions/0004-sending-and-offline-queue.md#decision),
@@ -41,8 +41,9 @@ unless the platform has them.
   its reason and the rest stored: `latitude-out-of-range`,
   `longitude-out-of-range`, `too-old` (older than a history setting of 1 day
   or more, [data.md › History](data.md#history)) or `from-the-future` (more
-  than 5 minutes ahead of the server's clock). While the member doesn't
-  share, every position is refused as `not-sharing`. `moving` says whether
+  than 5 minutes ahead of the server's clock). A position taken while the
+  member neither shared nor sent for their own reminders is refused as
+  `not-sharing` (below). `moving` says whether
   the phone was moving, also in `live` mode; it is left out while the phone
   doesn't know, and by an older app
   ([0010](decisions/0010-who-is-moving.md#decision)).
@@ -50,11 +51,14 @@ unless the platform has them.
   ([Watching](#watching)). `sharing` is `on`, `paused` or `off`, so the phone
   stops its service when the member paused or stopped elsewhere. A malformed
   request is 422.
-- **With reminders at a place** (designed, not built yet), the answer gets a
-  separate field for the member's own reminders and `sharing` keeps its meaning,
-  so an older app still stops on `off`. Each position is then sorted by when it
-  was taken, not by the state at upload
-  ([0011](decisions/0011-reminders-at-a-place.md#for-the-build)).
+- **Each position is sorted by when it was taken,** not by the state at upload
+  ([0011](decisions/0011-reminders-at-a-place.md#decision)). Taken while the
+  member shared, it is stored and shown as ever, also when it is uploaded in a
+  later pause. Taken while they didn't, but sent for their own reminders, it
+  goes only to their [own track](data.md#tables), which nobody else sees.
+- **`sendForOwnReminders`** says whether the phone goes on sending for the
+  member's own reminders, whatever `sharing` says. `sharing` keeps its meaning,
+  so an older app, which doesn't know the field, still stops on `off`.
 - **Phone state** is what the phone sees of its own location, sent when it
   changes; for a Child without control, `location-off` and
   `permission-revoked` show on the map and notify the Parents
@@ -161,6 +165,42 @@ unless the platform has them.
 A connection reads who is home at `GET /api/v1/integrations/home-or-away`
 ([integrations api](../integrations/api.md)), which answers with Location
 switched off too.
+**Reminders** ([reminders.md](reminders.md)), each member's own: another
+member's answers 404 `not-found`, as an unknown one does.
+
+| Route | Access | Request → answer |
+| --- | --- | --- |
+| `GET /api/v1/location/reminders` | view | → `{ reminders: [{ id, text, memberId, when, place, repeat, link, group, setAt, lastCameAt, notWorking }], ownLocation: { on, blockedBy } }` |
+| `POST /api/v1/location/reminders` | view; about yourself, edit | `{ text, memberId, when, place, repeat?, link? }` → 201, the reminder |
+| `PATCH /api/v1/location/reminders/:reminderId` | the same | any of the same, `link: null` for none → 200, the reminder |
+| `DELETE /api/v1/location/reminders/:reminderId` | view | → 204; it also clears one that came |
+| `POST /api/v1/location/reminders/:reminderId/restore` | view | → 200, the reminder as it was, for a day after it was deleted |
+| `POST /api/v1/location/reminders/:reminderId/set-again` | view; about yourself, edit | → 200, the reminder, set from now on |
+| `PUT /api/v1/location/reminders/own-location` | edit | `{ on }` → 200 `{ on, blockedBy }` |
+| `PUT /api/v1/location/reminders/phone` | edit, app only | `{ canSend }` → 200 `{ sendForOwnReminders }` |
+
+- **Fields:** `when` is `arrive` or `leave`; `place` is `{ kind: "place",
+  placeId }` or `{ kind: "any", icon }`, never the plain `pin`; `repeat` is
+  `once` (when left out) or `every-time`. `link` is resolved for the caller on
+  every read. `group` is `not-working`, `set` or `came`, and the list comes in
+  that order. `notWorking` is `{ reason, pausedUntil? }` or null, with the codes
+  in [When it can't work](reminders.md#when-it-cant-work).
+- **Refused when adding or changing:** about yourself with view, 403
+  `module-permission-too-low`; someone the map doesn't show the caller, 422
+  `location-member-not-allowed`; an unknown place, 404 `not-found`; a link the
+  caller may not open, a private note's included, 400 `validation-failed` with
+  the reason `link-not-available`. A person, place or link that stays as it is
+  isn't checked again. More than 100 set is 409 `too-many-reminders`, also when
+  restoring or setting again.
+- **Changing** who, when or where counts as setting it now. One that came stays
+  so until it is set again.
+- **The switch** "Use my location for my own reminders": turning it on is 403
+  `shared-device` in a shared device's session and 403 `child-without-control`
+  for a Child without control. `blockedBy` says so before they try, or
+  `view-only`.
+- **The phone** reports whether it can send for own reminders, at start and
+  whenever the reminders or the switch change, and is told whether to send now.
+  An app that never reports counts as too old for them.
 
 **The map's source and the family settings** ([maps.md](maps.md))
 
@@ -185,6 +225,7 @@ switched off too.
 | `location.map-changed` | none | everyone with view | an admin changed the map's source, or a map file finished downloading; the apps refetch `GET /api/v1/location/map` and draw the map again ([location-fixes](design/location-fixes.html#a-source)) |
 | `location.member-got-home`, `location.member-left-home`, `location.someone-home` | `memberId` | connections with "Know who is home", while every member it tells of lets them; never a member | [integrations](../integrations/home-assistant.md#events) |
 | `location.everyone-out` | none | the same | [integrations](../integrations/home-assistant.md#events) |
+| `location.reminders-changed` | none | the reminders' owner alone | their reminders, their switch or what their phone can do changed, or one came; their reminders refetch ([reminders.md](reminders.md)) |
 
 - `position-changed` goes at most once per upload, when the member's newest
   position changed. A state change seen by a viewer ("Paused until …", location

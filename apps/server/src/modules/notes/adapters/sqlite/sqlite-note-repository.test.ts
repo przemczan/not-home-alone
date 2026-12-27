@@ -13,6 +13,7 @@ import { noMadeThrough, nothingMadeThrough } from "../../../../test-support/no-m
 import { unusedOutgoingFetch, unusedSeals } from "../../../../test-support/unused-outgoing.ts";
 import { unusedEmail } from "../../../../test-support/unused-email.ts";
 import { unusedAppPush } from "../../../../test-support/unused-app-push.ts";
+import { unusedAppSessions } from "../../../../test-support/unused-app-sessions.ts";
 import { unusedFamilyPosts } from "../../../../test-support/unused-family-posts.ts";
 import { unusedLinks } from "../../../../test-support/unused-links.ts";
 import { unusedMapsFolder } from "../../../../test-support/unused-maps-folder.ts";
@@ -190,6 +191,7 @@ async function definitionOn(opened: Database): Promise<ModuleDefinition> {
     links: unusedLinks,
     familyPosts: unusedFamilyPosts,
     appPush: unusedAppPush,
+    appSessions: unusedAppSessions,
     members: {
       find: () => undefined,
       list: () => [],

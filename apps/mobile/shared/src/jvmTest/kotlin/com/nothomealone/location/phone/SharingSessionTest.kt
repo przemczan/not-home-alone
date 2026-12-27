@@ -46,7 +46,8 @@ class SharingSessionTest {
         val liveRequests = LiveRequests(clock)
 
         /** What the [SharingCheck] answers, or throws; each call counted in [checks]. */
-        var whyNot: () -> StopReason? = { null }
+        var verdict: () -> SharingVerdict = { SharingVerdict.Send(PhoneUse.Sharing) }
+        val recheck = SharingRecheck()
         var checks = 0
         private var ids = 0
         val session =
@@ -59,8 +60,9 @@ class SharingSessionTest {
                 uploader = PositionUploader(api),
                 sharingCheck = {
                     checks++
-                    whyNot()
+                    verdict()
                 },
+                recheck = recheck,
                 phoneState = PhoneStateReporter(api, sessionState, journal, clock),
                 liveRequests = liveRequests,
                 networkMonitor = network,
@@ -381,7 +383,7 @@ class SharingSessionTest {
             for (reason in listOf(StopReason.SharedDevice, StopReason.SharingPaused, StopReason.SharingOff)) {
                 val rig = Rig(this)
                 rig.queue.add(rig.queued(3), LocationTuning.QUEUE_CAP)
-                rig.whyNot = { reason }
+                rig.verdict = { SharingVerdict.Stop(reason) }
 
                 assertEquals(reason, started(rig).await())
                 assertEquals(emptyList(), rig.api.uploads, "$reason")
@@ -394,11 +396,11 @@ class SharingSessionTest {
         runTest {
             val rig = Rig(this)
             rig.queue.add(rig.queued(1), LocationTuning.QUEUE_CAP)
-            rig.whyNot = { throw IOException("No route to host") }
+            rig.verdict = { throw IOException("No route to host") }
             val run = started(rig)
             assertEquals(emptyList(), rig.api.uploads)
 
-            rig.whyNot = { null }
+            rig.verdict = { SharingVerdict.Send(PhoneUse.Sharing) }
             after(8.seconds)
             assertEquals(listOf(listOf("q1")), rig.uploaded)
 
@@ -407,6 +409,63 @@ class SharingSessionTest {
             assertEquals(2, rig.api.uploads.size)
             assertEquals(2, rig.checks)
             run.cancel()
+        }
+
+    @Test
+    fun sharingThatStopsElsewhereGoesOnForOwnRemindersWithTheQueueCleared() =
+        runTest {
+            val rig = Rig(this)
+            rig.queue.add(rig.queued(150), LocationTuning.QUEUE_CAP)
+            rig.api.upload = { stored(sharing = UploadLocationPositions200Response.Sharing.off, sendForOwnReminders = true) }
+            val run = started(rig)
+
+            assertFalse(run.isCompleted)
+            assertEquals(PhoneUse.OwnReminders, rig.session.use.value)
+            // The other 50 were taken while sharing, so they never go.
+            assertEquals(1, rig.api.uploads.size)
+            assertEquals(0, rig.queue.count())
+
+            deliver(rig)
+            after(LocationTuning.movingSendInterval)
+            assertEquals(listOf("id-1"), rig.uploaded.last())
+
+            rig.api.upload = { stored(sharing = UploadLocationPositions200Response.Sharing.off) }
+            deliver(rig)
+            after(LocationTuning.movingSendInterval)
+            assertEquals(StopReason.SharingOff, run.await())
+        }
+
+    @Test
+    fun aRunForOwnRemindersAloneSendsNothingQueuedBeforeIt() =
+        runTest {
+            val rig = Rig(this)
+            rig.queue.add(rig.queued(3), LocationTuning.QUEUE_CAP)
+            rig.verdict = { SharingVerdict.Send(PhoneUse.OwnReminders) }
+            val run = started(rig)
+
+            assertEquals(emptyList(), rig.api.uploads)
+            assertEquals(0, rig.queue.count())
+            run.cancel()
+        }
+
+    @Test
+    fun checksAgainBeforeItSendsOnWhenAskedAndStopsWhenNothingNeedsIt() =
+        runTest {
+            val rig = Rig(this)
+            rig.verdict = { SharingVerdict.Send(PhoneUse.OwnReminders) }
+            val run = started(rig)
+
+            rig.verdict = { SharingVerdict.Send(PhoneUse.Sharing) }
+            rig.recheck.ask()
+            runCurrent()
+            assertEquals(PhoneUse.Sharing, rig.session.use.value)
+
+            deliver(rig)
+            rig.verdict = { SharingVerdict.Stop(StopReason.SharingOff) }
+            rig.recheck.ask()
+            assertEquals(StopReason.SharingOff, run.await())
+            assertEquals(emptyList(), rig.api.uploads)
+            assertEquals(0, rig.queue.count())
         }
 
     @Test
@@ -510,7 +569,7 @@ class SharingSessionTest {
         runTest {
             val rig = Rig(this)
             rig.queue.add(rig.queued(1), LocationTuning.QUEUE_CAP)
-            rig.whyNot = { throw IOException("No route to host") }
+            rig.verdict = { throw IOException("No route to host") }
             val run = startedToLocate(rig)
             deliver(rig)
             assertEquals(2, rig.queue.count())
@@ -527,7 +586,7 @@ class SharingSessionTest {
         runTest {
             for (reason in listOf(StopReason.SharingPaused, StopReason.SharingOff)) {
                 val rig = Rig(this)
-                rig.whyNot = { reason }
+                rig.verdict = { SharingVerdict.Stop(reason) }
                 val run = startedToLocate(rig)
 
                 deliver(rig)

@@ -35,11 +35,9 @@ import {
   useEmailSettings,
   useSendTestEmail,
 } from "../../api/email-settings.ts";
-import { AdminGate } from "../../shell/admin-gate.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
 import { SettingsFormSection } from "../../shell/settings-form-section.tsx";
-import { SettingsLayout } from "./settings-layout.tsx";
 import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 
 /**
@@ -47,32 +45,20 @@ import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
  * server the instance sends email through, turns email off, and sends a test email to check it.
  */
 export function EmailSettingsPage() {
-  return (
-    <AdminGate>
-      <EmailSettingsSections />
-    </AdminGate>
-  );
-}
-
-function EmailSettingsSections() {
   const { t } = useTranslation();
   const settings = useEmailSettings();
-  return (
-    <SettingsLayout current="email" intro={t("settings.email.intro")}>
-      {settings.isSuccess ? (
-        <>
-          <MailServerForm settings={settings.data} />
-          <TestEmailSection mailServerSaved={settings.data.mailServer !== null} />
-        </>
-      ) : (
-        <SettingsLoadState
-          title={t("settings.email.group")}
-          query={settings}
-          loadFailed={t("settings.email.loadFailed")}
-          rows={4}
-        />
-      )}
-    </SettingsLayout>
+  return settings.isSuccess ? (
+    <>
+      <MailServerForm settings={settings.data} />
+      <TestEmailSection mailServerSaved={settings.data.mailServer !== null} />
+    </>
+  ) : (
+    <SettingsLoadState
+      title={t("settings.email.group")}
+      query={settings}
+      loadFailed={t("settings.email.loadFailed")}
+      rows={4}
+    />
   );
 }
 

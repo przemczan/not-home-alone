@@ -33,6 +33,7 @@ import com.nothomealone.resources.shopping_list_screens_getting_list
 import com.nothomealone.resources.shopping_list_screens_list_load_failed
 import com.nothomealone.resources.shopping_list_screens_nothing_on_it
 import com.nothomealone.resources.shopping_list_screens_to_buy
+import com.nothomealone.resources.shopping_list_select_items_selected
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.shell.itemactions.ItemActionRouter
 import com.nothomealone.shell.itemactions.ItemActions
@@ -146,6 +147,8 @@ internal class ShoppingListActions(
     val onSetBought: (ShoppingItem, Boolean) -> Unit = { _, _ -> },
     val onEdit: (ShoppingItem, ItemChanges) -> Unit = { _, _ -> },
     val onDeleteItem: (ShoppingItem) -> Unit = {},
+    /** Deletes these picked items, once asked. */
+    val onDeleteItems: (Set<String>) -> Unit = {},
     /** The item open in the dock was deleted by someone else. */
     val onItemGone: () -> Unit = {},
     val onToggleFavourite: (name: String) -> Unit = {},
@@ -167,6 +170,7 @@ private fun shoppingListActions(
     onSetBought = viewModel::onSetBought,
     onEdit = viewModel::onEdit,
     onDeleteItem = viewModel::onDeleteItem,
+    onDeleteItems = viewModel::onDeleteItems,
     onItemGone = viewModel::onItemGone,
     onToggleFavourite = viewModel::onToggleFavourite,
     onSetBoughtOpen = viewModel::onSetBoughtOpen,
@@ -183,7 +187,8 @@ private fun shoppingListActions(
 /**
  * One list as drawn from [uiState]: the items to buy under their categories in the family's order, then the bought
  * ones, which fold away. The dock's field finds an item or adds the one typed, and the plus opens the full form. A
- * row's circle ticks the item, a tap opens it. An archived list, or one the member may only see, is read-only.
+ * row's circle ticks the item, a tap opens it. While selecting, a tap picks it to delete instead. An archived list, or
+ * one the member may only see, is read-only.
  */
 @Composable
 internal fun ShoppingListContent(
@@ -196,28 +201,37 @@ internal fun ShoppingListContent(
     val find = rememberFindText()
     val jump = remember { SectionJump() }
     val data = uiState.data
+    val selection = rememberItemSelection(uiState)
     ScreenLayout(
         title = data?.shown?.list?.name ?: stringResource(Res.string.shopping_list_list_title),
-        status = listStatus(uiState) { itemsStatus(uiState) },
-        onBack = actions.onBack,
-        dock = { dock -> ListDock(dock, panels, find, jump, uiState, actions, itemActions, snackbar) },
+        status = listStatus(uiState) { if (selection.active) selectionStatus(selection) else itemsStatus(uiState) },
+        onBack = if (selection.active) selection::end else actions.onBack,
+        dock = { dock -> ListDock(dock, panels, find, jump, selection, uiState, actions, itemActions, snackbar) },
     ) { padding ->
         RefreshableLists(onRefresh = actions.onRefresh) {
             OneListBody(uiState, padding) { groups ->
                 SectionedList(
-                    sections = categorySections(groups) + boughtSection(groups.bought, uiState, actions),
+                    sections = categorySections(groups, selection) + boughtSection(groups.bought, selection, uiState, actions),
                     keyOf = { it.item.id },
                     padding = padding,
                     before = droppedRow(uiState, panels),
                     jump = jump,
                 ) { shown ->
-                    ItemRow(shown, uiState.mayChangeItems, uiState.members, itemRowActions(shown, uiState, panels, actions))
+                    if (selection.active) {
+                        SelectableItemRow(shown, selection)
+                    } else {
+                        ItemRow(shown, uiState.mayChangeItems, uiState.members, itemRowActions(shown, uiState, panels, actions))
+                    }
                 }
             }
         }
     }
     itemActions?.OpenSheet()
 }
+
+@Composable
+private fun selectionStatus(selection: ItemSelection): String =
+    pluralStringResource(Res.plurals.shopping_list_select_items_selected, selection.picked.size, selection.picked.size)
 
 @Composable
 private fun itemsStatus(uiState: ShoppingListUiState): String {
@@ -288,21 +302,26 @@ private fun OneListBody(
     }
 }
 
-/** The items to buy, each title saying how many there are. */
+/** The items to buy, each title saying how many there are. While selecting nothing folds, so nothing is picked unseen. */
 @Composable
-private fun categorySections(groups: ListGroups): List<RowsSection<ShownItem>> =
+private fun categorySections(
+    groups: ListGroups,
+    selection: ItemSelection,
+): List<RowsSection<ShownItem>> =
     groups.toBuy.map { group ->
         RowsSection(
             key = group.category.key,
             title = stringResource(categoryName(group.category)),
             rows = group.items,
             count = group.items.size,
+            foldsLong = !selection.active,
         )
     }
 
 @Composable
 private fun boughtSection(
     bought: List<ShownItem>,
+    selection: ItemSelection,
     uiState: ShoppingListUiState,
     actions: ShoppingListActions,
 ): RowsSection<ShownItem> =
@@ -311,7 +330,8 @@ private fun boughtSection(
         title = stringResource(Res.string.shopping_list_list_bought),
         rows = bought,
         count = bought.size,
-        folding = SectionFolding(uiState.boughtOpen, actions.onSetBoughtOpen),
+        folding = SectionFolding(uiState.boughtOpen, actions.onSetBoughtOpen).takeUnless { selection.active },
+        foldsLong = !selection.active,
     )
 
 /** The row over the items that names the dropped changes, or null without any. */
@@ -341,6 +361,7 @@ private fun ListDock(
     panels: OneListPanels,
     find: FindText,
     jump: SectionJump,
+    selection: ItemSelection,
     uiState: ShoppingListUiState,
     actions: ShoppingListActions,
     itemActions: ItemActions?,
@@ -355,10 +376,10 @@ private fun ListDock(
         stringResource(if (adding) Res.string.shopping_list_list_add_item else Res.string.shopping_list_list_screen_find_item)
     val groups = data?.let(uiState::groups)
     val onOptions = { panels.list = ListPanel.Options }.takeIf { list != null }
-    val nextStep = nextStep(groups, onJump = { jumping = true })
+    val nextStep = if (selection.active) null else nextStep(groups, onJump = { jumping = true })
     val panel =
         when {
-            list != null && panels.isOpen(uiState) -> openPanel(panels, list, uiState, actions, itemActions)
+            list != null && panels.isOpen(uiState) -> openPanel(panels, list, uiState, actions, itemActions, selection)
             jumping && groups != null -> jumpPanel(groups, onJump = { jump.to = it }, onClose = { jumping = false })
             find.open && data != null -> foundPanel(placeholder, find, data, uiState, panels, actions)
             else -> null
@@ -367,6 +388,10 @@ private fun ListDock(
         when {
             uiState.list is LoadState.Error -> {
                 TryAgainRow(actions.onRefresh)
+            }
+
+            selection.active -> {
+                SelectionDockRow(selection, onDelete = { panels.deleting = it })
             }
 
             list != null && list.archived && !uiState.needsConnection && uiState.permissions.mayArchiveOrRestore(list) -> {

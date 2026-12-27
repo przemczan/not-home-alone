@@ -3,7 +3,7 @@ import { expect, test } from "./support/test.ts";
 import { signedInFamily, signedInMember } from "./support/family.ts";
 import { apiHeaders } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
-import { goTo } from "./support/navigation.ts";
+import { currentTab, goTo } from "./support/navigation.ts";
 
 // Switching the module changes it for every test on the instance, so this file runs in a project
 // of its own, after the switching one (the `audit-log` project in playwright.config.ts), and
@@ -91,11 +91,9 @@ test("a member sees their own sign-ins at Account › Sign-in history", async ({
   await member.getByRole("button", { name: /^Konto: / }).click();
   await member.getByRole("menuitem", { name: "Historia logowania" }).click();
   await expect(member.getByRole("heading", { name: "Konto", level: 1 })).toBeVisible();
-  await expect(
-    member
-      .getByRole("navigation", { name: "Sekcje konta" })
-      .getByRole("link", { name: "Historia logowania" }),
-  ).toHaveAttribute("aria-current", "page");
+  await expect(currentTab(member.getByRole("navigation", { name: "Sekcje konta" }))).toContainText(
+    "Historia logowania",
+  );
 
   const todays = member.getByRole("region", { name: "Dziś" });
   const items = todays.getByRole("listitem");

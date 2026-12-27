@@ -18,7 +18,9 @@ import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.SessionState
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.location_phone_notification_channel
+import com.nothomealone.resources.location_phone_notification_own_reminders
 import com.nothomealone.resources.location_phone_notification_title
+import com.nothomealone.resources.location_phone_notification_using
 import com.nothomealone.shared.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +29,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
@@ -35,15 +39,15 @@ import org.koin.core.component.get
 import org.koin.core.component.inject
 
 /**
- * The `location` foreground service, which runs while the member shares (docs/location/android.md#the-location-service):
- * one [SharingSession] a run, which takes the fixes, queues them and sends them, and says when to stop.
+ * The `location` foreground service, which runs while the member shares or their own reminders
+ * need it (docs/location/android.md#the-location-service): one [SharingSession] a run, which takes the fixes, queues them and sends them, and says when to stop.
  *
- * - **Its notification** says the member shares and with whom, in a low-importance channel of its own:
- *   silent, no badge, ongoing, and a tap opens the app. Until the viewers load, or offline, it shows the
- *   title alone.
+ * - **Its notification** says what the location is used for: with whom the member shares, or only their own
+ *   reminders. It is in a low-importance channel of its own: silent, no badge, ongoing, and a tap opens the app.
+ *   Until the server says what for, it says only that the location is used.
  * - **After a boot or a kill** the process is new and the kept session not read yet, so it reads it first;
  *   [SharingSession] waits while the session is starting and ends once nobody is signed in.
- * - **Sticky:** Android starts it again after killing it, and it shares on.
+ * - **Sticky:** Android starts it again after killing it, and it goes on.
  *
  * - **For "locate now" alone** ([EXTRA_LOCATE_ONLY]): the run goes live and stops once live mode ends,
  *   unless the server said meanwhile that the member shares ([SharingSession.run]). Android starting it
@@ -96,7 +100,7 @@ class LocationService :
         // The texts are Compose resources, read by a suspend call; reading them is a small file read.
         val (channelName, title) =
             runBlocking {
-                getString(Res.string.location_phone_notification_channel) to getString(Res.string.location_phone_notification_title)
+                getString(Res.string.location_phone_notification_channel) to getString(Res.string.location_phone_notification_using)
             }
         NotificationManagerCompat.from(this).createNotificationChannel(
             NotificationChannelCompat
@@ -124,10 +128,11 @@ class LocationService :
         try {
             if (auth.session.value == SessionState.Starting) auth.restore()
             coroutineScope {
-                val viewers = launch { showViewers() }
-                get<SharingSession>().run(locateOnly)
+                val session = get<SharingSession>()
+                val use = launch { session.use.filterNotNull().collectLatest { showUse(it) } }
+                session.run(locateOnly)
                 // Done before the notification goes, so it doesn't come back.
-                viewers.cancel()
+                use.cancel()
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -137,6 +142,21 @@ class LocationService :
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
+
+    private suspend fun showUse(use: PhoneUse) =
+        when (use) {
+            PhoneUse.Sharing -> {
+                showNotification(getString(Res.string.location_phone_notification_title), text = null)
+                showViewers()
+            }
+
+            PhoneUse.OwnReminders -> {
+                showNotification(
+                    getString(Res.string.location_phone_notification_using),
+                    getString(Res.string.location_phone_notification_own_reminders),
+                )
+            }
+        }
 
     /** Names the viewers in the notification once they load; offline it keeps the title alone. */
     private suspend fun showViewers() {
@@ -149,8 +169,14 @@ class LocationService :
                 return
             }
         if (viewers.isEmpty()) return
-        val notification = notification(getString(Res.string.location_phone_notification_title), sharingNotificationText(viewers))
-        if (maySendNotifications()) notify(notification)
+        showNotification(getString(Res.string.location_phone_notification_title), sharingNotificationText(viewers))
+    }
+
+    private fun showNotification(
+        title: String,
+        text: String?,
+    ) {
+        if (maySendNotifications()) notify(notification(title, text))
     }
 
     private fun maySendNotifications(): Boolean =

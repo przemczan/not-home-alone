@@ -8,6 +8,7 @@ import {
   type PositionRefusal,
 } from "../domain/positions.ts";
 import {
+  covers,
   ownSharingState,
   sharingViewerIds,
   type OwnSharingState,
@@ -21,13 +22,18 @@ import type {
   PhoneStateRepository,
   PositionRepository,
 } from "../ports/position-repository.ts";
+import type { ReminderPhoneRepository, ReminderRepository } from "../ports/reminder-repository.ts";
+import type { SharingPeriodRepository } from "../ports/sharing-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
 import type { FamilySharing } from "./family-sharing.ts";
 import { publishHomeNews, type HomeEvents } from "./home-events.ts";
+import type { FollowReminders } from "./follow-reminders.ts";
 import { isWatchedForLocationOff, parentsWhoSee, type LocationOffWatch } from "./location-off.ts";
+import type { OwnReminderSending } from "./own-reminder-sending.ts";
 import { memberOf } from "./own-sharing.ts";
-import type { PlacePresence, PlaceTransition } from "./place-presence.ts";
+import type { OwnTrack } from "./own-track.ts";
+import { transitionsOf, type PlaceAlertToTell, type PlacePresence } from "./place-presence.ts";
 import type { Watching } from "./watching.ts";
 
 /** A fix as the phone sends it; the server adds whose it is and when it arrived. */
@@ -38,11 +44,14 @@ export interface UploadResult {
   /** Whether an open map that may see the member shows them. */
   readonly watched: boolean;
   readonly sharing: OwnSharingState;
+  /** Whether the phone goes on sending for the member's own reminders, whether they share or not. */
+  readonly sendForOwnReminders: boolean;
 }
 
 export interface SharingFromThePhoneDependencies {
   readonly members: Members;
   readonly sharing: FamilySharing;
+  readonly periods: SharingPeriodRepository;
   readonly positions: PositionRepository;
   readonly phoneStates: PhoneStateRepository;
   readonly settings: LocationSettingsRepository;
@@ -53,16 +62,28 @@ export interface SharingFromThePhoneDependencies {
   readonly notifications: LocationNotifications;
   readonly presence: PlacePresence;
   readonly homeEvents: HomeEvents;
+  readonly ownTrack: OwnTrack;
+  readonly followReminders: FollowReminders;
+  readonly ownReminderSending: OwnReminderSending;
+  readonly reminderPhones: ReminderPhoneRepository;
+  readonly reminders: Pick<ReminderRepository, "listSetAbout">;
   readonly clock: Clock;
 }
 
 /**
- * Stores a batch of the phone's queue (docs/location/api.md#routes, location 0004 and 0006): every
- * position is refused while the member doesn't share, one refused on its own is named, and the
- * newest updates the member's newest position. The positions newer than the member's previous
- * newest are checked against the family's places in the order they were taken, and the arrive and
- * leave alerts go once it commits (location 0009). What the viewers hear of the position, and
- * connections of who is home, is published in the transaction, sent once it commits.
+ * Stores a batch of the phone's queue (docs/location/api.md#routes, location 0004 and 0006), each
+ * position sorted by when it was taken (location 0011):
+ *
+ * - Taken while the member shared: stored, also when it comes during a later pause. The newest
+ *   updates the member's newest position, and those newer than it are checked against the family's
+ *   places for the alerts (location 0009) and, while the member shares now, for what connections
+ *   hear of who is home (docs/integrations/home-assistant.md#events).
+ * - Taken for the member's own reminders alone: only their own track reads it, so nobody else, a
+ *   connection included, can ever learn of it.
+ * - Neither: refused as `not-sharing`.
+ *
+ * Every accepted position feeds the own track. The reminders that come are marked used and told in
+ * the transaction. The live events are published in it too, and sent once it commits.
  */
 export class UploadPositions {
   readonly #dependencies: SharingFromThePhoneDependencies;
@@ -71,8 +92,13 @@ export class UploadPositions {
     this.#dependencies = dependencies;
   }
 
-  async execute(actor: Actor, uploaded: readonly UploadedPosition[]): Promise<UploadResult> {
+  async execute(
+    actor: Actor,
+    sessionId: string,
+    uploaded: readonly UploadedPosition[],
+  ): Promise<UploadResult> {
     const { positions, sharing, transactions, changes, watching, clock } = this.#dependencies;
+    const { presence, ownTrack, ownReminderSending, notifications } = this.#dependencies;
     const now = clock.now();
     const { familyId, memberId } = actor;
     const outcome = transactions.run(() => {
@@ -81,32 +107,48 @@ export class UploadPositions {
       const memberSharing = snapshot.sharingOf(memberId);
       const state = ownSharingState(member, memberSharing, snapshot.members, now);
       const viewerIds = sharingViewerIds(member, memberSharing, snapshot.members, now);
-      if (state !== "on") {
-        const refused = uploaded.map(({ id }) => ({ id, reason: "not-sharing" as const }));
-        return {
-          refused,
-          state,
-          viewerIds,
-          member,
-          transitions: [],
-        };
-      }
-      const historyDays = this.#dependencies.settings.historyDays(familyId);
-      const refused: { id: string; reason: PositionRefusal }[] = [];
-      const accepted: Position[] = [];
-      for (const position of uploaded) {
-        const reason = refusalOf(position, now, historyDays);
-        if (reason === null) accepted.push({ ...position, memberId, receivedAt: now });
-        else refused.push({ id: position.id, reason });
-      }
-      // With no history kept, only the newest position is.
-      if (historyDays > 0) positions.addNew(familyId, accepted);
-      const newest = newestOf(accepted);
       const latest = positions.latestOf(familyId, memberId);
+      const { from, to } = timeOf(uploaded, now);
+      if (state === "on") sharing.recordUnrecorded(familyId, snapshot, memberId, from);
+      const sharedWith = this.#dependencies.periods.listWithAnyoneBetween(
+        familyId,
+        memberId,
+        latest !== undefined && latest.recordedAt < from ? latest.recordedAt : from,
+        to,
+      );
+      // A shared device never sends for the member's own reminders.
+      const ownSince = actor.sharedDevice
+        ? null
+        : ownReminderSending.since(familyId, member, memberSharing.settings);
+      const historyDays = this.#dependencies.settings.historyDays(familyId);
+
+      const refused: { id: string; reason: PositionRefusal }[] = [];
+      const shared: Position[] = [];
+      const ownOnly: Position[] = [];
+      for (const position of uploaded) {
+        const { id, recordedAt } = position;
+        const wasShared = sharedWith.some((interval) => covers(interval, recordedAt));
+        const isForOwn = ownSince !== null && ownSince <= recordedAt;
+        const reason =
+          refusalOf(position, now, historyDays) ??
+          (wasShared || isForOwn ? null : ("not-sharing" as const));
+        if (reason !== null) refused.push({ id, reason });
+        else (wasShared ? shared : ownOnly).push({ ...position, memberId, receivedAt: now });
+      }
+
+      // With no history kept, only the newest position is.
+      if (historyDays > 0) positions.addNew(familyId, shared);
+      const newest = newestOf(shared);
       const changed =
         newest !== undefined && (latest === undefined || newest.recordedAt > latest.recordedAt);
-      const fixes = takenAfter(accepted, latest);
-      const transitions = this.#dependencies.presence.follow(familyId, memberId, fixes, viewerIds);
+      const sharedFixes = takenAfter(shared, latest);
+      const sharedSteps = presence.follow(
+        familyId,
+        memberId,
+        sharedFixes,
+        latest?.recordedAt ?? null,
+      );
+      const transitions = transitionsOf(sharedSteps);
       if (changed) {
         positions.saveLatest(familyId, newest);
         this.#dependencies.locationOff.follow(
@@ -117,28 +159,62 @@ export class UploadPositions {
           now,
         );
       }
-      // Read once the newest position is stored, as whether everyone is out depends on it.
-      const homeNews = this.#dependencies.homeEvents.newsOf(
-        familyId,
-        memberId,
-        transitions,
-        fixes,
-        latest,
+      // Only from the shared track, and read once the newest position is stored, as whether everyone
+      // is out depends on it. A late position never tells of a member who is paused now.
+      const homeNews =
+        state === "on"
+          ? this.#dependencies.homeEvents.newsOf(
+              familyId,
+              memberId,
+              transitions,
+              sharedFixes,
+              latest,
+            )
+          : null;
+      const ownSteps = ownTrack.follow(familyId, memberId, [...shared, ...ownOnly]);
+      const reminders = this.#dependencies.followReminders.follow(
+        { familyId, member, ownSteps, sharedSteps, viewerIds, sharedWith },
+        now,
       );
+      // Read again: the last reminder about themselves may just have come.
+      const sendForOwnReminders =
+        ownSince !== null &&
+        ownReminderSending.since(familyId, member, memberSharing.settings) !== null;
+      const phoneToldAnew = this.#dependencies.reminderPhones.told(
+        familyId,
+        sessionId,
+        sendForOwnReminders,
+      );
+      const reminderOwnerIds = new Set([
+        ...reminders.map((notice) => notice.ownerId),
+        ...(phoneToldAnew ? [memberId] : []),
+      ]);
       if (changed) changes.positionChanged(viewerIds, memberId);
       if (homeNews !== null) publishHomeNews(changes, homeNews);
-      return { refused, state, viewerIds, member, transitions };
+      for (const ownerId of reminderOwnerIds) changes.remindersChanged(ownerId);
+      return {
+        refused,
+        state,
+        viewerIds,
+        member,
+        alerts: presence.alertsOf(familyId, memberId, transitions, viewerIds),
+        sendForOwnReminders,
+        // Last, as a check-in's: one throwing rolls the upload back with the reminders marked used.
+        remindersTold: reminders.map((notice) => notifications.reminderCame(notice)),
+      };
     });
-    await this.#tell(outcome.member.displayName, outcome.transitions);
+    await Promise.all(outcome.remindersTold);
+    await this.#tell(outcome.member.displayName, outcome.alerts);
     return {
       refused: outcome.refused,
       watched: watching.isWatched(familyId, memberId, outcome.viewerIds, now),
       sharing: outcome.state,
+      sendForOwnReminders: outcome.sendForOwnReminders,
     };
   }
 
-  async #tell(memberName: string, transitions: readonly PlaceTransition[]): Promise<void> {
-    for (const { kind, place, recipientIds } of transitions) {
+  async #tell(memberName: string, alerts: readonly PlaceAlertToTell[]): Promise<void> {
+    for (const { kind, place, recipientIds } of alerts) {
       await this.#dependencies.notifications.placeAlert({
         kind,
         placeId: place.id,
@@ -148,6 +224,18 @@ export class UploadPositions {
       });
     }
   }
+}
+
+/** From the oldest position's time, at most now, to just past the newest's. */
+function timeOf(
+  uploaded: readonly UploadedPosition[],
+  now: Date,
+): { readonly from: Date; readonly to: Date } {
+  const times = uploaded.map((position) => position.recordedAt.getTime());
+  return {
+    from: new Date(Math.min(now.getTime(), ...times)),
+    to: new Date(Math.max(now.getTime(), ...times) + 1),
+  };
 }
 
 /** The positions taken after the member's previous newest, oldest first. */
@@ -174,17 +262,25 @@ export class SetPhoneState {
 
   async execute(actor: Actor, state: PhoneState): Promise<void> {
     const { positions, phoneStates, sharing, transactions, changes, clock } = this.#dependencies;
+    const { reminders } = this.#dependencies;
     const now = clock.now();
     const { familyId, memberId } = actor;
     const outcome = transactions.run(() => {
       const member = memberOf(this.#dependencies.members, actor);
       const report: PhoneStateReport = { state, at: now };
       const latest = positions.latestOf(familyId, memberId);
-      const wasOff = locationOffReason(latest, phoneStates.find(familyId, memberId), now);
+      const before = phoneStates.find(familyId, memberId);
+      const wasOff = locationOffReason(latest, before, now);
       phoneStates.save(familyId, memberId, report);
+      // Their own reminders say whether the phone lets them come.
+      const changesReminders =
+        before?.state !== state &&
+        reminders
+          .listSetAbout(familyId, memberId)
+          .some((reminder) => reminder.ownerId === memberId);
       const snapshot = sharing.read(familyId);
       const memberSharing = snapshot.sharingOf(memberId);
-      if (!isWatchedForLocationOff(member, memberSharing)) return undefined;
+      if (!isWatchedForLocationOff(member, memberSharing)) return { changesReminders };
       this.#dependencies.locationOff.follow(
         member,
         memberSharing,
@@ -194,24 +290,29 @@ export class SetPhoneState {
       );
       const isOff = locationOffReason(latest, report, now);
       return {
-        member,
-        isOff,
-        switched: (wasOff === null) !== (isOff === null),
-        viewerIds: sharingViewerIds(member, memberSharing, snapshot.members, now),
-        parentIds: parentsWhoSee(member, memberSharing, snapshot.members, now),
+        changesReminders,
+        watched: {
+          member,
+          isOff,
+          switched: (wasOff === null) !== (isOff === null),
+          viewerIds: sharingViewerIds(member, memberSharing, snapshot.members, now),
+          parentIds: parentsWhoSee(member, memberSharing, snapshot.members, now),
+        },
       };
     });
-    if (outcome === undefined) return;
-    if (outcome.switched) {
-      for (const viewerId of outcome.viewerIds) changes.memberShown(viewerId, memberId);
+    if (outcome.changesReminders) changes.remindersChanged(memberId);
+    const { watched } = outcome;
+    if (watched === undefined) return;
+    if (watched.switched) {
+      for (const viewerId of watched.viewerIds) changes.memberShown(viewerId, memberId);
     }
     // Only going off is told: a report while already off, such as 2 hours without a position, isn't.
-    if (outcome.switched && outcome.isOff !== null && outcome.isOff !== "no-position") {
+    if (watched.switched && watched.isOff !== null && watched.isOff !== "no-position") {
       await this.#dependencies.notifications.childLocationOff({
         childId: memberId,
-        childName: outcome.member.displayName,
-        reason: outcome.isOff,
-        parentIds: outcome.parentIds,
+        childName: watched.member.displayName,
+        reason: watched.isOff,
+        parentIds: watched.parentIds,
       });
     }
   }

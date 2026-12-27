@@ -207,6 +207,9 @@ object LocationQueries {
 
     fun homeOrAway(childId: String?): String = "$HOME_OR_AWAY/${childId ?: "me"}"
 
+    /** The caller's own reminders at a place, with their switch. */
+    const val REMINDERS = "$ROOT/reminders"
+
     fun map(look: MapLook): String = "$MAP/${look.flavor.name.lowercase()}/${look.language}"
 
     fun history(memberId: String): String = "$HISTORY/$memberId"
@@ -352,6 +355,7 @@ class ApiLocationRepository(
                 .toSharingSettings()
         queryCache.put(LocationQueries.SHARING, settings)
         queryCache.invalidate(LocationQueries.HOME_OR_AWAY)
+        reloadReminders()
         return settings
     }
 
@@ -367,6 +371,7 @@ class ApiLocationRepository(
                 .toTemporaryShare()
         queryCache.invalidate(LocationQueries.HOME_OR_AWAY)
         queryCache.refresh(LocationQueries.SHARING)
+        reloadReminders()
         return share
     }
 
@@ -374,7 +379,11 @@ class ApiLocationRepository(
         signedInApi.api().deleteTemporaryShare(shareId)
         queryCache.invalidate(LocationQueries.HOME_OR_AWAY)
         queryCache.refresh(LocationQueries.SHARING)
+        reloadReminders()
     }
+
+    /** Whether the member shares decides whether reminders about themselves can work, and no live event tells of it. */
+    private fun reloadReminders() = queryCache.invalidate(LocationQueries.REMINDERS)
 
     // Their newest position goes too: a Parent deleting a Child's sees them leave the map's list.
     override suspend fun deleteHistory(memberId: String) {

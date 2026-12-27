@@ -135,16 +135,21 @@ Every screen uses one layout, and its header never moves
 - **Phone, under 768px:** the 56px app bar sticks at the top
   ([Header](#header)). Under it, a 44px title row that scrolls away, with
   the page's actions on its right, then the 48px tab bar, which sticks under
-  the app bar and scrolls sideways. The bottom bar is 64px plus the safe
-  area. Page padding 16px.
+  the app bar. The bottom bar is 64px plus the safe area. Page padding 16px.
 - **From 768px:** the 240px side bar and no top bar. The page header (title
   row and tab bar) is the first thing in the content and sticks as it
   scrolls. Page padding 32px.
 - **Title:** one line, truncated, never wrapped. A description sits under it
   only on a page without tabs.
 - **Tabs:** a fixed 48px bar. A tab's title and description open its content
-  as a section intro, under the tabs, so no description moves them. The label
-  weight is the same in every state.
+  as a section intro, under the tabs, so no description moves them. Labels are
+  weight 500, the selected one 600.
+- **Tabs that don't fit:** the bar never scrolls sideways. It shows the tabs
+  that fit, in order, and ends with **More**, a menu of the rest under the
+  button at every width. When the current tab is inside, the button shows its
+  name, cut at 160px, with the `indicator` line, and the menu ticks it
+  ([0019](decisions/0019-tabs-that-do-not-fit.md),
+  [mockup](research/tabs-overflow.html)).
 - **Content:** grouped in cards (16px radius, a 1px border, `shadow-sm`) or
   titled sections, 16px apart. No card in a card: a hairline divides it
   instead. Forms and settings are 720px wide at most; lists and calendars go
@@ -199,7 +204,7 @@ applies, selected states, shown side by side in the
   `muted-foreground`; a clickable card gets `border-strong` and `shadow-md`.
   Colour changes take `duration-fast` with `ease-out`.
 - **Focus-visible:** a 2px solid `ring` outline, 2px outside the element;
-  inset by 2px where a scroll container would clip it (tabs, rows, nav). A
+  inset by 2px on tabs, and where a scroll container would clip it (rows, nav). A
   field being typed in has the Ember edge and a 3px `ring-halo`. Focus
   rings are never removed, and focusable things never sit in
   `overflow: hidden`.

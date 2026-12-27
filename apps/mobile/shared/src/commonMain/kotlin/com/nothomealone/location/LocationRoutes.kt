@@ -9,7 +9,9 @@ import com.nothomealone.location.places.NewPlaceFrom
 import com.nothomealone.location.places.PlaceFormScreen
 import com.nothomealone.location.places.PlaceScreen
 import com.nothomealone.location.places.PlacesScreen
+import com.nothomealone.location.reminders.RemindersScreen
 import com.nothomealone.location.setup.LocationSetupScreen
+import com.nothomealone.location.setup.SetupPurpose
 import com.nothomealone.location.ui.history.LocationHistoryScreen
 import com.nothomealone.location.ui.map.LocationMapScreen
 import com.nothomealone.location.ui.map.LocationMemberScreen
@@ -82,9 +84,33 @@ data class LocationEditPlaceRoute(
     val asHome: Boolean = false,
 )
 
-/** The permission set-up: the steps that let the phone share in the background, pushed when sharing goes on. */
+/** The member's own reminders at a place. */
 @Serializable
-data object LocationSetupRoute
+data object LocationRemindersRoute
+
+/** The same with one of them open, as its notification's link opens it. */
+@Serializable
+data class LocationReminderRoute(
+    val reminderId: String,
+)
+
+/**
+ * The permission set-up: the steps that let the phone send its location in the background, pushed when sharing goes on,
+ * or for the member's [ownReminders] once those may use it. With [offer] it asks first whether they may.
+ */
+@Serializable
+data class LocationSetupRoute(
+    val ownReminders: Boolean = false,
+    val offer: Boolean = false,
+) {
+    val purpose: SetupPurpose
+        get() =
+            when {
+                offer -> SetupPurpose.OwnRemindersOffer
+                ownReminders -> SetupPurpose.OwnReminders
+                else -> SetupPurpose.Sharing
+            }
+}
 
 /**
  * Adds Location's screens to the shell's graph, its root among them. The link to Your location pushes the map again
@@ -96,11 +122,17 @@ fun NavGraphBuilder.locationGraph(navigator: ShellNavigator) {
         LocationMemberScreen(memberId = entry.toRoute<LocationMemberRoute>().memberId, navigator = navigator)
     }
     composable<LocationPlacesRoute> { PlacesScreen(navigator = navigator) }
+    composable<LocationRemindersRoute> { RemindersScreen(navigator = navigator) }
+    composable<LocationReminderRoute> { entry ->
+        RemindersScreen(navigator = navigator, openedReminderId = entry.toRoute<LocationReminderRoute>().reminderId)
+    }
     composable<LocationHistoryRoute> { entry ->
         LocationHistoryScreen(memberId = entry.toRoute<LocationHistoryRoute>().memberId, navigator = navigator)
     }
     composable<LocationSharingRoute> { LocationMapScreen(navigator = navigator, yourLocationOpen = true) }
-    composable<LocationSetupRoute> { LocationSetupScreen(navigator = navigator) }
+    composable<LocationSetupRoute> { entry ->
+        LocationSetupScreen(navigator = navigator, purpose = entry.toRoute<LocationSetupRoute>().purpose)
+    }
     composable<LocationPlaceRoute> { entry ->
         val route = entry.toRoute<LocationPlaceRoute>()
         PlaceScreen(placeId = route.placeId, added = route.added, homeNotSaved = route.homeNotSaved, navigator = navigator)

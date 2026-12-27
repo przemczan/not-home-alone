@@ -123,7 +123,7 @@ internal fun SignedInShell(
         scope = scope,
         onOpen = { moreOpen = false },
     )
-    // Back on a tab root goes to Today; on Today nothing here takes it, so it leaves the app.
+    // Back on a tab root goes to Today, which asks for a second Back before it leaves the app.
     NavigationEventHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = onTabRoot && !onToday,

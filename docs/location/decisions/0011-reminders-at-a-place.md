@@ -7,8 +7,9 @@ sends positions to the family's server, and nobody else ever sees them.
 
 - **Status:** agreed, 2026-12-25, with the user and the CTO, in
   [Reminders tied to a place or a person, designed first](/tasks/86cac1df-2e56-4d9f-bcf3-1d1a59458f17).
-  **Designed, not built yet.** The points marked "to confirm" hold once the
-  user approves the [design](../design/reminders.html#confirm).
+  The user approved the [design](../design/reminders.html), its points to decide
+  included. **Built** on the server, in the web app and in
+  the Android app.
 
 ## Context
 
@@ -32,12 +33,12 @@ sends positions to the family's server, and nobody else ever sees them.
 **What a reminder is.**
 
 - A small item of its own in Location: a short text, a person, arriving or
-  leaving, a place, and once or every time. Once is the default (to confirm).
+  leaving, a place, and once or every time. Once is the default.
 - The place is one saved place, or any saved place with the same icon, such as
-  any shopping place (to confirm).
+  any shopping place.
 - A member sets reminders only for themselves, and only they see them.
 - It may link to a task, a shopping list or another item. The link is added
-  only from that item, with "Remind me at a place" in its menu (to confirm).
+  only from that item, with "Remind me at a place" in its menu.
   The reminder's form has no picker. A shopping link names the list, not a
   product. Private items can be linked, except private notes, whose links never
   open, even for their owner
@@ -48,7 +49,7 @@ sends positions to the family's server, and nobody else ever sees them.
 - **Yourself:** needs edit, as sending positions does.
 - **Someone who shares with you:** view is enough, as for alerts. It works only
   while that person shares with you at the moment it would come.
-- The person isn't told that a reminder about them exists (to confirm). That
+- The person isn't told that a reminder about them exists. That
   matches 0009, where nobody sees who gets alerts about them.
 - While someone paused or stopped, the reminder uses the words the map already
   shows that member, or "Not sharing with you now" where the map shows nothing,
@@ -59,7 +60,7 @@ sends positions to the family's server, and nobody else ever sees them.
 - "Use my location for my own reminders" is a switch of its own, off until the
   member turns it on. Who sees a member is still worked out only from sharing.
 - **Pausing or stopping sharing doesn't stop the phone sending for your own
-  reminders** (to confirm). The pause and stop screens say so and hold the
+  reminders**. The pause and stop screens say so and hold the
   switch. The phone's ongoing notification then says "Used for your own
   reminders. Nobody else sees it.", never "Sharing your location".
 - The phone sends for this only while the switch is on and at least one
@@ -97,8 +98,15 @@ sends positions to the family's server, and nobody else ever sees them.
   left first.
 - A short stop noticed only after leaving doesn't fire, and the reminder stays
   set. The form says so.
-- Set while already at the place, it comes on the next arrival. A place moved
-  or resized makes nothing fire.
+- Set while already at the place, it comes on the next arrival. A place added,
+  moved or resized makes nothing fire.
+- **Already there:** an arrival counts only if it was taken after the reminder
+  was set, and the position before it was taken after that too, or at most 30
+  minutes before the reminder was set. This stops an old track, or the first position
+  after a gap, from firing for someone who was there all along. A track's first
+  position only records where the member is. The same holds for leaving.
+- About someone else, both of these positions must be from time that person
+  shared with the owner.
 - A deleted place leaves the reminder in the list, not working, with "Choose
   another place".
 
@@ -108,7 +116,7 @@ sends positions to the family's server, and nobody else ever sees them.
   hours it isn't pushed and isn't sent later
   ([notifications 0003](../../notifications/decisions/0003-quiet-hours-and-settings.md)).
   It stays in the in-app list, and the reminder's row says that it came, and
-  when (to confirm).
+  when.
 - It holds the reminder's text and who arrived or left where, never the linked
   item's title. That is looked up when the item is opened.
 
@@ -146,9 +154,9 @@ sends positions to the family's server, and nobody else ever sees them.
 
 ## For the build
 
-The server, web and Android Tasks are planned after the design is approved.
+The web and Android Tasks followed the server's.
 
-**Server**
+**Server,** built ([api.md](../api.md#routes), [data.md](../data.md#tables)):
 
 - Tables of their own for reminders, for the own track's newest position and
   for the places it is inside. Never write own positions to `location_latest`,
@@ -173,7 +181,7 @@ The server, web and Android Tasks are planned after the design is approved.
   [mobile-app 0025](../../mobile-app/decisions/0025-item-actions-through-the-shell.md)).
   "Send to chat" doesn't set it.
 
-**Android**
+**Android,** built ([android.md](../android.md#own-reminders)):
 
 - The service runs while the member shares, or while the switch is on and a
   reminder about them is set. A pause or stop no longer always stops it, and
@@ -181,9 +189,9 @@ The server, web and Android Tasks are planned after the design is approved.
 - A reminder added on the web reaches the phone when the app next opens, as
   nothing tells the member's own phone today. The web says so.
 - The ongoing notification's text follows what the positions are used for.
-- **Google Play:** the declarations, the disclosure screen and the store
-  listing say today that positions are taken for sharing with the family.
-  Update them, with the video, before a release that has this
-  ([play-submission.md](../play-submission.md#when-reminders-at-a-place-are-built)).
+- **Google Play:** the texts of the declarations, the disclosure screen and the
+  store listing name own reminders. The user submits the declarations, with the
+  video, before a release that has this
+  ([play-submission.md](../play-submission.md#declarations-you)).
   The offer comes before the disclosure, and the disclosure before Android's
   prompt.

@@ -13,9 +13,15 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
  */
 class SystemBack {
     private val input = DirectNavigationEventInput()
+
+    /** How many Backs no screen took, each of which leaves the app. */
+    var leaves = 0
+        private set
+
+    private val dispatcher = NavigationEventDispatcher(onBackCompletedFallback = { leaves++ }).also { it.addInput(input) }
     private val owner =
         object : NavigationEventDispatcherOwner {
-            override val navigationEventDispatcher = NavigationEventDispatcher().also { it.addInput(input) }
+            override val navigationEventDispatcher = dispatcher
         }
 
     /** Gives [content] this back to listen to. */

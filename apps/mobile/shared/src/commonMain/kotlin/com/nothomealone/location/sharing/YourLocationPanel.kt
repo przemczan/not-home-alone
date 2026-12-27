@@ -6,9 +6,13 @@ import androidx.compose.ui.platform.testTag
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.homeoraway.HomeOrAwayRow
 import com.nothomealone.location.homeoraway.HomeOrAwayUiState
+import com.nothomealone.location.reminders.OwnLocationSwitch
+import com.nothomealone.location.reminders.RemindersUiState
+import com.nothomealone.location.reminders.stillSendsText
 import com.nothomealone.location.ui.untilText
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_bell_plus
 import com.nothomealone.resources.ic_eye
 import com.nothomealone.resources.ic_history
 import com.nothomealone.resources.ic_map_pin
@@ -27,6 +31,7 @@ import com.nothomealone.resources.location_sharing_load_failed
 import com.nothomealone.resources.location_sharing_status_view_only
 import com.nothomealone.resources.location_sharing_status_view_only_body
 import com.nothomealone.resources.location_states_paused_until
+import com.nothomealone.resources.location_tabs_reminders
 import com.nothomealone.resources.location_your_location_check_ins_go_to
 import com.nothomealone.resources.location_your_location_check_ins_nobody
 import com.nothomealone.resources.location_your_location_history_kept
@@ -67,6 +72,8 @@ internal class LocationSharingActions(
     val onTurnOff: () -> Unit = {},
     val onShareForAWhile: (memberIds: List<String>, ShareLength, LocalTime) -> Unit = { _, _, _ -> },
     val onStopSharingForAWhile: (memberId: String) -> Unit = {},
+    /** The switch "Use my location for my own reminders". */
+    val onUseOwnLocation: (Boolean) -> Unit = {},
 )
 
 /** Where the rows of [yourLocationPanel] lead once it closed: another panel, a screen or the map. */
@@ -78,15 +85,16 @@ internal class YourLocationLinks(
     val onCheckInsGoTo: () -> Unit,
     val onHistory: (memberId: String) -> Unit,
     val onPlaces: () -> Unit,
+    val onReminders: () -> Unit,
     val onShowEveryone: () -> Unit,
     val onOnlyMap: () -> Unit,
 )
 
 /**
  * The map's options, under the dock's dots: the member's own sharing, On, Paused or Off, and who sees them, then their
- * history, the family's [placeCount] places, whom their check-ins go to, and the map's own views. On and Off are done at once and
- * [onClose] the panel. Whether connections may know when they are home opens from here in every state, where the server
- * has it ([homeOrAway]). A Child without control reads that a parent decides, and chooses here about the other Children; a
+ * history, the family's [placeCount] places, their [reminders], whom their check-ins go to, and the map's own views. On and
+ * Off are done at once and [onClose] the panel. Whether connections may know when they are home opens from here in every
+ * state, where the server has it ([homeOrAway]). A Child without control reads that a parent decides, and chooses here about the other Children; a
  * member with view only gets no control of what they don't share.
  */
 @Composable
@@ -94,6 +102,7 @@ internal fun yourLocationPanel(
     uiState: LocationSharingUiState,
     homeOrAway: HomeOrAwayUiState,
     placeCount: Int,
+    reminders: RemindersUiState,
     timeZone: TimeZone,
     actions: LocationSharingActions,
     links: YourLocationLinks,
@@ -106,7 +115,7 @@ internal fun yourLocationPanel(
         PanelTitle(title, supporting = sharing?.let { stateText(it, timeZone) })
         when {
             sharing != null -> {
-                YourSharingControls(sharing, homeOrAway, uiState.busy, timeZone, actions, links)
+                YourSharingControls(sharing, homeOrAway, reminders, uiState.busy, timeZone, actions, links)
             }
 
             failed -> {
@@ -131,6 +140,17 @@ internal fun yourLocationPanel(
             icon = Res.drawable.ic_map_pin,
             value = placeCount.takeIf { it > 0 }?.toString(),
             onClick = closeThen(links.onPlaces),
+        )
+        OptionRow(
+            text = stringResource(Res.string.location_tabs_reminders),
+            icon = Res.drawable.ic_bell_plus,
+            value =
+                reminders.list
+                    ?.reminders
+                    ?.size
+                    ?.takeIf { it > 0 }
+                    ?.toString(),
+            onClick = closeThen(links.onReminders),
         )
         if (sharing?.canEdit == true) CheckInsRow(sharing, closeThen(links.onCheckInsGoTo))
         OptionRow(
@@ -165,6 +185,7 @@ private fun stateText(
 private fun YourSharingControls(
     sharing: YourSharing,
     homeOrAway: HomeOrAwayUiState,
+    reminders: RemindersUiState,
     busy: Boolean,
     timeZone: TimeZone,
     actions: LocationSharingActions,
@@ -200,6 +221,15 @@ private fun YourSharingControls(
             }
         }
     })
+    // While sharing is on, the reminders use what is sent anyway.
+    if (sharing.mode != YourLocationMode.On && reminders.offersOwnLocation) {
+        OwnLocationSwitch(
+            uiState = reminders,
+            supporting = stillSendsText(reminders),
+            // The snackbar that says what stops, and the steps it may need, show once the panel is gone.
+            onUseOwnLocation = { on -> dock.closeThen { actions.onUseOwnLocation(on) } },
+        )
+    }
     // A Child a Parent lets decide is reminded what their Parents see, as the web's page says.
     if (sharing.childWithControl) PanelHint(stringResource(Res.string.location_phone_sharing_parents_see))
     val seeing = sharing.seeing

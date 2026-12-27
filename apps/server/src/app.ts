@@ -430,6 +430,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         void sendWebhookSwitchedOffAlert(startedNotifications().delivery, deps.logger, webhook);
       },
     },
+    // Accounts are built below; a module asks only once serving.
+    appSessions: { liveOf: (memberId) => accounts.ownAppSessionIds(deps.familyId, memberId) },
     // Accounts and the module permissions are built below; modules read members only once serving.
     members: accountMembers(
       () => accounts.listMembers,

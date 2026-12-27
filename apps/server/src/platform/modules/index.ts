@@ -27,6 +27,7 @@ export {
   type ModuleDefinition,
   type ModuleDiskSpace,
   type ModuleFactory,
+  type ModuleAppSessions,
   type ModuleFamilyPosts,
   type ModuleFamilyPostTarget,
   type ModuleFiles,

@@ -226,7 +226,7 @@ const sent = (calls: readonly ApiCall[], method: string, path: string) =>
   calls.filter((call) => call.method === method && call.path === path).map((call) => call.body);
 
 describe("the Places tab", () => {
-  it("sits between Map and Sharing in Location's tabs", async () => {
+  it("sits between Map and Reminders in Location's tabs", async () => {
     stubApi(placesApi());
     const { user, router } = renderApp("/location", [locationSurface]);
 
@@ -235,7 +235,7 @@ describe("the Places tab", () => {
     const names = within(tabs.closest("nav")!)
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(names).toEqual(["Map", "Places", "Sharing"]);
+    expect(names).toEqual(["Map", "Places", "Reminders", "Sharing"]);
 
     await user.click(tabs);
     expect(await screen.findByRole("list", { name: "The family's places" })).toBeVisible();

@@ -41,7 +41,8 @@ animation.
   - One back closes the topmost layer: the keyboard, then a sheet or dialog,
     then a pushed screen.
   - On a tab root other than Today, back goes to Today. On Today, it leaves
-    the app.
+    the app; since [0035](0035-two-backs-leave-the-app.md) only the second
+    time.
   - Predictive back is on (`enableOnBackInvokedCallback`). The leaving screen
     follows the finger.
   - The top bar's arrow is the same as one back.

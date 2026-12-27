@@ -21,6 +21,6 @@ class StepsBeforeSharing(
     private val startSharing: () -> Unit,
 ) : SharingSwitchedOn {
     override fun switchedOn(navigator: ShellNavigator) {
-        if (dueSteps(phone.read()).isEmpty()) startSharing() else navigator.push(LocationSetupRoute)
+        if (dueSteps(phone.read()).isEmpty()) startSharing() else navigator.push(LocationSetupRoute())
     }
 }

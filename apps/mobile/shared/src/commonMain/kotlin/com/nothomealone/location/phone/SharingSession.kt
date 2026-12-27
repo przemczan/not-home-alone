@@ -11,7 +11,9 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -31,10 +33,10 @@ import kotlin.uuid.Uuid
 
 /** Why a [SharingSession] ended, so the location service stops. */
 enum class StopReason {
-    /** The member paused, on this phone or another. */
+    /** The member paused, on this phone or another, and their own reminders need nothing. */
     SharingPaused,
 
-    /** The member stopped sharing, or nobody sees them now. */
+    /** The member stopped sharing, or nobody sees them now, and their own reminders need nothing. */
     SharingOff,
 
     /** The member no longer has edit on location (403). */
@@ -49,7 +51,7 @@ enum class StopReason {
     /** The session is a shared device's, which never shares (accounts 0007). */
     SharedDevice,
 
-    /** A run for "locate now" alone ended with live mode, the server never having said the member shares. */
+    /** A run for "locate now" alone ended with live mode, the server never having said it may send. */
     LocateEnded,
 }
 
@@ -59,9 +61,12 @@ enum class StopReason {
  * with an id made here, and sends the queue in batches, oldest first. The Android service gets one from Koin
  * for each run and calls [run], which returns why the service should stop.
  *
- * - **Before it sends anything,** the [SharingCheck] must say it may share: a run started after a boot, an
- *   update or a kill wasn't checked in the app, and a shared device or a member who doesn't share ends it
- *   with the queue cleared. A check that fails is retried as an upload is.
+ * - **Before it sends anything,** the [SharingCheck] must say it may, and what for ([use]): a run started after a
+ *   boot, an update or a kill wasn't checked in the app, and a shared device, or a member who neither shares nor
+ *   has own reminders that need it, ends it with the queue cleared. A check that fails is retried as an upload is.
+ *   [SharingRecheck] has it check again before it sends on.
+ * - **For own reminders alone,** once sharing pauses or stops, it goes on with the queue cleared: what it took while
+ *   the member shared would still go out as shared (docs/location/decisions/0011-reminders-at-a-place.md).
  * - **Fixes:** the source's updates for the mode, asked again at each change of mode. A source without
  *   batching gets one fresh fix every still interval in still mode instead.
  * - **When it sends:** at each fix in live mode, every [LocationTuning.movingSendInterval] in moving mode,
@@ -69,13 +74,13 @@ enum class StopReason {
  *   back. Offline it doesn't try.
  * - **Answers:** see [UploadAnswer]. A retry backs off from [LocationTuning.retryFirst] up to
  *   [LocationTuning.retryMax]; the connection coming back sends at once. An answer saying `watched` keeps
- *   the phone live; one saying sharing is paused or off ends the run with the queue cleared, as do 403 and a
- *   switched-off module. A pause's end isn't in the answer: the [SharingCheck] asked once more finds it, and
+ *   the phone live; one saying sharing is paused or off, and nothing about own reminders, ends the run with the queue
+ *   cleared, as do 403 and a switched-off module. A pause's end isn't in the answer: the [SharingCheck] asked once more finds it, and
  *   [PauseEnd] wakes the phone then.
  * - **Phone state:** sent through [PhoneStateReporter] as the [PhoneLocationMonitor] sees it change.
  * - **For "locate now" alone** (`run(locateOnly = true)`, the service started by the push while it didn't
  *   run): live from the start; once live mode ends it stops, the positions it queued removed unsent, unless
- *   the [SharingCheck] said by then that the member shares, which makes it an ordinary run, as the app would
+ *   the [SharingCheck] said by then that it may send, which makes it an ordinary run, as the app would
  *   have started anyway (docs/location/decisions/0007-live-position-and-locate-now.md). Like any run it sends
  *   nothing before the check, and stops with the queue cleared when the check or an answer says sharing is
  *   paused or off, so a member who doesn't share is never located.
@@ -90,6 +95,7 @@ class SharingSession(
     private val queue: LocationQueueDao,
     private val uploader: PositionUploader,
     private val sharingCheck: SharingCheck,
+    private val recheck: SharingRecheck,
     private val phoneState: PhoneStateReporter,
     private val liveRequests: LiveRequests,
     private val networkMonitor: NetworkMonitor,
@@ -104,10 +110,16 @@ class SharingSession(
     private val wakes = Channel<Unit>(Channel.CONFLATED)
     private val reconnects = Channel<Unit>(Channel.CONFLATED)
 
+    /** The [SharingCheck] is due before the next upload: at the start, and when [SharingRecheck] asks. */
     @Volatile
-    private var mayShare = false
+    private var checkDue = true
 
-    /** The ids a locate-only run queued, removed unsent if it ends without the server saying the member shares. */
+    private val currentUse = MutableStateFlow<PhoneUse?>(null)
+
+    /** What it sends for, as the server last said; null until the server says so. */
+    val use: StateFlow<PhoneUse?> = currentUse.asStateFlow()
+
+    /** The ids a locate-only run queued, removed unsent if it ends without the server saying it may send. */
     private val queuedToLocate = mutableSetOf<String>()
     private val queuedToLocateLock = Mutex()
     private var locateOnly = false
@@ -132,6 +144,7 @@ class SharingSession(
                     launch { endModesOnTime() }
                     launch { phoneLocation.state.collect { phoneState.report(it) } }
                     launch { onReconnect() }
+                    launch { checkWhenAsked() }
                     launch { stop.complete(signedOut()) }
                     launch { stop.complete(sendLoop()) }
                     if (locateOnly) launch { stop.complete(endOfLocate()) }
@@ -186,7 +199,7 @@ class SharingSession(
                     batteryPercent = batteryPercent,
                 )
             }
-        if (locateOnly && !mayShare) queuedToLocateLock.withLock { queuedToLocate += positions.map { it.id } }
+        if (locateOnly && use.value == null) queuedToLocateLock.withLock { queuedToLocate += positions.map { it.id } }
         val dropped = queue.add(positions, LocationTuning.QUEUE_CAP)
         if (dropped > 0) journal.record(JournalEvent.Dropped(clock.now(), dropped, QUEUE_FULL))
         if (mode != LocationMode.Moving) wakes.trySend(Unit)
@@ -219,6 +232,13 @@ class SharingSession(
         }
     }
 
+    private suspend fun checkWhenAsked() {
+        recheck.asked.collect {
+            checkDue = true
+            wakes.trySend(Unit)
+        }
+    }
+
     /** Back online, it sends at once, the phone state that failed to go as well. */
     private suspend fun onReconnect() {
         networkMonitor.network
@@ -234,13 +254,12 @@ class SharingSession(
     }
 
     /**
-     * A locate-only run's end: once live mode ends, unless the server said meanwhile that the member shares,
-     * which keeps it running as an ordinary run.
+     * A locate-only run's end: once live mode ends, unless the server said meanwhile that it may send, which keeps it running as an ordinary run.
      */
     private suspend fun endOfLocate(): StopReason {
         mode.first { it == LocationMode.Live }
         mode.first { it != LocationMode.Live }
-        if (mayShare) awaitCancellation()
+        if (use.value != null) awaitCancellation()
         queue.remove(queuedToLocateLock.withLock { queuedToLocate.toList() })
         return StopReason.LocateEnded
     }
@@ -268,8 +287,8 @@ class SharingSession(
     /** Sends the queue in batches until it is empty or an answer says otherwise. */
     private suspend fun sendAll(): Pass {
         if (!networkMonitor.isOnline) return Pass.Offline
-        if (!mayShare) checkMayShare()?.let { return it }
         while (true) {
+            if (checkDue) checkMaySend()?.let { return it }
             val batch = queue.oldest(LocationTuning.BATCH_SIZE)
             if (batch.isEmpty()) return Pass.Done
             val answer = uploader.upload(batch)
@@ -281,18 +300,7 @@ class SharingSession(
                     if (answer.refused.isNotEmpty()) journal.record(JournalEvent.Refused(clock.now(), answer.refused))
                     if (answer.watched) switcher.goLive()
                     phoneState.flush()
-                    when (answer.sharing) {
-                        OwnSharing.On -> {}
-
-                        OwnSharing.Paused -> {
-                            findPauseEnd()
-                            return stopWithQueueCleared(StopReason.SharingPaused)
-                        }
-
-                        OwnSharing.Off -> {
-                            return stopWithQueueCleared(StopReason.SharingOff)
-                        }
-                    }
+                    followSharing(answer)?.let { return it }
                 }
 
                 UploadAnswer.Malformed -> {
@@ -319,25 +327,56 @@ class SharingSession(
         }
     }
 
-    /** Asks the [SharingCheck] once a run; null once it may share, else how the pass ends. */
-    private suspend fun checkMayShare(): Pass? {
-        val whyNot =
+    /** Asks the [SharingCheck]; null once it may send, else how the pass ends. */
+    private suspend fun checkMaySend(): Pass? {
+        // Before the check, so one asked for meanwhile is made as well.
+        checkDue = false
+        val verdict =
             try {
-                sharingCheck.whyNot()
+                sharingCheck.check()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
+                checkDue = true
                 return Pass.Retry
             }
-        if (whyNot != null) return stopWithQueueCleared(whyNot)
-        mayShare = true
-        return null
+        return when (verdict) {
+            is SharingVerdict.Stop -> {
+                stopWithQueueCleared(verdict.reason)
+            }
+
+            is SharingVerdict.Send -> {
+                sendFor(verdict.use)
+                null
+            }
+        }
+    }
+
+    /** What an upload's answer says of sharing: null to go on, else how the pass ends. */
+    private suspend fun followSharing(answer: UploadAnswer.Stored): Pass? {
+        if (answer.sharing == OwnSharing.On) {
+            sendFor(PhoneUse.Sharing)
+            return null
+        }
+        val pausedNow = answer.sharing == OwnSharing.Paused && use.value != PhoneUse.OwnReminders
+        if (pausedNow) findPauseEnd()
+        if (answer.sendForOwnReminders) {
+            sendFor(PhoneUse.OwnReminders)
+            return null
+        }
+        return stopWithQueueCleared(if (answer.sharing == OwnSharing.Paused) StopReason.SharingPaused else StopReason.SharingOff)
+    }
+
+    /** Sends for [next] from now on; what was queued for sharing, or for a use not known, never goes out after it ends. */
+    private suspend fun sendFor(next: PhoneUse) {
+        if (next == PhoneUse.OwnReminders && use.value != PhoneUse.OwnReminders) queue.clear()
+        currentUse.value = next
     }
 
     /** An answer said paused, without until when: the check, asked again, reads the pause's end for [PauseEnd]. */
     private suspend fun findPauseEnd() {
         try {
-            sharingCheck.whyNot()
+            sharingCheck.check()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

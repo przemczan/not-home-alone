@@ -35,6 +35,7 @@ import kotlinx.serialization.encoding.*
  * @param refused The positions not stored, each with why; the others were stored or known.
  * @param watched Whether an open map shows the member, so the phone stays live 5 more minutes.
  * @param sharing Whether the member shares now.
+ * @param sendForOwnReminders Whether the phone goes on sending for the member's own reminders, whatever `sharing` says; left out by an older server. An app that doesn't know it goes by `sharing` alone.
  */
 @Serializable
 
@@ -47,7 +48,10 @@ data class UploadLocationPositions200Response (
     @SerialName(value = "watched") @Required val watched: kotlin.Boolean,
 
     /* Whether the member shares now. */
-    @SerialName(value = "sharing") @Required val sharing: UploadLocationPositions200Response.Sharing
+    @SerialName(value = "sharing") @Required val sharing: UploadLocationPositions200Response.Sharing,
+
+    /* Whether the phone goes on sending for the member's own reminders, whatever `sharing` says; left out by an older server. An app that doesn't know it goes by `sharing` alone. */
+    @SerialName(value = "sendForOwnReminders") val sendForOwnReminders: kotlin.Boolean? = null
 
 ) {
 

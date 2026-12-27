@@ -17,6 +17,7 @@ import com.nothomealone.resources.ic_lock
 import com.nothomealone.resources.ic_pencil
 import com.nothomealone.resources.ic_pin
 import com.nothomealone.resources.ic_pin_off
+import com.nothomealone.resources.ic_square_check
 import com.nothomealone.resources.ic_trash_2
 import com.nothomealone.resources.ic_users
 import com.nothomealone.resources.shopping_list_clear_bought_button
@@ -44,6 +45,7 @@ import com.nothomealone.resources.shopping_list_new_list_panel_only_me
 import com.nothomealone.resources.shopping_list_new_list_panel_who_sees
 import com.nothomealone.resources.shopping_list_new_list_title
 import com.nothomealone.resources.shopping_list_rename_list_save
+import com.nothomealone.resources.shopping_list_select_items_button
 import com.nothomealone.resources.shopping_list_share_list_body
 import com.nothomealone.resources.shopping_list_share_list_title
 import com.nothomealone.shell.itemactions.ItemActions
@@ -81,8 +83,9 @@ internal class ListLinks(
 /**
  * The open one of [list]'s panels, on the lists screen and on the list itself: its options, a new name, and the
  * questions before sharing and deleting it. The options hold only what the member may do, and with
- * [needsConnection] only what works without one, saying so. [itemActions] are those other modules offer on it, and
- * [onClearBought] asks before clearing its bought items, null where there are none to clear.
+ * [needsConnection] only what works without one, saying so. [itemActions] are those other modules offer on it,
+ * [onSelectItems] starts picking its items to delete, and [onClearBought] asks before clearing its bought ones; each is
+ * null where there are none.
  */
 @Composable
 internal fun listPanel(
@@ -94,12 +97,14 @@ internal fun listPanel(
     links: ListLinks,
     itemActions: ItemActions?,
     onPanel: (ListPanel?) -> Unit,
+    onSelectItems: (() -> Unit)? = null,
     onClearBought: (() -> Unit)? = null,
 ): DockPanel {
     val close = { onPanel(null) }
     return when (panel) {
         ListPanel.Options -> {
-            val options = ListOptions(list, permissions, needsConnection, actions, links, itemActions, onPanel, onClearBought)
+            val options =
+                ListOptions(list, permissions, needsConnection, actions, links, itemActions, onPanel, onSelectItems, onClearBought)
             if (list.archived) archivedListOptionsPanel(options) else listOptionsPanel(options)
         }
 
@@ -142,6 +147,7 @@ private class ListOptions(
     val links: ListLinks,
     val itemActions: ItemActions?,
     val onPanel: (ListPanel?) -> Unit,
+    val onSelectItems: (() -> Unit)?,
     val onClearBought: (() -> Unit)?,
 )
 
@@ -207,6 +213,13 @@ private fun listOptionsPanel(options: ListOptions): DockPanel {
             icon = Res.drawable.ic_list_ordered,
             onClick = closeThen(options.links.onOpenCategoryOrder),
         )
+        options.onSelectItems?.let { onSelect ->
+            OptionRow(
+                text = stringResource(Res.string.shopping_list_select_items_button),
+                icon = Res.drawable.ic_square_check,
+                onClick = closeThen(onSelect),
+            )
+        }
         options.onClearBought?.let { onClear ->
             OptionRow(
                 text = stringResource(Res.string.shopping_list_clear_bought_button),

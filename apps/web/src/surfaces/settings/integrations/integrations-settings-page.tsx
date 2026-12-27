@@ -4,8 +4,6 @@ import { useConnections } from "../../../api/connections.ts";
 import { useMembers } from "../../../api/members.ts";
 import type { WebSurface } from "../../../shell/surfaces.ts";
 import { useOnline } from "../../../shell/use-online.ts";
-import { AdminGate } from "../../../shell/admin-gate.tsx";
-import { SettingsLayout } from "../settings-layout.tsx";
 import { AiProviderSection } from "./ai-provider-section.tsx";
 import { AppsSection } from "./apps-section.tsx";
 import { AssistantsSection } from "./assistants-section.tsx";
@@ -23,17 +21,6 @@ export function IntegrationsSettingsPage({
 }: {
   readonly surfaces: readonly WebSurface[];
 }) {
-  const { t } = useTranslation();
-  return (
-    <AdminGate>
-      <SettingsLayout current="integrations" intro={t("settings.integrations.intro")}>
-        <Connections surfaces={surfaces} />
-      </SettingsLayout>
-    </AdminGate>
-  );
-}
-
-function Connections({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
   const { t } = useTranslation();
   const online = useOnline();
   const connections = useConnections();

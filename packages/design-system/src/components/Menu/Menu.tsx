@@ -8,6 +8,7 @@ import { interactive } from "../../lib/interactive.ts";
 import { usePopoverContainer } from "../../lib/popover-container.ts";
 import { popoverMotion, snappy, useMotionTransition } from "../../lib/motion.ts";
 import { toCssLength } from "../../lib/toCssLength.ts";
+import { CountPill } from "../../lib/count-pill.tsx";
 import { Icon } from "../Icon/index.ts";
 
 /** The gap between the trigger and the menu, in px. */
@@ -58,6 +59,14 @@ export interface MenuItem {
    * with a check at the right. Left out, it is a plain `menuitem`.
    */
   checked?: boolean;
+  /** Makes the item a link to a route, rendered by the menu's `renderLink`; a disabled item is never one. */
+  href?: string;
+  /** A link item to the page shown now: `aria-current="page"`, with a check at the right. */
+  current?: boolean;
+  /** A small count at the right, such as a folder's notes. */
+  count?: number;
+  /** Cuts a label too long for one line with an ellipsis, rather than wrapping it. */
+  truncate?: boolean;
   /** Called when the item is chosen; the menu then closes. */
   onSelect?: () => void;
   /** Renders a separator instead of an item. */
@@ -66,11 +75,24 @@ export interface MenuItem {
   heading?: string;
 }
 
+/** What `renderLink` gets for a link item: spread it on the router's link. */
+export interface MenuLinkProps {
+  href: string;
+  className: string;
+  "aria-current": "page" | undefined;
+  children: React.ReactNode;
+}
+
 export interface MenuProps {
   /** The element that toggles the menu, usually an IconButton or a Button. */
   trigger: React.ReactNode;
   /** The menu's items, separators and headings, in order. */
   items?: MenuItem[];
+  /**
+   * Renders a link item with the app's router link instead of a plain `<a>`. It answers the link
+   * itself, one element that takes the props and the ref the menu adds.
+   */
+  renderLink?: (props: MenuLinkProps) => React.ReactNode;
   /**
    * Which edge of the trigger the menu lines up with.
    * @defaultValue "end"
@@ -89,8 +111,17 @@ export interface MenuProps {
   className?: string;
 }
 
-/** An item's content: its icon, label, check and shortcut. */
-function ItemContent({ item }: { readonly item: MenuItem }) {
+const isChecked = (item: MenuItem) => item.checked === true || item.current === true;
+
+/** An item's content: its icon, label, count, check and shortcut. */
+function ItemContent({
+  item,
+  alignsCounts,
+}: {
+  readonly item: MenuItem;
+  /** Whether a count leaves the check's room free, in line with the checked item's count. */
+  readonly alignsCounts: boolean;
+}) {
   return (
     <>
       {item.icon != null && (
@@ -104,8 +135,14 @@ function ItemContent({ item }: { readonly item: MenuItem }) {
           {item.icon}
         </span>
       )}
-      <span className="flex-1">{item.label}</span>
-      {item.checked === true && (
+      <span className={cn("flex-1", item.truncate === true && "min-w-0 truncate")}>
+        {item.label}
+      </span>
+      {item.count != null && <CountPill>{item.count}</CountPill>}
+      {item.count != null && alignsCounts && !isChecked(item) && (
+        <span aria-hidden="true" className="w-3.5 flex-none" />
+      )}
+      {isChecked(item) && (
         <span aria-hidden="true" className="grid text-indicator">
           <Icon name="check" size={14} />
         </span>
@@ -137,7 +174,16 @@ function entriesOf(items: readonly MenuItem[]): Entry[] {
   return entries;
 }
 
-function renderSingle(item: MenuItem, index: number) {
+function defaultLink({ children, ...props }: MenuLinkProps) {
+  return <a {...props}>{children}</a>;
+}
+
+interface ItemRendering {
+  readonly renderLink: (props: MenuLinkProps) => React.ReactNode;
+  readonly alignsCounts: boolean;
+}
+
+function renderSingle(item: MenuItem, index: number, { renderLink, alignsCounts }: ItemRendering) {
   if (item.divider)
     return <DropdownMenu.Separator key={index} className="-mx-1 my-1 h-px bg-border" />;
   if (item.heading != null)
@@ -149,6 +195,19 @@ function renderSingle(item: MenuItem, index: number) {
         {item.heading}
       </DropdownMenu.Label>
     );
+  if (item.href != null && item.disabled !== true)
+    return (
+      // The item is the anchor itself, so a modified or middle click opens a new tab, and Enter
+      // is the one click Radix makes of it.
+      <DropdownMenu.Item key={index} asChild onSelect={() => item.onSelect?.()}>
+        {renderLink({
+          href: item.href,
+          className: cn(itemVariants({ danger: item.danger ?? false }), "no-underline"),
+          "aria-current": item.current === true ? "page" : undefined,
+          children: <ItemContent item={item} alignsCounts={alignsCounts} />,
+        })}
+      </DropdownMenu.Item>
+    );
   return (
     <DropdownMenu.Item
       key={index}
@@ -156,7 +215,7 @@ function renderSingle(item: MenuItem, index: number) {
       className={itemVariants({ danger: item.danger ?? false })}
       onSelect={() => item.onSelect?.()}
     >
-      <ItemContent item={item} />
+      <ItemContent item={item} alignsCounts={alignsCounts} />
     </DropdownMenu.Item>
   );
 }
@@ -168,7 +227,7 @@ function renderSingle(item: MenuItem, index: number) {
  * the arrow keys move between items (wrapping, skipping disabled ones), Home and End jump, typing
  * jumps to an item, and Escape, a click outside or choosing an item closes it. Focus goes back to
  * the trigger, unless the chosen item moved it on. It fades and scales in from the trigger on
- * Motion's `snappy` spring.
+ * Motion's `snappy` spring. An item with an `href` is a real link.
  *
  * @example
  * <Menu
@@ -179,6 +238,7 @@ function renderSingle(item: MenuItem, index: number) {
 export function Menu({
   trigger,
   items = [],
+  renderLink = defaultLink,
   align = "end",
   width = 200,
   open: controlled,
@@ -198,6 +258,8 @@ export function Menu({
     },
     [anchorRef],
   );
+
+  const alignsCounts = items.some(isChecked);
 
   const setOpen = (next: boolean) => {
     setUncontrolled(next);
@@ -260,7 +322,7 @@ export function Menu({
                 >
                   {entriesOf(items).map((entry) =>
                     entry.kind === "single" ? (
-                      renderSingle(entry.item, entry.index)
+                      renderSingle(entry.item, entry.index, { renderLink, alignsCounts })
                     ) : (
                       <DropdownMenu.RadioGroup
                         key={entry.items[0]?.index}
@@ -274,7 +336,7 @@ export function Menu({
                             className={itemVariants({ danger: item.danger ?? false })}
                             onSelect={() => item.onSelect?.()}
                           >
-                            <ItemContent item={item} />
+                            <ItemContent item={item} alignsCounts={alignsCounts} />
                           </DropdownMenu.RadioItem>
                         ))}
                       </DropdownMenu.RadioGroup>

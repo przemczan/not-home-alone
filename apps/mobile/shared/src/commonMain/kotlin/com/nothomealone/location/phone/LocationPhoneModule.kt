@@ -12,7 +12,7 @@ import org.koin.dsl.module
  * Sharing the phone's location (docs/location/android.md): what starts the `location` service, and a
  * [SharingSession] for each of its runs. The platform module gives the phone's side: the [LocationSource],
  * [MovementDetector], [BatteryLevel], [PhoneLocationMonitor], [LocationServiceControl], [BackgroundLocationPermission],
- * [PauseEndAlarm] and [LocationJournal]. "Locate now" handles its push's action for notifications.
+ * [PauseEndAlarm], [OwnReminderSending] and [LocationJournal]. "Locate now" handles its push's action for notifications.
  */
 val locationPhoneModule: Module =
     module {
@@ -28,7 +28,8 @@ val locationPhoneModule: Module =
         single { LocationNotice(get(), get()) }
         // Sign-out forgets the pause, with its wake-up.
         single { PauseEnd(get(), get()) } bind SignOutCleaner::class
-        single<SharingCheck> { ServerSharingCheck(get(), get(), get()) }
+        single<SharingCheck> { ServerSharingCheck(get(), get(), get(), get(), get()) }
+        single { SharingRecheck() }
         single {
             LocationSharingStarter(
                 session = get<AuthRepository>().session,
@@ -41,6 +42,7 @@ val locationPhoneModule: Module =
                 foreground = get(),
                 pauseEnd = get(),
                 queue = get(),
+                recheck = get(),
                 clock = get(),
             )
         }
@@ -53,6 +55,7 @@ val locationPhoneModule: Module =
                 queue = get(),
                 uploader = get(),
                 sharingCheck = get(),
+                recheck = get(),
                 phoneState = get(),
                 liveRequests = get(),
                 networkMonitor = get(),

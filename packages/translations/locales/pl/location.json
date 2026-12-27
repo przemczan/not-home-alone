@@ -297,7 +297,8 @@
   "tabs": {
     "map": "Mapa",
     "sharing": "Udostępnianie",
-    "places": "Miejsca"
+    "places": "Miejsca",
+    "reminders": "Przypomnienia"
   },
   "states": {
     "justNow": "Przed chwilą",
@@ -513,6 +514,18 @@
       "body": "{{memberName}} nie jest już w miejscu {{placeName}}",
       "settingsLabel": "Ktoś opuszcza miejsce"
     },
+    "reminder": {
+      "title": "{{text}}",
+      "you": {
+        "arrived": "Jesteś w miejscu {{placeName}}",
+        "left": "Opuszczasz miejsce {{placeName}}"
+      },
+      "other": {
+        "arrived": "{{memberName}} jest teraz w miejscu {{placeName}}",
+        "left": "{{memberName}} opuszcza miejsce {{placeName}}"
+      },
+      "settingsLabel": "Twoje przypomnienie w miejscu"
+    },
     "checkIn": {
       "title": "{{memberName}} melduje się",
       "atPlace": {
@@ -613,7 +626,9 @@
     "notification": {
       "channel": "Udostępnianie lokalizacji",
       "title": "Udostępniasz swoją lokalizację",
-      "text": "Udostępniasz lokalizację: {{names}}"
+      "text": "Udostępniasz lokalizację: {{names}}",
+      "using": "Twoja lokalizacja jest używana",
+      "ownReminders": "Tylko do twoich przypomnień. Nikt inny jej nie widzi."
     },
     "map": {
       "setUpOnWeb": "Wybierz obszar mapy w ustawieniach Lokalizacji, w przeglądarce.",
@@ -688,7 +703,7 @@
       },
       "background": {
         "title": "Aplikacja w tle",
-        "disclosure": "NotHomeAlone zbiera dane o lokalizacji, aby działały rodzinna mapa, powiadomienia o miejscach i „Zlokalizuj teraz”, nawet gdy aplikacja jest zamknięta lub nieużywana.",
+        "disclosure": "NotHomeAlone zbiera dane o lokalizacji, aby działały własne przypomnienia w miejscu, rodzinna mapa, powiadomienia o miejscach i „Zlokalizuj teraz”, nawet gdy aplikacja jest zamknięta lub nieużywana.",
         "chooseTitle": "Wybierz „{{option}}”",
         "chooseBody": "Ta opcja jest na następnym ekranie, który pokaże Android.",
         "allowAllTheTime": "Zezwalaj zawsze",
@@ -744,6 +759,13 @@
         "lead": "Gdy się nie ruszasz, telefon rzadziej sprawdza, gdzie jest, i oszczędza baterię. Android daje aplikacji znać, gdy ruszasz.",
         "notNeededTitle": "Możesz to pominąć",
         "notNeededBody": "Udostępnianie działa tak samo bez tego."
+      },
+      "ownReminders": {
+        "title": "Do twoich przypomnień",
+        "lead": "Przypomnienia o tobie muszą wiedzieć, gdzie jest ten telefon. Za chwilę zapyta o to Android.",
+        "withoutBody": "Przypomnienia przestaną działać po ponownym uruchomieniu telefonu albo gdy Android zamknie aplikację.",
+        "batteryLead": "Aby oszczędzać baterię, Android zamyka aplikacje, których według niego nie używasz. Te przełączniki sprawią, że przypomnienia będą działać.",
+        "notNeededBody": "Przypomnienia działają tak samo bez tego."
       }
     },
     "mayStop": {
@@ -841,6 +863,43 @@
       "movePin": "Przesuń pinezkę",
       "save": "Zapisz miejsce",
       "notLoaded": "Nie udało się wczytać miejsc"
+    },
+    "reminders": {
+      "getting": "Wczytywanie przypomnień",
+      "set_one": "{{count}} ustawione",
+      "set_few": "{{count}} ustawione",
+      "set_many": "{{count}} ustawionych",
+      "set_other": "{{count}} ustawionych",
+      "notWorking_one": "{{count}} teraz nie działa",
+      "notWorking_few": "{{count}} teraz nie działają",
+      "notWorking_many": "{{count}} teraz nie działa",
+      "notWorking_other": "{{count}} teraz nie działa",
+      "findOrAdd": "Znajdź lub dodaj przypomnienie",
+      "whatToRemember": "O czym pamiętać",
+      "addTyped": "Dodaj „{{text}}”",
+      "emptyText": "Wpisz poniżej, o czym pamiętać, na przykład „Kup baterie”. Potem wybierz, kto i gdzie dotrze.",
+      "backToMap": "Wróć do mapy",
+      "seeWhatToFix": "Zobacz, co naprawić",
+      "onlyYou": "Widzisz je tylko ty",
+      "needLocation_one": "Potrzebuje jej {{count}} przypomnienie. Nikt inny jej nie widzi.",
+      "needLocation_few": "Potrzebują jej {{count}} przypomnienia. Nikt inny jej nie widzi.",
+      "needLocation_many": "Potrzebuje jej {{count}} przypomnień. Nikt inny jej nie widzi.",
+      "needLocation_other": "Potrzebuje jej {{count}} przypomnienia. Nikt inny jej nie widzi.",
+      "stopWorking_one": "{{count}} przypomnienie o tobie przestaje działać",
+      "stopWorking_few": "{{count}} przypomnienia o tobie przestają działać",
+      "stopWorking_many": "{{count}} przypomnień o tobie przestaje działać",
+      "stopWorking_other": "{{count}} przypomnienia o tobie przestaje działać",
+      "edit": "Edytuj przypomnienie",
+      "delete": "Usuń przypomnienie",
+      "anyOfKind": "Dowolne miejsce danego rodzaju",
+      "onePlace": "Jedno miejsce",
+      "usePlace": "Użyj tego miejsca",
+      "chooseAnother": "Wybierz inne miejsce",
+      "turnOnLocation": "Włącz lokalizację",
+      "allowLocation": "Zezwól na lokalizację",
+      "saved": "Zapisano",
+      "usedStatus": "używana do twoich przypomnień",
+      "stoppedStillUsed": "Nikt cię nie widzi. Lokalizacja nadal służy do twoich przypomnień."
     }
   },
   "places": {
@@ -965,6 +1024,238 @@
       "replacesBody": "Osoby, które udostępniają, czy są w domu, dostaną wiadomość, bo zmienia to, co o nich wiadomo.",
       "saveFailed": "Nie udało się zapisać, czy tu mieszka rodzina. Spróbuj ponownie."
     }
+  },
+  "reminders": {
+    "new": "Nowe przypomnienie",
+    "newOnline": "Dodaj, gdy będziesz online",
+    "loading": "Wczytywanie przypomnień",
+    "loadFailed": "Nie udało się wczytać przypomnień.",
+    "loadFailedBody": "Te, które masz ustawione, nadal działają.",
+    "retry": "Spróbuj ponownie",
+    "offline": {
+      "title": "Jesteś offline",
+      "body": "To twoja lista z {{time}}. Ustawione przypomnienia nadal działają.",
+      "form": "Jesteś offline. To, co wpiszesz, zostanie tutaj do powrotu połączenia."
+    },
+    "groups": {
+      "not-working": "Teraz nie działają",
+      "set": "Ustawione",
+      "came": "Już przypomniane"
+    },
+    "showMore_one": "Pokaż jeszcze {{count}}",
+    "showMore_few": "Pokaż jeszcze {{count}}",
+    "showMore_many": "Pokaż jeszcze {{count}}",
+    "showMore_other": "Pokaż jeszcze {{count}}",
+    "clear": "Wyczyść",
+    "cleared_one": "Wyczyszczono {{count}} przypomnienie",
+    "cleared_few": "Wyczyszczono {{count}} przypomnienia",
+    "cleared_many": "Wyczyszczono {{count}} przypomnień",
+    "cleared_other": "Wyczyszczono {{count}} przypomnienia",
+    "deleted": "Usunięto: {{text}}",
+    "added": "Przypomnienie ustawione",
+    "undo": "Cofnij",
+    "repeats": {
+      "once": "Raz",
+      "every-time": "Za każdym razem",
+      "everyTimeLast": "Za każdym razem · ostatnio: {{when}}"
+    },
+    "when": {
+      "you": {
+        "arrive": "Gdy dotrzesz: {{place}}",
+        "leave": "Gdy wyjdziesz: {{place}}",
+        "arriveNoPlace": "Gdy dotrzesz na miejsce",
+        "leaveNoPlace": "Gdy wyjdziesz"
+      },
+      "other": {
+        "arrive": "Gdy {{name}} dotrze: {{place}}",
+        "leave": "Gdy {{name}} wyjdzie: {{place}}",
+        "arriveNoPlace": "Gdy {{name}} dotrze na miejsce",
+        "leaveNoPlace": "Gdy {{name}} wyjdzie"
+      }
+    },
+    "anyPlace": {
+      "home": "Dowolny dom",
+      "family-home": "Dowolny dom rodzinny",
+      "school": "Dowolna szkoła",
+      "work": "Dowolne miejsce pracy",
+      "sport": "Dowolne miejsce do sportu",
+      "swimming": "Dowolne miejsce do pływania",
+      "shopping": "Dowolne miejsce na zakupy"
+    },
+    "anyPlaceInSentence": {
+      "home": "dowolny dom",
+      "family-home": "dowolny dom rodzinny",
+      "school": "dowolna szkoła",
+      "work": "dowolne miejsce pracy",
+      "sport": "dowolne miejsce do sportu",
+      "swimming": "dowolne miejsce do pływania",
+      "shopping": "dowolne miejsce na zakupy"
+    },
+    "noPlaceLeft": {
+      "home": "Nie ma już żadnego domu",
+      "family-home": "Nie ma już żadnego domu rodzinnego",
+      "school": "Nie ma już żadnej szkoły",
+      "work": "Nie ma już żadnego miejsca pracy",
+      "sport": "Nie ma już żadnego miejsca do sportu",
+      "swimming": "Nie ma już żadnego miejsca do pływania",
+      "shopping": "Nie ma już żadnego miejsca na zakupy"
+    },
+    "empty": {
+      "title": "Niech miejsce ci przypomni",
+      "body": "„Kup baterie”, gdy jesteś w sklepie, albo „Daj Jankowi list”, gdy Janek wróci do domu. Widzisz je tylko ty."
+    },
+    "noPlaces": {
+      "title": "Najpierw dodaj miejsce",
+      "body": "Przypomnienie pojawia się w jednym z miejsc twojej rodziny, na przykład w domu albo w sklepie.",
+      "add": "Dodaj miejsce"
+    },
+    "nobody": {
+      "title": "Nikt ci jeszcze nie udostępnia lokalizacji",
+      "body": "Gdy ktoś z rodziny udostępni ci lokalizację, przypomnienie może przyjść, kiedy ta osoba gdzieś dotrze lub skądś wyjdzie. Masz uprawnienie do podglądu Lokalizacji, więc nie ma przypomnień o tobie. Może to zmienić rodzic lub administrator."
+    },
+    "gone": {
+      "title": "Tego przypomnienia już nie ma",
+      "body": "Zostało usunięte albo link jest błędny."
+    },
+    "form": {
+      "newTitle": "Nowe przypomnienie",
+      "title": "Przypomnienie",
+      "text": "Przypomnienie",
+      "textPlaceholder": "Kup baterie",
+      "textRequired": "Wpisz, o czym przypomnieć.",
+      "remindWhen": "Przypomnij, gdy",
+      "you": "Ty",
+      "personRequired": "Wybierz, kto dotrze lub wyjdzie.",
+      "peopleFailed": "Nie udało się wczytać osób, które ci udostępniają lokalizację.",
+      "youArrive": "Dotrę",
+      "youLeave": "Wyjdę",
+      "otherArrives": "{{name}} dotrze",
+      "otherLeaves": "{{name}} wyjdzie",
+      "someoneArrives": "Dotrze",
+      "someoneLeaves": "Wyjdzie",
+      "where": "Gdzie",
+      "wherePlaceholder": "Wybierz miejsce",
+      "whereRequired": "Wybierz miejsce.",
+      "kindPlaces_one": "Teraz {{count}} miejsce i każde dodane później",
+      "kindPlaces_few": "Teraz {{count}} miejsca i każde dodane później",
+      "kindPlaces_many": "Teraz {{count}} miejsc i każde dodane później",
+      "kindPlaces_other": "Teraz {{count}} miejsca i każde dodane później",
+      "howOften": "Jak często",
+      "onlyYou": "To przypomnienie widzisz tylko ty.",
+      "notTold": "Widzisz to tylko ty. {{name}} nie dostanie powiadomienia.",
+      "missed": "Bardzo krótki postój może zostać pominięty. Przypomnienie pozostaje wtedy ustawione.",
+      "viewOnly": "Możesz ustawiać przypomnienia o osobach, które ci udostępniają lokalizację. Masz uprawnienie do podglądu Lokalizacji, więc twój telefon nic nie wysyła i nie ma przypomnień o tobie. Może to zmienić rodzic lub administrator.",
+      "youAreThere": "Jesteś teraz w miejscu {{place}}",
+      "alreadyThere": "Przypomnienie pojawi się, gdy dotrzesz tu następnym razem.",
+      "alreadyThereOther": "Przypomnienie pojawi się, gdy {{name}} dotrze tu następnym razem.",
+      "link": "Powiązany element",
+      "removeLink": "Usuń powiązanie",
+      "save": "Zapisz",
+      "set": "Ustaw przypomnienie",
+      "setAgain": "Ustaw ponownie",
+      "delete": "Usuń",
+      "cancel": "Anuluj",
+      "close": "Zamknij"
+    },
+    "came": {
+      "title": "Już przypomniane: {{when}}",
+      "body": "Nie pojawi się znowu, chyba że ustawisz je ponownie."
+    },
+    "reasons": {
+      "place-deleted": {
+        "title": "Miejsce zostało usunięte",
+        "body": "Przypomnienie nie zadziała, dopóki nie wybierzesz innego miejsca. Jego treść została."
+      },
+      "no-place-of-the-kind": {
+        "body": "Usunięto ostatnie miejsce tego rodzaju w twojej rodzinie. Wybierz inne miejsce albo dodaj nowe tego rodzaju, a przypomnienie znów zadziała."
+      },
+      "view-only": {
+        "title": "Nie możesz już wysyłać swojej lokalizacji",
+        "body": "Masz teraz uprawnienie do podglądu Lokalizacji. Może to zmienić rodzic lub administrator."
+      },
+      "phone-location-off": {
+        "title": "Lokalizacja w telefonie jest wyłączona",
+        "body": "Włącz lokalizację w ustawieniach Androida, a przypomnienie samo znów zadziała."
+      },
+      "phone-permission-missing": {
+        "title": "Telefon nie pozwala aplikacji korzystać z lokalizacji",
+        "body": "W ustawieniach Androida wybierz dla lokalizacji „Zawsze zezwalaj”."
+      },
+      "own-location-not-used": {
+        "title": "Twoja lokalizacja nie jest używana do przypomnień",
+        "body": "„Używaj mojej lokalizacji do moich przypomnień” jest wyłączone, więc telefon nic dla nich nie wysyła."
+      },
+      "waiting-for-phone": {
+        "title": "Czeka na twój telefon",
+        "body": "Otwórz raz NotHomeAlone w telefonie. Od tej chwili będzie wysyłać do tego twoją lokalizację."
+      },
+      "app-too-old": {
+        "title": "Zaktualizuj NotHomeAlone w telefonie",
+        "body": "Ta wersja aplikacji jest za stara, aby wysyłać lokalizację do twoich przypomnień."
+      },
+      "no-android-phone": {
+        "title": "Wymaga NotHomeAlone w telefonie z Androidem",
+        "body": "Tylko aplikacja na Androida może wysyłać, gdzie jesteś. Zaloguj się w niej, a przypomnienie zacznie działać."
+      },
+      "shared-device": {
+        "title": "To urządzenie współdzielone",
+        "body": "Nigdy nie wysyła twojej lokalizacji. Przypomnienie zadziała, gdy zalogujesz się na własnym telefonie."
+      },
+      "person": {
+        "body": "Zadziała znowu, gdy {{name}} udostępni ci lokalizację."
+      },
+      "person-location-off": {
+        "body": "Zadziała znowu, gdy {{name}} będzie mieć włączoną lokalizację."
+      }
+    },
+    "waiting": {
+      "title": "Otwórz raz NotHomeAlone w telefonie",
+      "body": "Telefon jeszcze nie wie, że przypomnienie potrzebuje jego lokalizacji. Przypomnienia o innych już działają."
+    },
+    "offer": {
+      "title": "Używać twojej lokalizacji do twoich przypomnień?",
+      "description": "Przypomnienie jest zapisane. Dotyczy ciebie, więc musi wiedzieć, gdzie jest twój telefon.",
+      "nobody": {
+        "title": "Nikt inny jej nie widzi",
+        "body": "Nie ma jej na mapie, w historii ani w niczyich powiadomieniach."
+      },
+      "newest": {
+        "title": "Tylko najnowsza pozycja",
+        "body": "Jest na serwerze twojej rodziny, bez historii. Kopie zapasowe przechowują ją, dopóki nie zastąpią ich nowsze."
+      },
+      "needed": {
+        "title": "Tylko wtedy, gdy jest potrzebna",
+        "body": "Telefon wysyła ją tylko wtedy, gdy masz ustawione przypomnienie o sobie."
+      },
+      "inSight": {
+        "title": "Zawsze na widoku",
+        "body": "Gdy lokalizacja jest używana, widać powiadomienie."
+      },
+      "then": "Potem otwórz raz NotHomeAlone w telefonie. Aplikacja poprosi o to, czego wymaga Android.",
+      "notNow": "Nie teraz",
+      "use": "Używaj mojej lokalizacji"
+    },
+    "ownLocation": {
+      "title": "Twoje przypomnienia",
+      "label": "Używaj mojej lokalizacji do moich przypomnień",
+      "description": "Telefon wysyła ją tylko wtedy, gdy masz ustawione przypomnienie o sobie. Nikt inny jej nie widzi.",
+      "stillSends_one": "Telefon nadal wysyła lokalizację do {{count}} twojego przypomnienia i nikt inny jej nie widzi.",
+      "stillSends_few": "Telefon nadal wysyła lokalizację do {{count}} twoich przypomnień i nikt inny jej nie widzi.",
+      "stillSends_many": "Telefon nadal wysyła lokalizację do {{count}} twoich przypomnień i nikt inny jej nie widzi.",
+      "stillSends_other": "Telefon nadal wysyła lokalizację do {{count}} twoich przypomnień i nikt inny jej nie widzi.",
+      "pauseStillSends_one": "Telefon nadal wysyła lokalizację do {{count}} przypomnienia. Nikt inny jej nie widzi.",
+      "pauseStillSends_few": "Telefon nadal wysyła lokalizację do {{count}} przypomnień. Nikt inny jej nie widzi.",
+      "pauseStillSends_many": "Telefon nadal wysyła lokalizację do {{count}} przypomnień. Nikt inny jej nie widzi.",
+      "pauseStillSends_other": "Telefon nadal wysyła lokalizację do {{count}} przypomnień. Nikt inny jej nie widzi.",
+      "stillUsed": "Lokalizacja nadal służy do twoich przypomnień."
+    },
+    "errors": {
+      "tooMany": "Masz ustawione 100 przypomnień, więcej nie można. Najpierw usuń jedno.",
+      "personNotAllowed": "Ta osoba już ci nie udostępnia lokalizacji. Wybierz kogoś innego.",
+      "placeGone": "Miejsca albo przypomnienia już nie ma. Wybierz ponownie.",
+      "linkNotAvailable": "Powiązanego elementu nie można już otworzyć. Usuń powiązanie, aby zapisać."
+    },
+    "itemAction": "Przypomnij w miejscu"
   },
   "checkIn": {
     "open": "Zamelduj się",

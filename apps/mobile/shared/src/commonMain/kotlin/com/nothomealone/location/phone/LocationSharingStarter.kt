@@ -9,6 +9,7 @@ import com.nothomealone.platform.AppForeground
 import com.nothomealone.platform.NetworkMonitor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningFold
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -26,16 +28,18 @@ import kotlin.time.Instant
 
 /**
  * Starts and stops the `location` service from the app (docs/location/android.md#the-location-service).
- * It starts when the member, signed in with edit on location, may share as the [SharingCheck] tells, so a
+ * It starts when the member, signed in with edit on location, shares or has own reminders that need it, as the
+ * [SharingCheck] tells, so a
  * Child without control shares as soon as the app opens; unless the location permission was revoked, which
  * [PhoneStateReporter] tells the server instead. It stops on sign-out, below edit, and with the module off.
- * A service already running checks for itself, and a pause or stop set elsewhere reaches it in an upload's
- * answer, which ends it there.
+ * A service already running is asked to check again ([SharingRecheck]), and a pause or stop set elsewhere reaches it
+ * in an upload's answer.
  *
  * The app's root runs it with [run] (App.kt); a check that fails, such as offline, is tried again when the
  * connection comes back. Each return to the foreground checks again, as sharing may have been switched on on
  * another device, which tells this phone nothing; and once a pause the phone learnt of ends ([PauseEnd]), it
- * checks then. The sharing switch calls [switchedOn], and a pause or a stop on this phone [switchedOff].
+ * checks then. The sharing switch calls [switchedOn], and a pause or a stop on this phone [switchedOff]. The
+ * member's own reminders call [remindersChanged], and [startForOwnReminders] once Android lets the app.
  */
 class LocationSharingStarter(
     private val session: StateFlow<SessionState>,
@@ -48,8 +52,12 @@ class LocationSharingStarter(
     private val foreground: AppForeground,
     private val pauseEnd: PauseEnd,
     private val queue: LocationQueueDao,
+    private val recheck: SharingRecheck,
     private val clock: Clock,
 ) {
+    /** Counts the checks asked for here, so each makes a new one. */
+    private val asked = MutableStateFlow(0)
+
     /** Follows the session and the member's access until cancelled. */
     suspend fun run() {
         val memberId = session.map { (it as? SessionState.SignedIn)?.member?.id }.distinctUntilChanged()
@@ -60,8 +68,14 @@ class LocationSharingStarter(
                 .drop(1)
                 .filter { it }
                 .runningFold(0) { count, _ -> count + 1 }
-        combine(memberId, enabledModules.accessOf(ModuleKeys.LOCATION), online, returns) { member, access, isOnline, returned ->
-            Check(member, access, isOnline, returned)
+        combine(
+            memberId,
+            enabledModules.accessOf(ModuleKeys.LOCATION),
+            online,
+            returns,
+            asked,
+        ) { member, access, isOnline, returned, asked ->
+            Check(member, access, isOnline, returned, asked)
         }.distinctUntilChanged()
             .collectLatest { check ->
                 apply(check)
@@ -72,13 +86,25 @@ class LocationSharingStarter(
     /** The member switched sharing on: the service starts at once, and no pause is left to wake from. */
     fun switchedOn() {
         pauseEnd.forget()
+        startOrCheckAgain()
+    }
+
+    /** The member's own reminders, or their switch, changed: the phone may have to start sending for them, or stop. */
+    fun remindersChanged() = asked.update { it + 1 }
+
+    /** The member lets their own reminders use their location, and Android lets the app: the service starts at once. */
+    fun startForOwnReminders() = startOrCheckAgain()
+
+    private fun startOrCheckAgain() {
         service.start()
+        recheck.ask()
     }
 
     /**
      * The member paused or stopped on this phone, or left nobody to see them: the service stops at once rather than at
      * its next upload's answer, a "locate now" run with it, and what it queued goes unsent, as the server would refuse
-     * it. A pause, until [pausedUntil], starts it again when it ends.
+     * it. A pause, until [pausedUntil], starts it again when it ends; own reminders that need it start it again for them
+     * alone, with nothing left from before.
      */
     suspend fun switchedOff(pausedUntil: Instant?) {
         pauseEnd.pausedUntil(pausedUntil)
@@ -86,6 +112,7 @@ class LocationSharingStarter(
         // Cleared once it stopped, so a fix it took meanwhile doesn't stay behind.
         withTimeoutOrNull(STOP_WAIT) { service.running.first { !it } }
         queue.clear()
+        remindersChanged()
     }
 
     private suspend fun apply(check: Check) {
@@ -102,13 +129,13 @@ class LocationSharingStarter(
                 pauseEnd.forget()
             }
 
-            check.online && !service.running.value -> {
-                startIfSharing()
+            check.online -> {
+                checkAgain()
             }
         }
     }
 
-    /** Checks again when the pause the phone learnt of last ends, unless the service runs by then. */
+    /** Checks again when the pause the phone learnt of last ends. */
     private suspend fun startWhenPauseEnds() {
         pauseEnd.at.collectLatest { end ->
             // No pause, or one that ended already, which the check just before saw.
@@ -119,14 +146,19 @@ class LocationSharingStarter(
                 if (wait <= Duration.ZERO) break
                 delay(wait)
             }
-            if (!service.running.value) startIfSharing()
+            checkAgain()
         }
     }
 
-    private suspend fun startIfSharing() {
+    /** The running service checks for itself; else it starts if it may send. */
+    private suspend fun checkAgain() {
+        if (service.running.value) recheck.ask() else startIfMaySend()
+    }
+
+    private suspend fun startIfMaySend() {
         try {
             when {
-                sharingCheck.whyNot() != null -> {}
+                sharingCheck.check() is SharingVerdict.Stop -> {}
 
                 phoneLocation.state.value == PhoneLocationState.PermissionRevoked -> {
                     phoneState.report(PhoneLocationState.PermissionRevoked)
@@ -149,6 +181,8 @@ class LocationSharingStarter(
         val online: Boolean,
         /** How many times the app came back to the foreground, so each return checks again. */
         val returns: Int,
+        /** How many checks were asked for here. */
+        val asked: Int,
     ) {
         val mayEdit: Boolean get() = (access as? ModuleAccess.Open)?.permission == ModulePermission.Edit
 

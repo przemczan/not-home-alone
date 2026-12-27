@@ -20,13 +20,11 @@ import {
 } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { useBackups, useTakeBackup } from "../../api/backups.ts";
-import { AdminGate } from "../../shell/admin-gate.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { useFormatMoment } from "../../shell/format-moment.ts";
 import { formatSize } from "../../shell/units.ts";
 import { backupTargetCommand, restoreCommand } from "./backup-commands.ts";
 import { BackupRetentionGroup } from "./backup-retention-group.tsx";
-import { SettingsLayout } from "./settings-layout.tsx";
 import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 
 /**
@@ -35,29 +33,17 @@ import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
  * is a server command, so the screen hands over both as commands to copy and changes neither.
  */
 export function BackupsSettingsPage() {
-  return (
-    <AdminGate>
-      <BackupsSettings />
-    </AdminGate>
-  );
-}
-
-function BackupsSettings() {
   const { t } = useTranslation();
   const backups = useBackups();
-  return (
-    <SettingsLayout current="backups" intro={t("settings.backups.intro")}>
-      {backups.isSuccess ? (
-        <Backups status={backups.data} />
-      ) : (
-        <SettingsLoadState
-          title={t("settings.backups.onServer.title")}
-          query={backups}
-          loadFailed={t("settings.backups.loadFailed")}
-          rows={3}
-        />
-      )}
-    </SettingsLayout>
+  return backups.isSuccess ? (
+    <Backups status={backups.data} />
+  ) : (
+    <SettingsLoadState
+      title={t("settings.backups.onServer.title")}
+      query={backups}
+      loadFailed={t("settings.backups.loadFailed")}
+      rows={3}
+    />
   );
 }
 

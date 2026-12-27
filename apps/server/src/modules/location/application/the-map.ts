@@ -13,6 +13,7 @@ import {
 } from "../domain/positions.ts";
 import {
   activePause,
+  covers,
   isChildWithoutControl,
   ownSharingState,
   sharingViewerIds,
@@ -34,11 +35,13 @@ import type {
   PositionRepository,
 } from "../ports/position-repository.ts";
 import type { SharingPeriodRepository } from "../ports/sharing-repository.ts";
+import type { ReminderRepository } from "../ports/reminder-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
 import type { FamilySharing } from "./family-sharing.ts";
 import { isWatchedForLocationOff, type LocationOffWatch } from "./location-off.ts";
 import { memberOf } from "./own-sharing.ts";
+import type { OwnTrack } from "./own-track.ts";
 import type { Watching } from "./watching.ts";
 
 /** A member on the caller's map: their state, and their newest position while they share. */
@@ -225,10 +228,6 @@ function ownShownState(
   return state === "on" ? { kind: "sharing" } : { kind: "not-sharing" };
 }
 
-function covers(interval: SharingInterval, moment: Date): boolean {
-  return interval.from <= moment && (interval.to === null || moment < interval.to);
-}
-
 /** Keeps what the caller's open map shows (docs/location/api.md#watching). */
 export class SetLocationWatching {
   readonly #watching: Watching;
@@ -245,7 +244,7 @@ export class SetLocationWatching {
 }
 
 /**
- * Deletes all of a member's positions, the newest included (docs/location/data.md#who-deletes-history):
+ * Deletes all of a member's positions, the newest and their own track's included (docs/location/data.md#who-deletes-history):
  * the member themselves, or a Parent for a Child without control, which the audit log records.
  */
 export class DeleteLocationHistory {
@@ -253,6 +252,8 @@ export class DeleteLocationHistory {
   readonly #sharing: FamilySharing;
   readonly #positions: PositionRepository;
   readonly #locationOff: LocationOffWatch;
+  readonly #ownTrack: OwnTrack;
+  readonly #reminders: Pick<ReminderRepository, "forgetNotYetToldOf">;
   readonly #audit: LocationAudit;
   readonly #transactions: TransactionRunner;
   readonly #changes: LocationChanges;
@@ -263,6 +264,8 @@ export class DeleteLocationHistory {
     readonly sharing: FamilySharing;
     readonly positions: PositionRepository;
     readonly locationOff: LocationOffWatch;
+    readonly ownTrack: OwnTrack;
+    readonly reminders: Pick<ReminderRepository, "forgetNotYetToldOf">;
     readonly audit: LocationAudit;
     readonly transactions: TransactionRunner;
     readonly changes: LocationChanges;
@@ -272,6 +275,8 @@ export class DeleteLocationHistory {
     this.#sharing = dependencies.sharing;
     this.#positions = dependencies.positions;
     this.#locationOff = dependencies.locationOff;
+    this.#ownTrack = dependencies.ownTrack;
+    this.#reminders = dependencies.reminders;
     this.#audit = dependencies.audit;
     this.#transactions = dependencies.transactions;
     this.#changes = dependencies.changes;
@@ -295,6 +300,8 @@ export class DeleteLocationHistory {
         !own && caller.role === "parent" && isChildWithoutControl(member, sharing.settings);
       if (!own && !byParent) throw new HistoryDeletionNotAllowed();
       this.#positions.deleteAllOf(actor.familyId, memberId);
+      this.#ownTrack.clear(actor.familyId, memberId);
+      this.#reminders.forgetNotYetToldOf(actor.familyId, memberId);
       this.#locationOff.forget(memberId);
       if (byParent) {
         this.#audit.childHistoryDeleted({ parentId: caller.memberId, childId: memberId, origin });

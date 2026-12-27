@@ -8,6 +8,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.nothomealone.location.reminders.OwnLocationSwitch
+import com.nothomealone.location.reminders.RemindersUiState
+import com.nothomealone.location.reminders.stillSendsText
 import com.nothomealone.location.ui.untilText
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_pause
@@ -58,14 +61,17 @@ private enum class PauseEndChoice { Hour, Preset, Other }
 
 /**
  * Pause sharing: for an hour, until a time that suits the day, or another one; sharing starts again by itself then. It
- * names those who see the member, as they see "Paused until …".
+ * names those who see the member, as they see "Paused until …", and holds the switch for the member's own [reminders],
+ * which the pause leaves as it is.
  */
 @Composable
 internal fun pausePanel(
     sharing: YourSharing,
+    reminders: RemindersUiState,
     busy: Boolean,
     timeZone: TimeZone,
     onPause: (PauseLength, LocalTime) -> Unit,
+    onUseOwnLocation: (Boolean) -> Unit,
     onClose: () -> Unit,
 ): DockPanel {
     val now = sharing.now
@@ -126,6 +132,7 @@ internal fun pausePanel(
             },
         )
         if (choice == PauseEndChoice.Other) EndTime(other, onTimeChange = { other = it })
+        if (reminders.offersOwnLocation) OwnLocationSwitch(reminders, stillSendsText(reminders), onUseOwnLocation)
     }
 }
 

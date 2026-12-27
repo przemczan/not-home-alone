@@ -19,3 +19,33 @@ How to build and run the checks is in the [README](README.md#develop); the docs 
   the sample proves the same thing. Run one full check at most, where only the full check proves
   what the test is for.
 - Fix a slow test by making it do less work, not by raising its timeout.
+
+## When you change X, also update Y
+
+Generated files are committed: run the command, then commit what it writes. Never edit them by hand.
+
+- **Database schema:** generate a migration as [migrations.md](docs/architecture/migrations.md)
+  says, and commit its SQL, journal entry and snapshot.
+- **Texts in `packages/translations/locales/`:** `pnpm translations:mobile`.
+- **Contracts or routes:** `pnpm openapi`, then `pnpm mobile:api`.
+- **Design tokens:** edit `packages/design-system/tokens/tokens.json`, or
+  `packages/design-system/scripts/build-tokens.ts` for what isn't a token. Then run
+  `pnpm --filter @nothomealone/design-system tokens`, which writes `tokens.css`, `theme.css`, the
+  token reference in the package's README, and the app's `Tokens.kt` and fonts. If `theme.css`
+  changed, also run `pnpm vitest run packages/design-system/scripts/build-tokens.test.ts -u` for its
+  snapshot.
+- **Icons the mobile app uses:** `pnpm --filter @nothomealone/design-system mobile-icons`.
+- **How a mobile screen looks:** `pnpm mobile:screenshots`, then review the images
+  ([apps/mobile](apps/mobile/README.md)).
+- **A new URL in the web bundle:** `ALLOWED_URLS` in `packages/design-system/test/no-cdn.test.ts`,
+  with its reason.
+- **A web page or form outside the usual layout:** the lists in `apps/web/src/consistency.test.ts`,
+  with the reason.
+- **A new module:** the module lists in these tests:
+  - `apps/server/src/platform/modules/modules-routes.test.ts`
+  - `apps/server/src/modules/accounts/adapters/http/member-permissions-routes.test.ts`
+  - `apps/server/src/platform/storage/file-settings-routes.test.ts`, if it stores files
+  - `e2e/shell.spec.ts` and `e2e/screens.spec.ts`
+  - `e2e/today.spec.ts`, if it has a Today card
+- **e2e specs:** every spec shares the first admin, who stays in Polish. For English, make a member
+  of your own and call `useEnglish` (`e2e/support/tasks.ts`) on their page.

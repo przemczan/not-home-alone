@@ -260,6 +260,13 @@ internal fun ScreenRowSamples() {
             },
             onClick = {},
         )
+        var picked by remember { mutableStateOf(true) }
+        ScreenRow(
+            title = tomatoes,
+            value = stringResource(Res.string.mobile_catalogue_design_tomatoes_amount),
+            picked = picked,
+            onClick = { picked = !picked },
+        )
         ScreenRow(
             title = stringResource(Res.string.mobile_catalogue_design_swimming),
             supporting = stringResource(Res.string.mobile_catalogue_design_swimming_place),

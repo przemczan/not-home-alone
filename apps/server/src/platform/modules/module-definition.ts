@@ -549,6 +549,15 @@ export interface ModuleMemberHolder {
 }
 
 /**
+ * A member's sessions in the mobile app, for a module that needs to know which of their phones it
+ * can count on, such as Location's reminders (docs/location/decisions/0011-reminders-at-a-place.md).
+ */
+export interface ModuleAppSessions {
+  /** The ids of the member's app sessions that haven't ended; none is ever on a shared device. */
+  liveOf(memberId: string): readonly string[];
+}
+
+/**
  * The family's members and their module permissions, which a module's own rules need, such as
  * who a task may be given to (docs/modules/decisions/0013-module-contract-as-built.md).
  */
@@ -701,6 +710,8 @@ export interface ModulePlatform {
    * only, past the switches and quiet hours, never in the in-app list or emailed.
    */
   readonly appPush: ModuleAppPush;
+  /** Which of a member's sessions are the mobile app's on a phone of their own. */
+  readonly appSessions: ModuleAppSessions;
   /**
    * Sends an email in the shared layout, only while an admin has set a mail server
    * (docs/architecture/decisions/0020-email.md).
