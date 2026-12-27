@@ -1,11 +1,12 @@
 # Mobile app
 
-NotHomeAlone's native mobile app: Android first in Kotlin Multiplatform and
-Compose Multiplatform, with iOS under way ([0033](decisions/0033-ios-app.md)), on the same API, tokens and texts as the web
-app.
+NotHomeAlone's native mobile app for Android and iOS, in Kotlin Multiplatform
+and Compose Multiplatform, on the same API, tokens and texts as the web app.
+The iOS app isn't released yet ([iphone-and-ipad.md](iphone-and-ipad.md)).
 
 - [spec.md](spec.md): the app, its foundations as a stack table, start, online and offline, the sources it shares with the web, and the design: screens by area, the navigation map, the components and what each is built on, sizes, sheets and dialogs, and states.
 - [ui-guidelines.md](ui-guidelines.md): the rules every screen follows: where each action goes, panels, maps, lots of data, states, look, words, access, and a checklist before review.
+- [iphone-and-ipad.md](iphone-and-ipad.md): the iOS app: what was proven in the Simulator, what needs a real device, installing it from a Mac with a free Apple ID, and what is left before the App Store.
 - [design/new-design.html](design/new-design.html): the design of every screen ([0027](decisions/0027-one-dock-on-every-screen.md)), one self-contained file that opens offline: a working phone, the general layout, every module, Settings, Profile and sign-in with little and a lot of data, states, a dark theme, shared components and what changed from the first design, which was retired and is in git history.
 
 ## Decisions
@@ -43,7 +44,7 @@ app.
 - [0030-votes-and-controls-inside-a-row.md](decisions/0030-votes-and-controls-inside-a-row.md): a control inside a row has its own tap, and a vote is a set of tiles whose picked one is outlined in `primary`.
 - [0031-new-event-form-through-the-shell.md](decisions/0031-new-event-form-through-the-shell.md): Calendar offers its new event form to other modules' screens through a slot, opened in their dock.
 - [0032-outside-calendars-are-outlined.md](decisions/0032-outside-calendars-are-outlined.md): an outside calendar has one of the eight member colours, only as an outline, with the rss icon and its name.
-- [0033-ios-app.md](decisions/0033-ios-app.md): iOS targets and the `iosApp` Xcode project, iOS 16 and newer, a build started in the Simulator on GitHub's Macs, the iOS code compiled on Linux in `mobile:check`, and the stand-ins with the Tasks that replace them.
+- [0033-ios-app.md](decisions/0033-ios-app.md): iOS targets and the `iosApp` Xcode project, iOS 16 and newer, a build started in the Simulator on GitHub's Macs, the iOS code compiled on Linux in `mobile:check`, and what iOS leaves out.
 - [0034-calm-motion-and-loading.md](decisions/0034-calm-motion-and-loading.md): one 200 ms fade between all screens, a spinner only once a load takes over 300 ms, a dock that never changes its kind while loading, and an orange icon with no pill for the selected tab; supersedes parts of 0012, 0013, 0014 and 0017.
 - [0035-sign-in-and-live-updates-on-ios.md](decisions/0035-sign-in-and-live-updates-on-ios.md): sign-in in the system's browser sheet, the token in the Keychain, iOS's own language setting for the app, and UI tests in the Simulator against a server started in the same run.
 - [0035-two-backs-leave-the-app.md](decisions/0035-two-backs-leave-the-app.md): Back on Today says "Press Back again to exit", and a second one while that shows leaves the app; supersedes a part of 0013.
@@ -74,7 +75,7 @@ app.
 ## Open questions
 
 - Does ogen give sealed unions on our OpenAPI file, enough to replace openapi-generator by a later ADR? (Prototype)
-- Do Compose Unstyled's components work with VoiceOver on iOS? Answer before the iOS target ships. (Prototype)
+- Do Compose Unstyled's components work with VoiceOver on iOS? Answer before the iOS app is released. (Prototype)
   It needs a real iPhone: what to try is in [0037](decisions/0037-the-look-and-habits-of-ios.md#to-try-with-voiceover-on-a-real-iphone).
 - Bought items clear with an Undo snackbar, where the web asks in a dialog first. Should the web follow? (Grilling)
 
