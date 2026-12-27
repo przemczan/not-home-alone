@@ -394,6 +394,7 @@
     }
   },
   "today": {
+    "pressBackAgain": "Naciśnij Wstecz jeszcze raz, aby wyjść",
     "greeting": {
       "morning": "Dzień dobry, {{name}}",
       "afternoon": "Dzień dobry, {{name}}",

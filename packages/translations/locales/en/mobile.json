@@ -386,6 +386,7 @@
     }
   },
   "today": {
+    "pressBackAgain": "Press Back again to exit",
     "greeting": {
       "morning": "Good morning, {{name}}",
       "afternoon": "Good afternoon, {{name}}",

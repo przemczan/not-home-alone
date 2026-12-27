@@ -42,6 +42,7 @@ draws them on a working phone, and
 | A step, such as a permission  | None          | Orange wide button: Continue        | None                                       |
 | Settings, saved as you change | Dots, or none | Field: "Find a setting"             | None                                       |
 | A question before deleting    | Cross         | Red wide button naming the act      | None                                       |
+| Picking rows to delete        | Cross         | Red wide button: "Delete 3 items"   | None                                       |
 
 - **A place with nothing in it is left out**, and the middle takes its room.
 - **Under an open panel only the cross stays**, or the panel's own wide button
@@ -52,6 +53,9 @@ draws them on a working phone, and
   away. Back hides the keyboard. The cross is there only to stop an edit or a
   reply.
 - **A field with text in it shows what it found** each time it is tapped.
+- **While picking rows to delete**, "Select all" is the grey wide button above
+  the red one, and "Clear the selection" once all are picked. The status line
+  says how many are picked, and the cross or Back ends picking.
 - **A second choice that needs words**, such as "Not now" or "Send back", is a
   grey wide button above the orange one. Two at most.
 - **The format tools take the field's place** while someone writes a note.
@@ -86,6 +90,11 @@ draws them on a working phone, and
 
 - **A list whose items start from a secret**, such as a link, adds with the wide
   button, which opens the form. A secret must never wait in the dock's field.
+- **To act on several rows at once**, "Select items" in the list's options
+  starts picking ([0036](decisions/0036-picking-rows-to-delete.md)). Until it
+  ends, a tap anywhere on a row picks it. The rows have no circle, swipe or
+  options, and no section is folded, so nothing is picked out of sight. A row
+  that can't be picked is quiet and says why.
 - Every swipe and hold must have a tap that does the same.
 - A control inside a row, such as a poll's option, has its own tap. Holding it
   still opens the row's options.
@@ -104,8 +113,8 @@ draws them on a working phone, and
   form with unsaved changes asks before it closes.
 - **Controls:** chips to pick from a set, a segmented control for two or
   three choices, a switch for on and off. A long set, such as members, chats or
-  time zones, is a list of rows with a check at the end of the picked ones. The
-  circle at a row's start only ever means done.
+  time zones, is a list of rows with a check at the end of the picked ones, as
+  are rows picked to delete. The circle at a row's start only ever means done.
 - **A vote** is a set of tiles in `fill`, each with its text, a bar and who
   chose it. Yours has a `primary` outline, bar and a check at the end. Once the
   poll is closed, the `primary` bar is the winner's. Without `fill`, a tile can
@@ -264,6 +273,8 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 
 - Everything used daily is in the bottom half. At the top there is only Back,
   which the back gesture does too.
+- Leaving the app takes two Backs on Today: the first says "Press Back again to
+  exit" ([0035](decisions/0035-two-backs-leave-the-app.md)).
 - Touch areas are at least 48 × 48 dp and text follows the font size setting
   ([0014](decisions/0014-sizes-in-dp-and-sp.md)). A date in a week or month
   grid is 48 dp high and a seventh of the width, or of what the hours leave.

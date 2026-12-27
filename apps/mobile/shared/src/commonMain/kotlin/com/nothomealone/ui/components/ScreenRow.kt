@@ -124,6 +124,7 @@ class RowSwipe(
  * such as when a calendar that didn't update last did.
  * A search marks the letters it found, [titleMarks] and [supportingMarks].
  * At large text the value goes under the title. A [strongValue] is what the row is about, as an amount.
+ * While rows are picked to act on together, [picked] says whether this one is, with a check at its end (section 3).
  * With [wrap] both texts show in full on as many lines as they need, as in an explanation, whose [lead] stands at its top.
  */
 @Composable
@@ -143,6 +144,7 @@ fun ScreenRow(
     titleMarks: List<IntRange> = emptyList(),
     supportingMarks: List<IntRange> = emptyList(),
     wrap: Boolean = false,
+    picked: Boolean? = null,
     onOptions: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
@@ -152,7 +154,7 @@ fun ScreenRow(
             shape = RectangleShape,
             onClick = onClick,
             onOptions = onOptions,
-            modifier = Modifier.swipeAction(swipe),
+            modifier = Modifier.swipeAction(swipe).then(if (picked == null) Modifier else Modifier.semantics { selected = picked }),
             verticalAlignment = if (wrap && supporting != null) Alignment.Top else Alignment.CenterVertically,
         ) {
             LeadSlot { lead?.invoke() }
@@ -170,7 +172,20 @@ fun ScreenRow(
             )
             RowValue(value, Modifier.align(Alignment.CenterVertically), strong = strongValue)
             if (trailing != null) Box(modifier = Modifier.align(Alignment.CenterVertically)) { trailing() }
+            if (picked != null) PickedCheck(picked, Modifier.align(Alignment.CenterVertically))
         }
+    }
+}
+
+/** The check of a picked row. Its place is kept while not [picked], so the value beside it stays still. */
+@Composable
+private fun PickedCheck(
+    picked: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.size(NhaSpacing.space5)) {
+        // The row says it is picked, so the check isn't read too.
+        if (picked) Icon(Res.drawable.ic_check, contentDescription = null, size = NhaSpacing.space5, tint = NhaTheme.colors.foreground)
     }
 }
 

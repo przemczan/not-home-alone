@@ -117,7 +117,7 @@ behind two header controls or in the Bought group
 - **Header:** the list's name and one caption, "N items to buy · Made by …",
   with "View only" for a member without edit. Two controls follow: the
   **Shopping mode** toggle and the **⋯ list menu**.
-- **The ⋯ menu** holds Rename the list and Add several items, Pin, Send to
+- **The ⋯ menu** holds Rename the list, Add several items and Select items, Pin, Send to
   chat and Share with the family, Category order and History and favourites,
   then Archive or Restore and Delete the list. Each shows only to a member
   who may use it (see [Who may do what](#who-may-do-what)).
@@ -127,6 +127,12 @@ behind two header controls or in the Bought group
   by default, so an item just ticked stays in sight to be unticked. Open, it
   shows them and, for a member with edit, Clear bought items at its foot. The
   device remembers once the member closes it; this is the show-bought choice.
+- **Selecting items** starts from the ⋯ menu, with a connection and at least one
+  item the member may delete. Quick add then goes, a bar stuck to the foot of
+  the page has the count, Select all, Cancel and Delete, and a checkbox on each
+  item picks it instead of ticking it off. Bought items show too, whatever the
+  show-bought choice. Items the member may not delete can't be picked. Delete
+  asks once for all of them.
 - **Notices** take one line each, in this order: offline, dropped changes
   (dismissible) and archived. The archived notice carries Restore for a
   member who may restore the list.
@@ -162,8 +168,8 @@ the [new design](../mobile-app/design/new-design.html).
   Its favourite and Delete are at the end, and also in the options that holding
   its row opens.
 - **A list's options** hold Rename, Pin and History as tiles, then Share with
-  the family, Send to chat, Category order, Clear bought items while something is
-  bought, Archive and Delete the list. An
+  the family, Send to chat, Category order, Select items, Clear bought items
+  while something is bought, Archive and Delete the list. An
   archived list has Restore on the wide button.
 - **Shopping mode** is on the web only.
 - **History and favourites:** a tap on an entry opens which list to add it to,
@@ -172,6 +178,10 @@ the [new design](../mobile-app/design/new-design.html).
   down, First and Last.
 - **Clearing** asks first, as on the web. It clears only the items that were
   bought when the question opened, so one ticked off meanwhile stays.
+- **Selecting items**, with a connection, follows
+  [0036](../mobile-app/decisions/0036-picking-rows-to-delete.md): a tap picks an
+  item to buy or a bought one, Select all picks every item the member may
+  delete, and Delete asks once, then offers Undo.
 - **Offline**, the pinned lists and those opened before show from the phone's
   copy. Adding, ticking, unticking and editing items wait in an outbox. The
   status line says how many changes are to be sent, and their items say "Waiting

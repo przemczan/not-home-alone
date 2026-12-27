@@ -2,6 +2,7 @@ package com.nothomealone.shoppinglist
 
 import app.cash.turbine.test
 import com.nothomealone.api.models.ListModules200ResponseModulesInner.Permission
+import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.local.AppDatabaseCleaner
 import com.nothomealone.shoppinglist.data.ListScreenData
@@ -282,6 +283,43 @@ class ApiShoppingRepositoryTest {
 
             assertEquals(2, fixture.repository().clearBought("l1", setOf("i1", "i2")))
             assertEquals(Json.parseToJsonElement("""{"itemIds":["i1","i2"]}"""), sent?.let(Json::parseToJsonElement))
+        }
+
+    @Test
+    fun deletingSeveralSkipsOneAlreadyGoneAndStopsAtAFailureWithTheListLoadedAgain() =
+        runTest {
+            val fixture = fixture()
+            val deletes = mutableListOf<String>()
+            var listLoads = 0
+            val answered = fixture.signedIn.handler
+            fixture.signedIn.handler = { request ->
+                val path = request.url.encodedPath
+                if (request.method.value == "DELETE") {
+                    deletes += path.substringAfterLast("/")
+                    when (deletes.last()) {
+                        "gone" -> respondProblem(404, "/problems/not-found")
+                        "refused" -> respondProblem(403, "/problems/forbidden")
+                        else -> respond("", HttpStatusCode.NoContent)
+                    }
+                } else {
+                    if (path.endsWith("/lists/l1")) listLoads++
+                    answered(request)
+                }
+            }
+            val repository = fixture.repository()
+
+            repository.deleteItems("l1", setOf("gone", "i1"))
+            assertEquals(listOf("gone", "i1"), deletes)
+
+            repository.list("l1").test {
+                while (awaitItem() !is LoadState.Content) Unit
+                val loadsBefore = listLoads
+                assertFailsWith<ApiProblemException> { repository.deleteItems("l1", setOf("i1", "refused", "i2")) }
+                assertEquals(listOf("gone", "i1", "i1", "refused"), deletes)
+                testScheduler.advanceUntilIdle()
+                assertEquals(loadsBefore + 1, listLoads)
+                cancelAndIgnoreRemainingEvents()
+            }
         }
 
     @Test

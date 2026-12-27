@@ -44,6 +44,8 @@ app.
 - [0031-new-event-form-through-the-shell.md](decisions/0031-new-event-form-through-the-shell.md): Calendar offers its new event form to other modules' screens through a slot, opened in their dock.
 - [0032-outside-calendars-are-outlined.md](decisions/0032-outside-calendars-are-outlined.md): an outside calendar has one of the eight member colours, only as an outline, with the rss icon and its name.
 - [0034-calm-motion-and-loading.md](decisions/0034-calm-motion-and-loading.md): one 200 ms fade between all screens, a spinner only once a load takes over 300 ms, a dock that never changes its kind while loading, and an orange icon with no pill for the selected tab; supersedes parts of 0012, 0013, 0014 and 0017.
+- [0035-two-backs-leave-the-app.md](decisions/0035-two-backs-leave-the-app.md): Back on Today says "Press Back again to exit", and a second one while that shows leaves the app; supersedes a part of 0013.
+- [0036-picking-rows-to-delete.md](decisions/0036-picking-rows-to-delete.md): "Select items" in a list's options picks rows to delete together, with Select all and one question.
 
 ## Research
 

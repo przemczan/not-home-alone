@@ -5223,6 +5223,7 @@
     <item quantity="many">I jeszcze %1$d powiadomień</item>
     <item quantity="other">I jeszcze %1$d powiadomienia</item>
   </plurals>
+  <string name="mobile_today_press_back_again">Naciśnij Wstecz jeszcze raz, aby wyjść</string>
   <string name="mobile_today_weekdays_friday">Piątek</string>
   <string name="mobile_today_weekdays_monday">Poniedziałek</string>
   <string name="mobile_today_weekdays_saturday">Sobota</string>
@@ -6385,6 +6386,44 @@
     <item quantity="few">%1$d do kupienia</item>
     <item quantity="many">%1$d do kupienia</item>
     <item quantity="other">%1$d do kupienia</item>
+  </plurals>
+  <string name="shopping_list_select_items_added_by_other">Dodał to ktoś inny</string>
+  <plurals name="shopping_list_select_items_body">
+    <item quantity="one">Zniknie z listy u wszystkich.</item>
+    <item quantity="few">Znikną z listy u wszystkich.</item>
+    <item quantity="many">Znikną z listy u wszystkich.</item>
+    <item quantity="other">Znikną z listy u wszystkich.</item>
+  </plurals>
+  <string name="shopping_list_select_items_button">Zaznacz pozycje</string>
+  <string name="shopping_list_select_items_cancel">Anuluj</string>
+  <string name="shopping_list_select_items_clear">Odznacz wszystko</string>
+  <string name="shopping_list_select_items_confirm">Usuń</string>
+  <plurals name="shopping_list_select_items_delete">
+    <item quantity="one">Usuń %1$d pozycję</item>
+    <item quantity="few">Usuń %1$d pozycje</item>
+    <item quantity="many">Usuń %1$d pozycji</item>
+    <item quantity="other">Usuń %1$d pozycji</item>
+  </plurals>
+  <plurals name="shopping_list_select_items_deleted">
+    <item quantity="one">Usunięto %1$d pozycję</item>
+    <item quantity="few">Usunięto %1$d pozycje</item>
+    <item quantity="many">Usunięto %1$d pozycji</item>
+    <item quantity="other">Usunięto %1$d pozycji</item>
+  </plurals>
+  <string name="shopping_list_select_items_pick_first">Wybierz pozycje do usunięcia</string>
+  <string name="shopping_list_select_items_select_all">Zaznacz wszystko</string>
+  <string name="shopping_list_select_items_select_named">Zaznacz: %1$s</string>
+  <plurals name="shopping_list_select_items_selected">
+    <item quantity="one">Zaznaczono: %1$d</item>
+    <item quantity="few">Zaznaczono: %1$d</item>
+    <item quantity="many">Zaznaczono: %1$d</item>
+    <item quantity="other">Zaznaczono: %1$d</item>
+  </plurals>
+  <plurals name="shopping_list_select_items_title">
+    <item quantity="one">Usunąć %1$d pozycję?</item>
+    <item quantity="few">Usunąć %1$d pozycje?</item>
+    <item quantity="many">Usunąć %1$d pozycji?</item>
+    <item quantity="other">Usunąć %1$d pozycji?</item>
   </plurals>
   <string name="shopping_list_share_list_body">Zobaczy ją, razem z pozycjami, każdy, kto ma dostęp do listy zakupów. Tego nie da się cofnąć: lista nie będzie mogła znów stać się prywatna.</string>
   <string name="shopping_list_share_list_cancel">Anuluj</string>

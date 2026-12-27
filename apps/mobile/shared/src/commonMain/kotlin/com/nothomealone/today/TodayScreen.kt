@@ -190,6 +190,7 @@ internal fun TodayContent(
     onRetryModules: suspend () -> Unit = {},
 ) {
     val snackbar = rememberSnackbarHostState()
+    PressBackAgainToExit(snackbar)
     val sections =
         uiState.enabled
             .mapNotNull { entry -> entry.todaySection?.let { entry.key to it } }

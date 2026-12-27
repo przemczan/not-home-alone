@@ -318,7 +318,7 @@ class ShellTest {
         }
 
     @Test
-    fun backPopsAPushedScreenThenGoesToTodayThenLeavesItToTheSystem() =
+    fun backPopsAPushedScreenThenGoesToTodayWhereASecondBackLeavesTheApp() =
         runComposeUiTest {
             openTheShell()
             waitFor(tab("Calendar"))
@@ -335,7 +335,11 @@ class ShellTest {
             onNode(tab("Today")).assertIsSelected()
 
             pressBack()
-            onNode(todaysGreeting).assertIsDisplayed()
+            waitFor(hasText("Press Back again to exit"))
+            assertEquals(0, back.leaves)
+
+            runOnUiThread { back.press() }
+            assertEquals(1, back.leaves)
         }
 
     @Test

@@ -4955,6 +4955,7 @@
     <item quantity="one">And %1$d more notification</item>
     <item quantity="other">And %1$d more notifications</item>
   </plurals>
+  <string name="mobile_today_press_back_again">Press Back again to exit</string>
   <string name="mobile_today_weekdays_friday">Friday</string>
   <string name="mobile_today_weekdays_monday">Monday</string>
   <string name="mobile_today_weekdays_saturday">Saturday</string>
@@ -5992,6 +5993,34 @@
   <plurals name="shopping_list_screens_to_buy">
     <item quantity="one">%1$d to buy</item>
     <item quantity="other">%1$d to buy</item>
+  </plurals>
+  <string name="shopping_list_select_items_added_by_other">Someone else added it</string>
+  <plurals name="shopping_list_select_items_body">
+    <item quantity="one">It leaves the list for everyone.</item>
+    <item quantity="other">They leave the list for everyone.</item>
+  </plurals>
+  <string name="shopping_list_select_items_button">Select items</string>
+  <string name="shopping_list_select_items_cancel">Cancel</string>
+  <string name="shopping_list_select_items_clear">Clear the selection</string>
+  <string name="shopping_list_select_items_confirm">Delete</string>
+  <plurals name="shopping_list_select_items_delete">
+    <item quantity="one">Delete %1$d item</item>
+    <item quantity="other">Delete %1$d items</item>
+  </plurals>
+  <plurals name="shopping_list_select_items_deleted">
+    <item quantity="one">%1$d item deleted</item>
+    <item quantity="other">%1$d items deleted</item>
+  </plurals>
+  <string name="shopping_list_select_items_pick_first">Pick items to delete</string>
+  <string name="shopping_list_select_items_select_all">Select all</string>
+  <string name="shopping_list_select_items_select_named">Select %1$s</string>
+  <plurals name="shopping_list_select_items_selected">
+    <item quantity="one">%1$d selected</item>
+    <item quantity="other">%1$d selected</item>
+  </plurals>
+  <plurals name="shopping_list_select_items_title">
+    <item quantity="one">Delete %1$d item?</item>
+    <item quantity="other">Delete %1$d items?</item>
   </plurals>
   <string name="shopping_list_share_list_body">Everyone who can see the shopping list will see it and its items. This can't be undone: the list can't be made private again.</string>
   <string name="shopping_list_share_list_cancel">Cancel</string>
