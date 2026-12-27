@@ -1,7 +1,7 @@
 # Location spec
 
 The Location module lets members share where they are: each member sees, on
-one family map in the web app and the Android app, everyone who shares with
+one family map in the web app and the mobile app, everyone who shares with
 them. This file holds the module, who sees whom and the features; the data,
 the API, the maps and the Android app are in the topic files it links.
 
@@ -22,7 +22,10 @@ the API, the maps and the Android app are in the topic files it links.
   background in both the `play` and the `fdroid` builds. Locations stay on the
   family's own server
   ([Geolocation Initiative](/work/initiatives/8c727aea-01c5-46c0-b4f5-b1b780f6c959)).
-- **Out of scope:** iOS; sharing the location of the computer the web app runs
+- **On iOS** the family map is there
+  ([mobile app 0037](../mobile-app/decisions/0037-family-map-on-ios.md));
+  sharing the phone's own location isn't yet.
+- **Out of scope:** sharing the location of the computer the web app runs
   on; sending a position to any third party. An admin may opt in to a hosted
   map, which then sees the areas members look at ([maps.md](maps.md#a-hosted-map)).
 - What other apps do is compared in
@@ -267,7 +270,7 @@ detection and emergency dispatch; an emergency request that overrides a pause
 or privacy (needs 0001 and 0002 changed first); a member choosing how often
 their phone sends; "Share my location for a while" sent as a chat message;
 each member seeing who gets alerts about them ([0009](decisions/0009-places-and-alerts.md));
-and iOS.
+and sharing an iPhone's location.
 
 **Never:** driving reports and speed alerts; public links for people outside
 the family.

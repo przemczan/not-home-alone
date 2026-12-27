@@ -24,7 +24,7 @@ import com.nothomealone.location.NoLocationSource
 import com.nothomealone.location.NoPhoneSetup
 import com.nothomealone.location.UnwatchedPhoneLocation
 import com.nothomealone.location.map.FamilyMapRenderers
-import com.nothomealone.location.map.PlainFamilyMap
+import com.nothomealone.location.map.MapLibreFamilyMap
 import com.nothomealone.location.phone.BackgroundLocationPermission
 import com.nothomealone.location.phone.BatteryLevel
 import com.nothomealone.location.phone.LocationJournal
@@ -89,6 +89,10 @@ actual val platformModule: Module =
         single { IosFileTransfers(get(), get<AppScope>()) } binds arrayOf(FileTransfers::class, SignOutCleaner::class)
         single<UploadFileStore> { IosUploadFileStore() }
         single<TextSharer> { IosTextSharer }
+        // MapLibre alone, whatever the admin chose for the Play build (docs/location/maps.md#map-libraries).
+        single { FamilyMapRenderers(mapLibre = MapLibreFamilyMap) }
+        // The map's session ends with sign-out.
+        single { MapLibreFamilyMap } bind SignOutCleaner::class
 
         // Not on iOS, or not in this Initiative.
         single<PushConnector> { NoPushConnector }
@@ -99,7 +103,6 @@ actual val platformModule: Module =
         single { AppUpdateCache(Path(NSTemporaryDirectory(), "app-updates")) }
 
         // Stand-ins.
-        single { FamilyMapRenderers(mapLibre = PlainFamilyMap) }
         single<LocationSource> { NoLocationSource }
         single<MovementDetector> { MovementDetector.None }
         single { BatteryLevel { null } }

@@ -1,8 +1,8 @@
 #!/bin/bash
 # Runs the app's UI tests on an iPhone Simulator, against a NotHomeAlone server started for them
-# (apps/mobile/scripts/ios-family-server.ts). Needs a Mac with Xcode, Node and `pnpm build`, and the app and its tests
-# built with `xcodebuild build-for-testing`. Uses the booted Simulator SIMULATOR_ID names, or else makes a fresh one of
-# its own.
+# (apps/mobile/scripts/ios-family-server.ts). Needs a Mac with Xcode, Node, `pnpm build` and `pnpm map-assets`, and the
+# app and its tests built with `xcodebuild build-for-testing`. Uses the booted Simulator SIMULATOR_ID names, or else makes
+# a fresh one of its own.
 #
 #   apps/mobile/iosApp/test-in-simulator.sh <derived data folder> <output folder>
 set -euo pipefail
@@ -59,8 +59,9 @@ xcodebuild test-without-building \
   -derivedDataPath "$derived_data" \
   -resultBundlePath "$output/ui-tests.xcresult" > "$output/ui-tests.log" 2>&1 || status=$?
 
-# Which sockets the app asked for, and whether the token came in their header.
+# Which sockets and map tiles the app asked for, and whether the token came in their header.
 curl --silent --output "$output/sockets.json" "$control/sockets" || true
+curl --silent --output "$output/map-tiles.json" "$control/map-tiles" || true
 xcrun xcresulttool export attachments --path "$output/ui-tests.xcresult" --output-path "$output/ui-tests" || true
 if [ "$status" -ne 0 ]; then
   cat "$output/ui-tests.log" >&2

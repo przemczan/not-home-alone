@@ -89,7 +89,9 @@ import org.maplibre.compose.util.DelicateMaplibreComposeApi
 import org.maplibre.compose.util.DpPadding
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
-import java.util.concurrent.atomic.AtomicReference
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.pow
@@ -98,13 +100,14 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The family's map drawn with MapLibre Compose, in both builds (docs/location/maps.md#map-libraries): the
- * places' circles, the accuracy rings and a day's path as layers of the map, the places' labels, the member's own dot and
- * the markers as Compose drawn over their spots, and the app's own attribution at the lower left, above the content padding, in place of
- * MapLibre's. North stays up, as on the web: no rotating or tilting by accident. It draws only a spec with a style, as
- * `FamilyMapArea` shows why there is no map until there is one, and tells when the newest style failed to load or draws nothing
- * ([MapLoading]).
+ * The family's map drawn with MapLibre Compose, on Android in both builds and on the iPhone
+ * (docs/location/maps.md#map-libraries): the places' circles, the accuracy rings and a day's path as layers of the map,
+ * the places' labels, the member's own dot and the markers as Compose drawn over their spots, and the app's own
+ * attribution at the lower left, above the content padding, in place of MapLibre's. North stays up, as on the web: no
+ * rotating or tilting by accident. It draws only a spec with a style, as `FamilyMapArea` shows why there is no map until
+ * there is one, and tells when the newest style failed to load or draws nothing ([MapLoading]).
  */
+@OptIn(ExperimentalAtomicApi::class)
 object MapLibreFamilyMap :
     FamilyMapRenderer,
     SignOutCleaner {
@@ -120,7 +123,7 @@ object MapLibreFamilyMap :
         createMapRuntime {
             requestInterceptor =
                 MapRequestInterceptor(headers = { request ->
-                    val current = session.get()
+                    val current = session.load()
                     mapRequestHeaders(request.url, current.serverOrigin, current.bearerToken)
                 })
         }
@@ -147,7 +150,7 @@ object MapLibreFamilyMap :
 
     /** The session ends with sign-out, so a map still loading sends it no more. */
     override suspend fun clear() {
-        session.set(MapSession(serverOrigin = "", bearerToken = null))
+        session.store(MapSession(serverOrigin = "", bearerToken = null))
     }
 
     /** Best effort, and never for long: the map is tried again whether or not its tiles went. */
@@ -215,7 +218,7 @@ object MapLibreFamilyMap :
         val style = spec.style ?: return
         // Set while composing, before the map is shown and asks for its style, so the first request goes
         // signed in; setting the same value again on recomposition changes nothing.
-        session.set(MapSession(spec.serverOrigin, spec.bearerToken))
+        session.store(MapSession(spec.serverOrigin, spec.bearerToken))
         // The newest style that loaded or failed. A newer one loads under it, so the screen never flashes empty, and
         // takes its place once it loaded; one that fails takes it too, so the old map never stands in for it (design 3).
         var settled by remember { mutableStateOf(style) }
@@ -384,10 +387,10 @@ object MapLibreFamilyMap :
      * with the next map drawn.
      */
     private suspend fun forgetMapFileLeft(source: MapSource) {
-        if (lastSource.get() == MapSource.MapFile && source != MapSource.MapFile) {
+        if (lastSource.load() == MapSource.MapFile && source != MapSource.MapFile) {
             if (!clearTiles()) return
         }
-        lastSource.set(source)
+        lastSource.store(source)
     }
 
     /** Clears the tiles MapLibre keeps on the phone; false when it couldn't. */
@@ -664,7 +667,7 @@ private fun worldWidth(zoom: Double): Double = WORLD_WIDTH * 2.0.pow(zoom)
 private fun metresPerDp(
     latitude: Double,
     zoom: Double,
-): Double = EQUATOR_METRES * cos(Math.toRadians(latitude)) / worldWidth(zoom)
+): Double = EQUATOR_METRES * cos(latitude * PI / 180) / worldWidth(zoom)
 
 /** A day's path as one line, oldest point first. */
 private fun lineOf(points: List<LatLng>): JsonObject =

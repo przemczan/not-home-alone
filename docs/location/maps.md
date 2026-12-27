@@ -76,6 +76,11 @@ Nominatim's public server.
   one), not the MapLibre Native Android SDK. A `FamilyMap` composable in
   common code draws the map; `play` binds a Google Maps version, used only
   when the admin chose Google Maps and the build has a key.
+- **iPhone:** the same MapLibre Compose map as Android's, from the same code
+  (`shared/src/phoneMain`), on MapLibre Native's Metal engine, which comes
+  inside the library. There is no Google Maps: a family that chose it for the
+  `play` build sees the map file or the hosted map, as in the `fdroid` build
+  ([mobile app 0037](../mobile-app/decisions/0037-family-map-on-ios.md)).
 
 ## Place names
 

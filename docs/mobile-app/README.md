@@ -49,6 +49,7 @@ app.
 - [0035-two-backs-leave-the-app.md](decisions/0035-two-backs-leave-the-app.md): Back on Today says "Press Back again to exit", and a second one while that shows leaves the app; supersedes a part of 0013.
 - [0036-files-photos-and-sharing-on-ios.md](decisions/0036-files-photos-and-sharing-on-ios.md): iOS's own pickers, camera, share sheet and preview, each picked file copied into the app's cache first, a HEIC photo turned into a JPEG, and two limits: no sharing into chat from other apps, and uploads that pause with the app.
 - [0036-picking-rows-to-delete.md](decisions/0036-picking-rows-to-delete.md): "Select items" in a list's options picks rows to delete together, with Select all and one question.
+- [0037-family-map-on-ios.md](decisions/0037-family-map-on-ios.md): the family map on iOS from Android's MapLibre code, with no Google Maps, the session on every tile request until sign-out, and a UI test that draws a small made-up map from the server.
 - [0037-the-look-and-habits-of-ios.md](decisions/0037-the-look-and-habits-of-ios.md): the approved design with iOS's swipe back, time wheels, app theme on the status bar and keyboard, and secrets covered in the app switcher; what Apple's accessibility audit found, and what to try with VoiceOver on a real phone.
 
 ## Research

@@ -22,6 +22,7 @@ on:
       - apps/web/**
       - packages/**
       - e2e/support/totp.ts
+      - scripts/release/map-assets.ts
       - pnpm-lock.yaml
   workflow_dispatch:
 
@@ -67,6 +68,9 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm build
+      # The family map's fonts and sprites, which the server serves.
+      - name: Download the map's fonts and sprites
+        run: pnpm map-assets
       # Signed to run on this Mac only, with no certificate: the Keychain refuses an app with no signature at all.
       - name: Build the app and its UI tests
         working-directory: apps/mobile/iosApp

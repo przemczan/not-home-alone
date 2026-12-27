@@ -170,7 +170,7 @@ private data class Following(
     val key: String,
 )
 
-/** One way of drawing the family's map: MapLibre Compose in both builds, Google Maps in `play`. */
+/** One way of drawing the family's map: MapLibre Compose on every phone, Google Maps in Android's `play` build. */
 interface FamilyMapRenderer {
     /** Whether it draws the family's [MapStyle], so has no map without one; Google Maps draws its own. */
     val drawsFromStyle: Boolean get() = true

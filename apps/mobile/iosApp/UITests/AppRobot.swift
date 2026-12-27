@@ -240,6 +240,13 @@ struct AppRobot {
         try gone(close, "The system's preview")
     }
 
+    /// Checks that the phone's own maps app came over the app.
+    func expectMapsApp() throws {
+        let maps = XCUIApplication(bundleIdentifier: "com.apple.Maps")
+        guard maps.wait(for: .runningForeground, timeout: patience) else { throw missing("The phone's maps app") }
+        keepScreenshot("maps-app")
+    }
+
     func keepScreenshot(_ name: String) {
         let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         screenshot.name = name

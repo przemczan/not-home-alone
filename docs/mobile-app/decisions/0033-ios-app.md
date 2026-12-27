@@ -54,8 +54,9 @@ for. The Agents and the Project's checks run on Linux, where Xcode doesn't.
 ### Libraries
 
 Every library in `commonMain` has iOS targets, so none was replaced. Ktor's
-engine is Darwin, in the place of OkHttp. MapLibre, Tink, Credential Manager
-and the UnifiedPush connector are in `androidMain` only.
+engine is Darwin, in the place of OkHttp. Tink, Credential Manager and the
+UnifiedPush connector are in `androidMain` only. MapLibre is in `phoneMain`,
+which Android and iOS share and the tests' JVM target doesn't.
 
 ### Stand-ins
 
@@ -63,12 +64,12 @@ These compile and do nothing, or say no, until their Task gives them an iOS
 side. Secure storage, network and foreground state, the browser sheet and the
 system's language have theirs ([0035](0035-sign-in-and-live-updates-on-ios.md)),
 as do files, photos, the camera and sharing
-([0036](0036-files-photos-and-sharing-on-ios.md)), and the time picker, hidden
-secrets and the status bar ([0037](0037-the-look-and-habits-of-ios.md)).
+([0036](0036-files-photos-and-sharing-on-ios.md)), the time picker, hidden
+secrets and the status bar ([0037](0037-the-look-and-habits-of-ios.md)), and the
+family map ([0037](0037-family-map-on-ios.md)).
 
 | What                                                                                              | Task                                                                                                       |
 | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| The family map (the plain one the tests draw)                                                     | [Family map](/tasks/3d305d68-6d8f-4dcf-b2e0-88066a06924a)                                                  |
 | This phone's location, its service and its set-up steps                                           | [Sharing this phone's location](/tasks/5b38601f-b716-45b2-b5c4-507a2e51170a)                               |
 | The list of open-source libraries, and asking the keyboard not to learn                            | [Go through every module](/tasks/b4a2e52b-bc80-4596-9d3a-77a4855c614e)                                     |
 

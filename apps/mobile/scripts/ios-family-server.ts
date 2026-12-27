@@ -3,22 +3,25 @@
  * the built NotHomeAlone server with a small family on it, behind an HTTPS proxy, as the app speaks https only. The
  * tests steer it through a plain HTTP port on loopback, which stands for the rest of the family and for the network:
  *
- *   GET  /family       where the server is, who signs in on the phone, and the names of their list and document
+ *   GET  /family       where the server is, who signs in on the phone, the names of their list and document, who is on
+ *                      the map for them, and a place of the family
  *   GET  /items        the names of the list's items, as the server has them
  *   POST /items        {"name": …}: another member adds an item to the list
  *   GET  /chat-files   the files sent to the family's General conversation, the newest message's first
  *   GET  /avatar       {"url": …}: where the photo of who signs in on the phone downloads, null while they have none
  *   GET  /sockets      every live-updates socket the app asked for so far, and whether its token came in the header
+ *   GET  /map-tiles    every tile of the family's map the app asked for so far, and whether its token came in the header
+ *   POST /map-tiles    {"fail": true}: the server fails at every tile, until {"fail": false}
  *   POST /connection   {"open": false}: nothing answers at the server's address, until {"open": true}
  *
- * Usage, after `pnpm build`: node apps/mobile/scripts/ios-family-server.ts <folder>
+ * Usage, after `pnpm build` and `pnpm map-assets`: node apps/mobile/scripts/ios-family-server.ts <folder>
  * The folder holds two certificates for localhost: server.crt and server.key, which the phone trusts, and untrusted.crt
  * and untrusted.key, which it doesn't and which the port after the server's shows. The server's data goes there too.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import https from "node:https";
 import type { Socket } from "node:net";
@@ -40,8 +43,17 @@ const IDLE_CONNECTION_TIMEOUT_MS = 120_000;
 const LIST_NAME = "Weekly shop";
 const DOCUMENT_TITLE = "Home insurance";
 const DOCUMENT_FILE = "policy.pdf";
+/** Who shares their location with the member on the phone. */
+const MAP_MEMBER_NAME = "Tomek";
+/** The family's places, 3 km apart: Tomek is at the second now, on his way from the first. */
+const HOME = { name: "Home", latitude: 52.2297, longitude: 20.99, icon: "home" };
+const SCHOOL = { name: "School", latitude: 52.24, longitude: 21.03, icon: "school" };
+const POSITION_ACCURACY_M = 12;
+const APP_SIGN_IN_LINK = "com.notnullsoft.nothomealone:/app-sign-in";
+const MAP_TILES_PATH = "/api/v1/location/tiles/";
 
-const serverDist = path.join(import.meta.dirname, "..", "..", "server", "dist");
+const serverRoot = path.join(import.meta.dirname, "..", "..", "server");
+const serverDist = path.join(serverRoot, "dist");
 
 /** One live-updates socket the app asked for. */
 interface SocketSeen {
@@ -50,7 +62,22 @@ interface SocketSeen {
   closed: boolean;
 }
 
+/** One tile of the family's map the app asked for. */
+interface TileSeen {
+  readonly bearer: boolean;
+  /** The answer's status; null until there is one. */
+  status: number | null;
+}
+
+/** What the app asked the proxies for. */
+class Traffic {
+  readonly sockets: SocketSeen[] = [];
+  readonly tiles: TileSeen[] = [];
+  tilesFail = false;
+}
+
 interface Member {
+  readonly id: string;
   readonly username: string;
   readonly password: string;
   readonly session: ApiSession;
@@ -77,7 +104,12 @@ async function main(directory: string): Promise<void> {
     LOG_LEVEL: "warn",
     // Nothing asks GitHub for releases.
     UPDATE_CHECK: "false",
+    MAP_ASSETS_DIR: mapAssetsFolder(),
   };
+  execFileSync(process.execPath, [
+    path.join(serverRoot, "src/modules/location/adapters/maps/make-small-map.fixtures.ts"),
+    dataDirectory,
+  ]);
   await startServer(environment);
   const { admin, phoneMember } = await makeFamily(environment);
   const listId = textAt(
@@ -91,13 +123,21 @@ async function main(directory: string): Promise<void> {
     ],
   });
   await admin.session.call("POST", `/shopping-list/lists/${listId}/items`, { name: "Milk" });
+  await putOnTheMap(admin, phoneMember);
 
-  const sockets: SocketSeen[] = [];
-  const proxy = new HttpsProxy(PROXY_PORT, certificateIn(directory, "server"), sockets);
+  const traffic = new Traffic();
+  const proxy = new HttpsProxy(PROXY_PORT, certificateIn(directory, "server"), traffic);
   await proxy.open();
-  await new HttpsProxy(UNTRUSTED_PORT, certificateIn(directory, "untrusted"), sockets).open();
-  await startControl({ admin, phoneMember, listId, sockets, proxy });
+  await new HttpsProxy(UNTRUSTED_PORT, certificateIn(directory, "untrusted"), traffic).open();
+  await startControl({ admin, phoneMember, listId, traffic, proxy });
   console.log(`The family's server is at ${PUBLIC_ORIGIN}`);
+}
+
+/** The map's fonts and sprites, as `pnpm map-assets` leaves them. */
+function mapAssetsFolder(): string {
+  const folder = path.join(serverRoot, ".map-assets");
+  if (!existsSync(folder)) throw new Error("No map fonts and sprites: run `pnpm map-assets` first");
+  return folder;
 }
 
 /** Starts the built server, which stops with this process, and waits until it answers. */
@@ -152,7 +192,7 @@ async function makeFamily(
   await admin.session.call("POST", "/setup", {
     token,
     username: admin.username,
-    displayName: "Tomek",
+    displayName: MAP_MEMBER_NAME,
     password: admin.password,
     familyName: "Nowakowie",
     timeZone: "Europe/Warsaw",
@@ -169,7 +209,74 @@ async function makeFamily(
     token: tokenOf(textAt(added, "setupLink", "url")),
     password: phoneMember.password,
   });
-  return { admin, phoneMember };
+  const members = listAt(await admin.session.call("GET", "/members"), "members");
+  const idOf = ({ username }: { readonly username: string }): string =>
+    textAt(
+      members.find((member) => valueAt(member, "username") === username),
+      "id",
+    );
+  return {
+    admin: { ...admin, id: idOf(admin) },
+    phoneMember: { ...phoneMember, id: idOf(phoneMember) },
+  };
+}
+
+/** Tomek and Anna share their location with each other; Tomek's phone sends his way to School, and he checks in there. */
+async function putOnTheMap(admin: Member, phoneMember: Member): Promise<void> {
+  const shareWith = async (member: Member, other: Member): Promise<unknown> =>
+    member.session.call("PUT", "/location/sharing", {
+      shareWith: [other.id],
+      pausedUntil: null,
+      stopped: false,
+      checkInRecipients: [other.id],
+    });
+  await shareWith(admin, phoneMember);
+  await shareWith(phoneMember, admin);
+  for (const place of [HOME, SCHOOL]) await admin.session.call("POST", "/location/places", place);
+
+  const phone = apiSession(await appSignIn(admin));
+  const sharedSince = Date.now();
+  const way = [0, 0.3, 0.7, 1].map((part, index) => ({
+    id: randomUUID(),
+    recordedAt: new Date(sharedSince + index * 1000).toISOString(),
+    latitude: HOME.latitude + (SCHOOL.latitude - HOME.latitude) * part,
+    longitude: HOME.longitude + (SCHOOL.longitude - HOME.longitude) * part,
+    accuracyM: POSITION_ACCURACY_M,
+    mode: "moving",
+    moving: part > 0 && part < 1,
+    batteryPercent: 64,
+  }));
+  const sent = await phone.call("POST", "/location/positions", { positions: way });
+  const refused = listAt(sent, "refused");
+  if (refused.length > 0) throw new Error(`Refused positions: ${JSON.stringify(refused)}`);
+  await phone.call("POST", "/location/check-ins", {
+    text: "arrived",
+    recipientIds: [phoneMember.id],
+    position: {
+      latitude: SCHOOL.latitude,
+      longitude: SCHOOL.longitude,
+      accuracyM: POSITION_ACCURACY_M,
+      recordedAt: new Date().toISOString(),
+    },
+    postToChat: true,
+  });
+}
+
+/** Signs the member in on an app too, as only the app may send positions and check-ins; answers its bearer token. */
+async function appSignIn({ session }: Member): Promise<string> {
+  const codeVerifier = randomUUID() + randomUUID();
+  const issued = await session.call("POST", "/app-sign-in/codes", {
+    redirectUri: APP_SIGN_IN_LINK,
+    codeChallenge: createHash("sha256").update(codeVerifier).digest("base64url"),
+    codeChallengeMethod: "S256",
+    state: randomUUID(),
+  });
+  const answer = await apiSession().call("POST", "/app-sign-in/token", {
+    code: new URL(textAt(issued, "redirectTo")).searchParams.get("code"),
+    codeVerifier,
+    redirectUri: APP_SIGN_IN_LINK,
+  });
+  return textAt(answer, "token");
 }
 
 /** Letters and digits only, as the test types it on the Simulator's keyboard. */
@@ -181,8 +288,8 @@ function tokenOf(setupLink: string): string {
   return new URL(setupLink).hash.slice(1);
 }
 
-/** Calls the API as the web app does, keeping the session's cookies. */
-function apiSession(): ApiSession {
+/** Calls the API as the web app does, keeping the session's cookies, or as the app does, with its `bearerToken`. */
+function apiSession(bearerToken?: string): ApiSession {
   const cookies = new Map<string, string>();
   const send = async (
     method: string,
@@ -195,7 +302,9 @@ function apiSession(): ApiSession {
       headers: {
         origin: PUBLIC_ORIGIN,
         "x-nha-request": "1",
-        cookie: [...cookies].map(([name, value]) => `${name}=${value}`).join("; "),
+        ...(bearerToken === undefined
+          ? { cookie: [...cookies].map(([name, value]) => `${name}=${value}`).join("; ") }
+          : { authorization: `Bearer ${bearerToken}` }),
         ...headers,
       },
       ...(body === undefined ? {} : { body }),
@@ -285,12 +394,12 @@ function certificateIn(directory: string, name: string): Certificate {
 class HttpsProxy {
   readonly #port: number;
   readonly #server: https.Server;
-  readonly #sockets: SocketSeen[];
+  readonly #traffic: Traffic;
   readonly #connections = new Set<Socket>();
 
-  constructor(port: number, certificate: Certificate, sockets: SocketSeen[]) {
+  constructor(port: number, certificate: Certificate, traffic: Traffic) {
     this.#port = port;
-    this.#sockets = sockets;
+    this.#traffic = traffic;
     this.#server = https.createServer({ ...certificate }, (request, response) => {
       this.#passOn(request, response);
     });
@@ -319,6 +428,17 @@ class HttpsProxy {
   }
 
   #passOn(request: IncomingMessage, response: ServerResponse): void {
+    if (request.url?.startsWith(MAP_TILES_PATH) === true && !isBrowser(request)) {
+      const seen: TileSeen = { bearer: hasBearer(request), status: null };
+      this.#traffic.tiles.push(seen);
+      response.on("finish", () => {
+        seen.status = response.statusCode;
+      });
+      if (this.#traffic.tilesFail) {
+        response.writeHead(500).end();
+        return;
+      }
+    }
     const upstream = http.request(upstreamOf(request), (answer) => {
       response.writeHead(answer.statusCode ?? 502, answer.rawHeaders);
       answer.pipe(response);
@@ -333,12 +453,12 @@ class HttpsProxy {
 
   #passSocketOn(request: IncomingMessage, client: Duplex, head: Buffer): void {
     const seen: SocketSeen = {
-      bearer: request.headers.authorization?.startsWith("Bearer ") === true,
+      bearer: hasBearer(request),
       opened: false,
       closed: false,
     };
     // The web page in the sign-in sheet opens one too, with its cookie.
-    if (!isBrowser(request)) this.#sockets.push(seen);
+    if (!isBrowser(request)) this.#traffic.sockets.push(seen);
     client.on("close", () => {
       seen.closed = true;
     });
@@ -362,6 +482,10 @@ class HttpsProxy {
     client.on("error", () => upstream.destroy());
     upstream.end();
   }
+}
+
+function hasBearer(request: IncomingMessage): boolean {
+  return request.headers.authorization?.startsWith("Bearer ") === true;
 }
 
 /** Every browser's User-Agent starts so, and the app's own doesn't. */
@@ -392,7 +516,7 @@ interface Control {
   readonly admin: Member;
   readonly phoneMember: Member;
   readonly listId: string;
-  readonly sockets: readonly SocketSeen[];
+  readonly traffic: Traffic;
   readonly proxy: HttpsProxy;
 }
 
@@ -401,7 +525,7 @@ async function startControl({
   admin,
   phoneMember,
   listId,
-  sockets,
+  traffic,
   proxy,
 }: Control): Promise<void> {
   const list = `/shopping-list/lists/${listId}`;
@@ -411,6 +535,8 @@ async function startControl({
       username: phoneMember.username,
       password: phoneMember.password,
       list: LIST_NAME,
+      mapMember: MAP_MEMBER_NAME,
+      place: SCHOOL.name,
       document: DOCUMENT_TITLE,
       documentFile: DOCUMENT_FILE,
     }),
@@ -430,7 +556,12 @@ async function startControl({
       const member = members.find((one) => valueAt(one, "username") === phoneMember.username);
       return { url: valueAt(member, "avatarUrl") ?? null };
     },
-    "GET /sockets": async () => sockets,
+    "GET /sockets": async () => traffic.sockets,
+    "GET /map-tiles": async () => traffic.tiles,
+    "POST /map-tiles": async (body) => {
+      traffic.tilesFail = valueAt(body, "fail") === true;
+      return {};
+    },
     "POST /connection": async (body) => {
       await (valueAt(body, "open") === true ? proxy.open() : proxy.close());
       return {};

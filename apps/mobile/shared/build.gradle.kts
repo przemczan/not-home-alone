@@ -2,6 +2,8 @@ import groovy.json.JsonSlurper
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.HexFormat
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -41,6 +43,17 @@ kotlin {
         target.binaries.framework {
             baseName = "Shared"
             isStatic = true
+        }
+    }
+
+    // What the phones share and the JVM, which only runs the tests, has no use for: phoneMain, the family's map.
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("phone") {
+                withCompilations { it.platformType == KotlinPlatformType.androidJvm }
+                group("ios")
+            }
         }
     }
 
@@ -87,6 +100,11 @@ kotlin {
             // Draws the QR code of About › Share the app on the phone.
             implementation(libs.qrose)
         }
+        getByName("phoneMain").dependencies {
+            // The family's map (docs/location/maps.md#map-libraries). The JVM target that runs the tests draws a plain
+            // stand-in, with no native map engine.
+            implementation(libs.maplibre.compose)
+        }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.activity.compose)
@@ -98,9 +116,6 @@ kotlin {
             // ProcessLifecycleOwner: the live-updates socket is open only in the foreground.
             implementation(libs.androidx.lifecycle.process)
             implementation(libs.tink.android)
-            // The family's map in both builds (docs/location/maps.md#map-libraries). Android only: the JVM target
-            // that runs the tests draws a plain stand-in, with no native map engine.
-            implementation(libs.maplibre.compose)
             // Push in both builds (docs/notifications/decisions/0008). Its JVM Tink holds the same classes as
             // tink-android, which decrypts its pushes as well on Android.
             val connector = libs.unifiedpush.connector.get()

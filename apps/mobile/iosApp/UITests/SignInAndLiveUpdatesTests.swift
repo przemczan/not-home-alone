@@ -38,8 +38,12 @@ final class SignInAndLiveUpdatesTests: XCTestCase {
         try await expectOfflineItemSent("Eggs", robot)
         await FilesJourney(server: server, robot: robot, family: family).run()
         await LookAndHabitsJourney(robot: robot, family: family).run()
+        let map = MapJourney(server: server, robot: robot, family: family)
+        await map.run()
 
+        // The map was open in the app that signs out, so its engine has the session to lose.
         robot.start()
+        try await map.open("map-before-sign-out")
         try robot.openMore()
         robot.keepScreenshot("still-signed-in")
         try robot.tap(containing: "profile and sign-out")
@@ -51,8 +55,14 @@ final class SignInAndLiveUpdatesTests: XCTestCase {
         try robot.tap("Sign out")
         try robot.find(containing: "Sign in in your browser")
 
+        let tiles = try await server.mapTiles()
+        XCTAssertFalse(tiles.isEmpty, "The app asked for no tile of the map")
+        XCTAssertTrue(tiles.allSatisfy(\.bearer), "A tile was asked for without the token's header")
+
         robot.start()
         try robot.find(containing: "Sign in in your browser")
+        let tilesAfter = try await server.mapTiles().count
+        XCTAssertEqual(tilesAfter, tiles.count, "The app asked for a tile after signing out")
         XCTAssertFalse(robot.isShown("More"), "The app is signed in again after signing out")
         robot.keepScreenshot("signed-out")
     }

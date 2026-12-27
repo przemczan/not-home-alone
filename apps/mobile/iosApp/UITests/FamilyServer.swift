@@ -9,6 +9,10 @@ struct FamilyServer {
         let username: String
         let password: String
         let list: String
+        /// Who shares their location with the member.
+        let mapMember: String
+        /// The family's place that `mapMember` is at.
+        let place: String
         /// The title of the member's own document, which has one PDF.
         let document: String
         /// The name of that PDF.
@@ -32,6 +36,14 @@ struct FamilyServer {
         let closed: Bool
     }
 
+    /// A tile of the family's map the app asked for.
+    struct MapTile: Decodable {
+        /// Whether the session's token came in the `Authorization` header.
+        let bearer: Bool
+        /// The answer's; nil until there is one.
+        let status: Int?
+    }
+
     private struct Avatar: Decodable {
         let url: String?
     }
@@ -53,6 +65,13 @@ struct FamilyServer {
     }
 
     func sockets() async throws -> [Socket] { try await send("GET", "/sockets") }
+
+    func mapTiles() async throws -> [MapTile] { try await send("GET", "/map-tiles") }
+
+    /// Whether the server fails at every tile of the family's map.
+    func setMapTilesFail(_ fail: Bool) async throws {
+        let _: Nothing = try await send("POST", "/map-tiles", body: ["fail": fail])
+    }
 
     /// Another member adds an item to the family's list.
     func addItem(_ name: String) async throws {

@@ -70,7 +70,7 @@ real iPhone, put your team in `iosApp/Configuration/Local.xcconfig`, which git
 ignores, as `DEVELOPMENT_TEAM = <team ID>`.
 
 To run the UI tests on a Mac, from the repository's root and after
-`pnpm install` and `pnpm build`:
+`pnpm install`, `pnpm build` and `pnpm map-assets`:
 
 ```sh
 (cd apps/mobile/iosApp && xcodebuild build-for-testing \
