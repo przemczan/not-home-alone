@@ -29,6 +29,7 @@ import com.nothomealone.platform.appImageLoader
 import com.nothomealone.shell.AppShell
 import com.nothomealone.shoppinglist.data.OutboxSender
 import com.nothomealone.ui.theme.NhaTheme
+import com.nothomealone.ui.theme.SystemFollowsTheme
 import com.nothomealone.ui.theme.ThemeMode
 import com.nothomealone.version.UpdateAppScreen
 import com.nothomealone.version.UpdateServerScreen
@@ -57,6 +58,7 @@ fun App(
     // Before any image loads: photos and chat's images need the bearer token.
     setSingletonImageLoaderFactory { context -> appImageLoader(context) { httpClient } }
     val themeMode by devicePreferences.themeMode.collectAsStateWithLifecycle(ThemeMode.Auto)
+    SystemFollowsTheme(themeMode)
     NhaTheme(mode = themeMode) { ProvideAppLanguage { AppContent(debugTools = debugTools, onLeaveApp = onLeaveApp) } }
 }
 

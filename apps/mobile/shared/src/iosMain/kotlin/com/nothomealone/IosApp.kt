@@ -1,8 +1,10 @@
 package com.nothomealone
 
+import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
 import com.nothomealone.di.initKoin
 import com.nothomealone.notifications.push.startPush
+import com.nothomealone.platform.AppViewController
 import com.nothomealone.platform.iosAppInfo
 import platform.UIKit.UIViewController
 import kotlin.experimental.ExperimentalNativeApi
@@ -12,6 +14,12 @@ fun startApp() {
     initKoin(iosAppInfo()).koin.startPush()
 }
 
-/** The app's one screen, which iosApp's window shows. */
+/** The root of the app's window, with every screen; iosApp shows it. */
 @OptIn(ExperimentalNativeApi::class)
-fun mainViewController(): UIViewController = ComposeUIViewController { App(debugTools = Platform.isDebugBinary) }
+fun mainViewController(): UIViewController =
+    AppViewController(
+        ComposeUIViewController(
+            // The dock and the screens make room for the keyboard themselves; Compose would move the whole view as well.
+            configure = { onFocusBehavior = OnFocusBehavior.DoNothing },
+        ) { App(debugTools = Platform.isDebugBinary) },
+    )

@@ -206,7 +206,7 @@ class SettingsScreenTest {
             waitFor(row("Theme") and hasText("This phone"))
             onNode(row("Theme") and hasText("This phone")).performClick()
             waitFor(hasText("Only on this phone."))
-            onNode(row("Automatic") and hasText("Follows Android's dark theme")).assertIsSelected()
+            onNode(row("Automatic") and hasText("Follows the phone's dark theme")).assertIsSelected()
 
             onNode(row("Dark")).performClick()
             waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Only on this phone.")).fetchSemanticsNodes().isEmpty() }

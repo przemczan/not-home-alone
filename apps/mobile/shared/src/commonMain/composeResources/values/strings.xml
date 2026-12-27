@@ -905,7 +905,7 @@
   <string name="accounts_settings_mobile_signed_in_devices">Signed-in devices</string>
   <string name="accounts_settings_mobile_signing_out_everywhere">Signing out everywhere</string>
   <string name="accounts_settings_mobile_theme_auto">Automatic</string>
-  <string name="accounts_settings_mobile_theme_auto_supporting">Follows Android's dark theme</string>
+  <string name="accounts_settings_mobile_theme_auto_supporting">Follows the phone's dark theme</string>
   <string name="accounts_settings_mobile_theme_hint">Only on this phone.</string>
   <string name="accounts_settings_mobile_this_device">This phone</string>
   <string name="accounts_settings_mobile_type_email_unavailable">Email can't be turned on now. Your settings were loaded again.</string>

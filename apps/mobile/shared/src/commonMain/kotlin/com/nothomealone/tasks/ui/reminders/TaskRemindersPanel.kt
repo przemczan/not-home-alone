@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.data.cache.LoadState
-import com.nothomealone.platform.rememberDateTimePicker
+import com.nothomealone.platform.rememberTimePicker
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.tasks_reminder_setting_load_failed
@@ -101,7 +101,7 @@ private fun ReminderFields(
     chosen: TaskReminderSetting,
     onChange: (TaskReminderSetting) -> Unit,
 ) {
-    val picker = rememberDateTimePicker()
+    val picker = rememberTimePicker()
     val current by rememberUpdatedState(chosen)
     ValueRow(
         label = stringResource(Res.string.tasks_reminder_setting_mobile_row_only_date),

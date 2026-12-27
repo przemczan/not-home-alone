@@ -23,7 +23,7 @@ import com.nothomealone.calendar.ui.components.reminderSettingText
 import com.nothomealone.calendar.view.DEFAULT_BIRTHDAY_REMINDER_TIME
 import com.nothomealone.calendar.view.DEFAULT_DAY_REMINDER_TIME
 import com.nothomealone.data.cache.LoadState
-import com.nothomealone.platform.rememberDateTimePicker
+import com.nothomealone.platform.rememberTimePicker
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_reminders_mine_save_failed
 import com.nothomealone.resources.calendar_reminders_none
@@ -249,7 +249,7 @@ private fun DayChoices(
     onChange: (ReminderChoice.Day?) -> Unit,
     onClose: () -> Unit,
 ) {
-    val picker = rememberDateTimePicker()
+    val picker = rememberTimePicker()
     Choices(DAY_REMINDER_DAYS_CHOICES.map { ReminderChoice.Day(it, now?.time ?: startTime) }, now) {
         onChange(it)
         onClose()

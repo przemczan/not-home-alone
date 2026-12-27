@@ -23,7 +23,7 @@ import com.nothomealone.notifications.push.NTFY
 import com.nothomealone.notifications.push.PushDeviceActions
 import com.nothomealone.notifications.push.PushState
 import com.nothomealone.notifications.push.pushOnPhone
-import com.nothomealone.platform.JvmDateTimePickers
+import com.nothomealone.platform.JvmTimePicker
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -54,7 +54,7 @@ class NotificationSettingsScreenTest {
 
     @AfterTest
     fun forgetThePick() {
-        JvmDateTimePickers.nextTime = null
+        JvmTimePicker.nextTime = null
     }
 
     private fun ComposeUiTest.show(
@@ -172,7 +172,7 @@ class NotificationSettingsScreenTest {
         runComposeUiTest {
             show(openQuietHours = true)
             waitFor(hasText("In your time zone, Warsaw. You can change it on your profile."))
-            JvmDateTimePickers.nextTime = LocalTime(21, 30)
+            JvmTimePicker.nextTime = LocalTime(21, 30)
             onNode(row("From")).performClick()
             waitFor(row("From") and hasText("21:30"))
 

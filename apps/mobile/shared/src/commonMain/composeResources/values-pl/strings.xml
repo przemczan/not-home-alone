@@ -939,7 +939,7 @@
   <string name="accounts_settings_mobile_signed_in_devices">Zalogowane urządzenia</string>
   <string name="accounts_settings_mobile_signing_out_everywhere">Wylogowywanie wszędzie</string>
   <string name="accounts_settings_mobile_theme_auto">Automatyczny</string>
-  <string name="accounts_settings_mobile_theme_auto_supporting">Zgodnie z ciemnym motywem Androida</string>
+  <string name="accounts_settings_mobile_theme_auto_supporting">Zgodnie z ciemnym motywem telefonu</string>
   <string name="accounts_settings_mobile_theme_hint">Tylko na tym telefonie.</string>
   <string name="accounts_settings_mobile_this_device">Ten telefon</string>
   <string name="accounts_settings_mobile_type_email_unavailable">Nie można teraz włączyć e-maila. Ustawienia wczytano ponownie.</string>

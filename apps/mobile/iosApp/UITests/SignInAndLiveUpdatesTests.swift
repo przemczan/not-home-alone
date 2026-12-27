@@ -37,6 +37,7 @@ final class SignInAndLiveUpdatesTests: XCTestCase {
 
         try await expectOfflineItemSent("Eggs", robot)
         await FilesJourney(server: server, robot: robot, family: family).run()
+        await LookAndHabitsJourney(robot: robot, family: family).run()
 
         robot.start()
         try robot.openMore()
