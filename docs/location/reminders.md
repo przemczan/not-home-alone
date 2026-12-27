@@ -1,7 +1,7 @@
 # Location reminders at a place
 
-**Built on the server, not yet in the apps.** The routes are in
-[api.md](api.md#routes), the screens to build in
+**Built on the server and in the web app, not yet in the Android
+app.** The routes are in [api.md](api.md#routes), the screens in
 [design/reminders.html](design/reminders.html), and the rules with their
 reasons in [0011](decisions/0011-reminders-at-a-place.md).
 

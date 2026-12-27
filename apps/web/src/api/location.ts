@@ -2,12 +2,15 @@ import {
   LOCATION_MODULE_KEY,
   locationMapRoutes,
   locationPlaceRoutes,
+  locationReminderRoutes,
   locationRoutes,
   locationSettingsRoutes,
   type AddPlace,
+  type AddReminder,
   type ChangeLocationSettings,
   type ChangeLocationSharing,
   type ChangePlace,
+  type ChangeReminder,
   type CreateTemporaryShare,
   type LocationSettings,
   type LocationSharing,
@@ -16,6 +19,7 @@ import {
   type Place,
   type PlaceAlert,
   type PlaceAlerts,
+  type ReminderList,
 } from "@nothomealone/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
@@ -52,6 +56,12 @@ export const locationPlacesQueryKey = [...locationQueryKey, "places"] as const;
 
 /** The caller's own arrive and leave alerts. */
 export const locationPlaceAlertsQueryKey = [...locationQueryKey, "place-alerts"] as const;
+
+/** The caller's own reminders at a place, with their switch for using their location. */
+export const locationRemindersQueryKey = [...locationQueryKey, "reminders"] as const;
+
+/** The longest a browser timer waits; a later moment is waited for again then. */
+export const MAX_TIMER_MS = 2_147_483_647;
 
 /** How often the settings are read while a map download runs, to show its progress. */
 const DOWNLOAD_PROGRESS_INTERVAL_MS = 2_000;
@@ -111,6 +121,8 @@ export function useChangeLocationSharing() {
       callRoute(locationRoutes.changeLocationSharing, { body: change }),
     onSuccess: (sharing: LocationSharing) => {
       queryClient.setQueryData<LocationSharing>(locationSharingQueryKey, sharing);
+      // Whether the member shares decides whether reminders about themselves can work.
+      void queryClient.invalidateQueries({ queryKey: locationRemindersQueryKey });
     },
   });
 }
@@ -359,4 +371,117 @@ export function useSetLocationPlaceAlerts() {
     },
     error: mutation.error,
   };
+}
+
+/** How soon a pause that is over by this browser's clock, but not yet by the server's, is read again. */
+const PAUSE_OVER_RETRY_MS = 30_000;
+
+/** How long until the first pause a reminder waits for ends, in ms; false while none is on. */
+function untilNextPauseEnds(list: ReminderList | undefined): number | false {
+  const now = Date.now();
+  const waits = (list?.reminders ?? []).flatMap(({ notWorking }) => {
+    if (notWorking?.pausedUntil === undefined) return [];
+    const wait = new Date(notWorking.pausedUntil).getTime() - now;
+    return [wait > 0 ? wait : PAUSE_OVER_RETRY_MS];
+  });
+  return waits.length === 0 ? false : Math.min(...waits, MAX_TIMER_MS);
+}
+
+/**
+ * The caller's own reminders, each with the server's reason when it can't work, and their switch
+ * "Use my location for my own reminders" (docs/location/reminders.md).
+ */
+export function useLocationReminders() {
+  return useQuery({
+    queryKey: locationRemindersQueryKey,
+    queryFn: () => callRoute(locationReminderRoutes.listLocationReminders),
+    // A pause ends by itself, with no live event: the reminders about that person work again then.
+    refetchInterval: (query) => untilNextPauseEnds(query.state.data),
+  });
+}
+
+/**
+ * Reads the reminders again. A change waits for it, as only the server knows which group each
+ * reminder is in now and why it can't work.
+ */
+function useRemindersChanged() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: locationRemindersQueryKey });
+}
+
+/** Adds a reminder; the answer says whether it can work, and why not. */
+export function useAddLocationReminder() {
+  const changed = useRemindersChanged();
+  return useMutation({
+    mutationFn: (reminder: AddReminder) =>
+      callRoute(locationReminderRoutes.addLocationReminder, { body: reminder }),
+    onSuccess: changed,
+  });
+}
+
+/** Changes a reminder; one that came stays so until it is set again. */
+export function useChangeLocationReminder() {
+  const changed = useRemindersChanged();
+  return useMutation({
+    mutationFn: ({ id, change }: { readonly id: string; readonly change: ChangeReminder }) =>
+      callRoute(locationReminderRoutes.changeLocationReminder, {
+        params: { reminderId: id },
+        body: change,
+      }),
+    onSuccess: changed,
+  });
+}
+
+/** Deletes reminders, or clears those that came; they can be restored for a day. */
+export function useDeleteLocationReminders() {
+  const changed = useRemindersChanged();
+  return useMutation({
+    mutationFn: (reminderIds: readonly string[]) =>
+      Promise.all(
+        reminderIds.map((reminderId) =>
+          callRoute(locationReminderRoutes.deleteLocationReminder, { params: { reminderId } }),
+        ),
+      ),
+    onSettled: changed,
+  });
+}
+
+/** Brings back deleted or cleared reminders as they were, for Undo. */
+export function useRestoreLocationReminders() {
+  const changed = useRemindersChanged();
+  return useMutation({
+    mutationFn: (reminderIds: readonly string[]) =>
+      Promise.all(
+        reminderIds.map((reminderId) =>
+          callRoute(locationReminderRoutes.restoreLocationReminder, { params: { reminderId } }),
+        ),
+      ),
+    onSettled: changed,
+  });
+}
+
+/** Sets a reminder that came once more, from now on. */
+export function useSetLocationReminderAgain() {
+  const changed = useRemindersChanged();
+  return useMutation({
+    mutationFn: (reminderId: string) =>
+      callRoute(locationReminderRoutes.setLocationReminderAgain, { params: { reminderId } }),
+    onSuccess: changed,
+  });
+}
+
+/** Switches "Use my location for my own reminders" on or off. */
+export function useSetOwnLocationForReminders() {
+  const queryClient = useQueryClient();
+  const changed = useRemindersChanged();
+  return useMutation({
+    mutationFn: (on: boolean) =>
+      callRoute(locationReminderRoutes.setOwnLocationForReminders, { body: { on } }),
+    onSuccess: (ownLocation) => {
+      queryClient.setQueryData<ReminderList>(locationRemindersQueryKey, (old) =>
+        old === undefined ? old : { ...old, ownLocation },
+      );
+      return changed();
+    },
+  });
 }

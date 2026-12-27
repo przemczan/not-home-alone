@@ -6,6 +6,7 @@ import {
   placeChangedEvent,
   placeDeletedEvent,
   positionChangedEvent,
+  remindersChangedEvent,
   type LiveEvent,
 } from "@nothomealone/contracts";
 import type { QueryKey } from "@tanstack/react-query";
@@ -17,6 +18,7 @@ import {
   locationMembersQueryKey,
   locationPlaceAlertsQueryKey,
   locationPlacesQueryKey,
+  locationRemindersQueryKey,
 } from "../../api/location.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { HistoryPage } from "./history-page.tsx";
@@ -32,6 +34,8 @@ import {
   type HistorySearch,
   type MapSearch,
 } from "./paths.ts";
+import { ReminderItemActionDialog } from "./reminder-dialog.tsx";
+import { RemindersPage } from "./reminders-page.tsx";
 import { SharingPage } from "./sharing-page.tsx";
 import { LocationTodayCard } from "./today-card.tsx";
 
@@ -52,12 +56,23 @@ function memberQueries(
 }
 
 /**
+ * The state the viewer is shown of a member changed: also whether the viewer's reminders about them
+ * can work.
+ */
+function memberStateQueries(definition: typeof memberShownEvent | typeof memberHiddenEvent) {
+  const queries = memberQueries(definition);
+  return (event: LiveEvent): readonly QueryKey[] => [...queries(event), locationRemindersQueryKey];
+}
+
+/**
  * A place was added, changed or deleted: the places, the caller's alerts (a deleted place's go
- * with it) and the map's members, whose place names come from the places.
+ * with it), the caller's reminders, which may be at it, and the map's members, whose place names
+ * come from the places.
  */
 const placeQueries = (): readonly QueryKey[] => [
   locationPlacesQueryKey,
   locationPlaceAlertsQueryKey,
+  locationRemindersQueryKey,
   locationMembersQueryKey,
 ];
 
@@ -70,7 +85,8 @@ const mapQueries = (): readonly QueryKey[] => [locationMapQueryKey, locationMemb
 /**
  * Location: the family map at `/location?member=…`, a member's history at
  * `/location/members/<id>/history?day=…`, the family's places at `/location/places` (a place at
- * `/location/places/<id>`), the member's own sharing at `/location/sharing`, and the family's
+ * `/location/places/<id>`), the member's own reminders at `/location/reminders` (one open over the
+ * list at `/location/reminders/<id>`), their own sharing at `/location/sharing`, and the family's
  * settings, an admin's, at `/location/settings`.
  */
 export const locationSurface: WebSurface = {
@@ -123,6 +139,15 @@ export const locationSurface: WebSurface = {
       const id: string = placeId;
       return <EditPlacePage key={id} placeId={id} />;
     }
+    // The page is the parent's, so opening and closing a reminder keeps the list under it.
+    const remindersRoute = createRoute({
+      getParentRoute: () => parent,
+      path: "reminders",
+      component: RemindersPage,
+    });
+    remindersRoute.addChildren([
+      createRoute({ getParentRoute: () => remindersRoute, path: "$reminderId" }),
+    ]);
     return [
       mapRoute,
       historyRoute,
@@ -130,6 +155,7 @@ export const locationSurface: WebSurface = {
       createRoute({ getParentRoute: () => parent, path: "places/new", component: NewPlacePage }),
       placeRoute,
       editPlaceRoute,
+      remindersRoute,
       createRoute({ getParentRoute: () => parent, path: "sharing", component: SharingPage }),
       createRoute({
         getParentRoute: () => parent,
@@ -143,12 +169,22 @@ export const locationSurface: WebSurface = {
   // The family's places, for another module's form, such as a Calendar event's place; seeing them
   // needs view, as the places list does.
   placePicker: { needs: "view", Picker: LocationPlacePicker },
+  // "Remind me at a place" on other modules' items. Only its owner sees a reminder, so it takes
+  // private items too.
+  itemAction: {
+    labelKey: `${LOCATION_MODULE_KEY}:reminders.itemAction`,
+    icon: "bell-plus",
+    needs: "view",
+    takesPrivateItems: true,
+    Dialog: ReminderItemActionDialog,
+  },
   liveQueries: {
     [positionChangedEvent.type]: memberQueries(positionChangedEvent),
-    [memberShownEvent.type]: memberQueries(memberShownEvent),
-    [memberHiddenEvent.type]: memberQueries(memberHiddenEvent),
+    [memberShownEvent.type]: memberStateQueries(memberShownEvent),
+    [memberHiddenEvent.type]: memberStateQueries(memberHiddenEvent),
     [placeChangedEvent.type]: placeQueries,
     [placeDeletedEvent.type]: placeQueries,
     [mapChangedEvent.type]: mapQueries,
+    [remindersChangedEvent.type]: () => [locationRemindersQueryKey],
   },
 };

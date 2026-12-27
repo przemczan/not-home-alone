@@ -28,7 +28,8 @@ From [0009](decisions/0009-places-and-alerts.md#decision):
   pause or "Not sharing" stops the alerts; nobody is alerted that someone
   paused.
 - **Reminders** tie something to do to such a moment, for the member who set it
-  ([reminders.md](reminders.md)). Built on the server, not yet in the apps.
+  ([reminders.md](reminders.md)). Built on the server and in the web app,
+  not yet in the Android app.
 - **Checked on the server** from the positions phones send, in both builds;
   the phone runs no geofencing ([0003](decisions/0003-android-collection.md#decision)).
   A member is inside a place while their newest position is; arriving and

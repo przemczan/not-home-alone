@@ -6,7 +6,7 @@ them. This file holds the module, who sees whom and the features; the data,
 the API, the maps and the Android app are in the topic files it links.
 
 - [places.md](places.md): places, their arrive and leave alerts, search, links, Chat and Calendar.
-- [reminders.md](reminders.md): a member's own reminders at a place. Built on the server, not yet in the apps.
+- [reminders.md](reminders.md): a member's own reminders at a place. Built on the server and in the web app, not yet in the Android app.
 - [data.md](data.md): the tables, how long history is kept, who deletes it, and backups.
 - [api.md](api.md): the routes and the live-update events.
 - [maps.md](maps.md): the map file, the hosted map, the map libraries and place names.
@@ -45,7 +45,7 @@ instance ([product 0012](../product/decisions/0012-later-modules.md)).
 | Today card | `who-is-where` ([Today card](#today-card)) |
 | Search | the family's places, by name ([places.md](places.md)) |
 | Link target | a place ([places.md](places.md)) |
-| Item action | none of its own; places take Chat's "Send to chat". Designed, not built yet: "Remind me at a place" on other modules' items ([reminders.md](reminders.md)) |
+| Item action | none of its own; places take Chat's "Send to chat". "Remind me at a place" on other modules' items, private ones included ([reminders.md](reminders.md)): in the web app, not yet in the Android app |
 | Settings | [Settings](#settings) |
 | Part switches | none ([0008](decisions/0008-first-version-and-later.md#decision)) |
 | Member-removed handler | [data.md](data.md#a-removed-member) |
@@ -71,8 +71,8 @@ A Parent sets a Child's permission, an admin anyone else's
 Setting a Child's to view or none is how a Parent stops the Child's sharing.
 
 A member's own reminders at a place ([reminders.md](reminders.md), built on
-the server, not yet in the apps) follow the same levels: view for one about someone who shares
-with you, edit for one about yourself.
+the server and in the web app, not yet in the Android app) follow the same
+levels: view for one about someone who shares with you, edit for one about yourself.
 
 ## Who sees whom
 
@@ -144,8 +144,8 @@ The first version ([0008](decisions/0008-first-version-and-later.md#decision)):
   shows "Locating…" until a newer position arrives, then "No answer yet" with
   the last time seen after 60 seconds.
 - **Places with arrive and leave alerts:** [places.md](places.md).
-- **Reminders at a place,** built on the server, not yet in the apps:
-  [reminders.md](reminders.md).
+- **Reminders at a place,** built on the server and in the web app, not yet
+  in the Android app: [reminders.md](reminders.md).
 - **Check-ins:** a member with edit taps one check-in in the Android app ("I've
   arrived", "I'm home"); the members they pick, with view or edit, get a
   notification with the position and its place name. Quiet hours and each
@@ -251,8 +251,8 @@ From [0008](decisions/0008-first-version-and-later.md#decision):
   ([maps.md](maps.md)).
 - **Member:** whom they share with, pause, "Share my location for a while",
   alerts per place and person, and default check-in recipients.
-  On the server, not yet in the apps: "Use my location for my own
-  reminders" ([reminders.md](reminders.md#using-your-location)).
+  On the server and in the web app, not yet in the Android app: "Use
+  my location for my own reminders" ([reminders.md](reminders.md#using-your-location)).
 - **On a Child's page, for Parents:** "Decides about their own location".
 
 ## Later and never

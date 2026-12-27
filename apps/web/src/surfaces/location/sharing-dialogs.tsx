@@ -9,7 +9,7 @@ import {
   SegmentedControl,
   Tag,
 } from "@nothomealone/design-system";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useCreateTemporaryShare } from "../../api/location.ts";
@@ -37,12 +37,15 @@ export function sharingErrorText(error: unknown, t: TFunction<"location">): stri
   }
 }
 
+/** What a member's avatar and name need of them. */
+export type MemberLook = Pick<Member, "displayName" | "colour" | "avatarUrl">;
+
 /** A member's avatar beside their name, which already names them. */
 export function MemberAvatar({
   member,
   size,
 }: {
-  readonly member: Member;
+  readonly member: MemberLook;
   readonly size: "xs" | "md";
 }) {
   return (
@@ -60,11 +63,14 @@ export function MemberAvatar({
 /** A member as a chip to pick: avatar and name, a check once picked. */
 export function MemberChip({
   member,
+  label = member.displayName,
   selected,
   disabled = false,
   onToggle,
 }: {
-  readonly member: Member;
+  readonly member: MemberLook;
+  /** What the chip says instead of the member's name, such as "You". */
+  readonly label?: string;
   readonly selected: boolean;
   readonly disabled?: boolean;
   readonly onToggle: () => void;
@@ -76,7 +82,7 @@ export function MemberChip({
       // Tag has no disabled state; a chip that can't change now ignores the press.
       onClick={disabled ? () => undefined : onToggle}
     >
-      {member.displayName}
+      {label}
       {selected ? <Icon name="check" size={14} /> : null}
     </Tag>
   );
@@ -94,11 +100,14 @@ function isPauseLength(value: string): value is PauseLength {
  */
 export function PauseDialog({
   viewerNames,
+  ownLocation,
   onPause,
   onClose,
 }: {
   /** Who sees the member now, told they will see "Paused until …". */
   readonly viewerNames: readonly string[];
+  /** What pausing leaves as it is: the member's location for their own reminders; null for none. */
+  readonly ownLocation: ReactNode;
   /** Pauses until the moment; the dialog closes once it resolves and shows a rejection. */
   readonly onPause: (until: Date) => Promise<unknown>;
   readonly onClose: () => void;
@@ -194,6 +203,7 @@ export function PauseDialog({
           error={checked && !timeValid ? t("sharing.pauseDialog.invalidTime") : undefined}
         />
       ) : null}
+      {ownLocation}
     </FormDialog>
   );
 }

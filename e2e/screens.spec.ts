@@ -87,6 +87,7 @@ const signedInScreens: readonly Screen[] = [
   { name: "documents", path: () => "/documents" },
   { name: "documents-new", path: () => "/documents/new" },
   { name: "document", path: (made) => `/documents/${made.documentId}` },
+  { name: "location-reminders", path: () => "/location/reminders" },
   { name: "not-found", path: () => "/no-such-page" },
 ];
 

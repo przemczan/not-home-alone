@@ -8,7 +8,7 @@ sends positions to the family's server, and nobody else ever sees them.
 - **Status:** agreed, 2026-12-25, with the user and the CTO, in
   [Reminders tied to a place or a person, designed first](/tasks/86cac1df-2e56-4d9f-bcf3-1d1a59458f17).
   The user approved the [design](../design/reminders.html), its points to decide
-  included. **Built on the server, not yet in the apps.**
+  included. **Built on the server and in the web app, not yet in the Android app.**
 
 ## Context
 

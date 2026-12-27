@@ -31,6 +31,14 @@ export function editPlaceHref(placeId: string): string {
   return `${placeHref(placeId)}/edit`;
 }
 
+/** The member's own reminders at a place, the Reminders tab. */
+export const remindersPath: string = `${mapPath}/reminders`;
+
+/** A reminder open over the list: what its notification opens. */
+export function reminderHref(reminderId: string): string {
+  return `${remindersPath}/${encodeURIComponent(reminderId)}`;
+}
+
 /** What the map shows: `?member=` the member whose card is open. */
 export interface MapSearch {
   readonly member?: string;
