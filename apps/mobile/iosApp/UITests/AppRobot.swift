@@ -53,6 +53,12 @@ struct AppRobot {
         topmost("label CONTAINS %@", words).tap()
     }
 
+    /// By a pattern, in which * stands for any words.
+    func tap(like pattern: String) throws {
+        _ = try shown(elements("label LIKE %@", pattern).firstMatch, "“\(pattern)”")
+        topmost("label LIKE %@", pattern).tap()
+    }
+
     /// For what is low on its page: words hidden behind the dock aren't found, and a tap on what is there misses it.
     func scrollDown() {
         // Slowly, as a page still moving takes the next tap as a stop.
@@ -153,7 +159,11 @@ struct AppRobot {
             findings.append("\(issue.compactDescription): \(element)\n  \(issue.detailedDescription)")
             return true
         }
-        let report = XCTAttachment(string: findings.isEmpty ? "Nothing found" : findings.joined(separator: "\n"))
+        // With everything on the screen, to tell what an element without a label is.
+        let report = XCTAttachment(
+            string: findings.isEmpty
+                ? "Nothing found" : findings.joined(separator: "\n") + "\n\n" + app.debugDescription
+        )
         report.name = "accessibility-\(screen)"
         report.lifetime = .keepAlways
         test.add(report)

@@ -47,6 +47,7 @@ app.
 - [0034-calm-motion-and-loading.md](decisions/0034-calm-motion-and-loading.md): one 200 ms fade between all screens, a spinner only once a load takes over 300 ms, a dock that never changes its kind while loading, and an orange icon with no pill for the selected tab; supersedes parts of 0012, 0013, 0014 and 0017.
 - [0035-sign-in-and-live-updates-on-ios.md](decisions/0035-sign-in-and-live-updates-on-ios.md): sign-in in the system's browser sheet, the token in the Keychain, iOS's own language setting for the app, and UI tests in the Simulator against a server started in the same run.
 - [0036-files-photos-and-sharing-on-ios.md](decisions/0036-files-photos-and-sharing-on-ios.md): iOS's own pickers, camera, share sheet and preview, each picked file copied into the app's cache first, a HEIC photo turned into a JPEG, and two limits: no sharing into chat from other apps, and uploads that pause with the app.
+- [0037-the-look-and-habits-of-ios.md](decisions/0037-the-look-and-habits-of-ios.md): the approved design with iOS's swipe back, time wheels, app theme on the status bar and keyboard, and secrets covered in the app switcher; what Apple's accessibility audit found, and what to try with VoiceOver on a real phone.
 
 ## Research
 
@@ -70,6 +71,7 @@ app.
 
 - Does ogen give sealed unions on our OpenAPI file, enough to replace openapi-generator by a later ADR? (Prototype)
 - Do Compose Unstyled's components work with VoiceOver on iOS? Answer before the iOS target ships. (Prototype)
+  It needs a real iPhone: what to try is in [0037](decisions/0037-the-look-and-habits-of-ios.md#to-try-with-voiceover-on-a-real-iphone).
 - Bought items clear with an Undo snackbar, where the web asks in a dialog first. Should the web follow? (Grilling)
 
 ## Answered questions

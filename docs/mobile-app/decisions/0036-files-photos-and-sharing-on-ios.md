@@ -51,9 +51,10 @@ and an iPhone 17 Simulator on iOS 26.5, these steps passed:
 - a document's PDF opens in the system's preview, which closes back to the
   document.
 
-They passed over several runs. The whole journey has yet to pass in one, and so
-has the script's check after it, that signing out leaves none of these files on
-the phone.
+On 2026-12-26 the whole journey passed in
+[one run](https://github.com/przemczan/not-home-alone/actions/runs/51870627724),
+and so did the script's check after it, that signing out leaves none of these
+files on the phone.
 
 No test on iOS covers copied codes leaving the clipboard, a real camera, a
 refused camera permission, resuming an interrupted upload, or picking from the

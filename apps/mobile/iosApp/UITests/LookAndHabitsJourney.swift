@@ -42,7 +42,8 @@ struct LookAndHabitsJourney {
         try robot.tap(containing: "Another time")
         // Neither a whole hour, which the form starts on, nor a time it offers.
         try robot.pickMinutes("45")
-        try robot.tap(containing: ":45")
+        // Not "Another time, 15:45", which opens the wheels again.
+        try robot.tap(like: "Set *:45")
 
         try robot.find("Make the event")
         robot.swipeBack()
@@ -72,7 +73,7 @@ struct LookAndHabitsJourney {
         try robot.openMore()
         try robot.tap(containing: "profile and sign-out")
         try robot.tap(containing: "Sign-in methods")
-        try robot.tap(containing: "Add a way to sign in")
+        try robot.tap(containing: "Add another way to sign in")
         try robot.tap(containing: "Authenticator app")
         try robot.confirmPasswordIfAsked(family.password)
         try robot.find("Or type this key")
@@ -88,6 +89,7 @@ struct LookAndHabitsJourney {
             try robot.auditAccessibility(of: screen)
         }
         try robot.openMore()
+        try robot.find(containing: "profile and sign-out")
         try robot.auditAccessibility(of: "More")
         try robot.tap(containing: "Settings")
         try robot.find(containing: "Find a setting")
