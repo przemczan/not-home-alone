@@ -22,6 +22,9 @@ interface ItemActionSlot {
     /** The member's permission on the offering module the action needs; below it, the action isn't offered. */
     val needs: ModulePermission
 
+    /** Whether the action takes an item only its owner can open; false hides the action on one. */
+    val takesPrivateItems: Boolean get() = false
+
     /**
      * The action's form over the item's screen, whatever that is, as a
      * [com.nothomealone.ui.components.PanelOverScreen] shows it. It is composed only while it is open: it shows

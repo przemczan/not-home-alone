@@ -2,6 +2,7 @@ package com.nothomealone.location.setup
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -13,13 +14,20 @@ import kotlinx.coroutines.launch
 
 /**
  * The steps of the permission set-up, one at a time, each explained before Android asks: the steps the phone needed when the screen
- * opened, in their order, each skipped once it is no longer needed. Sharing starts as soon as location is granted,
- * so it runs even if the member leaves before the last step; without location the steps end there, as none after
- * it can help, and "Sharing may stop" names what is missing.
+ * opened, in their order, each skipped once it is no longer needed. The phone starts sending as soon as location is
+ * granted, so it runs even if the member leaves before the last step; without location the steps end there, as none
+ * after it can help, and "Sharing may stop" or the reminder itself names what is missing.
+ *
+ * An offer ([SetupPurpose.OwnRemindersOffer]) sends nothing until the member says yes to it, which [useOwnLocation]
+ * saves first.
  */
 class LocationSetupViewModel(
     private val phone: PhoneSetup,
-    private val startSharing: () -> Unit,
+    private val purpose: SetupPurpose,
+    /** Starts sending for the [purpose]: Android lets the app. */
+    private val startSending: () -> Unit,
+    /** Lets the member's own reminders use their location, on the server. */
+    private val useOwnLocation: suspend () -> Unit,
     /** A Child without control can't say "Not now" to location, and is told their Parents see them. */
     childWithoutControl: Flow<Boolean>,
 ) : ViewModel() {
@@ -30,9 +38,9 @@ class LocationSetupViewModel(
     init {
         val readiness = phone.read()
         atStart = readiness
-        plan = dueSteps(readiness)
+        plan = stepsFor(purpose, readiness)
         walk = MutableStateFlow(Walk(index = 0, readiness = readiness))
-        if (readiness.location) startSharing()
+        if (readiness.location && purpose != SetupPurpose.OwnRemindersOffer) startSending()
     }
 
     val uiState: StateFlow<LocationSetupUiState> =
@@ -49,6 +57,7 @@ class LocationSetupViewModel(
         act {
             when (step) {
                 SetupStep.Location -> {
+                    if (purpose == SetupPurpose.OwnRemindersOffer) useOwnLocation()
                     askLocation()
                 }
 
@@ -98,8 +107,8 @@ class LocationSetupViewModel(
     fun onOpen(setting: MakerSetting) = phone.openMakerSetting(setting)
 
     private suspend fun askLocation() {
-        phone.requestLocation()
-        if (phone.read().location) startSharing() else walk.update { it.copy(index = plan.size) }
+        if (!phone.read().location) phone.requestLocation()
+        if (phone.read().location) startSending() else walk.update { it.copy(index = plan.size) }
     }
 
     /** Both battery switches in turn, each only while it is still on. */
@@ -108,24 +117,32 @@ class LocationSetupViewModel(
         if (phone.read().unusedAppRestrictions) phone.openUnusedAppRestrictions()
     }
 
-    /** Runs [work] while the buttons wait, then, with [moveOn], goes to the next step still needed. */
+    /**
+     * Runs [work] while the buttons wait, then, with [moveOn], goes to the next step still needed. When [work] fails,
+     * such as offline, the step stays and the screen says why.
+     */
     private fun act(
         moveOn: Boolean = true,
         work: suspend () -> Unit,
     ) {
         if (walk.value.busy || step == null) return
-        walk.update { it.copy(busy = true) }
+        walk.update { it.copy(busy = true, failure = null) }
         viewModelScope.launch {
-            try {
-                work()
-            } finally {
-                val readiness = phone.read()
-                val due = dueSteps(readiness)
-                walk.update { now ->
-                    if (!moveOn) return@update Walk(now.index, readiness)
-                    val next = (now.index + 1 until plan.size).firstOrNull { plan[it] in due } ?: plan.size
-                    Walk(index = maxOf(next, now.index), readiness = readiness)
+            val failure =
+                try {
+                    work()
+                    null
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (exception: Exception) {
+                    exception
                 }
+            val readiness = phone.read()
+            val due = dueSteps(readiness)
+            walk.update { now ->
+                if (!moveOn || failure != null) return@update Walk(now.index, readiness, failure = failure)
+                val next = (now.index + 1 until plan.size).firstOrNull { plan[it] in due } ?: plan.size
+                Walk(index = maxOf(next, now.index), readiness = readiness)
             }
         }
     }
@@ -143,6 +160,8 @@ class LocationSetupViewModel(
             backgroundOption = phone.backgroundOptionLabel(),
             childWithoutControl = childWithoutControl,
             busy = walk.busy,
+            purpose = purpose,
+            failure = walk.failure,
         )
 
     private data class Walk(
@@ -150,6 +169,7 @@ class LocationSetupViewModel(
         val index: Int,
         val readiness: PhoneReadiness,
         val busy: Boolean = false,
+        val failure: Exception? = null,
     )
 }
 
@@ -168,4 +188,7 @@ data class LocationSetupUiState(
     val childWithoutControl: Boolean,
     /** Android is asking: the buttons wait. */
     val busy: Boolean = false,
+    val purpose: SetupPurpose = SetupPurpose.Sharing,
+    /** Why the step's last answer couldn't be saved; null while it could. */
+    val failure: Exception? = null,
 )

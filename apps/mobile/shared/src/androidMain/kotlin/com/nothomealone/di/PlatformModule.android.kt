@@ -33,6 +33,7 @@ import com.nothomealone.location.phone.LocationServiceControl
 import com.nothomealone.location.phone.LocationSource
 import com.nothomealone.location.phone.LogcatLocationJournal
 import com.nothomealone.location.phone.MovementDetector
+import com.nothomealone.location.phone.OwnReminderSending
 import com.nothomealone.location.phone.PauseEndAlarm
 import com.nothomealone.location.phone.PhoneLocationMonitor
 import com.nothomealone.location.phone.SignificantMotionDetector
@@ -116,6 +117,7 @@ actual val platformModule: Module =
             BackgroundLocationPermission { context.hasBackgroundLocationPermission() }
         }
         single<PauseEndAlarm> { AndroidPauseEndAlarm(get()) }
+        single { OwnReminderSending(canSend = true) }
         // The F-Droid build's, without "Physical activity"; the Play build's flavor module offers it (docs/location/android.md).
         single<PhoneSetup> { AndroidPhoneSetup(get(), get(), offersPhysicalActivity = false) }
         // The measuring build's module, loaded later, replaces it (docs/location/measuring.md).

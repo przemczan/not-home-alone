@@ -571,7 +571,9 @@
     "notification": {
       "channel": "Udostępnianie lokalizacji",
       "title": "Udostępniasz swoją lokalizację",
-      "text": "Udostępniasz lokalizację: {{names}}"
+      "text": "Udostępniasz lokalizację: {{names}}",
+      "using": "Twoja lokalizacja jest używana",
+      "ownReminders": "Tylko do twoich przypomnień. Nikt inny jej nie widzi."
     },
     "map": {
       "setUpOnWeb": "Wybierz obszar mapy w ustawieniach Lokalizacji, w przeglądarce.",
@@ -646,7 +648,7 @@
       },
       "background": {
         "title": "Aplikacja w tle",
-        "disclosure": "NotHomeAlone zbiera dane o lokalizacji, aby działały rodzinna mapa, powiadomienia o miejscach i „Zlokalizuj teraz”, nawet gdy aplikacja jest zamknięta lub nieużywana.",
+        "disclosure": "NotHomeAlone zbiera dane o lokalizacji, aby działały własne przypomnienia w miejscu, rodzinna mapa, powiadomienia o miejscach i „Zlokalizuj teraz”, nawet gdy aplikacja jest zamknięta lub nieużywana.",
         "chooseTitle": "Wybierz „{{option}}”",
         "chooseBody": "Ta opcja jest na następnym ekranie, który pokaże Android.",
         "allowAllTheTime": "Zezwalaj zawsze",
@@ -702,6 +704,13 @@
         "lead": "Gdy się nie ruszasz, telefon rzadziej sprawdza, gdzie jest, i oszczędza baterię. Android daje aplikacji znać, gdy ruszasz.",
         "notNeededTitle": "Możesz to pominąć",
         "notNeededBody": "Udostępnianie działa tak samo bez tego."
+      },
+      "ownReminders": {
+        "title": "Do twoich przypomnień",
+        "lead": "Przypomnienia o tobie muszą wiedzieć, gdzie jest ten telefon. Za chwilę zapyta o to Android.",
+        "withoutBody": "Przypomnienia przestaną działać po ponownym uruchomieniu telefonu albo gdy Android zamknie aplikację.",
+        "batteryLead": "Aby oszczędzać baterię, Android zamyka aplikacje, których według niego nie używasz. Te przełączniki sprawią, że przypomnienia będą działać.",
+        "notNeededBody": "Przypomnienia działają tak samo bez tego."
       }
     },
     "mayStop": {
@@ -799,6 +808,43 @@
       "movePin": "Przesuń pinezkę",
       "save": "Zapisz miejsce",
       "notLoaded": "Nie udało się wczytać miejsc"
+    },
+    "reminders": {
+      "getting": "Wczytywanie przypomnień",
+      "set_one": "{{count}} ustawione",
+      "set_few": "{{count}} ustawione",
+      "set_many": "{{count}} ustawionych",
+      "set_other": "{{count}} ustawionych",
+      "notWorking_one": "{{count}} teraz nie działa",
+      "notWorking_few": "{{count}} teraz nie działają",
+      "notWorking_many": "{{count}} teraz nie działa",
+      "notWorking_other": "{{count}} teraz nie działa",
+      "findOrAdd": "Znajdź lub dodaj przypomnienie",
+      "whatToRemember": "O czym pamiętać",
+      "addTyped": "Dodaj „{{text}}”",
+      "emptyText": "Wpisz poniżej, o czym pamiętać, na przykład „Kup baterie”. Potem wybierz, kto i gdzie dotrze.",
+      "backToMap": "Wróć do mapy",
+      "seeWhatToFix": "Zobacz, co naprawić",
+      "onlyYou": "Widzisz je tylko ty",
+      "needLocation_one": "Potrzebuje jej {{count}} przypomnienie. Nikt inny jej nie widzi.",
+      "needLocation_few": "Potrzebują jej {{count}} przypomnienia. Nikt inny jej nie widzi.",
+      "needLocation_many": "Potrzebuje jej {{count}} przypomnień. Nikt inny jej nie widzi.",
+      "needLocation_other": "Potrzebuje jej {{count}} przypomnienia. Nikt inny jej nie widzi.",
+      "stopWorking_one": "{{count}} przypomnienie o tobie przestaje działać",
+      "stopWorking_few": "{{count}} przypomnienia o tobie przestają działać",
+      "stopWorking_many": "{{count}} przypomnień o tobie przestaje działać",
+      "stopWorking_other": "{{count}} przypomnienia o tobie przestaje działać",
+      "edit": "Edytuj przypomnienie",
+      "delete": "Usuń przypomnienie",
+      "anyOfKind": "Dowolne miejsce danego rodzaju",
+      "onePlace": "Jedno miejsce",
+      "usePlace": "Użyj tego miejsca",
+      "chooseAnother": "Wybierz inne miejsce",
+      "turnOnLocation": "Włącz lokalizację",
+      "allowLocation": "Zezwól na lokalizację",
+      "saved": "Zapisano",
+      "usedStatus": "używana do twoich przypomnień",
+      "stoppedStillUsed": "Nikt cię nie widzi. Lokalizacja nadal służy do twoich przypomnień."
     }
   },
   "places": {

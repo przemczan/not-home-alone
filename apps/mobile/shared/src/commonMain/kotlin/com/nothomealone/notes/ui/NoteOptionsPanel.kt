@@ -156,6 +156,8 @@ internal fun notePanel(
             navigator = options.navigator,
             snackbar = options.snackbar,
             router = options.itemActionRouter,
+            // A private note opens only in Notes, so its link never does.
+            linkable = note.shared,
         )
     itemActions.OpenSheet()
     val back = { panels.show(NotePanel.Options) }

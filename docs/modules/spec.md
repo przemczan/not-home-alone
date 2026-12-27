@@ -91,7 +91,7 @@ platform's ports, and its web surface; it never imports a module's internals.
   as chat's "Send to chat": one `itemAction` with a label, an icon, the
   permission it `needs` and the dialog it opens. The shell routes it and never
   names the module. An action that takes private items says so with
-  `takesPrivateItems`, built on the web, not yet in the Android app
+  `takesPrivateItems`
   ([0018](decisions/0018-item-actions-through-the-shell.md)).
 - [ ] **New event form,** filled by Calendar for other modules' screens: the
   web surface's `newEvent`, and `ModuleEntry.newEvent` in the Android app. The

@@ -8,6 +8,7 @@ import com.nothomealone.calendar.ui.outside.OpenedOutsideEvent
 import com.nothomealone.comments.CommentsSource
 import com.nothomealone.documents.data.FamilyDocument
 import com.nothomealone.documents.ui.form.DocumentFormRequest
+import com.nothomealone.location.setup.SetupPurpose
 import com.nothomealone.notes.NewNoteRoute
 import com.nothomealone.notes.data.NotesPlace
 import com.nothomealone.platform.AppInfo
@@ -69,6 +70,8 @@ class KoinTest {
                     // The document form's request and the document Renew is for, parameters.
                     DocumentFormRequest::class,
                     FamilyDocument::class,
+                    // What the location set-up is for, a parameter from its route.
+                    SetupPurpose::class,
                     // A points history's route, a parameter.
                     PointsHistoryRoute::class,
                     // App updates' cache folder, made inside its definition from the platform's cache, and the

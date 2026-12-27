@@ -44,7 +44,7 @@ item's module must show the action, but a module imports no other module
   Private notes stay out, as their links never resolve, even for the owner
   ([0017](0017-links-as-built.md)): their menu passes `linkable: false`. Answered by the CTO in
   [Reminders tied to a place or a person, designed first](/tasks/86cac1df-2e56-4d9f-bcf3-1d1a59458f17).
-  The slot is built on the web.
+  Built on the web and in the Android app.
 
 ## Reasons
 

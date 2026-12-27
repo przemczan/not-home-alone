@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -12,6 +13,7 @@ import androidx.compose.runtime.setValue
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.checkin.CheckInUiState
 import com.nothomealone.location.checkin.checkInPanel
+import com.nothomealone.location.reminders.RemindersUiState
 import com.nothomealone.location.setup.MissingSetting
 import com.nothomealone.location.setup.SharingSwitchedOn
 import com.nothomealone.location.setup.mayStopPanel
@@ -26,6 +28,7 @@ import com.nothomealone.location.sharing.shareForAWhilePanel
 import com.nothomealone.location.sharing.whoSeesPanel
 import com.nothomealone.location.sharing.yourLocationPanel
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.location_phone_reminders_stopped_still_used
 import com.nothomealone.resources.location_sharing_undo
 import com.nothomealone.resources.location_your_location_off_snackbar
 import com.nothomealone.shell.ShellNavigator
@@ -115,6 +118,7 @@ internal fun openPanel(
             yourLocationPanel(
                 uiState = uiState.sharing,
                 placeCount = placeCount,
+                reminders = uiState.reminders,
                 timeZone = timeZone,
                 actions = change,
                 links =
@@ -125,6 +129,7 @@ internal fun openPanel(
                         onCheckInsGoTo = over(MapPanel.CheckInsGoTo),
                         onHistory = actions.onOpenHistory,
                         onPlaces = actions.onOpenPlaces,
+                        onReminders = actions.onOpenReminders,
                         onShowEveryone = onShowEveryone,
                         onOnlyMap = onOnlyMap,
                     ),
@@ -150,7 +155,17 @@ internal fun openPanel(
         }
 
         MapPanel.Pause -> {
-            sharing?.let { pausePanel(it, busy, timeZone, onPause = change.onPause, onClose = panels::back) }
+            sharing?.let {
+                pausePanel(
+                    sharing = it,
+                    reminders = uiState.reminders,
+                    busy = busy,
+                    timeZone = timeZone,
+                    onPause = change.onPause,
+                    onUseOwnLocation = change.onUseOwnLocation,
+                    onClose = panels::back,
+                )
+            }
         }
 
         MapPanel.CheckInsGoTo -> {
@@ -181,13 +196,16 @@ internal data class MapPanelsUiState(
     val checkIn: CheckInUiState = CheckInUiState(),
     /** The phone's Location is switched off. */
     val locationOff: Boolean = false,
+    /** The member's own reminders, for their row and what the phone still sends for them. */
+    val reminders: RemindersUiState = RemindersUiState(),
 )
 
 /**
  * What the member's own sharing says once, followed for as long as the map shows, whether a panel is open or not: Undo
  * on "Location off" and a change still saving as its panel closes answer once it is gone. It closes the panel whose
  * change is saved, and the rest goes on [snackbar]. Once the server accepts that the member's sharing goes on,
- * [switchedOn] starts it from here, where its steps may push. Coming back to the app loads the settings again.
+ * [switchedOn] starts it from here, where its steps may push. "Location off" also says when the phone is
+ * [stillUsedForReminders]. Coming back to the app loads the settings again.
  */
 @Composable
 internal fun SharingNotices(
@@ -195,8 +213,10 @@ internal fun SharingNotices(
     panels: MapPanels,
     snackbar: SnackbarHostState,
     viewModel: LocationSharingViewModel,
+    stillUsedForReminders: Boolean = false,
     switchedOn: SharingSwitchedOn = koinInject(),
 ) {
+    val stillUsed by rememberUpdatedState(stillUsedForReminders)
     LaunchedEffect(viewModel, panels, snackbar) {
         viewModel.notices.collect { notice ->
             when (notice) {
@@ -217,10 +237,16 @@ internal fun SharingNotices(
                 }
 
                 is SharingNotice.Stopped -> {
+                    val off =
+                        if (stillUsed) {
+                            Res.string.location_phone_reminders_stopped_still_used
+                        } else {
+                            Res.string.location_your_location_off_snackbar
+                        }
                     launch {
                         val said =
                             snackbar.show(
-                                getString(Res.string.location_your_location_off_snackbar),
+                                getString(off),
                                 getString(Res.string.location_sharing_undo),
                             )
                         if (said == SnackbarResult.ActionPerformed) viewModel.onUndoStop(notice.pausedBefore)

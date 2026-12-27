@@ -533,7 +533,9 @@
     "notification": {
       "channel": "Location sharing",
       "title": "Sharing your location",
-      "text": "Sharing your location with {{names}}"
+      "text": "Sharing your location with {{names}}",
+      "using": "Using your location",
+      "ownReminders": "Used for your own reminders. Nobody else sees it."
     },
     "map": {
       "setUpOnWeb": "Pick the area it covers in the Location settings, on the web.",
@@ -602,7 +604,7 @@
       },
       "background": {
         "title": "With the app closed",
-        "disclosure": "NotHomeAlone collects location data to enable the family map, place alerts and “locate now” even when the app is closed or not in use.",
+        "disclosure": "NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and “locate now” even when the app is closed or not in use.",
         "chooseTitle": "Choose “{{option}}”",
         "chooseBody": "It's on the next screen, which Android shows.",
         "allowAllTheTime": "Allow all the time",
@@ -658,6 +660,13 @@
         "lead": "Your phone checks where it is less often while you're still, which saves battery. Android tells the app when you start moving.",
         "notNeededTitle": "You can skip this",
         "notNeededBody": "Sharing works the same without it."
+      },
+      "ownReminders": {
+        "title": "For your own reminders",
+        "lead": "Reminders about you need to know where this phone is. Android asks you next.",
+        "withoutBody": "Your reminders stop when your phone restarts or Android closes the app.",
+        "batteryLead": "To save battery, Android closes apps it thinks you don't use. These switches keep your reminders working.",
+        "notNeededBody": "Your reminders work the same without it."
       }
     },
     "mayStop": {
@@ -751,6 +760,35 @@
       "movePin": "Move the pin",
       "save": "Save the place",
       "notLoaded": "The places didn't load"
+    },
+    "reminders": {
+      "getting": "Getting your reminders",
+      "set_one": "{{count}} set",
+      "set_other": "{{count}} set",
+      "notWorking_one": "{{count}} not working now",
+      "notWorking_other": "{{count}} not working now",
+      "findOrAdd": "Find or add a reminder",
+      "whatToRemember": "What to remember",
+      "addTyped": "Add “{{text}}”",
+      "emptyText": "Type what to remember below, such as “Buy batteries”. Then choose who arrives where.",
+      "backToMap": "Back to the map",
+      "seeWhatToFix": "See what to fix",
+      "onlyYou": "Only you see them",
+      "needLocation_one": "{{count}} reminder needs it. Nobody else sees it.",
+      "needLocation_other": "{{count}} reminders need it. Nobody else sees it.",
+      "stopWorking_one": "{{count}} reminder about you stops working",
+      "stopWorking_other": "{{count}} reminders about you stop working",
+      "edit": "Edit the reminder",
+      "delete": "Delete the reminder",
+      "anyOfKind": "Any place of a kind",
+      "onePlace": "One place",
+      "usePlace": "Use this place",
+      "chooseAnother": "Choose another place",
+      "turnOnLocation": "Turn on location",
+      "allowLocation": "Allow location",
+      "saved": "Saved",
+      "usedStatus": "used for your reminders",
+      "stoppedStillUsed": "Nobody sees you. Still used for your reminders."
     }
   },
   "places": {

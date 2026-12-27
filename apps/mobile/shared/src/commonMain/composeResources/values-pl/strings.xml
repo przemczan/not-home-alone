@@ -4160,8 +4160,10 @@
   <string name="location_phone_notice_parent_decides">Tę decyzję podejmuje za Ciebie rodzic. Jeśli chcesz o tym porozmawiać, daj mu znać.</string>
   <string name="location_phone_notice_title">Udostępniasz swoją lokalizację</string>
   <string name="location_phone_notification_channel">Udostępnianie lokalizacji</string>
+  <string name="location_phone_notification_own_reminders">Tylko do twoich przypomnień. Nikt inny jej nie widzi.</string>
   <string name="location_phone_notification_text">Udostępniasz lokalizację: %1$s</string>
   <string name="location_phone_notification_title">Udostępniasz swoją lokalizację</string>
+  <string name="location_phone_notification_using">Twoja lokalizacja jest używana</string>
   <string name="location_phone_places_add_typed">Dodaj „%1$s” jako miejsce</string>
   <string name="location_phone_places_alerts_arrive">Powiadomienia o przyjściu</string>
   <string name="location_phone_places_alerts_both">Powiadomienia o przyjściu i wyjściu</string>
@@ -4196,6 +4198,49 @@
   <string name="location_phone_places_save">Zapisz miejsce</string>
   <string name="location_phone_places_someone_here">Ktoś tu jest</string>
   <string name="location_phone_places_use_spot">Użyj tego miejsca</string>
+  <string name="location_phone_reminders_add_typed">Dodaj „%1$s”</string>
+  <string name="location_phone_reminders_allow_location">Zezwól na lokalizację</string>
+  <string name="location_phone_reminders_any_of_kind">Dowolne miejsce danego rodzaju</string>
+  <string name="location_phone_reminders_back_to_map">Wróć do mapy</string>
+  <string name="location_phone_reminders_choose_another">Wybierz inne miejsce</string>
+  <string name="location_phone_reminders_delete">Usuń przypomnienie</string>
+  <string name="location_phone_reminders_edit">Edytuj przypomnienie</string>
+  <string name="location_phone_reminders_empty_text">Wpisz poniżej, o czym pamiętać, na przykład „Kup baterie”. Potem wybierz, kto i gdzie dotrze.</string>
+  <string name="location_phone_reminders_find_or_add">Znajdź lub dodaj przypomnienie</string>
+  <string name="location_phone_reminders_getting">Wczytywanie przypomnień</string>
+  <plurals name="location_phone_reminders_need_location">
+    <item quantity="one">Potrzebuje jej %1$d przypomnienie. Nikt inny jej nie widzi.</item>
+    <item quantity="few">Potrzebują jej %1$d przypomnienia. Nikt inny jej nie widzi.</item>
+    <item quantity="many">Potrzebuje jej %1$d przypomnień. Nikt inny jej nie widzi.</item>
+    <item quantity="other">Potrzebuje jej %1$d przypomnienia. Nikt inny jej nie widzi.</item>
+  </plurals>
+  <plurals name="location_phone_reminders_not_working">
+    <item quantity="one">%1$d teraz nie działa</item>
+    <item quantity="few">%1$d teraz nie działają</item>
+    <item quantity="many">%1$d teraz nie działa</item>
+    <item quantity="other">%1$d teraz nie działa</item>
+  </plurals>
+  <string name="location_phone_reminders_one_place">Jedno miejsce</string>
+  <string name="location_phone_reminders_only_you">Widzisz je tylko ty</string>
+  <string name="location_phone_reminders_saved">Zapisano</string>
+  <string name="location_phone_reminders_see_what_to_fix">Zobacz, co naprawić</string>
+  <plurals name="location_phone_reminders_set">
+    <item quantity="one">%1$d ustawione</item>
+    <item quantity="few">%1$d ustawione</item>
+    <item quantity="many">%1$d ustawionych</item>
+    <item quantity="other">%1$d ustawionych</item>
+  </plurals>
+  <plurals name="location_phone_reminders_stop_working">
+    <item quantity="one">%1$d przypomnienie o tobie przestaje działać</item>
+    <item quantity="few">%1$d przypomnienia o tobie przestają działać</item>
+    <item quantity="many">%1$d przypomnień o tobie przestaje działać</item>
+    <item quantity="other">%1$d przypomnienia o tobie przestaje działać</item>
+  </plurals>
+  <string name="location_phone_reminders_stopped_still_used">Nikt cię nie widzi. Lokalizacja nadal służy do twoich przypomnień.</string>
+  <string name="location_phone_reminders_turn_on_location">Włącz lokalizację</string>
+  <string name="location_phone_reminders_use_place">Użyj tego miejsca</string>
+  <string name="location_phone_reminders_used_status">używana do twoich przypomnień</string>
+  <string name="location_phone_reminders_what_to_remember">O czym pamiętać</string>
   <string name="location_phone_setup_activity_lead">Gdy się nie ruszasz, telefon rzadziej sprawdza, gdzie jest, i oszczędza baterię. Android daje aplikacji znać, gdy ruszasz.</string>
   <string name="location_phone_setup_activity_not_needed_body">Udostępnianie działa tak samo bez tego.</string>
   <string name="location_phone_setup_activity_not_needed_title">Możesz to pominąć</string>
@@ -4203,7 +4248,7 @@
   <string name="location_phone_setup_background_allow_all_the_time">Zezwalaj zawsze</string>
   <string name="location_phone_setup_background_choose_body">Ta opcja jest na następnym ekranie, który pokaże Android.</string>
   <string name="location_phone_setup_background_choose_title">Wybierz „%1$s”</string>
-  <string name="location_phone_setup_background_disclosure">NotHomeAlone zbiera dane o lokalizacji, aby działały rodzinna mapa, powiadomienia o miejscach i „Zlokalizuj teraz”, nawet gdy aplikacja jest zamknięta lub nieużywana.</string>
+  <string name="location_phone_setup_background_disclosure">NotHomeAlone zbiera dane o lokalizacji, aby działały własne przypomnienia w miejscu, rodzinna mapa, powiadomienia o miejscach i „Zlokalizuj teraz”, nawet gdy aplikacja jest zamknięta lub nieużywana.</string>
   <string name="location_phone_setup_background_title">Aplikacja w tle</string>
   <string name="location_phone_setup_background_without_body">Udostępnianie zatrzyma się po ponownym uruchomieniu telefonu albo gdy Android zamknie aplikację, a „Zlokalizuj teraz” będzie wymagać dotknięcia na tym telefonie.</string>
   <string name="location_phone_setup_background_without_title">Bez tego</string>
@@ -4249,6 +4294,11 @@
   <string name="location_phone_setup_no_thanks">Nie, dziękuję</string>
   <string name="location_phone_setup_not_now">Nie teraz</string>
   <string name="location_phone_setup_open">Otwórz</string>
+  <string name="location_phone_setup_own_reminders_battery_lead">Aby oszczędzać baterię, Android zamyka aplikacje, których według niego nie używasz. Te przełączniki sprawią, że przypomnienia będą działać.</string>
+  <string name="location_phone_setup_own_reminders_lead">Przypomnienia o tobie muszą wiedzieć, gdzie jest ten telefon. Za chwilę zapyta o to Android.</string>
+  <string name="location_phone_setup_own_reminders_not_needed_body">Przypomnienia działają tak samo bez tego.</string>
+  <string name="location_phone_setup_own_reminders_title">Do twoich przypomnień</string>
+  <string name="location_phone_setup_own_reminders_without_body">Przypomnienia przestaną działać po ponownym uruchomieniu telefonu albo gdy Android zamknie aplikację.</string>
   <string name="location_phone_setup_skip">Pomiń</string>
   <string name="location_phone_setup_step_of">Krok %1$s z %2$s</string>
   <string name="location_phone_setup_step_of_optional">Krok %1$s z %2$s · opcjonalnie</string>

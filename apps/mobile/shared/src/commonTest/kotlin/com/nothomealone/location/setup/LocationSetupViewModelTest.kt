@@ -17,6 +17,8 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class LocationSetupViewModelTest {
     private var started = 0
+    private var allowed = 0
+    private var allowing: Exception? = null
 
     @BeforeTest
     fun setMain() {
@@ -31,7 +33,17 @@ class LocationSetupViewModelTest {
     private fun model(
         phone: FakePhoneSetup,
         childWithoutControl: Boolean = false,
-    ) = LocationSetupViewModel(phone, { started++ }, MutableStateFlow(childWithoutControl))
+        purpose: SetupPurpose = SetupPurpose.Sharing,
+    ) = LocationSetupViewModel(
+        phone = phone,
+        purpose = purpose,
+        startSending = { started++ },
+        useOwnLocation = {
+            allowing?.let { throw it }
+            allowed++
+        },
+        childWithoutControl = MutableStateFlow(childWithoutControl),
+    )
 
     @Test
     fun walksEveryStepInOrderAndStartsSharingOnceLocationIsGranted() {
@@ -163,6 +175,50 @@ class LocationSetupViewModelTest {
         assertEquals(PhysicalActivity.Declined, phone.readiness.physicalActivity)
         assertEquals(false, phone.readiness.makerChecklistDone)
         assertNull(model.uiState.value.step)
+    }
+
+    @Test
+    fun anOfferSendsNothingUntilTheMemberSaysYesEvenWithLocationGranted() {
+        val phone = FakePhoneSetup(PhoneReadiness())
+        val model = model(phone, purpose = SetupPurpose.OwnRemindersOffer)
+
+        assertEquals(SetupStep.Location, model.uiState.value.step)
+        assertEquals(1, model.uiState.value.count)
+        assertEquals(0, started)
+
+        model.onContinue()
+
+        assertEquals(1, allowed)
+        assertEquals(1, started)
+        assertEquals(emptyList(), phone.asked)
+        assertNull(model.uiState.value.step)
+    }
+
+    @Test
+    fun notNowOnAnOfferChangesNothing() {
+        val phone = FakePhoneSetup(PhoneReadiness(background = false))
+        val model = model(phone, purpose = SetupPurpose.OwnRemindersOffer)
+
+        model.onLater()
+
+        assertNull(model.uiState.value.step)
+        assertEquals(0, allowed + started)
+        assertEquals(emptyList(), phone.asked)
+    }
+
+    @Test
+    fun anOfferThatCouldNotBeSavedStaysWithoutAskingAndroid() {
+        val phone = FakePhoneSetup(bareXiaomi)
+        val model = model(phone, purpose = SetupPurpose.OwnRemindersOffer)
+        allowing = IllegalStateException("offline")
+
+        model.onContinue()
+
+        assertEquals(SetupStep.Location, model.uiState.value.step)
+        assertEquals(allowing, model.uiState.value.failure)
+        assertFalse(model.uiState.value.busy)
+        assertEquals(emptyList(), phone.asked)
+        assertEquals(0, started)
     }
 
     @Test

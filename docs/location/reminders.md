@@ -1,9 +1,10 @@
 # Location reminders at a place
 
-**Built on the server and in the web app, not yet in the Android
-app.** The routes are in [api.md](api.md#routes), the screens in
-[design/reminders.html](design/reminders.html), and the rules with their
-reasons in [0011](decisions/0011-reminders-at-a-place.md).
+**Built** on the server, in the web app and in the Android app. The routes are in
+[api.md](api.md#routes), the screens in
+[design/reminders.html](design/reminders.html), what the phone does in
+[android.md](android.md#the-location-service), and the rules with their reasons
+in [0011](decisions/0011-reminders-at-a-place.md).
 
 A member's own reminders for when they, or someone who shares with them,
 arrive at or leave one of the family's places.
@@ -26,7 +27,8 @@ arrive at or leave one of the family's places.
 
 - **Web:** a Reminders tab in Location, between Places and Sharing.
 - **Android:** "Reminders" in the map's options, under "Places and alerts". It
-  opens a screen of its own.
+  opens a screen of its own. `/location/reminders/<id>`, as from a reminder's
+  notification, opens that one.
 - **From an item:** "Remind me at a place" in the menu of a task, a shopping
   list or another item that can be linked, private ones included, except private
   notes. It fills in the item's title as the text and links the item. This is
@@ -41,7 +43,9 @@ happen at once, with Undo.
 
 - **While you share,** a reminder about yourself uses the positions sent anyway.
 - **While you don't,** the app offers "Use my location for my own reminders"
-  after the reminder is saved. "Not now" keeps the reminder, not working.
+  after the reminder is saved. "Not now" keeps the reminder, not working. On
+  Android the offer leads on to the permissions the phone still needs
+  ([android.md](android.md#permissions-in-steps)).
 - **The phone sends for this only while** the switch is on and a reminder about
   yourself is set. Nobody else sees those positions, and only the newest is
   kept ([data.md](data.md#tables)).
@@ -100,10 +104,14 @@ or where they were.
 
 ## For the iOS app
 
-Until an iPhone sends its location, the Reminders screen and form work there,
-with no offer and no switch, and a reminder about yourself that can't come says
-"Needs NotHomeAlone on an Android phone". The shared mobile code keeps this in
-one place: whether this phone can send its location for own reminders, which the
-app also reports to the server. The screens ask that and never check for iOS. So
-the Task that builds sending from an iPhone turns it on, and adds the offer and
-the switch.
+There is no iOS app yet, and nothing here is offered on an iPhone. The shared
+mobile code is ready for one: `OwnReminderSending`
+(`location/phone/SharingCheck.kt`) is the one place that says whether this phone
+can send its location for own reminders, which the app also reports to the
+server. The screens ask it and never check for iOS.
+
+Until an iPhone sends its location, that ability stays off there: the Reminders
+screen and form work, with no offer and no switch, and a reminder about yourself
+that can't come says "Needs NotHomeAlone on an Android phone".
+[Sharing this phone's location on iOS](/tasks/5b38601f-b716-45b2-b5c4-507a2e51170a)
+turns it on, and adds the offer and the switch there.

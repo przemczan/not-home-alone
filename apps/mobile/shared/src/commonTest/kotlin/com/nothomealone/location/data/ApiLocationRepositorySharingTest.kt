@@ -12,7 +12,10 @@ import com.nothomealone.location.LocationStates
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersQueries
 import com.nothomealone.members.MembersRepository
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
+import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,14 +41,7 @@ class ApiLocationRepositorySharingTest {
                             if (offline) throw IllegalStateException("offline") else LocationStates.family
                         }
                 }
-            val repository =
-                ApiLocationRepository(
-                    queryCache = queryCache,
-                    signedInApi = SignedInApi(testApiClient { respondError(HttpStatusCode.NotFound) }, session),
-                    membersRepository = members,
-                    session = session,
-                    tokenProvider = { "token-1" },
-                )
+            val repository = repository(members) { respondError(HttpStatusCode.NotFound) }
 
             members.members.test {
                 skipItems(1)
@@ -59,4 +55,35 @@ class ApiLocationRepositorySharingTest {
                 assertEquals(LocationStates.family, assertIs<LoadState.Content<List<Member>>>(loaded).data)
             }
         }
+
+    /** Whether the member shares decides whether reminders about themselves can work, and no live event says so. */
+    @Test
+    fun aChangeOfSharingLoadsTheRemindersAgain() =
+        runTest {
+            var loads = 0
+            val members =
+                object : MembersRepository {
+                    override val members: Flow<LoadState<List<Member>>> = MutableStateFlow(LoadState.Loading)
+                }
+            val repository = repository(members) { respond("", HttpStatusCode.NoContent) }
+
+            queryCache.observe(LocationQueries.REMINDERS) { ++loads }.test {
+                while (awaitItem() == LoadState.Loading) Unit
+
+                repository.endTemporaryShare("share-1")
+
+                assertEquals(2, assertIs<LoadState.Content<Int>>(awaitItem()).data)
+            }
+        }
+
+    private fun repository(
+        members: MembersRepository,
+        answer: suspend MockRequestHandleScope.() -> HttpResponseData,
+    ) = ApiLocationRepository(
+        queryCache = queryCache,
+        signedInApi = SignedInApi(testApiClient { answer() }, session),
+        membersRepository = members,
+        session = session,
+        tokenProvider = { "token-1" },
+    )
 }

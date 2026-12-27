@@ -3956,8 +3956,10 @@
   <string name="location_phone_notice_parent_decides">A parent decides this for you. Ask them if you'd like to talk about it.</string>
   <string name="location_phone_notice_title">You're sharing your location</string>
   <string name="location_phone_notification_channel">Location sharing</string>
+  <string name="location_phone_notification_own_reminders">Used for your own reminders. Nobody else sees it.</string>
   <string name="location_phone_notification_text">Sharing your location with %1$s</string>
   <string name="location_phone_notification_title">Sharing your location</string>
+  <string name="location_phone_notification_using">Using your location</string>
   <string name="location_phone_places_add_typed">Add “%1$s” as a place</string>
   <string name="location_phone_places_alerts_arrive">You get arrive alerts</string>
   <string name="location_phone_places_alerts_both">You get arrive and leave alerts</string>
@@ -3990,6 +3992,41 @@
   <string name="location_phone_places_save">Save the place</string>
   <string name="location_phone_places_someone_here">Someone's here</string>
   <string name="location_phone_places_use_spot">Use this spot</string>
+  <string name="location_phone_reminders_add_typed">Add “%1$s”</string>
+  <string name="location_phone_reminders_allow_location">Allow location</string>
+  <string name="location_phone_reminders_any_of_kind">Any place of a kind</string>
+  <string name="location_phone_reminders_back_to_map">Back to the map</string>
+  <string name="location_phone_reminders_choose_another">Choose another place</string>
+  <string name="location_phone_reminders_delete">Delete the reminder</string>
+  <string name="location_phone_reminders_edit">Edit the reminder</string>
+  <string name="location_phone_reminders_empty_text">Type what to remember below, such as “Buy batteries”. Then choose who arrives where.</string>
+  <string name="location_phone_reminders_find_or_add">Find or add a reminder</string>
+  <string name="location_phone_reminders_getting">Getting your reminders</string>
+  <plurals name="location_phone_reminders_need_location">
+    <item quantity="one">%1$d reminder needs it. Nobody else sees it.</item>
+    <item quantity="other">%1$d reminders need it. Nobody else sees it.</item>
+  </plurals>
+  <plurals name="location_phone_reminders_not_working">
+    <item quantity="one">%1$d not working now</item>
+    <item quantity="other">%1$d not working now</item>
+  </plurals>
+  <string name="location_phone_reminders_one_place">One place</string>
+  <string name="location_phone_reminders_only_you">Only you see them</string>
+  <string name="location_phone_reminders_saved">Saved</string>
+  <string name="location_phone_reminders_see_what_to_fix">See what to fix</string>
+  <plurals name="location_phone_reminders_set">
+    <item quantity="one">%1$d set</item>
+    <item quantity="other">%1$d set</item>
+  </plurals>
+  <plurals name="location_phone_reminders_stop_working">
+    <item quantity="one">%1$d reminder about you stops working</item>
+    <item quantity="other">%1$d reminders about you stop working</item>
+  </plurals>
+  <string name="location_phone_reminders_stopped_still_used">Nobody sees you. Still used for your reminders.</string>
+  <string name="location_phone_reminders_turn_on_location">Turn on location</string>
+  <string name="location_phone_reminders_use_place">Use this place</string>
+  <string name="location_phone_reminders_used_status">used for your reminders</string>
+  <string name="location_phone_reminders_what_to_remember">What to remember</string>
   <string name="location_phone_setup_activity_lead">Your phone checks where it is less often while you're still, which saves battery. Android tells the app when you start moving.</string>
   <string name="location_phone_setup_activity_not_needed_body">Sharing works the same without it.</string>
   <string name="location_phone_setup_activity_not_needed_title">You can skip this</string>
@@ -3997,7 +4034,7 @@
   <string name="location_phone_setup_background_allow_all_the_time">Allow all the time</string>
   <string name="location_phone_setup_background_choose_body">It's on the next screen, which Android shows.</string>
   <string name="location_phone_setup_background_choose_title">Choose “%1$s”</string>
-  <string name="location_phone_setup_background_disclosure">NotHomeAlone collects location data to enable the family map, place alerts and “locate now” even when the app is closed or not in use.</string>
+  <string name="location_phone_setup_background_disclosure">NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and “locate now” even when the app is closed or not in use.</string>
   <string name="location_phone_setup_background_title">With the app closed</string>
   <string name="location_phone_setup_background_without_body">Sharing stops when your phone restarts or Android closes the app, and “locate now” needs a tap on this phone.</string>
   <string name="location_phone_setup_background_without_title">Without it</string>
@@ -4043,6 +4080,11 @@
   <string name="location_phone_setup_no_thanks">No thanks</string>
   <string name="location_phone_setup_not_now">Not now</string>
   <string name="location_phone_setup_open">Open</string>
+  <string name="location_phone_setup_own_reminders_battery_lead">To save battery, Android closes apps it thinks you don't use. These switches keep your reminders working.</string>
+  <string name="location_phone_setup_own_reminders_lead">Reminders about you need to know where this phone is. Android asks you next.</string>
+  <string name="location_phone_setup_own_reminders_not_needed_body">Your reminders work the same without it.</string>
+  <string name="location_phone_setup_own_reminders_title">For your own reminders</string>
+  <string name="location_phone_setup_own_reminders_without_body">Your reminders stop when your phone restarts or Android closes the app.</string>
   <string name="location_phone_setup_skip">Skip</string>
   <string name="location_phone_setup_step_of">Step %1$s of %2$s</string>
   <string name="location_phone_setup_step_of_optional">Step %1$s of %2$s · optional</string>

@@ -8,7 +8,7 @@ import com.nothomealone.data.api.NotSignedInException
 import kotlinx.coroutines.CancellationException
 import kotlin.time.Instant
 
-/** Whether the member shares now, as an upload's answer says: the service stops unless [On]. */
+/** Whether the member shares now, as an upload's answer says. */
 enum class OwnSharing { On, Paused, Off }
 
 /** What an upload's answer means for the queue (docs/location/decisions/0004-sending-and-offline-queue.md). */
@@ -18,6 +18,8 @@ sealed interface UploadAnswer {
         val refused: Map<String, String>,
         val watched: Boolean,
         val sharing: OwnSharing,
+        /** Whether the phone goes on for the member's own reminders, whatever [sharing] says; never on an older server. */
+        val sendForOwnReminders: Boolean = false,
     ) : UploadAnswer
 
     /** 422: the request as a whole can't be taken, so the batch is dropped and can't block the queue. */
@@ -62,6 +64,7 @@ class PositionUploader(
                         UploadLocationPositions200Response.Sharing.paused -> OwnSharing.Paused
                         UploadLocationPositions200Response.Sharing.off -> OwnSharing.Off
                     },
+                sendForOwnReminders = answer.sendForOwnReminders == true,
             )
         } catch (cancelled: CancellationException) {
             throw cancelled

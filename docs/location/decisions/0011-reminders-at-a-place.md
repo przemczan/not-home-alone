@@ -8,7 +8,8 @@ sends positions to the family's server, and nobody else ever sees them.
 - **Status:** agreed, 2026-12-25, with the user and the CTO, in
   [Reminders tied to a place or a person, designed first](/tasks/86cac1df-2e56-4d9f-bcf3-1d1a59458f17).
   The user approved the [design](../design/reminders.html), its points to decide
-  included. **Built on the server and in the web app, not yet in the Android app.**
+  included. **Built** on the server, in the web app and in
+  the Android app.
 
 ## Context
 
@@ -153,7 +154,7 @@ sends positions to the family's server, and nobody else ever sees them.
 
 ## For the build
 
-The web and Android Tasks follow the server's.
+The web and Android Tasks followed the server's.
 
 **Server,** built ([api.md](../api.md#routes), [data.md](../data.md#tables)):
 
@@ -180,7 +181,7 @@ The web and Android Tasks follow the server's.
   [mobile-app 0025](../../mobile-app/decisions/0025-item-actions-through-the-shell.md)).
   "Send to chat" doesn't set it.
 
-**Android**
+**Android,** built ([android.md](../android.md#own-reminders)):
 
 - The service runs while the member shares, or while the switch is on and a
   reminder about them is set. A pause or stop no longer always stops it, and
@@ -188,9 +189,9 @@ The web and Android Tasks follow the server's.
 - A reminder added on the web reaches the phone when the app next opens, as
   nothing tells the member's own phone today. The web says so.
 - The ongoing notification's text follows what the positions are used for.
-- **Google Play:** the declarations, the disclosure screen and the store
-  listing say today that positions are taken for sharing with the family.
-  Update them, with the video, before a release that has this
-  ([play-submission.md](../play-submission.md#when-reminders-at-a-place-are-built)).
+- **Google Play:** the texts of the declarations, the disclosure screen and the
+  store listing name own reminders. The user submits the declarations, with the
+  video, before a release that has this
+  ([play-submission.md](../play-submission.md#declarations-you)).
   The offer comes before the disclosure, and the disclosure before Android's
   prompt.

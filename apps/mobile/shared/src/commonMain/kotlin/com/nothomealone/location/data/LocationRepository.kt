@@ -175,6 +175,9 @@ object LocationQueries {
     /** The caller's own alerts for the places. */
     const val PLACE_ALERTS = "$ROOT/place-alerts"
 
+    /** The caller's own reminders at a place, with their switch. */
+    const val REMINDERS = "$ROOT/reminders"
+
     fun map(look: MapLook): String = "$MAP/${look.flavor.name.lowercase()}/${look.language}"
 
     fun history(memberId: String): String = "$HISTORY/$memberId"
@@ -319,6 +322,7 @@ class ApiLocationRepository(
                 .body()
                 .toSharingSettings()
         queryCache.put(LocationQueries.SHARING, settings)
+        reloadReminders()
         return settings
     }
 
@@ -333,13 +337,18 @@ class ApiLocationRepository(
                 .body()
                 .toTemporaryShare()
         queryCache.refresh(LocationQueries.SHARING)
+        reloadReminders()
         return share
     }
 
     override suspend fun endTemporaryShare(shareId: String) {
         signedInApi.api().deleteTemporaryShare(shareId)
         queryCache.refresh(LocationQueries.SHARING)
+        reloadReminders()
     }
+
+    /** Whether the member shares decides whether reminders about themselves can work, and no live event tells of it. */
+    private fun reloadReminders() = queryCache.invalidate(LocationQueries.REMINDERS)
 
     // Their newest position goes too: a Parent deleting a Child's sees them leave the map's list.
     override suspend fun deleteHistory(memberId: String) {
