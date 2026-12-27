@@ -1,24 +1,17 @@
 import {
   problemTypes,
   SENTENCE_MAX_LENGTH,
-  type JustSayIt,
+  type SentTo,
   type Suggestion,
 } from "@nothomealone/contracts";
 import { Button, Card, cn, Icon, Textarea, useToast } from "@nothomealone/design-system";
-import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiProblem } from "../../../api/client.ts";
-import {
-  justSayItQueryKey,
-  useJustSayIt,
-  useSuggestFromSentence,
-} from "../../../api/just-say-it.ts";
+import { useJustSayIt, useSuggestFromSentence } from "../../../api/just-say-it.ts";
 import { commonErrorKey, problemTypeOf } from "../../../shell/errors.ts";
 import { useOnline } from "../../../shell/use-online.ts";
 import { SuggestionsDialog } from "./suggestions-dialog.tsx";
-
-type SentTo = NonNullable<JustSayIt["sentTo"]>;
 
 /** Who reads the sentence, by name; undefined for a model in the home network. */
 function receiverName({ receiver, host }: SentTo): string | undefined {
@@ -35,8 +28,11 @@ function receiverName({ receiver, host }: SentTo): string | undefined {
 /** The key of the words for a sentence that got no answer (docs/integrations/ai-provider.md). */
 function failureKey(error: unknown): string {
   switch (problemTypeOf(error)) {
-    case problemTypes.aiProviderNotAnswering:
     case problemTypes.aiProviderOff:
+      return "justSayIt.failures.off";
+    case problemTypes.aiProviderChanged:
+      return "justSayIt.failures.changed";
+    case problemTypes.aiProviderNotAnswering:
       return "justSayIt.failures.notAnswering";
     case problemTypes.aiProviderNeedsAdmin:
       return "justSayIt.failures.needsAdmin";
@@ -51,28 +47,40 @@ function failureKey(error: unknown): string {
 
 /**
  * "Just say it" on Today (docs/integrations/ai-provider.md#just-say-it): a sentence in, suggestions
- * out. It shows only while the member may use it.
+ * out. It shows while the member may use it, and keeps a sentence typed before that ended.
  */
 export function JustSayItCard() {
   const { data } = useJustSayIt();
-  if (data?.available !== true || data.sentTo === null) return null;
-  return <SentenceCard sentTo={data.sentTo} needsAdmin={data.needsAdmin} />;
+  const [text, setText] = useState("");
+  const sentTo = data?.available === true ? data.sentTo : null;
+  if (sentTo === null && text === "") return null;
+  return (
+    <SentenceCard
+      text={text}
+      onTextChange={setText}
+      sentTo={sentTo}
+      needsAdmin={data?.needsAdmin === true}
+    />
+  );
 }
 
 function SentenceCard({
+  text,
+  onTextChange,
   sentTo,
   needsAdmin,
 }: {
-  readonly sentTo: SentTo;
+  readonly text: string;
+  readonly onTextChange: (text: string) => void;
+  /** Null once the member may no longer use it. */
+  readonly sentTo: SentTo | null;
   readonly needsAdmin: boolean;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const queryClient = useQueryClient();
   const online = useOnline();
   const suggest = useSuggestFromSentence();
   const { error, reset } = suggest;
-  const [text, setText] = useState("");
   const [suggestions, setSuggestions] = useState<readonly Suggestion[]>();
   const call = useRef<AbortController>(undefined);
   const card = useRef<HTMLElement>(null);
@@ -98,28 +106,27 @@ function SentenceCard({
 
   const sentence = text.trim();
   const isTooLong = sentence.length > SENTENCE_MAX_LENGTH;
-  const isBlocked =
-    needsAdmin || isLimited || problemTypeOf(error) === problemTypes.aiProviderNeedsAdmin;
-  const canSuggest = sentence !== "" && online && !isTooLong && !isBlocked && !suggest.isPending;
+  const canSuggest =
+    sentTo !== null &&
+    sentence !== "" &&
+    online &&
+    !isTooLong &&
+    !needsAdmin &&
+    !isLimited &&
+    !suggest.isPending;
 
   function send() {
     if (!canSuggest) return;
     const controller = new AbortController();
     call.current = controller;
     suggest.mutate(
-      { sentence, signal: controller.signal },
+      { sentence, sentTo, signal: controller.signal },
       {
         onSuccess: (answer) => {
           if (answer.suggestions.length === 0) return;
           // The dialog gives the focus back here: its opener may be disabled by then.
           card.current?.focus();
           setSuggestions(answer.suggestions);
-        },
-        onError: (failure) => {
-          const type = problemTypeOf(failure);
-          if (type === problemTypes.aiProviderOff || type === problemTypes.aiProviderNeedsAdmin) {
-            void queryClient.invalidateQueries({ queryKey: justSayItQueryKey });
-          }
         },
       },
     );
@@ -131,10 +138,13 @@ function SentenceCard({
     reset();
   }
 
-  const name = receiverName(sentTo);
+  const name = sentTo === null ? undefined : receiverName(sentTo);
+  const readBy = name === undefined ? t("justSayIt.staysHome") : t("justSayIt.goesTo", { name });
   const byHand = t(sentence === "" ? "justSayIt.byHandEmpty" : "justSayIt.byHand");
   let problem: { readonly text: string; readonly hint: string } | undefined;
-  if (isTooLong) {
+  if (sentTo === null) {
+    problem = { text: t("justSayIt.failures.off"), hint: byHand };
+  } else if (isTooLong) {
     problem = {
       text: t("justSayIt.tooLong", { count: sentence.length, max: SENTENCE_MAX_LENGTH }),
       hint: t("justSayIt.tooLongHint"),
@@ -142,7 +152,8 @@ function SentenceCard({
   } else if (needsAdmin) {
     problem = { text: t("justSayIt.failures.needsAdmin"), hint: byHand };
   } else if (suggest.isError) {
-    problem = { text: t(failureKey(error)), hint: byHand };
+    const isChanged = problemTypeOf(error) === problemTypes.aiProviderChanged;
+    problem = { text: t(failureKey(error)), hint: isChanged ? readBy : byHand };
   } else if (suggest.data?.suggestions.length === 0) {
     problem = {
       text: t("justSayIt.failures.nothingFound"),
@@ -170,7 +181,7 @@ function SentenceCard({
       </>
     );
   } else {
-    message = name === undefined ? t("justSayIt.staysHome") : t("justSayIt.goesTo", { name });
+    message = readBy;
   }
   const showsProblem = problem !== undefined && online && !suggest.isPending;
 
@@ -202,7 +213,7 @@ function SentenceCard({
               readOnly={suggest.isPending}
               value={text}
               onChange={(event) => {
-                setText(event.target.value);
+                onTextChange(event.target.value);
                 reset();
               }}
               onKeyDown={(event) => {
@@ -242,7 +253,7 @@ function SentenceCard({
           suggestions={suggestions}
           onAdded={(titles) => {
             setSuggestions(undefined);
-            setText("");
+            onTextChange("");
             reset();
             toast.show({
               tone: "success",

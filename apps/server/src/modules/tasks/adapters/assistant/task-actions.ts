@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import {
   CHECKLIST_MAX_STEPS,
   checklistStepTextSchema,
@@ -32,6 +33,7 @@ import { TaskNotFound } from "../../domain/errors.ts";
 import { taskPath } from "../../domain/task-path.ts";
 import type { Task } from "../../domain/task.ts";
 import type { Members } from "../../ports/members.ts";
+import type { CompletedFilter } from "../../ports/task-repository.ts";
 import { answeringProblems } from "../http/problems.ts";
 
 export interface TaskAssistantServices {
@@ -81,7 +83,12 @@ export function taskAssistantActions(services: TaskAssistantServices): ModuleAss
           const actor = actorIn(context);
           const listed =
             status === "done"
-              ? doneTasks(services.listTasks, actor, isAsked, context.itemsNeeded)
+              ? doneTasks(
+                  services.listTasks,
+                  actor,
+                  { assigneeId: assigneeOf(givenTo), dueFrom, dueTo },
+                  context.itemsNeeded,
+                )
               : services.listTasks.execute(actor, "all").tasks.filter(isAsked);
           const madeThrough = services.madeThrough.of(listed.map(({ id }) => id));
           return {
@@ -149,11 +156,15 @@ export function taskAssistantActions(services: TaskAssistantServices): ModuleAss
             .nullable()
             .optional()
             .describe("The time it is due, `HH:MM`, or null for none; needs a due date."),
-          addSteps: stepsSchema.optional().describe("Steps to add at the end of the checklist."),
+          addSteps: stepsSchema
+            .optional()
+            .describe(
+              "Steps to add at the end of the checklist; those it ends with already aren't added again.",
+            ),
         }),
         needs: "edit",
         effect: "changes",
-        run: (context, { id, givenTo, addSteps, ...fields }) =>
+        run: (context, { id, givenTo, addSteps: askedSteps, ...fields }) =>
           answeringProblems(async () => {
             const actor = actorIn(context);
             const before = services.getTask.execute(actor, id);
@@ -163,11 +174,12 @@ export function taskAssistantActions(services: TaskAssistantServices): ModuleAss
               });
             }
             const writtenBy = writtenByOf(services, context, before);
+            const addSteps = askedSteps === undefined ? undefined : stepsToAdd(before, askedSteps);
             const after = await services.changeTask.execute(actor, id, {
               ...fields,
               assigneeId: assigneeOf(givenTo),
               checklist:
-                addSteps === undefined
+                addSteps === undefined || addSteps.length === 0
                   ? undefined
                   : [
                       ...before.checklist.map((step) => ({ id: step.id, text: step.text })),
@@ -245,17 +257,23 @@ export function taskAssistantActions(services: TaskAssistantServices): ModuleAss
 function doneTasks(
   listTasks: ListTasks,
   actor: Actor,
-  isAsked: (task: Task) => boolean,
+  filter: CompletedFilter,
   limit: number,
 ): readonly Task[] {
   const found: Task[] = [];
   let cursor: string | undefined;
   do {
-    const page = listTasks.execute(actor, "completed", cursor);
-    found.push(...page.tasks.filter(isAsked));
+    const page = listTasks.completed(actor, cursor, filter);
+    found.push(...page.tasks);
     cursor = page.nextCursor ?? undefined;
   } while (cursor !== undefined && found.length < limit);
   return found;
+}
+
+/** None when the checklist ends with them already: a client sends a call again when it breaks. */
+function stepsToAdd({ checklist }: Task, asked: readonly string[]): readonly string[] {
+  const last = checklist.slice(-asked.length).map(({ text }) => text);
+  return isDeepStrictEqual(last, [...asked]) ? [] : asked;
 }
 
 function seenTask(getTask: GetTask, actor: Actor, taskId: string): Task | undefined {

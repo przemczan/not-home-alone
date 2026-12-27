@@ -8,6 +8,7 @@ import com.nothomealone.api.models.SuggestFromSentence200ResponseSuggestionsInne
 import com.nothomealone.api.models.SuggestFromSentence200ResponseSuggestionsInnerOneOf1
 import com.nothomealone.api.models.SuggestFromSentence200ResponseSuggestionsInnerOneOf2
 import com.nothomealone.api.models.SuggestFromSentenceRequest
+import com.nothomealone.api.models.SuggestFromSentenceRequestSentTo
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.ProblemTypes
 import com.nothomealone.data.api.SignedInApi
@@ -23,6 +24,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlin.time.Duration.Companion.seconds
+import com.nothomealone.api.models.SuggestFromSentenceRequestSentTo.Receiver as RequestReceiver
 
 /** The contracts' `SENTENCE_MAX_LENGTH`. */
 const val SENTENCE_MAX_LENGTH = 500
@@ -35,10 +37,34 @@ object JustSayItQueries {
     const val OFFER = "just-say-it"
 }
 
+/** Who reads a sentence. */
+sealed interface SentenceReceiver {
+    /** What it is called; null for a model in the family's own network. */
+    val name: String?
+
+    data object Claude : SentenceReceiver {
+        override val name = "Claude"
+    }
+
+    data object OpenAi : SentenceReceiver {
+        override val name = "OpenAI"
+    }
+
+    data object HomeNetwork : SentenceReceiver {
+        override val name = null
+    }
+
+    /** Another service, known by its [host]. */
+    data class Other(
+        val host: String?,
+    ) : SentenceReceiver {
+        override val name = host
+    }
+}
+
 /** "Just say it" as the member may use it now. */
 data class JustSayItOffer(
-    /** Who a sentence is sent to, such as "Claude"; null for a model in the family's own network. */
-    val sentTo: String?,
+    val sentTo: SentenceReceiver,
     /** Calls fail until an admin does something. */
     val needsAdmin: Boolean,
 )
@@ -46,6 +72,12 @@ data class JustSayItOffer(
 /** Why a sentence got no suggestions, by what the member can do about it. */
 enum class SayingFailure {
     NotAnswering,
+
+    /** The member may no longer use it. */
+    Off,
+
+    /** The sentence wasn't sent, as it would go to someone other than the member was told. */
+    ProviderChanged,
     NeedsAdmin,
     NotUsable,
     TooManyTries,
@@ -64,11 +96,17 @@ interface JustSayItRepository {
     /** Null while the member can't use it: the family has no AI provider, or the server is too old to know of it. */
     val offer: Flow<LoadState<JustSayItOffer?>>
 
+    /** Loads [offer] again, as no live event tells that an admin changed the provider. */
+    fun reloadOffer()
+
     /**
-     * What [sentence] suggests adding, one or more, or a [SayingFailedException]. Nothing is added. Cancelling it ends the
-     * call to the provider.
+     * What [sentence] suggests adding, one or more, or a [SayingFailedException]. Nothing is added. It is sent only to
+     * [sentTo], whom the member was told of. Cancelling it ends the call to the provider.
      */
-    suspend fun suggestionsIn(sentence: String): List<Suggestion>
+    suspend fun suggestionsIn(
+        sentence: String,
+        sentTo: SentenceReceiver,
+    ): List<Suggestion>
 }
 
 class ApiJustSayItRepository(
@@ -84,11 +122,16 @@ class ApiJustSayItRepository(
             }
         }
 
-    override suspend fun suggestionsIn(sentence: String): List<Suggestion> {
+    override fun reloadOffer() = queryCache.invalidate(JustSayItQueries.OFFER)
+
+    override suspend fun suggestionsIn(
+        sentence: String,
+        sentTo: SentenceReceiver,
+    ): List<Suggestion> {
         val suggestions =
             try {
                 patientApi()
-                    .suggestFromSentence(SuggestFromSentenceRequest(sentence))
+                    .suggestFromSentence(SuggestFromSentenceRequest(sentence, sentTo.toApi()))
                     .body()
                     .suggestions
                     .map(::suggestionOf)
@@ -114,12 +157,14 @@ class ApiJustSayItRepository(
             )
         }
 
-    private fun failed(exception: Exception): SayingFailedException {
+    private suspend fun failed(exception: Exception): SayingFailedException {
         val type = (exception as? ApiProblemException)?.problem?.type
-        // The offer said otherwise, so it is loaded again.
-        if (type == PROVIDER_OFF || type == NEEDS_ADMIN) queryCache.invalidate(JustSayItQueries.OFFER)
+        // The offer said otherwise. It is loaded again first, so the failure shows beside who reads a sentence now.
+        if (type == PROVIDER_OFF || type == PROVIDER_CHANGED || type == NEEDS_ADMIN) queryCache.refresh(JustSayItQueries.OFFER)
         val failure =
             when (type) {
+                PROVIDER_OFF -> SayingFailure.Off
+                PROVIDER_CHANGED -> SayingFailure.ProviderChanged
                 NEEDS_ADMIN -> SayingFailure.NeedsAdmin
                 NOT_USABLE -> SayingFailure.NotUsable
                 ProblemTypes.RATE_LIMITED -> SayingFailure.TooManyTries
@@ -130,6 +175,7 @@ class ApiJustSayItRepository(
 
     private companion object {
         const val PROVIDER_OFF = "/problems/ai-provider-off"
+        const val PROVIDER_CHANGED = "/problems/ai-provider-changed"
         const val NEEDS_ADMIN = "/problems/ai-provider-needs-admin"
         const val NOT_USABLE = "/problems/ai-answer-not-usable"
     }
@@ -138,15 +184,23 @@ class ApiJustSayItRepository(
 private fun offerOf(answer: GetJustSayIt200Response): JustSayItOffer? {
     val sentTo = answer.sentTo
     if (!answer.available || sentTo == null) return null
-    val name =
+    val receiver =
         when (sentTo.receiver) {
-            Receiver.claude -> "Claude"
-            Receiver.openai -> "OpenAI"
-            Receiver.homeMinusNetwork -> null
-            Receiver.other -> sentTo.host
+            Receiver.claude -> SentenceReceiver.Claude
+            Receiver.openai -> SentenceReceiver.OpenAi
+            Receiver.homeMinusNetwork -> SentenceReceiver.HomeNetwork
+            Receiver.other -> SentenceReceiver.Other(sentTo.host)
         }
-    return JustSayItOffer(sentTo = name, needsAdmin = answer.needsAdmin)
+    return JustSayItOffer(sentTo = receiver, needsAdmin = answer.needsAdmin)
 }
+
+private fun SentenceReceiver.toApi(): SuggestFromSentenceRequestSentTo =
+    when (this) {
+        SentenceReceiver.Claude -> SuggestFromSentenceRequestSentTo(RequestReceiver.claude, host = null)
+        SentenceReceiver.OpenAi -> SuggestFromSentenceRequestSentTo(RequestReceiver.openai, host = null)
+        SentenceReceiver.HomeNetwork -> SuggestFromSentenceRequestSentTo(RequestReceiver.homeMinusNetwork, host = null)
+        is SentenceReceiver.Other -> SuggestFromSentenceRequestSentTo(RequestReceiver.other, host)
+    }
 
 private fun suggestionOf(answer: SuggestFromSentence200ResponseSuggestionsInner): Suggestion =
     when (val found = answer.actualInstance) {

@@ -47,8 +47,8 @@ class ApiJustSayItRepositoryTest {
 
             assertEquals(null, offerFrom { respondError(HttpStatusCode.NotFound) })
             assertEquals(null, offerFrom { respond(off, headers = json) })
-            assertEquals(JustSayItOffer("Claude", needsAdmin = false), offerFrom { respond(claude, headers = json) })
-            assertEquals(JustSayItOffer(null, needsAdmin = true), offerFrom { respond(home, headers = json) })
+            assertEquals(JustSayItOffer(SentenceReceiver.Claude, needsAdmin = false), offerFrom { respond(claude, headers = json) })
+            assertEquals(JustSayItOffer(SentenceReceiver.HomeNetwork, needsAdmin = true), offerFrom { respond(home, headers = json) })
         }
 
     @Test
@@ -78,7 +78,7 @@ class ApiJustSayItRepositoryTest {
                     Suggestion.ShoppingItem("Milk", 2.0, "l"),
                     Suggestion.Task("Call the plumber", LocalDate(2026, 12, 29), null, SuggestedPerson("Kasia", null)),
                 ),
-                repository { respond(answer, headers = json) }.suggestionsIn("…"),
+                repository { respond(answer, headers = json) }.suggestionsIn("…", SentenceReceiver.Claude),
             )
         }
 
@@ -86,7 +86,7 @@ class ApiJustSayItRepositoryTest {
     fun aFailureSaysWhatTheMemberCanDo() =
         runTest {
             suspend fun failureOf(handler: MockRequestHandler) =
-                assertFailsWith<SayingFailedException> { repository(handler).suggestionsIn("milk") }.failure
+                assertFailsWith<SayingFailedException> { repository(handler).suggestionsIn("milk", SentenceReceiver.Claude) }.failure
 
             suspend fun failureOf(
                 type: String,
@@ -94,6 +94,8 @@ class ApiJustSayItRepositoryTest {
             ) = failureOf { respond("""{"type":"/problems/$type","title":"No","status":${status.value}}""", status, problemJsonHeaders) }
 
             assertEquals(SayingFailure.NothingFound, failureOf { respond("""{"suggestions":[]}""", headers = json) })
+            assertEquals(SayingFailure.Off, failureOf("ai-provider-off", HttpStatusCode.Conflict))
+            assertEquals(SayingFailure.ProviderChanged, failureOf("ai-provider-changed", HttpStatusCode.Conflict))
             assertEquals(SayingFailure.NeedsAdmin, failureOf("ai-provider-needs-admin", HttpStatusCode.ServiceUnavailable))
             assertEquals(SayingFailure.NotUsable, failureOf("ai-answer-not-usable", HttpStatusCode.BadGateway))
             assertEquals(SayingFailure.TooManyTries, failureOf("rate-limited", HttpStatusCode.TooManyRequests))

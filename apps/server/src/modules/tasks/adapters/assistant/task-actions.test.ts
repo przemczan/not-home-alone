@@ -44,6 +44,12 @@ async function taskNow(taskId: unknown): Promise<Task> {
   return (await requestAs(family, parent, "GET", `/api/v1/tasks/${String(taskId)}`)).json<Task>();
 }
 
+async function doneTasks(filter: Readonly<Record<string, unknown>>): Promise<unknown> {
+  return (await callAction(family, assistant, "list_tasks", { status: "done", ...filter }))[
+    "items"
+  ];
+}
+
 it("adds a task recorded as made through the assistant, once when the call is sent again", async () => {
   const asked = { title: "Water the plants", givenTo: child.member.id, steps: ["Balcony"] };
   const added = await callAction(family, assistant, "add_task", asked);
@@ -140,4 +146,42 @@ it("reads a task in full, naming another member who wrote it", async () => {
     writtenBy: "member",
     writerName: parent.member.displayName,
   });
+});
+
+it("adds steps once when the change is sent again", async () => {
+  const task = await makeTask(parent, { title: "Pack", checklist: [{ text: "Coats" }] });
+  const asked = { id: task.id, addSteps: ["Socks", "Hats"] };
+  expect(await callAction(family, assistant, "change_task", asked)).toMatchObject({
+    addedSteps: 2,
+  });
+  expect(await callAction(family, assistant, "change_task", asked)).toMatchObject({
+    addedSteps: 0,
+  });
+  expect((await taskNow(task.id)).checklist.map(({ text }) => text)).toEqual([
+    "Coats",
+    "Socks",
+    "Hats",
+  ]);
+});
+
+it("lists the done tasks asked for, and still names who wrote one it changed", async () => {
+  const theirs = await makeTask(otherParent, { title: "Bins", dueDate: "2026-03-03" });
+  const mine = await makeTask(parent, { title: "Post", assigneeId: parent.member.id });
+  for (const { id } of [theirs, mine]) {
+    await callAction(family, assistant, "mark_task_done", { id });
+  }
+
+  const bins = {
+    id: theirs.id,
+    writtenBy: "member",
+    writerName: otherParent.member.displayName,
+  };
+  expect(await doneTasks({ givenTo: "anyone" })).toEqual([expect.objectContaining(bins)]);
+  expect(await doneTasks({ dueFrom: "2026-03-03", dueTo: "2026-03-03" })).toEqual([
+    expect.objectContaining(bins),
+  ]);
+  expect(await doneTasks({ dueFrom: "2026-03-04" })).toEqual([]);
+  expect(await doneTasks({ givenTo: parent.member.id })).toEqual([
+    expect.objectContaining({ id: mine.id }),
+  ]);
 });

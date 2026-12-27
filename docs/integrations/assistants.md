@@ -117,7 +117,8 @@ hidden from the member isn't listed.
   profiles are listed by `list_events` and not found.
 - **Notes and shopping:** a new item on a list is never merged with one there.
   Text added to a note goes after what it holds, as a new paragraph.
-- **Tasks:** `change_task` adds steps after those there are, and `mark_task_done`
+- **Tasks:** `change_task` adds steps after those there are, but not those the
+  checklist ends with already, as a call may be sent again. `mark_task_done`
   refuses a task given to another member, even when the member could mark it done
   in the app.
 - **Short answers:** at most 50 items, and 20,000 characters; a cut answer says

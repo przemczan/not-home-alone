@@ -340,6 +340,18 @@ describe("the home events", () => {
     expect((await whoIsHome(family)).everyoneOut).toBe(true);
   });
 
+  it("don't call a member home once an approximate position is far from it", async () => {
+    const family = await homeFamily();
+    await choose(family, family.dad);
+    await isAt(family, family.dad, HOME);
+    later(family, 5);
+    await isAt(family, family.dad, HOME, { accuracyM: 2000 });
+    expect((await whoIsHome(family)).everyoneOut).toBe(false);
+    later(family, 5);
+    await isAt(family, family.dad, { latitude: 50.06, longitude: 19.94 }, { accuracyM: 2000 });
+    expect((await whoIsHome(family)).everyoneOut).toBe(true);
+  });
+
   it("aren't sent after a reconnect once the position is over 30 minutes old", async () => {
     const family = await homeFamily();
     await choose(family, family.dad);

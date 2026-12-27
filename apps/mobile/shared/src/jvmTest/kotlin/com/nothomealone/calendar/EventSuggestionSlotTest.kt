@@ -67,8 +67,10 @@ class EventSuggestionSlotTest {
 
     @Test
     fun somebodyUnknownIsChosenBeforeItIsAdded() =
-        test(SuggestedPerson("Anna", "m1"), SuggestedPerson("Kasia", null)) { host ->
-            waitUntil { host.look?.choice?.question == "“Kasia” isn't in your family here. Who takes part?" }
+        test(SuggestedPerson("Anna", "m1"), SuggestedPerson("Kasia", null), SuggestedPerson("Ola", null)) { host ->
+            waitUntil {
+                host.look?.choice?.question == "“Kasia” isn't in your family here. “Ola” isn't in your family here. Who takes part?"
+            }
             assertFalse(runBlocking { host.thing.add() })
             assertTrue(repository.created.isEmpty())
 

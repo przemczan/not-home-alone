@@ -5,6 +5,7 @@ import {
   type JustSayIt,
   type Notification,
   type ProblemType,
+  type SentTo,
   type Suggestions,
 } from "@nothomealone/contracts";
 import type { LightMyRequestResponse } from "fastify";
@@ -141,8 +142,11 @@ async function connect(connection: object = local, changed: object = {}): Promis
 const testClaude = () => call(admin, "POST", TEST, claudeConnection);
 const refuseKey = () => answered(401, {});
 
-const say = (member: SignedInTestMember, sentence = SENTENCE) =>
-  call(member, "POST", JUST_SAY_IT, { sentence });
+const atHome: SentTo = { receiver: "home-network", host: null };
+const toClaude: SentTo = { receiver: "claude", host: null };
+
+const say = (member: SignedInTestMember, sentence = SENTENCE, sentTo = atHome) =>
+  call(member, "POST", JUST_SAY_IT, { sentence, sentTo });
 
 async function currentProvider(): Promise<AiProvider | null> {
   const response = await call(admin, "GET", SETTINGS);
@@ -324,7 +328,7 @@ describe('"Just say it"', () => {
     const profile = { timeZone: "Asia/Tokyo", language: "en" };
     const changed = await call(admin, "PATCH", "/api/v1/account/profile", profile);
     expect(changed.statusCode, changed.body).toBe(200);
-    await say(admin, "kup mleko");
+    await say(admin, "kup mleko", toClaude);
 
     expect(provider.requests).toHaveLength(1);
     const [request] = provider.requests;
@@ -367,7 +371,7 @@ describe('"Just say it"', () => {
     expect(await justSayItFor(parent)).toEqual({
       available: true,
       kinds: ["shopping-item"],
-      sentTo: { receiver: "home-network", host: null },
+      sentTo: atHome,
       needsAdmin: false,
     });
     provider.answer = () => openAi([dentist, milk]);
@@ -378,6 +382,20 @@ describe('"Just say it"', () => {
     await call(admin, "PUT", SETTINGS, { ...local, ...use, childrenMayUse: true });
     await setPermissions(child, { "shopping-list": "edit" });
     expect((await justSayItFor(child)).kinds).toContain("shopping-item");
+  });
+
+  it("sends nothing to a provider the member wasn't told of", async () => {
+    await connect();
+    const { sentTo } = await justSayItFor(admin);
+    provider.answer = () => claude([milk]);
+    await connect(claudeConnection);
+
+    expectProblem(
+      await say(admin, SENTENCE, sentTo ?? undefined),
+      409,
+      problemTypes.aiProviderChanged,
+    );
+    expect(provider.requests).toEqual([]);
   });
 
   it.each<[string, OutgoingRequestResult, ProblemType]>([
@@ -465,7 +483,7 @@ describe('"Just say it"', () => {
     const leaving = fetch(`${address}${JUST_SAY_IT}`, {
       method: "POST",
       headers: { ...apiHeaders, "content-type": "application/json", cookie: admin.cookie },
-      body: JSON.stringify({ sentence: SENTENCE }),
+      body: JSON.stringify({ sentence: SENTENCE, sentTo: atHome }),
       signal: left.signal,
     }).catch(() => "left");
     const waiting = others.slice(0, 3).map((member) => say(member));

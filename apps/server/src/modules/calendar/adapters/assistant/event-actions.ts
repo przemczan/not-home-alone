@@ -231,11 +231,11 @@ export function eventAssistantActions(services: EventAssistantServices): ModuleA
       event: (context, id) => {
         const actor = actorIn(context);
         const familyZone = services.timeZones.family();
-        const outsideId = parseOutsideOccurrenceId(id);
-        if (outsideId !== undefined) {
+        const outsideName = parseOutsideOccurrenceId(id);
+        if (outsideName !== undefined) {
           // Without the tick an outside event answers as one that doesn't exist.
           const item = context.outsideCalendars
-            ? services.outsideEvents.find(actor, outsideId, familyZone)
+            ? services.outsideEvents.find(actor, outsideName, familyZone)
             : undefined;
           return item === undefined ? undefined : outsideInFull(context, item, familyZone);
         }
@@ -356,10 +356,10 @@ function outsideSummary(
   item: OutsideItem,
   familyZone: string,
 ): Record<string, unknown> {
-  const { id, allDay, texts } = item.occurrence;
+  const { allDay, texts } = item.occurrence;
   return {
     kind: "event",
-    id: outsideOccurrenceIdOf(id),
+    id: outsideOccurrenceIdOf(item.occurrence),
     title: context.outsideText(texts.title),
     ...familyTimesOf({ ...item, allDay }, familyZone),
     ...(texts.place === "" ? {} : { place: context.outsideText(texts.place) }),

@@ -19,7 +19,7 @@ import {
   type TaskSuggestion,
 } from "@nothomealone/contracts";
 import { z } from "zod";
-import { normalisedName } from "../search/word-match.ts";
+import { normalisedName, wordsOf } from "../search/word-match.ts";
 import { addDays, localDay, localTime, zonedTime } from "../zoned-time.ts";
 import { SPEAKER } from "./question.ts";
 
@@ -41,6 +41,8 @@ export interface SuggestionContext {
   readonly taskMembers: readonly NamedMember[];
 }
 
+/** The entries of an answer that are read: a few more than are shown, as some may not hold. */
+const ENTRIES_READ_MAX = 5 * SUGGESTIONS_MAX;
 const PEOPLE_MAX = 20;
 const PERSON_NAME_MAX_LENGTH = 100;
 
@@ -72,7 +74,9 @@ const answerSchema = z.object({ suggestions: z.array(z.unknown()) });
 export function suggestionsOf(answer: unknown, context: SuggestionContext): Suggestion[] | null {
   const parsed = answerSchema.safeParse(answer);
   if (!parsed.success) return null;
-  const entries = parsed.data.suggestions.map((entry) => entrySchema.safeParse(entry).data);
+  const entries = parsed.data.suggestions
+    .slice(0, ENTRIES_READ_MAX)
+    .map((entry) => entrySchema.safeParse(entry).data);
   const isUnasked = (entry: Entry | undefined): boolean =>
     entry !== undefined && !context.kinds.includes(entry.kind);
   // What the member can't add is no fault of the answer: nothing to add was found.
@@ -193,11 +197,10 @@ function peopleOf(
     const name = given.trim().slice(0, PERSON_NAME_MAX_LENGTH);
     const normalised = normalisedName(name);
     if (normalised === "") continue;
-    const matches = members.filter((member) =>
+    const matches =
       normalised === SPEAKER
-        ? member.memberId === callerId
-        : normalisedName(member.displayName) === normalised,
-    );
+        ? members.filter(({ memberId }) => memberId === callerId)
+        : namesakesOf(normalised, members);
     const [match] = matches;
     const person =
       match !== undefined && matches.length === 1
@@ -206,6 +209,14 @@ function peopleOf(
     people.set(person.memberId ?? normalised, person);
   }
   return [...people.values()];
+}
+
+/** The members of the name in full, or else those with it as their first name. */
+function namesakesOf(normalised: string, members: readonly NamedMember[]): readonly NamedMember[] {
+  const inFull = members.filter(({ displayName }) => normalisedName(displayName) === normalised);
+  return inFull.length > 0
+    ? inFull
+    : members.filter(({ displayName }) => wordsOf(normalisedName(displayName))[0] === normalised);
 }
 
 /** A real day of the calendar, `YYYY-MM-DD`. */

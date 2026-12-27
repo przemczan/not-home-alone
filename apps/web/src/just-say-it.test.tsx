@@ -1,4 +1,9 @@
-import { problemTypes, type ShoppingList, type Suggestion } from "@nothomealone/contracts";
+import {
+  problemTypes,
+  type SentTo,
+  type ShoppingList,
+  type Suggestion,
+} from "@nothomealone/contracts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -293,6 +298,57 @@ describe("Just say it", () => {
     expect(screen.getByRole("button", { name: "Suggest" })).toBeDisabled();
     await user.type(await field(), "!");
     expect(screen.getByRole("button", { name: "Suggest" })).toBeEnabled();
+  });
+
+  it("sends nothing to a provider changed since, and says who reads it now", async () => {
+    let sentTo: SentTo = { receiver: "home-network", host: null };
+    const { calls, user } = open([], {
+      "GET /api/v1/just-say-it": () => ({
+        available: true,
+        kinds: ["shopping-item"],
+        sentTo,
+        needsAdmin: false,
+      }),
+      "POST /api/v1/just-say-it": () => {
+        sentTo = { receiver: "claude", host: null };
+        return problem(problemTypes.aiProviderChanged, 409);
+      },
+    });
+    await say(user);
+
+    expect(await screen.findByText(/^Your sentence wasn't sent/)).toBeInTheDocument();
+    expect(screen.getByText(/Goes to Claude\./)).toBeInTheDocument();
+    expect(await field()).toHaveValue(SENTENCE);
+    await user.click(screen.getByRole("button", { name: "Suggest" }));
+    await waitFor(() => {
+      expect(calls.filter(({ method }) => method === "POST").map(({ body }) => body)).toEqual([
+        { sentence: SENTENCE, sentTo: { receiver: "home-network", host: null } },
+        { sentence: SENTENCE, sentTo: { receiver: "claude", host: null } },
+      ]);
+    });
+  });
+
+  it("keeps the sentence once it is turned off, until the field is emptied", async () => {
+    let available = true;
+    const { user } = open([], {
+      "GET /api/v1/just-say-it": () => ({
+        available,
+        kinds: available ? ["shopping-item"] : [],
+        sentTo: available ? { receiver: "claude", host: null } : null,
+        needsAdmin: false,
+      }),
+      "POST /api/v1/just-say-it": () => {
+        available = false;
+        return problem(problemTypes.aiProviderOff, 409);
+      },
+    });
+    await say(user);
+
+    expect(await screen.findByText("“Just say it” is off now.")).toBeInTheDocument();
+    expect(await field()).toHaveValue(SENTENCE);
+    expect(screen.getByRole("button", { name: "Suggest" })).toBeDisabled();
+    await user.clear(await field());
+    expect(screen.queryByRole("textbox", { name: "Just say it" })).toBeNull();
   });
 
   it("stops without an error, and keeps the sentence", async () => {

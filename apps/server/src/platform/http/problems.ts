@@ -113,6 +113,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.assistantSignInInvalid]: "The assistant's request can't be trusted",
   [problemTypes.assistantModuleNotOffered]: "The module isn't on offer to an assistant",
   [problemTypes.aiProviderOff]: "No AI provider is on",
+  [problemTypes.aiProviderChanged]: "The AI provider has changed",
   [problemTypes.aiProviderNotTested]: "The AI provider hasn't passed a test yet",
   [problemTypes.aiProviderNotAnswering]: "The AI provider isn't answering",
   [problemTypes.aiProviderNeedsAdmin]: "The AI provider needs an admin's attention",

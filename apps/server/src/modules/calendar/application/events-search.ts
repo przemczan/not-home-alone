@@ -86,10 +86,10 @@ export class EventsSearch implements ModuleSearch {
 }
 
 function outsideItemOf(item: OutsideItem, timeZone: string): FoundItem {
-  const { id, allDay, texts } = item.occurrence;
+  const { allDay, texts } = item.occurrence;
   return {
     kind: "event",
-    itemId: outsideOccurrenceIdOf(id),
+    itemId: outsideOccurrenceIdOf(item.occurrence),
     title: texts.title,
     path: dayPath(dateOf(item.startLocal)),
     text: textOf(familyTimesOf({ ...item, allDay }, timeZone), texts.place, texts.description),

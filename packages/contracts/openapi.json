@@ -32540,12 +32540,12 @@
       },
       "post": {
         "operationId": "suggestFromSentence",
-        "description": "Sends the sentence to the AI provider and answers what it suggests adding; it adds nothing and keeps nothing. Fails with `ai-provider-off`, `ai-provider-not-answering`, `ai-provider-needs-admin` or `ai-answer-not-usable`. At most 30 an hour per member, one at a time.",
+        "description": "Sends the sentence to the AI provider and answers what it suggests adding; it adds nothing and keeps nothing. It sends nothing and fails with `ai-provider-changed` once the sentence would go to someone other than `sentTo`. Also fails with `ai-provider-off`, `ai-provider-not-answering`, `ai-provider-needs-admin` or `ai-answer-not-usable`. At most 30 an hour per member, one at a time.",
         "x-access": "member",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "requestBody": {
           "required": true,
-          "description": "The sentence to find suggestions in.",
+          "description": "The sentence to find suggestions in, and who the member lets read it.",
           "content": {
             "application/json": {
               "schema": {
@@ -32556,11 +32556,28 @@
                     "minLength": 1,
                     "maxLength": 500,
                     "description": "What the member typed, 1–500 characters once trimmed."
+                  },
+                  "sentTo": {
+                    "type": "object",
+                    "properties": {
+                      "receiver": {
+                        "type": "string",
+                        "enum": ["claude", "openai", "home-network", "other"],
+                        "description": "Claude, OpenAI, a model in the home network, or another service."
+                      },
+                      "host": {
+                        "description": "Another service's host; null for the others.",
+                        "type": ["string", "null"]
+                      }
+                    },
+                    "required": ["receiver", "host"],
+                    "additionalProperties": false,
+                    "description": "Who the member was told reads the sentence, as `GET /just-say-it` answered it."
                   }
                 },
-                "required": ["sentence"],
+                "required": ["sentence", "sentTo"],
                 "additionalProperties": false,
-                "description": "The sentence to find suggestions in."
+                "description": "The sentence to find suggestions in, and who the member lets read it."
               }
             }
           }

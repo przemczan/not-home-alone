@@ -53,8 +53,9 @@ Settings › Integrations › AI provider. Off by default, and one at a time.
   [time zone](../accounts-and-access/decisions/0025-member-time-zone.md), in
   English and Polish. A task's due time is then turned into the family's.
 - **People:** the provider answers a name as written, in its basic form, and the
-  server matches it to a member's display name, ignoring case and accents. No
-  match, or two, leaves it for the member to pick.
+  server matches it to a member's display name, or to a first name only one
+  member has, ignoring case and accents. No match, or two, leaves it for the
+  member to pick.
 - **The list** for a shopping item is picked on screen, the last one used first.
 - The sentence, the answer and the suggestions are never stored or logged.
 
@@ -70,6 +71,9 @@ Exactly this, and nothing from the family's items:
 Never a member's name, id, email or address, unless the member typed it in the
 sentence. The provider does see the server's internet address and the key.
 
+The sentence goes only to who the screen said reads it. When an admin has changed
+the provider since, nothing is sent, and the member sees who reads it now first.
+
 - **The answer is only data.** The provider gets no tools. The server checks
   every field against the API's own rules, drops what doesn't fit and ignores
   anything else, so a sentence pasted from elsewhere can suggest, not do.
@@ -82,9 +86,11 @@ hand.
 
 | What happened | The member sees | Also |
 |---|---|---|
+| An admin turned it off, or the member may no longer use it | "“Just say it” is off now." | the field stays until it is emptied |
 | No answer in 30 seconds (60 for OpenAI-compatible, as a local model may have to load), no connection, or the provider is down or busy | "The AI provider isn't answering. Try again in a moment." | |
 | The key is refused, credit is used up, or the model is gone | "The AI provider needs an admin's attention." | admins get one admin alert, until a call works again |
 | The answer can't be used, or was refused | "That didn't work. Try saying it another way." | |
+| The provider was changed since the screen said who reads the sentence | "Your sentence wasn't sent: the AI provider has just changed." and who reads it now | nothing was sent |
 | Nothing to add was found | "Nothing to add was found in that." | |
 | Too many tries | "Too many tries. Wait a few minutes." | |
 

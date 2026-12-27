@@ -1,6 +1,6 @@
 import { InvalidTaskCursor } from "../domain/errors.ts";
 import { inOpenOrder, type Task } from "../domain/task.ts";
-import type { TaskRepository } from "../ports/task-repository.ts";
+import type { CompletedFilter, TaskRepository } from "../ports/task-repository.ts";
 import type { Actor, Viewer } from "./actor.ts";
 import { decodeCursor, encodeCursor } from "./page-cursor.ts";
 
@@ -30,7 +30,7 @@ export class ListTasks {
 
   /** Throws `InvalidTaskCursor` for a cursor this list never answered. */
   execute(viewer: Viewer, view: Exclude<TaskView, "mine">, cursor?: string): TaskPage {
-    if (view === "completed") return this.#completed(viewer, cursor);
+    if (view === "completed") return this.completed(viewer, cursor);
     return openPage(this.#tasks.openTasks(viewer.familyId, viewer.memberId));
   }
 
@@ -39,7 +39,8 @@ export class ListTasks {
     return openPage(this.#tasks.openTasks(familyId, memberId, { assigneeId: memberId }));
   }
 
-  #completed(viewer: Viewer, cursor: string | undefined): TaskPage {
+  /** A page of the done tasks the filter lets through; throws as `execute` does. */
+  completed(viewer: Viewer, cursor: string | undefined, filter?: CompletedFilter): TaskPage {
     const position =
       cursor === undefined ? undefined : decodeCursor(cursor, () => new InvalidTaskCursor());
     const after = position === undefined ? undefined : { doneAt: position.at, id: position.id };
@@ -48,6 +49,7 @@ export class ListTasks {
       viewer.memberId,
       after,
       COMPLETED_PAGE_SIZE + 1,
+      filter,
     );
     const page = rows.slice(0, COMPLETED_PAGE_SIZE);
     const last = page.at(-1);

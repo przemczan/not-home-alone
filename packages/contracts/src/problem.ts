@@ -343,6 +343,11 @@ export const problemTypes = {
   assistantModuleNotOffered: "/problems/assistant-module-not-offered",
   /** No AI provider is on. Answered with 409. */
   aiProviderOff: "/problems/ai-provider-off",
+  /**
+   * A sentence would go to someone other than the member was told, so it wasn't sent. Answered with
+   * 409.
+   */
+  aiProviderChanged: "/problems/ai-provider-changed",
   /** Turning the AI provider on needs a passed test of the same connection. Answered with 409. */
   aiProviderNotTested: "/problems/ai-provider-not-tested",
   /** The AI provider can't be reached, is busy or took too long. Answered with 502. */

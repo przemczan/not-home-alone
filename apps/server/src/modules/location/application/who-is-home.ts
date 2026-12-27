@@ -4,7 +4,7 @@ import {
   type HomeOrAwayNow,
   type Whereabouts,
 } from "../domain/home-or-away.ts";
-import { mayBeInside } from "../domain/place-presence.ts";
+import { isClearlyOutside, mayBeInside } from "../domain/place-presence.ts";
 import type { StoredPlace } from "../domain/places.ts";
 import type { Position } from "../domain/positions.ts";
 import type { Clock } from "../ports/clock.ts";
@@ -108,7 +108,9 @@ export class WhoIsHome {
   ): Whereabouts["home"] {
     if (home === undefined) return "not-marked";
     const places = this.#dependencies.presence.of(familyId, memberId);
-    if (places.some(({ placeId }) => placeId === home.id)) return "inside";
+    const wasInside = places.some(({ placeId }) => placeId === home.id);
+    // An approximate position never ends a presence, but one far away does say they aren't home.
+    if (wasInside && (latest === undefined || !isClearlyOutside(latest, home))) return "inside";
     return latest !== undefined && mayBeInside(latest, home) ? "unsure" : "outside";
   }
 }

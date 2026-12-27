@@ -3,6 +3,7 @@ package com.nothomealone.today
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
@@ -24,6 +25,7 @@ import com.nothomealone.justsayit.FakeThing
 import com.nothomealone.justsayit.JustSayItOffer
 import com.nothomealone.justsayit.SayingFailedException
 import com.nothomealone.justsayit.SayingFailure
+import com.nothomealone.justsayit.SentenceReceiver
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.SuggestedChoice
@@ -314,13 +316,49 @@ class TodayScreenTest {
             waitFor(hasText("1 thing to add"))
         }
 
+    @Test
+    fun offlineTheArrowAddsASentenceByHand() =
+        runDesktopComposeUiTest {
+            val adding = TestAdding(worksOffline = true)
+            showToday(
+                listOf(TestModule("tasks", todayAdding = adding)),
+                offline = Offline(since = null),
+                justSayIt = justSayIt(FakeThing("Milk")),
+            )
+            waitFor(hasSetTextAction())
+            onNode(hasSetTextAction()).performTextInput(SENTENCE)
+
+            clickOnUiThread(hasContentDescription("Add a task"))
+
+            waitFor(hasText("$SENTENCE added"))
+            assertEquals(listOf(SENTENCE), adding.added)
+        }
+
+    @Test
+    fun aSentenceBeingSaidIsBackInTheFieldAfterLeavingToday() =
+        runDesktopComposeUiTest {
+            var onToday by mutableStateOf(true)
+            val holder = justSayIt(FakeThing("Milk"))
+            showToday(listOf(TestModule("tasks", todayAdding = TestAdding())), justSayIt = holder, shown = { onToday })
+            waitFor(hasSetTextAction())
+            onNode(hasSetTextAction()).performTextInput(SENTENCE)
+            clickOnUiThread(hasContentDescription("Just say it"))
+            waitFor(hasText("Claude is reading it"))
+
+            onToday = false
+            waitForIdle()
+            onToday = true
+
+            waitFor(hasSetTextAction() and hasText(SENTENCE))
+        }
+
     private val sentences = FakeJustSayItRepository()
     private val anything = Suggestion.Task(title = "", dueDate = null, dueTime = null, person = null)
 
     /** "Just say it", which answers a sentence with [things], one for each suggestion in turn. */
     private fun justSayIt(
         vararg things: SuggestedThing,
-        offer: JustSayItOffer? = JustSayItOffer(sentTo = "Claude", needsAdmin = false),
+        offer: JustSayItOffer? = JustSayItOffer(sentTo = SentenceReceiver.Claude, needsAdmin = false),
     ): TodayJustSayIt {
         val left = things.iterator()
         return TodayJustSayIt(offer, sentences, listOf(SuggestionSlot { left.next() }))
@@ -346,27 +384,32 @@ class TodayScreenTest {
         newerApp: NewerAppNoticeState? = null,
         modulesLoaded: () -> TodaySectionState = { TodaySectionState.Shown },
         justSayIt: TodayJustSayIt? = null,
+        shown: () -> Boolean = { true },
     ) {
         setContent {
-            back.Provide {
-                CalendarStates.Host {
-                    val known = modulesLoaded() != TodaySectionState.Loading
-                    TodayContent(
-                        uiState =
-                            TodayUiState(
-                                memberName = "Anna",
-                                now = LocalDateTime(2026, 12, 15, 9, 30),
-                                enabled = if (known) modules else emptyList(),
-                                modules = modulesLoaded(),
-                                mayAddTo = modules.filter { it.todayAdding != null }.map(ModuleEntry::key).toSet(),
-                                unreadNotifications = unreadNotifications,
-                                newestNotification = newestNotification,
-                                offline = offline,
-                                newerApp = newerApp,
-                            ),
-                        navigator = NoNavigation,
-                        justSayIt = justSayIt,
-                    )
+            val screens = rememberSaveableStateHolder()
+            if (!shown()) return@setContent
+            screens.SaveableStateProvider("today") {
+                back.Provide {
+                    CalendarStates.Host {
+                        val known = modulesLoaded() != TodaySectionState.Loading
+                        TodayContent(
+                            uiState =
+                                TodayUiState(
+                                    memberName = "Anna",
+                                    now = LocalDateTime(2026, 12, 15, 9, 30),
+                                    enabled = if (known) modules else emptyList(),
+                                    modules = modulesLoaded(),
+                                    mayAddTo = modules.filter { it.todayAdding != null }.map(ModuleEntry::key).toSet(),
+                                    unreadNotifications = unreadNotifications,
+                                    newestNotification = newestNotification,
+                                    offline = offline,
+                                    newerApp = newerApp,
+                                ),
+                            navigator = NoNavigation,
+                            justSayIt = justSayIt,
+                        )
+                    }
                 }
             }
         }
@@ -395,6 +438,7 @@ class TodayScreenTest {
 
     private class TestAdding(
         private val takesText: Boolean = true,
+        override val worksOffline: Boolean = false,
     ) : TodayAdding {
         val added = mutableListOf<String>()
         var fails = false

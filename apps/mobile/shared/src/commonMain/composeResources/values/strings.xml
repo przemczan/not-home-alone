@@ -2451,10 +2451,12 @@
   <string name="common_just_say_it_close">Close</string>
   <string name="common_just_say_it_done">Done</string>
   <string name="common_just_say_it_due">due %1$s</string>
+  <string name="common_just_say_it_failures_changed">Your sentence wasn't sent: the AI provider has just changed.</string>
   <string name="common_just_say_it_failures_needs_admin">The AI provider needs an admin's attention.</string>
   <string name="common_just_say_it_failures_not_answering">The AI provider isn't answering. Try again in a moment.</string>
   <string name="common_just_say_it_failures_not_usable">That didn't work. Try saying it another way.</string>
   <string name="common_just_say_it_failures_nothing_found">Nothing to add was found in that.</string>
+  <string name="common_just_say_it_failures_off">“Just say it” is off now.</string>
   <string name="common_just_say_it_failures_too_many_tries">Too many tries. Wait a few minutes.</string>
   <string name="common_just_say_it_fields_amount">Amount</string>
   <string name="common_just_say_it_fields_choose_list">Choose a list</string>

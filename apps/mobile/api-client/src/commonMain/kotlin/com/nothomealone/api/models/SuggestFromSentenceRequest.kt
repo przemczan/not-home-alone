@@ -23,22 +23,26 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.SuggestFromSentenceRequestSentTo
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The sentence to find suggestions in.
+ * The sentence to find suggestions in, and who the member lets read it.
  *
  * @param sentence What the member typed, 1–500 characters once trimmed.
+ * @param sentTo
  */
 @Serializable
 
 data class SuggestFromSentenceRequest (
 
     /* What the member typed, 1–500 characters once trimmed. */
-    @SerialName(value = "sentence") @Required val sentence: kotlin.String
+    @SerialName(value = "sentence") @Required val sentence: kotlin.String,
+
+    @SerialName(value = "sentTo") @Required val sentTo: SuggestFromSentenceRequestSentTo
 
 ) {
 

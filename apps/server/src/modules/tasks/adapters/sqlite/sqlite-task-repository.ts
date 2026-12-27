@@ -3,9 +3,12 @@ import {
   asc,
   desc,
   eq,
+  gte,
   inArray,
   isNotNull,
+  isNull,
   lt,
+  lte,
   notExists,
   or,
   sql,
@@ -22,7 +25,11 @@ import {
   type TaskPriority,
 } from "../../domain/task.ts";
 import type { Repeat } from "../../domain/series.ts";
-import type { CompletedPosition, TaskRepository } from "../../ports/task-repository.ts";
+import type {
+  CompletedFilter,
+  CompletedPosition,
+  TaskRepository,
+} from "../../ports/task-repository.ts";
 import { taskChecklistSteps, taskComments, tasks, taskSeries } from "./schema.ts";
 import { repeatOf } from "./sqlite-series-repository.ts";
 
@@ -66,9 +73,14 @@ export class SqliteTaskRepository implements TaskRepository {
     viewerId: string | null,
     after: CompletedPosition | undefined,
     limit: number,
+    { assigneeId, dueFrom, dueTo }: CompletedFilter = {},
   ): Task[] {
     const conditions = [eq(tasks.familyId, familyId), eq(tasks.status, "done"), seenBy(viewerId)];
     if (after !== undefined) conditions.push(doneBefore(after));
+    if (assigneeId === null) conditions.push(isNull(tasks.assigneeId));
+    else if (assigneeId !== undefined) conditions.push(eq(tasks.assigneeId, assigneeId));
+    if (dueFrom !== undefined) conditions.push(gte(tasks.dueDate, dueFrom));
+    if (dueTo !== undefined) conditions.push(lte(tasks.dueDate, dueTo));
     return this.#withSteps(
       familyId,
       this.#db

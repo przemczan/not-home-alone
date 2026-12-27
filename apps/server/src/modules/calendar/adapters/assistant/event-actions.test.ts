@@ -134,6 +134,17 @@ it("answers and takes times in the family's time zone, whichever the event keeps
   });
 });
 
+it("records no change when every value given is the one there", async () => {
+  const event = await makeEvent(parent, { title: "Call" });
+  const { start, end } = await callAction(family, assistant, "read", {
+    kind: "event",
+    id: event.id,
+  });
+  const asked = { id: event.id, title: "Call", start, end };
+  expect((await callAction(family, assistant, "change_event", asked))["changed"]).toEqual({});
+  expect(await eventNow(event.id)).not.toHaveProperty("changedThrough");
+});
+
 it("changes one day of a repeating event alone, by the id list_events answers", async () => {
   const event = await makeSwimming();
   const listed = await callAction(family, assistant, "list_events", FIRST_WEEKS);
@@ -308,7 +319,7 @@ it("gives outside events only with their tick, marked and trimmed", async () => 
     outsideCalendars: true,
   });
   const listed = await callAction(family, ticked, "list_events", FIRST_WEEKS);
-  const id = expect.stringMatching(/^outside-\d+$/) as unknown;
+  const id = expect.stringMatching(/^outside-\d+-2026-03-03$/) as unknown;
   const marked = { writtenBy: "outside", writerName: "School" };
   expect(listed["items"]).toEqual([
     {
@@ -332,6 +343,9 @@ it("gives outside events only with their tick, marked and trimmed", async () => 
   expect(read).toMatchObject({ title: "School trip", text: `${"x".repeat(499)}…`, ...marked });
   const changed = await callAction(family, ticked, "change_event", { id: asked.id, title: "Mine" });
   expect(changed.refused).toContain("no such");
+  // A refresh may give its id to another event.
+  const reused = { kind: "event", id: asked.id?.replace("2026-03-03", "2026-03-05") };
+  expect((await callAction(family, ticked, "read", reused)).refused).toContain("no such");
 
   expect(await callAction(family, assistant, "list_events", FIRST_WEEKS)).toEqual({ items: [] });
   expect(await callAction(family, assistant, "find", { words: "trip" })).toEqual({ items: [] });

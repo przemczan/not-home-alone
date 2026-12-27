@@ -193,9 +193,9 @@ private class SuggestedEvent(
                     .filter(String::isNotEmpty)
                     .joinToString(" · "),
             choice =
-                personToChoose(people)?.let { person ->
+                peopleToChoose(people).takeIf { it.isNotEmpty() }?.let { unclear ->
                     SuggestedChoice(
-                        question = questionAbout(person, people),
+                        question = questionAbout(unclear, people),
                         action = stringResource(Res.string.mobile_just_say_it_choose_taking_part),
                         icon = Res.drawable.ic_user,
                     )
@@ -210,20 +210,23 @@ private class SuggestedEvent(
         people: People,
     ): String? = (people.participant(memberId)?.displayName ?: named.find { it.memberId == memberId }?.name)?.let(::greetingName)
 
-    /** The first person named whom the member must choose somebody for, or nobody; null when there is none. */
-    private fun personToChoose(people: People): SuggestedPerson? =
-        named.takeUnless { peopleChosen }?.firstOrNull { person ->
-            person.memberId == null || (people.mayTakePart != null && people.participant(person.memberId) == null)
+    /** Those named whom the member must choose somebody for, or nobody; one choice settles them all. */
+    private fun peopleToChoose(people: People): List<SuggestedPerson> =
+        if (peopleChosen) {
+            emptyList()
+        } else {
+            named.filter { person ->
+                person.memberId == null || (people.mayTakePart != null && people.participant(person.memberId) == null)
+            }
         }
 
     @Composable
     private fun questionAbout(
-        person: SuggestedPerson,
+        unclear: List<SuggestedPerson>,
         people: People,
     ): String {
-        val whoTakesPart = stringResource(Res.string.common_just_say_it_who_takes_part)
-        val why = whyToChoose(person, people) ?: return whoTakesPart
-        return "${stringResource(why, person.name)} $whoTakesPart"
+        val whys = unclear.mapNotNull { person -> whyToChoose(person, people)?.let { stringResource(it, person.name) } }
+        return (whys + stringResource(Res.string.common_just_say_it_who_takes_part)).joinToString(" ")
     }
 
     /** Why [person] doesn't stand for one who may take part; null until the people it takes to know that load. */
@@ -335,7 +338,7 @@ private class SuggestedEvent(
     override suspend fun add(): Boolean {
         failure = null
         // The look asks who takes part by itself.
-        if (personToChoose(people.first { it.participants !is LoadState.Loading }) != null) return false
+        if (peopleToChoose(people.first { it.participants !is LoadState.Loading }).isNotEmpty()) return false
         return try {
             repository.createEvent(newEventOf(draft))
             true

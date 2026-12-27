@@ -2567,10 +2567,12 @@
   <string name="common_just_say_it_close">Zamknij</string>
   <string name="common_just_say_it_done">Gotowe</string>
   <string name="common_just_say_it_due">termin: %1$s</string>
+  <string name="common_just_say_it_failures_changed">Zdanie nie zostało wysłane: dostawca AI właśnie się zmienił.</string>
   <string name="common_just_say_it_failures_needs_admin">Dostawcą AI musi zająć się administrator.</string>
   <string name="common_just_say_it_failures_not_answering">Dostawca AI nie odpowiada. Spróbuj ponownie za chwilę.</string>
   <string name="common_just_say_it_failures_not_usable">To się nie udało. Spróbuj powiedzieć to inaczej.</string>
   <string name="common_just_say_it_failures_nothing_found">Nie ma w tym nic do dodania.</string>
+  <string name="common_just_say_it_failures_off">„Po prostu powiedz” jest teraz wyłączone.</string>
   <string name="common_just_say_it_failures_too_many_tries">Za dużo prób. Poczekaj kilka minut.</string>
   <string name="common_just_say_it_fields_amount">Ilość</string>
   <string name="common_just_say_it_fields_choose_list">Wybierz listę</string>
@@ -7101,7 +7103,7 @@
   <string name="webhooks_events_calendar_event_changed">Wydarzenie zostaje zmienione</string>
   <string name="webhooks_events_calendar_event_deleted">Wydarzenie zostaje usunięte</string>
   <string name="webhooks_events_chore_approval">Obowiązek czeka na akceptację, został zaakceptowany lub odesłany</string>
-  <string name="webhooks_events_everyone_is_out">Nie ma nikogo, kto to udostępnia</string>
+  <string name="webhooks_events_everyone_is_out">Wszyscy, którzy to udostępniają, są poza domem</string>
   <string name="webhooks_events_first_one_is_back">Pierwsza osoba wraca</string>
   <string name="webhooks_events_shopping_item_added">Pozycja zostaje dodana</string>
   <string name="webhooks_events_shopping_item_bought">Pozycja jest kupiona</string>

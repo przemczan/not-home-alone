@@ -95,6 +95,22 @@ describe("suggestionsOf", () => {
     expect(people("Babcia")).toMatchObject([{ person: { name: "Babcia", memberId: null } }]);
   });
 
+  it("knows a member by their first name alone, unless two share it", () => {
+    const kasia = { memberId: anna.memberId, displayName: "Kasia Nowak" };
+    const otherKasia = { memberId: tomek.memberId, displayName: "Kasia Lis" };
+    const personAmong = (taskMembers: readonly (typeof kasia)[]) =>
+      suggestionsOf(
+        { suggestions: [{ kind: "task", title: "Bins", people: ["kasia"] }] },
+        { ...context, taskMembers },
+      );
+    expect(personAmong([kasia, lukasz])).toMatchObject([
+      { person: { name: "Kasia Nowak", memberId: kasia.memberId } },
+    ]);
+    expect(personAmong([kasia, otherKasia])).toMatchObject([
+      { person: { name: "kasia", memberId: null } },
+    ]);
+  });
+
   it("leaves out fields that don't hold and drops what can't be added without them", () => {
     const suggestions = suggest([
       { ...event, date: "2026-02-30" },

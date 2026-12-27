@@ -30,6 +30,7 @@ sealed interface SayingStep {
 
     data class Reading(
         override val sentence: String,
+        val sentTo: SentenceReceiver,
     ) : SayingStep
 
     /** The sentence is back in the field. It isn't tried again by itself, as each try may cost money. */
@@ -50,6 +51,15 @@ sealed interface SayingStep {
         val kept: List<SuggestedEntry> get() = suggested.filterNot { it.leftOut }
     }
 }
+
+/** The sentence while it is neither in the field nor added, so it would be lost with the screen; null otherwise. */
+val SayingStep.heldSentence: String?
+    get() =
+        when (this) {
+            is SayingStep.Reading -> sentence
+            is SayingStep.Failed -> null
+            is SayingStep.Suggested -> sentence.takeIf { !adding && added.isEmpty() }
+        }
 
 /** One suggestion in the list, which the member may leave out and put back. */
 @Stable
@@ -81,14 +91,18 @@ class Saying(
 
     private var reading: Job? = null
 
-    fun say(sentence: String) {
+    /** Sends [sentence] to [sentTo], whom the member was told of. */
+    fun say(
+        sentence: String,
+        sentTo: SentenceReceiver,
+    ) {
         reading?.cancel()
-        step = SayingStep.Reading(sentence)
+        step = SayingStep.Reading(sentence, sentTo)
         reading =
             scope.launch {
                 step =
                     try {
-                        SayingStep.Suggested(sentence, entriesOf(sentence))
+                        SayingStep.Suggested(sentence, entriesOf(sentence, sentTo))
                     } catch (failed: SayingFailedException) {
                         giveBack(sentence)
                         SayingStep.Failed(sentence, failed.failure)
@@ -133,9 +147,12 @@ class Saying(
         }
     }
 
-    private suspend fun entriesOf(sentence: String): List<SuggestedEntry> =
+    private suspend fun entriesOf(
+        sentence: String,
+        sentTo: SentenceReceiver,
+    ): List<SuggestedEntry> =
         repository
-            .suggestionsIn(sentence)
+            .suggestionsIn(sentence, sentTo)
             .mapNotNull { suggestion -> slots.firstNotNullOfOrNull { it.suggestedOf(suggestion) } }
             .mapIndexed(::SuggestedEntry)
             .ifEmpty { throw SayingFailedException(SayingFailure.NothingFound) }

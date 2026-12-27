@@ -11505,8 +11505,8 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Sends the sentence to the AI provider and answers what it suggests adding; it adds nothing and keeps nothing. Fails with &#x60;ai-provider-off&#x60;, &#x60;ai-provider-not-answering&#x60;, &#x60;ai-provider-needs-admin&#x60; or &#x60;ai-answer-not-usable&#x60;. At most 30 an hour per member, one at a time.
-     * @param suggestFromSentenceRequest The sentence to find suggestions in.
+     * Sends the sentence to the AI provider and answers what it suggests adding; it adds nothing and keeps nothing. It sends nothing and fails with &#x60;ai-provider-changed&#x60; once the sentence would go to someone other than &#x60;sentTo&#x60;. Also fails with &#x60;ai-provider-off&#x60;, &#x60;ai-provider-not-answering&#x60;, &#x60;ai-provider-needs-admin&#x60; or &#x60;ai-answer-not-usable&#x60;. At most 30 an hour per member, one at a time.
+     * @param suggestFromSentenceRequest The sentence to find suggestions in, and who the member lets read it.
      * @return SuggestFromSentence200Response
      */
     @Suppress("UNCHECKED_CAST")

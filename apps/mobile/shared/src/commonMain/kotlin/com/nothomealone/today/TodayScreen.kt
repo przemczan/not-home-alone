@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.appupdate.AppUpdatesRoute
 import com.nothomealone.auth.AuthRepository
@@ -159,6 +160,10 @@ fun TodayScreen(
     val newest by notificationsRepository.newestUnread.collectAsStateWithLifecycle(null)
     val offline by remember(offlineState) { offlineState.offline }.collectAsStateWithLifecycle(null)
     val offer by justSayIt.offer.collectAsStateWithLifecycle(LoadState.Loading)
+    LifecycleResumeEffect(justSayIt) {
+        justSayIt.reloadOffer()
+        onPauseOrDispose {}
+    }
     TodayContent(
         uiState =
             TodayUiState(
@@ -426,7 +431,7 @@ private fun TodayDock(
     val saying = justSayIt?.let { rememberSaying(it, typed, snackbar) }
     val sayingTyped =
         saying?.takeIf { known }?.let { sayingTypedOf(typed, justSayIt.offer, it, offline, canAddByHand = typedChoices.isNotEmpty()) }
-    val saidPanel = saying?.let { sayingPanel(it, justSayIt.offer, typed) }
+    val saidPanel = saying?.let { sayingPanel(it, typed) }
     val form =
         allowed.firstOrNull { it.moduleKey == openForm }?.let { choice ->
             key(choice.moduleKey) { choice.adding.form(navigator, snackbar, onClosed = { openForm = null }) }

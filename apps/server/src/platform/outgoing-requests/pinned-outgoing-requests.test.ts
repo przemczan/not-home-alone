@@ -183,6 +183,18 @@ describe("PinnedOutgoingRequests", () => {
     expect(result).toEqual({ kind: "answered", status: 503, retryAfter: "120" });
   });
 
+  it("gives up on a server that switches protocols instead of answering", async () => {
+    const port = await listen((request) => {
+      request.socket.end(
+        "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n",
+      );
+    });
+    expect(await send(`http://ai.test:${String(port)}/`, [loopback])).toEqual({
+      kind: "failed",
+      reason: "unreachable",
+    });
+  });
+
   it("answers unreachable for a host with no address or nothing listening", async () => {
     const port = await listen((request) => request.socket.destroy());
     const unreachable = { kind: "failed", reason: "unreachable" };

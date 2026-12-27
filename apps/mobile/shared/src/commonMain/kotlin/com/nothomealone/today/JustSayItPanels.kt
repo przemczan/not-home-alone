@@ -9,7 +9,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -19,6 +21,7 @@ import com.nothomealone.justsayit.JustSayItRepository
 import com.nothomealone.justsayit.Saying
 import com.nothomealone.justsayit.SayingStep
 import com.nothomealone.justsayit.SuggestedEntry
+import com.nothomealone.justsayit.heldSentence
 import com.nothomealone.modules.SuggestedLook
 import com.nothomealone.modules.SuggestionSlot
 import com.nothomealone.resources.Res
@@ -72,6 +75,12 @@ internal fun rememberSaying(
                 },
             )
         }
+    // Leaving Today ends what is being said; the sentence is back in the field when the member returns.
+    var held by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(saying) {
+        held?.takeIf { typed.text.isEmpty() }?.let(typed.input::setTextAndPlaceCursorAtEnd)
+        snapshotFlow { saying.step?.heldSentence }.collect { held = it }
+    }
     // A failure is about its sentence alone: once that is changed or gone, the same words may be said again.
     val failed = (saying.step as? SayingStep.Failed)?.sentence
     LaunchedEffect(saying, failed, typed.text) { if (failed != null && failed != typed.text) saying.close() }
@@ -106,7 +115,6 @@ private class OpenSuggestion(
 @Composable
 internal fun sayingPanel(
     saying: Saying,
-    offer: JustSayItOffer?,
     typed: TypedText,
 ): DockPanel? {
     var opened by remember(saying) { mutableStateOf<OpenSuggestion?>(null) }
@@ -118,7 +126,7 @@ internal fun sayingPanel(
         }
 
         is SayingStep.Reading -> {
-            readingPanel(step, offer?.sentTo, onChange = { changeSaid(saying, typed) }, onClose = { stopSaying(saying, typed) })
+            readingPanel(step, onChange = { changeSaid(saying, typed) }, onClose = { stopSaying(saying, typed) })
         }
 
         is SayingStep.Suggested -> {
@@ -145,16 +153,12 @@ internal fun sayingPanel(
 @Composable
 private fun readingPanel(
     step: SayingStep.Reading,
-    sentTo: String?,
     onChange: () -> Unit,
     onClose: () -> Unit,
 ): DockPanel {
     val title =
-        if (sentTo == null) {
-            stringResource(Res.string.mobile_just_say_it_reading_home)
-        } else {
-            stringResource(Res.string.mobile_just_say_it_reading, sentTo)
-        }
+        step.sentTo.name?.let { stringResource(Res.string.mobile_just_say_it_reading, it) }
+            ?: stringResource(Res.string.mobile_just_say_it_reading_home)
     return DockPanel(key = "just-say-it-reading", title = title, onClose = onClose) {
         SaidSentence(step.sentence, onChange)
         DetailRow(

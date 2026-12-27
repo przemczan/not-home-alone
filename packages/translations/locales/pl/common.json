@@ -1505,6 +1505,8 @@
     "tooLong_other": "To {{count}} znaku. Najwyżej może być {{max}}.",
     "tooLongHint": "Powiedz to na dwa razy.",
     "failures": {
+      "off": "„Po prostu powiedz” jest teraz wyłączone.",
+      "changed": "Zdanie nie zostało wysłane: dostawca AI właśnie się zmienił.",
       "notAnswering": "Dostawca AI nie odpowiada. Spróbuj ponownie za chwilę.",
       "needsAdmin": "Dostawcą AI musi zająć się administrator.",
       "notUsable": "To się nie udało. Spróbuj powiedzieć to inaczej.",

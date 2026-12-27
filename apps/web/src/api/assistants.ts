@@ -2,6 +2,7 @@ import {
   assistantSettingsRoutes,
   assistantSignInRoutes,
   ownAssistantsRoutes,
+  problemTypes,
   type AssistantModule,
   type AssistantSettings,
 } from "@nothomealone/contracts";
@@ -9,11 +10,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { z } from "zod";
 import { appNavigation } from "./app-sign-in.ts";
 import { auditLogQueryKey } from "./audit-log.ts";
-import { callRoute } from "./client.ts";
+import { ApiProblem, callRoute } from "./client.ts";
 import { connectionsQueryKey } from "./connections.ts";
 
 export const ownAssistantsQueryKey = ["own-assistants"] as const;
 export const assistantSettingsQueryKey = ["assistant-settings"] as const;
+
+/** How often a request that got no answer is checked again before the page says so. */
+const SIGN_IN_RETRIES = 3;
 
 /** What a member lets an assistant use. */
 export interface AssistantReach {
@@ -105,6 +109,11 @@ export function useAssistantSignIn(request: AssistantSignInRequest) {
   return useQuery({
     queryKey: ["assistant-sign-in", request],
     queryFn: () => callRoute(assistantSignInRoutes.readAssistantSignIn, { query: request }),
+    // The same request stays refused.
+    retry: (failureCount, error) =>
+      !(
+        error instanceof ApiProblem && error.problem.type === problemTypes.assistantSignInInvalid
+      ) && failureCount < SIGN_IN_RETRIES,
   });
 }
 

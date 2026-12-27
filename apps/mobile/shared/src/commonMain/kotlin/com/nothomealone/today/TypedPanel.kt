@@ -14,10 +14,12 @@ import com.nothomealone.justsayit.SayingStep
 import com.nothomealone.justsayit.readsAsSentence
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.common_just_say_it_by_hand
+import com.nothomealone.resources.common_just_say_it_failures_changed
 import com.nothomealone.resources.common_just_say_it_failures_needs_admin
 import com.nothomealone.resources.common_just_say_it_failures_not_answering
 import com.nothomealone.resources.common_just_say_it_failures_not_usable
 import com.nothomealone.resources.common_just_say_it_failures_nothing_found
+import com.nothomealone.resources.common_just_say_it_failures_off
 import com.nothomealone.resources.common_just_say_it_failures_too_many_tries
 import com.nothomealone.resources.common_just_say_it_nothing_found_hint
 import com.nothomealone.resources.common_just_say_it_title
@@ -44,7 +46,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** What "Just say it" can do with the line typed now. */
 internal class SayingTyped(
-    /** The line reads as a sentence, so saying it comes first and is what the arrow does. */
+    /** The line reads as a sentence that can be said now, so saying it comes first and is what the arrow does. */
     val first: Boolean,
     /** Why saying this very line just failed; null when it didn't. */
     val failure: SayingFailure?,
@@ -86,19 +88,22 @@ internal fun sayingTypedOf(
                 null
             }
         }
-    val sentTo = offer?.sentTo
+    // Nothing said here gets anywhere until that changes, so the arrow adds the line by hand meanwhile.
+    val isOutOfUse = offline || offer == null || offer.needsAdmin
     return SayingTyped(
-        first = readsAsSentence(text) || !canAddByHand,
+        first = (readsAsSentence(text) && !isOutOfUse) || !canAddByHand,
         failure = failure,
         supporting =
             obstacle
-                ?: sentTo?.let { stringResource(Res.string.mobile_just_say_it_sends_to, it) }
+                ?: offer?.sentTo?.name?.let { stringResource(Res.string.mobile_just_say_it_sends_to, it) }
                 ?: stringResource(Res.string.mobile_just_say_it_stays_home),
         enabled = offer != null && obstacle == null,
         say = { said ->
-            typed.input.clearText()
-            typed.closedFor = null
-            saying.say(said)
+            if (offer != null) {
+                typed.input.clearText()
+                typed.closedFor = null
+                saying.say(said, offer.sentTo)
+            }
         },
     )
 }
@@ -155,16 +160,14 @@ private fun FailedRows(
     text: String,
 ) {
     val hint =
-        if (failure ==
-            SayingFailure.NothingFound
-        ) {
-            Res.string.common_just_say_it_nothing_found_hint
-        } else {
-            Res.string.common_just_say_it_by_hand
+        when (failure) {
+            SayingFailure.NothingFound -> stringResource(Res.string.common_just_say_it_nothing_found_hint)
+            SayingFailure.ProviderChanged if saying.enabled -> saying.supporting
+            else -> stringResource(Res.string.common_just_say_it_by_hand)
         }
     CalloutRow(
         title = stringResource(failure.words),
-        text = stringResource(hint),
+        text = hint,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Icon(icon = Res.drawable.ic_circle_alert, contentDescription = null, tint = NhaTheme.colors.destructiveText)
@@ -182,6 +185,8 @@ private val SayingFailure.words: StringResource
     get() =
         when (this) {
             SayingFailure.NotAnswering -> Res.string.common_just_say_it_failures_not_answering
+            SayingFailure.Off -> Res.string.common_just_say_it_failures_off
+            SayingFailure.ProviderChanged -> Res.string.common_just_say_it_failures_changed
             SayingFailure.NeedsAdmin -> Res.string.common_just_say_it_failures_needs_admin
             SayingFailure.NotUsable -> Res.string.common_just_say_it_failures_not_usable
             SayingFailure.TooManyTries -> Res.string.common_just_say_it_failures_too_many_tries

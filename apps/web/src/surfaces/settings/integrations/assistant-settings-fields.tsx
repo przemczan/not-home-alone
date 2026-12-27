@@ -12,6 +12,7 @@ import {
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useAssistantSettings, useChangeAssistantSettings } from "../../../api/assistants.ts";
+import { useConnections } from "../../../api/connections.ts";
 import { OfflineAlert } from "../../../shell/connections/connection-parts.tsx";
 import {
   connectionErrorKey,
@@ -35,6 +36,7 @@ export function AssistantSettingsFields({ assistants, moduleName }: AssistantSet
   const modulesLabel = useId();
   const settings = useAssistantSettings();
   const change = useChangeAssistantSettings();
+  const connections = useConnections();
   const [turningOff, setTurningOff] = useState(false);
 
   if (settings.data === undefined) {
@@ -62,6 +64,14 @@ export function AssistantSettingsFields({ assistants, moduleName }: AssistantSet
     change.mutate({ allowed, modules, ...fields }, onSuccess === undefined ? {} : { onSuccess });
   }
 
+  /** Members connect assistants without the page hearing of it, so the list is read again first. */
+  async function turnOff() {
+    change.reset();
+    const { data } = await connections.refetch();
+    if (data?.connections.some(({ kind }) => kind === "assistant") === true) setTurningOff(true);
+    else save({ allowed: false });
+  }
+
   const failure =
     change.error === null ? null : (
       <Alert tone="danger">{t(connectionErrorKey(change.error))}</Alert>
@@ -76,12 +86,8 @@ export function AssistantSettingsFields({ assistants, moduleName }: AssistantSet
         checked={allowed}
         disabled={!online}
         onChange={(next) => {
-          if (next || assistants.length === 0) {
-            save({ allowed: next });
-            return;
-          }
-          change.reset();
-          setTurningOff(true);
+          if (next) save({ allowed: true });
+          else void turnOff();
         }}
       />
       {online ? null : (

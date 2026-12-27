@@ -51,6 +51,8 @@ export class NotesSearch implements ModuleSearch {
 
 /** The text from a little before its first matching word, or from its start; the platform cuts it. */
 function pieceAround(text: string, words: readonly string[]): string {
+  // Once over the whole text, as a long note that matches by its title alone has no word to find.
+  if (!words.some((word) => textMatches(text, [word]))) return text.trim();
   const tokens = text.split(/(?<=\s)/u);
   let from = Math.max(
     0,

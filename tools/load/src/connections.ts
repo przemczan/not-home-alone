@@ -372,7 +372,10 @@ async function suggest(writer: ApiSession): Promise<void> {
   await writer.call({
     ...route,
     answer: route.responses[200],
-    body: { sentence: "dentist Friday at 5, buy milk" },
+    body: {
+      sentence: "dentist Friday at 5, buy milk",
+      sentTo: { receiver: "home-network", host: null },
+    },
   });
 }
 

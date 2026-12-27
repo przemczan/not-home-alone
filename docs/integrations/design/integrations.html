@@ -845,7 +845,7 @@ const EVENTS = () => [
   [M.tasks(), [[t('A task is added', 'Zadanie zostaje dodane'), 1], [t('A task is done', 'Zadanie jest zrobione'), 1], [t('A chore waits for approval, is approved or sent back', 'Obowiązek czeka na akceptację, został zaakceptowany lub odesłany'), 0]]],
   [M.calendar(), [[t('An event is added', 'Wydarzenie zostaje dodane'), 0], [t('An event is changed', 'Wydarzenie zostaje zmienione'), 0], [t('An event is deleted', 'Wydarzenie zostaje usunięte'), 0]]],
   [M.shopping(), [[t('An item is added', 'Pozycja zostaje dodana'), 0], [t('An item is bought', 'Pozycja jest kupiona'), 0]]],
-  [t('Home or away', 'W domu lub poza domem'), [[t('Someone gets home or leaves', 'Ktoś wraca do domu lub wychodzi'), 0], [t('Everyone who shares it is out', 'Nie ma nikogo, kto to udostępnia'), 0], [t('The first one is back', 'Pierwsza osoba wraca'), 0]]],
+  [t('Home or away', 'W domu lub poza domem'), [[t('Someone gets home or leaves', 'Ktoś wraca do domu lub wychodzi'), 0], [t('Everyone who shares it is out', 'Wszyscy, którzy to udostępniają, są poza domem'), 0], [t('The first one is back', 'Pierwsza osoba wraca'), 0]]],
 ];
 const hookForm = ({ name = t('Family dashboard', 'Tablica rodzinna'), url = 'https://hooks.example.com/nha', home = false, bad = '', homeEvents = false } = {}) => `${wField(t('Name', 'Nazwa'), wInput(name, { ph: t('Family dashboard', 'Tablica rodzinna'), cls: name ? '' : 'focus' }))}
   ${wField(t('Address', 'Adres'), wInput(url, { ph: 'https://', cls: bad ? 'bad' : '' }), { bad })}

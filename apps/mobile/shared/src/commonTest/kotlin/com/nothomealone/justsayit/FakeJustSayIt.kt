@@ -23,7 +23,12 @@ internal class FakeJustSayItRepository : JustSayItRepository {
 
     override val offer: Flow<LoadState<JustSayItOffer?>> = flowOf(LoadState.Loading)
 
-    override suspend fun suggestionsIn(sentence: String): List<Suggestion> = answer.await()
+    override fun reloadOffer() = Unit
+
+    override suspend fun suggestionsIn(
+        sentence: String,
+        sentTo: SentenceReceiver,
+    ): List<Suggestion> = answer.await()
 }
 
 /** A suggestion that is added unless it is [refused], and waits for a [choice] if it has one. */

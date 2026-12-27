@@ -6,6 +6,15 @@ export interface CompletedPosition {
   readonly id: string;
 }
 
+/** Which done tasks; what is left out lets every one through. */
+export interface CompletedFilter {
+  /** Null for those given to anyone. */
+  readonly assigneeId?: string | null | undefined;
+  /** The first and last day they may be due, which leave out tasks without one. */
+  readonly dueFrom?: string | undefined;
+  readonly dueTo?: string | undefined;
+}
+
 /**
  * The family's tasks with their checklists; every call names the family it reads or changes, and an
  * id of another family is never found. "Seen by" a member means shared, or their own private task;
@@ -27,6 +36,7 @@ export interface TaskRepository {
     viewerId: string | null,
     after: CompletedPosition | undefined,
     limit: number,
+    filter?: CompletedFilter,
   ): Task[];
   /**
    * Up to `limit` tasks the member sees whose title and description hold every word, each word

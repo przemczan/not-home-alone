@@ -270,9 +270,12 @@ export class AssistantActions {
       return { writtenBy: "outside", writerName: outsideText(writer.name) };
     }
     if (writer.kind === "connection") return { writtenBy: "connection", writerName: writer.name };
-    const connection = writer.madeThrough?.changedThrough ?? writer.madeThrough?.addedThrough;
+    const isOwn = writer.memberId === ownMemberId;
+    const { addedThrough, changedThrough } = writer.madeThrough ?? {};
+    // A connection's change of another member's item leaves the words that member's.
+    const connection = addedThrough ?? (isOwn ? changedThrough : undefined);
     if (connection !== undefined) return { writtenBy: "connection", writerName: connection.name };
-    if (writer.memberId === ownMemberId) return {};
+    if (isOwn) return {};
     const name = this.#dependencies.members.find(writer.memberId)?.displayName;
     return { writtenBy: "member", ...(name === undefined ? {} : { writerName: name }) };
   }

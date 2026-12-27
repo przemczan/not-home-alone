@@ -56,6 +56,11 @@ export function sendPinned(request: PinnedRequest): Promise<IncomingMessage> {
             resolve,
           );
     outgoing.on("error", reject);
+    // An answer that switches protocols (101) ends with neither a response nor an error, and out of
+    // the signal's reach. After a response this does nothing.
+    outgoing.on("close", () => {
+      reject(new Error("The connection closed without an answer"));
+    });
     outgoing.end(body);
   });
 }

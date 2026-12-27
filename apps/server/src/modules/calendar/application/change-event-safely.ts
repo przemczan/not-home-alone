@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { InvalidEvent, OccurrenceNotFound, PlaceLinkNotAvailable } from "../domain/errors.ts";
 import type {
   CalendarEvent,
@@ -82,9 +83,14 @@ export class ChangeEventSafely {
     ) {
       throw new PlaceLinkNotAvailable();
     }
+    const fieldChanges = this.#fieldChangesOf(before, changes);
+    if (isUnchangedBy({ ...before, repeat }, fieldChanges)) {
+      const state = { ...before, repeat };
+      return { event: series.event, before: state, after: state };
+    }
     const shown = this.#changeEvent.execute(actor, eventId, {
       ...(key === null ? {} : { scope: "this" as const, occurrence: key }),
-      changes: this.#fieldChangesOf(before, changes),
+      changes: fieldChanges,
     });
     return {
       event: shown.event,
@@ -104,6 +110,14 @@ export class ChangeEventSafely {
       ...(times === undefined ? {} : timesIn(times, before.timeZone, this.#timeZones.family())),
     };
   }
+}
+
+/** Whether every field given is as it was, so that no change is recorded or told to anyone. */
+function isUnchangedBy(before: EventState, changes: FieldChanges): boolean {
+  const old: Readonly<Record<string, unknown>> = { ...before };
+  return Object.entries(changes).every(
+    ([field, value]) => value === undefined || isDeepStrictEqual(value, old[field]),
+  );
 }
 
 /** The times, given on the family's clock, on that of the zone the event keeps. */

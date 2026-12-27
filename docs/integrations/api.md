@@ -61,9 +61,10 @@ connection no test has passed.
 
 **"Just say it":** `GET /api/v1/just-say-it` answers whether the caller may use
 it now, for which kinds, and who a sentence is sent to.
-`POST /api/v1/just-say-it` takes the sentence and answers the suggestions. Its
-errors: `ai-provider-off`, `ai-provider-not-answering`,
-`ai-provider-needs-admin`, `ai-answer-not-usable`, and 429.
+`POST /api/v1/just-say-it` takes the sentence with who the member was told reads
+it, and answers the suggestions. Its errors: `ai-provider-off`,
+`ai-provider-changed`, `ai-provider-not-answering`, `ai-provider-needs-admin`,
+`ai-answer-not-usable`, and 429.
 
 **Home or away:** `GET`, `PUT /api/v1/location/home-or-away/me`, and
 `/:memberId` for a Parent and a Child without control.

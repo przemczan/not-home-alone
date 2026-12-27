@@ -16,6 +16,14 @@ export type SuggestionKind = (typeof suggestionKinds)[number];
 export const sentenceReceivers = ["claude", "openai", "home-network", "other"] as const;
 export type SentenceReceiver = (typeof sentenceReceivers)[number];
 
+const sentToSchema = z.strictObject({
+  receiver: z
+    .enum(sentenceReceivers)
+    .describe("Claude, OpenAI, a model in the home network, or another service."),
+  host: z.string().nullable().describe("Another service's host; null for the others."),
+});
+export type SentTo = z.infer<typeof sentToSchema>;
+
 export const justSayItSchema = z
   .strictObject({
     available: z
@@ -24,13 +32,7 @@ export const justSayItSchema = z
     kinds: z
       .array(z.enum(suggestionKinds))
       .describe("What may be suggested to the caller: only what they may add."),
-    sentTo: z
-      .strictObject({
-        receiver: z
-          .enum(sentenceReceivers)
-          .describe("Claude, OpenAI, a model in the home network, or another service."),
-        host: z.string().nullable().describe("Another service's host; null for the others."),
-      })
+    sentTo: sentToSchema
       .nullable()
       .describe("Who a sentence is sent to; null while it isn't available."),
     needsAdmin: z.boolean().describe("Whether calls fail until an admin does something."),
@@ -46,8 +48,12 @@ export const sentenceSchema = z
       .min(1)
       .max(SENTENCE_MAX_LENGTH)
       .describe("What the member typed, 1–500 characters once trimmed."),
+    // Described apart from the answer's own, for the same reason as a suggested quantity below.
+    sentTo: sentToSchema.describe(
+      "Who the member was told reads the sentence, as `GET /just-say-it` answered it.",
+    ),
   })
-  .describe("The sentence to find suggestions in.");
+  .describe("The sentence to find suggestions in, and who the member lets read it.");
 export type Sentence = z.infer<typeof sentenceSchema>;
 
 const suggestedPersonSchema = z
@@ -140,7 +146,7 @@ export const justSayItRoutes = {
     path: "/api/v1/just-say-it",
     operationId: "suggestFromSentence",
     description:
-      "Sends the sentence to the AI provider and answers what it suggests adding; it adds nothing and keeps nothing. Fails with `ai-provider-off`, `ai-provider-not-answering`, `ai-provider-needs-admin` or `ai-answer-not-usable`. At most 30 an hour per member, one at a time.",
+      "Sends the sentence to the AI provider and answers what it suggests adding; it adds nothing and keeps nothing. It sends nothing and fails with `ai-provider-changed` once the sentence would go to someone other than `sentTo`. Also fails with `ai-provider-off`, `ai-provider-not-answering`, `ai-provider-needs-admin` or `ai-answer-not-usable`. At most 30 an hour per member, one at a time.",
     access: "member",
     request: { body: sentenceSchema },
     responses: { 200: suggestionsSchema },

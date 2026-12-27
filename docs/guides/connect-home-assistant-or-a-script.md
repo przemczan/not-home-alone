@@ -121,10 +121,12 @@ To be called instead of keeping a socket open, use
 Three things are needed:
 
 1. **A Home.** A Parent opens **Location › Places** and presses **Use it as
-   Home**, or edits a place and turns on **The family lives here**.
+   Home**, or edits a place and turns on **The family lives here**. In the
+   Android app, **Which place is Home?** under **Places** does the same.
 2. **Each member's yes.** They turn on **Connections may know when I'm home** in
    **Location › Sharing**. It is off to start. For a Child who doesn't control
-   their own location, a Parent chooses.
+   their own location, a Parent chooses. In the Android app, it is in
+   **Location**, behind the three dots, under **Home or away**.
 3. **A phone that sends its position.** It does that only while the member shares
    their location with someone in the family. Otherwise they are `unknown`.
 

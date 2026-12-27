@@ -76,9 +76,9 @@ class SayingTest {
     fun stoppingEndsTheCall() =
         runTest {
             val saying = saying()
-            saying.say(SENTENCE)
+            saying.say(SENTENCE, SentenceReceiver.Claude)
             runCurrent()
-            assertEquals(SayingStep.Reading(SENTENCE), saying.step)
+            assertEquals(SayingStep.Reading(SENTENCE, SentenceReceiver.Claude), saying.step)
 
             saying.close()
             repository.answer.complete(listOf(task("Milk")))
@@ -93,7 +93,7 @@ class SayingTest {
         runTest {
             val saying = saying()
             repository.answer.completeExceptionally(SayingFailedException(SayingFailure.TooManyTries))
-            saying.say(SENTENCE)
+            saying.say(SENTENCE, SentenceReceiver.Claude)
             runCurrent()
 
             assertEquals(SayingStep.Failed(SENTENCE, SayingFailure.TooManyTries), saying.step)
@@ -112,7 +112,7 @@ class SayingTest {
     private fun TestScope.suggested(vararg titles: String): Saying {
         repository.answer = CompletableDeferred(titles.map(::task))
         return saying().also {
-            it.say(SENTENCE)
+            it.say(SENTENCE, SentenceReceiver.Claude)
             runCurrent()
         }
     }

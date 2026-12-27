@@ -1,4 +1,4 @@
-import type { SuggestedPerson } from "@nothomealone/contracts";
+import type { Member, SuggestedPerson } from "@nothomealone/contracts";
 import { Button, cn, Icon, IconButton, type IconName } from "@nothomealone/design-system";
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -83,6 +83,16 @@ function useShownTitle(draft: Draft): string {
     .join(", ");
 }
 
+/** The members of the name in full, or else those with it as their first name, as the server does. */
+function namesakesOf(name: string, members: readonly Member[]): readonly Member[] {
+  const isTheName = (written = "") =>
+    written.localeCompare(name, "en", { sensitivity: "base" }) === 0;
+  const inFull = members.filter(({ displayName }) => isTheName(displayName));
+  return inFull.length > 0
+    ? inFull
+    : members.filter(({ displayName }) => isTheName(displayName.split(" ")[0]));
+}
+
 /** Asks who a name in the sentence stands for, and says why it doesn't stand for one member. */
 function PersonQuestion({
   draft,
@@ -95,10 +105,7 @@ function PersonQuestion({
   const members = useMembers().data?.members ?? [];
   const person = unclearPersonOf(draft);
   if (person === undefined || draft.kind === "shopping-item") return null;
-  const namesakes = members.filter(
-    ({ displayName }) =>
-      displayName.localeCompare(person.name, "en", { sensitivity: "base" }) === 0,
-  ).length;
+  const namesakes = namesakesOf(person.name, members).length;
   // The only member of that name is left to choose when the module isn't theirs to see.
   const why =
     namesakes === 0 ? "unknownPerson" : namesakes === 1 ? "notAllowedPerson" : "unclearPerson";

@@ -4,7 +4,7 @@ import {
   problemTypes,
   type AiProvider,
   type AiProviderModule,
-  type JustSayIt,
+  type SentTo,
   type SuggestionKind,
 } from "@nothomealone/contracts";
 import type { Language } from "@nothomealone/translations";
@@ -97,6 +97,12 @@ export function createJustSayItHandlers(
           detail: 'You may not use "Just say it", or may add none of what it suggests.',
         });
       }
+      const receiver = receiverOf(provider);
+      if (receiver.receiver !== body.sentTo.receiver || receiver.host !== body.sentTo.host) {
+        throw new HttpProblem(409, problemTypes.aiProviderChanged, {
+          detail: "The sentence would go to another AI provider than the member was told.",
+        });
+      }
       if (asking.has(memberId)) {
         throw new HttpProblem(429, problemTypes.rateLimited, {
           detail: "One sentence at a time. Wait for the answer to the last one.",
@@ -158,7 +164,7 @@ function leftSignal(response: ServerResponse): AbortSignal {
   return left.signal;
 }
 
-function receiverOf({ kind, address, homeNetwork }: AiProvider): JustSayIt["sentTo"] {
+function receiverOf({ kind, address, homeNetwork }: AiProvider): SentTo {
   if (kind === "claude" || address === null) return { receiver: "claude", host: null };
   if (homeNetwork) return { receiver: "home-network", host: null };
   const { host } = new URL(address);

@@ -73,3 +73,8 @@ export function mayBeInside(fix: PresenceFix, place: Place): boolean {
   if (fix.accuracyM <= PRESENCE_MAX_ACCURACY_M) return false;
   return distanceInMetres(fix, place) <= place.radiusM + fix.accuracyM;
 }
+
+/** Whether the fix is outside the place, its margin included, however inaccurate it is. */
+export function isClearlyOutside(fix: PresenceFix, place: Place): boolean {
+  return distanceInMetres(fix, place) > place.radiusM + PRESENCE_LEAVE_MARGIN_M + fix.accuracyM;
+}

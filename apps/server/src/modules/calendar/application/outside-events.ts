@@ -2,6 +2,7 @@ import { textMatches } from "../../../platform/search/word-match.ts";
 import type { DateRange } from "../domain/birthdays.ts";
 import { instantOf, localDateOf, localOf } from "../domain/event-time.ts";
 import { maySee } from "../domain/event-permissions.ts";
+import { outsideOccurrenceNameOf, type OutsideOccurrenceName } from "../domain/occurrence-id.ts";
 import { outsideDaysShown } from "../domain/outside-range.ts";
 import type { Clock } from "../ports/clock.ts";
 import type {
@@ -63,12 +64,18 @@ export class OutsideEvents {
       .map((occurrence) => itemOf(occurrence, names, timeZone));
   }
 
-  /** The occurrence with the id, when `on` would list it. */
-  find(actor: OutsideViewer, id: string, timeZone: string): OutsideItem | undefined {
+  /** The occurrence of the name, when `on` would list it and no refresh gave its id to another. */
+  find(
+    actor: OutsideViewer,
+    { id, start }: OutsideOccurrenceName,
+    timeZone: string,
+  ): OutsideItem | undefined {
     const names = this.#namesOfShown(actor);
     const days = outsideDaysShown(this.#clock.now(), timeZone);
     const occurrence = this.#calendars.findOccurrence(actor.familyId, [...names.keys()], id);
-    return occurrence !== undefined && isOn(occurrence, days, momentsOf(days, timeZone))
+    return occurrence !== undefined &&
+      outsideOccurrenceNameOf(occurrence).start === start &&
+      isOn(occurrence, days, momentsOf(days, timeZone))
       ? itemOf(occurrence, names, timeZone)
       : undefined;
   }

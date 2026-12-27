@@ -1453,6 +1453,8 @@
     "tooLong_other": "That's {{count}} characters. {{max}} is the most.",
     "tooLongHint": "Say it in two goes.",
     "failures": {
+      "off": "“Just say it” is off now.",
+      "changed": "Your sentence wasn't sent: the AI provider has just changed.",
       "notAnswering": "The AI provider isn't answering. Try again in a moment.",
       "needsAdmin": "The AI provider needs an admin's attention.",
       "notUsable": "That didn't work. Try saying it another way.",
