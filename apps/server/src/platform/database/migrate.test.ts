@@ -4,12 +4,16 @@ import { join } from "node:path";
 import BetterSqlite3 from "better-sqlite3";
 import { pino } from "pino";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 import { dataPaths, ensureDataFolders, type DataPaths } from "../paths.ts";
 import { migrate, MigrationError, prepareDatabase, type MigrateOptions } from "./migrate.ts";
 import { IN_MEMORY, openDatabase, type Database } from "./open.ts";
 
 const logger = pino({ level: "silent" });
 const migrationsFolder = new URL("../../../drizzle/", import.meta.url).pathname;
+const metaFolder = join(migrationsFolder, "meta");
+const journalSchema = z.object({ entries: z.array(z.object({ tag: z.string() })) });
+const snapshotSchema = z.object({ tables: z.record(z.string(), z.unknown()) });
 
 function tables(database: Database): string[] {
   return database.sqlite
@@ -25,6 +29,26 @@ function appliedTags(database: Database): string[] {
     .prepare<[], { tag: string }>("SELECT tag FROM schema_migrations ORDER BY tag")
     .all()
     .map((row) => row.tag);
+}
+
+/**
+ * The journal's tags in the order its entries are written. Read here, not with `migrationTags`:
+ * `migrate` uses that, so the test would compare the code with itself.
+ */
+async function journalTagsAsWritten(): Promise<string[]> {
+  const text = await readFile(join(metaFolder, "_journal.json"), "utf8");
+  return journalSchema.parse(JSON.parse(text)).entries.map((entry) => entry.tag);
+}
+
+/** The schema's tables, from the snapshot that sorts last (docs/architecture/migrations.md). */
+async function newestSnapshotTables(): Promise<string[]> {
+  const newest = (await readdir(metaFolder))
+    .filter((file) => file.endsWith("_snapshot.json"))
+    .toSorted()
+    .at(-1);
+  if (newest === undefined) throw new Error(`No drizzle-kit snapshot in ${metaFolder}.`);
+  const text = await readFile(join(metaFolder, newest), "utf8");
+  return Object.keys(snapshotSchema.parse(JSON.parse(text)).tables);
 }
 
 /** Writes a drizzle-kit-like migrations folder holding the given migrations, in order. */
@@ -48,7 +72,7 @@ function withoutPlaceLink(row: Record<string, unknown>): Record<string, unknown>
 }
 
 describe("migrate", () => {
-  it("creates the tables on a fresh database, then applies nothing", () => {
+  it("creates the tables on a fresh database, then applies nothing", async () => {
     const database = openDatabase(IN_MEMORY);
     const options = {
       migrationsFolder,
@@ -56,244 +80,12 @@ describe("migrate", () => {
       snapshotWorkFolder: "/nonexistent",
       logger,
     };
-    expect(migrate(database, options)).toEqual({
-      applied: [
-        "0000_families",
-        "0001_accounts",
-        "0002_module_switches",
-        "0003_shopping_list",
-        "0004_files",
-        "0005_uploads",
-        "0006_audit_log",
-        "0007_session_lifetimes",
-        "0008_members_and_invitations",
-        "0009_member_profiles",
-        "0010_family_settings",
-        "0011_member_module_permissions",
-        "0012_second_factors",
-        "0013_sso",
-        "0014_passkeys",
-        "0015_members_removed_at",
-        "0016_notifications",
-        "0017_reminders",
-        "0018_free_space_alerts",
-        "0019_push_subscriptions",
-        "0020_notification_settings",
-        "0021_backups",
-        "0022_backup_failure",
-        "0023_update_runs",
-        "0024_release_checks",
-        "0025_shopping_item_fields",
-        "0026_shopping_list_private_lists",
-        "0027_shopping_history",
-        "0028_shopping_applied_changes",
-        "0029_tasks",
-        "0030_recurring_tasks",
-        "0031_task_approval_and_points",
-        "0032_task_rewards",
-        "0033_task_comments",
-        "0034_task_reminder_settings",
-        "0035_notes",
-        "0036_calendar_events",
-        "0037_calendar_birth_year",
-        "0038_calendar_reminders",
-        "0039_calendar_comments",
-        "0040_calendar_feed_links",
-        "0041_chat",
-        "0042_chat_replies_reactions_pins",
-        "0043_chat_read_positions",
-        "0044_chat_files",
-        "0045_chat_image_copies",
-        "0046_rewards_module",
-        "0047_app_sign_in",
-        "0048_push_subscription_kind",
-        "0049_google_sign_in_nonces",
-        "0050_chat_message_links",
-        "0051_email_settings",
-        "0052_invitation_email",
-        "0053_confirmed_email",
-        "0054_notification_email",
-        "0055_release_check_tag",
-        "0056_sso_facebook_microsoft",
-        "0057_release_check_include_betas",
-        "0058_member_custom_colour",
-        "0059_apple_sign_in",
-        "0060_location",
-        "0061_location_hosted_map",
-        "0062_calendar_place_links",
-        "0063_place_icon",
-        "20261223191818_chat_polls",
-        "20261224083210_outside_calendars",
-        "20261224030914_documents",
-        "20261224040718_document_reminders",
-        "20261224044307_add_document_updated_by",
-        "20261224142738_location_moving",
-        "20261224150557_backup_retention",
-        "20261227002838_location_reminders",
-      ],
-      snapshot: undefined,
-    });
-    expect(tables(database)).toEqual(
-      expect.arrayContaining([
-        "families",
-        "files",
-        "file_deletions",
-        "file_settings",
-        "backup_retention",
-        "uploads",
-        "audit_log",
-        "security_settings",
-        "invitations",
-        "member_module_permissions",
-        "second_factors",
-        "recovery_codes",
-        "sign_in_challenges",
-        "sso_providers",
-        "sso_links",
-        "sso_flows",
-        "google_sign_in_nonces",
-        "email_confirmations",
-        "webauthn_challenges",
-        "notifications",
-        "reminders",
-        "free_space_alerts",
-        "push_subscriptions",
-        "notification_type_settings",
-        "notification_quiet_hours",
-        "update_runs",
-        "release_checks",
-        "shopping_category_order",
-        "shopping_list_pins",
-        "shopping_history",
-        "shopping_favourites",
-        "shopping_applied_changes",
-        "tasks",
-        "task_checklist_steps",
-        "task_series",
-        "task_points_entries",
-        "task_rewards",
-        "task_reward_purchases",
-        "task_comments",
-        "task_reminder_settings",
-        "notes",
-        "note_folders",
-        "note_filings",
-        "note_checklist_items",
-        "note_versions",
-        "calendar_events",
-        "calendar_event_exclusions",
-        "calendar_event_participants",
-        "calendar_reminder_settings",
-        "calendar_event_member_reminders",
-        "chat_conversations",
-        "chat_conversation_members",
-        "chat_messages",
-        "chat_message_mentions",
-        "chat_message_reactions",
-        "chat_message_pins",
-        "chat_polls",
-        "chat_poll_options",
-        "chat_poll_votes",
-        "chat_read_positions",
-        "chat_message_files",
-        "location_positions",
-        "location_latest",
-        "location_sharing",
-        "location_sharing_choices",
-        "location_temporary_shares",
-        "location_sharing_periods",
-        "location_places",
-        "location_place_alerts",
-        "location_place_presence",
-        "location_reminders",
-        "location_own_latest",
-        "location_own_place_presence",
-        "location_own_reminder_consents",
-        "location_reminder_phones",
-        "location_settings",
-        "documents",
-        "document_periods",
-        "document_files",
-        "document_viewers",
-        "document_reminders",
-        "document_reminded_members",
-      ]),
-    );
+    const tags = await journalTagsAsWritten();
+
+    expect(migrate(database, options)).toEqual({ applied: tags, snapshot: undefined });
+    expect(tables(database)).toEqual(expect.arrayContaining(await newestSnapshotTables()));
     expect(migrate(database, options).applied).toEqual([]);
-    expect(appliedTags(database)).toEqual([
-      "0000_families",
-      "0001_accounts",
-      "0002_module_switches",
-      "0003_shopping_list",
-      "0004_files",
-      "0005_uploads",
-      "0006_audit_log",
-      "0007_session_lifetimes",
-      "0008_members_and_invitations",
-      "0009_member_profiles",
-      "0010_family_settings",
-      "0011_member_module_permissions",
-      "0012_second_factors",
-      "0013_sso",
-      "0014_passkeys",
-      "0015_members_removed_at",
-      "0016_notifications",
-      "0017_reminders",
-      "0018_free_space_alerts",
-      "0019_push_subscriptions",
-      "0020_notification_settings",
-      "0021_backups",
-      "0022_backup_failure",
-      "0023_update_runs",
-      "0024_release_checks",
-      "0025_shopping_item_fields",
-      "0026_shopping_list_private_lists",
-      "0027_shopping_history",
-      "0028_shopping_applied_changes",
-      "0029_tasks",
-      "0030_recurring_tasks",
-      "0031_task_approval_and_points",
-      "0032_task_rewards",
-      "0033_task_comments",
-      "0034_task_reminder_settings",
-      "0035_notes",
-      "0036_calendar_events",
-      "0037_calendar_birth_year",
-      "0038_calendar_reminders",
-      "0039_calendar_comments",
-      "0040_calendar_feed_links",
-      "0041_chat",
-      "0042_chat_replies_reactions_pins",
-      "0043_chat_read_positions",
-      "0044_chat_files",
-      "0045_chat_image_copies",
-      "0046_rewards_module",
-      "0047_app_sign_in",
-      "0048_push_subscription_kind",
-      "0049_google_sign_in_nonces",
-      "0050_chat_message_links",
-      "0051_email_settings",
-      "0052_invitation_email",
-      "0053_confirmed_email",
-      "0054_notification_email",
-      "0055_release_check_tag",
-      "0056_sso_facebook_microsoft",
-      "0057_release_check_include_betas",
-      "0058_member_custom_colour",
-      "0059_apple_sign_in",
-      "0060_location",
-      "0061_location_hosted_map",
-      "0062_calendar_place_links",
-      "0063_place_icon",
-      "20261223191818_chat_polls",
-      "20261224030914_documents",
-      "20261224040718_document_reminders",
-      "20261224044307_add_document_updated_by",
-      "20261224083210_outside_calendars",
-      "20261224142738_location_moving",
-      "20261224150557_backup_retention",
-      "20261227002838_location_reminders",
-    ]);
+    expect(appliedTags(database)).toEqual(tags.toSorted());
     database.sqlite.close();
   });
 

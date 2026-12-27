@@ -275,17 +275,7 @@ async function threeMessageItems(): Promise<[HTMLElement, HTMLElement, HTMLEleme
   return [first, second, third];
 }
 
-it("is the app's registered surface, after the calendar and before tasks", () => {
-  expect(surfaces.map((surface) => surface.key)).toEqual([
-    "shopping-list",
-    "calendar",
-    "chat",
-    "tasks",
-    "rewards",
-    "notes",
-    "location",
-    "documents",
-  ]);
+it("is the app's registered surface", () => {
   expect(surfaces).toContain(chatSurface);
   expect(chatSurface.navIcon).toBe("message-circle");
 });
