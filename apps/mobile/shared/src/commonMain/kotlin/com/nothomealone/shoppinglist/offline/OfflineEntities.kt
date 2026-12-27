@@ -1,5 +1,6 @@
 package com.nothomealone.shoppinglist.offline
 
+import androidx.room3.Embedded
 import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
@@ -40,6 +41,15 @@ data class OfflineItemEntity(
     val boughtBy: String?,
     val boughtAt: Long?,
     val position: Int,
+    @Embedded(prefix = "addedThrough_") val addedThrough: OfflineThrough? = null,
+    @Embedded(prefix = "changedThrough_") val changedThrough: OfflineThrough? = null,
+)
+
+/** The connection an item kept offline was added or changed through. */
+data class OfflineThrough(
+    val id: String,
+    val name: String,
+    val memberId: String?,
 )
 
 /** A whole answer kept as JSON by its key, such as the category order and the suggestions ([OfflineValues]). */

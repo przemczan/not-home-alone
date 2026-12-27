@@ -140,6 +140,36 @@ const ALLOWED_URLS: readonly AllowedUrl[] = [
       "The link in marked's error message, which Tiptap's Markdown support bundles: text, never fetched.",
   },
   {
+    url: /^http:\/\/192\.168\.1\.20:11434\/v1$/,
+    files: /\.js$/,
+    reason:
+      "The example of an AI provider's address, in the contracts' description and the web form's placeholder: text, never fetched.",
+  },
+  {
+    url: /^https:\/\/developers\.openai\.com\/api\/docs\/guides\/your-data$/,
+    files: /\.js$/,
+    reason:
+      "OpenAI's data terms, linked where an admin connects an AI provider and opened only when the admin follows it: never fetched.",
+  },
+  {
+    url: /^https:\/\/privacy\.claude\.com\/en\/articles\/7996866-how-long-do-you-store-my-organization-s-data$/,
+    files: /\.js$/,
+    reason:
+      "Anthropic's data terms, linked where an admin connects an AI provider and opened only when the admin follows it: never fetched.",
+  },
+  {
+    url: /^https?:\/\/\.$/,
+    files: /\.js$/,
+    reason:
+      "The scheme alone at the end of a sentence, in the texts on what an assistant needs to connect and on a webhook's address: it names no host, never fetched.",
+  },
+  {
+    url: /^https:\/\/example\.com$/,
+    files: /\.js$/,
+    reason:
+      "The example in the contracts' description of where a webhook's address leads: text, never fetched.",
+  },
+  {
     url: "https://example.invalid",
     files: /\.test\.tsx?$/,
     reason: "A test's link address (a reserved .invalid name): text, never fetched.",

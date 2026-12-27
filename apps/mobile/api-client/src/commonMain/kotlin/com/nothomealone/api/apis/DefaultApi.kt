@@ -33,6 +33,8 @@ import com.nothomealone.api.models.AddDocument201Response
 import com.nothomealone.api.models.AddDocumentRequest
 import com.nothomealone.api.models.AddLocationPlace201Response
 import com.nothomealone.api.models.AddLocationPlaceRequest
+import com.nothomealone.api.models.AddLocationReminder201Response
+import com.nothomealone.api.models.AddLocationReminderRequest
 import com.nothomealone.api.models.AddMember201Response
 import com.nothomealone.api.models.AddMember201ResponseSetupLink
 import com.nothomealone.api.models.AddMemberRequest
@@ -49,7 +51,11 @@ import com.nothomealone.api.models.AddSsoProviderRequest
 import com.nothomealone.api.models.AddTaskComment201Response
 import com.nothomealone.api.models.AdjustPoints201Response
 import com.nothomealone.api.models.AdjustPointsRequest
+import com.nothomealone.api.models.AllowAssistantSignIn200Response
+import com.nothomealone.api.models.AllowAssistantSignInRequest
 import com.nothomealone.api.models.BuyReward201Response
+import com.nothomealone.api.models.ChangeAiProvider200Response
+import com.nothomealone.api.models.ChangeAiProviderRequest
 import com.nothomealone.api.models.ChangeBackupRetention200Response
 import com.nothomealone.api.models.ChangeBackupRetentionRequest
 import com.nothomealone.api.models.ChangeCalendarEvent200Response
@@ -65,8 +71,11 @@ import com.nothomealone.api.models.ChangeFileSettings200Response
 import com.nothomealone.api.models.ChangeFileSettingsRequest
 import com.nothomealone.api.models.ChangeFilesFolder200Response
 import com.nothomealone.api.models.ChangeFilesFolderRequest
+import com.nothomealone.api.models.ChangeIntegrationSessionRequest
 import com.nothomealone.api.models.ChangeLocationPlace200Response
 import com.nothomealone.api.models.ChangeLocationPlaceRequest
+import com.nothomealone.api.models.ChangeLocationReminder200Response
+import com.nothomealone.api.models.ChangeLocationReminderRequest
 import com.nothomealone.api.models.ChangeLocationSettings200Response
 import com.nothomealone.api.models.ChangeLocationSettingsRequest
 import com.nothomealone.api.models.ChangeLocationSharing200Response
@@ -74,6 +83,7 @@ import com.nothomealone.api.models.ChangeLocationSharingRequest
 import com.nothomealone.api.models.ChangeNoteFolder200Response
 import com.nothomealone.api.models.ChangeOutsideCalendar200Response
 import com.nothomealone.api.models.ChangeOutsideCalendarRequest
+import com.nothomealone.api.models.ChangeOwnAssistantRequest
 import com.nothomealone.api.models.ChangeOwnEmailRequest
 import com.nothomealone.api.models.ChangeOwnPasswordRequest
 import com.nothomealone.api.models.ChangeReward200Response
@@ -87,6 +97,7 @@ import com.nothomealone.api.models.ChangeShoppingCategoryOrderRequest
 import com.nothomealone.api.models.ChangeSsoProviderRequest
 import com.nothomealone.api.models.ChangeTask200Response
 import com.nothomealone.api.models.ChangeTaskRequest
+import com.nothomealone.api.models.ChangeWebhookRequest
 import com.nothomealone.api.models.CheckForUpdates200Response
 import com.nothomealone.api.models.CheckSetupSecondFactor200Response
 import com.nothomealone.api.models.CheckSetupSecondFactorRequest
@@ -105,6 +116,11 @@ import com.nothomealone.api.models.CreateCalendarEventRequest
 import com.nothomealone.api.models.CreateChatPrivateRoomRequest
 import com.nothomealone.api.models.CreateChatRoom201Response
 import com.nothomealone.api.models.CreateChatRoomRequest
+import com.nothomealone.api.models.CreateConnectionTask201Response
+import com.nothomealone.api.models.CreateConnectionTaskRequest
+import com.nothomealone.api.models.CreateIntegrationSession201Response
+import com.nothomealone.api.models.CreateIntegrationSession201ResponseConnection
+import com.nothomealone.api.models.CreateIntegrationSessionRequest
 import com.nothomealone.api.models.CreateInvitation201Response
 import com.nothomealone.api.models.CreateInvitationRequest
 import com.nothomealone.api.models.CreateNote201Response
@@ -117,6 +133,9 @@ import com.nothomealone.api.models.CreateTask201Response
 import com.nothomealone.api.models.CreateTaskRequest
 import com.nothomealone.api.models.CreateTemporaryShare201Response
 import com.nothomealone.api.models.CreateTemporaryShareRequest
+import com.nothomealone.api.models.CreateWebhook201Response
+import com.nothomealone.api.models.CreateWebhook201ResponseWebhook
+import com.nothomealone.api.models.CreateWebhookRequest
 import com.nothomealone.api.models.EditChatMessage200Response
 import com.nothomealone.api.models.EditChatMessageRequest
 import com.nothomealone.api.models.EditShoppingItem200Response
@@ -126,7 +145,9 @@ import com.nothomealone.api.models.ExchangeAppSignInCode200Response
 import com.nothomealone.api.models.ExchangeAppSignInCodeRequest
 import com.nothomealone.api.models.FileNote200Response
 import com.nothomealone.api.models.FileNoteRequest
+import com.nothomealone.api.models.GetAiProvider200Response
 import com.nothomealone.api.models.GetApiMeta200Response
+import com.nothomealone.api.models.GetAssistantSettings200Response
 import com.nothomealone.api.models.GetBackupRetention200Response
 import com.nothomealone.api.models.GetBackups200Response
 import com.nothomealone.api.models.GetCalendarEvent200Response
@@ -141,6 +162,7 @@ import com.nothomealone.api.models.GetFilesFolder200Response
 import com.nothomealone.api.models.GetHealth200Response
 import com.nothomealone.api.models.GetHealthDefaultResponse
 import com.nothomealone.api.models.GetInstance200Response
+import com.nothomealone.api.models.GetJustSayIt200Response
 import com.nothomealone.api.models.GetLocationControl200Response
 import com.nothomealone.api.models.GetLocationHistory200Response
 import com.nothomealone.api.models.GetLocationMap200Response
@@ -154,6 +176,7 @@ import com.nothomealone.api.models.GetNote200Response
 import com.nothomealone.api.models.GetNoteVersion200Response
 import com.nothomealone.api.models.GetNotificationSettings200Response
 import com.nothomealone.api.models.GetNotificationSettings200ResponseQuietHours
+import com.nothomealone.api.models.GetOwnHomeOrAway200Response
 import com.nothomealone.api.models.GetOwnProfile200Response
 import com.nothomealone.api.models.GetOwnSignInMethods200Response
 import com.nothomealone.api.models.GetOwnSignInMethods200ResponseMethodsInnerOneOf1Passkey
@@ -170,10 +193,12 @@ import com.nothomealone.api.models.GetSsoProviderSettings200ResponseProvidersInn
 import com.nothomealone.api.models.GetStorageUse200Response
 import com.nothomealone.api.models.GetTask200Response
 import com.nothomealone.api.models.GetTaskReminderSetting200Response
+import com.nothomealone.api.models.GetThisConnection200Response
 import com.nothomealone.api.models.GetUpdateRun200Response
 import com.nothomealone.api.models.GetUpdateSettings200Response
 import com.nothomealone.api.models.GetUpdates200Response
 import com.nothomealone.api.models.GetWebPush200Response
+import com.nothomealone.api.models.GetWhoIsHome200Response
 import com.nothomealone.api.models.GivePurchase200Response
 import com.nothomealone.api.models.HideOutsideCalendar200Response
 import com.nothomealone.api.models.HideOutsideCalendarRequest
@@ -186,6 +211,8 @@ import com.nothomealone.api.models.InstallUpdateRequest
 import com.nothomealone.api.models.IssueAppSignInCode200Response
 import com.nothomealone.api.models.IssueAppSignInCodeRequest
 import com.nothomealone.api.models.IssueGoogleSignInNonce200Response
+import com.nothomealone.api.models.ListAiProviderModels200Response
+import com.nothomealone.api.models.ListAiProviderModelsRequest
 import com.nothomealone.api.models.ListAuditLog200Response
 import com.nothomealone.api.models.ListCalendarEventComments200Response
 import com.nothomealone.api.models.ListCalendarFeedLinks200Response
@@ -197,6 +224,7 @@ import com.nothomealone.api.models.ListChatMessages200Response
 import com.nothomealone.api.models.ListChatPins200Response
 import com.nothomealone.api.models.ListChatReadPositions200Response
 import com.nothomealone.api.models.ListChecklistItems200Response
+import com.nothomealone.api.models.ListConnections200Response
 import com.nothomealone.api.models.ListDocumentMembers200Response
 import com.nothomealone.api.models.ListDocuments200Response
 import com.nothomealone.api.models.ListDocumentsExpiringSoon200Response
@@ -205,15 +233,19 @@ import com.nothomealone.api.models.ListFolderSuggestions200Response
 import com.nothomealone.api.models.ListInvitations200Response
 import com.nothomealone.api.models.ListLocationMembers200Response
 import com.nothomealone.api.models.ListLocationPlaces200Response
+import com.nothomealone.api.models.ListLocationReminders200Response
 import com.nothomealone.api.models.ListMemberSsoLinks200Response
 import com.nothomealone.api.models.ListMembers200Response
 import com.nothomealone.api.models.ListMembers200ResponseMembersInner
+import com.nothomealone.api.models.ListMembersForConnection200Response
 import com.nothomealone.api.models.ListModules200Response
 import com.nothomealone.api.models.ListNoteFolders200Response
 import com.nothomealone.api.models.ListNoteVersions200Response
 import com.nothomealone.api.models.ListNotes200Response
 import com.nothomealone.api.models.ListNotifications200Response
 import com.nothomealone.api.models.ListOutsideCalendars200Response
+import com.nothomealone.api.models.ListOwnAssistants200Response
+import com.nothomealone.api.models.ListOwnAssistants200ResponseAssistantsInner
 import com.nothomealone.api.models.ListOwnSessions200Response
 import com.nothomealone.api.models.ListOwnSignIns200Response
 import com.nothomealone.api.models.ListPointsTotals200Response
@@ -224,6 +256,8 @@ import com.nothomealone.api.models.ListTaskAssignees200Response
 import com.nothomealone.api.models.ListTaskComments200Response
 import com.nothomealone.api.models.ListTasks200Response
 import com.nothomealone.api.models.ListUpcomingBirthdays200Response
+import com.nothomealone.api.models.ListWebhookDeliveries200Response
+import com.nothomealone.api.models.ListWebhooks200Response
 import com.nothomealone.api.models.MakeCalendarFeedLink201Response
 import com.nothomealone.api.models.MakeCalendarFeedLinkRequest
 import com.nothomealone.api.models.MakeNoteFolder201Response
@@ -242,6 +276,7 @@ import com.nothomealone.api.models.OpenChatDirectMessageRequest
 import com.nothomealone.api.models.PostChatMessage201Response
 import com.nothomealone.api.models.PostChatMessageRequest
 import com.nothomealone.api.models.PutPushSubscriptionRequest
+import com.nothomealone.api.models.ReadAssistantSignIn200Response
 import com.nothomealone.api.models.RecolourNoteRequest
 import com.nothomealone.api.models.RefreshOutsideCalendar202Response
 import com.nothomealone.api.models.RegenerateOwnRecoveryCodes200Response
@@ -259,6 +294,7 @@ import com.nothomealone.api.models.SearchCalendarEvents200Response
 import com.nothomealone.api.models.SearchChatMessages200Response
 import com.nothomealone.api.models.SearchLocationAddresses200Response
 import com.nothomealone.api.models.SendBackTaskRequest
+import com.nothomealone.api.models.SendConnectionNotificationRequest
 import com.nothomealone.api.models.SendLocationCheckInRequest
 import com.nothomealone.api.models.SendTestEmailRequest
 import com.nothomealone.api.models.SetCalendarReminderSettings200Response
@@ -277,6 +313,11 @@ import com.nothomealone.api.models.SetMyEventRemindersRequest
 import com.nothomealone.api.models.SetNotificationTypeSettingRequest
 import com.nothomealone.api.models.SetOneTimePasswordRequest
 import com.nothomealone.api.models.SetOwnAvatarRequest
+import com.nothomealone.api.models.SetOwnHomeOrAwayRequest
+import com.nothomealone.api.models.SetOwnLocationForReminders200Response
+import com.nothomealone.api.models.SetOwnLocationForRemindersRequest
+import com.nothomealone.api.models.SetReminderPhone200Response
+import com.nothomealone.api.models.SetReminderPhoneRequest
 import com.nothomealone.api.models.SetTaskReminderSetting200Response
 import com.nothomealone.api.models.ShareCalendarEvent200Response
 import com.nothomealone.api.models.ShareDocumentRequest
@@ -300,10 +341,15 @@ import com.nothomealone.api.models.StartSsoConfirmRequest
 import com.nothomealone.api.models.StartSsoJoinRequest
 import com.nothomealone.api.models.StartSsoSignIn200Response
 import com.nothomealone.api.models.StartSsoSignInRequest
+import com.nothomealone.api.models.SuggestFromSentence200Response
+import com.nothomealone.api.models.SuggestFromSentenceRequest
 import com.nothomealone.api.models.SwitchModule200Response
 import com.nothomealone.api.models.SwitchModuleRequest
 import com.nothomealone.api.models.SwitchUpdateBranchRequest
 import com.nothomealone.api.models.TakeBackup201Response
+import com.nothomealone.api.models.TestAiProvider200Response
+import com.nothomealone.api.models.TestAiProviderRequest
+import com.nothomealone.api.models.TestWebhook200Response
 import com.nothomealone.api.models.UndoTaskDone200Response
 import com.nothomealone.api.models.UpdateMemberProfileRequest
 import com.nothomealone.api.models.UpdateOwnProfile200Response
@@ -565,6 +611,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.POST,
             "/api/v1/location/places",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Adds a reminder for the caller. One about themselves needs edit: with view it is &#x60;module-permission-too-low&#x60;. A person the caller&#39;s map doesn&#39;t show is &#x60;location-member-not-allowed&#x60;, an unknown place &#x60;not-found&#x60;, a link the caller may not open, a private note&#39;s included, &#x60;validation-failed&#x60; with the reason &#x60;link-not-available&#x60;, and one more than 100 set &#x60;too-many-reminders&#x60;. It may be added while it can&#39;t work.
+     * @param addLocationReminderRequest A reminder to add, for the caller alone.
+     * @return AddLocationReminder201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun addLocationReminder(addLocationReminderRequest: AddLocationReminderRequest): HttpResponse<AddLocationReminder201Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = addLocationReminderRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/location/reminders",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -880,6 +959,39 @@ open class DefaultApi : ApiClient {
 
 
 
+    /**
+     * 
+     * Allows the app to act as the calling member in the modules ticked, and answers where to send the browser with a one-time code, which the app swaps within 60 seconds. Parents only, with a recent sign-in.
+     * @param allowAssistantSignInRequest The app&#39;s request, and what the member allows.
+     * @return AllowAssistantSignIn200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun allowAssistantSignIn(allowAssistantSignInRequest: AllowAssistantSignInRequest): HttpResponse<AllowAssistantSignIn200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = allowAssistantSignInRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/assistant-sign-in",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
 
     /**
      * enum for parameter tusResumable
@@ -1109,6 +1221,72 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Connects an AI provider or changes its settings. Turning it on needs a passed test of the same connection, else &#x60;ai-provider-not-tested&#x60;. A key is never kept for another kind or address. Admins only, with a recent sign-in.
+     * @param changeAiProviderRequest The AI provider to connect, or its changed settings.
+     * @return ChangeAiProvider200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeAiProvider(changeAiProviderRequest: ChangeAiProviderRequest): HttpResponse<ChangeAiProvider200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeAiProviderRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/integrations/ai-provider",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Changes whether members may connect an assistant and the modules offered. No longer allowing them ends every assistant at once; a module no longer offered stops working in every assistant. Admins only, with a recent sign-in.
+     * @param getAssistantSettings200Response Whether members may connect an assistant, and what it may be offered.
+     * @return GetAssistantSettings200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeAssistantSettings(getAssistantSettings200Response: GetAssistantSettings200Response): HttpResponse<GetAssistantSettings200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = getAssistantSettings200Response
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/integrations/assistant-settings",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
     /**
@@ -1380,6 +1558,40 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Changes an integration session&#39;s name, permissions or abilities, at once, for its open sockets too. An assistant can&#39;t be changed here, only ended. Admins only, with a recent sign-in.
+     * @param connectionId The connection&#39;s id.
+     * @param changeIntegrationSessionRequest What to change; what is left out stays.
+     * @return CreateIntegrationSession201ResponseConnection
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeIntegrationSession(connectionId: kotlin.String, changeIntegrationSessionRequest: ChangeIntegrationSessionRequest): HttpResponse<CreateIntegrationSession201ResponseConnection> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeIntegrationSessionRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PATCH,
+            "/api/v1/integrations/connections/{connectionId}".replace("{" + "connectionId" + "}", "$connectionId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Renames a place, moves its pin, changes its radius or its icon, each field on its own. Who is inside it now follows at once, without alerts. An unknown place is &#x60;not-found&#x60;.
      * @param placeId A place&#39;s id.
      * @param changeLocationPlaceRequest The fields to change, at least one; a field left out stays as it is.
@@ -1398,6 +1610,40 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PATCH,
             "/api/v1/location/places/{placeId}".replace("{" + "placeId" + "}", "$placeId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Changes one of the caller&#39;s reminders, each field on its own, refused as adding is; a person, place or link sent as it already is isn&#39;t checked again. A new person, moment or place counts as setting it now. One that came stays so until it is set again. An unknown reminder, or another member&#39;s, is &#x60;not-found&#x60;.
+     * @param reminderId A reminder&#39;s id.
+     * @param changeLocationReminderRequest The fields to change, at least one; a field left out stays as it is.
+     * @return ChangeLocationReminder200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeLocationReminder(reminderId: kotlin.String, changeLocationReminderRequest: ChangeLocationReminderRequest): HttpResponse<ChangeLocationReminder200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeLocationReminderRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PATCH,
+            "/api/v1/location/reminders/{reminderId}".replace("{" + "reminderId" + "}", "$reminderId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -1532,6 +1778,40 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PATCH,
             "/api/v1/calendar/outside-calendars/{calendarId}".replace("{" + "calendarId" + "}", "$calendarId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Changes the modules one of the calling member&#39;s assistants may use, at once. A module not on offer to the member is &#x60;assistant-module-not-offered&#x60;, unless it is ticked already. With a recent sign-in.
+     * @param connectionId The assistant&#39;s connection id.
+     * @param changeOwnAssistantRequest What it may use from now on.
+     * @return ListOwnAssistants200ResponseAssistantsInner
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeOwnAssistant(connectionId: kotlin.String, changeOwnAssistantRequest: ChangeOwnAssistantRequest): HttpResponse<ListOwnAssistants200ResponseAssistantsInner> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeOwnAssistantRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PATCH,
+            "/api/v1/account/assistants/{connectionId}".replace("{" + "connectionId" + "}", "$connectionId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -1831,6 +2111,40 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/updates/settings",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Changes a webhook, or switches it on or off. Switched off, what waits is dropped; switched on again, it starts with new events. Admins only, with a recent sign-in.
+     * @param webhookId The webhook&#39;s id.
+     * @param changeWebhookRequest What to change; what is left out stays.
+     * @return CreateWebhook201ResponseWebhook
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeWebhook(webhookId: kotlin.String, changeWebhookRequest: ChangeWebhookRequest): HttpResponse<CreateWebhook201ResponseWebhook> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeWebhookRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PATCH,
+            "/api/v1/webhooks/{webhookId}".replace("{" + "webhookId" + "}", "$webhookId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -2316,6 +2630,74 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Makes a shared task under the connection&#39;s name, with no member as its owner. Needs \&quot;Create tasks\&quot;, else &#x60;connection-ability-needed&#x60;, and view on Tasks. At most 50 a day per connection.
+     * @param createConnectionTaskRequest The new task: always shared, never repeating and with no points.
+     * @param idempotencyKey A key the caller makes for the request. A request with a key the connection sent to this route in the last day does nothing and gets the first one&#39;s answer. (optional)
+     * @return CreateConnectionTask201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun createConnectionTask(createConnectionTaskRequest: CreateConnectionTaskRequest, idempotencyKey: kotlin.String? = null): HttpResponse<CreateConnectionTask201Response> {
+
+        val localVariableAuthNames = listOf<String>("bearer")
+
+        val localVariableBody = createConnectionTaskRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+        idempotencyKey?.apply { localVariableHeaders["idempotency-key"] = this.toString() }
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/integrations/tasks",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Makes an integration session and answers its token, once. Creating tasks without view on Tasks is &#x60;create-tasks-needs-tasks&#x60;. Admins only, with a recent sign-in.
+     * @param createIntegrationSessionRequest The integration session to make.
+     * @return CreateIntegrationSession201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun createIntegrationSession(createIntegrationSessionRequest: CreateIntegrationSessionRequest): HttpResponse<CreateIntegrationSession201Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = createIntegrationSessionRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/integrations/connections",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Makes a single-use invitation with the role the invitee joins with, lasting 1, 7 or 30 days. Answers its link, which is shown only this once. Admins only.
      * @param createInvitationRequest The invitation to make.
      * @return CreateInvitation201Response
@@ -2560,6 +2942,39 @@ open class DefaultApi : ApiClient {
             localVariableAuthNames
         ).wrap()
     }
+
+
+    /**
+     * 
+     * Makes a webhook and answers its signing secret, once. An &#x60;http://&#x60; address outside the home network is &#x60;webhook-address-not-allowed&#x60;; past the most a family may have it is &#x60;too-many-webhooks&#x60;. Admins only, with a recent sign-in.
+     * @param createWebhookRequest The webhook to make.
+     * @return CreateWebhook201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun createWebhook(createWebhookRequest: CreateWebhookRequest): HttpResponse<CreateWebhook201Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = createWebhookRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/webhooks",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
 
 
 
@@ -2829,6 +3244,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.DELETE,
             "/api/v1/location/places/{placeId}".replace("{" + "placeId" + "}", "$placeId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Deletes one of the caller&#39;s reminders, or clears one that came, with its notifications. It can be restored for a day. An unknown one, or another member&#39;s, is &#x60;not-found&#x60;.
+     * @param reminderId A reminder&#39;s id.
+     * @return void
+     */
+    open suspend fun deleteLocationReminder(reminderId: kotlin.String): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/location/reminders/{reminderId}".replace("{" + "reminderId" + "}", "$reminderId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -3587,6 +4034,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Ends a connection of any kind for good: its tokens stop working at once and its open sockets close. Admins only, with a recent sign-in.
+     * @param connectionId The connection&#39;s id.
+     * @return void
+     */
+    open suspend fun endConnection(connectionId: kotlin.String): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/integrations/connections/{connectionId}".replace("{" + "connectionId" + "}", "$connectionId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Ends a member&#39;s feed link at once; only an admin may, anyone else is &#x60;forbidden&#x60;. A member with no link is &#x60;not-found&#x60;.
      * @param memberId The member&#39;s id.
      * @return void
@@ -3652,6 +4131,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Ends one of the calling member&#39;s assistants for good: its tokens stop working at once.
+     * @param connectionId The assistant&#39;s connection id.
+     * @return void
+     */
+    open suspend fun endOwnAssistant(connectionId: kotlin.String): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/account/assistants/{connectionId}".replace("{" + "connectionId" + "}", "$connectionId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Ends one of the caller&#39;s sessions; that device&#39;s next request is signed out. Ending the current session clears the session cookie. A session that isn&#39;t the caller&#39;s is &#x60;not-found&#x60;.
      * @param sessionId The session&#39;s id.
      * @return void
@@ -3669,6 +4180,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.DELETE,
             "/api/v1/account/sessions/{sessionId}".replace("{" + "sessionId" + "}", "$sessionId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Ends a webhook for good and drops what waits for it. Admins only, with a recent sign-in.
+     * @param webhookId The webhook&#39;s id.
+     * @return void
+     */
+    open suspend fun endWebhook(webhookId: kotlin.String): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/webhooks/{webhookId}".replace("{" + "webhookId" + "}", "$webhookId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -3751,6 +4294,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Answers the family&#39;s AI provider, never its key. Admins only.
+     * @return GetAiProvider200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getAiProvider(): HttpResponse<GetAiProvider200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/integrations/ai-provider",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Answers the API versions the server speaks and its release, outside every version, so an app can check before signing in whether it speaks one of them, and tell the member to update the app or the server when it doesn&#39;t.
      * @return GetApiMeta200Response
      */
@@ -3771,6 +4346,38 @@ open class DefaultApi : ApiClient {
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Whether members may connect an assistant, and the modules offered. Admins only.
+     * @return GetAssistantSettings200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getAssistantSettings(): HttpResponse<GetAssistantSettings200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/integrations/assistant-settings",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
         )
 
         return request(
@@ -4207,6 +4814,39 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Gives the choice of a Child without control, for a Parent. Any other caller or member is &#x60;forbidden&#x60;; an unknown or removed member is &#x60;not-found&#x60;.
+     * @param memberId A Child without control of their own location.
+     * @return GetOwnHomeOrAway200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getHomeOrAwayOf(memberId: kotlin.String): HttpResponse<GetOwnHomeOrAway200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/home-or-away/{memberId}".replace("{" + "memberId" + "}", "$memberId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Answers the instance&#39;s default language, which the app shows before sign-in, and whether it runs in demo mode.
      * @return GetInstance200Response
      */
@@ -4227,6 +4867,38 @@ open class DefaultApi : ApiClient {
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Answers whether the caller may use \&quot;Just say it\&quot; now, what it may suggest to them and who a sentence is sent to.
+     * @return GetJustSayIt200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getJustSayIt(): HttpResponse<GetJustSayIt200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/just-say-it",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
         )
 
         return request(
@@ -4758,6 +5430,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Gives the caller&#39;s choice whether connections may know when they are home, what is told now, and which connections there are. A Child without control reads it too.
+     * @return GetOwnHomeOrAway200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getOwnHomeOrAway(): HttpResponse<GetOwnHomeOrAway200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/home-or-away/me",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Answers the caller&#39;s own profile.
      * @return GetOwnProfile200Response
      */
@@ -5179,6 +5883,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * The connection test: the family, the server&#39;s version, and what the calling connection may reach.
+     * @return GetThisConnection200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getThisConnection(): HttpResponse<GetThisConnection200Response> {
+
+        val localVariableAuthNames = listOf<String>("bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/integrations/this-connection",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Answers whether an update can be installed from Settings, and the last run with its step and result. Admins only.
      * @return GetUpdateRun200Response
      */
@@ -5339,6 +6075,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/notifications/push",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Tells a connection with \&quot;Know who is home\&quot; whether each member who chose to share it is home; without the ability it is &#x60;connection-ability-needed&#x60;. A member who hasn&#39;t chosen it isn&#39;t in the answer, by name or as a count. With Location switched off, everyone is &#x60;unknown&#x60;.
+     * @return GetWhoIsHome200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getWhoIsHome(): HttpResponse<GetWhoIsHome200Response> {
+
+        val localVariableAuthNames = listOf<String>("bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/integrations/home-or-away",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -5648,6 +6416,39 @@ open class DefaultApi : ApiClient {
     }
 
 
+    /**
+     * 
+     * Lists the models of the connection. At most 10 a minute per admin, with the tests. Admins only, with a recent sign-in.
+     * @param listAiProviderModelsRequest The connection to list the models of, saved or not.
+     * @return ListAiProviderModels200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listAiProviderModels(listAiProviderModelsRequest: ListAiProviderModelsRequest): HttpResponse<ListAiProviderModels200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = listAiProviderModelsRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/integrations/ai-provider/models",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
 
     /**
      * enum for parameter type
@@ -5800,7 +6601,31 @@ open class DefaultApi : ApiClient {
         locationPeriodHistoryMinusDeleted("location.history-deleted"),
         
         @SerialName(value = "chat.history-cleared")
-        chatPeriodHistoryMinusCleared("chat.history-cleared");
+        chatPeriodHistoryMinusCleared("chat.history-cleared"),
+        
+        @SerialName(value = "connection.made")
+        connectionPeriodMade("connection.made"),
+        
+        @SerialName(value = "connection.changed")
+        connectionPeriodChanged("connection.changed"),
+        
+        @SerialName(value = "connection.token-replaced")
+        connectionPeriodTokenMinusReplaced("connection.token-replaced"),
+        
+        @SerialName(value = "connection.ended")
+        connectionPeriodEnded("connection.ended"),
+        
+        @SerialName(value = "webhook.made")
+        webhookPeriodMade("webhook.made"),
+        
+        @SerialName(value = "webhook.changed")
+        webhookPeriodChanged("webhook.changed"),
+        
+        @SerialName(value = "webhook.secret-replaced")
+        webhookPeriodSecretMinusReplaced("webhook.secret-replaced"),
+        
+        @SerialName(value = "webhook.ended")
+        webhookPeriodEnded("webhook.ended");
         
         override fun toString(): kotlin.String = value
     }
@@ -5870,7 +6695,13 @@ open class DefaultApi : ApiClient {
         location("location"),
         
         @SerialName(value = "chat")
-        chat("chat");
+        chat("chat"),
+        
+        @SerialName(value = "connection")
+        connection("connection"),
+        
+        @SerialName(value = "webhook")
+        webhook("webhook");
         
         override fun toString(): kotlin.String = value
     }
@@ -6041,7 +6872,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Lists the occurrences of the events the caller sees that overlap the days &#x60;from&#x60; to &#x60;to&#x60;, at most 400 days, the days cut in &#x60;timeZone&#x60;.
+     * Lists the occurrences of the events the caller sees that overlap the days &#x60;from&#x60; to &#x60;to&#x60;, at most 400 days, the days cut in &#x60;timeZone&#x60;. An integration session sees shared events only, and may not ask for &#x60;takingPart&#x60; or &#x60;outside&#x60;.
      * @param from The first day, &#x60;YYYY-MM-DD&#x60;.
      * @param to The last day, &#x60;YYYY-MM-DD&#x60;, not before &#x60;from&#x60;.
      * @param timeZone The zone the days are cut in; the family&#39;s when left out. (optional)
@@ -6321,6 +7152,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/notes/notes/{noteId}/checklist-items".replace("{" + "noteId" + "}", "$noteId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Lists the family&#39;s connections, members&#39; assistants included, with what each may reach and when it was last used; ended ones are left out. Admins only.
+     * @return ListConnections200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listConnections(): HttpResponse<ListConnections200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/integrations/connections",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -6638,6 +7501,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Lists the caller&#39;s own reminders at a place, each with why it can&#39;t work now, and their switch for using their location. Nobody else can read them.
+     * @return ListLocationReminders200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listLocationReminders(): HttpResponse<ListLocationReminders200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/location/reminders",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Answers a member&#39;s SSO sign-ins, to a Parent who manages them: a Child&#39;s, or an admin for anyone.
      * @param memberId The member&#39;s id.
      * @return ListMemberSsoLinks200Response
@@ -6688,6 +7583,38 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/members",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Lists the family&#39;s members for a connection: only their id, name and colour.
+     * @return ListMembersForConnection200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listMembersForConnection(): HttpResponse<ListMembersForConnection200Response> {
+
+        val localVariableAuthNames = listOf<String>("bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/integrations/members",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -6918,6 +7845,38 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Lists the calling member&#39;s assistants, with what it takes to connect another: the address to give it and the modules on offer.
+     * @return ListOwnAssistants200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listOwnAssistants(): HttpResponse<ListOwnAssistants200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/account/assistants",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Lists every session of the caller that hasn&#39;t ended, last used first, marking the current one.
      * @return ListOwnSessions200Response
      */
@@ -7101,7 +8060,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Lists the family&#39;s shopping lists the caller sees, oldest first, each with its open item count and the caller&#39;s own pin. Archived lists are included; another member&#39;s private lists are not.
+     * Lists the family&#39;s shopping lists the caller sees, oldest first, each with its open item count and the caller&#39;s own pin. Archived lists are included; another member&#39;s private lists are not. An integration session sees shared lists only, none of them pinned.
      * @return ListShoppingLists200Response
      */
     @Suppress("UNCHECKED_CAST")
@@ -7217,7 +8176,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Lists the tasks of a view the caller sees: My tasks, All or Completed; only Completed is paged.
+     * Lists the tasks of a view the caller sees: My tasks, All or Completed; only Completed is paged. An integration session sees shared tasks only, and may not ask for &#x60;mine&#x60;.
      * @param view Which tasks: &#x60;mine&#x60;, the open and waiting tasks given to the caller; &#x60;all&#x60;, every open and waiting task they see; &#x60;completed&#x60;, the done tasks they see, newest done first.
      * @param cursor Where the page starts, from &#x60;nextCursor&#x60;. (optional)
      * @return ListTasks200Response
@@ -7274,6 +8233,71 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.GET,
             "/api/v1/calendar/birthdays",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Lists a webhook&#39;s last 50 deliveries, tests included. Admins only.
+     * @param webhookId The webhook&#39;s id.
+     * @return ListWebhookDeliveries200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listWebhookDeliveries(webhookId: kotlin.String): HttpResponse<ListWebhookDeliveries200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/webhooks/{webhookId}/deliveries".replace("{" + "webhookId" + "}", "$webhookId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Lists the family&#39;s webhooks with how each is doing. Admins only.
+     * @return ListWebhooks200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun listWebhooks(): HttpResponse<ListWebhooks200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/webhooks",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -7482,6 +8506,39 @@ open class DefaultApi : ApiClient {
         ).wrap()
     }
 
+
+
+    /**
+     * 
+     * Marks the place as the family&#39;s Home, in place of any other; Parents only, anyone else is &#x60;forbidden&#x60;. The members who let connections know when they are home are told. An unknown place is &#x60;not-found&#x60;.
+     * @param placeId A place&#39;s id.
+     * @return ChangeLocationPlace200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun markLocationHome(placeId: kotlin.String): HttpResponse<ChangeLocationPlace200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/places/{placeId}/home".replace("{" + "placeId" + "}", "$placeId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
 
 
     /**
@@ -7899,6 +8956,46 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Checks an app&#39;s request to connect as the calling member&#39;s assistant, and answers what the page shows before the member allows it. An unknown app, an unregistered way back or another resource is &#x60;assistant-sign-in-invalid&#x60;: the page must not send the member back then.
+     * @param clientId The app&#39;s &#x60;client_id&#x60;: as registered, or its metadata document&#39;s address.
+     * @param redirectUri The app&#39;s &#x60;redirect_uri&#x60;; one of those the app registered.
+     * @param state The app&#39;s own &#x60;state&#x60;, sent back unchanged; left out when it gave none. (optional)
+     * @param resource The app&#39;s &#x60;resource&#x60;: the MCP server&#39;s address; left out when it gave none. (optional)
+     * @return ReadAssistantSignIn200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun readAssistantSignIn(clientId: kotlin.String, redirectUri: kotlin.String, state: kotlin.String? = null, resource: kotlin.String? = null): HttpResponse<ReadAssistantSignIn200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        clientId?.apply { localVariableQuery["clientId"] = listOf("$clientId") }
+        redirectUri?.apply { localVariableQuery["redirectUri"] = listOf("$redirectUri") }
+        state?.apply { localVariableQuery["state"] = listOf("$state") }
+        resource?.apply { localVariableQuery["resource"] = listOf("$resource") }
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/assistant-sign-in",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Where a provider that answers with &#x60;response_mode&#x3D;form_post&#x60;, such as Apple, posts its answer from its own site. Keeps the answer with the open flow whose state it names, reading no cookie, and redirects the browser to &#x60;completeSsoFlow&#x60; on this instance with a one-time &#x60;posted&#x60; reference, so the flow&#39;s SameSite&#x3D;Lax cookie comes along (docs/accounts-and-access/decisions/0030-apple-sign-in.md).
      * @param providerId The SSO provider&#39;s id.
      * @return GetHealthDefaultResponse
@@ -8016,6 +9113,37 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.POST,
             "/api/v1/account/recovery-codes",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Removes the AI provider and its key; does nothing when there is none. Admins only, with a recent sign-in.
+     * @return void
+     */
+    open suspend fun removeAiProvider(): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/integrations/ai-provider",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -8456,6 +9584,39 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Gives an integration session a new token, answered once; the old one stops working and its open sockets close. Admins only, with a recent sign-in.
+     * @param connectionId The connection&#39;s id.
+     * @return CreateIntegrationSession201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun replaceIntegrationSessionToken(connectionId: kotlin.String): HttpResponse<CreateIntegrationSession201Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/integrations/connections/{connectionId}/token".replace("{" + "connectionId" + "}", "$connectionId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Replaces the one-time password the caller signed in with by a new one of their own, under the password rules and different from it. Answers only while the caller must do so.
      * @param replaceOneTimePasswordRequest The member&#39;s new password.
      * @return SignIn200ResponseOneOf
@@ -8489,6 +9650,39 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Gives a webhook a new signing secret, answered once. For a day each request is signed with both the old and the new. Admins only, with a recent sign-in.
+     * @param webhookId The webhook&#39;s id.
+     * @return CreateWebhook201Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun replaceWebhookSecret(webhookId: kotlin.String): HttpResponse<CreateWebhook201Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/webhooks/{webhookId}/secret".replace("{" + "webhookId" + "}", "$webhookId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
      * Takes the caller back to their default reminders on an event. Not audited.
      * @param eventId The event&#39;s id.
      * @param occurrence An occurrence of a repeating event, by its original start on the event&#39;s wall clock. (optional)
@@ -8509,6 +9703,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.DELETE,
             "/api/v1/calendar/events/{eventId}/my-reminders".replace("{" + "eventId" + "}", "$eventId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Brings back a reminder the caller deleted or cleared, as it was, for Undo; its notifications stay gone. One that isn&#39;t deleted is answered as it is. An unknown one, or another member&#39;s, is &#x60;not-found&#x60;, and one more than 100 set is &#x60;too-many-reminders&#x60;.
+     * @param reminderId A reminder&#39;s id.
+     * @return ChangeLocationReminder200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun restoreLocationReminder(reminderId: kotlin.String): HttpResponse<ChangeLocationReminder200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/location/reminders/{reminderId}/restore".replace("{" + "reminderId" + "}", "$reminderId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -8867,6 +10094,40 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Sends members a notification under the connection&#39;s name, through each member&#39;s own notification settings and quiet hours. Needs \&quot;Send notifications\&quot;, else &#x60;connection-ability-needed&#x60;. A member who isn&#39;t in the family is &#x60;validation-failed&#x60;, and nothing is sent. At most 20 an hour and 100 a day per connection.
+     * @param sendConnectionNotificationRequest The notification to send.
+     * @param idempotencyKey A key the caller makes for the request. A request with a key the connection sent to this route in the last day does nothing and gets the first one&#39;s answer. (optional)
+     * @return void
+     */
+    open suspend fun sendConnectionNotification(sendConnectionNotificationRequest: SendConnectionNotificationRequest, idempotencyKey: kotlin.String? = null): HttpResponse<Unit> {
+
+        val localVariableAuthNames = listOf<String>("bearer")
+
+        val localVariableBody = sendConnectionNotificationRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+        idempotencyKey?.apply { localVariableHeaders["idempotency-key"] = this.toString() }
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/integrations/notifications",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Sends a new confirmation link to the caller&#39;s waiting email, valid 24 hours; every older link stops working. No waiting email is &#x60;no-pending-email&#x60;, no mail server &#x60;email-not-set&#x60;, a link the mail server didn&#39;t take &#x60;email-sending-failed&#x60;. Limited to 5 links an hour per member, with changing the email (&#x60;rate-limited&#x60;).
      * @return UpdateOwnProfile200Response
      */
@@ -9029,6 +10290,40 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Sets the choice of a Child without control, for a Parent; the Child is told when it changes. Any other caller or member is &#x60;forbidden&#x60;; an unknown or removed member is &#x60;not-found&#x60;.
+     * @param memberId A Child without control of their own location.
+     * @param setOwnHomeOrAwayRequest The choice to set.
+     * @return GetOwnHomeOrAway200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun setHomeOrAwayOf(memberId: kotlin.String, setOwnHomeOrAwayRequest: SetOwnHomeOrAwayRequest): HttpResponse<GetOwnHomeOrAway200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = setOwnHomeOrAwayRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/home-or-away/{memberId}".replace("{" + "memberId" + "}", "$memberId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Sets a Child&#39;s \&quot;Decides about their own location\&quot;; Parents only. Handing it over keeps the Child sharing with every Parent until they change it, and tells every other Parent; taking it back tells the Child and every other Parent. A caller who isn&#39;t a Parent, or a member who isn&#39;t a Child, is &#x60;forbidden&#x60;; an unknown or removed member is &#x60;not-found&#x60;.
      * @param childId A member&#39;s id.
      * @param setLocationControlRequest A Child&#39;s \&quot;Decides about their own location\&quot;.
@@ -9123,6 +10418,39 @@ open class DefaultApi : ApiClient {
         ).wrap()
     }
 
+
+
+    /**
+     * 
+     * Sets one of the caller&#39;s reminders again after it came, from now on. One about themselves needs edit. One already set is answered as it is. An unknown one, or another member&#39;s, is &#x60;not-found&#x60;, and one more than 100 set is &#x60;too-many-reminders&#x60;.
+     * @param reminderId A reminder&#39;s id.
+     * @return ChangeLocationReminder200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun setLocationReminderAgain(reminderId: kotlin.String): HttpResponse<ChangeLocationReminder200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/location/reminders/{reminderId}/set-again".replace("{" + "reminderId" + "}", "$reminderId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
 
 
     /**
@@ -9464,6 +10792,72 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Sets the caller&#39;s choice. Turning it off works at once: connections no longer get the caller in any answer or event. A Child without control is &#x60;child-without-control&#x60;: a Parent chooses.
+     * @param setOwnHomeOrAwayRequest The choice to set.
+     * @return GetOwnHomeOrAway200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun setOwnHomeOrAway(setOwnHomeOrAwayRequest: SetOwnHomeOrAwayRequest): HttpResponse<GetOwnHomeOrAway200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = setOwnHomeOrAwayRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/home-or-away/me",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Switches \&quot;Use my location for my own reminders\&quot; on or off. Nobody else ever sees what the phone sends for it, and switching it off deletes it. Switching it on from a session signed in as a shared device is &#x60;shared-device&#x60;, and for a Child without control &#x60;child-without-control&#x60;.
+     * @param setOwnLocationForRemindersRequest The switch.
+     * @return SetOwnLocationForReminders200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun setOwnLocationForReminders(setOwnLocationForRemindersRequest: SetOwnLocationForRemindersRequest): HttpResponse<SetOwnLocationForReminders200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = setOwnLocationForRemindersRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/reminders/own-location",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Sets the caller&#39;s quiet hours; answers the caller&#39;s settings now. &#x60;from&#x60; and &#x60;to&#x60; the same time is &#x60;validation-failed&#x60;.
      * @param getNotificationSettings200ResponseQuietHours The caller&#39;s quiet hours, during which nothing is pushed or emailed to them.
      * @return GetNotificationSettings200Response
@@ -9481,6 +10875,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/account/notification-settings/quiet-hours",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Reports whether this phone can send its location for the member&#39;s own reminders, and asks whether to send now; only the mobile app calls it, at start and whenever the reminders or the switch change. An app that never calls it counts as too old for them.
+     * @param setReminderPhoneRequest What the phone can do.
+     * @return SetReminderPhone200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun setReminderPhone(setReminderPhoneRequest: SetReminderPhoneRequest): HttpResponse<SetReminderPhone200Response> {
+
+        val localVariableAuthNames = listOf<String>("bearer")
+
+        val localVariableBody = setReminderPhoneRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/reminders/phone",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -10350,6 +11777,39 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
+     * Sends the sentence to the AI provider and answers what it suggests adding; it adds nothing and keeps nothing. It sends nothing and fails with &#x60;ai-provider-changed&#x60; once the sentence would go to someone other than &#x60;sentTo&#x60;. Also fails with &#x60;ai-provider-off&#x60;, &#x60;ai-provider-not-answering&#x60;, &#x60;ai-provider-needs-admin&#x60; or &#x60;ai-answer-not-usable&#x60;. At most 30 an hour per member, one at a time.
+     * @param suggestFromSentenceRequest The sentence to find suggestions in, and who the member lets read it.
+     * @return SuggestFromSentence200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun suggestFromSentence(suggestFromSentenceRequest: SuggestFromSentenceRequest): HttpResponse<SuggestFromSentence200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = suggestFromSentenceRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/just-say-it",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
      * Switches a module on or off for the whole instance, at once and with no restart. Admins only, with a recent sign-in; an unknown key is &#x60;module-not-found&#x60;. Switching on a module while one it requires is off is &#x60;module-requires-module&#x60;; switching a module off also switches off every module that requires it, in one change.
      * @param key The module&#39;s key.
      * @param switchModuleRequest The module&#39;s new switch.
@@ -10434,6 +11894,72 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.POST,
             "/api/v1/settings/backups/snapshots",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Sends the made-up sentence \&quot;buy milk\&quot; to the connection and answers whether a usable answer came, or what is wrong. It saves no settings. At most 10 a minute per admin, with the model lists. Admins only, with a recent sign-in.
+     * @param testAiProviderRequest The connection to test, saved or not.
+     * @return TestAiProvider200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun testAiProvider(testAiProviderRequest: TestAiProviderRequest): HttpResponse<TestAiProvider200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = testAiProviderRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/integrations/ai-provider/test",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Sends a &#x60;webhooks.test&#x60; event once, now, and answers how it went; it changes nothing about how the webhook is doing. Admins only, with a recent sign-in.
+     * @param webhookId The webhook&#39;s id.
+     * @return TestWebhook200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun testWebhook(webhookId: kotlin.String): HttpResponse<TestWebhook200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.POST,
+            "/api/v1/webhooks/{webhookId}/test".replace("{" + "webhookId" + "}", "$webhookId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -10731,6 +12257,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.DELETE,
             "/api/v1/account/sso-links/{linkId}".replace("{" + "linkId" + "}", "$linkId"),
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Takes the Home mark off the place, so everyone is &#x60;unknown&#x60; to connections; Parents only, anyone else is &#x60;forbidden&#x60;. A place that isn&#39;t Home stays as it is. An unknown place is &#x60;not-found&#x60;.
+     * @param placeId A place&#39;s id.
+     * @return ChangeLocationPlace200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun unmarkLocationHome(placeId: kotlin.String): HttpResponse<ChangeLocationPlace200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.DELETE,
+            "/api/v1/location/places/{placeId}/home".replace("{" + "placeId" + "}", "$placeId"),
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -11045,7 +12604,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Stores a batch of the phone&#39;s positions; only the mobile app calls it. A position whose id is already stored is ignored, and one refused on its own is named in &#x60;refused&#x60; with why, while the rest are stored. The answer says whether an open map shows the caller and whether they share now, so the phone stops its service when they paused or stopped elsewhere.
+     * Stores a batch of the phone&#39;s positions; only the mobile app calls it. Each is sorted by when it was taken: while the caller shared, or for their own reminders alone, which nobody else ever sees; one taken for neither is refused as &#x60;not-sharing&#x60;. A position whose id is already stored is ignored, and one refused on its own is named in &#x60;refused&#x60; with why, while the rest are accepted. The answer says whether an open map shows the caller and whether they share now, so the phone stops its service when they paused or stopped elsewhere, and whether to go on sending for their own reminders.
      * @param uploadLocationPositionsRequest A batch of the phone&#39;s queue.
      * @return UploadLocationPositions200Response
      */

@@ -6,6 +6,7 @@ import {
   ChildWithoutControl,
   ControlNotAllowed,
   HistoryDeletionNotAllowed,
+  HomeMarkNotAllowed,
   InvalidHistoryRange,
   InvalidMapArea,
   InvalidPlaceAlerts,
@@ -22,11 +23,21 @@ import {
   NoPhoneToReach,
   NotEnoughSpace,
   NotSharedWithYou,
+  OwnLocationFromSharedDevice,
+  OwnLocationWithoutControl,
+  OwnReminderNeedsEdit,
   PlaceDeletionNotAllowed,
   PlaceNotFound,
+  ReminderLinkNotAvailable,
+  ReminderNotFound,
+  ReminderPersonNotAllowed,
   SharedDevice,
   TemporaryShareNotFound,
+  TooManyReminders,
 } from "../../domain/errors.ts";
+
+/** The reason a `validation-failed` problem gives for a link the caller doesn't see as available. */
+export const LINK_NOT_AVAILABLE_REASON = "link-not-available";
 
 /** The problem answered for a location error; any other error is left as it is. */
 export function problemOf(error: unknown): unknown {
@@ -53,6 +64,7 @@ export function problemOf(error: unknown): unknown {
   if (
     error instanceof ControlNotAllowed ||
     error instanceof HistoryDeletionNotAllowed ||
+    error instanceof HomeMarkNotAllowed ||
     error instanceof LocationAdminOnly ||
     error instanceof PlaceDeletionNotAllowed
   ) {
@@ -85,6 +97,38 @@ export function problemOf(error: unknown): unknown {
     error instanceof InvalidPlaceAlerts
   ) {
     return new HttpProblem(400, problemTypes.validationFailed, { reasons: [error.message] });
+  }
+  return reminderProblemOf(error);
+}
+
+/** The problems of a member's own reminders (docs/location/api.md#routes). */
+function reminderProblemOf(error: LocationError): unknown {
+  if (error instanceof ReminderPersonNotAllowed) {
+    return new HttpProblem(422, problemTypes.locationMemberNotAllowed, {
+      detail: error.message,
+      reasons: [error.memberId],
+    });
+  }
+  if (error instanceof OwnReminderNeedsEdit) {
+    return new HttpProblem(403, problemTypes.modulePermissionTooLow, { detail: error.message });
+  }
+  if (error instanceof OwnLocationFromSharedDevice) {
+    return new HttpProblem(403, problemTypes.sharedDevice, { detail: error.message });
+  }
+  if (error instanceof OwnLocationWithoutControl) {
+    return new HttpProblem(403, problemTypes.childWithoutControl, { detail: error.message });
+  }
+  if (error instanceof ReminderNotFound) {
+    return new HttpProblem(404, problemTypes.notFound, { detail: error.message });
+  }
+  if (error instanceof ReminderLinkNotAvailable) {
+    return new HttpProblem(400, problemTypes.validationFailed, {
+      detail: error.message,
+      reasons: [LINK_NOT_AVAILABLE_REASON],
+    });
+  }
+  if (error instanceof TooManyReminders) {
+    return new HttpProblem(409, problemTypes.tooManyReminders, { detail: error.message });
   }
   return mapProblemOf(error);
 }

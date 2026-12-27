@@ -1,25 +1,38 @@
 import Shared
-import SwiftUI
+import UIKit
 
 @main
-struct NotHomeAloneApp: SwiftUI.App {
-    init() {
+final class NotHomeAloneApp: UIResponder, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+    ) -> Bool {
         IosAppKt.startApp()
+        return true
     }
 
-    var body: some SwiftUI.Scene {
-        WindowGroup {
-            // The shared screens keep clear of the notch, the home bar and the keyboard themselves.
-            SharedScreens().ignoresSafeArea()
-        }
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting session: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+        configuration.delegateClass = AppWindow.self
+        return configuration
     }
 }
 
-/// Every screen, drawn by Compose from the Shared framework (apps/mobile/shared).
-private struct SharedScreens: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> UIViewController {
-        IosAppKt.mainViewController()
-    }
+/// The app's one window. UIKit's own rather than SwiftUI's, whose root controller would decide the status bar's look.
+final class AppWindow: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
 
-    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let scene = scene as? UIWindowScene else { return }
+        let window = UIWindow(windowScene: scene)
+        // Every screen, drawn by Compose from the Shared framework (apps/mobile/shared), which keeps clear of the notch,
+        // the home bar and the keyboard itself.
+        window.rootViewController = IosAppKt.mainViewController()
+        window.makeKeyAndVisible()
+        self.window = window
+    }
 }

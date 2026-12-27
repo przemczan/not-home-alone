@@ -24,7 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import com.composeunstyled.Text
-import com.nothomealone.platform.rememberDateTimePicker
+import com.nothomealone.platform.rememberTimePicker
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_chevron_down
 import com.nothomealone.resources.ic_chevron_left
@@ -101,7 +101,7 @@ fun dateTimePanel(
     var month by remember(key, date) { mutableStateOf(LocalDate(date.year, date.month, 1)) }
     var pickingYear by remember(key, date) { mutableStateOf(false) }
     var refused by remember(key, date) { mutableStateOf<Pair<LocalDate, LocalTime?>?>(null) }
-    val picker = rememberDateTimePicker()
+    val picker = rememberTimePicker()
     return DockPanel(
         key = key,
         title = title,

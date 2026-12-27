@@ -14,9 +14,27 @@ struct AppRobot {
         self.test = test
     }
 
-    func start() {
+    func start(largestText: Bool = false) {
         app.terminate()
+        app.launchArguments =
+            largestText ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : []
         app.launch()
+    }
+
+    /// One part of a journey, from a fresh start: its failure is kept, and doesn't stop the next part.
+    func part(_ name: String, _ steps: @MainActor () async throws -> Void) async {
+        start()
+        do {
+            try await steps()
+        } catch {
+            XCTFail("\(name): \(error)")
+        }
+    }
+
+    /// Opens a tab once the family's modules have theirs, as the tabs move when they load.
+    func openMainScreen(_ tab: String) throws {
+        try find("Chat")
+        try tap(tab)
     }
 
     /// Opens More once the family's modules have their tabs, as they move More along the dock when they load.
@@ -33,6 +51,12 @@ struct AppRobot {
     func tap(containing words: String) throws {
         try find(containing: words)
         topmost("label CONTAINS %@", words).tap()
+    }
+
+    /// By a pattern, in which * stands for any words.
+    func tap(like pattern: String) throws {
+        _ = try shown(elements("label LIKE %@", pattern).firstMatch, "“\(pattern)”")
+        topmost("label LIKE %@", pattern).tap()
     }
 
     /// For what is low on its page: words hidden behind the dock aren't found, and a tap on what is there misses it.
@@ -69,6 +93,80 @@ struct AppRobot {
 
     func isShown(_ label: String) -> Bool {
         elements("label == %@", label).firstMatch.exists
+    }
+
+    /// Drags from the left edge, as iOS's own way back.
+    func swipeBack() {
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.4))
+        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.4)))
+    }
+
+    func expectGone(containing words: String) throws {
+        try gone(elements("label CONTAINS %@", words).firstMatch, "“…\(words)…”")
+    }
+
+    /// Types where the screen put the cursor by itself.
+    func typeInFocusedField(_ text: String) throws {
+        _ = try shown(app.keyboards.firstMatch, "The keyboard")
+        app.typeText(text)
+    }
+
+    func expectNoKeyboard() throws {
+        try gone(app.keyboards.firstMatch, "The keyboard")
+    }
+
+    func expectAboveKeyboard(_ label: String) throws {
+        let control = try find(label).frame
+        let keyboard = app.keyboards.firstMatch.frame
+        XCTAssertLessThanOrEqual(control.maxY, keyboard.minY, "The keyboard covers “\(label)”")
+    }
+
+    /// Turns the minutes on the system's time wheels and takes the time.
+    func pickMinutes(_ minutes: String) throws {
+        _ = try shown(app.pickerWheels.firstMatch, "The time wheels")
+        app.pickerWheels.element(boundBy: 1).adjust(toPickerWheelValue: minutes)
+        keepScreenshot("time-wheels")
+        let done = try systemButton("Done")
+        done.tap()
+        try gone(done, "The time wheels")
+    }
+
+    /// The server asks again once the sign-in is over 10 minutes old.
+    func confirmPasswordIfAsked(_ password: String) throws {
+        guard elements("label == %@", "Confirm it's you").firstMatch.waitForExistence(timeout: 10) else { return }
+        try typeInFocusedField(password + "\n")
+    }
+
+    func openAppSwitcher() {
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let bottom = system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.999))
+        let middle = system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        bottom.press(forDuration: 0.1, thenDragTo: middle, withVelocity: .slow, thenHoldForDuration: 1)
+    }
+
+    func returnToApp() {
+        app.activate()
+    }
+
+    /// Keeps what Apple's accessibility audit finds on the screen shown, for a person to judge: it can't tell a control
+    /// Compose draws from a fault of ours.
+    func auditAccessibility(of screen: String) throws {
+        guard #available(iOS 17.0, *) else { return }
+        keepScreenshot("audit-\(screen)")
+        var findings: [String] = []
+        try app.performAccessibilityAudit { issue in
+            let element = issue.element.map { "“\($0.label)” \($0.frame)" } ?? "no element"
+            findings.append("\(issue.compactDescription): \(element)\n  \(issue.detailedDescription)")
+            return true
+        }
+        // With everything on the screen, to tell what an element without a label is.
+        let report = XCTAttachment(
+            string: findings.isEmpty
+                ? "Nothing found" : findings.joined(separator: "\n") + "\n\n" + app.debugDescription
+        )
+        report.name = "accessibility-\(screen)"
+        report.lifetime = .keepAlways
+        test.add(report)
     }
 
     /// Signs in on the server's page in the system's browser sheet, up to the app being signed in.

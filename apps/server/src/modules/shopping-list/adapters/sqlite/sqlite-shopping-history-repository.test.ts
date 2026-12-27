@@ -8,9 +8,11 @@ import {
   temporaryFileStorage,
 } from "../../../../test-support/test-app.ts";
 import { unusedDiskSpace } from "../../../../test-support/unused-disk-space.ts";
+import { noMadeThrough } from "../../../../test-support/no-made-through.ts";
 import { unusedOutgoingFetch, unusedSeals } from "../../../../test-support/unused-outgoing.ts";
 import { unusedEmail } from "../../../../test-support/unused-email.ts";
 import { unusedAppPush } from "../../../../test-support/unused-app-push.ts";
+import { unusedAppSessions } from "../../../../test-support/unused-app-sessions.ts";
 import { unusedFamilyPosts } from "../../../../test-support/unused-family-posts.ts";
 import { unusedLinks } from "../../../../test-support/unused-links.ts";
 import { unusedMapsFolder } from "../../../../test-support/unused-maps-folder.ts";
@@ -19,6 +21,8 @@ import { newFavourite } from "../../domain/favourite.ts";
 import type { HistoryEntry } from "../../domain/history.ts";
 import { shoppingListModule } from "../../index.ts";
 import { SqliteShoppingHistoryRepository } from "./sqlite-shopping-history-repository.ts";
+import { Transactions } from "../../../../platform/database/transactions.ts";
+import { unusedWebhookPorts } from "../../../../test-support/unused-webhook-ports.ts";
 import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const databases: Database[] = [];
@@ -225,6 +229,7 @@ describe("deleting the module's data", () => {
     onTestFinished(() => storage.close());
     const definition = shoppingListModule({
       database: opened,
+      transactions: new Transactions(opened.sqlite),
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
@@ -237,6 +242,8 @@ describe("deleting the module's data", () => {
         markRead: () => undefined,
       },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
+      connections: { thatMayKnowWhoIsHome: () => [] },
+      ...unusedWebhookPorts,
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       audit: { record: () => undefined },
       instanceOrigin: "http://localhost:3000",
@@ -244,12 +251,14 @@ describe("deleting the module's data", () => {
       diskSpace: unusedDiskSpace,
       outgoingFetch: unusedOutgoingFetch,
       seals: unusedSeals,
+      madeThrough: noMadeThrough,
       release: "0.0.0-test",
       logger: silentLogger,
       modules: { isOn: () => true },
       links: unusedLinks,
       familyPosts: unusedFamilyPosts,
       appPush: unusedAppPush,
+      appSessions: unusedAppSessions,
       members: {
         find: () => undefined,
         list: () => [],

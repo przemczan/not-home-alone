@@ -29,6 +29,9 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.nothomealone.chat.ui.listTime
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.isNotFound
+import com.nothomealone.madethrough.addedThroughText
+import com.nothomealone.madethrough.changedThroughText
+import com.nothomealone.madethrough.icon
 import com.nothomealone.members.Member
 import com.nothomealone.notes.NoteRoute
 import com.nothomealone.notes.NoteVersionRoute
@@ -46,6 +49,7 @@ import com.nothomealone.notes.ui.editor.MarkdownView
 import com.nothomealone.notes.ui.editor.formatTools
 import com.nothomealone.notes.ui.editor.linkPanel
 import com.nothomealone.notes.ui.editor.saveConflictPanel
+import com.nothomealone.notifications.recentTime
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_lock
@@ -108,6 +112,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * One note, open: [NoteScreenContent] wired to [viewModel]. Leaving it, and opening one of its versions, save what waits first;
@@ -139,6 +144,7 @@ fun NoteScreen(
         options =
             NoteOptions(
                 folders = uiState.folders,
+                members = uiState.members,
                 permissions = uiState.permissions,
                 changes = viewModel.changes,
                 guard = guard,
@@ -292,13 +298,14 @@ private fun OpenNote(
         status =
             editingStatus(editingState, writing)
                 ?: loadedStatus(uiState.note, offline, timeZone, Res.string.notes_mobile_note_getting) {
-                    ScreenStatus(
-                        if (note.shared) {
-                            stringResource(Res.string.notes_mobile_note_shared_status, updatedByName, updatedAt)
-                        } else {
-                            stringResource(Res.string.notes_mobile_note_private_status, updatedAt)
-                        },
-                    )
+                    madeThroughStatus(note, uiState.members, now, timeZone)
+                        ?: ScreenStatus(
+                            if (note.shared) {
+                                stringResource(Res.string.notes_mobile_note_shared_status, updatedByName, updatedAt)
+                            } else {
+                                stringResource(Res.string.notes_mobile_note_private_status, updatedAt)
+                            },
+                        )
                 },
         onBack = back,
         titleField =
@@ -390,6 +397,26 @@ private fun editingStatus(
             else -> return null
         }
     return ScreenStatus(stringResource(text))
+}
+
+/**
+ * The connection the note was last changed through, else the one it was added through while nobody saved it since; null
+ * for any other. A change has no time: ticking an item counts as one, and leaves [Note.updatedAt] as it was.
+ */
+@Composable
+private fun madeThroughStatus(
+    note: Note,
+    members: List<Member>,
+    now: Instant,
+    timeZone: TimeZone,
+): ScreenStatus? {
+    val (added, changed) = note.madeThrough
+    val addedAt = note.createdAt?.takeIf { it == note.updatedAt }
+    return when {
+        changed != null -> changedThroughText(changed, members)?.let { ScreenStatus(it, icon = changed.icon) }
+        added == null || addedAt == null -> null
+        else -> addedThroughText(added, members)?.let { ScreenStatus("$it, ${recentTime(addedAt, now, timeZone)}", icon = added.icon) }
+    }
 }
 
 /** The panel over a part of the note, its link or an item; null while neither is open. */

@@ -112,7 +112,7 @@ export class PostMessage {
     let done: PostedMessage;
     try {
       done = this.#transactions.run(() =>
-        this.#add(actor, conversationId, content, files, mentionedIds, replyToId),
+        this.#add(actor, conversationId, content, files, mentionedIds, replyToId, null),
       );
     } catch (error) {
       files.discard();
@@ -124,19 +124,23 @@ export class PostMessage {
   }
 
   /**
-   * Posts a message of text and perhaps a link, with no files, mentions or reply, inside the
-   * caller's open transaction, such as a family post another module asks for: by the same rules as
-   * {@link execute}, which it throws the errors of. What it sends out waits for `afterCommit`,
-   * which the caller runs once its transaction commits.
+   * Posts another module's message of text and perhaps a link, with no files, mentions or reply,
+   * inside the caller's open transaction: by the same rules as {@link execute}, which it throws the
+   * errors of. What it sends out waits for `afterCommit`, which the caller runs once its
+   * transaction commits.
    */
   postWithin(
     actor: Actor,
     conversationId: string,
-    given: { readonly text: string; readonly link: MessageLink | null },
+    given: {
+      readonly text: string;
+      readonly link: MessageLink | null;
+      readonly postedByModule: string;
+    },
   ): { readonly posted: ShownSeenMessage; readonly afterCommit: () => Promise<void> } {
     const content = messageContent(given.text, [], given.link);
     const done = this.#transactions.run(() =>
-      this.#add(actor, conversationId, content, noFiles, [], undefined),
+      this.#add(actor, conversationId, content, noFiles, [], undefined, given.postedByModule),
     );
     return { posted: done.posted, afterCommit: async () => this.#sendOut(done) };
   }
@@ -149,6 +153,7 @@ export class PostMessage {
     files: Pick<PreparedFiles, "files" | "claim">,
     mentionedIds: readonly string[],
     replyToId: string | undefined,
+    postedByModule: string | null,
   ): PostedMessage {
     const at = this.#clock.now();
     const seen = this.#postable(actor, conversationId, replyToId, content.link);
@@ -164,6 +169,7 @@ export class PostMessage {
       deletedBy: null,
       replyToId: replyToId ?? null,
       link: content.link,
+      postedByModule,
     };
     this.#chats.addMessage(message);
     files.claim();

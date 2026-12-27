@@ -4,6 +4,7 @@ import {
   type ModuleNotificationType,
   type ModulePlatform,
 } from "../../platform/modules/index.ts";
+import { chatAssistantActions } from "./adapters/assistant/chat-actions.ts";
 import { PlatformChatAudit } from "./adapters/audit/platform-chat-audit.ts";
 import { chatRouteHandlers } from "./adapters/http/chat-handlers.ts";
 import { PlatformLinkedItems } from "./adapters/links/platform-linked-items.ts";
@@ -23,7 +24,10 @@ import {
   PlatformFileRemoval,
   PlatformUploadClaims,
 } from "./adapters/storage/platform-chat-files.ts";
+import { PlatformConversationNames } from "./adapters/translations/platform-conversation-names.ts";
 import { AddMembers } from "./application/add-members.ts";
+import { AssistantMessages } from "./application/assistant-messages.ts";
+import { ChatSearch } from "./application/chat-search.ts";
 import { ClearChatHistory } from "./application/clear-chat-history.ts";
 import { ClosePoll } from "./application/close-poll.ts";
 import { ConversationDeletion } from "./application/conversation-deletion.ts";
@@ -110,6 +114,10 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
     files: filePreparer,
     linkedItems,
   });
+  const assistantMessages = new AssistantMessages({
+    ...reading,
+    names: new PlatformConversationNames(platform.members),
+  });
   const postToGeneral = new PostToGeneral({ ...writing, postMessage });
   const messageNotificationType = (name: string, keyName: string): ModuleNotificationType => ({
     name,
@@ -182,8 +190,11 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
     // author, who needs edit as for a post of their own.
     familyPost: {
       needs: "edit",
-      post: ({ familyId, author, text, link }) =>
-        postToGeneral.execute({ familyId, ...author }, { text, link: link ?? null }),
+      post: ({ familyId, author, postedByModule, text, link }) =>
+        postToGeneral.execute(
+          { familyId, ...author },
+          { text, link: link ?? null, postedByModule },
+        ),
     },
     // In the app and by web push only, never by email (docs/chat/decisions/0006-no-email.md); a
     // message notification is one a conversation, a mention and a closed poll one a message.
@@ -195,6 +206,8 @@ export function createChatModule(platform: ModulePlatform): ModuleDefinition {
     ],
     // The conversations with unread messages (docs/chat/spec.md#today-card).
     todayCards: [{ key: "unread", reads: [chatRoutes.listConversations] }],
+    search: new ChatSearch(assistantMessages, members),
+    assistant: chatAssistantActions({ messages: assistantMessages, members }),
     // A removed member leaves every private room, and one left with nobody goes with its messages;
     // their direct messages keep them, closed, and their messages stay under their name
     // (docs/modules/decisions/0012-removed-member-handler.md), as do their reactions, pins, votes

@@ -1,5 +1,6 @@
 package com.nothomealone.live
 
+import com.nothomealone.justsayit.JustSayItQueries
 import com.nothomealone.members.MembersQueries
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleQueries
@@ -116,10 +117,13 @@ class LiveProtocolTest {
     }
 
     @Test
-    fun aModuleSwitchedInvalidatesTheModulesItsDataAndTheNotifications() {
+    fun aModuleSwitchedInvalidatesTheModulesItsDataTheNotificationsAndJustSayIt() {
         val switched = event(type = "module-switched", sequence = 11, fields = mapOf("moduleKey" to ModuleKeys.SHOPPING_LIST))
         val changed = event(type = "permissions-changed", sequence = 12, fields = mapOf("moduleKey" to ModuleKeys.SHOPPING_LIST))
-        val expected = Invalidation.Keys(setOf(ModuleQueries.ENABLED, NotificationQueries.ROOT, ModuleKeys.SHOPPING_LIST))
+        val expected =
+            Invalidation.Keys(
+                setOf(ModuleQueries.ENABLED, NotificationQueries.ROOT, JustSayItQueries.OFFER, ModuleKeys.SHOPPING_LIST),
+            )
 
         assertEquals(expected, protocol.receive(switched))
         assertEquals(expected, protocol.receive(changed))

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, localDay, zonedTime } from "./zoned-time.ts";
+import { addDays, localDay, localTime, zonedTime } from "./zoned-time.ts";
 
 describe("zonedTime", () => {
   it.each([
@@ -29,6 +29,15 @@ describe("zonedTime", () => {
     );
   });
 
+  it("finds a time between the hours, past the gap as the clocks go forward too", () => {
+    expect(zonedTime("2026-12-12", 17, "Europe/Warsaw", 45).toISOString()).toBe(
+      "2026-12-12T16:45:00.000Z",
+    );
+    expect(zonedTime("2026-03-29", 2, "Europe/Warsaw", 30).toISOString()).toBe(
+      "2026-03-29T01:00:00.000Z",
+    );
+  });
+
   it("refuses a day that isn't YYYY-MM-DD", () => {
     expect(() => zonedTime("12/12/2026", 3, "UTC")).toThrow(RangeError);
   });
@@ -42,6 +51,15 @@ describe("localDay", () => {
     ["2026-12-31T15:00:00.000Z", "Asia/Tokyo", "2027-01-01"],
   ])("reads %s in %s as %s", (instant, timeZone, expected) => {
     expect(localDay(new Date(instant), timeZone)).toBe(expected);
+  });
+});
+
+describe("localTime", () => {
+  it.each([
+    ["2026-12-12T23:05:59.999Z", "Europe/Warsaw", "00:05"],
+    ["2026-07-01T11:30:00.000Z", "Asia/Kolkata", "17:00"],
+  ])("reads %s in %s as %s", (instant, timeZone, expected) => {
+    expect(localTime(new Date(instant), timeZone)).toBe(expected);
   });
 });
 

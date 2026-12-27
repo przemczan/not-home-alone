@@ -29,7 +29,10 @@ type HeadersOf<Route extends RouteDefinition> = Route["request"] extends {
 export type RouteInput<Route extends RouteDefinition> = PartOf<Route, "params"> &
   PartOf<Route, "query"> &
   HeadersOf<Route> &
-  PartOf<Route, "body">;
+  PartOf<Route, "body"> & {
+    /** Ends the request when aborted; the call then throws the signal's reason. */
+    readonly signal?: AbortSignal;
+  };
 
 /** The input may be left out when the route needs no params, query or body. */
 type InputArgs<Route extends RouteDefinition> =
@@ -80,6 +83,7 @@ interface UntypedInput {
   readonly query?: unknown;
   readonly headers?: unknown;
   readonly body?: unknown;
+  readonly signal?: AbortSignal;
 }
 
 function recordOf(value: unknown): Readonly<Record<string, unknown>> {
@@ -195,10 +199,13 @@ async function send(route: RouteDefinition, request: UntypedInput): Promise<unkn
     init.body = JSON.stringify(request.body);
   }
 
+  if (request.signal !== undefined) init.signal = request.signal;
+
   let response: Response;
   try {
     response = await fetch(buildUrl(route.path, request), init);
   } catch (error) {
+    request.signal?.throwIfAborted();
     throw new ServerUnreachable({ cause: error });
   }
   if (!response.ok) throw await toProblem(response);

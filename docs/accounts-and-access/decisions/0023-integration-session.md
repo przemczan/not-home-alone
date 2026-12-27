@@ -4,7 +4,7 @@ When integrations are built, an admin makes an integration session with a
 name, its own permission per module and a token shown once. It sees shared
 items only. This is the shape a later build follows; nothing is built now.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: accounts leftovers: role defaults per module, rate limits, reset-admin, the family's name](/tasks/a7230541-a728-40af-bed9-e0ad2f07ba48).
+- **Status:** Amended by [0031](0031-connections.md) (it only reads, plus three abilities; routes are closed to it unless opened; a member's assistant is a second kind), 2026-12-26. Agreed, 2026-12-12, in [Grilling: accounts leftovers: role defaults per module, rate limits, reset-admin, the family's name](/tasks/a7230541-a728-40af-bed9-e0ad2f07ba48).
 
 ## Context
 

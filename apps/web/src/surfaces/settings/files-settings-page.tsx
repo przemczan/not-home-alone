@@ -25,13 +25,11 @@ import { useTranslation } from "react-i18next";
 import { useChangeFileSettings, useFileSettings, useStorageUse } from "../../api/file-settings.ts";
 import { useMembers } from "../../api/members.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
-import { AdminGate } from "../../shell/admin-gate.tsx";
 import { memberName } from "../../shell/member-name.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { SettingsFormSection } from "../../shell/settings-form-section.tsx";
 import { ClearChatHistorySection } from "./clear-chat-history-section.tsx";
 import { FilesFolderSection } from "./files-folder-section.tsx";
-import { SettingsLayout } from "./settings-layout.tsx";
 import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 import {
   formatBytesToRead,
@@ -47,18 +45,10 @@ import {
  * chat history to free space.
  */
 export function FilesSettingsPage({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
-  return (
-    <AdminGate>
-      <FilesSettings surfaces={surfaces} />
-    </AdminGate>
-  );
-}
-
-function FilesSettings({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
   const { t } = useTranslation();
   const settings = useFileSettings();
   return (
-    <SettingsLayout current="files" intro={t("settings.files.intro")}>
+    <>
       {settings.isSuccess ? (
         <FileSettingsForm settings={settings.data} />
       ) : (
@@ -71,7 +61,7 @@ function FilesSettings({ surfaces }: { readonly surfaces: readonly WebSurface[] 
       <FilesFolderSection />
       <StorageUseSection surfaces={surfaces} />
       <ClearChatHistorySection />
-    </SettingsLayout>
+    </>
   );
 }
 

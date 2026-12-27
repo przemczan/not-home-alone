@@ -42,7 +42,9 @@ members port and the time zones port (`ModulePlatform`), and it answers the `Mod
 | `memberRemoved` and `deleteData`: run in the platform's transaction, returning the files to remove after the commit | filled; `memberRemoved` called on every removal, `deleteData` called by `ModuleDataDeletion`, which has no caller yet |
 | `notificationTypes`: `name` (kebab-case), `titleKey`, optional `bodyKey`, `audience` (`members` or `admins`), optional `itemVisibleTo` and `nextReminders` | filled; `nextReminders` declared by no module, Tasks deliberately having none ([tasks 0012](../../tasks/decisions/0012-reminders-as-built.md)) ([notifications 0004](../../notifications/decisions/0004-delivery-as-built.md), [0006](../../notifications/decisions/0006-reminders-as-built.md)) |
 | `todayCards`: `key` (kebab-case, unique in the module) and `reads`, the module's own GET routes with view access the card calls | filled by calendar, tasks, shopping list and chat; checked at start-up (see the update of 2026-12-16 below) |
-| `search`, `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
+| `search`: the module's items holding the words, as an assistant may be told of them | filled by calendar, tasks, shopping list, notes, chat, documents and location; read by an assistant's `find` ([integrations](../../integrations/assistants.md#actions)) |
+| `assistant`: the module's actions for assistants, and the kinds of item `read` opens | actions filled by calendar, tasks, shopping list and notes, readers by those, chat and documents |
+| `settings`, `partSwitches` | typed, optional and empty; nothing reads them yet |
 | `linkTarget`: one per module, resolving an item id for a member | filled by shopping list, notes, tasks and calendar ([0017](0017-links-as-built.md)) |
 
 The web surface (`apps/web/src/shell/surfaces.ts`, `WebSurface`) fills `key`,
@@ -203,6 +205,12 @@ the member's `mobile-app` registrations only, its title in their language,
 with high urgency and a TTL of 2 minutes, and answers at once how many it
 queued: 0 for none or a disabled member. Location's "locate now" uses it.
 
+**Update, 2026-12-27** ([location 0011](../../location/decisions/0011-reminders-at-a-place.md)):
+`ModulePlatform.appSessions` is a read-only `ModuleAppSessions` with one call,
+`liveOf(memberId)`: the ids of the member's app sessions that haven't ended.
+`app.ts` wires it to accounts, so no module imports accounts. Location's
+reminders use it to tell a phone whose app is too old from no phone at all.
+
 **The registries.** There are two lists, one per side:
 
 - `apps/server/src/modules.ts` lists the server's modules, and it is the only
@@ -228,8 +236,10 @@ form `<key>.<name>`. The server also refuses to start if the contracts'
 **Live update events.** A module defines its event types in
 `packages/contracts` with `defineLiveEvent`, ids only, and lists them in
 `eventTypes`. Its composition root gets the `LiveEvents` port. The module
-publishes after the commit, and it gives each event's audience when it
-publishes: `{kind: "module"}` for everyone with view, or `{kind: "members"}`
+publishes in its change's transaction: the event is kept for the webhooks that
+want it there, and sent live after the commit
+([architecture 0022](../../architecture/decisions/0022-webhooks-and-connections.md)).
+It gives each event's audience when it publishes: `{kind: "module"}` for everyone with view, or `{kind: "members"}`
 for chosen members. The permission filter drops every event of a module that
 is off, and every event for a member whose permission is `none`. Every
 shopping-list event goes to `{kind: "module"}`, since every list is shared in

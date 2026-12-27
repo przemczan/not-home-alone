@@ -24,6 +24,20 @@ export const taskStatusChangedEvent = defineLiveEvent("tasks.task-status-changed
   taskId: taskIdSchema,
 });
 
+/** A Child's task with points was marked done and waits for a Parent; goes out beside `task-done`. */
+export const taskWaitingForApprovalEvent = defineLiveEvent("tasks.task-waiting-for-approval", {
+  taskId: taskIdSchema,
+});
+
+/**
+ * A Parent approved a task, or marked a Child's task done, which approves it; goes out beside
+ * `task-status-changed` or `task-done`.
+ */
+export const taskApprovedEvent = defineLiveEvent("tasks.task-approved", { taskId: taskIdSchema });
+
+/** A Parent sent a task back; goes out beside `task-status-changed`. */
+export const taskSentBackEvent = defineLiveEvent("tasks.task-sent-back", { taskId: taskIdSchema });
+
 /** A comment was added to a task; sent to everyone who sees the task. */
 export const commentAddedEvent = defineLiveEvent("tasks.comment-added", {
   taskId: taskIdSchema,
@@ -45,6 +59,9 @@ export const tasksEvents = [
   taskDeletedEvent,
   taskShownEvent,
   taskStatusChangedEvent,
+  taskWaitingForApprovalEvent,
+  taskApprovedEvent,
+  taskSentBackEvent,
   commentAddedEvent,
   commentDeletedEvent,
 ] as const;

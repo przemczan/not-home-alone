@@ -9,6 +9,7 @@ import {
 import { RateLimiter } from "../../platform/http/rate-limit.ts";
 import { PlatformLocationAudit } from "./adapters/audit/platform-location-audit.ts";
 import { locationRouteHandlers } from "./adapters/http/location-handlers.ts";
+import { PlatformLinkedItems } from "./adapters/links/platform-linked-items.ts";
 import { LiveLocationChanges } from "./adapters/live-updates/live-location-changes.ts";
 import { MapTilerAddressSearch } from "./adapters/geocoding/maptiler-address-search.ts";
 import { StadiaAddressSearch } from "./adapters/geocoding/stadia-address-search.ts";
@@ -25,8 +26,10 @@ import {
   CHILD_LOCATION_OFF,
   CONTROL_HANDED_OVER,
   CONTROL_TAKEN_BACK,
+  HOME_OR_AWAY,
   LEFT,
   PlatformLocationNotifications,
+  REMINDER,
   PlatformLocationOffReminders,
 } from "./adapters/notifications/platform-location-notifications.ts";
 import {
@@ -35,6 +38,7 @@ import {
 } from "./adapters/sqlite/location-data.ts";
 import {
   SqliteFamilies,
+  SqliteHomeOrAwayChoiceRepository,
   SqliteLocationSettingsRepository,
   SqlitePhoneStateRepository,
 } from "./adapters/sqlite/sqlite-location-family-repositories.ts";
@@ -44,17 +48,28 @@ import {
   SqlitePlaceRepository,
 } from "./adapters/sqlite/sqlite-place-repositories.ts";
 import { SqlitePositionRepository } from "./adapters/sqlite/sqlite-position-repository.ts";
+import {
+  SqliteOwnReminderConsentRepository,
+  SqliteOwnTrackRepository,
+  SqliteReminderPhoneRepository,
+  SqliteReminderRepository,
+} from "./adapters/sqlite/sqlite-reminder-repositories.ts";
 import { SqliteSharingPeriodRepository } from "./adapters/sqlite/sqlite-sharing-period-repository.ts";
 import { SqliteSharingSettingsRepository } from "./adapters/sqlite/sqlite-sharing-settings-repository.ts";
 import { SqliteTemporaryShareRepository } from "./adapters/sqlite/sqlite-temporary-share-repository.ts";
-import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import { SearchAddresses } from "./application/address-search.ts";
 import { ChangeLocationSharing } from "./application/change-location-sharing.ts";
 import { FamilySharing } from "./application/family-sharing.ts";
+import { FollowReminders } from "./application/follow-reminders.ts";
 import { GetLocationSharing } from "./application/get-location-sharing.ts";
+import { HomeEvents } from "./application/home-events.ts";
+import { HomeOrAwayChoices } from "./application/home-or-away-choice.ts";
 import { LOCATE_ASKS_PER_MEMBER, LocateMember } from "./application/locate-now.ts";
 import { LocationOffWatch } from "./application/location-off.ts";
 import { MarkLocationNoticeShown } from "./application/mark-location-notice-shown.ts";
+import { OwnLocationForReminders } from "./application/own-location-for-reminders.ts";
+import { OwnReminderSending } from "./application/own-reminder-sending.ts";
+import { OwnTrack } from "./application/own-track.ts";
 import { PlacePresence } from "./application/place-presence.ts";
 import {
   AddPlace,
@@ -62,9 +77,13 @@ import {
   DeletePlace,
   GetPlaceAlerts,
   ListPlaces,
+  MarkHome,
   SetPlaceAlerts,
 } from "./application/places.ts";
 import { PlacesLinkTarget, PlacesSearch } from "./application/places-links.ts";
+import { PurgeReminders } from "./application/purge-reminders.ts";
+import { ReminderViews } from "./application/reminder-views.ts";
+import { OwnReminders } from "./application/reminders.ts";
 import { GetLocationControl, SetLocationControl } from "./application/set-location-control.ts";
 import { SendCheckIn } from "./application/send-check-in.ts";
 import { SetPhoneState, UploadPositions } from "./application/sharing-from-the-phone.ts";
@@ -79,6 +98,7 @@ import {
   SetLocationWatching,
 } from "./application/the-map.ts";
 import { Watching } from "./application/watching.ts";
+import { WhoIsHome } from "./application/who-is-home.ts";
 import {
   internetMapSources,
   sweepMapsFolder,
@@ -119,7 +139,7 @@ export function createLocationModule(
   const settings = new SqliteSharingSettingsRepository(platform.database.db);
   const temporaryShares = new SqliteTemporaryShareRepository(platform.database.db);
   const periods = new SqliteSharingPeriodRepository(platform.database.db);
-  const transactions = new SqliteTransactionRunner(platform.database.sqlite);
+  const transactions = platform.transactions;
   const changes = new LiveLocationChanges(platform.liveEvents);
   const sharing = new FamilySharing({ members, settings, temporaryShares, periods });
   const familySettings = new SqliteLocationSettingsRepository(platform.database.db);
@@ -139,17 +159,39 @@ export function createLocationModule(
   const watching = new Watching();
   const places = new SqlitePlaceRepository(platform.database.db);
   const placeAlerts = new SqlitePlaceAlertRepository(platform.database.db);
+  const presences = new SqlitePlacePresenceRepository(platform.database.db);
   const presence = new PlacePresence({
     places,
     alerts: placeAlerts,
-    presence: new SqlitePlacePresenceRepository(platform.database.db),
+    presence: presences,
     positions,
+  });
+  const homeOrAwayChoices = new SqliteHomeOrAwayChoiceRepository(platform.database.db);
+  const whoIsHome = new WhoIsHome({
+    sharing,
+    choices: homeOrAwayChoices,
+    positions,
+    phoneStates,
+    places,
+    presence: presences,
+    isOn: () => platform.modules.isOn(LOCATION_MODULE_KEY),
+    clock: platform.clock,
+  });
+  const reminders = new SqliteReminderRepository(platform.database.db);
+  const reminderConsents = new SqliteOwnReminderConsentRepository(platform.database.db);
+  const reminderPhones = new SqliteReminderPhoneRepository(platform.database.db);
+  const ownTrack = new OwnTrack({
+    track: new SqliteOwnTrackRepository(platform.database.db),
+    places,
   });
   const placeServices = {
     members,
     places,
     alerts: placeAlerts,
+    choices: homeOrAwayChoices,
     presence,
+    ownTrack,
+    reminders,
     transactions,
     changes,
     notifications,
@@ -164,9 +206,11 @@ export function createLocationModule(
     reminders: new PlatformLocationOffReminders(platform),
     clock: platform.clock,
   });
+  const ownReminderSending = new OwnReminderSending({ consents: reminderConsents, reminders });
   const fromThePhone = {
     members,
     sharing,
+    periods,
     positions,
     phoneStates,
     settings: familySettings,
@@ -176,7 +220,51 @@ export function createLocationModule(
     changes,
     notifications,
     presence,
+    homeEvents: new HomeEvents({ whoIsHome, phoneStates, clock: platform.clock }),
+    ownTrack,
+    followReminders: new FollowReminders({ reminders, places }),
+    ownReminderSending,
+    reminderPhones,
+    reminders,
     clock: platform.clock,
+  };
+  const linkedItems = new PlatformLinkedItems(platform.links);
+  const reminderServices = {
+    linkedItems,
+    ownReminders: new OwnReminders({
+      members,
+      sharing,
+      places,
+      reminders,
+      linkedItems,
+      views: new ReminderViews({
+        members,
+        sharing,
+        places,
+        positions,
+        phoneStates,
+        consents: reminderConsents,
+        phones: reminderPhones,
+        ownTrack,
+        appSessions: platform.appSessions,
+      }),
+      transactions,
+      changes,
+      notifications,
+      clock: platform.clock,
+    }),
+    ownLocation: new OwnLocationForReminders({
+      members,
+      sharing,
+      consents: reminderConsents,
+      phones: reminderPhones,
+      reminders,
+      ownTrack,
+      ownReminderSending,
+      transactions,
+      changes,
+      clock: platform.clock,
+    }),
   };
   // One family per instance, so one map file, kept in `<data>/maps/` and read in place. What a
   // stopped download left goes at start, while no download runs. A download here and the admin
@@ -224,9 +312,26 @@ export function createLocationModule(
     clock: platform.clock,
   });
 
+  const purgeReminders = new PurgeReminders({
+    families,
+    reminders,
+    phones: reminderPhones,
+    appSessions: platform.appSessions,
+    notifications,
+    transactions,
+    clock: platform.clock,
+  });
+
   function placeExists(placeId: string, recipient: { readonly memberId: string }): boolean {
     const familyId = families.familyOf(recipient.memberId);
     return familyId !== undefined && places.find(familyId, placeId) !== undefined;
+  }
+
+  function reminderVisibleTo(reminderId: string, owner: { readonly memberId: string }): boolean {
+    const familyId = families.familyOf(owner.memberId);
+    return (
+      familyId !== undefined && reminders.find(familyId, owner.memberId, reminderId) !== undefined
+    );
   }
 
   return {
@@ -246,7 +351,11 @@ export function createLocationModule(
       deleteTemporaryShare: new DeleteTemporaryShare(changing),
       markLocationNoticeShown: new MarkLocationNoticeShown(changing),
       getLocationControl: new GetLocationControl({ members, sharing }),
-      setLocationControl: new SetLocationControl({ ...changing, notifications }),
+      setLocationControl: new SetLocationControl({
+        ...changing,
+        choices: homeOrAwayChoices,
+        notifications,
+      }),
       uploadLocationPositions: new UploadPositions(fromThePhone),
       setLocationPhoneState: new SetPhoneState(fromThePhone),
       listLocationMembers: new ListLocationMembers({
@@ -281,6 +390,8 @@ export function createLocationModule(
         sharing,
         positions,
         locationOff,
+        ownTrack,
+        reminders,
         audit: new PlatformLocationAudit(platform.audit),
         transactions,
         changes,
@@ -298,9 +409,11 @@ export function createLocationModule(
         addLocationPlace: new AddPlace(placeServices),
         changeLocationPlace: new ChangePlace(placeServices),
         deleteLocationPlace: new DeletePlace(placeServices),
+        markLocationHome: new MarkHome(placeServices),
         getLocationPlaceAlerts: new GetPlaceAlerts(placeServices),
         setLocationPlaceAlerts: new SetPlaceAlerts(placeServices),
       },
+      reminders: reminderServices,
       searchLocationAddresses: new SearchAddresses({
         settings: familySettings,
         mapFile: addressIndex,
@@ -314,6 +427,15 @@ export function createLocationModule(
         places,
         nearNames,
         chat: new PlatformCheckInChat(platform.familyPosts, platform.members),
+        notifications,
+        transactions,
+      }),
+      homeOrAwayChoices: new HomeOrAwayChoices({
+        members,
+        sharing,
+        choices: homeOrAwayChoices,
+        whoIsHome,
+        connections: platform.connections,
         notifications,
         transactions,
       }),
@@ -334,6 +456,14 @@ export function createLocationModule(
       // recipient when it happened, which a later pause doesn't take back.
       { ...notificationType(ARRIVED, "arrived"), itemVisibleTo: placeExists },
       { ...notificationType(LEFT, "left"), itemVisibleTo: placeExists },
+      // To its owner alone. Each names the body of who arrived or left itself.
+      {
+        name: REMINDER,
+        titleKey: "notifications.reminder.title",
+        settingsLabelKey: "notifications.reminder.settingsLabel",
+        audience: "members",
+        itemVisibleTo: reminderVisibleTo,
+      },
       // To the members the sender picked, who had view or edit when it was sent. Each names the
       // body of its text and place name itself.
       {
@@ -342,11 +472,32 @@ export function createLocationModule(
         settingsLabelKey: "notifications.checkIn.settingsLabel",
         audience: "members",
       },
+      // Each names the body of its news itself.
+      {
+        name: HOME_OR_AWAY,
+        titleKey: "notifications.homeOrAway.title",
+        settingsLabelKey: "notifications.homeOrAway.settingsLabel",
+        audience: "members",
+      },
     ],
     todayCards: [{ key: "who-is-where", reads: [locationRoutes.listLocationMembers] }],
     search: new PlacesSearch(places),
     linkTarget: new PlacesLinkTarget(places),
-    hourlyChores: [{ name: "location history purge", run: () => purge.run() }],
+    homeOrAway: {
+      mayKnowWhenHome: (memberId) => {
+        const familyId = families.familyOf(memberId);
+        return familyId !== undefined && homeOrAwayChoices.chosenBy(familyId).has(memberId);
+      },
+      whoIsHome: (familyId) => whoIsHome.execute(familyId),
+      connectionMayKnow: (familyId, connection) =>
+        notifications.homeOrAway({ kind: "connection-may-know", connectionName: connection.name }, [
+          ...homeOrAwayChoices.chosenBy(familyId),
+        ]),
+    },
+    hourlyChores: [
+      { name: "location history purge", run: () => purge.run() },
+      { name: "location reminders purge", run: () => purgeReminders.run() },
+    ],
     // A position is personal, never a shared item kept under their name: everything of the
     // member's goes, as sharer and as viewer; the places they created stay
     // (docs/location/data.md#a-removed-member).

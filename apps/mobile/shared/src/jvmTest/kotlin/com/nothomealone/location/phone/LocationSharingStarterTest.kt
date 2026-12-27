@@ -3,6 +3,8 @@ package com.nothomealone.location.phone
 import com.nothomealone.api.models.ListModules200ResponseModulesInner
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
+import com.nothomealone.data.api.ApiProblem
+import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
 import com.nothomealone.members.Member
@@ -15,6 +17,7 @@ import com.nothomealone.notifications.push.PushInfo
 import com.nothomealone.notifications.push.PushSubscription
 import com.nothomealone.platform.JvmAppForeground
 import com.nothomealone.platform.JvmNetworkMonitor
+import io.ktor.http.Headers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -79,7 +82,14 @@ class LocationSharingStarterTest {
             LocationSharingStarter(
                 session = session,
                 enabledModules = modules,
-                sharingCheck = ServerSharingCheck(push, SharingStatus(api, family, session, clock), pauseEnd),
+                sharingCheck =
+                    ServerSharingCheck(
+                        push,
+                        SharingStatus(api, family, session, clock),
+                        pauseEnd,
+                        api,
+                        OwnReminderSending(canSend = true),
+                    ),
                 phoneLocation = FakePhoneLocationMonitor(),
                 phoneState = PhoneStateReporter(api, session, RecordingJournal(), clock),
                 service = service,
@@ -87,6 +97,7 @@ class LocationSharingStarterTest {
                 foreground = foreground,
                 pauseEnd = pauseEnd,
                 queue = queue,
+                recheck = SharingRecheck(),
                 clock = clock,
             )
 
@@ -178,6 +189,43 @@ class LocationSharingStarterTest {
             runCurrent()
             assertFalse(rig.running)
             rig.foreground.inForeground.value = true
+            runCurrent()
+
+            assertTrue(rig.running)
+        }
+
+    @Test
+    fun aStopHereStartsTheServiceAgainForOwnRemindersWithNothingLeftQueued() =
+        runTest {
+            val rig = Rig(this)
+            rig.api.sendForOwnReminders = { true }
+            started(rig)
+            val queued = QueuedPositionEntity("q1", 52.0, 21.0, 10.0, START.toEpochMilliseconds(), LocationMode.Still.wire, false, null)
+            rig.queue.add(listOf(queued), LocationTuning.QUEUE_CAP)
+            rig.api.sharing = sharingJson(shareWith = listOf("m2"), stopped = true)
+
+            rig.starter.switchedOff(pausedUntil = null)
+            assertFalse(rig.running)
+            assertEquals(0, rig.queue.count())
+            runCurrent()
+
+            assertTrue(rig.running)
+        }
+
+    @Test
+    fun aReminderThatNeedsTheLocationStartsTheServiceAndAnOlderServerNeverDoes() =
+        runTest {
+            val rig = Rig(this)
+            rig.api.sharing = sharingJson(stopped = true)
+            rig.api.sendForOwnReminders = {
+                throw ApiProblemException(ApiProblem(type = "/problems/not-found", title = "Not found", status = 404), Headers.Empty)
+            }
+            started(rig)
+            assertFalse(rig.running)
+            assertEquals(listOf(true), rig.api.reminderPhones)
+
+            rig.api.sendForOwnReminders = { true }
+            rig.starter.remindersChanged()
             runCurrent()
 
             assertTrue(rig.running)

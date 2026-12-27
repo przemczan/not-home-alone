@@ -53,7 +53,9 @@ what. Points and rewards are the [rewards](../rewards/spec.md) module's. Open qu
 
 ## Who sees a task
 
-- Every task has an owner, the member who made it. A task is **shared** by
+- Every task has an owner, the member who made it, or the
+  [connection](../integrations/home-assistant.md#creating-a-task) that did, such
+  as Home Assistant. A connection's task is always shared. A task is **shared** by
   default: every member with view on tasks sees it
   ([0007](decisions/0007-private-tasks.md)).
 - The owner may make a task **private** when they make it: only they see it,
@@ -234,7 +236,10 @@ As built ([0012](decisions/0012-reminders-as-built.md)):
 
 - Events, ids only: `tasks.task-created`, `task-changed` (fields, checklist,
   giving, ticking a step), `task-done`, `task-undone`, `task-deleted`,
-  `task-shown`, `task-status-changed` (approve and send back), and
+  `task-shown`, `task-status-changed` (approve and send back),
+  `task-waiting-for-approval`, `task-approved` and `task-sent-back` (beside
+  `task-done` or `task-status-changed`, for
+  [connections](../integrations/home-assistant.md#events)), and
   `comment-added` and `comment-deleted`, each with the task's and the
   comment's ids ([live-updates](../live-updates/spec.md)). The points, reward
   and purchase events are [rewards](../rewards/spec.md#live-updates)'.
@@ -275,7 +280,7 @@ Tasks departs from the default meaning of edit and delete
 | Comment | view |
 | Send a task to chat (also needs edit on chat) | view |
 | Delete a comment | its author, a Parent or an admin |
-| Delete a task | its owner, a Parent or an admin |
+| Delete a task | its owner, a Parent or an admin; a connection's task, a Parent or an admin |
 | Set a task's points; approve or send back; undo an approval | a Parent |
 
 Points by hand, rewards and purchases are in

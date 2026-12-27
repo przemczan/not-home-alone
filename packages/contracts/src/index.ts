@@ -92,6 +92,17 @@ export {
   type SignInWithGoogleAccount,
 } from "./app-sign-in.ts";
 export {
+  assistantModules,
+  assistantSettingsRoutes,
+  assistantSignInRefusals,
+  assistantSignInRoutes,
+  ownAssistantsRoutes,
+  type Assistant,
+  type AssistantModule,
+  type AssistantSettings,
+  type AssistantSignInRefusal,
+} from "./assistants.ts";
+export {
   adminResetParts,
   AUDIT_LOG_PAGE_SIZE,
   auditActorKinds,
@@ -141,6 +152,9 @@ export {
   type Snapshot,
   type SnapshotKind,
 } from "./backups.ts";
+export * from "./ai-provider.ts";
+export * from "./webhooks.ts";
+export * from "./just-say-it.ts";
 export {
   EMAIL_ADDRESS_MAX_LENGTH,
   emailAddressSchema,
@@ -201,6 +215,25 @@ export {
 } from "./family-settings.ts";
 export { filesRoutes } from "./files.ts";
 export {
+  CONNECTION_NAME_MAX_LENGTH,
+  connectionKinds,
+  connectionSchema,
+  connectionsRoutes,
+  CONNECTION_NOTIFICATION_TEXT_MAX_LENGTH,
+  CONNECTION_NOTIFICATION_TITLE_MAX_LENGTH,
+  integrationSessionActionRoutes,
+  integrationSessionModules,
+  integrationSessionPermissions,
+  integrationSessionRoutes,
+  type Connection,
+  type ConnectionAbilities,
+  type ConnectionKind,
+  type ConnectionNotification,
+  type ConnectionWithToken,
+  type IntegrationSessionModule,
+  type IntegrationSessionPermission,
+} from "./integrations.ts";
+export {
   createdInvitationSchema,
   DEFAULT_INVITATION_LIFETIME_IN_DAYS,
   invitationLifetimesInDays,
@@ -260,6 +293,11 @@ export {
   type StoredLink,
 } from "./links.ts";
 export * from "./live-updates/index.ts";
+export {
+  madeThroughFields,
+  throughConnectionSchema,
+  type ThroughConnection,
+} from "./made-through.ts";
 export {
   MODULE_KEY_PATTERN,
   moduleEntrySchema,
@@ -325,12 +363,14 @@ export {
   type Profile,
 } from "./profile.ts";
 export {
+  assistantSignInInvalidReasons,
   avatarRefusals,
   emailConfirmationRefusals,
   passwordRejections,
   problemMediaType,
   problemSchema,
   problemTypes,
+  type AssistantSignInInvalidReason,
   type AvatarRefusal,
   type EmailConfirmationRefusal,
   type PasswordRejection,

@@ -2,6 +2,8 @@ package com.nothomealone.tasks
 
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.madethrough.MadeThrough
+import com.nothomealone.madethrough.ThroughConnection
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.modules.ModulePermission
@@ -137,6 +139,24 @@ object TasksStates {
                 dueTime = LocalTime(9, 30),
             ),
             task(id = "plumber", title = "Call the plumber", assigneeId = ME, dueDate = null, private = true, ownerId = ME),
+        )
+
+    /** The washing machine, which Home Assistant gave to anyone that morning. */
+    val washing: Task =
+        task(id = "washing", title = "Empty the washing machine", assigneeId = null, dueDate = today)
+            .copy(
+                createdAt = Instant.parse("2026-12-21T07:52:00Z"),
+                madeThrough = MadeThrough(added = ThroughConnection("c2", "Home Assistant", null)),
+            )
+
+    /** What Home Assistant added and Anna had Claude add or change. */
+    val assisted: List<Task> =
+        listOf(
+            washing,
+            task(id = "parcel", title = "Take the parcel back", assigneeId = ME, dueDate = today, dueTime = LocalTime(18, 0))
+                .copy(madeThrough = MadeThrough(added = ThroughConnection("c1", "Claude", ME))),
+            task(id = "filter", title = "Change the filter in the kitchen hood", assigneeId = TOMEK, dueDate = LocalDate(2026, 12, 22))
+                .copy(madeThrough = MadeThrough(changed = ThroughConnection("c1", "Claude", ME))),
         )
 
     /** Ola's bed, which a Parent sent back with a reason. */

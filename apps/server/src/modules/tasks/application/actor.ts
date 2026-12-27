@@ -1,5 +1,10 @@
-import type { TaskActor } from "../domain/task-permissions.ts";
+import type { TaskActor, TaskViewer } from "../domain/task-permissions.ts";
 import type { Members } from "../ports/members.ts";
+
+/** Who reads the family's tasks: a member, or an integration session, whose `memberId` is null. */
+export interface Viewer extends TaskViewer {
+  readonly familyId: string;
+}
 
 /** The signed-in member who reads or changes tasks, in their family, with their permission now. */
 export interface Actor extends TaskActor {

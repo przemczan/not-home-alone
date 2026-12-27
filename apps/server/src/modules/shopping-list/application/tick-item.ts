@@ -49,7 +49,7 @@ export class TickItem {
    * archived list, unless the tick is a repeat of the member's change `changeId`.
    */
   execute(actor: Actor, itemId: string, changeId?: string): ShoppingItem {
-    const { list, item, changed } = this.#transactions.run(() => {
+    const { item } = this.#transactions.run(() => {
       const found = visibleItem(this.#lists, actor, itemId);
       if (isRepeat(this.#applied, actor, changeId)) return { ...found, changed: false };
       checkNotArchived(found.list);
@@ -60,9 +60,9 @@ export class TickItem {
       const ticked =
         found.list.visibility === "shared" ? this.#recordPurchase(change.item, now) : change.item;
       this.#lists.updatePurchase(ticked);
+      this.#changes.itemTicked(found.list, ticked.id);
       return { item: ticked, changed: true, list: found.list };
     });
-    if (changed) this.#changes.itemTicked(list, item.id);
     return item;
   }
 

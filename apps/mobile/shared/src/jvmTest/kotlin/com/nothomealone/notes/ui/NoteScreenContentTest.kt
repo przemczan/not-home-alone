@@ -1,5 +1,8 @@
 package com.nothomealone.notes.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -12,6 +15,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
+import com.nothomealone.madethrough.MadeThrough
+import com.nothomealone.madethrough.ThroughConnection
 import com.nothomealone.notes.FakeNotesRepository
 import com.nothomealone.notes.NotesHost
 import com.nothomealone.notes.NotesStates
@@ -21,6 +26,7 @@ import com.nothomealone.notes.data.NotesPermissions
 import com.nothomealone.waitFor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.hours
 
 /** The open note: reading, writing, its checklist, its options and a save conflict. */
 @OptIn(ExperimentalTestApi::class)
@@ -150,6 +156,22 @@ class NoteScreenContentTest {
             onNode(hasText("Undo")).performClick()
 
             waitForCalls(shown, "deleteChecklistItem i2", "addChecklistItem n1 Board games 0 i1")
+        }
+
+    @Test
+    fun aNoteAddedThroughAnAssistantSaysSoUntilItIsSavedAndInItsOptionsForGood() =
+        runComposeUiTest {
+            val added = MadeThrough(added = ThroughConnection("c1", "Claude", "m1"))
+            var note by mutableStateOf(packingNote.copy(madeThrough = added, createdAt = packingNote.updatedAt))
+            val repository = FakeNotesRepository(note = note)
+            setContent { NotesHost(repository) { host -> NoteScene(host, repository, NotesStates.noteState(note)) } }
+            waitFor(hasText("Added by Anna through Claude, 09:30"))
+
+            note = note.copy(updatedAt = note.updatedAt + 1.hours)
+
+            waitFor(hasText("Anna, 10:30 · everyone sees it"))
+            onNode(hasContentDescription("More options")).performClick()
+            waitFor(hasText("Added by Anna through Claude"))
         }
 
     @Test

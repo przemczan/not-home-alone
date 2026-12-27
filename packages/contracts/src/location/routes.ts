@@ -12,7 +12,7 @@ export const historyDaysSchema = z
   .union(historyDayChoices.map((days) => z.literal(days)))
   .describe("How many days of positions are kept; 0 keeps the newest only.");
 
-/** The most members one list of the sharing settings names, well above a family's size. */
+/** The most members a list the caller sends names, well above a family's size. */
 export const LOCATION_MEMBER_LIST_MAX = 100;
 
 export const locationMemberIdSchema = z.uuid().describe("A member's id.");
@@ -65,9 +65,12 @@ export const locationSharingSchema = z
     historyDays: historyDaysSchema.describe(
       "How many days of positions the family keeps, as an admin set it; 0 keeps the newest only.",
     ),
-    membersWithAccess: memberListSchema.describe(
-      "The other members with view or edit on Location, in no particular order: the only ones shareWith, a temporary share and checkInRecipients may add.",
-    ),
+    // As long as the family is: a limit here would refuse a large family its own settings.
+    membersWithAccess: z
+      .array(locationMemberIdSchema)
+      .describe(
+        "The other members with view or edit on Location, in no particular order: the only ones shareWith, a temporary share and checkInRecipients may add.",
+      ),
   })
   .describe("The caller's own sharing settings (docs/location/spec.md#who-sees-whom).");
 export type LocationSharing = z.infer<typeof locationSharingSchema>;
@@ -192,6 +195,12 @@ export const uploadPositionsResultSchema = z
       .boolean()
       .describe("Whether an open map shows the member, so the phone stays live 5 more minutes."),
     sharing: z.enum(ownSharingStates).describe("Whether the member shares now."),
+    sendForOwnReminders: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether the phone goes on sending for the member's own reminders, whatever `sharing` says; left out by an older server. An app that doesn't know it goes by `sharing` alone.",
+      ),
   })
   .describe("What became of the upload.");
 export type UploadPositionsResult = z.infer<typeof uploadPositionsResultSchema>;
@@ -366,7 +375,7 @@ export const locationRoutes = {
     path: "/api/v1/location/positions",
     operationId: "uploadLocationPositions",
     description:
-      "Stores a batch of the phone's positions; only the mobile app calls it. A position whose id is already stored is ignored, and one refused on its own is named in `refused` with why, while the rest are stored. The answer says whether an open map shows the caller and whether they share now, so the phone stops its service when they paused or stopped elsewhere.",
+      "Stores a batch of the phone's positions; only the mobile app calls it. Each is sorted by when it was taken: while the caller shared, or for their own reminders alone, which nobody else ever sees; one taken for neither is refused as `not-sharing`. A position whose id is already stored is ignored, and one refused on its own is named in `refused` with why, while the rest are accepted. The answer says whether an open map shows the caller and whether they share now, so the phone stops its service when they paused or stopped elsewhere, and whether to go on sending for their own reminders.",
     module: LOCATION_MODULE_KEY,
     access: "edit",
     appOnly: true,

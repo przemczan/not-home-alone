@@ -34,8 +34,12 @@ class ItemActionsTest {
     }
 
     @Test
-    fun aPrivateItemIsOfferedNothing() {
-        assertEquals(emptyList(), offeredItemActions(registered, chatEdit, ModuleKeys.NOTES, private = true))
+    fun aPrivateItemIsOfferedOnlyTheActionsThatTakePrivateItems() {
+        val remindMe = TestAction(ModulePermission.View, takesPrivateItems = true)
+        val offering = registered + TestEntry(ModuleKeys.LOCATION, remindMe)
+        val access = chatEdit + (ModuleKeys.LOCATION to ModuleAccess.Open(ModulePermission.View))
+
+        assertEquals(listOf(remindMe), offeredItemActions(offering, access, ModuleKeys.TASKS, private = true))
     }
 
     @Test
@@ -112,6 +116,7 @@ class ItemActionsTest {
 
     private class TestAction(
         override val needs: ModulePermission,
+        override val takesPrivateItems: Boolean = false,
     ) : ItemActionSlot {
         override val label = Res.string.chat_send_to_chat_action
         override val icon = Res.drawable.ic_send

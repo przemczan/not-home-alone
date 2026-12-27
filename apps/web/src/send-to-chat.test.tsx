@@ -1,4 +1,5 @@
 import {
+  addReminderSchema,
   CATEGORY_KEYS,
   moduleSwitchedEvent,
   problemTypes,
@@ -446,6 +447,118 @@ describe("the Send to chat action", () => {
 
     act(() => {
       onlineManager.setOnline(true);
+    });
+  });
+});
+
+describe("the Remind me at a place action", () => {
+  const HOME_ID = "d836bae0-f90a-4289-8acb-d6e7f8091a2b";
+  const REMINDERS = "/api/v1/location/reminders";
+  const privateList = {
+    [`GET /api/v1/shopping-list/lists/${LIST_ID}`]: () => ({
+      list: shoppingList({ private: true }),
+      items: [],
+    }),
+  };
+  const withLocation = (): ApiRoutes => ({
+    ...platform(),
+    "GET /api/v1/modules": () => ({
+      modules: ["shopping-list", "calendar", "tasks", "notes", "chat", "location"].map((key) =>
+        module(key),
+      ),
+    }),
+    "GET /api/v1/location/members": () => ({ members: [] }),
+    "GET /api/v1/location/places": () => ({
+      places: [
+        {
+          id: HOME_ID,
+          name: "Home",
+          icon: "home",
+          latitude: 52.2,
+          longitude: 21,
+          radiusM: 150,
+          createdBy: ANNA,
+        },
+      ],
+    }),
+    [`GET ${REMINDERS}`]: () => ({ reminders: [], ownLocation: { on: true, blockedBy: null } }),
+  });
+
+  it.each(Object.entries(pages))("is offered on %s", async (_, { path, menu }) => {
+    stubApi(withLocation());
+    const { user } = renderApp(path, surfaces);
+    expect(await menuItemNames(user, menu)).toContain("Remind me at a place");
+  });
+
+  it("is the only action on a private event", async () => {
+    stubApi({
+      ...withLocation(),
+      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () => event({ private: true }),
+    });
+    const { user } = renderApp(pages["an event"].path, surfaces);
+    expect(await menuItemNames(user, "More actions")).toEqual(["Remind me at a place"]);
+  });
+
+  it("tells a viewer nobody shares with that there is no one to choose", async () => {
+    stubApi({
+      ...withLocation(),
+      "GET /api/v1/modules": () => ({
+        modules: [module("shopping-list"), { ...module("location"), permission: "view" }],
+      }),
+    });
+    const { user } = renderApp(pages["a shared list"].path, surfaces);
+    await menuItemNames(user, "List actions");
+    await user.click(screen.getByRole("menuitem", { name: "Remind me at a place" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "New reminder" }));
+    expect(await dialog.findByText("Nobody shares with you yet")).toBeVisible();
+  });
+
+  it("isn't offered on a private note, whose link never opens", async () => {
+    stubApi({
+      ...withLocation(),
+      [`GET /api/v1/notes/notes/${NOTE_ID}`]: () =>
+        note({ ownerId: ANNA, updatedBy: ANNA, shared: false }),
+    });
+    const { user } = renderApp(pages["a shared note's page"].path, surfaces);
+    expect(await menuItemNames(user, "Note actions")).not.toContain("Remind me at a place");
+  });
+
+  it("sets a reminder with a private list's name and link", async () => {
+    const calls = stubApi({
+      ...withLocation(),
+      ...privateList,
+      [`POST ${REMINDERS}`]: (call) =>
+        Response.json(
+          {
+            ...addReminderSchema.parse(call.body),
+            id: EVENT_ID,
+            link: null,
+            group: "set",
+            setAt: AT,
+            lastCameAt: null,
+            notWorking: null,
+          },
+          { status: 201 },
+        ),
+    });
+    const { user } = renderApp(pages["a shared list"].path, surfaces);
+    expect(await menuItemNames(user, "List actions")).not.toContain("Send to chat");
+    await user.click(screen.getByRole("menuitem", { name: "Remind me at a place" }));
+
+    const dialog = within(await screen.findByRole("dialog", { name: "New reminder" }));
+    expect(dialog.getByRole("textbox", { name: "Reminder" })).toHaveValue("Groceries");
+    await user.click(await dialog.findByRole("combobox", { name: "Where" }));
+    await user.click(await screen.findByRole("option", { name: "Home" }));
+    await user.click(dialog.getByRole("button", { name: "Set the reminder" }));
+
+    expect(await screen.findByText("Reminder set")).toBeVisible();
+    expect(calls.find((call) => call.path === REMINDERS && call.method === "POST")?.body).toEqual({
+      text: "Groceries",
+      memberId: ANNA,
+      when: "arrive",
+      place: { kind: "place", placeId: HOME_ID },
+      repeat: "once",
+      link: { module: "shopping-list", itemId: LIST_ID },
     });
   });
 });

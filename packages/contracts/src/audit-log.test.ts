@@ -9,6 +9,14 @@ import {
   type AuditEventType,
 } from "./audit-log.ts";
 
+const webhookSetup = {
+  name: "Lights",
+  addressOrigin: "https://example.com",
+  inHomeNetwork: false,
+  events: ["task-done"],
+  on: true,
+};
+
 const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
   "sign-in.succeeded": { sessionId: "session-1", sharedDevice: true },
   "sign-in.failed": {},
@@ -92,6 +100,57 @@ const sampleDetails: Record<AuditEventType, Record<string, unknown>> = {
     fileCount: 5,
     bytes: 12000,
   },
+  "connection.made": {
+    connectionId: "c1",
+    kind: "integration-session",
+    name: "Home Assistant",
+    reach: {
+      name: "Home Assistant",
+      modules: [{ module: "tasks", permission: "view" }],
+      sendNotifications: false,
+      createTasks: false,
+      knowWhoIsHome: false,
+    },
+  },
+  "connection.changed": {
+    connectionId: "c1",
+    kind: "integration-session",
+    name: "Home Assistant",
+    before: {
+      name: "Home Assistant",
+      modules: [{ module: "tasks", permission: "view" }],
+      sendNotifications: false,
+      createTasks: false,
+      knowWhoIsHome: false,
+    },
+    after: {
+      name: "Home Assistant",
+      modules: [{ module: "tasks", permission: "view" }],
+      sendNotifications: false,
+      createTasks: false,
+      knowWhoIsHome: false,
+    },
+  },
+  "connection.token-replaced": {
+    connectionId: "c1",
+    kind: "integration-session",
+    name: "Home Assistant",
+  },
+  "connection.ended": {
+    connectionId: "c1",
+    kind: "integration-session",
+    name: "Home Assistant",
+  },
+  "webhook.made": { webhookId: "w1", name: "Lights", setup: webhookSetup },
+  "webhook.changed": {
+    webhookId: "w1",
+    name: "Lights",
+    before: webhookSetup,
+    after: { ...webhookSetup, on: false },
+    addressChanged: false,
+  },
+  "webhook.secret-replaced": { webhookId: "w1", name: "Lights" },
+  "webhook.ended": { webhookId: "w1", name: "Lights" },
 };
 
 function entryOf(type: string, details: unknown): unknown {

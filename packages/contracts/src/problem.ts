@@ -272,14 +272,18 @@ export const problemTypes = {
   /**
    * A Child without "Decides about their own location" can't pause or stop sharing; a Parent
    * stops it by the Child's permission (docs/location/decisions/0002-child-control-and-consent.md).
+   * They always share, so can't switch their location on for their own reminders either.
    * Answered with 403.
    */
   childWithoutControl: "/problems/child-without-control",
   /**
    * A session signed in as a shared device can't switch a location's sharing on, nor share it with
-   * anyone new (docs/location/android.md#the-location-service). Answered with 403.
+   * anyone new (docs/location/android.md#the-location-service), nor switch their location on for
+   * their own reminders. Answered with 403.
    */
   sharedDevice: "/problems/shared-device",
+  /** The member has the most reminders at a place set that they can. Answered with 409. */
+  tooManyReminders: "/problems/too-many-reminders",
   /**
    * The member doesn't share their location with the caller now, so their history isn't the
    * caller's to see (docs/location/api.md#who-may-call). Answered with 403.
@@ -314,11 +318,67 @@ export const problemTypes = {
    */
   addressSearchUnavailable: "/problems/address-search-unavailable",
   /**
+   * The route doesn't take a connection's token, only a member's session
+   * (docs/integrations/api.md#which-routes-a-connection-may-call). Answered with 403.
+   */
+  notForConnections: "/problems/not-for-connections",
+  /**
+   * The route needs an ability an admin hasn't given the connection, such as "Know who is home"
+   * (docs/integrations/api.md#which-routes-a-connection-may-call). Answered with 403.
+   */
+  connectionAbilityNeeded: "/problems/connection-ability-needed",
+  /** A connection may create tasks only with view on Tasks. Answered with 400. */
+  createTasksNeedsTasks: "/problems/create-tasks-needs-tasks",
+  /** No webhook has this id. Answered with 404. */
+  webhookNotFound: "/problems/webhook-not-found",
+  /** The family has as many webhooks as it may. Answered with 409. */
+  tooManyWebhooks: "/problems/too-many-webhooks",
+  /**
+   * A webhook's address is `http://` outside the home network, or holds a user name or password
+   * (docs/integrations/webhooks.md#addresses). Answered with 422.
+   */
+  webhookAddressNotAllowed: "/problems/webhook-address-not-allowed",
+  /**
+   * An app's request to connect as an assistant can't be trusted, so the member isn't sent back to
+   * it; `reasons` holds why, from `assistantSignInInvalidReasons`. Answered with 400.
+   */
+  assistantSignInInvalid: "/problems/assistant-sign-in-invalid",
+  /** A module ticked for an assistant isn't on offer to the member. Answered with 409. */
+  assistantModuleNotOffered: "/problems/assistant-module-not-offered",
+  /** No AI provider is on. Answered with 409. */
+  aiProviderOff: "/problems/ai-provider-off",
+  /**
+   * A sentence would go to someone other than the member was told, so it wasn't sent. Answered with
+   * 409.
+   */
+  aiProviderChanged: "/problems/ai-provider-changed",
+  /** Turning the AI provider on needs a passed test of the same connection. Answered with 409. */
+  aiProviderNotTested: "/problems/ai-provider-not-tested",
+  /** The AI provider can't be reached, is busy or took too long. Answered with 502. */
+  aiProviderNotAnswering: "/problems/ai-provider-not-answering",
+  /** The AI provider refuses calls until an admin does something. Answered with 502. */
+  aiProviderNeedsAdmin: "/problems/ai-provider-needs-admin",
+  /** The AI provider's answer was cut, refused or makes no sense. Answered with 502. */
+  aiAnswerNotUsable: "/problems/ai-answer-not-usable",
+  /**
    * The folder can't be the files folder; `reasons` holds why, from `filesFolderRefusals`
    * (docs/architecture/decisions/0008-file-storage.md). Answered with 422.
    */
   filesFolderRefused: "/problems/files-folder-refused",
 } as const;
+
+/**
+ * Why an app's request to connect as an assistant is refused, as an `assistant-sign-in-invalid`
+ * problem's `reasons`: no app has this id, its metadata document couldn't be read or isn't
+ * acceptable, the way back isn't one it registered, or it asks for another server.
+ */
+export const assistantSignInInvalidReasons = [
+  "unknown-app",
+  "app-details-unusable",
+  "way-back-not-registered",
+  "another-resource",
+] as const;
+export type AssistantSignInInvalidReason = (typeof assistantSignInInvalidReasons)[number];
 
 /**
  * Why an email confirmation link can't confirm, as an `email-confirmation-invalid` problem's

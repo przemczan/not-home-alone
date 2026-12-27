@@ -11,12 +11,14 @@ interface SignedOutCardProps {
   readonly familyName?: string | undefined;
   /** Above the heading, such as set-up's steps. */
   readonly above?: ReactNode;
+  /** 520px instead of 440px, for a page with more to read than a form. */
+  readonly wide?: boolean;
   readonly children?: ReactNode;
 }
 
 /**
  * Sign-in, set-up, joining and a new password inside the shell's signed-out frame, whose app bar
- * already shows the full logo: one raised card, 440px wide at most, 64px from the top
+ * already shows the full logo: one raised card, 440px wide at most (520px when `wide`), 64px from the top
  * from 768px (the frame's 32px padding and as much again) and 16px on phones, the frame's own.
  */
 export function SignedOutCard({
@@ -24,10 +26,11 @@ export function SignedOutCard({
   description,
   familyName,
   above,
+  wide = false,
   children,
 }: SignedOutCardProps) {
   return (
-    <div className="mx-auto flex w-full max-w-110 flex-col md:pt-8">
+    <div className={cn("mx-auto flex w-full flex-col md:pt-8", wide ? "max-w-130" : "max-w-110")}>
       <Card
         variant="raised"
         padding="none"

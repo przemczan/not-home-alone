@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.madethrough.madeThroughMark
 import com.nothomealone.repeat.repeatSummaryText
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_check
@@ -287,6 +288,7 @@ private fun ToApproveRow(
         supporting = doneByText(task, uiState, today),
         value = if (uiState.viewer.showsPoints && task.points > 0) pointsText(task.points) else null,
         lead = { MemberAvatar(task.doneBy, uiState, AvatarSize.Md, Modifier.clearAndSetSemantics {}) },
+        mark = madeThroughMark(task.madeThrough, uiState.members.values),
         onClick = onOpen,
         modifier = Modifier.testTag(tag),
     )
@@ -323,6 +325,7 @@ private fun TickedTaskRow(
             )
         },
         trailing = trailingOf(task, uiState),
+        mark = madeThroughMark(task.madeThrough, uiState.members.values),
         swipe = if (swipes) RowSwipe(swipeLabel, Res.drawable.ic_check) { onTick(!done) } else null,
         onClick = onOpen,
         modifier = Modifier.testTag(tag),

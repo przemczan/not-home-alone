@@ -37,6 +37,7 @@ import {
   type NoteSave,
 } from "../../api/notes.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
+import { MadeThroughLines } from "../../shell/made-through.tsx";
 import { useMarkdownEditorLabels } from "../../shell/markdown-editor-labels.ts";
 import { memberName } from "../../shell/member-name.ts";
 import { memberColourSwatches } from "../../shell/profile/colour-field.tsx";
@@ -70,6 +71,7 @@ export function NotePage({ noteId }: { readonly noteId: string }) {
 /** The parts of the note's page around its text, the same however the text is shown. */
 interface NoteParts {
   readonly header: ReactNode;
+  readonly madeThrough: ReactNode;
   readonly checklist: ReactNode;
   readonly about: ReactNode;
 }
@@ -87,6 +89,8 @@ function NoteDetails({ note, viewer }: { readonly note: Note; readonly viewer: S
         }}
       />
     ),
+    // No time for the change: a checklist's change counts too, and leaves `updatedAt` as it was.
+    madeThrough: <MadeThroughLines item={note} addedAt={note.createdAt} />,
     checklist: <Checklist noteId={note.id} canEdit={canEdit} />,
     about: <AboutNote note={note} viewerId={viewer.id} canEdit={canEdit} />,
   };
@@ -131,6 +135,7 @@ function NoteLayout({
       {parts.header}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
+          {parts.madeThrough}
           {above}
           {children}
           {parts.checklist}
@@ -409,7 +414,10 @@ function AboutNote({
     owner && canEdit ? <ShareSwitch key="share" note={note} /> : null,
     canEdit ? <ColourPicker key="colour" note={note} /> : null,
     <YourFolder key="folder" note={note} />,
-    canEdit ? <MadeBy key="made" note={note} owner={owner} /> : null,
+    // "Added by Anna through Claude", above the note, takes the place of "Made by Anna".
+    canEdit && note.addedThrough === undefined ? (
+      <MadeBy key="made" note={note} owner={owner} />
+    ) : null,
   ].filter((part) => part !== null);
   return (
     <Card title={t("note.about")}>

@@ -37,7 +37,8 @@ The using module names neither the filling module nor its parts.
   module that takes posts from others fills `ModuleDefinition.familyPost`, a
   `ModuleFamilyPostTarget`: `needs` (the permission the author must hold on it)
   and `post(post)`, which answers a `FamilyPosted`. A `FamilyPost` is
-  `familyId`, `author`, `text` and an optional `link` (a `StoredLink`). Chat
+  `familyId`, `author`, `postedByModule` (the posting module's own key), `text`
+  and an optional `link` (a `StoredLink`). Chat
   fills it with `needs: "edit"` (`apps/server/src/modules/chat/chat.module.ts`),
   and `PostToGeneral` posts the message to the family's General as its author,
   by the rules of a post of their own.
@@ -106,6 +107,26 @@ fills it with `needs: Edit`. The shell's `MemberMessageRouter`
 (`shell/membermessage/MemberMessage.kt`) gives the first one open to the
 member, and Location's screen of one person uses it. The web has no such
 screen, so it has no slot yet.
+
+### Android: `childSettings`
+
+A Child's page can hold what a Parent sets for them in a module without naming
+it. `ModuleEntry.childSettings` is a `ChildSettingsSlot`
+(`modules/ChildSettingsSlot.kt`): `needs`, and `settingsOf(childId, name)`,
+which gives the rows and how to load them again. Location fills it with
+whether connections may know when the Child is home. The shell's
+`ChildSettingsRouter` (`shell/childsettings/ChildSettings.kt`) gives the page
+the first one open to the Parent.
+
+### Android: `SuggestionSlot`
+
+"Just say it" on Today suggests things of several modules without naming them.
+A `SuggestionSlot` (`modules/SuggestionSlot.kt`) takes a suggestion of its
+module's own kind and gives a `SuggestedThing`: how its row reads, the panel
+that changes it, and adding it. Shopping list, Calendar and Tasks each bind one
+in Koin rather than on `ModuleEntry`, as a slot needs its module's repositories.
+Today gets them through `SuggestionSlots`. No slot checks a permission, since
+the server suggests only what the member may add.
 
 ### Calendar stores the link
 

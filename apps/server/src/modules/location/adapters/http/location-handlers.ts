@@ -1,6 +1,7 @@
 import {
   historyDayChoices,
   locationCheckInRoutes,
+  locationHomeOrAwayRoutes,
   locationMapRoutes,
   locationPlaceRoutes,
   locationRoutes,
@@ -11,6 +12,7 @@ import {
   problemTypes,
   type HistoryDays,
   type HistoryPosition,
+  type HomeOrAwayChoice as HomeOrAwayChoiceBody,
   type LatestPosition,
   type LocationMember as LocationMemberBody,
   type LocationSettings as LocationSettingsBody,
@@ -34,6 +36,7 @@ import type {
   LocationSettings,
   SettingsCaller,
 } from "../../application/location-settings.ts";
+import type { HomeOrAwayChoice, HomeOrAwayChoices } from "../../application/home-or-away-choice.ts";
 import type { LocateMember } from "../../application/locate-now.ts";
 import type { MapDownloadState } from "../../application/map-downloads.ts";
 import type { MarkLocationNoticeShown } from "../../application/mark-location-notice-shown.ts";
@@ -45,6 +48,7 @@ import type {
   DeletePlace,
   GetPlaceAlerts,
   ListPlaces,
+  MarkHome,
   SetPlaceAlerts,
 } from "../../application/places.ts";
 import type {
@@ -69,7 +73,9 @@ import type { PlaceAlert, PlaceDeleter, StoredPlace } from "../../domain/places.
 import type { Position } from "../../domain/positions.ts";
 import type { InstalledMapFile } from "../../ports/map-file.ts";
 import type { TemporaryShare } from "../../domain/who-sees-whom.ts";
+import { actorOf, sessionIdOf } from "./callers.ts";
 import { answeringProblems } from "./problems.ts";
+import { reminderRouteHandlers, type ReminderServices } from "./reminder-handlers.ts";
 
 export interface LocationServices {
   readonly getLocationSharing: GetLocationSharing;
@@ -90,8 +96,10 @@ export interface LocationServices {
   readonly getLocationMap: GetLocationMap;
   readonly locationSettings: LocationSettings;
   readonly places: PlaceServices;
+  readonly reminders: ReminderServices;
   readonly searchLocationAddresses: SearchAddresses;
   readonly sendLocationCheckIn: SendCheckIn;
+  readonly homeOrAwayChoices: HomeOrAwayChoices;
 }
 
 /** The services of the places and alerts routes (docs/location/places.md). */
@@ -100,6 +108,7 @@ export interface PlaceServices {
   readonly addLocationPlace: AddPlace;
   readonly changeLocationPlace: ChangePlace;
   readonly deleteLocationPlace: DeletePlace;
+  readonly markLocationHome: MarkHome;
   readonly getLocationPlaceAlerts: GetPlaceAlerts;
   readonly setLocationPlaceAlerts: SetPlaceAlerts;
 }
@@ -178,6 +187,7 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
       answeringProblems(async () => {
         const result = await services.uploadLocationPositions.execute(
           actorOf(context),
+          sessionIdOf(context),
           body.positions.map((position) => ({
             ...position,
             moving: position.moving ?? null,
@@ -186,7 +196,7 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
         );
         return {
           status: 200,
-          body: { refused: [...result.refused], watched: result.watched, sharing: result.sharing },
+          body: { ...result, refused: [...result.refused] },
         };
       }),
     ),
@@ -283,7 +293,52 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
     ),
     ...settingsRouteHandlers(services.locationSettings),
     ...placeRouteHandlers(services.places),
+    ...homeOrAwayRouteHandlers(services.homeOrAwayChoices),
+    ...reminderRouteHandlers(services.reminders),
   ];
+}
+
+/** Whether connections may know when each member is home (docs/integrations/api.md). */
+function homeOrAwayRouteHandlers(choices: HomeOrAwayChoices): ModuleRoute[] {
+  return [
+    moduleRoute(locationHomeOrAwayRoutes.getOwnHomeOrAway, async (_request, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: homeOrAwayBody(choices.own(actorOf(context))),
+      })),
+    ),
+    moduleRoute(locationHomeOrAwayRoutes.setOwnHomeOrAway, async ({ body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: homeOrAwayBody(choices.setOwn(actorOf(context), body.connectionsMayKnow)),
+      })),
+    ),
+    moduleRoute(locationHomeOrAwayRoutes.getHomeOrAwayOf, async ({ params }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: homeOrAwayBody(choices.ofChild(actorOf(context), params.memberId)),
+      })),
+    ),
+    moduleRoute(locationHomeOrAwayRoutes.setHomeOrAwayOf, async ({ params, body }, context) =>
+      answeringProblems(async () => ({
+        status: 200,
+        body: homeOrAwayBody(
+          await choices.setOfChild(actorOf(context), params.memberId, body.connectionsMayKnow),
+        ),
+      })),
+    ),
+  ];
+}
+
+function homeOrAwayBody(choice: HomeOrAwayChoice): HomeOrAwayChoiceBody {
+  const { connectionsMayKnow, decidedBy, now, connections } = choice;
+  return {
+    connectionsMayKnow,
+    decidedBy,
+    state: now?.state ?? null,
+    unknownBecause: now?.unknownBecause ?? null,
+    connections: connections.map(({ id, name }) => ({ id, name })),
+  };
 }
 
 /** The caller as a check-in's sender: whether they are an admin counts for the chat it posts to. */
@@ -314,16 +369,30 @@ function placeRouteHandlers(places: PlaceServices): ModuleRoute[] {
       })),
     ),
     moduleRoute(locationPlaceRoutes.changeLocationPlace, async ({ params, body }, context) =>
-      answeringProblems(() => ({
+      answeringProblems(async () => ({
         status: 200,
-        body: placeBody(places.changeLocationPlace.execute(actorOf(context), params.placeId, body)),
+        body: placeBody(
+          await places.changeLocationPlace.execute(actorOf(context), params.placeId, body),
+        ),
       })),
     ),
     moduleRoute(locationPlaceRoutes.deleteLocationPlace, async ({ params }, context) =>
-      answeringProblems(() => {
-        places.deleteLocationPlace.execute(placeDeleterOf(context), params.placeId);
+      answeringProblems(async () => {
+        await places.deleteLocationPlace.execute(placeDeleterOf(context), params.placeId);
         return { status: 204 };
       }),
+    ),
+    moduleRoute(locationHomeOrAwayRoutes.markLocationHome, async ({ params }, context) =>
+      answeringProblems(async () => ({
+        status: 200,
+        body: placeBody(await places.markLocationHome.mark(actorOf(context), params.placeId)),
+      })),
+    ),
+    moduleRoute(locationHomeOrAwayRoutes.unmarkLocationHome, async ({ params }, context) =>
+      answeringProblems(async () => ({
+        status: 200,
+        body: placeBody(await places.markLocationHome.unmark(actorOf(context), params.placeId)),
+      })),
     ),
     moduleRoute(locationPlaceRoutes.getLocationPlaceAlerts, async (_request, context) =>
       answeringProblems(() => ({
@@ -351,8 +420,8 @@ function placeDeleterOf(context: RequestContext): Actor & PlaceDeleter {
 }
 
 function placeBody(place: StoredPlace): PlaceBody {
-  const { id, name, latitude, longitude, radiusM, icon, createdBy } = place;
-  return { id, name, latitude, longitude, radiusM, icon, createdBy };
+  const { id, name, latitude, longitude, radiusM, icon, createdBy, isHome } = place;
+  return { id, name, latitude, longitude, radiusM, icon, createdBy, isHome };
 }
 
 function alertBody(alert: PlaceAlert): PlaceAlertBody {
@@ -421,18 +490,6 @@ function downloadBody(download: MapDownloadState): MapDownloadBody {
   return download.state === "running"
     ? { ...download, startedAt: download.startedAt.toISOString() }
     : { ...download, failedAt: download.failedAt.toISOString() };
-}
-
-function actorOf(context: RequestContext): Actor {
-  if (context.caller === null) throw new HttpProblem(401, problemTypes.signInRequired);
-  const { familyId, memberId, role, sharedDevice } = context.caller;
-  return { familyId, memberId, role, sharedDevice };
-}
-
-/** The caller's session, which an open map's watching is kept by. */
-function sessionIdOf(context: RequestContext): string {
-  if (context.caller === null) throw new HttpProblem(401, problemTypes.signInRequired);
-  return context.caller.sessionId;
 }
 
 function dateOf(value: string | null): Date | null {

@@ -23,7 +23,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  locationHomeOrAwayQueryKey,
+  locationRemindersQueryKey,
   locationSharingQueryKey,
+  MAX_TIMER_MS,
   useChangeLocationSharing,
   useDeleteTemporaryShare,
   useLocationSharing,
@@ -32,7 +35,14 @@ import { useMembers } from "../../api/members.ts";
 import { useModules } from "../../api/modules.ts";
 import { useSession } from "../../api/session.ts";
 import { DeleteLocationHistoryDialog } from "../../shell/delete-location-history-dialog.tsx";
+import { HomeOrAwayCard } from "./home-or-away-card.tsx";
 import { LocationHeader } from "./location-header.tsx";
+import {
+  OwnLocationSwitch,
+  PauseOwnLocation,
+  useOwnLocation,
+  type OwnLocation,
+} from "./own-location.tsx";
 import {
   MemberAvatar,
   MemberChip,
@@ -43,9 +53,6 @@ import {
 import { useFormatUntil, useNameList } from "./sharing-time.ts";
 import { useClock } from "./use-clock.ts";
 
-/** The longest a browser timer waits; a later end is checked again then. */
-const MAX_TIMER_MS = 2_147_483_647;
-
 /** The member reading the page, as the page needs them. */
 interface Viewer {
   readonly id: string;
@@ -54,9 +61,10 @@ interface Viewer {
 
 /**
  * The Sharing tab (docs/location/spec.md#who-sees-whom): whom the member shares with, a pause or
- * a stop, "Share my location for a while", whom their check-ins go to, and their history. A Child
- * without control shares with every Parent and chooses only about the other Children. The web app
- * never sends a position; it sets the same choices the Android app does.
+ * a stop, whether connections may know when they are home, "Share my location for a while", whom
+ * their check-ins go to, and their history. A Child without control shares with every Parent and
+ * chooses only about the other Children. The web app never sends a position; it sets the same choices
+ * the Android app does.
  */
 export function SharingPage() {
   const { t } = useTranslation("location");
@@ -128,6 +136,8 @@ function useNow(sharing: LocationSharing): Date {
           : () => {
               setNow(new Date());
               void queryClient.invalidateQueries({ queryKey: locationSharingQueryKey });
+              void queryClient.invalidateQueries({ queryKey: locationHomeOrAwayQueryKey });
+              void queryClient.invalidateQueries({ queryKey: locationRemindersQueryKey });
             },
         Math.min(left, MAX_TIMER_MS),
       );
@@ -163,6 +173,7 @@ function SharingSettings({
   const now = useNow(sharing);
   const change = useChangeLocationSharing();
   const deleteShare = useDeleteTemporaryShare();
+  const ownLocation = useOwnLocation();
   const [dialog, setDialog] = useState<"pause" | "temporary" | "delete-history" | undefined>();
 
   // A Child decides only once a Parent let them; for anyone else the server leaves it out.
@@ -215,25 +226,29 @@ function SharingSettings({
   function stop() {
     const before = { pausedUntil };
     const told = namesOf(seeingIds);
+    const stillUsed = (ownLocation?.sendsFor ?? 0) > 0;
     changeSharing({ stopped: true, pausedUntil: null }).then(
-      () => showStopped(before, told),
+      () => showStopped(before, told, stillUsed),
       showError,
     );
   }
 
   /** "You stopped sharing", with an Undo that puts back the sharing as it was before. */
-  function showStopped(before: { readonly pausedUntil: string | null }, told: readonly string[]) {
+  function showStopped(
+    before: { readonly pausedUntil: string | null },
+    told: readonly string[],
+    stillUsed: boolean,
+  ) {
+    const lines = [
+      ...(told.length === 0
+        ? []
+        : [t("sharing.stoppedToastBody", { names: nameList(told), count: told.length })]),
+      ...(stillUsed ? [t("reminders.ownLocation.stillUsed")] : []),
+    ];
     const id = toast.show({
       tone: "success",
       title: t("sharing.stoppedToast"),
-      ...(told.length === 0
-        ? {}
-        : {
-            description: t("sharing.stoppedToastBody", {
-              names: nameList(told),
-              count: told.length,
-            }),
-          }),
+      ...(lines.length === 0 ? {} : { description: lines.join(" ") }),
       action: (
         <Button
           variant="ghost"
@@ -271,6 +286,7 @@ function SharingSettings({
         withoutControl={withoutControl}
         pausedUntil={pausedUntil}
         sharesWithAnyone={seeingIds.length > 0}
+        ownLocation={ownLocation}
         busy={busy}
         onPause={() => {
           setDialog("pause");
@@ -286,6 +302,15 @@ function SharingSettings({
       {canEdit && !withoutControl && viewer.role === "child" ? (
         <Alert tone="info">{t("sharing.status.controlInfo")}</Alert>
       ) : null}
+      {ownLocation?.maySwitch !== true ? null : (
+        <Card title={t("reminders.ownLocation.title")}>
+          <OwnLocationSwitch
+            ownLocation={ownLocation}
+            description={t("reminders.ownLocation.description")}
+          />
+        </Card>
+      )}
+      <HomeOrAwayCard />
       {canEdit ? (
         <Card
           title={
@@ -410,6 +435,9 @@ function SharingSettings({
       {dialog === "pause" ? (
         <PauseDialog
           viewerNames={namesOf(seeingIds)}
+          ownLocation={
+            ownLocation === undefined ? null : <PauseOwnLocation ownLocation={ownLocation} />
+          }
           onPause={(until) => changeSharing({ pausedUntil: until.toISOString() })}
           onClose={close}
         />
@@ -460,6 +488,7 @@ function StatusCard({
   withoutControl,
   pausedUntil,
   sharesWithAnyone,
+  ownLocation,
   busy,
   onPause,
   onResume,
@@ -473,6 +502,7 @@ function StatusCard({
   readonly withoutControl: boolean;
   readonly pausedUntil: string | null;
   readonly sharesWithAnyone: boolean;
+  readonly ownLocation: OwnLocation | undefined;
   readonly busy: boolean;
   readonly onPause: () => void;
   readonly onResume: () => void;
@@ -486,6 +516,11 @@ function StatusCard({
     .filter((member) => sharing.shareWith.includes(member.id))
     .map((member) => member.displayName);
   const names = { names: nameList(chosen), count: chosen.length };
+
+  // Paused or stopped, the phone may still send for the member's own reminders: said wherever it is so.
+  const sendsFor = ownLocation?.sendsFor ?? 0;
+  const stillSends =
+    sendsFor > 0 ? [t("reminders.ownLocation.stillSends", { count: sendsFor })] : [];
 
   let icon: IconName;
   let tone: string;
@@ -512,10 +547,17 @@ function StatusCard({
     icon = "eye-off";
     tone = "bg-neutral-subtle text-neutral-foreground";
     title = t("sharing.status.stopped");
-    body =
-      chosen.length === 0
-        ? t("sharing.status.stoppedBodyNobody")
-        : t("sharing.status.stoppedBody", names);
+    if (sendsFor > 0) {
+      body = [
+        ...(chosen.length === 0 ? [] : [t("sharing.stoppedToastBody", names)]),
+        ...stillSends,
+      ].join(" ");
+    } else {
+      body =
+        chosen.length === 0
+          ? t("sharing.status.stoppedBodyNobody")
+          : t("sharing.status.stoppedBody", names);
+    }
     actions = (
       <Button iconLeft={<Icon name="play" size={14} />} loading={busy} onClick={onShareAgain}>
         {t("sharing.shareAgain")}
@@ -526,10 +568,12 @@ function StatusCard({
     icon = "circle-pause";
     tone = "bg-warning-subtle text-warning-foreground";
     title = t("sharing.status.paused", { time });
-    body =
+    body = [
       chosen.length === 0
         ? t("sharing.status.pausedBodyNobody")
-        : t("sharing.status.pausedBody", { ...names, time });
+        : t("sharing.status.pausedBody", { ...names, time }),
+      ...stillSends,
+    ].join(" ");
     actions = (
       <>
         <Button iconLeft={<Icon name="play" size={14} />} loading={busy} onClick={onResume}>

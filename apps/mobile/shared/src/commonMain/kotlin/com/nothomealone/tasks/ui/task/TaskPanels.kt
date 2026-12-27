@@ -252,7 +252,7 @@ internal fun openedTaskPanel(
     }
 }
 
-/** The actions other modules offer on [task], under its title; none on a private task. */
+/** The actions other modules offer on [task], under its title; on a private task only those that take one. */
 @Composable
 private fun rememberTaskItemActions(
     task: Task,

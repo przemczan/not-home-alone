@@ -141,7 +141,9 @@ class TaskActions(
     /** Ticks [task] at once and marks it done; a failure unticks it and says why. */
     fun markDone(task: Task) {
         if (justTickedState.value[task.id].isDone() || !startMarking(task)) return
-        justTickedState.update { it + (task.id to task.copy(status = TaskStatus.Done, doneBy = viewer.value.memberId)) }
+        val ticked =
+            task.copy(status = TaskStatus.Done, doneBy = viewer.value.memberId, madeThrough = task.madeThrough.changedDirectly())
+        justTickedState.update { it + (task.id to ticked) }
         scope.launch {
             try {
                 val outcome = whileMarking(task) { repository.markTaskDone(task.id) }
@@ -185,7 +187,8 @@ class TaskActions(
     fun undoDone(task: Task) {
         if (!startMarking(task)) return
         val before = justTickedState.value[task.id]
-        val opened = task.copy(status = TaskStatus.Open, doneBy = null, doneAt = null)
+        val opened =
+            task.copy(status = TaskStatus.Open, doneBy = null, doneAt = null, madeThrough = task.madeThrough.changedDirectly())
         justTickedState.update { it + (task.id to opened) }
         scope.launch {
             val undone =

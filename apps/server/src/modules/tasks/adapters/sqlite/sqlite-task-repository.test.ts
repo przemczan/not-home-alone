@@ -9,9 +9,11 @@ import {
   temporaryFileStorage,
 } from "../../../../test-support/test-app.ts";
 import { unusedDiskSpace } from "../../../../test-support/unused-disk-space.ts";
+import { noMadeThrough, nothingMadeThrough } from "../../../../test-support/no-made-through.ts";
 import { unusedOutgoingFetch, unusedSeals } from "../../../../test-support/unused-outgoing.ts";
 import { unusedEmail } from "../../../../test-support/unused-email.ts";
 import { unusedAppPush } from "../../../../test-support/unused-app-push.ts";
+import { unusedAppSessions } from "../../../../test-support/unused-app-sessions.ts";
 import { unusedFamilyPosts } from "../../../../test-support/unused-family-posts.ts";
 import { unusedLinks } from "../../../../test-support/unused-links.ts";
 import { unusedMapsFolder } from "../../../../test-support/unused-maps-folder.ts";
@@ -33,6 +35,8 @@ import { SqliteCommentRepository } from "./sqlite-comment-repository.ts";
 import { SqliteSeriesRepository } from "./sqlite-series-repository.ts";
 import { SqliteTaskPoints } from "./sqlite-task-points.ts";
 import { SqliteTaskRepository } from "./sqlite-task-repository.ts";
+import { Transactions } from "../../../../platform/database/transactions.ts";
+import { unusedWebhookPorts } from "../../../../test-support/unused-webhook-ports.ts";
 import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const databases: Database[] = [];
@@ -129,14 +133,14 @@ function recurring(
 ): { series: Series; task: Task } {
   const task = made(family, { dueDate: "2026-03-01", ...details });
   const series = newSeries(
-    { id: randomUUID(), familyId: family.familyId, ownerId: task.ownerId },
+    { id: randomUUID(), familyId: family.familyId, ownerId: memberOwning(task) },
     { unit: "day", interval: 1, ends: { kind: "never" } },
     task.dueDate,
     madeAt,
   );
   new SqliteSeriesRepository(opened.db).add(series);
   const copy = inSeries(task, series);
-  new SqliteTaskRepository(opened.db).add(copy);
+  new SqliteTaskRepository(opened.db, nothingMadeThrough).add(copy);
   return { series, task: copy };
 }
 
@@ -154,6 +158,7 @@ function definitionOn(
     onTestFinished(() => storage.close());
     return tasksModule({
       database: opened,
+      transactions: new Transactions(opened.sqlite),
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
@@ -168,6 +173,8 @@ function definitionOn(
         markRead: () => undefined,
       },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
+      connections: { thatMayKnowWhoIsHome: () => [] },
+      ...unusedWebhookPorts,
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       audit: { record: () => undefined },
       instanceOrigin: "http://localhost:3000",
@@ -175,12 +182,14 @@ function definitionOn(
       diskSpace: unusedDiskSpace,
       outgoingFetch: unusedOutgoingFetch,
       seals: unusedSeals,
+      madeThrough: noMadeThrough,
       release: "0.0.0-test",
       logger: silentLogger,
       modules: { isOn: () => true },
       links: unusedLinks,
       familyPosts: unusedFamilyPosts,
       appPush: unusedAppPush,
+      appSessions: unusedAppSessions,
       members: {
         find: () => undefined,
         list: () => [],
@@ -294,7 +303,7 @@ describe("the tasks migration", () => {
 describe("SqliteTaskRepository", () => {
   it("keeps a task with its checklist in order, and saves every change", () => {
     const opened = openDatabase();
-    const repository = new SqliteTaskRepository(opened.db);
+    const repository = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const family = familyWithMembers(opened, "keeps");
     const task = made(family, {
       description: "Before dinner",
@@ -321,7 +330,7 @@ describe("SqliteTaskRepository", () => {
 
   it("finds no task of another family", () => {
     const opened = openDatabase();
-    const repository = new SqliteTaskRepository(opened.db);
+    const repository = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const ours = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
     const task = made(theirs);
@@ -335,7 +344,7 @@ describe("SqliteTaskRepository", () => {
 
   it("lists the open tasks a member sees: shared ones and their own private ones", () => {
     const opened = openDatabase();
-    const repository = new SqliteTaskRepository(opened.db);
+    const repository = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const family = familyWithMembers(opened, "open");
     const [me, other] = family.memberIds;
     const shared = made(family, { ownerId: other });
@@ -364,7 +373,7 @@ describe("SqliteTaskRepository", () => {
 
   it("pages the done tasks a member sees, newest done first, then by id", () => {
     const opened = openDatabase();
-    const repository = new SqliteTaskRepository(opened.db);
+    const repository = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const family = familyWithMembers(opened, "done");
     const [me, other] = family.memberIds;
     const doneAt = (
@@ -399,7 +408,7 @@ describe("SqliteTaskRepository", () => {
 
   it("tells whether a member sees a task, only in their own family", () => {
     const opened = openDatabase();
-    const repository = new SqliteTaskRepository(opened.db);
+    const repository = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const family = familyWithMembers(opened, "visible");
     const stranger = familyWithMembers(opened, "stranger");
     const [me, other] = family.memberIds;
@@ -419,7 +428,7 @@ describe("SqliteTaskRepository", () => {
 describe("the module's data handlers", () => {
   it("delete the family's tasks and steps only, keeping rewards' points entries, with no files to remove", async () => {
     const opened = openDatabase();
-    const repository = new SqliteTaskRepository(opened.db);
+    const repository = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const points = new SqliteTaskPoints(opened.db);
     const ours = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
@@ -469,9 +478,41 @@ describe("the module's data handlers", () => {
     expect(countsOf(opened, theirs.familyId)).toEqual({ tasks: 2, steps: 0 });
   });
 
+  it("keep a connection's task, owned by no member, and hold every task to one owner", () => {
+    const opened = openDatabase();
+    const repository = new SqliteTaskRepository(opened.db, nothingMadeThrough);
+    const family = familyWithMembers(opened, "connected");
+    const [admin] = family.memberIds;
+    const connectionId = randomUUID();
+    opened.sqlite
+      .prepare(
+        "INSERT INTO connections (id, family_id, kind, name, made_by, created_at) VALUES (?, ?, 'integration-session', 'Home Assistant', ?, 0)",
+      )
+      .run(connectionId, family.familyId, admin);
+    const task = newTask(
+      {
+        id: randomUUID(),
+        familyId: family.familyId,
+        ownerId: null,
+        ownerConnectionId: connectionId,
+        stepId: randomUUID,
+      },
+      { title: "Empty the washing machine" },
+      madeAt,
+    );
+    repository.add(task);
+
+    expect(repository.find(family.familyId, task.id)).toEqual(task);
+    expect(repository.visibleTo(task.id, admin)).toBe(true);
+    const twoOwners = opened.sqlite.prepare("UPDATE tasks SET owner_id = ? WHERE id = ?");
+    expect(() => twoOwners.run(admin, task.id)).toThrow(/tasks_owner_check/);
+    const hidden = opened.sqlite.prepare("UPDATE tasks SET private = 1 WHERE id = ?");
+    expect(() => hidden.run(task.id)).toThrow(/tasks_owner_check/);
+  });
+
   it("delete a removed member's private tasks with their steps, and keep their shared ones", async () => {
     const opened = openDatabase();
-    const repository = new SqliteTaskRepository(opened.db);
+    const repository = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const family = familyWithMembers(opened, "removed");
     const [leaving, staying] = family.memberIds;
     const ownPrivate = made(family, {
@@ -502,7 +543,7 @@ describe("the module's data handlers", () => {
     const family = familyWithMembers(opened, "series");
     const [leaving, staying] = family.memberIds;
     const seriesRepository = new SqliteSeriesRepository(opened.db);
-    const tasksRepository = new SqliteTaskRepository(opened.db);
+    const tasksRepository = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const ownPrivate = recurring(opened, family, { ownerId: leaving, private: true });
     const ownShared = recurring(opened, family, { ownerId: leaving });
     const otherPrivate = recurring(opened, family, { ownerId: staying, private: true });
@@ -527,7 +568,7 @@ describe("SqliteTaskPoints", () => {
   it("adds a task's entries, and sums what the task added that no undo took back", () => {
     const opened = openDatabase();
     const points = new SqliteTaskPoints(opened.db);
-    const tasks = new SqliteTaskRepository(opened.db);
+    const tasks = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const family = familyWithMembers(opened, "entries");
     const other = familyWithMembers(opened, "other");
     const [parent, child] = family.memberIds;
@@ -551,12 +592,17 @@ describe("SqliteTaskPoints", () => {
   });
 });
 
+function memberOwning(task: Task): string {
+  if (task.ownerId === null) throw new Error("A connection owns the task");
+  return task.ownerId;
+}
+
 /** A comment on the task by `authorId`, its owner unless given. */
 function commentOn(
   task: Task,
   body: string,
   at: Date,
-  authorId: string = task.ownerId,
+  authorId: string = memberOwning(task),
 ): TaskComment {
   return newComment(
     { id: randomUUID(), familyId: task.familyId, taskId: task.id, authorId },
@@ -578,7 +624,7 @@ function commentCountOf({ sqlite }: Database, familyId: string): number {
 describe("SqliteCommentRepository", () => {
   it("keeps a comment as it is, and lists a task's oldest first, then by id", () => {
     const opened = openDatabase();
-    const tasks = new SqliteTaskRepository(opened.db);
+    const tasks = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const comments = new SqliteCommentRepository(opened.db);
     const family = familyWithMembers(opened, "comments");
     const task = made(family);
@@ -604,7 +650,7 @@ describe("SqliteCommentRepository", () => {
 
   it("deletes a comment once, and finds or deletes none of another family", () => {
     const opened = openDatabase();
-    const tasks = new SqliteTaskRepository(opened.db);
+    const tasks = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const comments = new SqliteCommentRepository(opened.db);
     const family = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
@@ -623,7 +669,7 @@ describe("SqliteCommentRepository", () => {
 
   it("go with their task, by the foreign key's cascade", () => {
     const opened = openDatabase();
-    const tasks = new SqliteTaskRepository(opened.db);
+    const tasks = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const comments = new SqliteCommentRepository(opened.db);
     const family = familyWithMembers(opened, "cascade");
     const gone = made(family);
@@ -657,7 +703,7 @@ describe("SqliteCommentRepository", () => {
 
   it("finds a comment's task only for a member of its family", () => {
     const opened = openDatabase();
-    const tasks = new SqliteTaskRepository(opened.db);
+    const tasks = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const comments = new SqliteCommentRepository(opened.db);
     const family = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
@@ -675,7 +721,7 @@ describe("SqliteCommentRepository", () => {
 describe("the module's data handlers and comments", () => {
   it("delete every comment of the family, and leave another family's", async () => {
     const opened = openDatabase();
-    const tasks = new SqliteTaskRepository(opened.db);
+    const tasks = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const comments = new SqliteCommentRepository(opened.db);
     const ours = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
@@ -695,7 +741,7 @@ describe("the module's data handlers and comments", () => {
 
   it("keep a removed member's comments on shared tasks, and drop those on their private tasks", async () => {
     const opened = openDatabase();
-    const tasks = new SqliteTaskRepository(opened.db);
+    const tasks = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const comments = new SqliteCommentRepository(opened.db);
     const family = familyWithMembers(opened, "removal");
     const [leaving, staying] = family.memberIds;

@@ -17,7 +17,7 @@ import com.nothomealone.calendar.view.offers
 import com.nothomealone.calendar.view.reminderChoicesFor
 import com.nothomealone.calendar.view.sameChoiceAs
 import com.nothomealone.calendar.view.withReminder
-import com.nothomealone.platform.rememberDateTimePicker
+import com.nothomealone.platform.rememberTimePicker
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_reminders_mine_every_repeat
 import com.nothomealone.resources.calendar_reminders_mine_panel_another
@@ -164,7 +164,7 @@ private fun DayTimes(
 ) {
     val days = chosen.filterIsInstance<ReminderChoice.Day>()
     if (days.isEmpty()) return
-    val picker = rememberDateTimePicker()
+    val picker = rememberTimePicker()
     PanelLabel(stringResource(Res.string.calendar_reminders_mine_panel_times))
     days.sortedBy { it.daysBefore }.forEach { day ->
         OptionRow(

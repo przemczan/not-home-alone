@@ -1,14 +1,17 @@
 export {
   commentAddedEvent,
   commentDeletedEvent,
+  taskApprovedEvent,
   taskChangedEvent,
   taskCreatedEvent,
   taskDeletedEvent,
   taskDoneEvent,
+  taskSentBackEvent,
   taskShownEvent,
   taskStatusChangedEvent,
   tasksEvents,
   taskUndoneEvent,
+  taskWaitingForApprovalEvent,
   type TasksLiveEvent,
 } from "./events.ts";
 export {

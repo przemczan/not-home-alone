@@ -58,6 +58,8 @@ export function NoteActionsMenu({
     link: { module: "notes", itemId: note.id },
     title: note.title,
     private: !note.shared,
+    // A private note's link never opens, even for its owner.
+    linkable: note.shared,
   });
 
   function close() {

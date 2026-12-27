@@ -1,5 +1,6 @@
 package com.nothomealone.shoppinglist.data
 
+import com.nothomealone.madethrough.MadeThrough
 import kotlin.time.Instant
 
 /** An item's category (shopping-list 0002), by the server's key; lists group items to buy by the family's order of them. */
@@ -79,6 +80,7 @@ data class ShoppingItem(
     val addedAt: Instant,
     val boughtBy: String?,
     val boughtAt: Instant?,
+    val madeThrough: MadeThrough = MadeThrough.Directly,
 ) {
     val bought: Boolean get() = boughtBy != null
 }

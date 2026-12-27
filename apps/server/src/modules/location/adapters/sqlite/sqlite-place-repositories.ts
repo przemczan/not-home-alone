@@ -8,7 +8,12 @@ import type {
   PlaceRepository,
   Presence,
 } from "../../ports/place-repository.ts";
-import { locationPlaceAlerts, locationPlacePresence, locationPlaces } from "./schema.ts";
+import {
+  locationOwnPlacePresence,
+  locationPlaceAlerts,
+  locationPlacePresence,
+  locationPlaces,
+} from "./schema.ts";
 
 const placeColumns = {
   id: locationPlaces.id,
@@ -18,6 +23,7 @@ const placeColumns = {
   radiusM: locationPlaces.radiusM,
   icon: locationPlaces.icon,
   createdBy: locationPlaces.createdBy,
+  isHome: locationPlaces.isHome,
 };
 
 /** Every query filters by `family_id`, so no call reads or changes another family's rows. */
@@ -60,6 +66,20 @@ export class SqlitePlaceRepository implements PlaceRepository {
       .run();
   }
 
+  setHome(familyId: string, placeId: string | null, at: Date): void {
+    this.#db
+      .update(locationPlaces)
+      .set({ isHome: false, updatedAt: at })
+      .where(and(eq(locationPlaces.familyId, familyId), eq(locationPlaces.isHome, true)))
+      .run();
+    if (placeId === null) return;
+    this.#db
+      .update(locationPlaces)
+      .set({ isHome: true, updatedAt: at })
+      .where(and(eq(locationPlaces.familyId, familyId), eq(locationPlaces.id, placeId)))
+      .run();
+  }
+
   delete(familyId: string, placeId: string): void {
     this.#db
       .delete(locationPlaceAlerts)
@@ -73,6 +93,15 @@ export class SqlitePlaceRepository implements PlaceRepository {
         and(
           eq(locationPlacePresence.familyId, familyId),
           eq(locationPlacePresence.placeId, placeId),
+        ),
+      )
+      .run();
+    this.#db
+      .delete(locationOwnPlacePresence)
+      .where(
+        and(
+          eq(locationOwnPlacePresence.familyId, familyId),
+          eq(locationOwnPlacePresence.placeId, placeId),
         ),
       )
       .run();

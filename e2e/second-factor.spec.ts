@@ -4,6 +4,7 @@ import { expect, test } from "./support/test.ts";
 import { signedInMember } from "./support/family.ts";
 import { ORIGIN } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
+import { currentTab } from "./support/navigation.ts";
 import {
   enterCode,
   expectQrCode,
@@ -25,11 +26,9 @@ async function openSignInMethods(page: Page, displayName: string): Promise<void>
   await expect(page).toHaveURL(`${ORIGIN}/account/sign-in-methods`);
   // The Account tab's title is "Konto"; the tab says which one is open.
   await expect(page.getByRole("heading", { level: 1, name: "Konto" })).toBeVisible();
-  await expect(
-    page
-      .getByRole("navigation", { name: "Sekcje konta" })
-      .getByRole("link", { name: "Metody logowania" }),
-  ).toHaveAttribute("aria-current", "page");
+  await expect(currentTab(page.getByRole("navigation", { name: "Sekcje konta" }))).toContainText(
+    "Metody logowania",
+  );
 }
 
 async function signOut(page: Page, displayName: string): Promise<void> {

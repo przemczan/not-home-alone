@@ -3,7 +3,7 @@
 How members sign in, what account options they have, and what each member may
 see and do through roles and permissions.
 
-- [spec.md](spec.md): sign-in and rate limits, sessions, joining, roles and permissions, item ownership, account options, the audit log, family settings and integration sessions.
+- [spec.md](spec.md): sign-in and rate limits, sessions, joining, roles and permissions, item ownership, account options, the audit log, family settings and connections.
 
 ## Decisions
 
@@ -29,7 +29,7 @@ see and do through roles and permissions.
 - [0020-profile-birthday.md](decisions/0020-profile-birthday.md): a birthday's year shows to everyone when given; a Child or a Parent sets a Child's.
 - [0021-family-time-zone.md](decisions/0021-family-time-zone.md): admins set the family time zone in Settings › Family, confirmed at set-up.
 - [0022-ical-feed-rate-limit.md](decisions/0022-ical-feed-rate-limit.md): the iCal feed allows 60 fetches an hour per link; wrong links block an IP.
-- [0023-integration-session.md](decisions/0023-integration-session.md): an integration session has a name, its own permissions and a token, built later.
+- [0023-integration-session.md](decisions/0023-integration-session.md): an integration session has a name, its own permissions and a token; narrowed by 0031.
 - [0024-server-commands-in-audit-log.md](decisions/0024-server-commands-in-audit-log.md): `reset-admin` and `setup-link` are in the audit log; other admins are alerted.
 - [0025-member-time-zone.md](decisions/0025-member-time-zone.md): a member may set their own time zone in their profile; without one it is the family's.
 - [0026-phone-google-account-sign-in.md](decisions/0026-phone-google-account-sign-in.md): the Play build also signs in with the phone's Google account, against one fixed audience, the publisher's Google Web client.
@@ -37,6 +37,7 @@ see and do through roles and permissions.
 - [0028-demo-mode.md](decisions/0028-demo-mode.md): `DEMO_MODE` drops the admin second-factor rule on a separate demo server so an app store can review the app.
 - [0029-facebook-and-microsoft-sign-in.md](decisions/0029-facebook-and-microsoft-sign-in.md): Facebook and Microsoft as SSO providers; Microsoft's account choice and issuer check, their email rules and a locked client ID.
 - [0030-apple-sign-in.md](decisions/0030-apple-sign-in.md): Sign in with Apple; the server-signed client secret, the form-post bounce, a locked Team ID and private-relay email.
+- [0031-connections.md](decisions/0031-connections.md): an integration session only reads, plus three abilities; a member's assistant acts as them, with OAuth.
 
 ## Research
 

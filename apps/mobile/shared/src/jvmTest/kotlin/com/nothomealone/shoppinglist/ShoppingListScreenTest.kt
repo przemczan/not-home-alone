@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.nothomealone.SystemBack
 import com.nothomealone.links.StoredLink
 import com.nothomealone.modules.ActionItem
 import com.nothomealone.modules.ModuleKeys
@@ -68,35 +70,40 @@ class ShoppingListScreenTest {
     private val events = mutableListOf<String>()
     private val field = hasSetTextAction() and hasContentDescription("Add an item")
     private val sendToChat = FakeSendToChat()
+    private val back = SystemBack()
     private var uiState by mutableStateOf(ShoppingStates.listState())
 
     private fun ComposeUiTest.showList(state: ShoppingListUiState = ShoppingStates.listState()) {
         uiState = state
         val router = fakeItemActionRouter(sendToChat)
         setContent {
-            NhaTheme {
-                val snackbar = rememberSnackbarHostState()
-                ShoppingListContent(
-                    uiState = uiState,
-                    snackbar = snackbar,
-                    itemActions =
-                        uiState.data
-                            ?.shown
-                            ?.list
-                            ?.let { rememberListItemActions(it, NoNavigation, snackbar, router) },
-                    actions =
-                        ShoppingListActions(
-                            onAdd = { events += "add ${it.name}" },
-                            onSetBought = { item, bought -> events += "bought ${item.name} $bought" },
-                            onEdit = { item, changes -> events += "edit ${item.name} $changes" },
-                            onDeleteItem = { events += "delete ${it.name}" },
-                            onItemGone = { events += "gone" },
-                            onToggleFavourite = { events += "star $it" },
-                            onClearBought = { events += "clear ${it.sorted()}" },
-                            onDismissDropped = { events += "dismiss dropped" },
-                            list = ListActions(onRestore = { events += "restore ${it.id}" }),
-                        ),
-                )
+            back.Provide {
+                NhaTheme {
+                    val snackbar = rememberSnackbarHostState()
+                    ShoppingListContent(
+                        uiState = uiState,
+                        snackbar = snackbar,
+                        itemActions =
+                            uiState.data
+                                ?.shown
+                                ?.list
+                                ?.let { rememberListItemActions(it, NoNavigation, snackbar, router) },
+                        actions =
+                            ShoppingListActions(
+                                onAdd = { events += "add ${it.name}" },
+                                onSetBought = { item, bought -> events += "bought ${item.name} $bought" },
+                                onEdit = { item, changes -> events += "edit ${item.name} $changes" },
+                                onDeleteItem = { events += "delete ${it.name}" },
+                                onItemGone = { events += "gone" },
+                                onToggleFavourite = { events += "star $it" },
+                                onDeleteItems = { events += "delete ${it.sorted()}" },
+                                onBack = { events += "back" },
+                                onClearBought = { events += "clear ${it.sorted()}" },
+                                onDismissDropped = { events += "dismiss dropped" },
+                                list = ListActions(onRestore = { events += "restore ${it.id}" }),
+                            ),
+                    )
+                }
             }
         }
         waitForIdle()
@@ -206,6 +213,67 @@ class ShoppingListScreenTest {
             tap("Clear")
 
             assertEquals(listOf("clear [i10, i8, i9]"), events)
+        }
+
+    private fun ComposeUiTest.startSelecting() {
+        openListOptions()
+        tapInPanel("Select items")
+        waitFor(hasText("0 selected"))
+    }
+
+    @Test
+    fun pickedItemsAreDeletedTogetherOnceAsked() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(boughtOpen = false))
+            startSelecting()
+            onNode(checkbox("Tomatoes")).assertDoesNotExist()
+
+            tap("Tomatoes")
+            tap("Milk")
+            tap("Tomatoes")
+            // Scrolled to, it may stand under the dock, where a tap wouldn't reach it.
+            scrollToRow("Rice")
+            onNode(button("Rice")).performSemanticsAction(SemanticsActions.OnClick)
+            waitForIdle()
+            onNode(hasText("2 selected")).assertExists()
+            tap("Delete 2 items")
+            waitFor(hasText("Delete 2 items?"))
+            assertEquals(emptyList(), events)
+            tap("Delete")
+
+            assertEquals(listOf("delete [i3, i8]"), events)
+            waitFor(hasText("7 to buy · 3 bought"))
+        }
+
+    @Test
+    fun selectAllPicksOnlyWhatTheMemberMayDelete() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(permissions = ShoppingStates.child))
+            startSelecting()
+
+            onNode(hasText("Tomatoes") and hasText("Someone else added it")).assertHasNoClickAction()
+            tap("Select all")
+            onNode(hasText("2 selected")).assertExists()
+            tap("Clear the selection")
+            onNode(hasText("0 selected")).assertExists()
+
+            // Without a connection nothing can be deleted, so selecting ends.
+            uiState = ShoppingStates.listState(permissions = ShoppingStates.child, offline = true)
+            waitForIdle()
+            onNode(checkbox("Bananas")).assertExists()
+        }
+
+    @Test
+    fun backEndsSelectingBeforeItLeavesTheList() =
+        runComposeUiTest {
+            showList()
+            startSelecting()
+
+            runOnUiThread { back.press() }
+            waitForIdle()
+
+            onNode(hasText("7 to buy · 3 bought")).assertExists()
+            assertEquals(0, back.leaves)
         }
 
     @Test

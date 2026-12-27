@@ -31,9 +31,16 @@ internal class RowsSection<T>(
     val foldsLong: Boolean = true,
     /** What the row for those folded away says, given how many; null names the section. */
     val moreText: (@Composable (hidden: Int) -> String)? = null,
+    /** What the title does to all its rows at once, such as "Clear". */
+    val action: SectionAction? = null,
 ) {
     val open: Boolean get() = folding?.open != false
 }
+
+internal class SectionAction(
+    val text: String,
+    val onClick: () -> Unit,
+)
 
 internal class SectionFolding(
     val open: Boolean,
@@ -123,6 +130,8 @@ private fun <T> LazyListScope.section(
             SectionTitle(
                 title = title,
                 count = section.count ?: section.rows.size.takeIf { counted },
+                action = section.action?.text,
+                onAction = { section.action?.onClick?.invoke() },
                 expanded = section.open,
                 onExpandedChange = section.folding?.onOpenChange,
             )

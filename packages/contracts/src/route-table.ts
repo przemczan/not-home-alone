@@ -1,5 +1,11 @@
 import { accountsRoutes } from "./accounts.ts";
+import { aiProviderRoutes } from "./ai-provider.ts";
 import { appSignInRoutes } from "./app-sign-in.ts";
+import {
+  assistantSettingsRoutes,
+  assistantSignInRoutes,
+  ownAssistantsRoutes,
+} from "./assistants.ts";
 import { auditLogRoutes } from "./audit-log.ts";
 import { backupsRoutes } from "./backups.ts";
 import { securitySettingsRoutes, sessionLifetimesRoutes } from "./security-settings.ts";
@@ -16,14 +22,22 @@ import { familySettingsRoutes } from "./family-settings.ts";
 import { fileSettingsRoutes } from "./file-settings.ts";
 import { filesFolderRoutes } from "./files-folder.ts";
 import { filesRoutes } from "./files.ts";
+import {
+  connectionsRoutes,
+  integrationSessionActionRoutes,
+  integrationSessionRoutes,
+} from "./integrations.ts";
 import { invitationsRoutes } from "./invitations.ts";
+import { justSayItRoutes } from "./just-say-it.ts";
 import { memberManagementRoutes } from "./member-management.ts";
 import { memberPermissionsRoutes } from "./member-permissions.ts";
 import { modulesRoutes } from "./modules.ts";
 import { notesRoutes } from "./notes/routes.ts";
 import { locationCheckInRoutes } from "./location/check-ins.ts";
+import { locationHomeOrAwayRoutes, whoIsHomeRoutes } from "./location/home-or-away.ts";
 import { locationMapRoutes, locationSettingsRoutes } from "./location/maps.ts";
 import { locationPlaceRoutes } from "./location/places.ts";
+import { locationReminderRoutes } from "./location/reminders.ts";
 import { locationSearchRoutes } from "./location/search.ts";
 import { locationRoutes } from "./location/routes.ts";
 import { notificationSettingsRoutes } from "./notification-settings.ts";
@@ -38,6 +52,7 @@ import { tasksRoutes } from "./tasks/routes.ts";
 import { updatesRoutes } from "./updates.ts";
 import { uploadsRoutes } from "./uploads.ts";
 import { webPushRoutes } from "./web-push.ts";
+import { webhooksRoutes } from "./webhooks.ts";
 
 /** Every route of the API, which the server registers and the OpenAPI file is generated from. */
 export const routeTable: readonly RouteDefinition[] = [
@@ -63,6 +78,15 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(securitySettingsRoutes),
   ...Object.values(sessionLifetimesRoutes),
   ...Object.values(auditLogRoutes),
+  ...Object.values(connectionsRoutes),
+  ...Object.values(integrationSessionRoutes),
+  ...Object.values(integrationSessionActionRoutes),
+  ...Object.values(whoIsHomeRoutes),
+  ...Object.values(aiProviderRoutes),
+  ...Object.values(justSayItRoutes),
+  ...Object.values(assistantSettingsRoutes),
+  ...Object.values(ownAssistantsRoutes),
+  ...Object.values(assistantSignInRoutes),
   ...Object.values(notificationsRoutes),
   ...Object.values(notificationSettingsRoutes),
   ...Object.values(webPushRoutes),
@@ -80,7 +104,10 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(locationMapRoutes),
   ...Object.values(locationSettingsRoutes),
   ...Object.values(locationPlaceRoutes),
+  ...Object.values(locationReminderRoutes),
   ...Object.values(locationSearchRoutes),
   ...Object.values(locationCheckInRoutes),
+  ...Object.values(locationHomeOrAwayRoutes),
   ...Object.values(documentsRoutes),
+  ...Object.values(webhooksRoutes),
 ];

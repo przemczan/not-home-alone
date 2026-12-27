@@ -22,7 +22,7 @@ function tabOf(search: NotesSearch): string {
  * The places of the member's notebook as the notes screen's tabs, always in this order: All notes,
  * No folder, each of their own folders with its colour and count, and Archive; then a button to
  * make a folder, which opens it once made. Each tab is a link to its place (`?folder=`,
- * `?archived=1`); the tab bar scrolls sideways rather than wrap, the chosen tab in view.
+ * `?archived=1`); those that don't fit are in the bar's More menu.
  */
 export function FolderTabs({ search }: { readonly search: NotesSearch }) {
   const { t } = useTranslation("notes");
@@ -34,50 +34,52 @@ export function FolderTabs({ search }: { readonly search: NotesSearch }) {
     <div className="flex items-end">
       <Tabs
         aria-label={t("folders.label")}
+        moreLabel={t("tabs.more", { ns: "common" })}
         value={tabOf(search)}
         className="min-w-0 flex-1"
         tabs={[
           {
             value: ALL,
             href: notesViewHref({}),
-            label: <Place icon="notebook-pen">{t("folders.all")}</Place>,
+            icon: <Icon name="notebook-pen" size={16} />,
+            label: t("folders.all"),
           },
           {
             value: NO_FOLDER,
             href: notesViewHref({ folder: NO_FOLDER }),
-            label: <Place icon="inbox">{t("filing.noFolder")}</Place>,
+            icon: <Icon name="inbox" size={16} />,
+            label: t("filing.noFolder"),
           },
           ...(folders.data?.folders ?? []).map((folder) => ({
             value: folder.id,
             href: notesViewHref({ folder: folder.id }),
             count: folder.noteCount,
-            label: (
-              <>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "size-2.5 flex-none rounded-full",
-                    memberColourSwatches[folder.colour],
-                  )}
-                />
-                {folder.name}
-              </>
+            icon: (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-2.5 flex-none rounded-full",
+                  memberColourSwatches[folder.colour],
+                )}
+              />
             ),
+            label: folder.name,
           })),
           {
             value: ARCHIVE,
             href: notesViewHref({ archived: true }),
-            label: <Place icon="archive">{t("filing.archiveView")}</Place>,
+            icon: <Icon name="archive" size={16} />,
+            label: t("filing.archiveView"),
           },
         ]}
         renderLink={({ href, children, ...rest }) => (
           // The href, which carries the search, wins over `to`, which the types ask for.
-          <Link to={notesPath} href={href} {...rest}>
+          <Link to={notesPath} href={href} activeOptions={{ exact: true }} {...rest}>
             {children}
           </Link>
         )}
       />
-      {/* Beside the strip rather than in it, so it stays in reach however far the tabs scroll. */}
+      {/* Beside the strip rather than in it, so it stays in reach however many folders there are. */}
       <div className="flex-none border-b border-solid border-border pl-2">
         <Button
           variant="ghost"
@@ -101,21 +103,5 @@ export function FolderTabs({ search }: { readonly search: NotesSearch }) {
         />
       ) : null}
     </div>
-  );
-}
-
-/** A place's label with its icon. */
-function Place({
-  icon,
-  children,
-}: {
-  readonly icon: "notebook-pen" | "inbox" | "archive";
-  readonly children: string;
-}) {
-  return (
-    <>
-      <Icon name={icon} size={16} />
-      {children}
-    </>
   );
 }

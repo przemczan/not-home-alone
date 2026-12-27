@@ -23,6 +23,7 @@ private rooms and direct messages, with file and image sharing.
 - [0014-images-and-video-as-built.md](decisions/0014-images-and-video-as-built.md): image copies, HEIC and video as built: the media seam and its one slot, the formats and copies, `FFMPEG_DIR`, the table, the two-step `FilePreparer`, the copy routes, the ffmpeg build and the departures from the Plan.
 - [0015-links-in-messages-as-built.md](decisions/0015-links-in-messages-as-built.md): links to other modules' items in messages as built: two columns, the check when sent, no editing, a resolution for each reader, the refetch on module switches, and the known limit on refreshing.
 - [0016-polls-as-built.md](decisions/0016-polls-as-built.md): family polls as built: a poll is a message, three tables, voting and closing, the closing notification, the web and "Make an event".
+- [0017-messages-another-module-posts.md](decisions/0017-messages-another-module-posts.md): a message keeps the key of the module that posted it, so members' assistants never see it.
 
 ## Research
 

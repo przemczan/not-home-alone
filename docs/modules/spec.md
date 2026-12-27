@@ -36,11 +36,23 @@ platform's ports, and its web surface; it never imports a module's internals.
   can't work without ([0016](decisions/0016-required-modules.md)).
 - [ ] **Permissions:** a default of edit, view or none for each role, Parent
   and Child; no permissions of its own
-  ([0010](decisions/0010-permissions-and-role-defaults.md)).
+  ([0010](decisions/0010-permissions-and-role-defaults.md)). A module with
+  `adminsOnly`, such as Webhooks, is every admin's and nobody else's, and no
+  member's permission on it can be set.
 - [ ] **Routes** from the contract table, each with the access level (view or
   edit) it needs ([architecture 0006](../architecture/decisions/0006-api-shape-and-versioning.md)).
   A GET may instead be `secret-link`, answered with no session to whoever
-  holds a secret in its path ([0015](decisions/0015-secret-link-access.md)).
+  holds a secret in its path ([0015](decisions/0015-secret-link-access.md)),
+  and any route may ask for `admin`
+  ([architecture 0022](../architecture/decisions/0022-webhooks-and-connections.md)).
+  A route refuses an integration session unless it is marked
+  `openToConnections`, which only a view route may be; it then answers shared
+  items only
+  ([integrations](../integrations/api.md#which-routes-a-connection-may-call)).
+- [ ] **Made through:** its repositories tell the platform's `madeThrough` of
+  each item they add, change and remove, and its answers carry `addedThrough`
+  and `changedThrough`
+  ([integrations](../integrations/spec.md#what-an-item-was-made-through)).
 - [ ] **Live update event types** that reach screens, with the item-shown and
   item-hidden events for its private items; each event's audience is given
   when it is published
@@ -90,8 +102,8 @@ platform's ports, and its web surface; it never imports a module's internals.
 - [ ] **Item action,** when it offers an action on other modules' items, such
   as chat's "Send to chat": one `itemAction` with a label, an icon, the
   permission it `needs` and the dialog it opens. The shell routes it and never
-  names the module. An action that takes private items will say so; that is
-  decided, not built yet
+  names the module. An action that takes private items says so with
+  `takesPrivateItems`
   ([0018](decisions/0018-item-actions-through-the-shell.md)).
 - [ ] **New event form,** filled by Calendar for other modules' screens: the
   web surface's `newEvent`, and `ModuleEntry.newEvent` in the Android app. The

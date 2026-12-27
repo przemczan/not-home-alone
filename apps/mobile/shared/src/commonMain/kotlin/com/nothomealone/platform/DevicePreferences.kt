@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.map
 /**
  * This phone's own choices (docs/mobile-app/decisions/0019), in a plain DataStore of their own: the theme,
  * the language chosen for this phone, the app version Today's word of a newer app was hidden for, whether App
- * updates offers betas, and how the calendar was left. Signing out keeps them all: they are the phone's, not the account's.
+ * updates offers betas, the shopping list "Just say it" last added to, and how the calendar was left. Signing out keeps them all: they are the phone's, not the account's.
  */
 class DevicePreferences(
     private val dataStore: DataStore<Preferences>,
@@ -48,6 +48,11 @@ class DevicePreferences(
     val shoppingBoughtOpen: Flow<Boolean> = read(SHOPPING_BOUGHT_OPEN).map { it == OPEN }
 
     suspend fun setShoppingBoughtOpen(open: Boolean) = set(SHOPPING_BOUGHT_OPEN, OPEN.takeIf { open })
+
+    /** The shopping list "Just say it" last added an item to, by id, which it picks first; null before the first one. */
+    val lastJustSayItList: Flow<String?> = read(LAST_JUST_SAY_IT_LIST)
+
+    suspend fun setLastJustSayItList(listId: String) = set(LAST_JUST_SAY_IT_LIST, listId)
 
     /**
      * Whether the in-context notification ask was shown on this phone: once, after the first
@@ -125,6 +130,7 @@ class DevicePreferences(
         val NEWER_APP_BANNER_HIDDEN_FOR = stringPreferencesKey("newer_app_banner_hidden_for")
         val INCLUDE_APP_BETAS = stringPreferencesKey("include_app_betas")
         val SHOPPING_BOUGHT_OPEN = stringPreferencesKey("shopping_bought_open")
+        val LAST_JUST_SAY_IT_LIST = stringPreferencesKey("last_just_say_it_list")
         val NOTIFICATION_ASK_SHOWN = stringPreferencesKey("notification_ask_shown")
         val PUSH = stringPreferencesKey("push")
         val CALENDAR_VIEW = stringPreferencesKey("calendar_view")

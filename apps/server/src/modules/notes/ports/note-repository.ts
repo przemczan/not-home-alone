@@ -20,6 +20,11 @@ export interface NoteRepository {
   listSeenBy(familyId: string, memberId: string, filter: NotesFilter): NoteSummary[];
   /** Any note of the family, private or shared; whether the caller sees it is the domain's rule. */
   find(familyId: string, noteId: string): Note | undefined;
+  /**
+   * The notes the member sees whose title, text or checklist holds every word, archived ones too:
+   * those matching by title first, then last updated first, at most `limit`.
+   */
+  holding(familyId: string, memberId: string, words: readonly string[], limit: number): Note[];
   add(note: Note): void;
   /** Saves the note's sharing and colour; neither is a save of its content. */
   update(note: Note): void;

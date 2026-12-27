@@ -10,7 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.modules.NotificationSettingsPart
 import com.nothomealone.modules.NotificationSettingsSection
-import com.nothomealone.platform.rememberDateTimePicker
+import com.nothomealone.platform.rememberTimePicker
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_clock
@@ -88,7 +88,7 @@ internal fun taskReminderSettings(
     onDayTimeChange: (LocalTime) -> Unit,
     onMinutesBeforeChange: (Int) -> Unit,
 ): NotificationSettingsPart {
-    val picker = rememberDateTimePicker()
+    val picker = rememberTimePicker()
     var choosing by rememberSaveable { mutableStateOf(false) }
     return when (setting) {
         LoadState.Loading -> {

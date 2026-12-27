@@ -13,6 +13,7 @@ import {
   TASKS_MODULE_KEY,
   type ModuleRouteDefinition,
   type ProblemType,
+  WEBHOOKS_MODULE_KEY,
 } from "@nothomealone/contracts";
 import type { LightMyRequestResponse as InjectResponse } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
@@ -132,14 +133,14 @@ describe("starting with modules", () => {
     );
   });
 
-  it("refuses a module route without view or edit", async () => {
+  it("refuses a module route with an access level modules don't have", async () => {
     const module = fixtureModule();
     const [first, ...rest] = module.routes;
     const route: unknown = { ...first!.route, access: "member" };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a route the types refuse, as a JavaScript caller could pass.
     const loose = { ...first!, route: route as ModuleRouteDefinition };
     await expect(withModules([{ ...module, routes: [loose, ...rest] }])).resolves.toEqual(
-      expect.objectContaining({ message: expect.stringContaining("view or edit") }),
+      expect.objectContaining({ message: expect.stringContaining("view, edit or admin") }),
     );
   });
 
@@ -194,6 +195,11 @@ describe("starting with modules", () => {
   });
 });
 
+/** Only admins have it, whatever their role. */
+function webhooks(permission: string): object {
+  return { key: WEBHOOKS_MODULE_KEY, on: true, requires: [], permission };
+}
+
 function documents(permission: string): object {
   return { key: DOCUMENTS_MODULE_KEY, on: true, requires: [], permission };
 }
@@ -246,6 +252,7 @@ describe("GET /api/v1/modules", () => {
         notes,
         location,
         documents("edit"),
+        webhooks("edit"),
         { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "edit" },
       ],
     });
@@ -259,6 +266,7 @@ describe("GET /api/v1/modules", () => {
         notes,
         location,
         documents("edit"),
+        webhooks("none"),
         { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "edit" },
       ],
     });
@@ -272,6 +280,7 @@ describe("GET /api/v1/modules", () => {
         notes,
         location,
         documents("view"),
+        webhooks("none"),
         { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "none" },
       ],
     });
@@ -545,6 +554,7 @@ describe("PUT /api/v1/modules/{key}/switch", () => {
           { key: NOTES_MODULE_KEY, on: true, requires: [], permission: "edit" },
           { key: LOCATION_MODULE_KEY, on: true, requires: [], permission: "edit" },
           { key: DOCUMENTS_MODULE_KEY, on: true, requires: [], permission: "edit" },
+          webhooks("edit"),
           { key: FIXTURE_MODULE_KEY, on: false, requires: [], permission: "edit" },
         ],
       });

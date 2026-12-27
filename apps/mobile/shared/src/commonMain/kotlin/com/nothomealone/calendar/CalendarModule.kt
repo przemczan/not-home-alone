@@ -14,6 +14,7 @@ import com.nothomealone.calendar.ui.event.CalendarNewEvent
 import com.nothomealone.calendar.ui.event.EventFormViewModel
 import com.nothomealone.calendar.ui.event.EventViewModel
 import com.nothomealone.calendar.ui.feed.CalendarFeedViewModel
+import com.nothomealone.calendar.ui.justsayit.EventSuggestionSlot
 import com.nothomealone.calendar.ui.outside.OutsideCalendarsViewModel
 import com.nothomealone.calendar.ui.outside.OutsideEventViewModel
 import com.nothomealone.calendar.ui.reminders.CalendarNotificationSettings
@@ -31,6 +32,7 @@ import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.NewEventSlot
 import com.nothomealone.modules.NotificationSettingsSection
+import com.nothomealone.modules.SuggestionSlot
 import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.modules.TodaySection
@@ -122,6 +124,8 @@ val calendarModule: Module =
     module {
         single { CalendarModuleEntry } bind ModuleEntry::class
         single<CalendarRepository> { ApiCalendarRepository(get(), get()) }
+        // Each suggestion reads the family's zone as it is then.
+        single { EventSuggestionSlot(get(), get(), familyZone = { familyTimeZoneNow().id }, get()) } bind SuggestionSlot::class
         // "Show family time", kept for every calendar screen while the app runs.
         single { FamilyTimeChoice() }
         viewModel {

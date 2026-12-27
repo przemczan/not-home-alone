@@ -1,5 +1,6 @@
 package com.nothomealone.notes.data
 
+import com.nothomealone.madethrough.MadeThrough
 import kotlin.time.Instant
 
 /** The eight colours a note or a folder may have, by the server's names (docs/notes/spec.md). */
@@ -38,6 +39,7 @@ sealed interface NoteDetails {
     val folderId: String?
     val pinned: Boolean
     val archived: Boolean
+    val madeThrough: MadeThrough
 }
 
 /**
@@ -59,6 +61,7 @@ data class NoteSummary(
     val preview: String,
     val checklistCount: Int,
     val checklistTickedCount: Int,
+    override val madeThrough: MadeThrough = MadeThrough.Directly,
 ) : NoteDetails
 
 /** One note, its text in Markdown, as the note screen shows it. */
@@ -76,6 +79,8 @@ data class Note(
     /** The version of its title and text, which a save names (docs/notes/decisions/0003). */
     val version: Int,
     val text: String,
+    override val madeThrough: MadeThrough = MadeThrough.Directly,
+    val createdAt: Instant? = null,
 ) : NoteDetails
 
 /** One of the member's own folders, with how many notes they see in it, archived ones left out. */

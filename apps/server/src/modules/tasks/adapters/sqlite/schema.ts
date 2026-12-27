@@ -18,6 +18,9 @@ import { families } from "../../../../platform/database/schema.ts";
  */
 const membersTable = sqliteTable("members", { id: text("id").primaryKey() });
 
+/** Accounts' `connections` table, as `membersTable`; an ended connection keeps its row. */
+const connectionsTable = sqliteTable("connections", { id: text("id").primaryKey() });
+
 // Times are milliseconds since the epoch, read as a `Date`; due dates and times are the family's
 // wall clock, as text. Every index starts with `family_id`
 // (docs/architecture/decisions/0010-family-key.md). The member columns keep a removed member's id,
@@ -34,7 +37,7 @@ export const taskSeries = sqliteTable(
     familyId: text("family_id")
       .notNull()
       .references(() => families.id),
-    /** The member who made the series, its copies' owner. */
+    /** The member who made the series; its copies keep their own owner. */
     ownerId: text("owner_id")
       .notNull()
       .references(() => membersTable.id),
@@ -91,9 +94,10 @@ export const tasks = sqliteTable(
     familyId: text("family_id")
       .notNull()
       .references(() => families.id),
-    ownerId: text("owner_id")
-      .notNull()
-      .references(() => membersTable.id),
+    /** The member who made it; null for a task a connection made. */
+    ownerId: text("owner_id").references(() => membersTable.id),
+    /** The integration session that made it, such as Home Assistant; null for a member's. */
+    ownerConnectionId: text("owner_connection_id").references(() => connectionsTable.id),
     /** Trimmed, 1–120 characters. */
     title: text("title").notNull(),
     /** Trimmed, at most 2000 characters; empty for none. */
@@ -140,6 +144,10 @@ export const tasks = sqliteTable(
     index("tasks_family_status_idx").on(table.familyId, table.status, table.dueDate),
     index("tasks_family_done_idx").on(table.familyId, table.doneAt),
     index("tasks_family_owner_idx").on(table.familyId, table.ownerId),
+    check(
+      "tasks_owner_check",
+      sql`(${table.ownerId} IS NULL) <> (${table.ownerConnectionId} IS NULL) AND (${table.private} = 0 OR ${table.ownerId} IS NOT NULL)`,
+    ),
     check("tasks_done_check", sql`(${table.doneBy} IS NULL) = (${table.doneAt} IS NULL)`),
     check("tasks_due_time_check", sql`${table.dueTime} IS NULL OR ${table.dueDate} IS NOT NULL`),
     check("tasks_points_check", sql`${table.points} BETWEEN 0 AND 100`),

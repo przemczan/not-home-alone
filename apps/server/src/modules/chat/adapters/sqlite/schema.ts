@@ -140,6 +140,11 @@ export const chatMessages = sqliteTable(
      */
     linkModule: text("link_module"),
     linkItemId: text("link_item_id"),
+    /**
+     * The key of the module that posted it as its author, such as Location's check-in; null for a
+     * member's own post. Set when posted, never changed.
+     */
+    postedByModule: text("posted_by_module"),
   },
   (table) => [
     // A page is newest first, from a cursor on (created_at, id).

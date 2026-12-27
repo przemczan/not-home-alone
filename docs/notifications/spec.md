@@ -11,7 +11,9 @@ questions are in the [README](README.md#open-questions).
   open screens up to date; notifications reach a member whose app is closed.
 - Each module declares its notification types
   ([modules spec](../modules/spec.md#the-module-contract)); the platform
-  declares its own, such as the admin alerts.
+  declares its own, such as the admin alerts,
+  [Assistant connected](#assistant-connected) and
+  [Messages from connections](#messages-from-connections).
 - A notification reaches a member only if they may see its item, as for live
   events ([live-updates 0003](../live-updates/decisions/0003-permission-filter.md)).
   A switched-off module's notifications don't go out
@@ -359,7 +361,7 @@ From [0003](decisions/0003-quiet-hours-and-settings.md), as built in
   Each PUT answers the whole settings.
 
 - **The page,** Account › Notifications, has a Quiet hours section and a
-  card per module, with the platform types under "Admin alerts". A module's
+  card per module, with the platform types under "Account and server". A module's
   web surface may add `notificationSettings`, a component the card renders at
   its top for the module's own member settings, such as the task reminder
   time. The card hosts the slot and owns none of its rules. The push
@@ -437,6 +439,20 @@ module's own ([tasks](../tasks/spec.md#reminders),
   what the outage left behind; while the server runs, only a stall makes one
   that late.
 
+## Assistant connected
+
+`assistant-connected` is a platform type for members: it tells one that an
+assistant was connected to their account
+([assistants](../integrations/assistants.md#connecting)). Its param is `name`,
+which the app gave itself; it links to `/account/assistants`.
+
+## Messages from connections
+
+`connection-message` is a platform type for members: what a connection such as
+Home Assistant [sends them](../integrations/home-assistant.md#sending-a-notification).
+Its params are `connectionName`, `title` and `text`. The title always starts with
+the connection's name; the body shows only when there is a text. It has no link.
+
 ## Admin alerts
 
 Platform notification types for admins only
@@ -450,6 +466,8 @@ are in the `notifications` namespace, under the type's name.
 | `free-space-low` | `context`: `twiceReserve` or `reserve`; `free` and `reserve` in GB, one decimal | `/settings/files` | the free-space watch |
 | `backup-failed` | `context`: `target-missing`, `not-mounted`, `not-writable`, `out-of-space` or `snapshot-failed`; `day`: `YYYY-MM-DD` | set by part 12 | part 12's backup run |
 | `backups-work-again` | none | set by part 12 | part 12's backup run |
+| `ai-provider-needs-admin` | `context`: why calls fail, one of `aiProviderAdminReasons` | `/settings/integrations` | the first ["Just say it"](../integrations/ai-provider.md#when-it-fails) that fails so, until a call works again |
+| `webhook-switched-off` | `context`: `gone` or `failing`; `name`: the webhook's | `/settings/integrations` | a [webhook](../integrations/webhooks.md#retries-and-giving-up) that answered 410 Gone or failed for 5 days |
 
 The texts show numbers with `{{free, number}}`, so each language writes them
 its own way (`3,5` in Polish).

@@ -498,6 +498,62 @@
       "when": 1798124757322,
       "tag": "20261224150557_backup_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "6",
+      "when": 1798331318685,
+      "tag": "20261227002838_location_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "6",
+      "when": 1798331318686,
+      "tag": "20261226005749_connections",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "6",
+      "when": 1798331318687,
+      "tag": "20261226074513_assistant_sign_in",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "6",
+      "when": 1798331318688,
+      "tag": "20261226091531_home_or_away",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "6",
+      "when": 1798331318689,
+      "tag": "20261226104151_connection_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "6",
+      "when": 1798331318690,
+      "tag": "20261226115551_ai_provider",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "6",
+      "when": 1798331318691,
+      "tag": "20261226134534_chat_posted_by_module",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "6",
+      "when": 1798331318692,
+      "tag": "20261226151348_webhooks",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,8 @@ import {
   type ModuleNotificationType,
   type ModulePlatform,
 } from "../../platform/modules/index.ts";
+import { taskAssistantActions } from "./adapters/assistant/task-actions.ts";
+import { connectionTasks } from "./adapters/http/connection-tasks.ts";
 import { tasksRouteHandlers } from "./adapters/http/tasks-handlers.ts";
 import { LiveTaskChanges } from "./adapters/live-updates/live-task-changes.ts";
 import {
@@ -37,7 +39,7 @@ import {
 } from "./adapters/sqlite/sqlite-task-repository.ts";
 import { SqliteSeriesRepository } from "./adapters/sqlite/sqlite-series-repository.ts";
 import { SqliteTaskPoints } from "./adapters/sqlite/sqlite-task-points.ts";
-import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
+import { AddConnectionTask } from "./application/add-connection-task.ts";
 import { AddComment } from "./application/add-comment.ts";
 import { ApproveTask } from "./application/approve-task.ts";
 import { ListAssignees } from "./application/assignees.ts";
@@ -55,6 +57,7 @@ import { SendBackTask } from "./application/send-back-task.ts";
 import { ShareTask } from "./application/share-task.ts";
 import { TaskReminders } from "./application/task-reminders.ts";
 import { TasksLinkTarget } from "./application/tasks-link-target.ts";
+import { TasksSearch } from "./application/tasks-search.ts";
 import { TickChecklistStep } from "./application/tick-checklist-step.ts";
 import { UndoTaskDone } from "./application/undo-task-done.ts";
 import { UntickChecklistStep } from "./application/untick-checklist-step.ts";
@@ -70,7 +73,8 @@ import type { RewardsSwitch } from "./ports/rewards-switch.ts";
  * tasks never imports it, and reads only whether it is on.
  */
 export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
-  const tasks = new SqliteTaskRepository(platform.database.db);
+  const madeThrough = platform.madeThrough.of(TASKS_MODULE_KEY);
+  const tasks = new SqliteTaskRepository(platform.database.db, madeThrough);
   const comments = new SqliteCommentRepository(platform.database.db);
   const members: Members = {
     find: (memberId) => platform.members.find(memberId),
@@ -83,7 +87,7 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     today: () => todayIn(platform.timeZones.family(platform.database.db), platform.clock.now()),
   };
   const reminderSettings = new SqliteReminderSettingRepository(platform.database.db);
-  const transactions = new SqliteTransactionRunner(platform.database.sqlite);
+  const transactions = platform.transactions;
   // Read and written on the connection the repositories share, so inside a change's transaction.
   const reminders = new TaskReminders({
     tasks,
@@ -112,6 +116,12 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     calendar,
     reminders,
   };
+
+  const listTasks = new ListTasks(tasks);
+  const createTask = new CreateTask(writing);
+  const getTask = new GetTask(tasks);
+  const changeTask = new ChangeTask(writing);
+  const markTaskDone = new MarkTaskDone(writing);
 
   /**
    * A notification type of tasks, its texts under `notifications.<keyName>` of the module's
@@ -151,20 +161,21 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     roleDefaults: { parent: "edit", child: "view" },
     routes: tasksRouteHandlers(
       {
-        listTasks: new ListTasks(tasks),
-        createTask: new CreateTask(writing),
+        listTasks,
+        createTask,
         listAssignees: new ListAssignees(members),
-        getTask: new GetTask(tasks),
-        changeTask: new ChangeTask(writing),
+        getTask,
+        changeTask,
         deleteTask: new DeleteTask(writing),
         shareTask: new ShareTask(writing),
-        markTaskDone: new MarkTaskDone(writing),
+        markTaskDone,
         undoTaskDone: new UndoTaskDone(writing),
         tickChecklistStep: new TickChecklistStep(writing),
         untickChecklistStep: new UntickChecklistStep(writing),
         approveTask: new ApproveTask(writing),
         sendBackTask: new SendBackTask(writing),
         pointsAdded: new PointsAdded(writing.points),
+        madeThrough,
         listComments: new ListComments(tasks, comments),
         addComment: new AddComment(writing),
         deleteComment: new DeleteComment(writing),
@@ -191,6 +202,17 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     // The member's own and "Anyone" tasks due today or overdue (docs/tasks/spec.md#today-card).
     todayCards: [{ key: "due", reads: [tasksRoutes.listTasks] }],
     linkTarget: new TasksLinkTarget(tasks, members),
+    search: new TasksSearch(tasks, madeThrough),
+    assistant: taskAssistantActions({
+      listTasks,
+      createTask,
+      getTask,
+      changeTask,
+      markTaskDone,
+      madeThrough,
+      members,
+    }),
+    connectionTasks: connectionTasks(new AddConnectionTask(writing)),
     // A removed member's private tasks go with their steps and series; their shared tasks stay, still given
     // to them and naming them, shown as removed (docs/modules/decisions/0012-removed-member-handler.md).
     // Those rows keep pointing at the member, so removal keeps the member's row, marked removed.
@@ -198,7 +220,7 @@ export function createTasksModule(platform: ModulePlatform): ModuleDefinition {
     // Their comments on shared tasks stay, naming them; those on their private tasks go with the
     // tasks, by cascade, and nobody else was ever told of them, as only the owner sees the task.
     memberRemoved: ({ tx, familyId, memberId }) => {
-      deleteMemberPrivateTasks(tx, familyId, memberId);
+      madeThrough.removed(deleteMemberPrivateTasks(tx, familyId, memberId));
       deleteMemberReminderSetting(tx, familyId, memberId);
       return noFilesToRemove;
     },

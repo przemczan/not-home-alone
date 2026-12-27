@@ -99,13 +99,40 @@ export class SqliteOutsideCalendarRepository implements OutsideCalendarRepositor
     return this.#db
       .select()
       .from(calendarOutsideOccurrences)
+      .where(occurrencesIn(familyId, calendarIds, range))
+      .all()
+      .map(occurrenceOf);
+  }
+
+  findOccurrence(
+    familyId: string,
+    calendarIds: readonly string[],
+    id: string,
+  ): StoredOutsideOccurrence | undefined {
+    if (calendarIds.length === 0) return undefined;
+    const row = this.#db
+      .select()
+      .from(calendarOutsideOccurrences)
       .where(
-        and(
-          occurrencesOf(familyId, calendarIds),
-          lt(calendarOutsideOccurrences.startsAt, range.to),
-          gte(calendarOutsideOccurrences.endsAt, range.from),
-        ),
+        and(occurrencesOf(familyId, calendarIds), eq(calendarOutsideOccurrences.id, Number(id))),
       )
+      .get();
+    return row === undefined ? undefined : occurrenceOf(row);
+  }
+
+  // One calendar at a time, so the index gives them by start and the limit ends the reading.
+  nextOccurrences(
+    familyId: string,
+    calendarId: string,
+    range: { readonly from: Date; readonly to: Date },
+    limit: number,
+  ): readonly StoredOutsideOccurrence[] {
+    return this.#db
+      .select()
+      .from(calendarOutsideOccurrences)
+      .where(occurrencesIn(familyId, [calendarId], range))
+      .orderBy(asc(calendarOutsideOccurrences.startsAt))
+      .limit(limit)
       .all()
       .map(occurrenceOf);
   }
@@ -200,6 +227,18 @@ function occurrencesOf(familyId: string, calendarIds: readonly string[]) {
   return and(
     eq(calendarOutsideOccurrences.familyId, familyId),
     inArray(calendarOutsideOccurrences.calendarId, [...calendarIds]),
+  );
+}
+
+function occurrencesIn(
+  familyId: string,
+  calendarIds: readonly string[],
+  range: { readonly from: Date; readonly to: Date },
+) {
+  return and(
+    occurrencesOf(familyId, calendarIds),
+    lt(calendarOutsideOccurrences.startsAt, range.to),
+    gte(calendarOutsideOccurrences.endsAt, range.from),
   );
 }
 

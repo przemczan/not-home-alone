@@ -5,7 +5,8 @@ export type ChangedEvent = Pick<CalendarEvent, "id" | "ownerId" | "private">;
 
 /**
  * Tells open screens what changed, by ids only, so they fetch what they show again: a private
- * event's changes reach its owner alone. Called after the change has committed.
+ * event's changes reach its owner alone. Called in the change's transaction or after it, sent
+ * once it commits.
  */
 export interface EventChanges {
   eventCreated(event: ChangedEvent): void;

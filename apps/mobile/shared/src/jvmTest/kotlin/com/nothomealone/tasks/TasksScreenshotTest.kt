@@ -176,6 +176,10 @@ class TasksScreenshotTest {
             "9.1-tasks-find" to tasks(act = { onNode(hasSetTextAction()).performTextInput("the") }),
             "9.2-task" to tasks(panel = bins),
             "9.2-task-text-200" to tasks(fontScale = 2f, panel = bins),
+            "9.1-tasks-made-through" to tasks(TasksStates.state(TasksFilter.Everyone, TasksStates.assisted)),
+            "9.1-tasks-made-through-text-200" to tasks(TasksStates.state(TasksFilter.Everyone, TasksStates.assisted), fontScale = 2f),
+            "9.2-task-made-through" to
+                tasks(TasksStates.state(TasksFilter.Everyone, TasksStates.assisted)) { openedTask(TasksStates.washing, it) },
             "9.2-task-options" to
                 tasks { openedTask(TasksStates.bins, it, TaskSubPanel.Options, router = remember { fakeItemActionRouter() }) },
             "9.2-task-delete" to tasks { openedTask(TasksStates.bins, it, TaskSubPanel.Delete) },

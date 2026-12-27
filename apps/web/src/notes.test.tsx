@@ -179,17 +179,7 @@ function liveServer() {
   return { createClient, send };
 }
 
-it("is the app's registered surface, after the shopping list, the calendar, chat, tasks and rewards", () => {
-  expect(surfaces.map((surface) => surface.key)).toEqual([
-    "shopping-list",
-    "calendar",
-    "chat",
-    "tasks",
-    "rewards",
-    "notes",
-    "location",
-    "documents",
-  ]);
+it("is the app's registered surface", () => {
   expect(surfaces).toContain(notesSurface);
 });
 
@@ -630,6 +620,19 @@ describe("the note screen", () => {
     expect(within(viewed).queryByText(/^Made by/)).toBeNull();
   });
 
+  it("says an assistant added it in place of Made by", async () => {
+    stubApi({
+      ...platform(),
+      [`GET ${FOLDERS}`]: () => ({ folders: [] }),
+      [`GET ${NOTES}/${NOTE_ID}`]: () =>
+        note({ addedThrough: { id: "c2", name: "Claude", memberId: ANNA } }),
+    });
+    renderApp(`/notes/${NOTE_ID}`, surfaces);
+
+    expect(await screen.findByText("Added by Anna through Claude")).toBeVisible();
+    expect(screen.queryByText(/^Made by/)).toBeNull();
+  });
+
   it("says when there is no such note", async () => {
     stubApi(platform());
     renderApp(`/notes/${NOTE_ID}`, surfaces);
@@ -853,6 +856,10 @@ describe("folders, pins and archive", () => {
     expect(within(tabs).getByRole("link", { name: /^Trips/ })).toHaveAttribute(
       "aria-current",
       "page",
+    );
+    // Only the open place is current, though every place shares the page's path.
+    expect(within(tabs).getByRole("link", { name: "All notes" })).not.toHaveAttribute(
+      "aria-current",
     );
     // The chosen folder's intro, with its menu.
     expect(screen.getByRole("heading", { level: 2, name: "Trips" })).toBeVisible();

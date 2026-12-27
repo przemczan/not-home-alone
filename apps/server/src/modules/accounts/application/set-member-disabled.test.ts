@@ -2,11 +2,14 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { auditEntries } from "../../../../test/support/audit.ts";
 import { makeFamily, type Family } from "../../../../test/support/members.ts";
 import { AuditLog } from "../../../platform/audit/audit-log.ts";
+import { SqliteAssistantCodeRepository } from "../adapters/sqlite/sqlite-assistant-repositories.ts";
+import { SqliteConnectionRepository } from "../adapters/sqlite/sqlite-connection-repository.ts";
 import { SqliteMemberRepository } from "../adapters/sqlite/sqlite-member-repository.ts";
 import { SqliteSessionRepository } from "../adapters/sqlite/sqlite-session-repository.ts";
 import { SqliteTransactionRunner } from "../adapters/sqlite/sqlite-transaction-runner.ts";
 import { LastAdmin } from "../domain/errors.ts";
 import type { Actor } from "./actor.ts";
+import { AssistantEnder } from "./assistant-ender.ts";
 import { EndMemberSessions } from "./end-member-sessions.ts";
 import { LeaveFamily, MemberRemover, RemoveMember } from "./remove-member.ts";
 import { SetAdmin } from "./set-admin.ts";
@@ -32,6 +35,11 @@ function notReached(): never {
 
 /** The use cases on the family's database, telling `ended` of each session that ends. */
 function useCases() {
+  const audit = new AuditLog({
+    db: family.database.db,
+    familyId: family.familyId,
+    clock: family.clock,
+  });
   const dependencies = {
     members: new SqliteMemberRepository(family.database.db),
     sessions: new SqliteSessionRepository(family.database.db),
@@ -39,7 +47,13 @@ function useCases() {
     membersChanged: { membersChanged: () => undefined },
     transactions: new SqliteTransactionRunner(family.database.sqlite),
     clock: family.clock,
-    audit: new AuditLog({ db: family.database.db, familyId: family.familyId, clock: family.clock }),
+    audit,
+    assistants: new AssistantEnder({
+      connections: new SqliteConnectionRepository(family.database.db),
+      codes: new SqliteAssistantCodeRepository(family.database.db),
+      clock: family.clock,
+      audit,
+    }),
     // These members have no second factors, so no recovery codes to remove.
     secondFactors: { removeCodesUnlessSecondStep: () => false },
   };

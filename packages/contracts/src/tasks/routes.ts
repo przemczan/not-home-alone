@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { madeThroughFields } from "../made-through.ts";
 import { defineRepeatSchema, type Repeat } from "../repeat.ts";
 import { defineRoute, noContent } from "../route.ts";
 
@@ -151,7 +152,9 @@ export const taskSchema = z
     private: z
       .boolean()
       .describe("Whether only its owner sees the task; a private task is given to its owner."),
-    ownerId: memberIdSchema.describe("The member who made the task."),
+    ownerId: memberIdSchema.describe(
+      "The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names.",
+    ),
     dueDate: dueDateSchema.nullable().describe("The day the task is due, or null for none."),
     dueTime: dueTimeSchema.nullable().describe("The time the task is due, or null for none."),
     points: taskPointsSchema,
@@ -187,6 +190,7 @@ export const taskSchema = z
       .uuid()
       .nullable()
       .describe("The series the task is a copy of, or null for a task that doesn't repeat."),
+    ...madeThroughFields,
   })
   .describe("A task.");
 export type Task = z.infer<typeof taskSchema>;
@@ -416,9 +420,10 @@ export const tasksRoutes = {
     path: "/api/v1/tasks",
     operationId: "listTasks",
     description:
-      "Lists the tasks of a view the caller sees: My tasks, All or Completed; only Completed is paged.",
+      "Lists the tasks of a view the caller sees: My tasks, All or Completed; only Completed is paged. An integration session sees shared tasks only, and may not ask for `mine`.",
     module: TASKS_MODULE_KEY,
     access: "view",
+    openToConnections: true,
     request: {
       query: z
         .strictObject({ view: taskViewSchema, cursor: cursorSchema.optional() })
@@ -480,6 +485,7 @@ export const tasksRoutes = {
     description: "Gives a task; another member's private task is `not-found`.",
     module: TASKS_MODULE_KEY,
     access: "view",
+    openToConnections: true,
     request: { params: taskParams },
     responses: { 200: taskSchema },
   }),

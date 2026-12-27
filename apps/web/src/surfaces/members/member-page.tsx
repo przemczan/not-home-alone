@@ -143,6 +143,7 @@ function MemberDetails({
           <Tabs
             id={tabsId}
             aria-label={member.displayName}
+            moreLabel={t("tabs.more", { ns: "common" })}
             value={current}
             onChange={(value) => {
               const picked = tabs.find((candidate) => candidate === value);

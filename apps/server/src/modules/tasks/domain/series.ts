@@ -23,7 +23,7 @@ export type Repeat = RepeatRule & { readonly ends: RepeatEnd };
 export interface Series {
   readonly id: string;
   readonly familyId: string;
-  /** The member who made the series, its copies' owner. */
+  /** The member who made the series; its copies keep their own owner. */
   readonly ownerId: string;
   readonly repeat: Repeat;
   /** The first copy's due date, or the copy's whose edit last changed the repeat. */

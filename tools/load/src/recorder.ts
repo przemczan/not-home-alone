@@ -50,7 +50,7 @@ export interface Percentiles {
   readonly max: number | null;
 }
 
-function percentiles(values: readonly number[]): Percentiles {
+export function percentiles(values: readonly number[]): Percentiles {
   return {
     p50: median(values) ?? null,
     p95: p95(values) ?? null,

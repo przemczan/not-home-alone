@@ -63,6 +63,7 @@ internal fun MemberList(
     member: AdminMember,
     actions: MemberActions,
     padding: PaddingValues,
+    childSettings: (@Composable () -> Unit)?,
     onOpen: (MemberPanel) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
@@ -75,6 +76,7 @@ internal fun MemberList(
             )
         }
         ProfileRows(member, onEdit = actions.onEdit.takeIf { MemberSection.Profile in uiState.sections })
+        childSettings?.invoke()
         if (MemberSection.Permissions in uiState.sections) PermissionRows(uiState, member, actions, onOpen)
         if (MemberSection.SignIn in uiState.sections) SignInRows(uiState, actions, onOpen)
         uiState.pointer?.let { pointer ->

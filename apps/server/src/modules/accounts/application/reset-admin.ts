@@ -12,6 +12,7 @@ import type { SessionRepository } from "../ports/session-repository.ts";
 import type { SetupLinkRepository } from "../ports/setup-link-repository.ts";
 import type { TokenGenerator } from "../ports/token-generator.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
+import type { AssistantEnder } from "./assistant-ender.ts";
 import type { IssuedSetupLink } from "./issue-first-admin-setup-link.ts";
 
 /**
@@ -35,6 +36,7 @@ export class ResetAdmin {
   readonly #publicOrigin: string;
   readonly #audit: AuditRecorder;
   readonly #alert: AdminResetAlert;
+  readonly #assistants: AssistantEnder;
 
   constructor(dependencies: {
     readonly members: MemberRepository;
@@ -48,6 +50,7 @@ export class ResetAdmin {
     readonly publicOrigin: string;
     readonly audit: AuditRecorder;
     readonly alert: AdminResetAlert;
+    readonly assistants: AssistantEnder;
   }) {
     this.#members = dependencies.members;
     this.#sessions = dependencies.sessions;
@@ -60,6 +63,7 @@ export class ResetAdmin {
     this.#publicOrigin = dependencies.publicOrigin;
     this.#audit = dependencies.audit;
     this.#alert = dependencies.alert;
+    this.#assistants = dependencies.assistants;
   }
 
   /**
@@ -82,6 +86,10 @@ export class ResetAdmin {
         outcome: "succeeded",
         origin,
       });
+      this.#assistants.endAllOf(
+        { familyId, memberId: admin.id },
+        { actor: { kind: "server-command" }, origin },
+      );
       return {
         link: issued,
         ended: endedSessions,

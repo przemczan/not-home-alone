@@ -64,8 +64,9 @@ server's address, then you sign in.
 
 ## Docs
 
-- [docs/guides/](docs/guides/README.md): installing, updating, backups, and
-  reaching the server from outside the home.
+- [docs/guides/](docs/guides/README.md): installing, updating, backups,
+  reaching the server from outside the home, and connecting Claude, Home
+  Assistant and other services.
 - [docs/](docs/README.md): the spec and design of every module and part, with
   their decisions.
 - [deploy/](deploy/README.md): the installer, the service and the container.

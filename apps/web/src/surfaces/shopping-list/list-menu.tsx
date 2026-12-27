@@ -8,7 +8,7 @@ import {
   type MenuItem,
 } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../../api/session.ts";
 import {
@@ -28,21 +28,27 @@ import { useDeleteList } from "./use-delete-list.tsx";
 
 /**
  * A list's actions, each shown only to a member who may use it (docs/shopping-list/spec.md › Who
- * may do what), in groups: renaming it and adding several items need edit and the list not
- * archived; pinning it for themselves needs only view; sharing a private list is its owner's; the
- * category order and the history are links to the module's own screens; archiving and restoring
- * need edit; deleting needs edit and to be its owner, a Parent or an admin. Sharing and deleting
- * can't be undone, so each asks first. Renaming, pinning, sharing, archiving and deleting need a
- * connection: offline each is disabled, saying so under its name; items added offline wait in the
- * outbox. Other modules' actions on it, such as Send to chat, follow Pin; none is offered on a
- * private list.
+ * may do what), in groups: renaming it, adding several items and selecting items to delete need
+ * edit and the list not archived; pinning it for themselves needs only view; sharing a private
+ * list is its owner's; the category order and the history are links to the module's own screens;
+ * archiving and restoring need edit; deleting needs edit and to be its owner, a Parent or an admin.
+ * Sharing and deleting can't be undone, so each asks first. Renaming, selecting, pinning, sharing,
+ * archiving and deleting need a connection: offline each is disabled, saying so under its name;
+ * items added offline wait in the outbox. Other modules' actions on it, such as Send to chat,
+ * follow Pin; none is offered on a private list.
  */
 export function ListMenu({
   list,
   canEdit,
+  onSelectItems,
+  buttonRef,
 }: {
   readonly list: ShoppingList;
   readonly canEdit: boolean;
+  /** Starts selecting items; undefined while there is none to select, or it has started. */
+  readonly onSelectItems: (() => void) | undefined;
+  /** The menu's button. */
+  readonly buttonRef: Ref<HTMLButtonElement>;
 }) {
   const { t } = useTranslation("shopping-list");
   const navigate = useNavigate();
@@ -116,6 +122,16 @@ export function ListMenu({
             setEditing("add-several");
           },
         },
+        ...(onSelectItems === undefined
+          ? []
+          : [
+              {
+                label: label(t("selectItems.button")),
+                icon: <Icon name="list-checks" size={14} />,
+                disabled: !online,
+                onSelect: onSelectItems,
+              },
+            ]),
       ]
     : [];
 
@@ -192,6 +208,7 @@ export function ListMenu({
         items={items}
         trigger={
           <IconButton
+            ref={buttonRef}
             label={t("listMenu.label")}
             variant="secondary"
             icon={<Icon name="more-horizontal" size={16} />}

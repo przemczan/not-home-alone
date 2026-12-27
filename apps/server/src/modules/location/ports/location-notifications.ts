@@ -27,6 +27,18 @@ export interface PlaceAlertNotice {
   readonly recipientIds: readonly string[];
 }
 
+/** A reminder that comes, for its owner alone. It never names the linked item. */
+export interface ReminderNotice {
+  readonly reminderId: string;
+  readonly ownerId: string;
+  readonly text: string;
+  readonly when: "arrive" | "leave";
+  /** Whether the owner is who arrived or left. */
+  readonly aboutOwner: boolean;
+  readonly memberName: string;
+  readonly placeName: string;
+}
+
 /** A check-in, for the members the sender picked. */
 export interface CheckInNotice {
   readonly senderId: string;
@@ -37,6 +49,25 @@ export interface CheckInNotice {
   readonly place: CheckInPlace;
   readonly recipientIds: readonly string[];
 }
+
+/**
+ * News of what connections may know of who is home (docs/integrations/home-assistant.md), for the
+ * members it concerns: the names their bodies give, by the news.
+ */
+export type HomeOrAwayNews =
+  /** A Parent set the choice of the Child told. */
+  | { readonly kind: "turned-on" | "turned-off"; readonly parentName: string }
+  /** The Child told decides about it from now on. */
+  | { readonly kind: "child-decides"; readonly parentName: string }
+  /** The Parents told decide about the Child's from now on. */
+  | { readonly kind: "parents-decide"; readonly childName: string }
+  /** What Home is changed, and so what is known of those told. */
+  | {
+      readonly kind: "home-marked" | "home-unmarked" | "home-moved" | "home-deleted";
+      readonly memberName: string;
+      readonly placeName: string;
+    }
+  | { readonly kind: "connection-may-know"; readonly connectionName: string };
 
 /** The module's notifications (docs/location/spec.md#notifications). */
 export interface LocationNotifications {
@@ -56,6 +87,15 @@ export interface LocationNotifications {
    * settles once every channel has, never rejecting for a channel's failure.
    */
   checkIn(notice: CheckInNotice): Promise<void>;
+  /** Tells the recipients the news of what connections may know of them, or of their Child. */
+  homeOrAway(news: HomeOrAwayNews, recipientIds: readonly string[]): Promise<void>;
+  /**
+   * Tells the owner that their reminder comes. As a check-in's, it is called inside the transaction
+   * that detects the arrival, so the reminder is marked used and told, or neither.
+   */
+  reminderCame(notice: ReminderNotice): Promise<void>;
+  /** Takes back the notifications of a deleted reminder. */
+  reminderDeleted(reminderId: string): void;
   /** Takes back the notifications about a deleted place. */
   placeDeleted(placeId: string): void;
 }

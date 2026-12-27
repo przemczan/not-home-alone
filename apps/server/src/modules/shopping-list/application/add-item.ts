@@ -44,26 +44,23 @@ export class AddItem {
    * an earlier add of `itemId` whose item the member no longer sees.
    */
   execute(actor: Actor, listId: string, fields: NewItemFields, itemId?: string): ShoppingItem {
-    const { list, item } = this.#transactions.run(() => {
+    return this.#transactions.run(() => {
       const earlier =
         itemId === undefined ? undefined : earlierAdd(this.#lists, this.#applied, actor, itemId);
-      if (earlier !== undefined) return { list: undefined, item: earlier };
+      if (earlier !== undefined) return earlier;
       const found = openList(this.#lists, actor, listId);
-      return {
-        list: found,
-        item: addItemTo(
-          this.#lists,
-          this.#applied,
-          actor,
-          found.id,
-          fields,
-          this.#clock.now(),
-          itemId,
-        ),
-      };
+      const added = addItemTo(
+        this.#lists,
+        this.#applied,
+        actor,
+        found.id,
+        fields,
+        this.#clock.now(),
+        itemId,
+      );
+      this.#changes.itemAdded(found, added.id);
+      return added;
     });
-    if (list !== undefined) this.#changes.itemAdded(list, item.id);
-    return item;
   }
 }
 

@@ -12,6 +12,7 @@ import { useMembers } from "../../api/members.ts";
 import { useSession } from "../../api/session.ts";
 import { BackLink as ShellBackLink } from "../../shell/back-link.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
+import { MadeThroughMark } from "../../shell/made-through.tsx";
 import { memberName } from "../../shell/member-name.ts";
 import { formatDay, localDate, repeatSummary } from "../../shell/repeat/repeat-summary.ts";
 import { useTodayIn } from "../../shell/today.ts";
@@ -363,6 +364,7 @@ export function TaskRow({
       </span>{" "}
       {/* Under 768px the avatar alone stands over the points, so the title keeps the width. */}
       <span className="flex flex-none items-center gap-3 max-md:flex-col max-md:items-end max-md:gap-1.5 md:w-48">
+        <MadeThroughMark item={task} />
         <span className="min-w-0 md:flex-1">
           <Assignee assigneeId={task.assigneeId} nameHiddenOnPhones />
         </span>

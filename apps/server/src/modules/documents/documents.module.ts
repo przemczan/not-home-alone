@@ -1,5 +1,6 @@
 import { DOCUMENTS_MODULE_KEY, documentsEvents, documentsRoutes } from "@nothomealone/contracts";
 import type { ModuleDefinition, ModulePlatform } from "../../platform/modules/index.ts";
+import { documentAssistantActions } from "./adapters/assistant/document-actions.ts";
 import { documentsRouteHandlers } from "./adapters/http/documents-handlers.ts";
 import { LiveDocumentChanges } from "./adapters/live-updates/live-document-changes.ts";
 import {
@@ -14,6 +15,7 @@ import { PlatformMemberLocale } from "./adapters/translations/platform-member-lo
 import { AddDocument } from "./application/add-document.ts";
 import { ChangeDocumentReminders } from "./application/change-reminders.ts";
 import { DeleteDocument } from "./application/delete-document.ts";
+import { writerOf } from "./application/document-writer.ts";
 import { GetDocument } from "./application/get-document.ts";
 import { ListDocuments } from "./application/list-documents.ts";
 import { ListDocumentMembers } from "./application/list-document-members.ts";
@@ -76,6 +78,7 @@ export function createDocumentsModule(platform: ModulePlatform): ModuleDefinitio
     reminders: remindersOf(documents),
     clock: platform.clock,
   };
+  const getDocument = new GetDocument(seen);
   const listDocuments = new ListDocuments({ seen, locale, time });
 
   return {
@@ -88,7 +91,7 @@ export function createDocumentsModule(platform: ModulePlatform): ModuleDefinitio
         listDocuments,
         listDocumentsExpiringSoon: new ListDocumentsExpiringSoon({ seen, locale, time }),
         listDocumentMembers: new ListDocumentMembers(members),
-        getDocument: new GetDocument(seen),
+        getDocument,
         addDocument: new AddDocument(writing),
         saveDocument: new SaveDocument(writing),
         renewDocument: new RenewDocument(writing),
@@ -114,12 +117,20 @@ export function createDocumentsModule(platform: ModulePlatform): ModuleDefinitio
     // docs/documents/spec.md, Today card.
     todayCards: [{ key: "expires-soon", reads: [documentsRoutes.listDocumentsExpiringSoon] }],
     search: {
-      key: DOCUMENTS_MODULE_KEY,
-      find: ({ familyId, member, query }) =>
+      find: ({ familyId, member, query, limit }) =>
         listDocuments
           .execute({ familyId, ...member }, { query })
-          .map(({ id, title }) => ({ title, path: documentPath(id) })),
+          .slice(0, limit)
+          .map(({ id, title, ownerId, updatedBy }) => ({
+            kind: "document",
+            itemId: id,
+            title,
+            path: documentPath(id),
+            text: "",
+            writer: writerOf({ ownerId, updatedBy }, member.memberId),
+          })),
     },
+    assistant: documentAssistantActions({ getDocument }),
     // A removed member's private documents go with their files; those they shared stay under their
     // name (docs/documents/decisions/0008-removed-owner.md). Those rows keep pointing at the
     // member, so removal must keep the member's row (marked removed) rather than delete it.

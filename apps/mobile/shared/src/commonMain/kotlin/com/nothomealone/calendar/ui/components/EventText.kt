@@ -3,6 +3,7 @@ package com.nothomealone.calendar.ui.components
 import androidx.compose.runtime.Composable
 import com.nothomealone.calendar.data.CalendarEvent
 import com.nothomealone.calendar.data.EventCategory
+import com.nothomealone.calendar.view.EventDraft
 import com.nothomealone.calendar.view.ViewEvent
 import com.nothomealone.calendar.view.eventLocalTimeOf
 import com.nothomealone.calendar.view.wallClockIn
@@ -17,6 +18,7 @@ import com.nothomealone.resources.calendar_categories_meeting
 import com.nothomealone.resources.calendar_categories_other
 import com.nothomealone.resources.calendar_categories_sport
 import com.nothomealone.resources.calendar_event_all_day_dates
+import com.nothomealone.resources.common_just_say_it_all_day
 import com.nothomealone.resources.mobile_today_date
 import com.nothomealone.today.monthName
 import com.nothomealone.today.weekdayName
@@ -77,6 +79,16 @@ fun viewEventWhenStatus(
 ): String {
     if (!event.allDay) return timedLine(event.start, event.end, thisYear)
     return stringResource(Res.string.calendar_event_all_day_dates, datesLine(event.start.date, event.days().last(), thisYear))
+}
+
+/** When the event of [draft] is, as [eventWhenStatus] words it, on the wall clock of the draft's own zone. */
+@Composable
+fun draftWhenStatus(
+    draft: EventDraft,
+    thisYear: Int,
+): String {
+    if (!draft.allDay) return timedLine(draft.start, draft.end, thisYear)
+    return stringResource(Res.string.common_just_say_it_all_day, datesLine(draft.startDate, draft.endDate, thisYear))
 }
 
 /** The day [event] starts on: an all-day one's the same everywhere, a timed one's on the wall clock of [shownZone]. */

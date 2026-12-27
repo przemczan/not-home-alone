@@ -12,6 +12,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
+import type { ItemsMadeThrough } from "../../../../platform/modules/index.ts";
 import { NOTE_PREVIEW_LENGTH, type Note, type NoteSummary } from "../../domain/note.ts";
 import type { NoteRepository, NotesFilter } from "../../ports/note-repository.ts";
 import { noteChecklistItems, noteFilings, noteFolders, notes, noteVersions } from "./schema.ts";
@@ -19,9 +20,11 @@ import { noteChecklistItems, noteFilings, noteFolders, notes, noteVersions } fro
 /** Every query filters by `family_id`, so no call reads or changes another family's rows. */
 export class SqliteNoteRepository implements NoteRepository {
   readonly #db: Db;
+  readonly #madeThrough: ItemsMadeThrough;
 
-  constructor(db: Db) {
+  constructor(db: Db, madeThrough: ItemsMadeThrough) {
     this.#db = db;
+    this.#madeThrough = madeThrough;
   }
 
   listSeenBy(familyId: string, memberId: string, filter: NotesFilter): NoteSummary[] {
@@ -71,8 +74,34 @@ export class SqliteNoteRepository implements NoteRepository {
       .get();
   }
 
+  holding(familyId: string, memberId: string, words: readonly string[], limit: number): Note[] {
+    const typed = words.join(" ");
+    const checklistText = sql`SELECT group_concat(${noteChecklistItems.text}, char(10)) FROM ${noteChecklistItems} WHERE ${and(
+      eq(noteChecklistItems.familyId, notes.familyId),
+      eq(noteChecklistItems.noteId, notes.id),
+    )}`;
+    return this.#db
+      .select()
+      .from(notes)
+      .where(
+        and(
+          eq(notes.familyId, familyId),
+          seenByMember(memberId),
+          sql`text_matches(${notes.title} || char(10) || ${notes.text} || char(10) || coalesce((${checklistText}), ''), ${typed})`,
+        ),
+      )
+      .orderBy(
+        desc(sql`text_matches(${notes.title}, ${typed})`),
+        desc(notes.updatedAt),
+        asc(notes.id),
+      )
+      .limit(limit)
+      .all();
+  }
+
   add(note: Note): void {
     this.#db.insert(notes).values(note).run();
+    this.#madeThrough.added(note.id);
   }
 
   update(note: Note): void {
@@ -82,6 +111,7 @@ export class SqliteNoteRepository implements NoteRepository {
       .set({ shared, colour })
       .where(and(eq(notes.familyId, note.familyId), eq(notes.id, note.id)))
       .run();
+    this.#madeThrough.changed(note.id);
   }
 
   saveContent(note: Note, baseVersion: number): boolean {
@@ -97,6 +127,7 @@ export class SqliteNoteRepository implements NoteRepository {
         ),
       )
       .run();
+    if (changes > 0) this.#madeThrough.changed(note.id);
     return changes > 0;
   }
 
@@ -105,6 +136,7 @@ export class SqliteNoteRepository implements NoteRepository {
       .delete(notes)
       .where(and(eq(notes.familyId, familyId), eq(notes.id, noteId)))
       .run();
+    this.#madeThrough.removed([noteId]);
   }
 }
 
@@ -138,9 +170,9 @@ function folderCondition(folder: NotesFilter["folder"]): SQL | undefined {
  * those notes' checklist items and versions, and then those private notes, through `db`, the
  * platform's open transaction. Their shared notes stay under their name, with their colour, every
  * checklist item, those they added or ticked too, and every version, those they saved too
- * (docs/modules/decisions/0012-removed-member-handler.md).
+ * (docs/modules/decisions/0012-removed-member-handler.md). Answers the deleted notes' ids.
  */
-export function deleteRemovedMembersNotes(db: Db, familyId: string, memberId: string): void {
+export function deleteRemovedMembersNotes(db: Db, familyId: string, memberId: string): string[] {
   const privateNotes = and(
     eq(notes.familyId, familyId),
     eq(notes.ownerId, memberId),
@@ -179,7 +211,8 @@ export function deleteRemovedMembersNotes(db: Db, familyId: string, memberId: st
   db.delete(noteFolders)
     .where(and(eq(noteFolders.familyId, familyId), eq(noteFolders.memberId, memberId)))
     .run();
-  db.delete(notes).where(privateNotes).run();
+  const deleted = db.delete(notes).where(privateNotes).returning({ id: notes.id }).all();
+  return deleted.map(({ id }) => id);
 }
 
 /**

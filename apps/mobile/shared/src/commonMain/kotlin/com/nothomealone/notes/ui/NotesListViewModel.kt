@@ -3,6 +3,8 @@ package com.nothomealone.notes.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.members.Member
+import com.nothomealone.members.MembersRepository
 import com.nothomealone.notes.data.NoteFolder
 import com.nothomealone.notes.data.NoteSummary
 import com.nothomealone.notes.data.NotesPermissions
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.stateIn
 class NotesListViewModel(
     val place: NotesPlace,
     private val repository: NotesRepository,
+    membersRepository: MembersRepository,
     permissions: Flow<NotesPermissions>,
 ) : ViewModel() {
     val changes: NoteChanges = NoteChanges(repository, viewModelScope)
@@ -30,8 +33,14 @@ class NotesListViewModel(
             repository.notes(place),
             repository.folders,
             permissions,
-        ) { notes, folders, notesPermissions ->
-            NotesListUiState(notes = notes, folders = folders, permissions = notesPermissions)
+            membersRepository.members,
+        ) { notes, folders, notesPermissions, members ->
+            NotesListUiState(
+                notes = notes,
+                folders = folders,
+                permissions = notesPermissions,
+                members = (members as? LoadState.Content)?.data.orEmpty(),
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), NotesListUiState())
 
     /** Pull to refresh and "Try again": the notes and the folders' counts. */
@@ -49,6 +58,8 @@ data class NotesListUiState(
     val notes: LoadState<List<NoteSummary>> = LoadState.Loading,
     val folders: LoadState<List<NoteFolder>> = LoadState.Loading,
     val permissions: NotesPermissions = NotesPermissions.None,
+    /** Whom an assistant that made a note acted as; none until they load. */
+    val members: List<Member> = emptyList(),
 ) {
     /** The notes as loaded; null until they load, or when they couldn't. */
     val loadedNotes: List<NoteSummary>? get() = (notes as? LoadState.Content)?.data

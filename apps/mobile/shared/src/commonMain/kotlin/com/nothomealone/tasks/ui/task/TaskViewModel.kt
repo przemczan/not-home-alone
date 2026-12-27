@@ -137,4 +137,11 @@ data class TaskUiState(
 )
 
 private fun Task.withTicks(ticks: Map<String, Boolean>): Task =
-    if (ticks.isEmpty()) this else copy(checklist = checklist.map { step -> ticks[step.id]?.let { step.copy(ticked = it) } ?: step })
+    if (ticks.isEmpty()) {
+        this
+    } else {
+        copy(
+            checklist = checklist.map { step -> ticks[step.id]?.let { step.copy(ticked = it) } ?: step },
+            madeThrough = madeThrough.changedDirectly(),
+        )
+    }

@@ -80,6 +80,18 @@ neverListed.addAddress("::", "ipv6"); // unspecified
 neverListed.addSubnet("fe80::", 10, "ipv6"); // link-local
 neverListed.addSubnet("ff00::", 8, "ipv6"); // multicast
 
+/** Where a home network's devices are; 100.64.0.0/10 is also a private overlay's, as Tailscale's. */
+const homeNetwork = new BlockList();
+homeNetwork.addSubnet("10.0.0.0", 8, "ipv4");
+homeNetwork.addSubnet("100.64.0.0", 10, "ipv4");
+homeNetwork.addSubnet("172.16.0.0", 12, "ipv4");
+homeNetwork.addSubnet("192.168.0.0", 16, "ipv4");
+homeNetwork.addSubnet("fc00::", 7, "ipv6");
+
+const loopback = new BlockList();
+loopback.addSubnet("127.0.0.0", 8, "ipv4");
+loopback.addAddress("::1", "ipv6");
+
 /** IPv6's global unicast range; anything else is unassigned or special. */
 const globalUnicast = new BlockList();
 globalUnicast.addSubnet("2000::", 3, "ipv6");
@@ -112,6 +124,31 @@ export function isListedHostAddress(address: string): boolean {
       if (address.includes("%")) return false;
       const mapped = mappedIpv4(address);
       return mapped === null ? !neverListed.check(address, "ipv6") : isListedHostAddress(mapped);
+    }
+    default:
+      return false;
+  }
+}
+
+/** Whether `address` is one of a home network's private addresses; never true of a loopback one. */
+export function isHomeNetworkAddress(address: string): boolean {
+  return isIn(homeNetwork, address);
+}
+
+/** Whether `address` is the server's own machine. */
+export function isLoopbackAddress(address: string): boolean {
+  return isIn(loopback, address);
+}
+
+/** Whether the list has the address, an IPv4-mapped IPv6 one read as its IPv4 address. */
+function isIn(list: BlockList, address: string): boolean {
+  switch (isIP(address)) {
+    case 4:
+      return list.check(address, "ipv4");
+    case 6: {
+      if (address.includes("%")) return false;
+      const mapped = mappedIpv4(address);
+      return mapped === null ? list.check(address, "ipv6") : list.check(mapped, "ipv4");
     }
     default:
       return false;

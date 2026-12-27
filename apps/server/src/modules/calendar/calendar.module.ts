@@ -12,6 +12,7 @@ import {
   type ModuleNotificationType,
   type ModulePlatform,
 } from "../../platform/modules/index.ts";
+import { eventAssistantActions, LISTED_DAYS_MAX } from "./adapters/assistant/event-actions.ts";
 import { CryptoFeedSecrets } from "./adapters/crypto/feed-secret.ts";
 import { calendarRouteHandlers } from "./adapters/http/calendar-handlers.ts";
 import { feedRouteHandlers } from "./adapters/http/feed-handlers.ts";
@@ -54,15 +55,16 @@ import {
   deleteMemberReminderSettings,
   SqliteReminderSettingsRepository,
 } from "./adapters/sqlite/sqlite-reminder-settings-repository.ts";
-import { SqliteTransactionRunner } from "./adapters/sqlite/sqlite-transaction-runner.ts";
 import { AddComment } from "./application/add-comment.ts";
 import { ListUpcomingBirthdays } from "./application/birthdays.ts";
 import { CalendarLinkTarget } from "./application/calendar-link-target.ts";
 import { CalendarReminders } from "./application/calendar-reminders.ts";
 import { ChangeEvent } from "./application/change-event.ts";
+import { ChangeEventSafely } from "./application/change-event-safely.ts";
 import { CreateEvent } from "./application/create-event.ts";
 import { DeleteComment } from "./application/delete-comment.ts";
 import { DeleteEvent } from "./application/delete-event.ts";
+import { EventsSearch } from "./application/events-search.ts";
 import { FeedLinks } from "./application/feed-links.ts";
 import { FeedThrottle } from "./application/feed-throttle.ts";
 import { FetchFeed } from "./application/fetch-feed.ts";
@@ -94,7 +96,8 @@ export function createCalendarModule(
   platform: ModulePlatform,
   outsideFileReader: OutsideFileReader = createWorkerOutsideFileReader(),
 ): ModuleDefinition {
-  const events = new SqliteEventRepository(platform.database.db);
+  const madeThrough = platform.madeThrough.of(CALENDAR_MODULE_KEY);
+  const events = new SqliteEventRepository(platform.database.db, madeThrough);
   const members: Members = {
     find: (memberId) => platform.members.find(memberId),
     list: () => platform.members.list(),
@@ -106,7 +109,7 @@ export function createCalendarModule(
     family: () => platform.timeZones.family(platform.database.db),
     ofMember: (memberId) => platform.timeZones.ofMember(platform.database.db, memberId),
   };
-  const transactions = new SqliteTransactionRunner(platform.database.sqlite);
+  const transactions = platform.transactions;
   const reminderSettings = new SqliteReminderSettingsRepository(platform.database.db);
   const ownReminders = new SqliteOwnRemindersRepository(platform.database.db);
   const comments = new SqliteCommentRepository(platform.database.db);
@@ -158,6 +161,17 @@ export function createCalendarModule(
     logger: platform.logger,
   });
 
+  const outsideEvents = new OutsideEvents(outsideCalendars, platform.clock);
+  const listOccurrencesUpTo = (maxDays: number): ListOccurrences =>
+    new ListOccurrences(events, members, timeZones, outsideEvents, maxDays);
+  const searchEvents = new SearchEvents(
+    { events, placeLinks, timeZones, clock: platform.clock },
+    SEARCH_PAGE_SIZE,
+  );
+  const createEvent = new CreateEvent(writing);
+  const getEvent = new GetEvent(events, members);
+  const changeEvent = new ChangeEvent(writing);
+
   /**
    * A reminder type of the calendar, its texts under `notifications.<keyName>`, its body's variant
    * picked by the reminder's `context`. An event's shows only while the member still sees it; a
@@ -203,25 +217,16 @@ export function createCalendarModule(
     routes: [
       ...calendarRouteHandlers(
         {
-          listOccurrences: new ListOccurrences(
-            events,
-            members,
-            timeZones,
-            new OutsideEvents(outsideCalendars, platform.clock),
-            OCCURRENCE_RANGE_MAX_DAYS,
-          ),
-          searchEvents: new SearchEvents(
-            { events, placeLinks, timeZones, clock: platform.clock },
-            SEARCH_PAGE_SIZE,
-          ),
+          listOccurrences: listOccurrencesUpTo(OCCURRENCE_RANGE_MAX_DAYS),
+          searchEvents,
           listUpcomingBirthdays: new ListUpcomingBirthdays(
             { events, members, timeZones },
             OCCURRENCE_RANGE_MAX_DAYS,
           ),
           listParticipants: new ListParticipants(members),
-          createEvent: new CreateEvent(writing),
-          getEvent: new GetEvent(events, members),
-          changeEvent: new ChangeEvent(writing),
+          createEvent,
+          getEvent,
+          changeEvent,
           deleteEvent: new DeleteEvent(writing),
           shareEvent: new ShareEvent(writing),
           getReminderSettings: new GetReminderSettings(reminderSettings),
@@ -242,6 +247,7 @@ export function createCalendarModule(
           listComments: new ListComments(events, comments),
           addComment: new AddComment(writing),
           deleteComment: new DeleteComment(writing),
+          madeThrough,
         },
         members,
         placeLinks,
@@ -299,6 +305,26 @@ export function createCalendarModule(
       },
     ],
     linkTarget: new CalendarLinkTarget(events),
+    search: new EventsSearch({
+      searchEvents,
+      outsideEvents,
+      placeLinks,
+      members,
+      timeZones,
+      madeThrough,
+      clock: platform.clock,
+    }),
+    assistant: eventAssistantActions({
+      listOccurrences: listOccurrencesUpTo(LISTED_DAYS_MAX),
+      createEvent,
+      getEvent,
+      changeEvent: new ChangeEventSafely({ changeEvent, events, timeZones }),
+      outsideEvents,
+      placeLinks,
+      members,
+      timeZones,
+      madeThrough,
+    }),
     // A removed member's private events go; their shared events stay, still theirs, and so does
     // their taking part in any event, shown as removed
     // (docs/modules/decisions/0012-removed-member-handler.md). Their reminder settings and own
@@ -308,7 +334,9 @@ export function createCalendarModule(
     // the member hid goes.
     memberRemoved: ({ tx, familyId, memberId }) => {
       deleteFeedLinks(tx, familyId, memberId);
-      commentNotifications.commentsDeleted(deleteMemberPrivateEvents(tx, familyId, memberId));
+      const deleted = deleteMemberPrivateEvents(tx, familyId, memberId);
+      madeThrough.removed(deleted.eventIds);
+      commentNotifications.commentsDeleted(deleted.commentIds);
       deleteMemberReminderSettings(tx, familyId, memberId);
       deleteMemberOwnReminders(tx, familyId, memberId);
       deleteMemberOutsideCalendars(tx, familyId, memberId);

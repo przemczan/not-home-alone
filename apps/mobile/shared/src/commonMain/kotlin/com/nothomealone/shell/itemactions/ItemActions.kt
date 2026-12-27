@@ -23,6 +23,7 @@ import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.SnackbarResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
@@ -54,7 +55,8 @@ class ItemActionRouter(
 /**
  * The actions the [registered] modules offer on an item of [itemModule], in registration order: each while
  * its module is open to the member ([access]) with the permission it needs, never the item's own module's,
- * and none on a [private] item, which nobody else could open, or while the modules load ([access] null).
+ * on a [private] item, which nobody else could open, only those that take private items, and none while the
+ * modules load ([access] null).
  */
 fun offeredItemActions(
     registered: List<ModuleEntry>,
@@ -62,13 +64,13 @@ fun offeredItemActions(
     itemModule: String,
     private: Boolean,
 ): List<ItemActionSlot> {
-    if (private || access == null) return emptyList()
+    if (access == null) return emptyList()
     return registered
         .filter { it.key != itemModule }
         .mapNotNull { entry ->
             val action = entry.itemAction ?: return@mapNotNull null
             val open = access[entry.key] as? ModuleAccess.Open ?: return@mapNotNull null
-            action.takeIf { open.permission.covers(it.needs) }
+            action.takeIf { open.permission.covers(it.needs) && (!private || it.takesPrivateItems) }
         }
 }
 
@@ -99,8 +101,9 @@ class ItemActions internal constructor(
 
 /**
  * The actions other modules offer on [item], an item of the screen's module (docs/mobile-app/decisions/
- * 0025): none on a [private] item, and each only while its module is open to the member, as
- * [offeredItemActions] says. Offline each is disabled, saying so. The open sheet is kept while its action
+ * 0025): on a [private] item only those that take private items, and each only while its module is open to
+ * the member, as [offeredItemActions] says. An item that isn't [linkable], whose link never opens even for its
+ * owner, such as a private note, is offered none. Offline each is disabled, saying so. The open sheet is kept while its action
  * stops being offered, so what the member typed isn't lost: the sheet says so itself. The sheet's
  * snackbars show on [snackbar], the item's screen's own.
  */
@@ -111,8 +114,12 @@ fun rememberItemActions(
     navigator: ShellNavigator,
     snackbar: SnackbarHostState,
     router: ItemActionRouter = koinInject(),
+    linkable: Boolean = true,
 ): ItemActions {
-    val offeredFlow = remember(router, item.link.module, private) { router.offeredOn(item.link.module, private) }
+    val offeredFlow =
+        remember(router, item.link.module, private, linkable) {
+            if (linkable) router.offeredOn(item.link.module, private) else flowOf(emptyList())
+        }
     val offered by offeredFlow.collectAsStateWithLifecycle(emptyList())
     val online by router.online.collectAsStateWithLifecycle(true)
     var open by remember { mutableStateOf<ItemActionSlot?>(null) }

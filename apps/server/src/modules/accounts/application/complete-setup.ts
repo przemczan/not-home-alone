@@ -31,6 +31,7 @@ import type { AdminEnrolments } from "./admin-enrolments.ts";
 import type { InspectSetupLink, UsableSetupLink } from "./inspect-setup-link.ts";
 import type { PasskeyCeremonies } from "./passkey-ceremonies.ts";
 import type { SecondFactorKeeper } from "./second-factor-keeper.ts";
+import type { AssistantEnder } from "./assistant-ender.ts";
 import type { SessionStarter, SignedIn } from "./session-starter.ts";
 import type { TotpEnrolments } from "./totp-enrolment.ts";
 
@@ -135,6 +136,7 @@ export class CompleteSetup {
   readonly #profilesChanged: MemberProfilesChanged;
   readonly #adminEnrolments: Pick<AdminEnrolments, "required">;
   readonly #membersChanged: MembersChangedPublisher;
+  readonly #assistants: AssistantEnder;
 
   constructor(dependencies: {
     readonly inspect: InspectSetupLink;
@@ -154,9 +156,11 @@ export class CompleteSetup {
     readonly profilesChanged: MemberProfilesChanged;
     readonly adminEnrolments: Pick<AdminEnrolments, "required">;
     readonly membersChanged: MembersChangedPublisher;
+    readonly assistants: AssistantEnder;
   }) {
     this.#adminEnrolments = dependencies.adminEnrolments;
     this.#membersChanged = dependencies.membersChanged;
+    this.#assistants = dependencies.assistants;
     this.#passkeys = dependencies.passkeys;
     this.#profilesChanged = dependencies.profilesChanged;
     this.#enrolments = dependencies.enrolments;
@@ -210,6 +214,10 @@ export class CompleteSetup {
         outcome: "succeeded",
         origin,
       });
+      this.#assistants.endAllOf(
+        { familyId, memberId: member.id },
+        { actor: { kind: "member", memberId: member.id }, origin },
+      );
       // Set-up asks nothing about the device: it starts an own-device session.
       return {
         signedIn: this.#starter.start(member, { sharedDevice: false, origin }),

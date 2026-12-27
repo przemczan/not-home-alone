@@ -76,6 +76,7 @@ async function setup(): Promise<Setup> {
             store.deleteForModule(tx, moduleFamilyId, moduleKey);
           },
         },
+        madeThrough: { deleteForModule: () => undefined },
         logger,
       }),
   };

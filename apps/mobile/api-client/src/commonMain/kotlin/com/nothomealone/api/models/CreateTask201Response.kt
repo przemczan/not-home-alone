@@ -23,6 +23,8 @@
 
 package com.nothomealone.api.models
 
+import com.nothomealone.api.models.AddShoppingItem201ResponseAddedThrough
+import com.nothomealone.api.models.GetShoppingList200ResponseItemsInnerChangedThrough
 import com.nothomealone.api.models.ListTasks200ResponseTasksInnerChecklistInner
 import com.nothomealone.api.models.ListTasks200ResponseTasksInnerRepeat
 import com.nothomealone.api.models.ListTasks200ResponseTasksInnerSentBack
@@ -41,7 +43,7 @@ import kotlinx.serialization.encoding.*
  * @param priority The task's priority; `medium` when not chosen.
  * @param assigneeId The member the task is given to, or null for anyone.
  * @param `private` Whether only its owner sees the task; a private task is given to its owner.
- * @param ownerId The member who made the task.
+ * @param ownerId The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names.
  * @param dueDate The day the task is due, `YYYY-MM-DD`, on the family's wall clock.
  * @param dueTime The time the task is due, `HH:MM`, on the family's wall clock; needs a due date.
  * @param points The task's points, 0–100; only a Parent sets them, and a private task has 0.
@@ -57,6 +59,8 @@ import kotlinx.serialization.encoding.*
  * @param checklist The task's checklist steps, in order.
  * @param repeat
  * @param seriesId The series the task is a copy of, or null for a task that doesn't repeat.
+ * @param addedThrough
+ * @param changedThrough
  */
 @Serializable
 
@@ -83,7 +87,7 @@ data class CreateTask201Response (
     /* Whether only its owner sees the task; a private task is given to its owner. */
     @SerialName(value = "private") @Required val `private`: kotlin.Boolean,
 
-    /* The member who made the task. */
+    /* The member who made the task, or the id of the connection that did, such as Home Assistant's, which `addedThrough` names. */
     @SerialName(value = "ownerId") @Required val ownerId: kotlin.String,
 
     /* The day the task is due, `YYYY-MM-DD`, on the family's wall clock. */
@@ -127,7 +131,11 @@ data class CreateTask201Response (
     @SerialName(value = "repeat") @Required val repeat: ListTasks200ResponseTasksInnerRepeat?,
 
     /* The series the task is a copy of, or null for a task that doesn't repeat. */
-    @SerialName(value = "seriesId") @Required val seriesId: kotlin.String?
+    @SerialName(value = "seriesId") @Required val seriesId: kotlin.String?,
+
+    @SerialName(value = "addedThrough") val addedThrough: AddShoppingItem201ResponseAddedThrough? = null,
+
+    @SerialName(value = "changedThrough") val changedThrough: GetShoppingList200ResponseItemsInnerChangedThrough? = null
 
 ) {
 

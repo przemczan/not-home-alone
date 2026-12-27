@@ -31,6 +31,7 @@ import com.nothomealone.resources.mobile_catalogue_sections_dot
 import com.nothomealone.resources.mobile_catalogue_sections_face_row
 import com.nothomealone.resources.mobile_catalogue_sections_icon_button
 import com.nothomealone.resources.mobile_catalogue_sections_item_form
+import com.nothomealone.resources.mobile_catalogue_sections_made_through
 import com.nothomealone.resources.mobile_catalogue_sections_meter
 import com.nothomealone.resources.mobile_catalogue_sections_next_event_card
 import com.nothomealone.resources.mobile_catalogue_sections_next_step
@@ -112,6 +113,7 @@ internal val catalogueEntries: List<CatalogueEntry> =
         CatalogueEntry("dock-panel", Res.string.mobile_catalogue_sections_dock_panel) { DockPanelSamples() },
         CatalogueEntry("next-step", Res.string.mobile_catalogue_sections_next_step) { NextStepSamples() },
         CatalogueEntry("screen-row", Res.string.mobile_catalogue_sections_screen_row) { ScreenRowSamples() },
+        CatalogueEntry("made-through", Res.string.mobile_catalogue_sections_made_through) { MadeThroughSamples() },
         CatalogueEntry("setting-rows", Res.string.mobile_catalogue_sections_setting_rows) { SettingRowSamples() },
         CatalogueEntry("meter", Res.string.mobile_catalogue_sections_meter) { MeterSamples() },
         CatalogueEntry("date-grid", Res.string.mobile_catalogue_sections_date_grid) { DateGridSamples() },

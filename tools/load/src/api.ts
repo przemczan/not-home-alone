@@ -53,7 +53,7 @@ export interface Request {
   readonly signal?: AbortSignal;
 }
 
-function withParameter(path: string, name: string, value: string): string {
+export function withParameter(path: string, name: string, value: string): string {
   return path.replace(`:${name}`, encodeURIComponent(value));
 }
 
@@ -68,19 +68,25 @@ export class ApiSession {
     this.origin = origin;
   }
 
-  /** The `Cookie` header this session sends, for the live-updates socket. */
-  get cookieHeader(): string {
-    return [...this.#cookies].map(([name, value]) => `${name}=${value}`).join("; ");
+  /**
+   * What every request and live-updates socket of this browser carries: its cookies, the
+   * instance's Origin and x-nha-request.
+   */
+  get callerHeaders(): Readonly<Record<string, string>> {
+    const cookie = [...this.#cookies].map(([name, value]) => `${name}=${value}`).join("; ");
+    return {
+      origin: this.origin,
+      "x-nha-request": "1",
+      ...(cookie === "" ? {} : { cookie }),
+    };
   }
 
-  /** Sends a request as this browser: its cookies, the instance's Origin and x-nha-request. */
+  /** Sends a request as this caller. */
   async send(path: string, request: Request): Promise<Response> {
     const response = await fetch(new URL(path, this.baseUrl), {
       method: request.method,
       headers: {
-        origin: this.origin,
-        "x-nha-request": "1",
-        ...(this.#cookies.size > 0 ? { cookie: this.cookieHeader } : {}),
+        ...this.callerHeaders,
         ...request.headers,
       },
       ...(request.body === undefined ? {} : { body: request.body }),
@@ -118,6 +124,17 @@ export class ApiSession {
       throw new ApiError(
         response.status,
         `${method} ${call.path} answered ${String(response.status)}: ${text}`,
+      );
+    }
+  }
+
+  /** Deletes what is at the path, which the instance answers with no body. */
+  async delete(path: string): Promise<void> {
+    const response = await this.send(path, { method: "DELETE" });
+    if (!response.ok) {
+      throw new ApiError(
+        response.status,
+        `DELETE ${path} answered ${String(response.status)}: ${await response.text()}`,
       );
     }
   }
@@ -283,6 +300,20 @@ export class ApiSession {
       if (value === "" || expired) this.#cookies.delete(name);
       else this.#cookies.set(name, value);
     }
+  }
+}
+
+/** An app's view of the API, such as Home Assistant's: an integration session's token, no browser. */
+export class TokenSession extends ApiSession {
+  readonly #token: string;
+
+  constructor(baseUrl: string, token: string) {
+    super(baseUrl, new URL(baseUrl).origin);
+    this.#token = token;
+  }
+
+  override get callerHeaders(): Readonly<Record<string, string>> {
+    return { authorization: `Bearer ${this.#token}` };
   }
 }
 

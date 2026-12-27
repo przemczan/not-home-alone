@@ -353,6 +353,21 @@ describe("restoring a snapshot", () => {
   });
 });
 
+it("drops the webhook events that waited in the backup, and keeps the finished ones", async () => {
+  // The deliveries alone: no webhook or event rows for their keys to lead to.
+  database.sqlite.pragma("foreign_keys = off");
+  const add = database.sqlite.prepare(`INSERT INTO webhook_deliveries
+    (id, family_id, outbox_id, webhook_id, state, tries, next_try_at, finished_at, created_at)
+    VALUES (?, ?, ?, 'webhook', ?, 1, ?, ?, 0)`);
+  add.run("waiting", familyId, "event-1", "waiting", 0, null);
+  add.run("delivered", familyId, "event-2", "delivered", null, 0);
+  const snapshot = await takeSnapshot();
+
+  await restore(snapshot.path);
+
+  expect(databaseRows().get("webhook_deliveries")).toMatchObject([{ id: "delivered" }]);
+});
+
 describe("restoring an archive", () => {
   let snapshot: Snapshot;
   let fileId: string;

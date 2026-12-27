@@ -123,7 +123,7 @@ internal fun SignedInShell(
         scope = scope,
         onOpen = { moreOpen = false },
     )
-    // Back on a tab root goes to Today; on Today nothing here takes it, so it leaves the app.
+    // Back on a tab root goes to Today, which asks for a second Back before it leaves the app.
     NavigationEventHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = onTabRoot && !onToday,
@@ -187,6 +187,9 @@ internal fun SignedInShell(
             exitTransition = transitions.exit,
             popEnterTransition = transitions.popEnter,
             popExitTransition = transitions.popExit,
+            // Back by gesture is the same fade, under the finger; the library's own would slide the screens.
+            predictivePopEnterTransition = { transitions.popEnter(this) },
+            predictivePopExitTransition = { transitions.popExit(this) },
         )
     }
     // After the first sign-in, once, while Today shows: not over a screen the member went to on purpose.

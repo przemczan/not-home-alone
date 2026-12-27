@@ -27,6 +27,7 @@ import {
 } from "../../api/session.ts";
 import { useEnabledSsoProviders, useStartSsoSignIn } from "../../api/sso.ts";
 import { commonErrorKey, passkeyErrorKey, problemTypeOf } from "../../shell/errors.ts";
+import { connectAssistantPath } from "../../shell/guard.ts";
 import { usePasswordRevealLabels } from "../../shell/password-reveal-labels.ts";
 import { safeNextPath } from "../../shell/safe-path.ts";
 import { TotpCodeInput } from "../../shell/second-factor/totp-fields.tsx";
@@ -59,6 +60,11 @@ function ssoReturnTo(next: string | undefined): string | undefined {
   if (next === undefined) return undefined;
   const path = safeNextPath(next);
   return returnToSchema.safeParse(path).success ? path : undefined;
+}
+
+/** Whether the member signs in to let an assistant connect; which one is known only afterwards. */
+function leadsToConnecting(next: string | undefined): boolean {
+  return next !== undefined && safeNextPath(next).startsWith(`${connectAssistantPath}?`);
 }
 
 /**
@@ -234,7 +240,10 @@ function PasswordStep({ username, onUsernameChange, expired, onSubmit }: Passwor
     startSso.isPending || startSso.isSuccess ? startSso.variables.providerId : undefined;
 
   return (
-    <SignedOutCard title={t("signIn.title")}>
+    <SignedOutCard
+      title={t("signIn.title")}
+      description={leadsToConnecting(next) ? t("connectAssistant.signIn") : undefined}
+    >
       <SignedOutForm
         formRef={validation.formRef}
         busy={signIn.isPending || passkeySignIn.isPending || leavingFor !== undefined}

@@ -6,6 +6,7 @@
   "scripts": {
     "family-load": "node --conditions=@nothomealone/source src/family-load.ts",
     "baseline": "node --conditions=@nothomealone/source src/baseline.ts",
+    "home-assistant-check": "node --conditions=@nothomealone/source src/home-assistant-check.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

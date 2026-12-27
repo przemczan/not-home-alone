@@ -1,4 +1,5 @@
-import { Button, cn } from "@nothomealone/design-system";
+import { Button } from "@nothomealone/design-system";
+import { PageFooter } from "../../shell/page-footer.tsx";
 
 export interface FormFooterProps {
   /** What isn't saved, on the left from 768px: "Not saved yet". */
@@ -34,13 +35,7 @@ export function FormFooter({
   replacesBottomBar,
 }: FormFooterProps) {
   return (
-    <div
-      className={cn(
-        // Out to the edges of the page's padding, and flush with the foot of <main>.
-        "sticky z-sticky -mx-4 mt-auto border-0 border-t border-solid border-border bg-card px-4 md:-mx-page md:-mb-page md:px-page",
-        replacesBottomBar ? "bottom-0 pb-safe md:pb-0" : "bottom-safe-bottom-bar md:bottom-0",
-      )}
-    >
+    <PageFooter replacesBottomBar={replacesBottomBar}>
       {/* Under 768px the primary takes three fifths of the width, Cancel the rest. The page's
           width, so the buttons line up with its column. */}
       <div className="mx-auto grid max-w-content grid-cols-5 gap-2 py-3 md:flex md:items-center">
@@ -57,6 +52,6 @@ export function FormFooter({
           {primaryLabel}
         </Button>
       </div>
-    </div>
+    </PageFooter>
   );
 }

@@ -22,7 +22,7 @@ import {
 } from "@nothomealone/design-system";
 import { useTranslation } from "react-i18next";
 import { useShoppingSuggestions, type NewShoppingItem } from "../../api/shopping-list.ts";
-import { formatQuantity, parseQuantity, unitOptions } from "./item-text.ts";
+import { formatQuantity, parseQuantity, unitOptions } from "../../shell/item-amount.ts";
 import { suggestionsFor } from "./suggestions.ts";
 
 /** An item's fields but its name, as typed: the quantity stays text until it is sent. */

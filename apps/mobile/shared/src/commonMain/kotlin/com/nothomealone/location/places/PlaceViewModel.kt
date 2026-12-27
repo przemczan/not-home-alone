@@ -230,6 +230,7 @@ private data class Loaded(
                     addedBy = members.find { it.id == place.createdBy && it.state != MemberState.Removed },
                     hereNow = hereNow(placeId),
                     mayEdit = canEdit,
+                    isHome = place.isHome == true,
                     mayDelete = canEdit && me != null && (place.createdBy == me.id || me.role == MemberRole.Parent || me.isAdmin),
                 )
             }
@@ -322,6 +323,8 @@ data class PlaceDetails(
     val mayEdit: Boolean,
     /** The place's creator, a Parent or an admin, with edit: "Delete the place" shows. */
     val mayDelete: Boolean,
+    /** Marked as the family's Home; everyone sees it, and only a Parent changes it. */
+    val isHome: Boolean = false,
 )
 
 /** One person's row of "Your alerts". */

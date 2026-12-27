@@ -11,7 +11,7 @@ import {
 } from "@nothomealone/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ShownList } from "../../api/offline/overlay.ts";
 import {
@@ -31,7 +31,9 @@ import { NeedsConnection } from "./needs-connection.tsx";
 import { OfflineBanner } from "./offline-banner.tsx";
 import { listsPath } from "./paths.ts";
 import { QuickAdd } from "./quick-add.tsx";
+import { SelectionBar } from "./selection-bar.tsx";
 import { useCanEdit } from "./use-can-edit.ts";
+import { useItemSelection } from "./use-item-selection.ts";
 import { useMemberLookup } from "./use-member-lookup.ts";
 import { useShoppingMode, type ShoppingMode } from "./use-shopping-mode.ts";
 import { useShowBought } from "./use-show-bought.ts";
@@ -93,7 +95,8 @@ export function ListPage({ listId }: { readonly listId: string }) {
 
 /**
  * The list as shown: its heading, its notices, quick add for a member who may change it, and its
- * items. Shopping mode is the heading's and the items' both, so it is kept here.
+ * items. Shopping mode and the selection are the heading's and the items' both, so they are kept
+ * here. While selecting, the selection's bar stands in for quick add.
  */
 function ListView({
   list,
@@ -110,34 +113,59 @@ function ListView({
 }) {
   const [showBought, setShowBought] = useShowBought();
   const shoppingMode = useShoppingMode(items);
+  const selection = useItemSelection(items, canChange);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const toBuy = items.filter((item) => item.boughtBy === null).length;
 
+  // However selecting ends, the bar goes with the button pressed and with its question, so focus
+  // returns to where selecting started once they have gone.
+  const wasSelecting = useRef(false);
+  useEffect(() => {
+    if (wasSelecting.current && !selection.active) menuButton.current?.focus();
+    wasSelecting.current = selection.active;
+  }, [selection.active]);
+
   return (
-    <PageLayout
-      header={
-        <ListHeading
-          list={list}
-          toBuy={toBuy}
-          viewOnly={!canEdit}
-          shoppingMode={shoppingMode}
-          menu={<ListMenu list={list} canEdit={canEdit} />}
+    <>
+      <PageLayout
+        // The last items' card stays clear of the bar.
+        {...(selection.active ? { className: "pb-4" } : {})}
+        header={
+          <ListHeading
+            list={list}
+            toBuy={toBuy}
+            viewOnly={!canEdit}
+            shoppingMode={shoppingMode}
+            menu={
+              <ListMenu
+                list={list}
+                canEdit={canEdit}
+                onSelectItems={
+                  selection.available && !selection.active ? selection.start : undefined
+                }
+                buttonRef={menuButton}
+              />
+            }
+          />
+        }
+      >
+        <OfflineBanner />
+        <DroppedChangesNotice />
+        {list.archivedAt === null ? null : <ArchivedNotice list={list} canRestore={canEdit} />}
+        {canChange && !selection.active ? <QuickAdd listId={list.id} /> : null}
+        <Items
+          listId={list.id}
+          items={items}
+          canEdit={canChange}
+          showBought={showBought}
+          onShowBoughtChange={setShowBought}
+          isNew={shoppingMode.isNew}
+          onSeen={shoppingMode.see}
+          selection={selection}
         />
-      }
-    >
-      <OfflineBanner />
-      <DroppedChangesNotice />
-      {list.archivedAt === null ? null : <ArchivedNotice list={list} canRestore={canEdit} />}
-      {canChange ? <QuickAdd listId={list.id} /> : null}
-      <Items
-        listId={list.id}
-        items={items}
-        canEdit={canChange}
-        showBought={showBought}
-        onShowBoughtChange={setShowBought}
-        isNew={shoppingMode.isNew}
-        onSeen={shoppingMode.see}
-      />
-    </PageLayout>
+      </PageLayout>
+      {selection.active ? <SelectionBar listId={list.id} selection={selection} /> : null}
+    </>
   );
 }
 

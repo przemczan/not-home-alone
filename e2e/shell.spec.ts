@@ -1,8 +1,9 @@
 import { expect, test } from "./support/test.ts";
 import { watchCspViolations } from "./support/csp.ts";
 import { signedInFamily } from "./support/family.ts";
+import { ORIGIN } from "./support/instance.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
-import { familyHeader } from "./support/navigation.ts";
+import { currentTab, familyHeader } from "./support/navigation.ts";
 
 test("the shell loads in the instance's default language", async ({ page }) => {
   await page.goto("/");
@@ -150,10 +151,7 @@ test("the Settings tab bar stays put, whatever the section's description", async
   async function tabBarOn(path: string, section: string) {
     await page.goto(path);
     const sections = page.getByRole("navigation", { name: "Sekcje ustawień" });
-    await expect(sections.getByRole("link", { name: section })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(currentTab(sections)).toContainText(section);
     // The page header's tab strip, which holds the tabs.
     const box = await page.locator('[data-slot="page-header-tabs"]').boundingBox();
     if (box === null) throw new Error(`No tab bar on ${path}`);
@@ -173,6 +171,30 @@ test("the Settings tab bar stays put, whatever the section's description", async
       expect(signIn, "the tab bar on Sign-in, as on Family").toEqual(family);
     });
   }
+});
+
+test("on a phone, a Settings section that doesn't fit the tab bar opens through More", async ({
+  browser,
+}) => {
+  const [page] = await signedInFamily(browser, [{ role: "parent", isAdmin: true }]);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/settings/modules");
+  const sections = page.getByRole("navigation", { name: "Sekcje ustawień" });
+
+  await sections.getByRole("button", { name: "Więcej" }).click();
+  await page.getByRole("menuitem", { name: "Kopie zapasowe" }).click();
+
+  await expect(page).toHaveURL(`${ORIGIN}/settings/backups`);
+  const more = sections.getByRole("button", { name: "Kopie zapasowe" });
+  await expect(more).toBeFocused();
+  await expect(currentTab(sections)).toHaveCount(1);
+  await expectTouchFriendly(page);
+
+  await more.click();
+  await expect(page.getByRole("menuitem", { name: "Kopie zapasowe" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });
 
 test("from desktop width the side bar holds the bell and the avatar menu, and there is no top bar", async ({

@@ -10,15 +10,20 @@ import {
   type RouteDefinition,
 } from "@nothomealone/contracts";
 import { openApiFiles } from "@nothomealone/contracts/openapi-files";
+import type { Language } from "@nothomealone/translations";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import { accountMembers } from "./account-members.ts";
 import { accountRecipients } from "./account-recipients.ts";
 import { deliveredAdminResetAlert } from "./admin-reset-alert.ts";
+import { sendWebhookSwitchedOffAlert } from "./webhook-switched-off-alert.ts";
+import { deliveredAssistantConnectedNotice } from "./assistant-connected-notice.ts";
 import {
+  ASSISTANT_SCOPE,
   createAccountsModule,
   memberIdsOfFamily,
   memberOwnTimeZone,
+  protectedResourceMetadataAddress,
   SharpAvatarProcessor,
   type AvatarProcessor,
   type GoogleIdTokenVerifier,
@@ -26,6 +31,7 @@ import {
   type PasswordHasher,
   type SsoProtocol,
 } from "./modules/accounts/index.ts";
+import { createAiProviderPlatform } from "./platform/ai-provider/index.ts";
 import { AuditLog } from "./platform/audit/audit-log.ts";
 import { createAuditLogHandlers } from "./platform/audit/audit-log-routes.ts";
 import { AuditRetention } from "./platform/audit/audit-retention.ts";
@@ -69,7 +75,12 @@ import {
   type LiveUpdatesTiming,
 } from "./platform/live-updates/event-stream.ts";
 import type { ModuleAccess } from "./platform/live-updates/audience-filter.ts";
+import { RecordedLiveEvents } from "./platform/live-updates/recorded-live-events.ts";
+import { Transactions } from "./platform/database/transactions.ts";
 import type { Logger } from "./platform/logger.ts";
+import { AssistantActions } from "./platform/mcp/assistant-actions-runner.ts";
+import { createAssistantServer } from "./platform/mcp/assistant-server.ts";
+import { registerMcpEndpoint } from "./platform/mcp/mcp-endpoint.ts";
 import { Ffmpeg, MediaPreparer, mediaLimit, SharpImages } from "./platform/media/index.ts";
 import {
   createNotificationChannels,
@@ -79,7 +90,9 @@ import {
   type PushSender,
 } from "./platform/notifications/index.ts";
 import type { OutgoingFetch } from "./platform/outgoing-requests/outgoing-fetch.ts";
+import type { OutgoingRequests } from "./platform/outgoing-requests/outgoing-request.ts";
 import { PinnedOutgoingFetch } from "./platform/outgoing-requests/pinned-outgoing-fetch.ts";
+import { PinnedOutgoingRequests } from "./platform/outgoing-requests/pinned-outgoing-requests.ts";
 import {
   systemHostResolver,
   type HostResolver,
@@ -123,12 +136,18 @@ import {
   type UpdateService,
 } from "./platform/updates/index.ts";
 import {
+  createConnectionActionHandlers,
+  createWhoIsHomeHandlers,
   createModulesPlatform,
+  HandledRequests,
+  MadeThroughRecord,
   MemberProfilesChange,
   MemberRemoval,
   MemberTimeZonesChange,
   type ModuleFactory,
+  type ModuleHomeOrAway,
   type ModulePlatform,
+  type NamedConnection,
 } from "./platform/modules/index.ts";
 
 export const BODY_LIMIT_BYTES = 1024 * 1024;
@@ -237,6 +256,8 @@ export interface AppDependencies {
    * config lists by default; tests pass a fake, which reaches nothing.
    */
   readonly outgoingFetch?: OutgoingFetch;
+  /** Sends requests to services an admin named; the real one when left out. */
+  readonly outgoingRequests?: OutgoingRequests;
   /** The built web app's folder; without it, the server answers the API alone. */
   readonly webRoot?: string;
   readonly extraRoutes?: ExtraRoutes;
@@ -318,19 +339,50 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   });
   const familyTimeZoneIn = (tx: Db): string =>
     new FamilySettings({ db: tx, familyId: deps.familyId }).current().timeZone;
+  const madeThrough = new MadeThroughRecord({
+    db: deps.db.db,
+    familyId: deps.familyId,
+    // Accounts is built below; an item is read only once serving.
+    connections: (connectionIds) => accounts.connectionsById(deps.familyId, connectionIds),
+  });
+  const outgoingFetch =
+    deps.outgoingFetch ??
+    new PinnedOutgoingFetch({
+      homeNetworkHosts: config.calendarHomeNetworkHosts,
+      resolver: systemHostResolver,
+    });
+  const outgoingRequests =
+    deps.outgoingRequests ?? new PinnedOutgoingRequests({ resolver: systemHostResolver });
+  const transactions = new Transactions(deps.db.sqlite);
+  // At most one module keeps the members' home or away choice; asked only once serving.
+  const homeOrAway = (): ModuleHomeOrAway | undefined =>
+    modules.registry.all().find((module) => module.homeOrAway)?.homeOrAway;
+  const connectionMayKnow = (connection: NamedConnection): void => {
+    homeOrAway()
+      ?.connectionMayKnow(deps.familyId, connection)
+      .catch((error: unknown) => {
+        deps.logger.error(
+          { err: error, connectionId: connection.id },
+          "The notice that a connection may know who is home couldn't be sent",
+        );
+      });
+  };
   const platform: ModulePlatform = {
     database: deps.db,
     clock,
+    transactions,
     files: deps.files,
     // Beside TusUploads below: the uploads it finishes are what modules claim.
     uploads: new UploadClaims(clock),
     media,
-    liveEvents: {
-      publish: (event, options) => {
+    liveEvents: new RecordedLiveEvents({
+      transactions,
+      webhooks: () => modules.registry.webhooks(),
+      stream: () => {
         if (eventStream === undefined) throw new Error("A live event was published before start");
-        eventStream.publish(event, options);
+        return eventStream;
       },
-    },
+    }),
     notifications: {
       // Not async: an undeclared type or a bad link throws at the call, as delivery does.
       notify: (request) => startedNotifications().modulePort.notify(request),
@@ -353,18 +405,33 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         startedNotifications().reminders.removeForItem(tx, scope);
       },
     },
-    outgoingFetch:
-      deps.outgoingFetch ??
-      new PinnedOutgoingFetch({
-        homeNetworkHosts: config.calendarHomeNetworkHosts,
-        resolver: systemHostResolver,
-      }),
+    outgoingFetch,
+    outgoingRequests,
     seals: moduleSeals(deps.secretKey),
     timeZones: {
       family: familyTimeZoneIn,
       ofMember: (tx, memberId) =>
         memberOwnTimeZone(tx, deps.familyId, memberId) ?? familyTimeZoneIn(tx),
     },
+    madeThrough,
+    // As the record's: accounts is built below, and a module asks only once serving.
+    connections: {
+      thatMayKnowWhoIsHome: () => [
+        ...accounts.connectionsThatMayKnowWhoIsHome(deps.familyId),
+        ...(modules.registry.webhooks()?.thatMayKnowWhoIsHome() ?? []),
+      ],
+    },
+    homeOrAway: {
+      mayKnowWhenHome: (memberId) => homeOrAway()?.mayKnowWhenHome(memberId) ?? false,
+      connectionMayKnow,
+    },
+    adminAlerts: {
+      webhookSwitchedOff: (webhook) => {
+        void sendWebhookSwitchedOffAlert(startedNotifications().delivery, deps.logger, webhook);
+      },
+    },
+    // Accounts are built below; a module asks only once serving.
+    appSessions: { liveOf: (memberId) => accounts.ownAppSessionIds(deps.familyId, memberId) },
     // Accounts and the module permissions are built below; modules read members only once serving.
     members: accountMembers(
       () => accounts.listMembers,
@@ -412,6 +479,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     config.defaultLanguage,
     () => familySettings.current().timeZone,
   );
+  const languageOf = (memberId: string): Language =>
+    recipients.find([memberId])[0]?.language ?? config.defaultLanguage;
   const webPush = createWebPushPlatform({
     db: deps.db.db,
     familyId: deps.familyId,
@@ -463,6 +532,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   });
   const accounts = createAccountsModule({
     database: deps.db,
+    release: deps.release,
     clock,
     origin,
     sessionEnded,
@@ -502,6 +572,16 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     googleIdTokenVerifier: deps.googleIdTokenVerifier,
     googleServerClientId: deps.googleServerClientId ?? publisherGoogleServerClientId,
     email: { platform: email, defaultLanguage: config.defaultLanguage },
+    assistants: {
+      access: moduleAccess,
+      outgoingFetch,
+      connected: deliveredAssistantConnectedNotice(notifications.delivery, deps.logger),
+    },
+    homeOrAway: {
+      connectionMayKnow: (_familyId, connection) => {
+        connectionMayKnow(connection);
+      },
+    },
   });
   const fileSettings = new FileSettings({ db: deps.db.db, familyId: deps.familyId, clock });
   const filesFolder = deps.filesFolder ?? { filesRoot: config.dataDir, problem: null };
@@ -516,6 +596,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     clock,
     logger: deps.logger,
   });
+  const handledRequests = new HandledRequests({ db: deps.db.db, familyId: deps.familyId, clock });
   const hourlyChores = new HourlyChores({
     chores: [
       new AuditRetention({
@@ -555,6 +636,19 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
           accounts.removeEndedSsoFlows.execute(deps.familyId);
           accounts.removeEndedGoogleSignInNonces.execute(deps.familyId);
           accounts.removeEndedEmailConfirmations.execute(deps.familyId);
+        },
+      },
+      {
+        name: "ended assistants",
+        run: () => {
+          const ended = accounts.removeEndedAssistants.execute(deps.familyId);
+          if (ended > 0) deps.logger.info({ ended }, "Ended assistants left unused");
+        },
+      },
+      {
+        name: "connections' handled requests",
+        run: () => {
+          handledRequests.removeOld();
         },
       },
       webPush.orphansChore,
@@ -647,6 +741,9 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   });
   // It sets no timer while the check is off or there is no repository to ask about.
   releaseCheckTimer.start();
+  const backgroundWork = modules.registry
+    .all()
+    .flatMap(({ backgroundWork: work }) => (work === undefined ? [] : [work]));
   app.addHook("onClose", async () => {
     hourlyChores.stop();
     // Before the caller closes the file storage and the database, which a running backup uses.
@@ -655,10 +752,11 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     await releaseCheckTimer.stop();
     await updates.stop();
     await startedNotifications().reminderTimer.stop();
+    await Promise.all(backgroundWork.map((work) => work.stop()));
   });
   registerRequestOriginCheck(app, { origin });
   registerRequestContext(app, { familyId: deps.familyId, callers: accounts.callers });
-  registerApiRateLimit(app, {
+  const countRequest = registerApiRateLimit(app, {
     clock,
     ...(deps.apiRateLimit === undefined ? {} : { rule: deps.apiRateLimit }),
   });
@@ -668,7 +766,11 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     origin,
     callers: accounts.callers,
     sessionEnded,
-    modules: moduleAccess,
+    modules: {
+      ...moduleAccess,
+      mayKnowWhenHome: (moduleKey, memberId) =>
+        modules.registry.get(moduleKey)?.homeOrAway?.mayKnowWhenHome(memberId) ?? false,
+    },
     eventTypes: modules.registry
       .all()
       .flatMap((module) =>
@@ -682,6 +784,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   // Only once the stream is registered: a reminder already due fires at once, and its delivery
   // tells the recipients' screens through it.
   void notifications.reminderTimer.start();
+  for (const work of backgroundWork) work.start();
 
   const uploads = new TusUploads({
     files: deps.files,
@@ -711,6 +814,21 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       }),
       ...accounts.handlers,
       ...modules.handlers,
+      ...createWhoIsHomeHandlers(homeOrAway()),
+      ...createConnectionActionHandlers({
+        transactions,
+        clock,
+        delivery: notifications.delivery,
+        members: platform.members,
+        switches: modules.switches,
+        connectionNamed: (connectionId) =>
+          accounts.connectionsById(deps.familyId, [connectionId]).get(connectionId),
+        madeThrough,
+        handledRequests,
+        // At most one module takes tasks from connections.
+        connectionTasks: modules.registry.all().find((module) => module.connectionTasks)
+          ?.connectionTasks,
+      }),
       ...createFileSettingsHandlers({
         fileSettings,
         freeSpace,
@@ -723,10 +841,24 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         emailSettings: email.settings,
         sender: email.sender,
         layout: email.layout,
-        languageOf: (memberId) =>
-          recipients.find([memberId])[0]?.language ?? config.defaultLanguage,
+        languageOf,
         auditLog,
         clock,
+      }),
+      ...createAiProviderPlatform({
+        db: deps.db.db,
+        familyId: deps.familyId,
+        clock,
+        secretKey: deps.secretKey,
+        requests: outgoingRequests,
+        moduleAccess,
+        members: platform.members,
+        languageOf,
+        timeZoneOf: (memberId) => platform.timeZones.ofMember(deps.db.db, memberId),
+        familyTimeZone: () => familyTimeZoneIn(deps.db.db),
+        delivery: notifications.delivery,
+        auditLog,
+        logger: deps.logger,
       }),
       ...createBackupsHandlers({
         backups,
@@ -776,6 +908,28 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     registerRoutes(app, deps.extraRoutes.table, deps.extraRoutes.handlers, { clock });
   }
 
+  await accounts.registerOAuthRoutes(app, countRequest);
+  await registerMcpEndpoint(app, {
+    origin,
+    assistants: accounts.assistants,
+    metadataAddress: protectedResourceMetadataAddress(origin),
+    scope: ASSISTANT_SCOPE,
+    server: createAssistantServer({
+      actions: new AssistantActions({
+        registry: modules.registry,
+        members: platform.members,
+        madeThrough,
+        handledRequests,
+        origin,
+        logger: deps.logger,
+      }),
+      familyTimeZone: () => familyTimeZoneIn(deps.db.db),
+      release: deps.release,
+      logger: deps.logger,
+    }),
+    clock,
+    countRequest,
+  });
   registerAssetLinks(app, androidAppsTrusted);
   await registerMapAssets(app, config.mapAssetsDir);
   if (deps.webRoot !== undefined) await registerStaticWeb(app, deps.webRoot);

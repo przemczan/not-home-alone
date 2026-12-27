@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import type { Database } from "../../../../platform/database/open.ts";
-import type { ModuleDefinition } from "../../../../platform/modules/index.ts";
+import type { ItemsMadeThrough, ModuleDefinition } from "../../../../platform/modules/index.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import {
   migratedDatabase,
@@ -9,9 +9,11 @@ import {
   temporaryFileStorage,
 } from "../../../../test-support/test-app.ts";
 import { unusedDiskSpace } from "../../../../test-support/unused-disk-space.ts";
+import { noMadeThrough, nothingMadeThrough } from "../../../../test-support/no-made-through.ts";
 import { unusedOutgoingFetch, unusedSeals } from "../../../../test-support/unused-outgoing.ts";
 import { unusedEmail } from "../../../../test-support/unused-email.ts";
 import { unusedAppPush } from "../../../../test-support/unused-app-push.ts";
+import { unusedAppSessions } from "../../../../test-support/unused-app-sessions.ts";
 import { unusedFamilyPosts } from "../../../../test-support/unused-family-posts.ts";
 import { unusedLinks } from "../../../../test-support/unused-links.ts";
 import { unusedMapsFolder } from "../../../../test-support/unused-maps-folder.ts";
@@ -33,6 +35,8 @@ import { SqliteFilingRepository } from "./sqlite-filing-repository.ts";
 import { SqliteFolderRepository } from "./sqlite-folder-repository.ts";
 import { SqliteNoteRepository } from "./sqlite-note-repository.ts";
 import { SqliteNoteVersionRepository } from "./sqlite-note-version-repository.ts";
+import { Transactions } from "../../../../platform/database/transactions.ts";
+import { unusedWebhookPorts } from "../../../../test-support/unused-webhook-ports.ts";
 import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const everyNote: NotesFilter = { folder: "all", archived: false };
@@ -107,10 +111,10 @@ function folderOf(rows: FamilyRows, memberId: string, name: string): Folder {
 /** The repositories of notes, folders, filing, checklists and versions on one database. */
 function repositoriesOn(opened: Database) {
   return {
-    notes: new SqliteNoteRepository(opened.db),
+    notes: new SqliteNoteRepository(opened.db, nothingMadeThrough),
     folders: new SqliteFolderRepository(opened.db),
     filings: new SqliteFilingRepository(opened.db),
-    checklist: new SqliteChecklistRepository(opened.db),
+    checklist: new SqliteChecklistRepository(opened.db, nothingMadeThrough),
     versions: new SqliteNoteVersionRepository(opened.db),
   };
 }
@@ -158,6 +162,7 @@ async function definitionOn(opened: Database): Promise<ModuleDefinition> {
   onTestFinished(() => storage.close());
   return notesModule({
     database: opened,
+    transactions: new Transactions(opened.sqlite),
     clock: new FakeClock(),
     liveEvents: { publish: () => undefined },
     files: storage.files,
@@ -170,6 +175,8 @@ async function definitionOn(opened: Database): Promise<ModuleDefinition> {
       markRead: () => undefined,
     },
     reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
+    connections: { thatMayKnowWhoIsHome: () => [] },
+    ...unusedWebhookPorts,
     timeZones: { family: () => "UTC", ofMember: () => "UTC" },
     audit: { record: () => undefined },
     instanceOrigin: "http://localhost:3000",
@@ -177,12 +184,14 @@ async function definitionOn(opened: Database): Promise<ModuleDefinition> {
     diskSpace: unusedDiskSpace,
     outgoingFetch: unusedOutgoingFetch,
     seals: unusedSeals,
+    madeThrough: noMadeThrough,
     release: "0.0.0-test",
     logger: silentLogger,
     modules: { isOn: () => true },
     links: unusedLinks,
     familyPosts: unusedFamilyPosts,
     appPush: unusedAppPush,
+    appSessions: unusedAppSessions,
     members: {
       find: () => undefined,
       list: () => [],
@@ -218,7 +227,7 @@ describe("the notes' migration", () => {
     const opened = openDatabase();
     const rows = familyWithMembers(opened, "ours");
     const note = noteOf(rows, { ownerId: rows.ownerId, title: "Own", at: 1000 });
-    new SqliteNoteRepository(opened.db).add(note);
+    new SqliteNoteRepository(opened.db, nothingMadeThrough).add(note);
     expect(() =>
       opened.sqlite.prepare("UPDATE notes SET colour = 'black' WHERE id = ?").run(note.id),
     ).toThrow(/CHECK constraint failed/);
@@ -254,7 +263,7 @@ describe("the note repository", () => {
   it("lists the member's own notes and the shared ones, last updated first, with a preview", () => {
     const opened = openDatabase();
     const rows = familyWithMembers(opened, "ours");
-    const notes = new SqliteNoteRepository(opened.db);
+    const notes = new SqliteNoteRepository(opened.db, nothingMadeThrough);
     const own = noteOf(rows, { ownerId: rows.ownerId, title: "Own", at: 1000 }, "x".repeat(300));
     const theirsPrivate = noteOf(rows, { ownerId: rows.otherId, title: "Theirs", at: 3000 });
     const theirsShared = withSharing(
@@ -293,7 +302,7 @@ describe("the note repository", () => {
     const opened = openDatabase();
     const ours = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
-    const notes = new SqliteNoteRepository(opened.db);
+    const notes = new SqliteNoteRepository(opened.db, nothingMadeThrough);
     const theirNote = withSharing(
       noteOf(theirs, { ownerId: theirs.ownerId, title: "Theirs", at: 1000 }),
       true,
@@ -313,7 +322,7 @@ describe("the note repository", () => {
   it("finds any note of the family by id, private or shared, and saves and deletes it", () => {
     const opened = openDatabase();
     const rows = familyWithMembers(opened, "ours");
-    const notes = new SqliteNoteRepository(opened.db);
+    const notes = new SqliteNoteRepository(opened.db, nothingMadeThrough);
     const note = noteOf(rows, { ownerId: rows.ownerId, title: "Own", at: 1000 }, "text");
     notes.add(note);
     expect(notes.find(rows.familyId, note.id)).toEqual(note);
@@ -327,11 +336,54 @@ describe("the note repository", () => {
   });
 });
 
+describe("what notes were made through", () => {
+  it("records notes added, changed by themselves or their checklist, and removed", () => {
+    const opened = openDatabase();
+    const writes: string[] = [];
+    const record: ItemsMadeThrough = {
+      ...nothingMadeThrough,
+      added: (id) => writes.push(`added ${id}`),
+      changed: (id) => writes.push(`changed ${id}`),
+      removed: (ids) => writes.push(`removed ${ids.join()}`),
+    };
+    const notes = new SqliteNoteRepository(opened.db, record);
+    const checklist = new SqliteChecklistRepository(opened.db, record);
+    const rows = familyWithMembers(opened, "made");
+    const note = noteOf(rows, { ownerId: rows.ownerId, title: "Shopping", at: 1000 });
+    const item = newChecklistItem({
+      id: randomUUID(),
+      familyId: rows.familyId,
+      noteId: note.id,
+      text: "Milk",
+      indent: 0,
+      by: rows.ownerId,
+      at: new Date(1000),
+    });
+
+    notes.add(note);
+    checklist.replaceChecklistItems(rows.familyId, note.id, [item]);
+    expect(writes.splice(0)).toEqual([`added ${note.id}`]);
+
+    notes.update(recoloured(note, "blue"));
+    notes.saveContent({ ...note, version: 2 }, 7);
+    checklist.update(item);
+    checklist.delete(rows.familyId, item.id);
+    checklist.delete(rows.familyId, item.id);
+    notes.delete(rows.familyId, note.id);
+    expect(writes).toEqual([
+      `changed ${note.id}`,
+      `changed ${note.id}`,
+      `changed ${note.id}`,
+      `removed ${note.id}`,
+    ]);
+  });
+});
+
 describe("saving a note's content", () => {
   it("saves only while the stored note is at the version the save started from", () => {
     const opened = openDatabase();
     const rows = familyWithMembers(opened, "ours");
-    const notes = new SqliteNoteRepository(opened.db);
+    const notes = new SqliteNoteRepository(opened.db, nothingMadeThrough);
     const note = noteOf(rows, { ownerId: rows.ownerId, title: "Own", at: 1000 }, "text");
     notes.add(note);
     const first = saved(note, { title: "First", text: "" }, 1, rows.otherId, new Date(2000));
@@ -348,7 +400,7 @@ describe("saving a note's content", () => {
   it("never touches the version or last saved when sharing or recolouring", () => {
     const opened = openDatabase();
     const rows = familyWithMembers(opened, "ours");
-    const notes = new SqliteNoteRepository(opened.db);
+    const notes = new SqliteNoteRepository(opened.db, nothingMadeThrough);
     const note = noteOf(rows, { ownerId: rows.ownerId, title: "Own", at: 1000 });
     notes.add(note);
 
@@ -574,7 +626,7 @@ describe("filing in the repositories", () => {
   it("saves a colour without changing the note's last updated", () => {
     const opened = openDatabase();
     const rows = familyWithMembers(opened, "ours");
-    const notes = new SqliteNoteRepository(opened.db);
+    const notes = new SqliteNoteRepository(opened.db, nothingMadeThrough);
     const note = noteOf(rows, { ownerId: rows.ownerId, title: "Own", at: 1000 });
     notes.add(note);
 
@@ -683,7 +735,7 @@ describe("the module's data handlers", () => {
   it("delete a removed member's private notes only, keeping their shared ones", async () => {
     const opened = openDatabase();
     const rows = familyWithMembers(opened, "ours");
-    const notes = new SqliteNoteRepository(opened.db);
+    const notes = new SqliteNoteRepository(opened.db, nothingMadeThrough);
     const kept = withSharing(
       noteOf(rows, { ownerId: rows.ownerId, title: "Shared", at: 1000 }),
       true,
@@ -814,7 +866,7 @@ describe("the module's data handlers", () => {
     const opened = openDatabase();
     const ours = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
-    const notes = new SqliteNoteRepository(opened.db);
+    const notes = new SqliteNoteRepository(opened.db, nothingMadeThrough);
     const { folders, filings, checklist, versions } = repositoriesOn(opened);
     for (const rows of [ours, theirs]) {
       const note = noteOf(rows, { ownerId: rows.ownerId, title: "Private", at: 1000 });

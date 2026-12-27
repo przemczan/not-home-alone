@@ -23,7 +23,7 @@ import com.nothomealone.notifications.push.NTFY
 import com.nothomealone.notifications.push.PushDeviceActions
 import com.nothomealone.notifications.push.PushState
 import com.nothomealone.notifications.push.pushOnPhone
-import com.nothomealone.platform.JvmDateTimePickers
+import com.nothomealone.platform.JvmTimePicker
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -54,7 +54,7 @@ class NotificationSettingsScreenTest {
 
     @AfterTest
     fun forgetThePick() {
-        JvmDateTimePickers.nextTime = null
+        JvmTimePicker.nextTime = null
     }
 
     private fun ComposeUiTest.show(
@@ -91,7 +91,7 @@ class NotificationSettingsScreenTest {
             show()
 
             onNode(hasText("Quiet from 22:00 to 07:00")).assertExists()
-            assertTrue(top("Chat") < top("Tasks") && top("Tasks") < top("For admins"))
+            assertTrue(top("Chat") < top("Tasks") && top("Tasks") < top("Account and server"))
             onNode(row("Messages in rooms") and hasText("In the app")).assertExists()
             onNode(row("Tasks given to you") and hasText("In the app and push")).assertExists()
             onNode(row("Backup failed") and hasText("In the app, push and email")).assertExists()
@@ -172,7 +172,7 @@ class NotificationSettingsScreenTest {
         runComposeUiTest {
             show(openQuietHours = true)
             waitFor(hasText("In your time zone, Warsaw. You can change it on your profile."))
-            JvmDateTimePickers.nextTime = LocalTime(21, 30)
+            JvmTimePicker.nextTime = LocalTime(21, 30)
             onNode(row("From")).performClick()
             waitFor(row("From") and hasText("21:30"))
 
@@ -301,6 +301,10 @@ internal object NotificationSettingsStates {
                     type(null, "backup-failed", "types.backup-failed", email = true),
                     type(null, "backups-work-again", "types.backups-work-again"),
                     type(null, "free-space-low", "types.free-space-low"),
+                    type(null, "ai-provider-needs-admin", "types.ai-provider-needs-admin"),
+                    type(null, "webhook-switched-off", "types.webhook-switched-off"),
+                    type(null, "assistant-connected", "types.assistant-connected"),
+                    type(null, "connection-message", "types.connection-message"),
                     type("chat", "mention", "notifications.mention.settingsLabel"),
                     type("chat", "private-message", "notifications.privateMessage.settingsLabel"),
                     type("chat", "room-message", "notifications.roomMessage.settingsLabel", push = false),

@@ -17,7 +17,9 @@ export interface PublishOptions {
 
 /**
  * Sends a module's events to open screens, the port the platform gives each module's composition
- * root. Publish after the change has committed. The event's type must be one the module lists in
+ * root. Publish in the change's transaction, run through `ModulePlatform.transactions`: the event is
+ * kept for the webhooks with the change, and sent once it has committed. Outside a transaction it is
+ * sent at once, and one a webhook may choose throws. The event's type must be one the module lists in
  * its definition's `eventTypes`, as `<moduleKey>.<name>`, and its fields must match its schema;
  * anything else throws, as a bug. A module may narrow `Event` to the union of its own events,
  * built with `LiveEventPayload` of its definitions.

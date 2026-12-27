@@ -7,7 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.nothomealone.calendar.view.zoneName
-import com.nothomealone.platform.rememberDateTimePicker
+import com.nothomealone.platform.rememberTimePicker
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_settings_mobile_quiet_every_night
 import com.nothomealone.resources.accounts_settings_mobile_quiet_from_to
@@ -92,7 +92,7 @@ private fun TimeRow(
     enabled: Boolean,
     onPick: (LocalTime) -> Unit,
 ) {
-    val picker = rememberDateTimePicker()
+    val picker = rememberTimePicker()
     val currentOnPick by rememberUpdatedState(onPick)
     ValueRow(
         label = label,

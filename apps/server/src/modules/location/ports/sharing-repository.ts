@@ -27,6 +27,11 @@ export interface TemporaryShareRepository {
   deleteEnded(familyId: string, memberId: string, now: Date): void;
 }
 
+/** A stretch of time one viewer saw the member. */
+export interface ViewerInterval extends SharingInterval {
+  readonly viewerId: string;
+}
+
 /** When each member shared with each viewer: `location_sharing_periods`. */
 export interface SharingPeriodRepository {
   /** The member's periods, as sharer, that last at `now` or are still to come. */
@@ -41,6 +46,13 @@ export interface SharingPeriodRepository {
     from: Date,
     to: Date,
   ): readonly SharingInterval[];
+  /** When the member shared with anyone, in periods that overlap `from` up to before `to`. */
+  listWithAnyoneBetween(
+    familyId: string,
+    memberId: string,
+    from: Date,
+    to: Date,
+  ): readonly ViewerInterval[];
   /** Deletes the family's periods that ended before `before`. */
   deleteEndedBefore(familyId: string, before: Date): void;
 }

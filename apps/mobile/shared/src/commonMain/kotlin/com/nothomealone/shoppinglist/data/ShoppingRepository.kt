@@ -11,6 +11,7 @@ import com.nothomealone.api.models.StarShoppingFavouriteRequest
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.api.SignedInApi
+import com.nothomealone.data.api.isNotFound
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.QueryCache
 import com.nothomealone.data.cache.mapContent
@@ -101,6 +102,13 @@ interface ShoppingRepository {
 
     // Online only, once the outbox is sent.
 
+    /** Adds [item] to [listId] or throws why not. Trying again with the same [itemId] never adds it twice. */
+    suspend fun addItemNow(
+        listId: String,
+        itemId: String,
+        item: NewItem,
+    )
+
     suspend fun createList(
         name: String,
         isPrivate: Boolean,
@@ -130,6 +138,15 @@ interface ShoppingRepository {
     suspend fun deleteItem(
         listId: String,
         itemId: String,
+    )
+
+    /**
+     * Deletes [itemIds] of [listId] one after another; one already gone counts as deleted. When one fails the rest
+     * stay, and the list loads again to show which.
+     */
+    suspend fun deleteItems(
+        listId: String,
+        itemIds: Set<String>,
     )
 
     /**
@@ -223,6 +240,12 @@ class ApiShoppingRepository(
         changes: ItemChanges,
     ) = outbox.edit(listId, item, changes)
 
+    override suspend fun addItemNow(
+        listId: String,
+        itemId: String,
+        item: NewItem,
+    ) = changeList(listId) { api -> api.addShoppingItem(listId, item.toRequest(itemId)) }
+
     override suspend fun createList(
         name: String,
         isPrivate: Boolean,
@@ -257,6 +280,29 @@ class ApiShoppingRepository(
         listId: String,
         itemId: String,
     ) = changeList(listId) { api -> api.deleteShoppingItem(itemId) }
+
+    override suspend fun deleteItems(
+        listId: String,
+        itemIds: Set<String>,
+    ) {
+        try {
+            sender.whenOutboxEmpty {
+                val api = signedInApi.api()
+                itemIds.forEach { itemId -> api.deleteItemUnlessGone(itemId) }
+            }
+        } finally {
+            queryCache.invalidate(ShoppingQueries.list(listId))
+            queryCache.invalidate(ShoppingQueries.LISTS)
+        }
+    }
+
+    private suspend fun DefaultApi.deleteItemUnlessGone(itemId: String) {
+        try {
+            deleteShoppingItem(itemId)
+        } catch (problem: ApiProblemException) {
+            if (!problem.isNotFound()) throw problem
+        }
+    }
 
     override suspend fun clearBought(
         listId: String,

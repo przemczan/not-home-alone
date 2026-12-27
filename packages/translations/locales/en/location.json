@@ -215,6 +215,44 @@
       "childWithoutControl": "A parent decides this for you, so you can't pause or stop it."
     }
   },
+  "homeOrAway": {
+    "title": "Home or away",
+    "loading": "Loading what connections may know",
+    "loadFailed": "Couldn't load what connections may know.",
+    "retry": "Try again",
+    "own": "Connections may know when I'm home",
+    "learn": "They learn \"home\", \"away\" or \"unknown\". Never where you are, since when or why.",
+    "told_one": "Told: {{names}}.",
+    "told_other": "Told: {{names}}.",
+    "nobodyAsks": "Nothing asks for it now. If you say yes, you're told when a connection is added later.",
+    "now": {
+      "home": "Right now they're told: home",
+      "away": "Right now they're told: away"
+    },
+    "unknown": {
+      "not-sharing": "They're told unknown, as you're not sharing your location.",
+      "paused": "They're told unknown, as sharing your location is paused.",
+      "shares-with-nobody": "They're told unknown, as you share your location with nobody. This choice alone doesn't make your phone send it.",
+      "no-home": "They're told unknown, as no place is marked as Home yet.",
+      "location-off": "They're told unknown, as your phone's location is off or the app may not use it.",
+      "no-recent-position": "They're told unknown, as your phone hasn't sent your location recently.",
+      "position-not-precise": "They're told unknown, as your phone's location isn't precise enough to tell."
+    },
+    "chooseHome": "Choose it under Places",
+    "parentChoosesHome": "A parent can choose it under Places",
+    "parentDecides": "A parent decides this for you. You're told when it changes.",
+    "offline": "You're offline. You can change this once you're back.",
+    "stillOff": "That couldn't be saved, so it's still off. Try again.",
+    "stillOn": "That couldn't be saved, so it's still on. Try again.",
+    "child": {
+      "title": "Connections may know when {{name}} is home",
+      "learn_one": "{{names}} learns \"home\", \"away\" or \"unknown\".",
+      "learn_other": "{{names}} learn \"home\", \"away\" or \"unknown\".",
+      "nobodyAsks": "Nothing asks for it now. If you say yes, {{name}} is told when a connection is added later.",
+      "seesIt": "{{name}} sees this choice and is told when you change it.",
+      "loadFailed": "Couldn't load whether connections may know when {{name}} is home."
+    }
+  },
   "yourLocation": {
     "title": "Your location",
     "modeOn": "On",
@@ -233,7 +271,8 @@
   "tabs": {
     "map": "Map",
     "sharing": "Sharing",
-    "places": "Places"
+    "places": "Places",
+    "reminders": "Reminders"
   },
   "states": {
     "justNow": "Just now",
@@ -437,6 +476,18 @@
       "body": "{{memberName}} is no longer at {{placeName}}",
       "settingsLabel": "Someone leaves a place"
     },
+    "reminder": {
+      "title": "{{text}}",
+      "you": {
+        "arrived": "You arrived at {{placeName}}",
+        "left": "You left {{placeName}}"
+      },
+      "other": {
+        "arrived": "{{memberName}} arrived at {{placeName}}",
+        "left": "{{memberName}} left {{placeName}}"
+      },
+      "settingsLabel": "Your reminder at a place"
+    },
     "checkIn": {
       "title": "{{memberName}} checked in",
       "atPlace": {
@@ -461,6 +512,19 @@
         "ok": "I'm OK"
       },
       "settingsLabel": "Someone checks in"
+    },
+    "homeOrAway": {
+      "title": "Who is home",
+      "turnedOnBody": "{{parentName}} lets connections know when you're home",
+      "turnedOffBody": "{{parentName}} no longer lets connections know when you're home",
+      "childDecidesBody": "You decide now whether connections may know when you're home. They may know at the moment.",
+      "parentsDecideBody": "Parents decide again whether connections may know when {{childName}} is home. They may know at the moment.",
+      "homeMarkedBody": "{{memberName}} marked {{placeName}} as Home. Connections go by it to know when you're home.",
+      "homeUnmarkedBody": "{{memberName}} took the Home mark off {{placeName}}. Connections can't tell when you're home now.",
+      "homeMovedBody": "{{memberName}} changed where Home is: {{placeName}}. Connections go by it to know when you're home.",
+      "homeDeletedBody": "{{memberName}} deleted {{placeName}}, which was Home. Connections can't tell when you're home now.",
+      "connectionMayKnowBody": "{{connectionName}} may now know when you're home",
+      "settingsLabel": "What connections may know of who is home"
     }
   },
   "locate": {
@@ -520,7 +584,9 @@
     "notification": {
       "channel": "Location sharing",
       "title": "Sharing your location",
-      "text": "Sharing your location with {{names}}"
+      "text": "Sharing your location with {{names}}",
+      "using": "Using your location",
+      "ownReminders": "Used for your own reminders. Nobody else sees it."
     },
     "map": {
       "setUpOnWeb": "Pick the area it covers in the Location settings, on the web.",
@@ -589,7 +655,7 @@
       },
       "background": {
         "title": "With the app closed",
-        "disclosure": "NotHomeAlone collects location data to enable the family map, place alerts and “locate now” even when the app is closed or not in use.",
+        "disclosure": "NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and “locate now” even when the app is closed or not in use.",
         "chooseTitle": "Choose “{{option}}”",
         "chooseBody": "It's on the next screen, which Android shows.",
         "allowAllTheTime": "Allow all the time",
@@ -645,6 +711,13 @@
         "lead": "Your phone checks where it is less often while you're still, which saves battery. Android tells the app when you start moving.",
         "notNeededTitle": "You can skip this",
         "notNeededBody": "Sharing works the same without it."
+      },
+      "ownReminders": {
+        "title": "For your own reminders",
+        "lead": "Reminders about you need to know where this phone is. Android asks you next.",
+        "withoutBody": "Your reminders stop when your phone restarts or Android closes the app.",
+        "batteryLead": "To save battery, Android closes apps it thinks you don't use. These switches keep your reminders working.",
+        "notNeededBody": "Your reminders work the same without it."
       }
     },
     "mayStop": {
@@ -738,6 +811,35 @@
       "movePin": "Move the pin",
       "save": "Save the place",
       "notLoaded": "The places didn't load"
+    },
+    "reminders": {
+      "getting": "Getting your reminders",
+      "set_one": "{{count}} set",
+      "set_other": "{{count}} set",
+      "notWorking_one": "{{count}} not working now",
+      "notWorking_other": "{{count}} not working now",
+      "findOrAdd": "Find or add a reminder",
+      "whatToRemember": "What to remember",
+      "addTyped": "Add “{{text}}”",
+      "emptyText": "Type what to remember below, such as “Buy batteries”. Then choose who arrives where.",
+      "backToMap": "Back to the map",
+      "seeWhatToFix": "See what to fix",
+      "onlyYou": "Only you see them",
+      "needLocation_one": "{{count}} reminder needs it. Nobody else sees it.",
+      "needLocation_other": "{{count}} reminders need it. Nobody else sees it.",
+      "stopWorking_one": "{{count}} reminder about you stops working",
+      "stopWorking_other": "{{count}} reminders about you stop working",
+      "edit": "Edit the reminder",
+      "delete": "Delete the reminder",
+      "anyOfKind": "Any place of a kind",
+      "onePlace": "One place",
+      "usePlace": "Use this place",
+      "chooseAnother": "Choose another place",
+      "turnOnLocation": "Turn on location",
+      "allowLocation": "Allow location",
+      "saved": "Saved",
+      "usedStatus": "used for your reminders",
+      "stoppedStillUsed": "Nobody sees you. Still used for your reminders."
     }
   },
   "places": {
@@ -845,7 +947,241 @@
       "sourceMapFile": "Searched on your family's map. What you type stays on your server.",
       "sourceHosted": "Searched with {{provider}}. What you type is sent to {{provider}}.",
       "failed": "Couldn't search right now"
+    },
+    "home": {
+      "badge": "Home",
+      "which": "Which place is Home?",
+      "suggestion": "Connections that may know who is home need it. \"{{place}}\" looks right.",
+      "use": "Use it as Home",
+      "useFailed": "Couldn't mark it as Home. Try again.",
+      "switch": "The family lives here",
+      "switchDescription": "Tells \"home\" from \"away\" for connections, for members who chose it. Only one place can be it.",
+      "replaces": "This replaces \"{{place}}\"",
+      "replacesBody": "Members who share whether they're home are told, as it changes what is known about them.",
+      "saveFailed": "Couldn't save whether the family lives here. Try again."
     }
+  },
+  "reminders": {
+    "new": "New reminder",
+    "newOnline": "Add when you're online",
+    "loading": "Loading your reminders",
+    "loadFailed": "Your reminders couldn't be loaded.",
+    "loadFailedBody": "Those you set still work.",
+    "retry": "Try again",
+    "offline": {
+      "title": "You're offline",
+      "body": "This is your list as of {{time}}. Those you set still work.",
+      "form": "You're offline. What you typed stays here until you're back."
+    },
+    "groups": {
+      "not-working": "Not working now",
+      "set": "Set",
+      "came": "Already reminded"
+    },
+    "showMore_one": "Show {{count}} more",
+    "showMore_other": "Show {{count}} more",
+    "clear": "Clear",
+    "cleared_one": "{{count}} reminder cleared",
+    "cleared_other": "{{count}} reminders cleared",
+    "deleted": "{{text}} deleted",
+    "added": "Reminder set",
+    "undo": "Undo",
+    "repeats": {
+      "once": "Once",
+      "every-time": "Every time",
+      "everyTimeLast": "Every time · last: {{when}}"
+    },
+    "when": {
+      "you": {
+        "arrive": "When you arrive at {{place}}",
+        "leave": "When you leave {{place}}",
+        "arriveNoPlace": "When you arrive",
+        "leaveNoPlace": "When you leave"
+      },
+      "other": {
+        "arrive": "When {{name}} arrives at {{place}}",
+        "leave": "When {{name}} leaves {{place}}",
+        "arriveNoPlace": "When {{name}} arrives",
+        "leaveNoPlace": "When {{name}} leaves"
+      }
+    },
+    "anyPlace": {
+      "home": "Any home",
+      "family-home": "Any family home",
+      "school": "Any school",
+      "work": "Any workplace",
+      "sport": "Any sports place",
+      "swimming": "Any swimming place",
+      "shopping": "Any shopping place"
+    },
+    "anyPlaceInSentence": {
+      "home": "any home",
+      "family-home": "any family home",
+      "school": "any school",
+      "work": "any workplace",
+      "sport": "any sports place",
+      "swimming": "any swimming place",
+      "shopping": "any shopping place"
+    },
+    "noPlaceLeft": {
+      "home": "No homes left",
+      "family-home": "No family homes left",
+      "school": "No schools left",
+      "work": "No workplaces left",
+      "sport": "No sports places left",
+      "swimming": "No swimming places left",
+      "shopping": "No shopping places left"
+    },
+    "empty": {
+      "title": "Be reminded by a place",
+      "body": "\"Buy batteries\" when you're at the shop, or \"Give Jan the letter\" when Jan gets home. Only you see them."
+    },
+    "noPlaces": {
+      "title": "Add a place first",
+      "body": "A reminder comes at one of your family's places, such as home or a shop.",
+      "add": "Add a place"
+    },
+    "nobody": {
+      "title": "Nobody shares with you yet",
+      "body": "When someone in the family shares their location with you, you can be reminded when they arrive or leave. Your permission on Location is view, so there are none about yourself. A Parent or an admin can change it."
+    },
+    "gone": {
+      "title": "This reminder is gone",
+      "body": "It was deleted, or the link is wrong."
+    },
+    "form": {
+      "newTitle": "New reminder",
+      "title": "Reminder",
+      "text": "Reminder",
+      "textPlaceholder": "Buy batteries",
+      "textRequired": "Write what to remind you of.",
+      "remindWhen": "Remind me when",
+      "you": "You",
+      "personRequired": "Choose who arrives or leaves.",
+      "peopleFailed": "Couldn't load who shares with you.",
+      "youArrive": "I arrive",
+      "youLeave": "I leave",
+      "otherArrives": "{{name}} arrives",
+      "otherLeaves": "{{name}} leaves",
+      "someoneArrives": "They arrive",
+      "someoneLeaves": "They leave",
+      "where": "Where",
+      "wherePlaceholder": "Choose a place",
+      "whereRequired": "Choose a place.",
+      "kindPlaces_one": "{{count}} place now, and any added later",
+      "kindPlaces_other": "{{count}} places now, and any added later",
+      "howOften": "How often",
+      "onlyYou": "Only you see this reminder.",
+      "notTold": "Only you see this. {{name}} isn't told.",
+      "missed": "A very short stop can be missed. The reminder then stays set.",
+      "viewOnly": "You can set reminders about people who share with you. Your permission on Location is view, so your phone sends nothing and there are none about you. A Parent or an admin can change it.",
+      "youAreThere": "You're at {{place}} now",
+      "alreadyThere": "This comes the next time you arrive.",
+      "alreadyThereOther": "This comes the next time {{name}} arrives.",
+      "link": "Linked item",
+      "removeLink": "Remove the link",
+      "save": "Save",
+      "set": "Set the reminder",
+      "setAgain": "Set again",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "came": {
+      "title": "Already reminded: {{when}}",
+      "body": "It isn't sent again unless you set it again."
+    },
+    "reasons": {
+      "place-deleted": {
+        "title": "The place was deleted",
+        "body": "It can't remind you until you choose another place. What you wrote is kept."
+      },
+      "no-place-of-the-kind": {
+        "body": "Your family's last place of this kind was deleted. Choose another place, or add one of this kind and it works again."
+      },
+      "view-only": {
+        "title": "You can't send your location any more",
+        "body": "Your permission on Location is view now. A Parent or an admin can change it."
+      },
+      "phone-location-off": {
+        "title": "Your phone's location is off",
+        "body": "Turn location on in Android's settings and it works again by itself."
+      },
+      "phone-permission-missing": {
+        "title": "Your phone doesn't let the app use location",
+        "body": "Choose \"Allow all the time\" for location in Android's settings."
+      },
+      "own-location-not-used": {
+        "title": "Your location isn't used for reminders",
+        "body": "\"Use my location for my own reminders\" is off, so your phone sends nothing for them."
+      },
+      "waiting-for-phone": {
+        "title": "Waiting for your phone",
+        "body": "Open NotHomeAlone on your phone once. From then on it sends your location for this."
+      },
+      "app-too-old": {
+        "title": "Update NotHomeAlone on your phone",
+        "body": "The app on it is too old to send your location for your own reminders."
+      },
+      "no-android-phone": {
+        "title": "Needs NotHomeAlone on an Android phone",
+        "body": "Only the Android app can send where you are. Sign in there and this starts to work."
+      },
+      "shared-device": {
+        "title": "You're signed in on a shared device",
+        "body": "It never sends your location. The reminder works once you sign in on a phone of your own."
+      },
+      "person": {
+        "body": "It works again when {{name}} shares with you."
+      },
+      "person-location-off": {
+        "body": "It works again when {{name}}'s location is back on."
+      }
+    },
+    "waiting": {
+      "title": "Open NotHomeAlone on your phone once",
+      "body": "Your phone doesn't know yet that a reminder needs its location. Reminders about others already work."
+    },
+    "offer": {
+      "title": "Use your location for your own reminders?",
+      "description": "Your reminder is saved. It's about you, so it needs to know where your phone is.",
+      "nobody": {
+        "title": "Nobody else sees it",
+        "body": "Not on the map, in history or in anyone's alerts."
+      },
+      "newest": {
+        "title": "Only your newest position",
+        "body": "It's kept on your family's server, with no history. Backups keep it until newer ones replace them."
+      },
+      "needed": {
+        "title": "Only while it's needed",
+        "body": "Your phone sends it only while a reminder about you is set."
+      },
+      "inSight": {
+        "title": "Always in sight",
+        "body": "A notification shows while your location is used."
+      },
+      "then": "Then open NotHomeAlone on your phone once. It asks for what Android needs.",
+      "notNow": "Not now",
+      "use": "Use my location"
+    },
+    "ownLocation": {
+      "title": "Your own reminders",
+      "label": "Use my location for my own reminders",
+      "description": "Your phone sends it only while a reminder about you is set. Nobody else sees it.",
+      "stillSends_one": "Your phone still sends for {{count}} of your own reminders, and nobody else sees it.",
+      "stillSends_other": "Your phone still sends for {{count}} of your own reminders, and nobody else sees it.",
+      "pauseStillSends_one": "Your phone still sends for {{count}} reminder. Nobody else sees it.",
+      "pauseStillSends_other": "Your phone still sends for {{count}} reminders. Nobody else sees it.",
+      "stillUsed": "Still used for your own reminders."
+    },
+    "errors": {
+      "tooMany": "You have 100 reminders set, the most there can be. Delete one first.",
+      "personNotAllowed": "They don't share with you any more. Choose someone else.",
+      "placeGone": "The place or the reminder is gone. Choose again.",
+      "linkNotAvailable": "The linked item can't be opened any more. Remove the link to save."
+    },
+    "itemAction": "Remind me at a place"
   },
   "checkIn": {
     "open": "Check in",

@@ -1,6 +1,6 @@
-// One open screen's live-updates socket, as the web app keeps it: opened with the session cookie
-// from the instance's Origin, subscribed to the shopping list's events, and on a drop reopened
-// with where it stopped, to have the missed events replayed
+// A live-updates socket, as a screen of the web app or an app such as Home Assistant keeps it:
+// opened as the session's caller, subscribed to some types of events, and on a drop reopened with
+// where it stopped, to have the missed events replayed
 // (docs/live-updates/decisions/0001-websocket-with-replay.md).
 import {
   EVENTS_PATH,
@@ -15,7 +15,7 @@ import { z } from "zod";
 import type { ApiSession } from "./api.ts";
 import { eventKey, type Recorder } from "./recorder.ts";
 
-const SHOPPING_LIST_EVENT_TYPES = shoppingListEvents.map((event) => event.type);
+export const SHOPPING_LIST_EVENT_TYPES = shoppingListEvents.map((event) => event.type);
 
 const RECONNECT_AFTER_MS = 1000;
 
@@ -24,11 +24,17 @@ const shoppingListIdsSchema = z.object({ listId: z.string(), itemId: z.string().
 
 export type ShoppingListIds = z.infer<typeof shoppingListIdsSchema>;
 
+/** The ids in a shopping-list event; undefined for any other event. */
+export function shoppingListIdsIn(event: LiveEvent): ShoppingListIds | undefined {
+  return shoppingListIdsSchema.safeParse(event).data;
+}
+
 export interface LiveSocketOptions {
   readonly session: ApiSession;
   readonly recorder: Recorder;
-  /** Called on every shopping-list event, as a screen refetches the list it names. */
-  readonly onEvent: (ids: ShoppingListIds) => void;
+  readonly eventTypes: readonly string[];
+  /** Called on every event, as a screen refetches what it names. */
+  readonly onEvent: (event: LiveEvent) => void;
 }
 
 function parseServerMessage(data: WebSocket.RawData): ServerMessage | undefined {
@@ -62,7 +68,7 @@ export class LiveSocket {
       const url = new URL(EVENTS_PATH, session.baseUrl);
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
       const socket = new WebSocket(url, {
-        headers: { cookie: session.cookieHeader, origin: session.origin },
+        headers: session.callerHeaders,
       });
       this.#socket = socket;
       let subscribed = false;
@@ -70,7 +76,7 @@ export class LiveSocket {
       socket.on("open", () => {
         const subscribe: ClientMessage = {
           type: "subscribe",
-          events: SHOPPING_LIST_EVENT_TYPES,
+          events: [...this.#options.eventTypes],
           ...(this.#streamId === undefined || this.#lastSequence === undefined
             ? {}
             : { resume: { streamId: this.#streamId, sequence: this.#lastSequence } }),
@@ -104,6 +110,11 @@ export class LiveSocket {
     this.#socket?.close(1000);
   }
 
+  /** Loses the connection, as a network does; the socket opens again and catches up by itself. */
+  drop(): void {
+    this.#socket?.terminate();
+  }
+
   #onSubscribed(message: Extract<ServerMessage, { type: "subscribed" }>): void {
     const { recorder } = this.#options;
     recorder.catchUps[message.catchUp]++;
@@ -126,12 +137,9 @@ export class LiveSocket {
       if (sequence <= this.#replayUntil) recorder.eventsReplayed++;
       this.#lastSequence = Math.max(this.#lastSequence ?? 0, sequence);
     }
-    const ids = shoppingListIdsSchema.safeParse(event);
-    if (!ids.success) return;
-    if (ids.data.itemId !== undefined) {
-      recorder.recordEvent(eventKey(event.type, ids.data.itemId), performance.now());
-    }
-    this.#options.onEvent(ids.data);
+    const itemId = shoppingListIdsIn(event)?.itemId;
+    if (itemId !== undefined) recorder.recordEvent(eventKey(event.type, itemId), performance.now());
+    this.#options.onEvent(event);
   }
 
   #reconnect(): void {

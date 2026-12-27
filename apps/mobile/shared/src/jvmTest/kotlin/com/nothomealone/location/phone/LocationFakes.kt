@@ -81,6 +81,10 @@ class FakeLocationPhoneApi : LocationPhoneApi {
     var sharing: GetLocationSharing200Response = sharingJson()
     var noticesShown = 0
 
+    /** Whether the server asks the phone to send for own reminders, or throws; what it reported is in [reminderPhones]. */
+    var sendForOwnReminders: () -> Boolean = { false }
+    val reminderPhones = mutableListOf<Boolean>()
+
     override suspend fun uploadPositions(request: UploadLocationPositionsRequest): UploadLocationPositions200Response {
         uploads += request
         return upload(request)
@@ -96,12 +100,23 @@ class FakeLocationPhoneApi : LocationPhoneApi {
     override suspend fun markNoticeShown() {
         noticesShown++
     }
+
+    override suspend fun setReminderPhone(canSend: Boolean): Boolean {
+        reminderPhones += canSend
+        return sendForOwnReminders()
+    }
 }
 
 fun stored(
     watched: Boolean = false,
     sharing: UploadLocationPositions200Response.Sharing = UploadLocationPositions200Response.Sharing.on,
-) = UploadLocationPositions200Response(refused = emptyList(), watched = watched, sharing = sharing)
+    sendForOwnReminders: Boolean? = null,
+) = UploadLocationPositions200Response(
+    refused = emptyList(),
+    watched = watched,
+    sharing = sharing,
+    sendForOwnReminders = sendForOwnReminders,
+)
 
 fun sharingJson(
     shareWith: List<String> = emptyList(),

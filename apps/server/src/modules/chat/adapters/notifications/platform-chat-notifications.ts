@@ -1,5 +1,6 @@
 import { CHAT_MODULE_KEY } from "@nothomealone/contracts";
 import type { ModulePlatform } from "../../../../platform/modules/index.ts";
+import { conversationPath } from "../../domain/conversation-path.ts";
 import { isFamilyWide, type Conversation } from "../../domain/conversation.ts";
 import type {
   ChatNotifications,
@@ -14,11 +15,6 @@ export const MENTION = "mention";
 export const POLL_CLOSED = "poll-closed";
 /** The body of a message notification that tells of one message of files alone. */
 export const NEW_FILES_BODY_KEY = "notifications.newFiles";
-
-/** The app's path of a conversation, which its notifications open. */
-export function conversationPath(conversationId: string): string {
-  return `/chat/${conversationId}`;
-}
 
 /** Which texts a notification shows: General's, a room's, or a direct message's. */
 type NoticeContext = "general" | "room" | "direct";

@@ -12,6 +12,8 @@ data class Place(
     val createdBy: String,
     /** What the map and the lists draw it with. */
     val icon: PlaceIcon = PlaceIcon.Pin,
+    /** Whether a Parent marked it as the family's Home, at most one place; null from an older server, which knows no Home. */
+    val isHome: Boolean? = null,
 )
 
 /** A place's icon, one of eight (docs/location/design/redesign.html B.6); the pin when none was picked. */

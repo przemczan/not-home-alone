@@ -179,6 +179,7 @@ internal fun NotesPlaceContent(
             ) { notes ->
                 NotesSections(
                     sections = placeSections(notes, time),
+                    members = uiState.members,
                     time = time,
                     padding = padding,
                     onOpen = { actions.onOpenNote(it.id) },

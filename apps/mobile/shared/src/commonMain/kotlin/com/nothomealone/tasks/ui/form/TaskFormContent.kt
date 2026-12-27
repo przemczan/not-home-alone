@@ -3,6 +3,7 @@ package com.nothomealone.tasks.ui.form
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.nothomealone.members.Member
 import com.nothomealone.repeat.repeatSummaryText
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.common_errors_points_need_rewards
@@ -47,6 +48,7 @@ import com.nothomealone.resources.tasks_task_unknown_member
 import com.nothomealone.tasks.data.CHECKLIST_STEP_MAX_LENGTH
 import com.nothomealone.tasks.data.TASK_DESCRIPTION_MAX_LENGTH
 import com.nothomealone.tasks.data.TASK_TITLE_MAX_LENGTH
+import com.nothomealone.tasks.data.TaskAssignee
 import com.nothomealone.tasks.data.TaskCategory
 import com.nothomealone.tasks.data.TaskPriority
 import com.nothomealone.tasks.ui.categoryName
@@ -103,7 +105,13 @@ internal fun TaskFormFieldsContent(
     )
     FieldError(uiState, TaskFieldError.NeedsTitle, Res.string.tasks_form_title_required)
     if (!uiState.draft.private) AssigneeChips(uiState, viewModel)
-    DueChips(fields, uiState, viewModel)
+    DueChips(
+        openedWith = fields.opened.dueDate,
+        due = uiState.draft.dueDate,
+        today = uiState.today,
+        onDue = { date -> viewModel.onDraftChange { withDueDate(date) } },
+        onOtherDay = { fields.open(TaskPicker.Due()) },
+    )
     uiState.draft.dueTime?.let { time ->
         ValueRow(
             label = stringResource(Res.string.tasks_form_mobile_time),
@@ -127,7 +135,7 @@ private fun FieldError(
     if (error in uiState.errors) PanelError(stringResource(text))
 }
 
-/** Anyone, then each member who may be given the task, in their colours; one is chosen. */
+/** Who the task is given to, with the server's refusal of the member picked under the chips. */
 @Composable
 private fun AssigneeChips(
     uiState: TaskFormUiState,
@@ -135,21 +143,41 @@ private fun AssigneeChips(
 ) {
     val chosen = uiState.draft.assigneeId
     PanelLabel(stringResource(Res.string.tasks_form_assignee))
+    AssigneeChoiceChips(
+        assignees = uiState.assignees,
+        members = uiState.members,
+        isChosen = { it == chosen },
+        onChoose = { viewModel.onDraftChange { copy(assigneeId = it) } },
+    )
+    FieldError(uiState, TaskFieldError.AssigneeNotAllowed, Res.string.tasks_form_assignee_not_allowed)
+}
+
+/**
+ * Anyone, then each member who may be given the task, in their colours; [onChoose] gets null for Anyone. A caller
+ * that has nothing chosen yet answers false to every [isChosen].
+ */
+@Composable
+internal fun AssigneeChoiceChips(
+    assignees: List<TaskAssignee>,
+    members: List<Member>,
+    isChosen: (String?) -> Boolean,
+    onChoose: (String?) -> Unit,
+) {
     ChipGroup {
         ChoiceChip(
             text = stringResource(Res.string.tasks_task_anyone),
-            selected = chosen == null,
-            onSelectedChange = { viewModel.onDraftChange { copy(assigneeId = null) } },
+            selected = isChosen(null),
+            onSelectedChange = { onChoose(null) },
             onlyOne = true,
             icon = Res.drawable.ic_users,
         )
-        uiState.assignees.forEach { assignee ->
-            val member = uiState.members.find { it.id == assignee.memberId }
+        assignees.forEach { assignee ->
+            val member = members.find { it.id == assignee.memberId }
             val name = assignee.displayName.ifEmpty { stringResource(Res.string.tasks_task_unknown_member) }
             ChoiceChip(
                 text = if (assignee.displayName.isEmpty()) name else greetingName(name),
-                selected = chosen == assignee.memberId,
-                onSelectedChange = { viewModel.onDraftChange { copy(assigneeId = assignee.memberId) } },
+                selected = isChosen(assignee.memberId),
+                onSelectedChange = { onChoose(assignee.memberId) },
                 onlyOne = true,
                 leading = {
                     Avatar(name = name, color = memberColor(member?.colour), size = AvatarSize.Xs, photoUrl = member?.avatarUrl)
@@ -157,37 +185,37 @@ private fun AssigneeChips(
             )
         }
     }
-    FieldError(uiState, TaskFieldError.AssigneeNotAllowed, Res.string.tasks_form_assignee_not_allowed)
 }
 
 /** The task's own day first, then the usual ones and the one picked, "Other day" for the rest, and none. */
 @Composable
-private fun DueChips(
-    fields: TaskFormFields,
-    uiState: TaskFormUiState,
-    viewModel: TaskFormViewModel,
+internal fun DueChips(
+    openedWith: LocalDate?,
+    due: LocalDate?,
+    today: LocalDate,
+    onDue: (LocalDate?) -> Unit,
+    onOtherDay: () -> Unit,
 ) {
-    val due = uiState.draft.dueDate
-    val tomorrow = uiState.today.plus(1, DateTimeUnit.DAY)
+    val tomorrow = today.plus(1, DateTimeUnit.DAY)
     PanelLabel(stringResource(Res.string.tasks_form_mobile_due))
     ChipGroup {
-        listOfNotNull(fields.opened.dueDate, uiState.today, tomorrow, due).distinct().forEach { date ->
+        listOfNotNull(openedWith, today, tomorrow, due).distinct().forEach { date ->
             ChoiceChip(
-                text = dayName(date, uiState.today, tomorrow),
+                text = dayName(date, today, tomorrow),
                 selected = date == due,
-                onSelectedChange = { viewModel.onDraftChange { withDueDate(date) } },
+                onSelectedChange = { onDue(date) },
                 onlyOne = true,
             )
         }
         AddMoreChip(
             text = stringResource(Res.string.tasks_form_mobile_other_day),
             icon = Res.drawable.ic_calendar,
-            onClick = { fields.open(TaskPicker.Due()) },
+            onClick = onOtherDay,
         )
         ChoiceChip(
             text = stringResource(Res.string.tasks_form_mobile_no_date),
             selected = due == null,
-            onSelectedChange = { viewModel.onDraftChange { withDueDate(null) } },
+            onSelectedChange = { onDue(null) },
             onlyOne = true,
         )
     }

@@ -119,12 +119,12 @@ async function typeRow(name: string): Promise<HTMLElement> {
 }
 
 describe("Account › Notifications › settings", () => {
-  it("shows the types in a card per module, the platform's under Admin alerts", async () => {
+  it("shows the types in a card per module, the platform's under Account and server", async () => {
     settingsApi();
     renderApp("/account/notifications", [shoppingList]);
 
     const shopping = await screen.findByRole("list", { name: "Shopping list" });
-    const admin = screen.getByRole("list", { name: "Admin alerts" });
+    const admin = screen.getByRole("list", { name: "Account and server" });
     expect(within(shopping).getByRole("group", { name: "Add an item" })).toBeVisible();
     expect(within(admin).getByRole("group", { name: "Admin reset" })).toBeVisible();
     expect(within(admin).getByRole("group", { name: "Free space running low" })).toBeVisible();

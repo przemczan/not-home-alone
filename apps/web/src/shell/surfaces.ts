@@ -72,7 +72,7 @@ export interface WebSurface {
    * An action the module offers on other modules' items, such as chat's Send to chat
    * (docs/modules/decisions/0018-item-actions-through-the-shell.md). The shell puts it in an
    * item's menu while this module is open to the member with `needs`, never on the module's own
-   * items or a private one, so the item's module never imports this one.
+   * items, nor on a private one unless it takes them, so the item's module never imports this one.
    */
   readonly itemAction?: ItemActionSlot;
   /**
@@ -109,6 +109,11 @@ export interface ItemActionSlot {
   readonly icon: IconName;
   /** The member's permission on the offering module the action needs. */
   readonly needs: Exclude<Permission, "none">;
+  /**
+   * Whether the action is offered on private items too: only one that shows the item to nobody
+   * else may take them. Left out, it isn't.
+   */
+  readonly takesPrivateItems?: boolean;
   /** Opened by the menu item, mounted only while open; it closes itself through `onClose`. */
   readonly Dialog: ComponentType<ItemActionDialogProps>;
 }

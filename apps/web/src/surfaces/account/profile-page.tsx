@@ -9,7 +9,6 @@ import { ConfirmedAction, SectionGroup } from "../../shell/action-section.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { ProfileForm } from "../../shell/profile/profile-form.tsx";
 import { useLeaveSignedOut } from "../../shell/use-leave-signed-out.ts";
-import { AccountLayout } from "./account-layout.tsx";
 
 /**
  * Account › Profile: how the family sees the member, their language and their email, each card
@@ -21,7 +20,7 @@ export function ProfilePage() {
   const session = useSession();
   const parent = session.data?.signedIn === true && session.data.member.role === "parent";
   return (
-    <AccountLayout current="profile" intro={t("profile.intro")}>
+    <>
       {profile.isSuccess ? (
         <ProfileForm profile={profile.data} />
       ) : (
@@ -42,7 +41,7 @@ export function ProfilePage() {
         </Card>
       )}
       {profile.isSuccess && parent ? <DeleteAccountSection /> : null}
-    </AccountLayout>
+    </>
   );
 }
 

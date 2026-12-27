@@ -96,6 +96,20 @@ describe("useItemActions", () => {
     expect(result.current.menuItems).toEqual([]);
   });
 
+  it("offers an action that takes private items on one, unless its link never opens", () => {
+    const location = offering("location", "view");
+    const surfaces: readonly WebSurface[] = [
+      chat,
+      { ...location, itemAction: { ...location.itemAction!, takesPrivateItems: true } },
+    ];
+    const modules = [entry("chat", "edit"), entry("location", "view")];
+    const privateList = { ...sharedList, private: true };
+    expect(actions(privateList, surfaces, modules).result.current.menuItems).toHaveLength(1);
+    expect(
+      actions({ ...privateList, linkable: false }, surfaces, modules).result.current.menuItems,
+    ).toEqual([]);
+  });
+
   it("offers one action with chat's permission edit, which opens its dialog", async () => {
     const { result } = actions(sharedList, [chat], [entry("chat", "edit")]);
     expect(result.current.menuItems).toHaveLength(1);

@@ -65,7 +65,8 @@ export class CreateNote {
     });
     this.#transactions.run(() => {
       this.#notes.add(note);
-      for (const item of checklist) this.#checklist.add(item);
+      // Not `add`, which would record the note just added as changed too.
+      this.#checklist.replaceChecklistItems(note.familyId, note.id, checklist);
       this.#contentChanges.contentChanged(note.familyId, note.id, actor.memberId, note.createdAt);
     });
     this.#changes.noteCreated(note);

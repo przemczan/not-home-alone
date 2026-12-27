@@ -9,6 +9,7 @@ import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.shopping_list_clear_bought_cleared
 import com.nothomealone.resources.shopping_list_list_screen_deleted
+import com.nothomealone.resources.shopping_list_select_items_deleted
 import com.nothomealone.shoppinglist.data.DroppedChange
 import com.nothomealone.shoppinglist.data.NeedsConnectionException
 import com.nothomealone.shoppinglist.data.NewItem
@@ -92,6 +93,21 @@ class ShoppingListViewModelTest {
             val notice = assertIs<ShoppingNotice.Done>(model.notices.first())
             assertEquals(NoticeText.Counted(Res.plurals.shopping_list_clear_bought_cleared, 2), notice.text)
             assertNull(notice.onUndo)
+        }
+
+    @Test
+    fun deletingPickedItemsHidesThemAtOnceAndSendsThemOnceUndoIsGone() =
+        runTest {
+            val model = model()
+
+            model.onDeleteItems(setOf("i3", "i8"))
+
+            assertEquals(setOf("i3", "i8"), model.uiState.first { it.removedItemIds.isNotEmpty() }.removedItemIds)
+            assertEquals(emptyList(), repository.calls)
+            val notice = assertIs<ShoppingNotice.Done>(model.notices.first())
+            assertEquals(NoticeText.Counted(Res.plurals.shopping_list_select_items_deleted, 2), notice.text)
+            notice.onKept()
+            assertEquals(listOf("deleteItems l2 i3,i8"), repository.calls)
         }
 
     @Test

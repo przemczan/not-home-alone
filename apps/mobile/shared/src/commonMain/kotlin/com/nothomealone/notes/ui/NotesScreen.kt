@@ -106,6 +106,7 @@ internal fun noteOptionsOfList(
     NotesNotices(viewModel.changes, snackbar, carriedNotices, accepts)
     return NoteOptions(
         folders = uiState.loadedFolders,
+        members = uiState.members,
         permissions = uiState.permissions,
         changes = viewModel.changes,
         guard = guard,
@@ -209,6 +210,7 @@ internal fun NotesContent(
             ) { notes ->
                 NotesSections(
                     sections = allNotesSections(notes, time),
+                    members = uiState.members,
                     time = time,
                     padding = padding,
                     onOpen = { actions.onOpenNote(it.id) },

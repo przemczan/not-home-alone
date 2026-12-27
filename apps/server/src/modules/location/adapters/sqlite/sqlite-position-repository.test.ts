@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Database } from "../../../../platform/database/open.ts";
+import { Transactions } from "../../../../platform/database/transactions.ts";
 import { FakeClock } from "../../../../test-support/fake-clock.ts";
 import { migratedDatabase } from "../../../../test-support/test-app.ts";
 import { PurgeHistory } from "../../application/the-map.ts";
@@ -13,7 +14,6 @@ import {
 } from "./sqlite-location-family-repositories.ts";
 import { SqlitePositionRepository } from "./sqlite-position-repository.ts";
 import { SqliteSharingPeriodRepository } from "./sqlite-sharing-period-repository.ts";
-import { SqliteTransactionRunner } from "./sqlite-transaction-runner.ts";
 
 const databases: Database[] = [];
 
@@ -209,7 +209,7 @@ describe("the history purge", () => {
       positions,
       periods: new SqliteSharingPeriodRepository(db),
       settings: new SqliteLocationSettingsRepository(db),
-      transactions: new SqliteTransactionRunner(sqlite),
+      transactions: new Transactions(sqlite),
       clock,
     }).run();
 

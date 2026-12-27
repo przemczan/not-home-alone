@@ -24,6 +24,7 @@ import com.nothomealone.location.setup.LocationSetupUiState
 import com.nothomealone.location.setup.MissingSetting
 import com.nothomealone.location.setup.PhoneMaker
 import com.nothomealone.location.setup.PhoneReadiness
+import com.nothomealone.location.setup.SetupPurpose
 import com.nothomealone.location.setup.SetupStep
 import com.nothomealone.location.ui.history.HistoryPanels
 import com.nothomealone.location.ui.history.LocationHistoryActions
@@ -211,6 +212,7 @@ class LocationScreenshotTest {
     private fun setup(
         step: SetupStep,
         phone: PhoneReadiness = PhoneReadiness(),
+        purpose: SetupPurpose = SetupPurpose.Sharing,
         fontScale: Float = 1f,
     ) = Scene(fontScale = fontScale) {
         LocationSetupContent(
@@ -223,6 +225,7 @@ class LocationScreenshotTest {
                     phone = phone,
                     backgroundOption = "Allow all the time",
                     childWithoutControl = false,
+                    purpose = purpose,
                 ),
             actions = LocationSetupActions(),
         )
@@ -300,6 +303,9 @@ class LocationScreenshotTest {
             "location-history-error" to history(PanelView.Open, LoadState.Error(IllegalStateException("offline"))),
             "location-history-map-failed" to history(renderers = failingRenderers),
             "location-setup-location" to setup(SetupStep.Location),
+            "location-reminders-offer" to setup(SetupStep.Location, purpose = SetupPurpose.OwnRemindersOffer),
+            "location-reminders-offer-text-200" to
+                setup(SetupStep.Location, purpose = SetupPurpose.OwnRemindersOffer, fontScale = 2f),
             "location-setup-background" to setup(SetupStep.Background),
             "location-setup-background-text-200" to setup(SetupStep.Background, fontScale = 2f),
             "location-setup-battery" to setup(SetupStep.Battery, PhoneReadiness(batteryOptimised = true)),

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { ORIGIN, PORT } from "./e2e/support/instance.ts";
+import { MOCK_AI_ADDRESS } from "./e2e/support/mock-ai-provider.ts";
 import { MOCK_APPLE_ORIGIN } from "./e2e/support/mock-apple-provider.ts";
 import { MOCK_GITHUB_ORIGIN, MOCK_GITHUB_REPOSITORY } from "./e2e/support/mock-github-release.ts";
 import { MOCK_OIDC_ORIGIN } from "./e2e/support/mock-oidc-provider.ts";
@@ -75,6 +76,13 @@ export default defineConfig({
       reuseExistingServer: false,
       stdout: "pipe",
     },
+    // An OpenAI-compatible model at home, which e2e/ai-provider.spec.ts connects.
+    {
+      command: "node e2e/support/mock-ai-provider.ts",
+      url: `${MOCK_AI_ADDRESS}/models`,
+      reuseExistingServer: false,
+      stdout: "pipe",
+    },
   ],
   projects: [
     // Makes the instance's one admin, whom every later test's family starts from, so it runs
@@ -90,6 +98,7 @@ export default defineConfig({
       // Check now is limited to once a minute per instance, so Settings › Updates runs once too.
       testIgnore: [
         "accounts-journey.spec.ts",
+        "ai-provider.spec.ts",
         "shopping-list-switch.spec.ts",
         "chat-links.spec.ts",
         "send-to-chat.spec.ts",
@@ -107,6 +116,7 @@ export default defineConfig({
       name: "desktop",
       testIgnore: [
         "accounts-journey.spec.ts",
+        "ai-provider.spec.ts",
         "shopping-list-switch.spec.ts",
         "chat-links.spec.ts",
         "send-to-chat.spec.ts",
@@ -156,6 +166,14 @@ export default defineConfig({
       name: "family",
       testMatch: "family-settings.spec.ts",
       dependencies: ["switching"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    // Connects the family's one AI provider, which puts "Just say it" on everyone's Today, so it
+    // runs once the projects that switch modules are done, and removes what it connected.
+    {
+      name: "ai-provider",
+      testMatch: "ai-provider.spec.ts",
+      dependencies: ["audit-log", "family"],
       use: { ...devices["Desktop Chrome"] },
     },
     // Adds an SSO provider, whose button the sign-in, join and confirm pages then show to every

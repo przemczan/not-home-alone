@@ -23,15 +23,13 @@ export function deleteTask(
 }
 
 /**
- * Tells open screens a deleted task is gone and takes back its notifications and its comments'
- * mentions, once the transaction that deleted it has committed. Every path that deletes a task
- * ends here.
+ * Takes back a deleted task's notifications and its comments' mentions, once the transaction that
+ * deleted it has committed. Every path that deletes a task ends here; its caller tells open screens.
  */
-export function announceDeleted(
-  writing: Pick<TaskWriting, "changes" | "notifications">,
+export function withdrawDeleted(
+  writing: Pick<TaskWriting, "notifications">,
   deleted: DeletedTask,
 ): void {
-  writing.changes.taskDeleted(deleted.task);
   writing.notifications.taskDeleted(deleted.task.id);
   for (const commentId of deleted.commentIds) writing.notifications.commentDeleted(commentId);
 }

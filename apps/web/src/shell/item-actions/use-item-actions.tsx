@@ -11,8 +11,14 @@ export interface ItemActionsInput {
   readonly link: StoredLink;
   /** The item's title, as its page shows it. */
   readonly title: string;
-  /** A private item is offered no action: nobody else could open what it would share. */
+  /** A private item is offered only the actions that take private items. */
   readonly private: boolean;
+  /**
+   * False for an item whose link never opens, even for its owner, such as a private note: it is
+   * offered no action.
+   * @defaultValue true
+   */
+  readonly linkable?: boolean;
   /** Text the action's dialog starts with, such as a repeating event's opened occurrence. */
   readonly suggestedText?: string;
 }
@@ -27,9 +33,10 @@ export interface ItemActions {
 /**
  * The actions other modules offer on an item (docs/modules/decisions/0018-item-actions-through-the-
  * shell.md): each while its module is on and the member's permission on it meets its `needs`,
- * never the item's own module's, and none on a private item or while the modules load. Offline
- * each is disabled, saying so under its name. The open dialog is kept in state, so a live module
- * change doesn't close it and lose what was typed: the dialog says so itself.
+ * never the item's own module's, on a private item only those that take private items, and none
+ * while the modules load. Offline each is disabled, saying so under its name. The open dialog is
+ * kept in state, so a live module change doesn't close it and lose what was typed: the dialog says
+ * so itself.
  */
 export function useItemActions(input: ItemActionsInput): ItemActions {
   const { t } = useTranslation();
@@ -39,12 +46,13 @@ export function useItemActions(input: ItemActionsInput): ItemActions {
   const [open, setOpen] = useState<ComponentType<ItemActionDialogProps> | undefined>(undefined);
 
   const offered =
-    input.private || !modules.isSuccess
+    input.linkable === false || !modules.isSuccess
       ? []
       : surfaces.filter(
           (surface) =>
             surface.itemAction !== undefined &&
             surface.key !== input.link.module &&
+            (!input.private || surface.itemAction.takesPrivateItems === true) &&
             moduleOpenWith(surface.key, surface.itemAction.needs, modules.data.modules),
         );
 

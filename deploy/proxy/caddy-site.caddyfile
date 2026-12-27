@@ -4,7 +4,7 @@
 # Caddy gets the certificate and sends X-Forwarded-For and -Proto itself.
 @@DOMAIN@@ {
 	encode zstd gzip
-	# Live updates are server-sent events and uploads stream in tus chunks: nothing is buffered.
+	# Uploads stream in tus chunks and answers as they are sent: nothing is buffered.
 	reverse_proxy 127.0.0.1:@@PORT@@ {
 		flush_interval -1
 	}

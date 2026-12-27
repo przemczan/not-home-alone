@@ -97,15 +97,16 @@ fun listJson(
        |"boughtItemCount":$bought,"private":false,"archivedAt":null,"pinned":$pinned}
     """.trimMargin()
 
-/** An item as the server answers it, not bought unless [boughtBy] says who bought it. */
+/** An item as the server answers it, not bought unless [boughtBy] says who bought it, with [more] fields at its end. */
 fun itemJson(
     id: String = "i1",
     name: String = "Milk",
     boughtBy: String? = null,
     note: String? = null,
+    more: String = "",
 ) = """{"id":"$id","name":"$name","quantity":1,"unit":null,"category":"dairy","note":${note?.let { "\"$it\"" }},
        |"addedBy":"m2","addedAt":"2026-12-10T10:00:00Z","boughtBy":${boughtBy?.let { "\"$it\"" }},
-       |"boughtAt":${boughtBy?.let { "\"2026-12-11T10:00:00Z\"" }}}
+       |"boughtAt":${boughtBy?.let { "\"2026-12-11T10:00:00Z\"" }}$more}
     """.trimMargin()
 
 fun MockRequestHandleScope.respondJson(

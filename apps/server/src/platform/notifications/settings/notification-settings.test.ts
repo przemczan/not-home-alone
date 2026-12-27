@@ -9,6 +9,8 @@ import type { NotificationRecipient } from "../notification-recipients.ts";
 import { NotificationTypeRegistry } from "../notification-types.ts";
 import {
   ADMIN_RESET,
+  AI_PROVIDER_NEEDS_ADMIN,
+  WEBHOOK_SWITCHED_OFF,
   BACKUP_FAILED,
   BACKUPS_WORK_AGAIN,
   FREE_SPACE_LOW,
@@ -27,7 +29,14 @@ const CHORES = "chores";
 const CHORE_ADDED = `${CHORES}.chore-added`;
 const CHORE_DONE = `${CHORES}.chore-done`;
 const FAMILY_NEWS = "family-news";
-const ADMIN_TYPES = [ADMIN_RESET, FREE_SPACE_LOW, BACKUP_FAILED, BACKUPS_WORK_AGAIN];
+const ADMIN_TYPES = [
+  ADMIN_RESET,
+  FREE_SPACE_LOW,
+  BACKUP_FAILED,
+  BACKUPS_WORK_AGAIN,
+  AI_PROVIDER_NEEDS_ADMIN,
+  WEBHOOK_SWITCHED_OFF,
+];
 
 const parent = recipient("parent-1", "parent");
 const admin = recipient("admin-1", "parent", true);
@@ -93,7 +102,7 @@ function setup() {
       },
     ],
     [
-      ...platformNotificationTypes,
+      ...platformNotificationTypes.filter((type) => type.audience === "admins"),
       { name: FAMILY_NEWS, titleKey: "familyNews.title", audience: "members" },
     ],
   );

@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.nothomealone.madethrough.madeThroughMark
+import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.shopping_list_list_saving
@@ -35,6 +37,7 @@ internal class ItemRowActions(
 internal fun ItemRow(
     shown: ShownItem,
     mayTick: Boolean,
+    members: List<Member>,
     actions: ItemRowActions,
     says: String? = null,
 ) {
@@ -46,6 +49,7 @@ internal fun ItemRow(
         title = item.name,
         supporting = says ?: details,
         value = amount,
+        mark = madeThroughMark(item.madeThrough, members),
         lead = { ItemCircle(shown, mayTick, actions.onSetBought) },
         emphasis = if (item.bought) RowEmphasis.Done else RowEmphasis.Plain,
         swipe =

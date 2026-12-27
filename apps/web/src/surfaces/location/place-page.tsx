@@ -35,7 +35,7 @@ import { circleSpots } from "./map-view.ts";
 import { editPlaceHref, placesPath } from "./paths.ts";
 import { PlaceAlerts, type AlertPerson } from "./place-alerts.tsx";
 import { GonePlace } from "./place-form-page.tsx";
-import { PlacePaneHeading, PlacesLayout, PlacesNotLoaded } from "./places-page.tsx";
+import { HomeBadge, PlacePaneHeading, PlacesLayout, PlacesNotLoaded } from "./places-page.tsx";
 import { mapPlacesOf, useCanEditLocation, useMayDeletePlace, useRadiusText } from "./places.ts";
 import { useNameList } from "./sharing-time.ts";
 import { useClock } from "./use-clock.ts";
@@ -226,14 +226,17 @@ function PlacePane({ place }: { readonly place: Place }) {
           />
         }
         after={
-          canEdit ? (
-            <RouterIconButtonLink
-              to={placesPath}
-              href={editPlaceHref(place.id)}
-              label={t("places.place.edit")}
-              icon={<Icon name="pencil" size={20} />}
-            />
-          ) : undefined
+          <>
+            {place.isHome === true ? <HomeBadge /> : null}
+            {canEdit ? (
+              <RouterIconButtonLink
+                to={placesPath}
+                href={editPlaceHref(place.id)}
+                label={t("places.place.edit")}
+                icon={<Icon name="pencil" size={20} />}
+              />
+            ) : null}
+          </>
         }
       />
       <PlaceLine place={place} />

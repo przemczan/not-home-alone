@@ -322,3 +322,50 @@ export class GoogleAccountSignInNotOffered extends AccountsError {
 export class SecondFactorRequired extends AccountsError {
   override readonly name = "SecondFactorRequired";
 }
+
+/** No connection of the family has this id, it has ended, or the change isn't for its kind. */
+export class ConnectionNotFound extends AccountsError {
+  override readonly name = "ConnectionNotFound";
+}
+
+/** An integration session may create tasks only with view on Tasks. */
+export class CreateTasksNeedsTasks extends AccountsError {
+  override readonly name = "CreateTasksNeedsTasks";
+}
+
+/**
+ * Why an app's request to connect as an assistant can't be trusted, as the contracts'
+ * `assistantSignInInvalidReasons` name them.
+ */
+export type AssistantSignInInvalidReason =
+  "unknown-app" | "app-details-unusable" | "way-back-not-registered" | "another-resource";
+
+/** The app's request can't be trusted, so the member must not be sent back to it. */
+export class AssistantSignInInvalid extends AccountsError {
+  override readonly name = "AssistantSignInInvalid";
+  readonly reason: AssistantSignInInvalidReason;
+
+  constructor(reason: AssistantSignInInvalidReason) {
+    super();
+    this.reason = reason;
+  }
+}
+
+/** A module ticked for an assistant isn't on offer to the member. */
+export class AssistantModuleNotOffered extends AccountsError {
+  override readonly name = "AssistantModuleNotOffered";
+}
+
+/** Why an app gets no tokens, in OAuth's words (RFC 6749 §5.2, RFC 8707). */
+export type AssistantTokenRefusal = "invalid_client" | "invalid_grant" | "invalid_target";
+
+/** An app's code or refresh token gets it no tokens. */
+export class AssistantTokenRefused extends AccountsError {
+  override readonly name = "AssistantTokenRefused";
+  readonly reason: AssistantTokenRefusal;
+
+  constructor(reason: AssistantTokenRefusal) {
+    super();
+    this.reason = reason;
+  }
+}

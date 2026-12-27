@@ -25,6 +25,9 @@ import { defaultMigrationsFolder } from "./main.ts";
 import { openServerCommands } from "./open-server-commands.ts";
 import { RESTORE_USAGE } from "./server-command-line.ts";
 
+/** Settings › Integrations in the web app. */
+const INTEGRATIONS_PATH = "/settings/integrations";
+
 /** `/run/systemd/system` exists while systemd is the init system (sd_booted(3)). */
 const SYSTEMD_RUNTIME_FOLDER = "/run/systemd/system";
 
@@ -200,7 +203,10 @@ function isDamagedDatabase(error: unknown): error is Error {
   );
 }
 
-export function restoredMessage(result: RestoreResult, config: Pick<Config, "dataDir">): string {
+export function restoredMessage(
+  result: RestoreResult,
+  config: Pick<Config, "dataDir" | "publicOrigin">,
+): string {
   const lines = [
     `Restored from ${result.restoredFrom}. The data before the restore is kept as ${result.keptAs}.`,
   ];
@@ -210,6 +216,12 @@ export function restoredMessage(result: RestoreResult, config: Pick<Config, "dat
   if (result.keyPending) {
     lines.push(
       `The backup's secret key differs from the one given as a secret: replace that secret with ${join(config.dataDir, RESTORED_SECRET_KEY)} before starting the server.`,
+    );
+  }
+  if (result.connections > 0) {
+    const integrations = `${config.publicOrigin ?? ""}${INTEGRATIONS_PATH}`;
+    lines.push(
+      `The backup's connections (${String(result.connections)}) are back and can sign in again, even any ended since. Check them in Settings › Integrations: ${integrations}`,
     );
   }
   return lines.join("\n");

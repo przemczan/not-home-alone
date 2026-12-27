@@ -73,9 +73,12 @@ export function renamed(list: ShoppingList, name: string, at: Date): ShoppingLis
   return { ...list, name: normalizeListName(name), updatedAt: at };
 }
 
-/** Whether the member sees the list: a shared one, or one they own. A Parent or an admin is no exception. */
-export function canSee(list: ShoppingList, memberId: string): boolean {
-  return list.visibility === "shared" || list.ownerId === memberId;
+/**
+ * Whether the member sees the list: a shared one, or one they own. A Parent or an admin is no
+ * exception; null, an integration session, sees shared lists only.
+ */
+export function canSee(list: ShoppingList, memberId: string | null): boolean {
+  return list.visibility === "shared" || (memberId !== null && list.ownerId === memberId);
 }
 
 /**

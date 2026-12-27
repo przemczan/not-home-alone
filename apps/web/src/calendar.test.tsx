@@ -668,6 +668,17 @@ describe("the event's screen", () => {
     expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
   });
 
+  it("says which assistant changed it", async () => {
+    stubApi({
+      ...platform("edit"),
+      [`GET /api/v1/calendar/events/${EVENT_ID}`]: () =>
+        event({ changedThrough: { id: "c2", name: "Claude", memberId: ANNA } }),
+    });
+    renderApp(`/calendar/events/${EVENT_ID}`, surfaces);
+
+    expect(await screen.findByText("Changed by Anna through Claude")).toBeVisible();
+  });
+
   it("shows an all-day event as dates", async () => {
     stubApi({
       ...platform("edit"),

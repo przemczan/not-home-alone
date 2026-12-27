@@ -2,13 +2,16 @@ import {
   commentAddedEvent,
   commentDeletedEvent,
   pointsChangedEvent,
+  taskApprovedEvent,
   taskChangedEvent,
   taskCreatedEvent,
   taskDeletedEvent,
   taskDoneEvent,
+  taskSentBackEvent,
   taskShownEvent,
   taskStatusChangedEvent,
   taskUndoneEvent,
+  taskWaitingForApprovalEvent,
   type LiveEventPayload,
   type TasksLiveEvent,
 } from "@nothomealone/contracts";
@@ -67,6 +70,21 @@ export class LiveTaskChanges implements TaskChanges {
     this.#events.publish({ type: taskStatusChangedEvent.type, taskId: task.id }, audienceOf(task));
   }
 
+  taskWaitingForApproval(task: ChangedTask): void {
+    this.#events.publish(
+      { type: taskWaitingForApprovalEvent.type, taskId: task.id },
+      audienceOf(task),
+    );
+  }
+
+  taskApproved(task: ChangedTask): void {
+    this.#events.publish({ type: taskApprovedEvent.type, taskId: task.id }, audienceOf(task));
+  }
+
+  taskSentBack(task: ChangedTask): void {
+    this.#events.publish({ type: taskSentBackEvent.type, taskId: task.id }, audienceOf(task));
+  }
+
   /** Rewards' audience for it: the member and every Parent, each once. */
   pointsChanged(memberId: string): void {
     const parentIds = this.#members.parents().map((parent) => parent.memberId);
@@ -94,5 +112,7 @@ export class LiveTaskChanges implements TaskChanges {
 /** Only its owner sees a private task, so only they hear of it; a shared task reaches everyone. */
 function audienceOf(task: ChangedTask): PublishOptions {
   if (!task.private) return everyoneWithView;
-  return { audience: { kind: "members", memberIds: [task.ownerId] } };
+  return {
+    audience: { kind: "members", memberIds: task.ownerId === null ? [] : [task.ownerId] },
+  };
 }

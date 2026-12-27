@@ -14,9 +14,11 @@ import {
   temporaryFileStorage,
 } from "../../../../test-support/test-app.ts";
 import { unusedDiskSpace } from "../../../../test-support/unused-disk-space.ts";
+import { noMadeThrough } from "../../../../test-support/no-made-through.ts";
 import { unusedOutgoingFetch, unusedSeals } from "../../../../test-support/unused-outgoing.ts";
 import { unusedEmail } from "../../../../test-support/unused-email.ts";
 import { unusedAppPush } from "../../../../test-support/unused-app-push.ts";
+import { unusedAppSessions } from "../../../../test-support/unused-app-sessions.ts";
 import { unusedFamilyPosts } from "../../../../test-support/unused-family-posts.ts";
 import { unusedLinks } from "../../../../test-support/unused-links.ts";
 import { unusedMapsFolder } from "../../../../test-support/unused-maps-folder.ts";
@@ -26,6 +28,8 @@ import type { Message, MessageFile } from "../../domain/message.ts";
 import type { ReadPosition } from "../../domain/read-position.ts";
 import { chatModule } from "../../index.ts";
 import { deleteChatData, SqliteChatRepository } from "./sqlite-chat-repository.ts";
+import { Transactions } from "../../../../platform/database/transactions.ts";
+import { unusedWebhookPorts } from "../../../../test-support/unused-webhook-ports.ts";
 import { UploadClaims } from "../../../../platform/storage/uploads/module-uploads.ts";
 
 const databases: Database[] = [];
@@ -118,6 +122,7 @@ function message(conversation: Conversation, authorId: string, at: number, text 
     deletedBy: null,
     replyToId: null,
     link: null,
+    postedByModule: null,
   };
 }
 
@@ -231,6 +236,7 @@ async function definitionOn(
   onTestFinished(() => storage.close());
   return chatModule({
     database: opened,
+    transactions: new Transactions(opened.sqlite),
     clock: new FakeClock(),
     liveEvents: { publish: (event, options) => published.push({ event, options }) },
     files: storage.files,
@@ -243,6 +249,8 @@ async function definitionOn(
       markRead: () => undefined,
     },
     reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
+    connections: { thatMayKnowWhoIsHome: () => [] },
+    ...unusedWebhookPorts,
     timeZones: { family: () => "UTC", ofMember: () => "UTC" },
     audit: { record: () => undefined },
     instanceOrigin: "http://localhost:3000",
@@ -250,12 +258,14 @@ async function definitionOn(
     diskSpace: unusedDiskSpace,
     outgoingFetch: unusedOutgoingFetch,
     seals: unusedSeals,
+    madeThrough: noMadeThrough,
     release: "0.0.0-test",
     logger: silentLogger,
     modules: { isOn: () => true },
     links: unusedLinks,
     familyPosts: unusedFamilyPosts,
     appPush: unusedAppPush,
+    appSessions: unusedAppSessions,
     members: {
       find: () => undefined,
       list: () => [],

@@ -1,7 +1,15 @@
 package com.nothomealone.profile
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import com.nothomealone.platform.currentAppViewController
 
-/** A stand-in that leaves the status bar as it is, until "iOS look and habits" (docs/mobile-app/decisions/0033). */
 @Composable
-internal actual fun LightSystemBarIcons() = Unit
+internal actual fun LightSystemBarIcons() {
+    val app = currentAppViewController() ?: return
+    DisposableEffect(app) {
+        val wasLight = app.lightStatusBar
+        app.lightStatusBar = true
+        onDispose { app.lightStatusBar = wasLight }
+    }
+}

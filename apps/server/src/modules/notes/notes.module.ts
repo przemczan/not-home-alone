@@ -4,6 +4,7 @@ import {
   type ModuleDefinition,
   type ModulePlatform,
 } from "../../platform/modules/index.ts";
+import { noteAssistantActions } from "./adapters/assistant/note-actions.ts";
 import { notesRouteHandlers } from "./adapters/http/notes-handlers.ts";
 import { LiveNoteChanges } from "./adapters/live-updates/live-note-changes.ts";
 import {
@@ -35,6 +36,7 @@ import { MakeFolder } from "./application/make-folder.ts";
 import { MakeNotePrivate } from "./application/make-note-private.ts";
 import { MoveChecklistItem } from "./application/move-checklist-item.ts";
 import { NotesLinkTarget } from "./application/notes-link-target.ts";
+import { NotesSearch } from "./application/notes-search.ts";
 import { PinNote } from "./application/pin-note.ts";
 import { RecolourNote } from "./application/recolour-note.ts";
 import { RecordVersion } from "./application/record-version.ts";
@@ -49,10 +51,11 @@ import { UntickChecklistItem } from "./application/untick-checklist-item.ts";
  * pins and archive (docs/notes/spec.md).
  */
 export function createNotesModule(platform: ModulePlatform): ModuleDefinition {
-  const notes = new SqliteNoteRepository(platform.database.db);
+  const madeThrough = platform.madeThrough.of(NOTES_MODULE_KEY);
+  const notes = new SqliteNoteRepository(platform.database.db, madeThrough);
   const folders = new SqliteFolderRepository(platform.database.db);
   const filings = new SqliteFilingRepository(platform.database.db);
-  const checklist = new SqliteChecklistRepository(platform.database.db);
+  const checklist = new SqliteChecklistRepository(platform.database.db, madeThrough);
   const versions = new SqliteNoteVersionRepository(platform.database.db);
   const transactions = new SqliteTransactionRunner(platform.database.sqlite);
   const changes = new LiveNoteChanges(platform.liveEvents);
@@ -68,6 +71,12 @@ export function createNotesModule(platform: ModulePlatform): ModuleDefinition {
     contentChanges,
   };
   const writing = { ...changing, clock: platform.clock };
+  const getNote = new GetNote({ notes, filings });
+  const createNote = new CreateNote(writing);
+  const saveNote = new SaveNote(writing);
+  const listFolders = new ListFolders(folders);
+  const listChecklistItems = new ListChecklistItems({ notes, checklist });
+  const addChecklistItem = new AddChecklistItem(writing);
 
   return {
     key: NOTES_MODULE_KEY,
@@ -75,10 +84,11 @@ export function createNotesModule(platform: ModulePlatform): ModuleDefinition {
     // docs/notes/spec.md, Who may do what: a Parent and a Child both start with edit.
     roleDefaults: { parent: "edit", child: "edit" },
     routes: notesRouteHandlers({
+      madeThrough,
       listNotes: new ListNotes({ notes, folders }),
-      getNote: new GetNote({ notes, filings }),
-      createNote: new CreateNote(writing),
-      saveNote: new SaveNote(writing),
+      getNote,
+      createNote,
+      saveNote,
       shareNote: new ShareNote(changing),
       makeNotePrivate: new MakeNotePrivate(changing),
       deleteNote: new DeleteNote(changing),
@@ -86,12 +96,12 @@ export function createNotesModule(platform: ModulePlatform): ModuleDefinition {
       fileNote: new FileNote(writing),
       pinNote: new PinNote(writing),
       archiveNote: new ArchiveNote(writing),
-      listFolders: new ListFolders(folders),
+      listFolders,
       makeFolder: new MakeFolder(writing),
       changeFolder: new ChangeFolder(writing),
       deleteFolder: new DeleteFolder(writing),
-      listChecklistItems: new ListChecklistItems({ notes, checklist }),
-      addChecklistItem: new AddChecklistItem(writing),
+      listChecklistItems,
+      addChecklistItem,
       changeChecklistItem: new ChangeChecklistItem(writing),
       tickChecklistItem: new TickChecklistItem(writing),
       untickChecklistItem: new UntickChecklistItem(changing),
@@ -103,13 +113,23 @@ export function createNotesModule(platform: ModulePlatform): ModuleDefinition {
     }),
     eventTypes: notesEvents,
     linkTarget: new NotesLinkTarget(notes),
+    search: new NotesSearch(notes, checklist, madeThrough),
+    assistant: noteAssistantActions({
+      getNote,
+      createNote,
+      saveNote,
+      addChecklistItem,
+      listChecklistItems,
+      listFolders,
+      madeThrough,
+    }),
     // A removed member's private notes, with their checklists, versions, folders and filing go,
     // with other members' filing of their private notes; their shared notes, every checklist item
     // and version on them included, stay under their name marked removed
     // (docs/modules/decisions/0012-removed-member-handler.md). Those rows keep pointing at the
     // member, so removal must keep the member's row (marked removed) rather than delete it.
     memberRemoved: ({ tx, familyId, memberId }) => {
-      deleteRemovedMembersNotes(tx, familyId, memberId);
+      madeThrough.removed(deleteRemovedMembersNotes(tx, familyId, memberId));
       return noFilesToRemove;
     },
     deleteData: ({ tx, familyId }) => {

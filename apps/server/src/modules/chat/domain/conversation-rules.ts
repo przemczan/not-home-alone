@@ -1,4 +1,4 @@
-import { isFamilyWide, type Conversation } from "./conversation.ts";
+import { isFamilyWide, type Conversation, type ConversationKind } from "./conversation.ts";
 import { isDeleted, type Message } from "./message.ts";
 import type { Poll } from "./poll.ts";
 
@@ -52,6 +52,17 @@ function isCreatorOf(actor: ChatActor, conversation: RuledConversation): boolean
 export function maySee(actor: ChatActor, conversation: RuledConversation): boolean {
   if (actor.permission === "none") return false;
   return isFamilyWide(conversation) || isMemberOf(actor, conversation);
+}
+
+/**
+ * What a member's assistant may reach (docs/integrations/assistants.md#actions). A list of its own,
+ * so a new kind of conversation stays out until it is added here.
+ */
+const ASSISTANT_KINDS: readonly ConversationKind[] = ["general", "family-room"];
+
+/** Whether the member's assistant sees it: never a private room or direct message, even theirs. */
+export function assistantMaySee(actor: ChatActor, conversation: RuledConversation): boolean {
+  return ASSISTANT_KINDS.includes(conversation.kind) && maySee(actor, conversation);
 }
 
 export function mayPost(actor: ChatActor, conversation: RuledConversation): boolean {

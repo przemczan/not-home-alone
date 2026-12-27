@@ -9,7 +9,9 @@ import com.nothomealone.location.places.NewPlaceFrom
 import com.nothomealone.location.places.PlaceFormScreen
 import com.nothomealone.location.places.PlaceScreen
 import com.nothomealone.location.places.PlacesScreen
+import com.nothomealone.location.reminders.RemindersScreen
 import com.nothomealone.location.setup.LocationSetupScreen
+import com.nothomealone.location.setup.SetupPurpose
 import com.nothomealone.location.ui.history.LocationHistoryScreen
 import com.nothomealone.location.ui.map.LocationMapScreen
 import com.nothomealone.location.ui.map.LocationMemberScreen
@@ -40,11 +42,12 @@ data class LocationHistoryRoute(
 @Serializable
 data object LocationSharingRoute
 
-/** One place with the member's alerts for it, also from an alert's link; [added] says that it was just added. */
+/** One place with the member's alerts for it, also from an alert's link; [added] says that it was just added, [homeNotSaved] that it couldn't be marked as Home then. */
 @Serializable
 data class LocationPlaceRoute(
     val placeId: String,
     val added: Boolean = false,
+    val homeNotSaved: Boolean = false,
 )
 
 /**
@@ -74,15 +77,40 @@ data class LocationNewPlaceRoute(
             )
 }
 
-/** Changing a place, pushed from its screen. */
+/** Changing a place, pushed from its screen; [asHome], from the suggestion that it is the family's Home, turns that on. */
 @Serializable
 data class LocationEditPlaceRoute(
     val placeId: String,
+    val asHome: Boolean = false,
 )
 
-/** The permission set-up: the steps that let the phone share in the background, pushed when sharing goes on. */
+/** The member's own reminders at a place. */
 @Serializable
-data object LocationSetupRoute
+data object LocationRemindersRoute
+
+/** The same with one of them open, as its notification's link opens it. */
+@Serializable
+data class LocationReminderRoute(
+    val reminderId: String,
+)
+
+/**
+ * The permission set-up: the steps that let the phone send its location in the background, pushed when sharing goes on,
+ * or for the member's [ownReminders] once those may use it. With [offer] it asks first whether they may.
+ */
+@Serializable
+data class LocationSetupRoute(
+    val ownReminders: Boolean = false,
+    val offer: Boolean = false,
+) {
+    val purpose: SetupPurpose
+        get() =
+            when {
+                offer -> SetupPurpose.OwnRemindersOffer
+                ownReminders -> SetupPurpose.OwnReminders
+                else -> SetupPurpose.Sharing
+            }
+}
 
 /**
  * Adds Location's screens to the shell's graph, its root among them. The link to Your location pushes the map again
@@ -94,19 +122,26 @@ fun NavGraphBuilder.locationGraph(navigator: ShellNavigator) {
         LocationMemberScreen(memberId = entry.toRoute<LocationMemberRoute>().memberId, navigator = navigator)
     }
     composable<LocationPlacesRoute> { PlacesScreen(navigator = navigator) }
+    composable<LocationRemindersRoute> { RemindersScreen(navigator = navigator) }
+    composable<LocationReminderRoute> { entry ->
+        RemindersScreen(navigator = navigator, openedReminderId = entry.toRoute<LocationReminderRoute>().reminderId)
+    }
     composable<LocationHistoryRoute> { entry ->
         LocationHistoryScreen(memberId = entry.toRoute<LocationHistoryRoute>().memberId, navigator = navigator)
     }
     composable<LocationSharingRoute> { LocationMapScreen(navigator = navigator, yourLocationOpen = true) }
-    composable<LocationSetupRoute> { LocationSetupScreen(navigator = navigator) }
+    composable<LocationSetupRoute> { entry ->
+        LocationSetupScreen(navigator = navigator, purpose = entry.toRoute<LocationSetupRoute>().purpose)
+    }
     composable<LocationPlaceRoute> { entry ->
         val route = entry.toRoute<LocationPlaceRoute>()
-        PlaceScreen(placeId = route.placeId, added = route.added, navigator = navigator)
+        PlaceScreen(placeId = route.placeId, added = route.added, homeNotSaved = route.homeNotSaved, navigator = navigator)
     }
     composable<LocationNewPlaceRoute> { entry ->
         PlaceFormScreen(placeId = null, navigator = navigator, from = entry.toRoute<LocationNewPlaceRoute>().from)
     }
     composable<LocationEditPlaceRoute> { entry ->
-        PlaceFormScreen(placeId = entry.toRoute<LocationEditPlaceRoute>().placeId, navigator = navigator)
+        val route = entry.toRoute<LocationEditPlaceRoute>()
+        PlaceFormScreen(placeId = route.placeId, navigator = navigator, asHome = route.asHome)
     }
 }

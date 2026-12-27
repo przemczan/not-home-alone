@@ -93,6 +93,12 @@ class FakeShoppingRepository(
         calls += "editItem $listId ${item.id} $changes"
     }
 
+    override suspend fun addItemNow(
+        listId: String,
+        itemId: String,
+        item: NewItem,
+    ) = record("addItemNow $listId $item")
+
     override suspend fun createList(
         name: String,
         isPrivate: Boolean,
@@ -124,6 +130,11 @@ class FakeShoppingRepository(
         listId: String,
         itemId: String,
     ) = record("deleteItem $listId $itemId")
+
+    override suspend fun deleteItems(
+        listId: String,
+        itemIds: Set<String>,
+    ) = record("deleteItems $listId ${itemIds.joinToString(",")}")
 
     override suspend fun clearBought(
         listId: String,

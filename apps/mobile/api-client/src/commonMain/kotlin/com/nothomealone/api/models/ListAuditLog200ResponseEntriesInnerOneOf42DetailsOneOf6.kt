@@ -31,11 +31,10 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * The files folder chosen for the next start changed.
- *
  * @param setting Which settings changed.
  * @param before
  * @param after
+ * @param keyChanged Whether a new key was saved, which the values alone can't show.
  */
 @Serializable
 
@@ -46,18 +45,21 @@ data class ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf6 (
 
     @SerialName(value = "before") @Required val before: ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf6Before,
 
-    @SerialName(value = "after") @Required val after: ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf6After
+    @SerialName(value = "after") @Required val after: ListAuditLog200ResponseEntriesInnerOneOf42DetailsOneOf6After,
+
+    /* Whether a new key was saved, which the values alone can't show. */
+    @SerialName(value = "keyChanged") @Required val keyChanged: kotlin.Boolean
 
 ) {
 
     /**
      * Which settings changed.
      *
-     * Values: filesMinusFolder
+     * Values: aiMinusProvider
      */
     @Serializable
     enum class Setting(val value: kotlin.String) {
-        @SerialName(value = "files-folder") filesMinusFolder("files-folder");
+        @SerialName(value = "ai-provider") aiMinusProvider("ai-provider");
         override fun toString(): kotlin.String = value
     }
 

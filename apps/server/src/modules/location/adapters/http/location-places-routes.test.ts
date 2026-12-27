@@ -184,6 +184,7 @@ describe("the places routes", () => {
       radiusM: 150,
       icon: "pin",
       createdBy: ola.member.id,
+      isHome: false,
     });
     expect(family.published).toEqual([
       {
@@ -385,11 +386,11 @@ describe("arrive and leave alerts", () => {
     const home = await addPlace(family, mum);
     await expectStatus(call(family, dad, calls.changeSharing([mum.member.id])), 200);
     await setAlerts(family, mum, [alert(home, dad, { onArrive: true, onLeave: true })]);
-    await upload(family, dadApp, [fix(family, 20)]);
+    await upload(family, dadApp, [fix(family, 20, 0)]);
     const pausedUntil = new Date(NOW.getTime() + 60 * MINUTE_MS).toISOString();
     await expectStatus(call(family, dad, calls.changeSharing([mum.member.id], pausedUntil)), 200);
 
-    const paused = await upload(family, dadApp, [fix(family, 1_000)]);
+    const paused = await upload(family, dadApp, [fix(family, 1_000, 0)]);
 
     expect(paused.sharing).toBe("paused");
     expect((await placeAlertsOf(family, mum)).map((each) => each.type)).toEqual([
@@ -460,17 +461,18 @@ describe("the place link target and search", () => {
     const reader = { memberId: ola.member.id, role: "child" as const, isAdmin: false };
     const { linkTarget, search } = family.definition;
     const context = { familyId: family.familyId, member: reader };
+    const searched = { ...context, limit: 20, outsideCalendars: false, reaches: () => true };
 
     expect(linkTarget?.resolve({ ...context, itemId: home.id })).toEqual({
       title: "Home sweet home",
       path: `/location/places/${home.id}`,
     });
     expect(linkTarget?.resolve({ ...context, itemId: ola.member.id })).toBeUndefined();
-    expect(search?.find({ ...context, query: "SCHOOL" }).map((each) => each.title)).toEqual([
+    expect(search?.find({ ...searched, query: "SCHOOL" }).map((each) => each.title)).toEqual([
       "Old school",
       "School",
     ]);
-    expect(search?.find({ ...context, query: "school" })[0]?.path).toBe(
+    expect(search?.find({ ...searched, query: "school" })[0]?.path).toBe(
       `/location/places/${school.id}`,
     );
 

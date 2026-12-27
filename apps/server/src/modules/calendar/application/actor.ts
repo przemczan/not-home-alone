@@ -1,5 +1,10 @@
-import type { CalendarActor } from "../domain/event-permissions.ts";
+import type { CalendarActor, CalendarViewer } from "../domain/event-permissions.ts";
 import type { Members } from "../ports/members.ts";
+
+/** Who reads the family's events: a member, or an integration session, whose `memberId` is null. */
+export interface Viewer extends CalendarViewer {
+  readonly familyId: string;
+}
 
 /** The signed-in member who reads or changes events, in their family, with their permission now. */
 export interface Actor extends CalendarActor {

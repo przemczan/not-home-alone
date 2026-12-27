@@ -10,6 +10,7 @@ import enRewards from "../locales/en/rewards.json" with { type: "json" };
 import enNotifications from "../locales/en/notifications.json" with { type: "json" };
 import enShoppingList from "../locales/en/shopping-list.json" with { type: "json" };
 import enTasks from "../locales/en/tasks.json" with { type: "json" };
+import enWebhooks from "../locales/en/webhooks.json" with { type: "json" };
 import plAccounts from "../locales/pl/accounts.json" with { type: "json" };
 import plCalendar from "../locales/pl/calendar.json" with { type: "json" };
 import plChat from "../locales/pl/chat.json" with { type: "json" };
@@ -22,6 +23,7 @@ import plRewards from "../locales/pl/rewards.json" with { type: "json" };
 import plNotifications from "../locales/pl/notifications.json" with { type: "json" };
 import plShoppingList from "../locales/pl/shopping-list.json" with { type: "json" };
 import plTasks from "../locales/pl/tasks.json" with { type: "json" };
+import plWebhooks from "../locales/pl/webhooks.json" with { type: "json" };
 
 /** The UI's languages (docs/product/decisions/0003-ui-languages.md), Polish first. */
 export const languages = ["pl", "en"] as const;
@@ -49,6 +51,7 @@ export const resources = {
     email: plEmail,
     location: plLocation,
     documents: plDocuments,
+    webhooks: plWebhooks,
   },
   en: {
     common: enCommon,
@@ -63,6 +66,7 @@ export const resources = {
     email: enEmail,
     location: enLocation,
     documents: enDocuments,
+    webhooks: enWebhooks,
   },
 } as const satisfies Record<Language, Record<string, unknown>>;
 

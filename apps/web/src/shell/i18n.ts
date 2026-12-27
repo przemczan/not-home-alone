@@ -31,6 +31,7 @@ void i18n.use(initReactI18next).init({
     "notes",
     "location",
     "documents",
+    "webhooks",
   ],
   interpolation: { escapeValue: false },
   initAsync: false,

@@ -31,6 +31,7 @@ import com.nothomealone.location.phone.LocationJournal
 import com.nothomealone.location.phone.LocationServiceControl
 import com.nothomealone.location.phone.LocationSource
 import com.nothomealone.location.phone.MovementDetector
+import com.nothomealone.location.phone.OwnReminderSending
 import com.nothomealone.location.phone.PauseEndAlarm
 import com.nothomealone.location.phone.PhoneLocationMonitor
 import com.nothomealone.location.setup.PhoneSetup
@@ -104,6 +105,7 @@ actual val platformModule: Module =
         single { BatteryLevel { null } }
         single<PhoneLocationMonitor> { UnwatchedPhoneLocation }
         single<LocationServiceControl> { NoLocationService }
+        single { OwnReminderSending(canSend = false) }
         single { BackgroundLocationPermission { false } }
         single<PauseEndAlarm> { PauseEndAlarm.None }
         single<PhoneSetup> { NoPhoneSetup }

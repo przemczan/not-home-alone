@@ -1,18 +1,23 @@
 import type {
+  CreateTask,
   LiveEventDefinition,
   ModuleRouteDefinition,
   Permission,
   ResolvedLink,
   StoredLink,
+  WhoIsHome,
+  WebhookEndReason,
 } from "@nothomealone/contracts";
 import type { Language } from "@nothomealone/translations";
 import type { AuditLog } from "../audit/audit-log.ts";
 import type { Clock } from "../clock.ts";
 import type { Database, Db } from "../database/open.ts";
+import type { Transactions } from "../database/transactions.ts";
 import type { Email } from "../email/index.ts";
 import type { HourlyChore } from "../hourly-chores.ts";
 import { untypedHandler, type AnyRouteHandler, type RouteHandler } from "../http/routes.ts";
-import type { LiveEvents } from "../live-updates/live-events.ts";
+import type { ModuleAudience } from "../live-updates/audience-filter.ts";
+import type { LiveEventFields, LiveEvents } from "../live-updates/live-events.ts";
 import type { Logger } from "../logger.ts";
 import type { ModuleMedia } from "../media/module-media.ts";
 import type {
@@ -22,8 +27,10 @@ import type {
 import type { ModuleReminders, ReminderEntry } from "../notifications/reminders.ts";
 import type { ModuleAppPush } from "../notifications/web-push/app-push.ts";
 import type { OutgoingFetch } from "../outgoing-requests/outgoing-fetch.ts";
+import type { OutgoingRequests } from "../outgoing-requests/outgoing-request.ts";
 import type { FileStorage } from "../storage/file-storage.ts";
 import type { ModuleUploads } from "../storage/uploads/module-uploads.ts";
+import type { ModuleAssistantActions, TextWriter } from "./assistant-actions.ts";
 
 export type { Permission };
 
@@ -148,23 +155,38 @@ export interface ModuleTodayCard {
   readonly reads: readonly ModuleRouteDefinition[];
 }
 
-/** What a module's search is asked with: the member who searches, and the words they typed. */
+/** What a module's search is asked with: the member an assistant searches for, and the words. */
 export interface SearchContext {
   readonly familyId: string;
   readonly member: ModuleMemberHolder;
-  /** As the member typed it, trimmed; never empty. */
+  /** As it was typed, trimmed; never empty. */
   readonly query: string;
+  /** The most items the search can use. */
+  readonly limit: number;
+  /** Whether the outside calendars the member reads count too. */
+  readonly outsideCalendars: boolean;
+  /** As `AssistantContext.reaches`: whether what an item links to may be searched and shown. */
+  readonly reaches: (moduleKey: string) => boolean;
+}
+
+/** An item a search found, as a link to it shows, with what tells it apart. */
+export interface FoundItem extends LinkedItem {
+  /** What it is, such as `task`: one of the module's readers' kinds where `read` opens it. */
+  readonly kind: string;
+  readonly itemId: string;
+  /** A short piece of its text, cut by the platform; empty when it has none. */
+  readonly text: string;
+  readonly writer: TextWriter;
 }
 
 /**
- * The module's results in the search across modules (product 0014). The search itself comes with
- * a later part; `find` is what it will call, asked only while the module is on and the member's
- * permission on it isn't none, as a link target is.
+ * The module's results in an assistant's `find` (docs/integrations/assistants.md#actions), asked
+ * only while the assistant may see the module. It holds what an assistant may be told, which can be
+ * less than the member sees, such as chat's direct messages.
  */
 export interface ModuleSearch {
-  readonly key: string;
-  /** The items the member sees that match the query, best first, each as a link to it shows. */
-  find(context: SearchContext): readonly LinkedItem[];
+  /** The items that match the query, best first. */
+  find(context: SearchContext): readonly FoundItem[];
 }
 
 /** What a module's link target is asked with: the member who reads the link, and the item's id. */
@@ -203,6 +225,8 @@ export interface FamilyPost {
   readonly familyId: string;
   /** Who posts it, as whom it shows. */
   readonly author: ModuleMemberHolder;
+  /** The posting module's own key, kept with the message: members' assistants never see it. */
+  readonly postedByModule: string;
   /** The message's plain text, trimmed and not empty. */
   readonly text: string;
   /** A link to an item, such as a family place; never to something only the author may open. */
@@ -237,6 +261,106 @@ export interface FamilyPosted {
    * the target's to log.
    */
   afterCommit(): Promise<void>;
+}
+
+/**
+ * What connections, such as Home Assistant, may know of who is home, for the module that keeps the
+ * members' choice (docs/integrations/home-assistant.md#home-or-away).
+ */
+export interface ModuleHomeOrAway {
+  /**
+   * The member's choice now; false for a member who never chose, and an unknown or removed one. The
+   * module's events with the `home-or-away` audience reach a connection only while it holds for
+   * each member they tell of.
+   */
+  mayKnowWhenHome(memberId: string): boolean;
+  /** The members who chose it and whether each is home; everyone `unknown` with the module off. */
+  whoIsHome(familyId: string): WhoIsHome;
+  /**
+   * Tells the members who chose it that one more connection may know. A failure is the caller's to
+   * log.
+   */
+  connectionMayKnow(familyId: string, connection: NamedConnection): Promise<void>;
+}
+
+/** The home or away choice as another module reads it; nobody chose it without the module that keeps it. */
+export interface ModuleHomeOrAwayChoice {
+  /** Whether connections may know when the member is home now. */
+  mayKnowWhenHome(memberId: string): boolean;
+  /** Tells the members who chose it that one more connection may know; never throws. */
+  connectionMayKnow(connection: NamedConnection): void;
+}
+
+/**
+ * How the module that sends events to other addresses takes them (docs/integrations/webhooks.md),
+ * so the modules that publish them never know of it.
+ */
+export interface ModuleWebhooks {
+  /** Whether an admin can choose events of the type for a webhook. */
+  canChoose(eventType: string): boolean;
+  /** Keeps the event, in the open transaction of its change, for each webhook that wants it. */
+  record(event: LiveEventFields, audience: ModuleAudience): void;
+  /** The webhooks told of home or away now, by when they were made. */
+  thatMayKnowWhoIsHome(): readonly NamedConnection[];
+  /** Drops what waits from a module being switched off, in the transaction of the switch. */
+  moduleSwitchedOff(moduleKey: string): void;
+}
+
+/** Work a module does in the background for as long as the server serves. */
+export interface ModuleBackgroundWork {
+  /** Called once, when the app is ready to serve. */
+  start(): void;
+  /** Resolves once nothing of it runs any more; the database closes after it. */
+  stop(): Promise<void>;
+}
+
+/** Alerts a module sends to the admins, which the platform words and delivers. */
+export interface ModuleAdminAlerts {
+  /** A webhook was switched off by the server itself; never throws. */
+  webhookSwitchedOff(webhook: { readonly name: string; readonly reason: WebhookEndReason }): void;
+}
+
+/** A connection, as members are told of it. */
+export interface NamedConnection {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** The family's connections, webhooks included, as a module reads them. */
+export interface ModuleConnections {
+  /** Those with the ability "Know who is home" now, by when they were made, then the webhooks. */
+  thatMayKnowWhoIsHome(): readonly NamedConnection[];
+}
+
+/** A task a connection asks for: always shared, never repeating and never with points. */
+export interface ConnectionTask {
+  readonly familyId: string;
+  /** Who makes it, as whom it shows. */
+  readonly connection: NamedConnection;
+  readonly details: Pick<
+    CreateTask,
+    "title" | "description" | "category" | "priority" | "assigneeId" | "dueDate" | "dueTime"
+  >;
+}
+
+/** A task added for a connection, and what its caller runs once the transaction committed. */
+export interface ConnectionTaskAdded {
+  readonly taskId: string;
+  /** Sends the task's live event and tells its assignee; never called after a rollback. */
+  afterCommit(): Promise<void>;
+}
+
+/**
+ * How the module that keeps tasks takes one from a connection with the ability "Create tasks"
+ * (docs/integrations/home-assistant.md#creating-a-task). The platform checks the ability, the
+ * module's switch and the connection's permission first.
+ */
+export interface ModuleConnectionTasks {
+  /**
+   * Adds the task inside the caller's open transaction on the shared connection. Throws the
+   * problem to answer for a task its rules refuse, such as `assignee-not-allowed`.
+   */
+  add(task: ConnectionTask): ConnectionTaskAdded;
 }
 
 /** One member's files in a module, removed members included. */
@@ -283,6 +407,12 @@ export interface ModuleDefinition {
   /** The module's name, as a key in its own translation namespace. */
   readonly nameKey: string;
   readonly roleDefaults: RoleDefaults;
+  /**
+   * Only admins have the module (docs/architecture/decisions/0022-webhooks-and-connections.md):
+   * edit for each of them and none for everyone else, whatever `roleDefaults` says, and nobody can
+   * set a member's permission on it.
+   */
+  readonly adminsOnly?: true;
   /**
    * The keys of the modules it can only be on with (docs/modules/decisions/0016-required-modules.md):
    * switching it on while one of them is off is refused, and switching one of them off switches it
@@ -346,10 +476,20 @@ export interface ModuleDefinition {
   /** The module's cards on the Today screen, checked at start against its routes. */
   readonly todayCards?: readonly ModuleTodayCard[];
   readonly search?: ModuleSearch;
+  /** What assistants, such as Claude, may do in the module as their member. */
+  readonly assistant?: ModuleAssistantActions;
   /** How links to the module's items resolve, for a module whose items other modules link to. */
   readonly linkTarget?: ModuleLinkTarget;
   /** Takes family posts from the other modules; at most one module fills it. */
   readonly familyPost?: ModuleFamilyPostTarget;
+  /** The members' choice that connections may know when they are home. */
+  readonly homeOrAway?: ModuleHomeOrAway;
+  /** Takes tasks from connections; at most one module fills it. */
+  readonly connectionTasks?: ModuleConnectionTasks;
+  /** Sends the modules' events to other addresses; at most one module fills it. */
+  readonly webhooks?: ModuleWebhooks;
+  /** Work that runs from the server's start to its stop, whether the module is on or off. */
+  readonly backgroundWork?: ModuleBackgroundWork;
   readonly settings?: ModuleSettings;
   readonly partSwitches?: readonly ModulePartSwitch[];
   /** The files the module keeps, for a module that stores files. */
@@ -406,6 +546,15 @@ export interface ModuleMemberHolder {
   readonly memberId: string;
   readonly role: "parent" | "child";
   readonly isAdmin: boolean;
+}
+
+/**
+ * A member's sessions in the mobile app, for a module that needs to know which of their phones it
+ * can count on, such as Location's reminders (docs/location/decisions/0011-reminders-at-a-place.md).
+ */
+export interface ModuleAppSessions {
+  /** The ids of the member's app sessions that haven't ended; none is ever on a shared device. */
+  liveOf(memberId: string): readonly string[];
 }
 
 /**
@@ -493,12 +642,56 @@ export interface ModuleSeals {
   of(moduleKey: string): ModuleSeal;
 }
 
+/** A connection an item was added or changed through, such as Home Assistant or a member's assistant. */
+export interface ThroughConnection {
+  readonly id: string;
+  /** Its name now, or its last one once it has ended. */
+  readonly name: string;
+  /** The member an assistant acts as; null for an integration session. */
+  readonly memberId: string | null;
+}
+
+/** The connections an item was added and last changed through; each left out when directly. */
+export interface ItemMadeThrough {
+  readonly addedThrough?: ThroughConnection;
+  readonly changedThrough?: ThroughConnection;
+}
+
+/**
+ * What a module's items were made through (docs/integrations/spec.md#what-an-item-was-made-through).
+ * A repository tells it of every item it writes, on the connection the module's transactions run
+ * on; the platform knows whether a connection asked for the write.
+ */
+export interface ItemsMadeThrough {
+  added(itemId: string): void;
+  /**
+   * An item made out of another, such as a repeating task's next copy: it keeps what that one was
+   * added through, whoever's change made it.
+   */
+  continued(itemId: string, fromItemId: string): void;
+  /** A change made directly takes away what the item was last changed through. */
+  changed(itemId: string): void;
+  removed(itemIds: readonly string[]): void;
+  /** What each of the items was made through; an item made directly has no entry. */
+  of(itemIds: readonly string[]): ReadonlyMap<string, ItemMadeThrough>;
+}
+
+export interface ModuleMadeThrough {
+  /** The record of the module's own items. */
+  of(moduleKey: string): ItemsMadeThrough;
+}
+
 /** The platform's ports, which it gives each module's composition root. */
 export interface ModulePlatform {
   /** The instance's database, which the module's SQLite adapters keep its own tables in. */
   readonly database: Database;
   readonly clock: Clock;
-  /** Sends the module's events to open screens, filtered by permission. */
+  /**
+   * Runs the module's work in one transaction on the shared connection. A change whose event a
+   * webhook may choose publishes it in here.
+   */
+  readonly transactions: Transactions;
+  /** Sends the module's events to open screens and connections, filtered by permission. */
   readonly liveEvents: LiveEvents;
   /** The storage port: the module's only way to store, read and delete files. */
   readonly files: FileStorage;
@@ -517,6 +710,8 @@ export interface ModulePlatform {
    * only, past the switches and quiet hours, never in the in-app list or emailed.
    */
   readonly appPush: ModuleAppPush;
+  /** Which of a member's sessions are the mobile app's on a phone of their own. */
+  readonly appSessions: ModuleAppSessions;
   /**
    * Sends an email in the shared layout, only while an admin has set a mail server
    * (docs/architecture/decisions/0020-email.md).
@@ -535,8 +730,18 @@ export interface ModulePlatform {
    * admin listed the host.
    */
   readonly outgoingFetch: OutgoingFetch;
+  /** Sends requests to addresses an admin named, such as a webhook's. */
+  readonly outgoingRequests: OutgoingRequests;
   /** Seals a module's own secrets, without giving it the instance's secret key. */
   readonly seals: ModuleSeals;
+  /** Which connection each of a module's items was added and last changed through. */
+  readonly madeThrough: ModuleMadeThrough;
+  /** Reads the family's connections, for the module that keeps the home or away choice. */
+  readonly connections: ModuleConnections;
+  /** The members' home or away choice, for a module that tells others of it. */
+  readonly homeOrAway: ModuleHomeOrAwayChoice;
+  /** Alerts the admins of what the module had to stop. */
+  readonly adminAlerts: ModuleAdminAlerts;
   /** Reads the time zones a module's wall-clock dates are in. */
   readonly timeZones: ModuleTimeZones;
   /** Reads the family's members, their roles and their module permissions. */

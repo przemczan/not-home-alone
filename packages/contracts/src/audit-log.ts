@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { aiProviderKinds } from "./ai-provider.ts";
 import { chatHistoryClearingSchema, chatHistoryClearingSizeSchema } from "./chat/routes.ts";
 import { emailSendingFailures, mailServerSecurities } from "./email-settings.ts";
 import { moduleKeySchema, permissionSchema } from "./modules.ts";
@@ -6,6 +7,7 @@ import { defineRoute } from "./route.ts";
 import { secondFactorKinds, secondFactorMethods } from "./sign-in-methods.ts";
 import { ssoProviderKinds } from "./sso-link.ts";
 import { devOrReleaseVersionSchema, updateRunReasons } from "./updates.ts";
+import { webhookEventChoiceSchema } from "./webhooks.ts";
 
 /**
  * The security audit log (docs/accounts-and-access/decisions/0015-audit-log.md): security events
@@ -65,6 +67,14 @@ export const auditEventTypes = [
   "update.branch-switched",
   "location.history-deleted",
   "chat.history-cleared",
+  "connection.made",
+  "connection.changed",
+  "connection.token-replaced",
+  "connection.ended",
+  "webhook.made",
+  "webhook.changed",
+  "webhook.secret-replaced",
+  "webhook.ended",
 ] as const;
 export type AuditEventType = (typeof auditEventTypes)[number];
 
@@ -94,6 +104,8 @@ export const auditEventAreas = [
   "update",
   "location",
   "chat",
+  "connection",
+  "webhook",
 ] as const satisfies readonly [AuditEventArea, ...AuditEventArea[]];
 
 /** Whether an event type belongs to an area: its own name, or its part before the dot. */
@@ -182,6 +194,21 @@ const emailValuesSchema = z
   })
   .describe("The email settings; every value null while email is off.");
 
+const aiProviderValuesSchema = z
+  .strictObject({
+    kind: z.enum(aiProviderKinds).nullable().describe("The provider's kind; null for none."),
+    on: z.boolean().describe("Whether it is on."),
+    address: z.string().nullable().describe("Its base address; null for Claude or none."),
+    homeNetwork: z.boolean().describe("Whether the address is in the home network."),
+    keySet: z.boolean().describe("Whether a key is saved; never the key itself."),
+    model: z.string().nullable().describe("The model; null for none."),
+    calendar: z.boolean().describe("Whether it may suggest events."),
+    shoppingList: z.boolean().describe("Whether it may suggest shopping items."),
+    tasks: z.boolean().describe("Whether it may suggest tasks."),
+    childrenMayUse: z.boolean().describe("Whether Children may use it."),
+  })
+  .describe("The AI provider's settings.");
+
 const signInLimitsValuesSchema = z
   .strictObject({
     failuresPerMinute: z.number().int().describe("Failed sign-ins allowed per address a minute."),
@@ -269,6 +296,56 @@ const ssoLinkDetails = {
   providerId: ssoProviderIdSchema,
 };
 
+const assistantSettingsValuesSchema = z.strictObject({
+  allowed: z.boolean().describe("Whether members may connect an assistant."),
+  modules: z.array(moduleKeySchema).describe("The modules an assistant may be offered."),
+});
+
+const connectionDetails = {
+  connectionId: z.string().describe("The connection's id."),
+  kind: z
+    .enum(["assistant", "integration-session"])
+    .describe("An assistant or an integration session."),
+  name: z.string().describe("The connection's name then."),
+};
+
+const connectionReachSchema = z
+  .strictObject({
+    name: z.string().describe("The connection's name."),
+    modules: z
+      .array(
+        z
+          .strictObject({ module: moduleKeySchema, permission: permissionSchema })
+          .describe("One module and the permission on it."),
+      )
+      .describe("Its permission on each module it may be given."),
+    sendNotifications: z.boolean().describe("Whether it may send notifications."),
+    createTasks: z.boolean().describe("Whether it may create tasks."),
+    knowWhoIsHome: z.boolean().describe("Whether it may know who is home."),
+    outsideCalendars: z
+      .boolean()
+      .optional()
+      .describe("Whether an assistant also reads outside calendars; only for an assistant."),
+  })
+  .describe("The connection's name and what it may reach.");
+
+const webhookDetails = {
+  webhookId: z.string().describe("The webhook's id."),
+  name: z.string().describe("The webhook's name then."),
+};
+
+const webhookSetupSchema = z
+  .strictObject({
+    name: z.string().describe("The webhook's name."),
+    addressOrigin: z
+      .string()
+      .describe("Where its address leads, such as `https://example.com`, never the path."),
+    inHomeNetwork: z.boolean().describe("Whether the address is in the home network."),
+    events: z.array(webhookEventChoiceSchema).describe("The events it is sent."),
+    on: z.boolean().describe("Whether it is sent events."),
+  })
+  .describe("How the webhook is set up.");
+
 function settingChange<const Setting extends string, Values extends z.ZodObject>(
   setting: Setting,
   values: Values,
@@ -299,6 +376,11 @@ const settingsChangedDetails = z
         .boolean()
         .describe("Whether a new password was saved, which the values alone can't show."),
     }),
+    settingChange("ai-provider", aiProviderValuesSchema, "The AI provider changed.").extend({
+      keyChanged: z
+        .boolean()
+        .describe("Whether a new key was saved, which the values alone can't show."),
+    }),
     settingChange(
       "files-folder",
       z.strictObject({
@@ -310,6 +392,11 @@ const settingsChangedDetails = z
       "backup-retention",
       backupRetentionValuesSchema,
       "How many backups are kept changed.",
+    ),
+    settingChange(
+      "assistants",
+      assistantSettingsValuesSchema,
+      "Whether members may connect an assistant, or the modules offered, changed.",
     ),
   ])
   .describe("Which settings changed, and their values before and after.");
@@ -684,6 +771,37 @@ export const auditEventSchemas = {
     .describe(
       "An admin cleared chat history from every conversation: what, and how much it took (docs/chat/spec.md#clearing-chat-history).",
     ),
+  "connection.made": z
+    .strictObject({ ...connectionDetails, reach: connectionReachSchema })
+    .describe("A connection made, never its token."),
+  "connection.changed": z
+    .strictObject({
+      ...connectionDetails,
+      before: connectionReachSchema,
+      after: connectionReachSchema,
+    })
+    .describe("A connection's name, permissions or abilities changed."),
+  "connection.token-replaced": z
+    .strictObject(connectionDetails)
+    .describe("An integration session got a new token, and the old one ended; never the token."),
+  "connection.ended": z
+    .strictObject(connectionDetails)
+    .describe("A connection ended, its tokens and open sockets with it."),
+  "webhook.made": z
+    .strictObject({ ...webhookDetails, setup: webhookSetupSchema })
+    .describe("A webhook made, never its secret."),
+  "webhook.changed": z
+    .strictObject({
+      ...webhookDetails,
+      before: webhookSetupSchema,
+      after: webhookSetupSchema,
+      addressChanged: z.boolean().describe("Whether the address changed, its path alone included."),
+    })
+    .describe("A webhook changed, or switched on or off by an admin."),
+  "webhook.secret-replaced": z
+    .strictObject(webhookDetails)
+    .describe("A webhook got a new signing secret; never the secret."),
+  "webhook.ended": z.strictObject(webhookDetails).describe("A webhook ended for good."),
 } as const satisfies Record<AuditEventType, z.ZodType>;
 
 /** An event's type and details, as {@link auditEventSchemas} has them. */

@@ -3,7 +3,7 @@ import {
   MODULE_KEY_PATTERN,
   moduleAccessLevels,
 } from "@nothomealone/contracts";
-import type { ModuleDefinition } from "./module-definition.ts";
+import type { ModuleDefinition, ModuleWebhooks } from "./module-definition.ts";
 import type { ModuleWithFamilyPost } from "./module-family-posts.ts";
 
 /** Thrown at start when a module's definition breaks the contract; the server then refuses to start. */
@@ -29,6 +29,7 @@ export class ModuleRegistry {
       modules.set(definition.key, definition);
     }
     assertRequirementsValid(modules);
+    assertAssistantActionsValid(modules);
     this.#familyPostTarget = familyPostTargetOf(modules);
     this.#modules = modules;
   }
@@ -40,6 +41,11 @@ export class ModuleRegistry {
   /** The one module that takes family posts, if any. */
   familyPostTarget(): ModuleWithFamilyPost | undefined {
     return this.#familyPostTarget;
+  }
+
+  /** What sends events to other addresses, from the one module that does, if any. */
+  webhooks(): ModuleWebhooks | undefined {
+    return this.all().find((module) => module.webhooks !== undefined)?.webhooks;
   }
 
   get(key: string): ModuleDefinition | undefined {
@@ -85,6 +91,25 @@ function familyPostTargetOf(
   return targets[0];
 }
 
+/** Assistants name an action and a kind of item without its module, so each is one module's alone. */
+function assertAssistantActionsValid(modules: ReadonlyMap<string, ModuleDefinition>): void {
+  const definitions = [...modules.values()];
+  const names = {
+    "assistant action": definitions.flatMap(
+      ({ assistant }) => assistant?.actions.map(({ name }) => name) ?? [],
+    ),
+    "kind of item assistants read": definitions.flatMap(({ assistant }) =>
+      Object.keys(assistant?.readers ?? {}),
+    ),
+  };
+  for (const [what, all] of Object.entries(names)) {
+    const twice = all.find((name, index) => all.indexOf(name) !== index);
+    if (twice !== undefined) {
+      throw new ModuleRegistrationError(`The ${what} ${twice} is declared twice`);
+    }
+  }
+}
+
 /** Every module a module requires is registered, and no module requires itself through others. */
 function assertRequirementsValid(modules: ReadonlyMap<string, ModuleDefinition>): void {
   for (const module of modules.values()) {
@@ -127,7 +152,7 @@ function assertValid(definition: ModuleDefinition): void {
     }
     if (!(moduleAccessLevels as readonly unknown[]).includes(route.access)) {
       throw new ModuleRegistrationError(
-        `${name} needs a view or edit access level, or secret-link on a GET`,
+        `${name} needs a view, edit or admin access level, or secret-link on a GET`,
       );
     }
     // Fails closed: a secret in a link may only read (docs/modules/decisions/0015-secret-link-access.md).

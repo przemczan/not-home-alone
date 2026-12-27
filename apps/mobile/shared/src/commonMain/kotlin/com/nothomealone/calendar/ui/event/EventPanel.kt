@@ -16,7 +16,9 @@ import com.nothomealone.calendar.ui.components.reminderSettingText
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.links.ModuleLinkRow
+import com.nothomealone.madethrough.MadeThroughRows
 import com.nothomealone.members.Member
+import com.nothomealone.notifications.recentTime
 import com.nothomealone.repeat.repeatSummaryText
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_categories_event
@@ -74,6 +76,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Instant
 
 /** What the event's panel leads to. */
 internal class EventPanelActions(
@@ -98,6 +101,7 @@ internal fun eventDetailsPanel(
     uiState: EventUiState,
     shownZone: TimeZone,
     thisYear: Int,
+    now: Instant,
     hasOptions: Boolean,
     actions: EventPanelActions,
 ): DockPanel {
@@ -130,7 +134,7 @@ internal fun eventDetailsPanel(
                         onOptions = if (hasOptions) ({ actions.onOpen(EventSubPanel.Options) }) else null,
                     )
                 },
-            ) { EventDetails(event, uiState, shownZone, thisYear, actions) }
+            ) { EventDetails(event, uiState, shownZone, thisYear, now, actions) }
         }
     }
 }
@@ -222,6 +226,7 @@ private fun EventDetails(
     uiState: EventUiState,
     shownZone: TimeZone,
     thisYear: Int,
+    now: Instant,
     actions: EventPanelActions,
 ) {
     PanelTitle(
@@ -276,6 +281,13 @@ private fun EventDetails(
             supporting = stringResource(Res.string.calendar_event_private_hint),
         )
     }
+    MadeThroughRows(
+        item = event.madeThrough,
+        members = uiState.members,
+        addedAt = event.createdAt?.let { recentTime(it, now, shownZone) },
+        // No time for a repeating event's change: it may be another day's, and `updatedAt` this one's.
+        changedAt = event.updatedAt?.takeIf { event.repeat == null }?.let { recentTime(it, now, shownZone) },
+    )
 }
 
 @Composable

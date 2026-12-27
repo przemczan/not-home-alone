@@ -30,6 +30,13 @@ export function useCanEditLocation(): boolean {
   );
 }
 
+/** Whether the caller may say which place is Home: a Parent with edit on Location. */
+export function useMayMarkHome(): boolean {
+  const session = useSession();
+  const canEdit = useCanEditLocation();
+  return canEdit && session.data?.signedIn === true && session.data.member.role === "parent";
+}
+
 /**
  * Whether the caller may delete the place: they added it, or they are a Parent or an admin
  * (docs/location/places.md, modules 0011). Edit on Location is checked apart.

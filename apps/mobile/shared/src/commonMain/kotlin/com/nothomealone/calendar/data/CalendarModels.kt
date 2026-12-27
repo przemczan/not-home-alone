@@ -3,6 +3,7 @@ package com.nothomealone.calendar.data
 import com.nothomealone.data.api.FieldChange
 import com.nothomealone.links.ResolvedLink
 import com.nothomealone.links.StoredLink
+import com.nothomealone.madethrough.MadeThrough
 import com.nothomealone.repeat.Repeat
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
@@ -135,6 +136,9 @@ data class CalendarEvent(
     val birthYear: Int?,
     /** Where the event is, as a link to another module's item, such as a family place, as the member sees it now. */
     val placeLink: ResolvedLink? = null,
+    val madeThrough: MadeThrough = MadeThrough.Directly,
+    val createdAt: Instant? = null,
+    val updatedAt: Instant? = null,
 )
 
 /** Which occurrences of a repeating event a change or a delete takes. */

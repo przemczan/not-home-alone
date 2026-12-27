@@ -77,7 +77,9 @@ unit's cgroup `MemoryCurrent`.
   figures against this ADR. Parts 8 (sharp, ffmpeg) and 12 (installation,
   updates and backups) cite it.
 - **No V8 heap cap now.** The stress peak RSS, 250 MiB, is far under the
-  600 MB at which a cap would be proposed. V8 sized its heap limit at
+  600 MB at which a cap would be proposed. With everything connected a later run
+  passed it, and a cap was weighed again and
+  [still not set](#a-heap-cap-considered-and-not-set). V8 sized its heap limit at
   4,288 MiB here, above the container's cap, because it reads the host's
   memory. The real-Pi run records the limit V8 picks on 2 GB. If a later
   part's figures come near 600 MB, propose a cap then.
@@ -134,6 +136,68 @@ RSS in MiB; the peak is VmHWM, reset before each read.
   read adds rather than the totals. It adds more than 50 MB, so by the rule
   above the idle and stress loads are to be run again with `tools/load`. That
   is not done yet, and belongs with the real-Pi run.
+
+### Everything connected, measured on the built server
+
+Measured on 2026-12-26, on x64, for [integrations](../../integrations/spec.md):
+the same loads with nothing connected ("alone") and with 3 apps, 3 assistants,
+10 webhooks and an AI provider in use ("connected"). RSS in MiB.
+
+| Figure | Baseline, 2026-12-12 | Alone | Connected | Connected, heap used / total |
+| --- | --- | --- | --- | --- |
+| Idle after start | 88.9 | 172.1 | 170.1 (nothing connected yet) | 66.0 / 68.0 |
+| Idle after warm-up | 106.5 | 190.0 | 316.5 | 75.5 / 210.8 |
+| Steady, family load | 103.8 | 309.3 | 258.0 | 82.1 / 144.3 |
+| Peak, family load | 139.8 | 311.5 | 332.2 | 123.9 / 218.8 |
+| Stress peak | 249.5 | 437.5 | **615.5** | 186.8 / 316.0 |
+| Idle after load | 75.5 | 217.2 | 289.2 | 82.4 / 86.5 |
+
+- **A family's use fits a 2 GB Pi:** at most about 332 MiB, some 21 MiB more
+  than with nothing connected.
+- **The stress peak passes 600 MB**, the point at which this ADR calls for
+  proposing a V8 heap cap. Connecting everything added about 178 MiB to it. A
+  second run with nothing changed peaked at 562.0 MiB, so single runs differ by
+  some 50 MiB. A cap was [measured and not set](#a-heap-cap-considered-and-not-set).
+- **The server itself has grown** by more than 50 MB in every figure since the
+  baseline, with nothing connected: that is the modules built since, and the
+  different conditions below.
+- **V8 decides when to give memory back**, so RSS at rest varies between runs:
+  connected was lower than alone in steady. Heap used, 82 against 91 MiB there,
+  shows that connecting holds no lasting memory of note.
+- **Nothing was lost:** no event missed, no error, and all 10 webhooks got every
+  event, once and well signed. Under stress it was slower: a write to its event
+  took 78 ms at p50 and 476 ms at p95, against 25 and 159 ms alone.
+- **Not the baseline's conditions:** no real Pi, no 2 GB cap and no systemd unit,
+  four servers side by side on one machine, and 8 writes a second of stress
+  rather than 10. [The run](../research/memory-baseline-run.md#everything-connected-2026-12-26)
+  has the details.
+
+### A heap cap, considered and not set
+
+Decided on 2026-12-26 by the CTO, in the user's place (Auto mode), after
+[three stress runs side by side](../research/memory-baseline-run.md#with-a-v8-heap-cap)
+with everything connected, one for each value of Node's `--max-old-space-size`:
+
+| Cap | Stress peak, RSS | Heap total | Failed reads |
+| --- | --- | --- | --- |
+| None | 562.0 MiB | 291.5 MiB | 0 |
+| 384 MB | 479.9 MiB | 252.8 MiB | 0 |
+| 256 MB | 468.3 MiB | 246.0 MiB | 42 of 264,887 |
+
+**No cap is set:**
+
+- A family's load peaks at 332 MiB, so a 2 GB Pi has room, and a cap would fix
+  nothing a family meets.
+- The evidence is thin: one run of each value, and the 82 MiB that 384 MB saved
+  isn't far above the 53 MiB between the two runs without a cap. Without one the
+  heap never reached 384 MiB.
+- A cap that is too low crashes the server, and a backup, a restore, media and a
+  large outside calendar weren't measured with one.
+
+**Decide again after a run on a real 2 GB Pi** that covers the family load,
+stress, a backup, a restore and media, with and without the cap. Try 384 MB
+first. 256 MB isn't recommended: its run had the failed reads and a write that
+took 15 s, though it isn't shown that the cap caused them.
 
 ### The live updates
 

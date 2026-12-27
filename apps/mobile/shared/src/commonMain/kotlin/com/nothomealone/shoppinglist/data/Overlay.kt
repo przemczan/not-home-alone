@@ -105,12 +105,17 @@ private fun changed(
                 item.copy(
                     boughtBy = entry.memberId,
                     boughtAt = Instant.fromEpochMilliseconds(entry.createdAt),
+                    madeThrough = item.madeThrough.changedDirectly(),
                 )
             }
         }
 
         OutboxKind.Untick -> {
-            if (item.bought) item.copy(boughtBy = null, boughtAt = null) else null
+            if (item.bought) {
+                item.copy(boughtBy = null, boughtAt = null, madeThrough = item.madeThrough.changedDirectly())
+            } else {
+                null
+            }
         }
 
         OutboxKind.Add -> {
@@ -128,6 +133,7 @@ private fun edited(
         unit = changes.unit.or(item.unit),
         category = changes.category.or(item.category),
         note = if (changes.note is FieldChange.Set) keptNote(changes.note.value) else item.note,
+        madeThrough = item.madeThrough.changedDirectly(),
     )
 
 /** A note as the server keeps it: trimmed, and none once empty. */

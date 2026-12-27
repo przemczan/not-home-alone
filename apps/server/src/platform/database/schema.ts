@@ -8,8 +8,14 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
-import { mailServerSecurities, type ReleaseCheckFailure } from "@nothomealone/contracts";
+import {
+  aiProviderKinds,
+  mailServerSecurities,
+  type AiProviderAdminReason,
+  type ReleaseCheckFailure,
+} from "@nothomealone/contracts";
 import type { UpdateReason, UpdateState, UpdateStep } from "@nothomealone/update-helper";
+import type { RequestForm } from "../ai-provider/request-form.ts";
 import { BACKUP_FAILED_CONTEXTS } from "../backups/backup-types.ts";
 import { SNAPSHOT_KINDS } from "../backups/layout.ts";
 
@@ -76,6 +82,54 @@ export const memberModulePermissions = sqliteTable(
       "member_module_permissions_permission_check",
       sql`${table.permission} IN ('edit', 'view', 'none')`,
     ),
+  ],
+);
+
+/**
+ * The connection an item was added through and the one it was last changed through
+ * (docs/integrations/spec.md#what-an-item-was-made-through); no row for an item made directly.
+ */
+export const madeThrough = sqliteTable(
+  "made_through",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    moduleKey: text("module_key").notNull(),
+    /** No foreign key, as the platform sits below the modules; each forgets an item it deletes. */
+    itemId: text("item_id").notNull(),
+    /** No foreign keys, as the platform sits below accounts, which keeps ended connections. */
+    addedThrough: text("added_through"),
+    changedThrough: text("changed_through"),
+  },
+  (table) => [primaryKey({ columns: [table.familyId, table.moduleKey, table.itemId] })],
+);
+
+/**
+ * What connections asked for with an `Idempotency-Key`, so a repeat within a day does nothing
+ * (docs/integrations/home-assistant.md#creating-a-task).
+ */
+export const handledRequests = sqliteTable(
+  "handled_requests",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** No foreign key, as the platform sits below accounts. */
+    connectionId: text("connection_id").notNull(),
+    /** The route's `operationId`: the same key on another route is another request. */
+    operationId: text("operation_id").notNull(),
+    key: text("key").notNull(),
+    /** What a repeat is answered with, such as the made task's id; null for an answer without a body. */
+    result: text("result"),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    handledAt: integer("handled_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.familyId, table.connectionId, table.operationId, table.key],
+    }),
+    index("handled_requests_family_handled_idx").on(table.familyId, table.handledAt),
   ],
 );
 
@@ -161,6 +215,49 @@ export const emailSettings = sqliteTable(
   },
   (table) => [
     check("email_settings_security_check", sql`${table.security} IN ('tls', 'starttls', 'none')`),
+  ],
+);
+
+/**
+ * The family's AI provider (docs/integrations/ai-provider.md); no row means none is connected. No
+ * sentence, answer or suggestion is ever stored.
+ */
+export const aiProvider = sqliteTable(
+  "ai_provider",
+  {
+    familyId: text("family_id")
+      .primaryKey()
+      .references(() => families.id),
+    /** New at each change of the connection, so a call begun before it changes no newer state. */
+    connectionVersion: text("connection_version").notNull(),
+    kind: text("kind", { enum: aiProviderKinds }).notNull(),
+    /** Null for Claude, whose address is fixed. */
+    address: text("address"),
+    homeNetwork: integer("home_network", { mode: "boolean" }).notNull(),
+    /** Sealed by `SealedBox` under `ai-provider-key`, bound to the family's id; null for none. */
+    sealedKey: blob("sealed_key", { mode: "buffer" }),
+    model: text("model").notNull(),
+    /** The form of request a passed test found, one of `RequestForm`; null until one passed. */
+    requestForm: text("request_form").$type<RequestForm>(),
+    on: integer("is_on", { mode: "boolean" }).notNull(),
+    calendar: integer("calendar", { mode: "boolean" }).notNull(),
+    shoppingList: integer("shopping_list", { mode: "boolean" }).notNull(),
+    tasks: integer("tasks", { mode: "boolean" }).notNull(),
+    childrenMayUse: integer("children_may_use", { mode: "boolean" }).notNull(),
+    /** Why calls fail until an admin does something, and since when; null while they don't. */
+    needsAdminReason: text("needs_admin_reason").$type<AiProviderAdminReason>(),
+    needsAdminSince: integer("needs_admin_since", { mode: "timestamp_ms" }),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+    /** The admin who changed them last; no foreign key, as the platform sits below accounts. */
+    changedByMemberId: text("changed_by_member_id").notNull(),
+  },
+  (table) => [
+    check("ai_provider_kind_check", sql`${table.kind} IN ('openai-compatible', 'claude')`),
+    check(
+      "ai_provider_on_only_tested_check",
+      sql`${table.on} = 0 OR ${table.requestForm} IS NOT NULL`,
+    ),
   ],
 );
 

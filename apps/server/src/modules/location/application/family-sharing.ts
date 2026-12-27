@@ -86,6 +86,21 @@ export class FamilySharing {
   }
 
   /**
+   * Records the member as sharing since then when nothing is recorded of their sharing from then
+   * on: a Child who was in the family before Location shares by default, with no change that would
+   * have written their periods.
+   */
+  recordUnrecorded(
+    familyId: string,
+    snapshot: FamilySnapshot,
+    memberId: string,
+    since: Date,
+  ): void {
+    if (this.#periods.listCurrentAndComing(familyId, memberId, since).length > 0) return;
+    this.reconcile(familyId, snapshot, memberId, since);
+  }
+
+  /**
    * Reconciles every member's periods, after a change that may touch anyone's viewers, such as a
    * member joining or losing access.
    */

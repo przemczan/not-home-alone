@@ -10,6 +10,7 @@ import {
   SHOPPING_LIST_MODULE_KEY,
   TASKS_MODULE_KEY,
   type ProblemType,
+  WEBHOOKS_MODULE_KEY,
 } from "@nothomealone/contracts";
 import type { LightMyRequestResponse } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -301,6 +302,7 @@ describe("a changed permission", () => {
         { key: NOTES_MODULE_KEY, on: true, requires: [], permission: "edit" },
         { key: LOCATION_MODULE_KEY, on: true, requires: [], permission: "edit" },
         { key: DOCUMENTS_MODULE_KEY, on: true, requires: [], permission: "view" },
+        { key: WEBHOOKS_MODULE_KEY, on: true, requires: [], permission: "none" },
         { key: FIXTURE_MODULE_KEY, on: true, requires: [], permission: "none" },
       ],
     });

@@ -2,8 +2,11 @@ package com.nothomealone.shoppinglist
 
 import app.cash.turbine.test
 import com.nothomealone.api.models.ListModules200ResponseModulesInner.Permission
+import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.local.AppDatabaseCleaner
+import com.nothomealone.madethrough.MadeThrough
+import com.nothomealone.madethrough.ThroughConnection
 import com.nothomealone.shoppinglist.data.ListScreenData
 import com.nothomealone.shoppinglist.data.ListsScreenData
 import com.nothomealone.shoppinglist.data.NeedsConnectionException
@@ -49,7 +52,7 @@ class ApiShoppingRepositoryTest {
                 }
 
                 "GET /api/v1/shopping-list/lists/l1" -> {
-                    respondJson("""{"list":${listJson(pinned = true)},"items":[${itemJson()}]}""")
+                    respondJson("""{"list":${listJson(pinned = true)},"items":[${itemJson(more = ADDED_THROUGH_CLAUDE)}]}""")
                 }
 
                 "PUT /api/v1/shopping-list/items/i1/bought" -> {
@@ -97,7 +100,12 @@ class ApiShoppingRepositoryTest {
 
             val data = assertIs<LoadState.Content<ListScreenData>>(list).data
             assertEquals(true, data.fromOfflineCopy)
-            assertEquals(listOf("Milk"), data.shown.items.map { it.item.name })
+            val milk =
+                data.shown.items
+                    .single()
+                    .item
+            assertEquals("Milk", milk.name)
+            assertEquals(MadeThrough(added = ThroughConnection("c1", "Claude", "m1")), milk.madeThrough)
         }
 
     @Test
@@ -285,6 +293,43 @@ class ApiShoppingRepositoryTest {
         }
 
     @Test
+    fun deletingSeveralSkipsOneAlreadyGoneAndStopsAtAFailureWithTheListLoadedAgain() =
+        runTest {
+            val fixture = fixture()
+            val deletes = mutableListOf<String>()
+            var listLoads = 0
+            val answered = fixture.signedIn.handler
+            fixture.signedIn.handler = { request ->
+                val path = request.url.encodedPath
+                if (request.method.value == "DELETE") {
+                    deletes += path.substringAfterLast("/")
+                    when (deletes.last()) {
+                        "gone" -> respondProblem(404, "/problems/not-found")
+                        "refused" -> respondProblem(403, "/problems/forbidden")
+                        else -> respond("", HttpStatusCode.NoContent)
+                    }
+                } else {
+                    if (path.endsWith("/lists/l1")) listLoads++
+                    answered(request)
+                }
+            }
+            val repository = fixture.repository()
+
+            repository.deleteItems("l1", setOf("gone", "i1"))
+            assertEquals(listOf("gone", "i1"), deletes)
+
+            repository.list("l1").test {
+                while (awaitItem() !is LoadState.Content) Unit
+                val loadsBefore = listLoads
+                assertFailsWith<ApiProblemException> { repository.deleteItems("l1", setOf("i1", "refused", "i2")) }
+                assertEquals(listOf("gone", "i1", "i1", "refused"), deletes)
+                testScheduler.advanceUntilIdle()
+                assertEquals(loadsBefore + 1, listLoads)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun anOnlineOnlyActionFailsOffline() =
         runTest {
             val fixture = fixture()
@@ -320,4 +365,8 @@ class ApiShoppingRepositoryTest {
             assertEquals(emptyList(), fixture.database.offlineCopyDao().lists())
             assertEquals(0, fixture.outbox.queuedChanges())
         }
+
+    private companion object {
+        const val ADDED_THROUGH_CLAUDE = ""","addedThrough":{"id":"c1","name":"Claude","memberId":"m1"}"""
+    }
 }

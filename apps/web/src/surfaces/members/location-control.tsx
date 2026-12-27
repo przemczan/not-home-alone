@@ -3,8 +3,10 @@ import { Alert, Button, Icon, Switch, useToast } from "@nothomealone/design-syst
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  useChildHomeOrAway,
   useLocationControl,
   useLocationSharing,
+  useSetChildHomeOrAway,
   useSetLocationControl,
 } from "../../api/location.ts";
 import { useMembers } from "../../api/members.ts";
@@ -13,7 +15,8 @@ import { actionError } from "./member-section-parts.tsx";
 
 /**
  * A Child's Location on their Permissions tab, for a Parent: "Decides about their own location",
- * which acts at once, and deleting the Child's history while the Child doesn't decide.
+ * which acts at once, and, while the Child doesn't decide, whether connections may know when the Child
+ * is home and deleting the Child's history.
  */
 export function LocationControl({
   viewer,
@@ -91,6 +94,8 @@ function LocationControlRows({
         disabled={setControl.isPending}
         onChange={change}
       />
+      {/* A Child who decides chooses alone, and the server refuses a Parent. */}
+      {decides ? null : <ChildHomeOrAway child={child} />}
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <div className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
           <p className="m-0 type-label text-foreground">{t("control.history.title")}</p>
@@ -124,6 +129,59 @@ function LocationControlRows({
             toast.show({ tone: "success", title: t("control.history.deleted", { name }) });
           }}
         />
+      ) : null}
+    </div>
+  );
+}
+
+/** "Connections may know when Ola is home", which a Parent chooses while the Child doesn't decide. */
+function ChildHomeOrAway({ child }: { readonly child: Member }) {
+  const { t, i18n } = useTranslation("location");
+  const choice = useChildHomeOrAway(child.id);
+  const setChoice = useSetChildHomeOrAway(child.id);
+  const name = child.displayName;
+  if (choice.data === undefined) {
+    return choice.isError ? (
+      <Alert
+        tone="danger"
+        action={
+          <Button
+            variant="secondary"
+            loading={choice.isFetching}
+            onClick={() => void choice.refetch()}
+          >
+            {t("homeOrAway.retry")}
+          </Button>
+        }
+      >
+        {t("homeOrAway.child.loadFailed", { name })}
+      </Alert>
+    ) : null;
+  }
+  const { connectionsMayKnow, connections } = choice.data;
+  const list = new Intl.ListFormat(i18n.language, { type: "conjunction" });
+  const told =
+    connections.length === 0
+      ? t("homeOrAway.child.nobodyAsks", { name })
+      : t("homeOrAway.child.learn", {
+          names: list.format(connections.map((connection) => connection.name)),
+          count: connections.length,
+        });
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <Switch
+        label={t("homeOrAway.child.title", { name })}
+        description={`${told} ${t("homeOrAway.child.seesIt", { name })}`}
+        checked={connectionsMayKnow}
+        disabled={setChoice.isPending}
+        onChange={(next) => {
+          setChoice.mutate(next);
+        }}
+      />
+      {setChoice.isError && setChoice.variables !== connectionsMayKnow ? (
+        <Alert tone="danger">
+          {connectionsMayKnow ? t("homeOrAway.stillOn") : t("homeOrAway.stillOff")}
+        </Alert>
       ) : null}
     </div>
   );

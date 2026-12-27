@@ -10,12 +10,19 @@ import type { LiveUpdatesClientFactory } from "./api/live-updates-client.ts";
 import { ModuleGate } from "./shell/module-gate.tsx";
 import { NotFound } from "./shell/not-found.tsx";
 import { RootLayout } from "./shell/root-layout.tsx";
+import { exactSearch } from "./shell/search-text.ts";
 import type { WebSurface } from "./shell/surfaces.ts";
 import { surfaces as registeredSurfaces } from "./surfaces.ts";
 import {
   AppSignInPage,
   validateAppSignInSearch,
 } from "./surfaces/app-sign-in/app-sign-in-page.tsx";
+import {
+  ConnectAssistantPage,
+  validateConnectAssistantSearch,
+} from "./surfaces/connect-assistant/connect-assistant-page.tsx";
+import { AccountLayout } from "./surfaces/account/account-layout.tsx";
+import { AssistantsPage } from "./surfaces/account/assistants/assistants-page.tsx";
 import { NewPasswordPage } from "./surfaces/account/new-password-page.tsx";
 import { NotificationSettingsPage } from "./surfaces/account/notifications-page.tsx";
 import { ProfilePage } from "./surfaces/account/profile-page.tsx";
@@ -34,7 +41,10 @@ import { BackupsSettingsPage } from "./surfaces/settings/backups-settings-page.t
 import { EmailSettingsPage } from "./surfaces/settings/email-settings-page.tsx";
 import { FamilySettingsPage } from "./surfaces/settings/family-settings-page.tsx";
 import { FilesSettingsPage } from "./surfaces/settings/files-settings-page.tsx";
+import { IntegrationsSettingsPage } from "./surfaces/settings/integrations/integrations-settings-page.tsx";
+import { WebhookPage } from "./surfaces/settings/integrations/webhook-page.tsx";
 import { ModulesSettingsPage } from "./surfaces/settings/modules-settings-page.tsx";
+import { SettingsLayout } from "./surfaces/settings/settings-layout.tsx";
 import { SignInSettingsPage } from "./surfaces/settings/sign-in-settings-page.tsx";
 import { validateSignInSettingsSearch } from "./surfaces/settings/sign-in-settings-search.ts";
 import { UpdatesSettingsPage } from "./surfaces/settings/updates-settings-page.tsx";
@@ -104,38 +114,44 @@ function createRouteTree(
     path: "/notifications",
     component: NotificationsPage,
   });
-  const modulesSettingsRoute = createRoute({
+  // Mounted once around every Settings tab, so the tab bar keeps its focus and place between them.
+  const settingsLayoutRoute = createRoute({
     getParentRoute: () => rootRoute,
+    id: "settings-layout",
+    component: SettingsLayout,
+  });
+  const modulesSettingsRoute = createRoute({
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/modules",
     component: ModulesSettingsPage,
   });
   const familySettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/family",
     component: FamilySettingsPage,
   });
   const filesSettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/files",
     component: () => <FilesSettingsPage surfaces={surfaces} />,
   });
   const emailSettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/email",
     component: EmailSettingsPage,
   });
   const backupsSettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/backups",
     component: BackupsSettingsPage,
   });
   const updatesSettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/updates",
     component: UpdatesSettingsPage,
   });
   const signInSettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/sign-in",
     validateSearch: validateSignInSettingsSearch,
     component: SignInSettingsRoute,
@@ -143,35 +159,62 @@ function createRouteTree(
   function SignInSettingsRoute(): ReactNode {
     return <SignInSettingsPage adding={signInSettingsRoute.useSearch().add} />;
   }
-  const auditLogSettingsRoute = createRoute({
+  const integrationsSettingsRoute = createRoute({
+    getParentRoute: () => settingsLayoutRoute,
+    path: "/settings/integrations",
+    component: () => <IntegrationsSettingsPage surfaces={surfaces} />,
+  });
+  // A page of its own, not a tab: it brings its own header, with the way back to Integrations.
+  const webhookRoute = createRoute({
     getParentRoute: () => rootRoute,
+    path: "/settings/integrations/webhooks/$webhookId",
+    component: WebhookRoute,
+  });
+  function WebhookRoute(): ReactNode {
+    const { webhookId } = webhookRoute.useParams();
+    // Keyed by the webhook, so one's failed test never shows on another's page.
+    return <WebhookPage key={webhookId} webhookId={webhookId} />;
+  }
+  const auditLogSettingsRoute = createRoute({
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/audit-log",
     component: () => <AuditLogSettingsPage surfaces={surfaces} />,
   });
-  const profileRoute = createRoute({
+  // Mounted once around every Account tab, so the tab bar keeps its focus and place between them.
+  const accountLayoutRoute = createRoute({
     getParentRoute: () => rootRoute,
+    id: "account-layout",
+    component: AccountLayout,
+  });
+  const profileRoute = createRoute({
+    getParentRoute: () => accountLayoutRoute,
     path: "/account/profile",
     component: ProfilePage,
   });
   const signInHistoryRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => accountLayoutRoute,
     path: "/account/sign-ins",
     component: SignInHistoryPage,
   });
   const sessionsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => accountLayoutRoute,
     path: "/account/sessions",
     component: SessionsPage,
   });
   const signInMethodsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => accountLayoutRoute,
     path: "/account/sign-in-methods",
     component: SignInMethodsPage,
   });
   const notificationSettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => accountLayoutRoute,
     path: "/account/notifications",
     component: () => <NotificationSettingsPage surfaces={surfaces} />,
+  });
+  const assistantsRoute = createRoute({
+    getParentRoute: () => accountLayoutRoute,
+    path: "/account/assistants",
+    component: () => <AssistantsPage surfaces={surfaces} />,
   });
   const newPasswordRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -185,6 +228,13 @@ function createRouteTree(
     path: "/app-sign-in",
     validateSearch: validateAppSignInSearch,
     component: AppSignInPage,
+  });
+  // Where an assistant sends its member to let it connect, as the server tells it (oauth-routes.ts).
+  const connectAssistantRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/connect-assistant",
+    validateSearch: validateConnectAssistantSearch,
+    component: () => <ConnectAssistantPage surfaces={surfaces} />,
   });
   // Each surface opens at /<key>, behind the gate that shows why its module can't be used.
   const surfaceRoutes = surfaces.map((surface) => {
@@ -205,21 +255,29 @@ function createRouteTree(
     membersRoute,
     memberRoute,
     notificationsRoute,
-    modulesSettingsRoute,
-    familySettingsRoute,
-    filesSettingsRoute,
-    emailSettingsRoute,
-    backupsSettingsRoute,
-    updatesSettingsRoute,
-    signInSettingsRoute,
-    auditLogSettingsRoute,
-    profileRoute,
-    signInHistoryRoute,
-    sessionsRoute,
-    signInMethodsRoute,
-    notificationSettingsRoute,
+    settingsLayoutRoute.addChildren([
+      modulesSettingsRoute,
+      familySettingsRoute,
+      filesSettingsRoute,
+      emailSettingsRoute,
+      backupsSettingsRoute,
+      updatesSettingsRoute,
+      signInSettingsRoute,
+      integrationsSettingsRoute,
+      auditLogSettingsRoute,
+    ]),
+    webhookRoute,
+    accountLayoutRoute.addChildren([
+      profileRoute,
+      signInHistoryRoute,
+      sessionsRoute,
+      signInMethodsRoute,
+      notificationSettingsRoute,
+      assistantsRoute,
+    ]),
     newPasswordRoute,
     appSignInRoute,
+    connectAssistantRoute,
   ] as const;
   // The tree is typed by the platform's routes alone, so links to them stay checked at build time;
   // typed with the surfaces' routes, known only at run time, any path would pass.
@@ -244,7 +302,11 @@ export function createAppRouter({
   history = createBrowserHistory(),
   createLiveUpdatesClient,
 }: AppRouterOptions = {}) {
-  return createRouter({ routeTree: createRouteTree(surfaces, createLiveUpdatesClient), history });
+  return createRouter({
+    routeTree: createRouteTree(surfaces, createLiveUpdatesClient),
+    history,
+    ...exactSearch,
+  });
 }
 
 export const router = createAppRouter();

@@ -1,5 +1,18 @@
-import { and, eq, gte, inArray, isNotNull, isNull, lt, notInArray, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
+import type { ItemsMadeThrough } from "../../../../platform/modules/index.ts";
 import {
   eventCategories,
   type CalendarEvent,
@@ -29,9 +42,11 @@ const LATEST_MOMENT = new Date(8.64e15);
 /** Every query filters by `family_id`, so no call reads or changes another family's rows. */
 export class SqliteEventRepository implements EventRepository {
   readonly #db: Db;
+  readonly #madeThrough: ItemsMadeThrough;
 
-  constructor(db: Db) {
+  constructor(db: Db, madeThrough: ItemsMadeThrough) {
     this.#db = db;
+    this.#madeThrough = madeThrough;
   }
 
   find(familyId: string, eventId: string): EventSeries | undefined {
@@ -49,8 +64,8 @@ export class SqliteEventRepository implements EventRepository {
     return row === undefined ? undefined : this.#withDetails(familyId, [row])[0];
   }
 
-  inRange(familyId: string, viewerId: string, range: StoredRangeQuery): EventSeries[] {
-    const seen = or(eq(calendarEvents.private, false), eq(calendarEvents.ownerId, viewerId));
+  inRange(familyId: string, viewerId: string | null, range: StoredRangeQuery): EventSeries[] {
+    const seen = seenBy(viewerId);
     const rows = this.#db
       .select()
       .from(calendarEvents)
@@ -106,8 +121,9 @@ export class SqliteEventRepository implements EventRepository {
     return this.#withDetails(familyId, [...rows, ...more]);
   }
 
-  save(series: EventSeries): string[] {
+  save(series: EventSeries, splitOffId?: string): string[] {
     const { event } = series;
+    this.#recordMadeThrough(event, splitOffId);
     const { id: _id, familyId: _familyId, createdAt: _createdAt, ...fields } = rowOf(event);
     this.#db
       .insert(calendarEvents)
@@ -196,7 +212,9 @@ export class SqliteEventRepository implements EventRepository {
   }
 
   delete(familyId: string, eventIds: readonly string[]): string[] {
-    return deleteEvents(this.#db, familyId, eventIds);
+    const commentIds = deleteEvents(this.#db, familyId, eventIds);
+    this.#madeThrough.removed(eventIds);
+    return commentIds;
   }
 
   // A range with no end, so a series whose changed occurrence was moved past its own end is kept.
@@ -213,11 +231,28 @@ export class SqliteEventRepository implements EventRepository {
           eq(calendarEvents.id, eventId),
           isNull(calendarEvents.seriesId),
           sql`${calendarEvents.familyId} = (SELECT family_id FROM members WHERE id = ${memberId})`,
-          or(eq(calendarEvents.private, false), eq(calendarEvents.ownerId, memberId)),
+          seenBy(memberId),
         ),
       )
       .get();
     return row !== undefined;
+  }
+
+  /** Asked before the event is written, as saving one made or changed is the same upsert. */
+  #recordMadeThrough({ id, familyId }: CalendarEvent, splitOffId: string | undefined): void {
+    const known = this.#db
+      .select({ id: calendarEvents.id })
+      .from(calendarEvents)
+      .where(and(eq(calendarEvents.familyId, familyId), eq(calendarEvents.id, id)))
+      .get();
+    if (known === undefined && splitOffId === undefined) {
+      this.#madeThrough.added(id);
+      return;
+    }
+    if (known === undefined && splitOffId !== undefined) {
+      this.#madeThrough.continued(id, splitOffId);
+    }
+    this.#madeThrough.changed(id);
   }
 
   /** The series rows as events, in the same order, each with its changed occurrences, exclusions and participants. */
@@ -272,6 +307,14 @@ export class SqliteEventRepository implements EventRepository {
   }
 }
 
+/** Shared, or the member's own private event; shared only for null, an integration session. */
+function seenBy(memberId: string | null): SQL {
+  if (memberId === null) return eq(calendarEvents.private, false);
+  const seen = or(eq(calendarEvents.private, false), eq(calendarEvents.ownerId, memberId));
+  if (seen === undefined) throw new Error("A visibility condition came out empty");
+  return seen;
+}
+
 /**
  * Deletes the family's events, series or changed occurrences with these ids, through `db`, the
  * caller's transaction: their changed occurrences, the keys deleted alone, who takes part and
@@ -292,10 +335,15 @@ export function deleteEvents(db: Db, familyId: string, eventIds: readonly string
 /**
  * Deletes a removed member's private events through `db`, the removal's transaction. Their shared
  * events stay, still theirs, and so does their taking part in any event, shown as removed
- * (docs/modules/decisions/0012-removed-member-handler.md).
+ * (docs/modules/decisions/0012-removed-member-handler.md). Answers the ids of the events and of
+ * the comments that went.
  */
-export function deleteMemberPrivateEvents(db: Db, familyId: string, memberId: string): string[] {
-  const ids = db
+export function deleteMemberPrivateEvents(
+  db: Db,
+  familyId: string,
+  memberId: string,
+): { readonly eventIds: string[]; readonly commentIds: string[] } {
+  const eventIds = db
     .select({ id: calendarEvents.id })
     .from(calendarEvents)
     .where(
@@ -308,7 +356,7 @@ export function deleteMemberPrivateEvents(db: Db, familyId: string, memberId: st
     )
     .all()
     .map((row) => row.id);
-  return deleteEvents(db, familyId, ids);
+  return { eventIds, commentIds: deleteEvents(db, familyId, eventIds) };
 }
 
 /**

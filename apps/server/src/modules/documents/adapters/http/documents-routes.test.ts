@@ -295,6 +295,9 @@ async function expectUnreachable(
     familyId: family.familyId,
     member: { memberId, role, isAdmin },
     query: "insurance",
+    limit: 20,
+    outsideCalendars: false,
+    reaches: () => true,
   });
   expect(found).toEqual([]);
 
@@ -725,6 +728,7 @@ describe("removing a member and deleting the data", () => {
       familyId: family.familyId,
       files: family.files,
       notifications: { deleteForModule: () => undefined },
+      madeThrough: { deleteForModule: () => undefined },
       logger: silentLogger,
     }).delete(DOCUMENTS_MODULE_KEY);
 

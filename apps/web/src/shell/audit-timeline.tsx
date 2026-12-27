@@ -33,6 +33,14 @@ function iconOf(entry: AuditEntry): IconName {
       return "log-out";
     case "setup-link.issued":
     case "setup-link.used":
+    case "connection.made":
+    case "connection.changed":
+    case "connection.token-replaced":
+    case "connection.ended":
+    case "webhook.made":
+    case "webhook.changed":
+    case "webhook.secret-replaced":
+    case "webhook.ended":
       return "link";
     case "module.switched":
       return "layout-dashboard";
@@ -396,6 +404,35 @@ function detailsOf(
               : afterPassword,
           });
         }
+        case "ai-provider": {
+          // Never a key: only whether one is saved, and whether a new one was.
+          const summary = (provider: typeof change.before, isNewKey: boolean) => {
+            if (provider.kind === null) return t("audit.details.aiProvider.none");
+            const modules = [
+              ...(provider.calendar ? ["calendar"] : []),
+              ...(provider.shoppingList ? ["shopping-list"] : []),
+              ...(provider.tasks ? ["tasks"] : []),
+            ].map(format.moduleName);
+            const key = isNewKey ? "newKey" : provider.keySet ? "keySet" : "keyNotSet";
+            return t("audit.details.aiProvider.summary", {
+              provider: provider.address ?? t("audit.details.aiProvider.claude"),
+              model: provider.model ?? "",
+              details: [
+                t(provider.on ? "audit.details.aiProvider.on" : "audit.details.aiProvider.off"),
+                ...(provider.homeNetwork ? [t("audit.details.aiProvider.homeNetwork")] : []),
+                t(`audit.details.aiProvider.${key}`),
+                modules.length === 0
+                  ? t("audit.details.aiProvider.noModules")
+                  : t("audit.details.aiProvider.modules", { modules: modules.join(", ") }),
+                ...(provider.childrenMayUse ? [t("audit.details.aiProvider.children")] : []),
+              ].join(", "),
+            });
+          };
+          return t("audit.details.settings.ai-provider", {
+            before: summary(change.before, false),
+            after: summary(change.after, change.keyChanged),
+          });
+        }
         case "files-folder":
           return t("audit.details.settings.files-folder", {
             before: change.before.folder,
@@ -412,9 +449,33 @@ function detailsOf(
             beforeArchives: change.before.archives,
             afterArchives: change.after.archives,
           });
+        case "assistants": {
+          const summary = ({ allowed, modules }: typeof change.before) =>
+            t(
+              allowed ? "audit.details.assistants.allowed" : "audit.details.assistants.notAllowed",
+              {
+                modules:
+                  modules.map(format.moduleName).join(", ") || t("audit.details.assistants.none"),
+              },
+            );
+          return t("audit.details.settings.assistants", {
+            before: summary(change.before),
+            after: summary(change.after),
+          });
+        }
       }
       return undefined;
     }
+    case "connection.made":
+    case "connection.changed":
+    case "connection.token-replaced":
+    case "connection.ended":
+      return t("audit.details.connection", { name: entry.details.name });
+    case "webhook.made":
+    case "webhook.changed":
+    case "webhook.secret-replaced":
+    case "webhook.ended":
+      return t("audit.details.webhook", { name: entry.details.name });
     case "admin.reset":
       return `${t("audit.details.adminReset.reset", {
         parts: entry.details.reset

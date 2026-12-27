@@ -4,7 +4,7 @@ Which features the calendar ([0005](0005-calendar-module-name.md)) has now,
 later and never: familyhub.pl's calendar plus a colour per member and an iCal
 feed.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: product scope](/tasks/d47f6b64-016d-453b-85dc-2bd5eea22390).
+- **Status:** Amended by [0018](0018-outside-services-off-until-turned-on.md) ("Plan with AI" is no longer ruled out by privacy, and stays unbuilt), 2026-12-26. Agreed, 2026-12-12, in [Grilling: product scope](/tasks/d47f6b64-016d-453b-85dc-2bd5eea22390).
 
 ## Context
 

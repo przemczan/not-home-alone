@@ -1,6 +1,11 @@
 /** A member's permission on the calendar (docs/modules/decisions/0010-permissions-and-role-defaults.md). */
 export type CalendarPermission = "none" | "view" | "edit";
 
+/** Who reads events: a member, or null for an integration session, which is nobody's owner. */
+export interface CalendarViewer {
+  readonly memberId: string | null;
+}
+
 /** The member who reads or changes events, as the rules below need them. */
 export interface CalendarActor {
   readonly memberId: string;
@@ -22,10 +27,10 @@ export interface EventAccess {
 
 /**
  * Whether the member sees the event at all: a shared event, or their own private one. Anyone else,
- * a Parent or an admin included, never does.
+ * a Parent or an admin included, never does; an integration session sees shared events only.
  */
-export function maySee(actor: Pick<CalendarActor, "memberId">, event: EventAccess): boolean {
-  return !event.private || event.ownerId === actor.memberId;
+export function maySee(viewer: CalendarViewer, event: EventAccess): boolean {
+  return !event.private || (viewer.memberId !== null && event.ownerId === viewer.memberId);
 }
 
 /** Making an event needs edit. */

@@ -2,10 +2,15 @@ package com.nothomealone.shell
 
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.data.api.SignedInApi
+import com.nothomealone.justsayit.ApiJustSayItRepository
+import com.nothomealone.justsayit.JustSayItRepository
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
+import com.nothomealone.modules.SuggestionSlot
+import com.nothomealone.modules.SuggestionSlots
 import com.nothomealone.notifications.NotificationsRepository
 import com.nothomealone.notifications.UnreadNotificationCount
+import com.nothomealone.shell.childsettings.ChildSettingsRouter
 import com.nothomealone.shell.confirm.RecentSignIn
 import com.nothomealone.shell.confirm.RecentSignInRunner
 import com.nothomealone.shell.itemactions.ItemActionRouter
@@ -43,10 +48,16 @@ val shellModule: Module =
         single { NewEventRouter(get()) }
         single { MemberMessageRouter(get()) }
         single { MemberMapRouter(get()) }
+        single { ChildSettingsRouter(get()) }
         single {
             val scope = this
             AccountScreens { scope.getAll<AccountScreenEntry>() }
         }
+        single {
+            val scope = this
+            SuggestionSlots { scope.getAll<SuggestionSlot>() }
+        }
+        single<JustSayItRepository> { ApiJustSayItRepository(get(), get()) }
         single { NotificationsRepository(get(), get()) } bind UnreadNotificationCount::class
         single { RecentSignIn(get(), get<AuthRepository>().session, get(), get()) } bind RecentSignInRunner::class
     }

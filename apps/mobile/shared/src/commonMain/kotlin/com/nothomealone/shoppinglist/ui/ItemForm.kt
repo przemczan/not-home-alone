@@ -66,7 +66,8 @@ internal fun ItemFormFields(
         focusOnOpen = focusOnOpen,
         onDone = onDone,
     )
-    QuantityFields(form)
+    QuantityField(form)
+    UnitField(form)
     PanelLabel(stringResource(Res.string.shopping_list_item_category))
     ChipRow {
         (listOf(form.opened.category) + categoryOrder + Category.entries).distinct().forEach { category ->
@@ -88,8 +89,9 @@ internal fun ItemFormFields(
     )
 }
 
+/** How many, typed or stepped, and what is wrong with it. */
 @Composable
-private fun QuantityFields(form: ItemForm) {
+internal fun QuantityField(form: ItemForm) {
     val language = quantityLanguage()
     val quantity = form.quantity.text.toString()
 
@@ -102,6 +104,11 @@ private fun QuantityFields(form: ItemForm) {
         onMore = stepTo(steppedQuantity(quantity, 1.0, language)),
     )
     if (parseQuantity(quantity) == null) PanelText(stringResource(Res.string.shopping_list_item_quantity_invalid))
+}
+
+/** The quantity's unit, or none, as chips. */
+@Composable
+internal fun UnitField(form: ItemForm) {
     PanelLabel(stringResource(Res.string.shopping_list_item_unit))
     ChipRow {
         (listOf<ItemUnit?>(form.opened.unit, null) + ItemUnit.entries).distinct().forEach { unit ->

@@ -10,12 +10,14 @@ import { forgetPushOnThisDevice } from "./push-device.ts";
  * could see, the shopping list's offline copy and outbox too, in every tab, and the browser drops
  * this device's push subscription. Off the page first, so it never shows to the signed-out caller.
  * Only for signing out: an ended session keeps the outbox.
+ *
+ * @param next - the page to come back to once someone signs in; home when left out.
  */
-export function useLeaveSignedOut(): (signedOut: Session) => Promise<void> {
+export function useLeaveSignedOut(): (signedOut: Session, next?: string) => Promise<void> {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  return async (signedOut) => {
-    await navigate({ to: "/sign-in" });
+  return async (signedOut, next) => {
+    await navigate({ to: "/sign-in", search: next === undefined ? {} : { next } });
     forgetMember(queryClient, signedOut);
     await clearOfflineData();
     await forgetPushOnThisDevice();

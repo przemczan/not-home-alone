@@ -25,6 +25,27 @@ const definedProperties = new Set(
   Array.from(tokensCss.matchAll(/^\s*(--[a-z0-9-]+):/gm), (match) => match[1] ?? ""),
 );
 
+/** The characters a TrueType font draws, from the format 4 table of its `cmap`. */
+function charactersOf(font: Buffer): Set<string> {
+  const tables = Array.from({ length: font.readUInt16BE(4) }, (_, index) => 12 + index * 16);
+  const record = tables.find((at) => font.toString("latin1", at, at + 4) === "cmap");
+  if (record === undefined) throw new Error("The font has no cmap.");
+  const cmap = font.readUInt32BE(record + 8);
+  const subtable = Array.from(
+    { length: font.readUInt16BE(cmap + 2) },
+    (_, index) => cmap + font.readUInt32BE(cmap + 8 + index * 8),
+  ).find((at) => font.readUInt16BE(at) === 4);
+  if (subtable === undefined) throw new Error("The font's cmap has no format 4 table.");
+  const segmentBytes = font.readUInt16BE(subtable + 6);
+  const characters = new Set<string>();
+  for (let offset = 0; offset < segmentBytes; offset += 2) {
+    const last = font.readUInt16BE(subtable + 14 + offset);
+    const first = font.readUInt16BE(subtable + 16 + segmentBytes + offset);
+    for (let code = first; code <= last; code += 1) characters.add(String.fromCharCode(code));
+  }
+  return characters;
+}
+
 /**
  * The tokens decision 0015 names (docs/design-system/decisions/0015-redesign-direction.md): its
  * colour table, the radius scale, elevation, motion and field widths.
@@ -234,6 +255,16 @@ describe("build-tokens", () => {
       expect(bytes.subarray(0, 4).toString("hex")).toBe("00010000");
       expect(bytes.includes("fvar")).toBe(true);
       expect(second?.find((output) => output.path === path)?.expected).toEqual(expected);
+    }
+  });
+
+  it("draws every Polish letter in both fonts", async () => {
+    const polishLetters = Array.from("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ");
+    const fonts = (await outputs(source)).filter((output) => output.path.endsWith(".ttf"));
+    expect(fonts).toHaveLength(2);
+    for (const { expected } of fonts) {
+      const characters = charactersOf(Buffer.from(expected));
+      expect(polishLetters.filter((letter) => !characters.has(letter))).toEqual([]);
     }
   });
 

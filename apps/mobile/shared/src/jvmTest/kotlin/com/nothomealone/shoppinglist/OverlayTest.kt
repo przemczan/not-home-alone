@@ -1,5 +1,7 @@
 package com.nothomealone.shoppinglist
 
+import com.nothomealone.madethrough.MadeThrough
+import com.nothomealone.madethrough.ThroughConnection
 import com.nothomealone.shoppinglist.data.Category
 import com.nothomealone.shoppinglist.data.FieldChange
 import com.nothomealone.shoppinglist.data.ItemChanges
@@ -169,6 +171,21 @@ class OverlayTest {
         assertEquals(null, shown.item.unit)
         assertEquals("Oat", shown.item.note)
         assertEquals(true, shown.waiting)
+    }
+
+    @Test
+    fun aChangeHereClearsWhatTheItemWasChangedThroughButNotWhatItWasAddedThrough() {
+        val claude = ThroughConnection("c1", "Claude", "m1")
+        val made = MadeThrough(added = claude, changed = claude)
+        val items = listOf(item("a"), item("b"), item("c", "2026-12-12T10:00:00Z"))
+        val assisted = details.copy(items = items.map { it.copy(madeThrough = made) })
+        val rename = ItemChanges(name = FieldChange.Set("Oat milk")).toPayload().toString()
+        val changes =
+            listOf(entry(OutboxKind.Tick, "a"), entry(OutboxKind.Edit, "b", payload = rename), entry(OutboxKind.Untick, "c"))
+
+        val shown = shownWaiting(assisted, changes)
+
+        assertEquals(List(3) { MadeThrough(added = claude) }, shown.items.map { it.item.madeThrough })
     }
 
     @Test

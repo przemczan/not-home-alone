@@ -13,9 +13,9 @@ struct FilesJourney {
     private let addedPhotos = 2
 
     func run() async {
-        await part("Chat photos", sendShareAndSavePhotos)
-        await part("Profile photo", changeProfilePhoto)
-        await part("Opening a document", openDocument)
+        await robot.part("Chat photos", sendShareAndSavePhotos)
+        await robot.part("Profile photo", changeProfilePhoto)
+        await robot.part("Opening a document", openDocument)
     }
 
     private func sendShareAndSavePhotos() async throws {
@@ -75,14 +75,5 @@ struct FilesJourney {
         try robot.tap(containing: family.documentFile)
         try robot.closePreview()
         try robot.find(containing: family.documentFile)
-    }
-
-    private func part(_ name: String, _ steps: @MainActor () async throws -> Void) async {
-        robot.start()
-        do {
-            try await steps()
-        } catch {
-            XCTFail("\(name): \(error)")
-        }
     }
 }

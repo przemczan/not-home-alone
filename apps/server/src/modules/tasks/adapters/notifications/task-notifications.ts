@@ -13,9 +13,10 @@ export const MENTIONED = "mentioned";
 
 /**
  * Sends tasks' notifications through the platform's notifications port, each opening its task:
- * `task-given` with the giver's name, `task-waiting-for-approval` with the marker's name and the
- * points, `task-approved` with the points it added and `task-sent-back` with the reason. The
- * bodies with points are plural, so they get `count` besides `points`
+ * `task-given` with the name of the member or connection that gave it, `task-waiting-for-approval`
+ * with the marker's name and the points, `task-approved` with the points it added and
+ * `task-sent-back` with the reason. The bodies with points are plural, so they get `count` besides
+ * `points`
  * (docs/tasks/decisions/0011-approval-and-points-as-built.md). `mentioned` opens its task too, but
  * its item is the comment's id, so deleting the comment takes it back; it carries the author's name
  * and the task's title, never the comment's text. Purchases' notifications are rewards'.
@@ -37,10 +38,15 @@ export class PlatformTaskNotifications implements TaskNotifications {
     assigneeId: string,
     giverId: string,
   ): Promise<void> {
-    await this.#notify(TASK_GIVEN, task.id, [assigneeId], {
-      giverName: this.#nameOf(giverId),
-      taskTitle: task.title,
-    });
+    await this.#given(task, assigneeId, this.#nameOf(giverId));
+  }
+
+  async taskGivenByConnection(
+    task: { readonly id: string; readonly title: string },
+    assigneeId: string,
+    connectionName: string,
+  ): Promise<void> {
+    await this.#given(task, assigneeId, connectionName);
   }
 
   async taskWaitingForApproval(
@@ -105,6 +111,14 @@ export class PlatformTaskNotifications implements TaskNotifications {
 
   commentDeleted(commentId: string): void {
     this.#notifications.withdraw({ moduleKey: TASKS_MODULE_KEY, itemId: commentId });
+  }
+
+  async #given(
+    task: { readonly id: string; readonly title: string },
+    assigneeId: string,
+    giverName: string,
+  ): Promise<void> {
+    await this.#notify(TASK_GIVEN, task.id, [assigneeId], { giverName, taskTitle: task.title });
   }
 
   async #notify(

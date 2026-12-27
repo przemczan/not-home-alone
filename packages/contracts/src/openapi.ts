@@ -52,6 +52,8 @@ interface Operation {
   readonly "x-recent-sign-in"?: true;
   /** Present when only a session the native app signed in with may call the route. */
   readonly "x-app-only"?: true;
+  /** Present when an integration session with view on the module may call the route too. */
+  readonly "x-open-to-connections"?: true;
   /** How a signed-in caller proves their session; left out for a route anyone may call. */
   readonly security?: readonly SecurityRequirement[];
   readonly parameters?: readonly Parameter[];
@@ -81,14 +83,14 @@ const securitySchemes = {
     type: "http",
     scheme: "bearer",
     description:
-      "The native app's session token, from `exchangeAppSignInCode`, as `Authorization: Bearer <token>`; never in the query string.",
+      "The native app's session token, from `exchangeAppSignInCode`, or an integration session's, as `Authorization: Bearer <token>`; never in the query string. An integration session calls only the operations with `x-access` `connection` or `x-open-to-connections`.",
   },
 } as const;
 
 /** Every signed-in route takes a session by either scheme. */
 const signedInSecurity: readonly SecurityRequirement[] = [{ sessionCookie: [] }, { bearer: [] }];
-/** An `appOnly` route's: only the native app's bearer token. */
-const appSecurity: readonly SecurityRequirement[] = [{ bearer: [] }];
+/** An `appOnly` route's and an integration session's: only a bearer token. */
+const bearerSecurity: readonly SecurityRequirement[] = [{ bearer: [] }];
 
 export interface OpenApiDocument {
   readonly openapi: "3.1.0";
@@ -126,7 +128,8 @@ function operationOf(route: RouteDefinition): Operation {
     "x-access": route.access,
     ...(route.recentSignIn && { "x-recent-sign-in": true }),
     ...(isAppOnly(route) && { "x-app-only": true }),
-    ...(isSignedIn(route) && { security: isAppOnly(route) ? appSecurity : signedInSecurity }),
+    ...(route.module !== undefined && route.openToConnections && { "x-open-to-connections": true }),
+    ...(isSignedIn(route) && { security: isBearerOnly(route) ? bearerSecurity : signedInSecurity }),
     ...(parameters.length > 0 && { parameters }),
     ...(requestBody && { requestBody }),
     responses: {
@@ -160,6 +163,10 @@ function isSignedIn(route: RouteDefinition): boolean {
 
 function isAppOnly(route: RouteDefinition): boolean {
   return route.module !== undefined && route.appOnly === true;
+}
+
+function isBearerOnly(route: RouteDefinition): boolean {
+  return isAppOnly(route) || route.access === "connection";
 }
 
 function requestBodyOf(route: RouteDefinition): RequestBody | undefined {

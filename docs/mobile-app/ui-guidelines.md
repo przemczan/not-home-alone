@@ -6,8 +6,9 @@ draws them on a working phone, and
 [0027](decisions/0027-one-dock-on-every-screen.md),
 [0028](decisions/0028-the-dock-in-editors-steps-and-settings.md),
 [0029](decisions/0029-panels-and-the-map-hold-still.md),
-[0030](decisions/0030-votes-and-controls-inside-a-row.md) and
-[0032](decisions/0032-outside-calendars-are-outlined.md) say why.
+[0030](decisions/0030-votes-and-controls-inside-a-row.md),
+[0032](decisions/0032-outside-calendars-are-outlined.md) and
+[0037](decisions/0037-the-look-and-habits-of-ios.md) say why.
 
 - **Must** and **never** are rules. To break one, change it here and in a new
   ADR first, then on every screen it touches.
@@ -42,6 +43,7 @@ draws them on a working phone, and
 | A step, such as a permission  | None          | Orange wide button: Continue        | None                                       |
 | Settings, saved as you change | Dots, or none | Field: "Find a setting"             | None                                       |
 | A question before deleting    | Cross         | Red wide button naming the act      | None                                       |
+| Picking rows to delete        | Cross         | Red wide button: "Delete 3 items"   | None                                       |
 
 - **A place with nothing in it is left out**, and the middle takes its room.
 - **Under an open panel only the cross stays**, or the panel's own wide button
@@ -52,6 +54,9 @@ draws them on a working phone, and
   away. Back hides the keyboard. The cross is there only to stop an edit or a
   reply.
 - **A field with text in it shows what it found** each time it is tapped.
+- **While picking rows to delete**, "Select all" is the grey wide button above
+  the red one, and "Clear the selection" once all are picked. The status line
+  says how many are picked, and the cross or Back ends picking.
 - **A second choice that needs words**, such as "Not now" or "Send back", is a
   grey wide button above the orange one. Two at most.
 - **The format tools take the field's place** while someone writes a note.
@@ -86,6 +91,11 @@ draws them on a working phone, and
 
 - **A list whose items start from a secret**, such as a link, adds with the wide
   button, which opens the form. A secret must never wait in the dock's field.
+- **To act on several rows at once**, "Select items" in the list's options
+  starts picking ([0036](decisions/0036-picking-rows-to-delete.md)). Until it
+  ends, a tap anywhere on a row picks it. The rows have no circle, swipe or
+  options, and no section is folded, so nothing is picked out of sight. A row
+  that can't be picked is quiet and says why.
 - Every swipe and hold must have a tap that does the same.
 - A control inside a row, such as a poll's option, has its own tap. Holding it
   still opens the row's options.
@@ -104,8 +114,8 @@ draws them on a working phone, and
   form with unsaved changes asks before it closes.
 - **Controls:** chips to pick from a set, a segmented control for two or
   three choices, a switch for on and off. A long set, such as members, chats or
-  time zones, is a list of rows with a check at the end of the picked ones. The
-  circle at a row's start only ever means done.
+  time zones, is a list of rows with a check at the end of the picked ones, as
+  are rows picked to delete. The circle at a row's start only ever means done.
 - **A vote** is a set of tiles in `fill`, each with its text, a bar and who
   chose it. Yours has a `primary` outline, bar and a check at the end. Once the
   poll is closed, the `primary` bar is the winner's. Without `fill`, a tile can
@@ -121,7 +131,7 @@ draws them on a working phone, and
 - **Questions:** what can be undone is done at once, with Undo for 6 s. What
   can't be undone, or takes many things others added off a list, asks in the
   dock first: the act in the title, the consequence in one sentence, the act on
-  the red button. There are no centred dialogs, except Android's own.
+  the red button. There are no centred dialogs, except the system's own.
 
 ## 5. Maps, pictures and other full-screen content
 
@@ -264,6 +274,8 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 
 - Everything used daily is in the bottom half. At the top there is only Back,
   which the back gesture does too.
+- Leaving the app takes two Backs on Today: the first says "Press Back again to
+  exit" ([0035](decisions/0035-two-backs-leave-the-app.md)).
 - Touch areas are at least 48 × 48 dp and text follows the font size setting
   ([0014](decisions/0014-sizes-in-dp-and-sp.md)). A date in a week or month
   grid is 48 dp high and a seventh of the width, or of what the hours leave.
@@ -275,7 +287,29 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
   keep their size, and an emoji to react with grows only to fit its button.
 - Every icon button has a spoken label. Colour is never the only sign.
 
-## 11. Building and changing screens
+## 11. On an iPhone
+
+The design is the same on both phones. A screen never asks which one it runs
+on: what differs is behind a shared part.
+
+- **Edges:** the header keeps clear of the notch and the dock of the home bar.
+  The list, a map and a picture run under both.
+- **Back:** a swipe from the left edge is the back gesture. It closes one layer
+  at a time and asks about unsaved changes, with the keyboard as the first
+  layer. So every panel and form handles Back, and nothing else starts at the
+  left edge. On Today it does nothing, as no gesture of the app leaves it.
+- **Keyboard:** the dock rests on it, and a form's main action stays in sight.
+- **Theme:** the status bar, the keyboard and the system's sheets follow the
+  app's theme, not the phone's. Over a black picture the status bar is white.
+- **The system's own controls** are only for what it does better: the time
+  wheels, photos, the camera, the share sheet and a file's preview. A day is
+  picked in the app's own month on both phones.
+- **Text and motion** follow the phone's text size and Reduce Motion.
+- **A screen with a secret** uses `SecureWindow`. On an iPhone it covers the app
+  in the app switcher, but can't stop a screenshot.
+- **Words** don't name Android or iOS in a text both show: say "the phone".
+
+## 12. Building and changing screens
 
 1. **Reuse first.** Build from the components in `ui/components`. A screen
    never styles its own button, row, chip or panel.
@@ -286,7 +320,7 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 4. **Something new?** Find the closest screen in the design and copy its
    places. If nothing fits, propose a rule here before building it.
 
-## 12. Before review
+## 13. Before review
 
 - [ ] The screen has a header, a list and a dock, and nothing else.
 - [ ] Each action is where sections 2 and 3 put it, with the same icon and word.
@@ -297,4 +331,5 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 - [ ] Member colours are filled for people and outlined for outside calendars.
 - [ ] It was checked in light and dark, at 360 dp and at 200% text size.
 - [ ] Back closes one layer at a time.
+- [ ] It keeps to section 11, with no text that names the wrong phone.
 - [ ] No raw values, no component of its own, no text outside translations.

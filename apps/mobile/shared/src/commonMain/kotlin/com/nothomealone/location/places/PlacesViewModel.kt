@@ -2,6 +2,7 @@ package com.nothomealone.location.places
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.mapContent
@@ -9,6 +10,7 @@ import com.nothomealone.location.data.LocationRepository
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.Place
 import com.nothomealone.location.data.PlaceAlert
+import com.nothomealone.location.data.PlaceIcon
 import com.nothomealone.location.data.PlaceName
 import com.nothomealone.location.data.SharingSettings
 import com.nothomealone.members.Member
@@ -55,9 +57,15 @@ class PlacesViewModel(
                     null
                 }
             }
+            val canEdit = modulePermission == ModulePermission.Edit
+            val isParent = (signedIn as? SessionState.SignedIn)?.member?.role == MemberRole.Parent
             PlacesUiState(
-                places = places.mapContent { list -> list.map { PlaceRow(it, alertsOf(it.id), hereNow(it.id, located)) } },
-                canEdit = modulePermission == ModulePermission.Edit,
+                places =
+                    places.mapContent { list ->
+                        list.map { PlaceRow(it, alertsOf(it.id), hereNow(it.id, located), isHome = it.isHome == true) }
+                    },
+                canEdit = canEdit,
+                suggestedHome = (places as? LoadState.Content)?.data?.takeIf { canEdit && isParent }?.let(::suggestedHome),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PlacesUiState())
 
@@ -73,7 +81,13 @@ data class PlacesUiState(
     val places: LoadState<List<PlaceRow>> = LoadState.Loading,
     /** Edit on Location: places can be added. */
     val canEdit: Boolean = false,
+    /** For a Parent, the place that looks like the family's Home while none is marked. */
+    val suggestedHome: Place? = null,
 )
+
+/** While no place is Home, the first with the home icon, which alone never counts; null on an older server, which has no Home. */
+private fun suggestedHome(places: List<Place>): Place? =
+    if (places.any { it.isHome == true }) null else places.firstOrNull { it.icon == PlaceIcon.Home && it.isHome != null }
 
 /** Which of the member's alerts are on for a place, about anyone. */
 data class PlaceAlertsOn(
@@ -87,6 +101,8 @@ data class PlaceRow(
     val alerts: PlaceAlertsOn?,
     /** Who the map has at the place now, the others only, in the map's order. */
     val hereNow: List<Member> = emptyList(),
+    /** Marked as the family's Home; everyone sees it, and only a Parent changes it. */
+    val isHome: Boolean = false,
 )
 
 /** Whom [located] has at [placeId] now: only the others the map shows, sharing with the member. */

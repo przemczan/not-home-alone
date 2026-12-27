@@ -21,7 +21,7 @@ language.
 
 - **Theme** ([design](../design/new-design.html#settings)):
   - Auto, Light or Dark, in a sheet from Settings › This device. Auto, the
-    default, follows Android's dark theme and switches with it.
+    default, follows the phone's dark theme and switches with it.
   - The choice is kept on this phone only, as the web keeps it per browser.
   - A tap applies the theme at once, without a restart.
 - **Language** ([design](../design/new-design.html#settings)):

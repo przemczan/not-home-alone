@@ -6,7 +6,7 @@ import {
 } from "../domain/birthdays.ts";
 import { effectiveReminders } from "../domain/effective-reminders.ts";
 import type { EventSeries } from "../domain/event.ts";
-import { eventPath } from "../domain/event-path.ts";
+import { occurrencePath } from "../domain/event-path.ts";
 import { dateOf, localOf } from "../domain/event-time.ts";
 import type { Occurrence } from "../domain/recurrence.ts";
 import type { ReminderChoice, ReminderSettings } from "../domain/reminder-choices.ts";
@@ -261,8 +261,6 @@ function birthdaysOf(members: Pick<Members, "list">): BirthdayOf[] {
   );
 }
 
-/** The occurrence's screen: `?at=` its key on a repeating event. */
 function eventLink(series: EventSeries, occurrence: Occurrence): string {
-  const path = eventPath(series.event.id);
-  return occurrence.key === null ? path : `${path}?at=${encodeURIComponent(occurrence.key)}`;
+  return occurrencePath(series.event.id, occurrence.key);
 }

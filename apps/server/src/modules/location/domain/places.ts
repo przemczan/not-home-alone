@@ -15,6 +15,8 @@ export interface StoredPlace extends Place {
   readonly icon: PlaceIcon;
   /** The member who added it; a removed member's id stays. */
   readonly createdBy: string;
+  /** Whether a Parent marked it as the family's Home, at most one place; its icon doesn't count. */
+  readonly isHome: boolean;
 }
 
 /** The fields a change sets; one left out stays as it is. */

@@ -85,7 +85,7 @@ class SetupStepsTest {
         phone.readiness = PhoneReadiness()
         switchedOn.switchedOn(navigator)
 
-        assertEquals(listOf<Any>(LocationSetupRoute), navigator.pushed)
+        assertEquals(listOf<Any>(LocationSetupRoute()), navigator.pushed)
         assertEquals(1, started)
     }
 
@@ -104,7 +104,7 @@ class SetupStepsTest {
             run.join()
             steps.run(navigator)
 
-            assertEquals(listOf<Any>(LocationSetupRoute), navigator.pushed)
+            assertEquals(listOf<Any>(LocationSetupRoute()), navigator.pushed)
         }
 
     @Test

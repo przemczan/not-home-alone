@@ -71,12 +71,19 @@ export interface SentBack {
   readonly reason: string;
 }
 
+/** Who made a task: a member, or a connection such as Home Assistant, which is no member. */
+export type TaskOwner =
+  | { readonly ownerId: string; readonly ownerConnectionId?: null }
+  | { readonly ownerId: null; readonly ownerConnectionId: string };
+
 /** A task of the family (docs/tasks/spec.md, A task); comments come later. */
 export interface Task {
   readonly id: string;
   readonly familyId: string;
-  /** The member who made the task. */
-  readonly ownerId: string;
+  /** The member who made the task; null for one a connection made. */
+  readonly ownerId: string | null;
+  /** The connection that made the task, always a shared one; null for a member's. */
+  readonly ownerConnectionId: string | null;
   readonly title: string;
   /** Empty for none. */
   readonly description: string;
@@ -153,27 +160,26 @@ export interface TaskEdit {
 }
 
 /**
- * A new, open task owned by `ownerId`, its texts checked against the text rules. A private task is
- * given to its owner: any other assignee, "anyone" included, is refused with `AssigneeNotAllowed`.
- * A due time without a due date is refused with `DueTimeNeedsDate`, and points on a private task
- * with `PrivateTaskPoints`. Whether a member may be given a shared task, or set its points, is the
- * application's to check, as it needs their permission and role.
+ * A new, open task of its owner, its texts checked against the text rules. A private task is
+ * given to its owner: any other assignee, "anyone" included, is refused with `AssigneeNotAllowed`,
+ * and so is a connection's private task, as nobody would see it. A due time without a due date is
+ * refused with `DueTimeNeedsDate`, and points on a private task with `PrivateTaskPoints`. Whether a
+ * member may be given a shared task, or set its points, is the application's to check, as it needs
+ * their permission and role.
  */
 export function newTask(
   ids: {
     readonly id: string;
     readonly familyId: string;
-    readonly ownerId: string;
     /** Makes each new checklist step's id. */
     readonly stepId: () => string;
-  },
+  } & TaskOwner,
   details: NewTaskDetails,
   at: Date,
 ): Task {
   const isPrivate = details.private ?? false;
-  if (isPrivate && details.assigneeId !== undefined && details.assigneeId !== ids.ownerId) {
-    throw new AssigneeNotAllowed();
-  }
+  const givenToAnother = details.assigneeId !== undefined && details.assigneeId !== ids.ownerId;
+  if (isPrivate && (ids.ownerId === null || givenToAnother)) throw new AssigneeNotAllowed();
   const points = details.points ?? 0;
   if (isPrivate && points !== 0) throw new PrivateTaskPoints();
   const dueDate = details.dueDate ?? null;
@@ -185,6 +191,7 @@ export function newTask(
     id: ids.id,
     familyId: ids.familyId,
     ownerId: ids.ownerId,
+    ownerConnectionId: ids.ownerConnectionId ?? null,
     title: normalizeTitle(details.title),
     description: normalizeDescription(details.description ?? ""),
     category: details.category ?? "other",

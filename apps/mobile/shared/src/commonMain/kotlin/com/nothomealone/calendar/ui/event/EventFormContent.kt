@@ -3,6 +3,7 @@ package com.nothomealone.calendar.ui.event
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.nothomealone.calendar.data.CalendarParticipant
 import com.nothomealone.calendar.data.EventCategory
 import com.nothomealone.calendar.data.OWN_REMINDERS_MAX
 import com.nothomealone.calendar.data.ReminderChoice
@@ -22,6 +23,7 @@ import com.nothomealone.calendar.view.withCategory
 import com.nothomealone.calendar.view.withParticipant
 import com.nothomealone.calendar.view.withReminder
 import com.nothomealone.links.moduleLinkLabel
+import com.nothomealone.members.Member
 import com.nothomealone.repeat.repeatSummaryText
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_birthdays_screen_date
@@ -112,15 +114,21 @@ internal fun EventFormFieldsContent(
         ValueRow(
             label = stringResource(Res.string.calendar_birthdays_screen_date),
             icon = Res.drawable.ic_cake,
-            values = moment(uiState.draft.startDate, uiState.draft.startTime, uiState),
+            values = moment(uiState.draft.startDate, uiState.draft.startTime, uiState.today, uiState.draft.allDay),
             onClick = { fields.open(EventPicker.Starts) },
             modifier = Modifier.testTag("event-form-starts"),
         )
         BirthYear(fields, uiState)
         return
     }
-    WhenFields(fields, uiState, viewModel)
-    ParticipantChips(uiState, viewModel)
+    WhenFields(
+        draft = uiState.draft,
+        today = uiState.today,
+        endsBeforeStart = EventFieldError.EndsBeforeStart in uiState.errors,
+        onOpen = fields::open,
+        onDraftChange = viewModel::onDraftChange,
+    )
+    TakingPart(uiState, viewModel)
     if (uiState.isNew) ReminderChoices(uiState, viewModel, onOther = { fields.open(EventPicker.Reminders) })
     SetExtras(fields, uiState, viewModel)
     AddMore(fields, uiState, viewModel)
@@ -135,33 +143,35 @@ private fun FieldError(
     if (error in uiState.errors) PanelError(stringResource(text))
 }
 
+/** When the event of [draft] is: its start, its end and whether it lasts all day. */
 @Composable
-private fun WhenFields(
-    fields: EventFormFields,
-    uiState: EventFormUiState,
-    viewModel: EventFormViewModel,
+internal fun WhenFields(
+    draft: EventDraft,
+    today: LocalDate,
+    endsBeforeStart: Boolean,
+    onOpen: (EventPicker) -> Unit,
+    onDraftChange: (EventDraft.() -> EventDraft) -> Unit,
 ) {
-    val draft = uiState.draft
     ValueRow(
         label = stringResource(Res.string.calendar_form_mobile_starts),
         icon = Res.drawable.ic_clock,
-        values = moment(draft.startDate, draft.startTime, uiState),
-        onClick = { fields.open(EventPicker.Starts) },
+        values = moment(draft.startDate, draft.startTime, today, draft.allDay),
+        onClick = { onOpen(EventPicker.Starts) },
         modifier = Modifier.testTag("event-form-starts"),
     )
     ValueRow(
         label = stringResource(Res.string.calendar_form_mobile_ends),
         icon = Res.drawable.ic_flag,
-        values = moment(draft.endDate, draft.endTime, uiState),
-        onClick = { fields.open(EventPicker.Ends) },
+        values = moment(draft.endDate, draft.endTime, today, draft.allDay),
+        onClick = { onOpen(EventPicker.Ends) },
         modifier = Modifier.testTag("event-form-ends"),
     )
-    FieldError(uiState, EventFieldError.EndsBeforeStart, Res.string.calendar_form_ends_before_start)
+    if (endsBeforeStart) PanelError(stringResource(Res.string.calendar_form_ends_before_start))
     OptionSwitchRow(
         text = stringResource(Res.string.calendar_form_all_day),
         icon = Res.drawable.ic_sun,
         checked = draft.allDay,
-        onCheckedChange = { allDay -> viewModel.onDraftChange { withAllDay(allDay) } },
+        onCheckedChange = { allDay -> onDraftChange { withAllDay(allDay) } },
         modifier = Modifier.testTag("event-form-all-day"),
     )
 }
@@ -170,25 +180,46 @@ private fun WhenFields(
 private fun moment(
     date: LocalDate,
     time: LocalTime,
-    uiState: EventFormUiState,
-): List<String> = listOfNotNull(shortDayAndMonth(date, uiState.today), clockText(time).takeUnless { uiState.draft.allDay })
+    today: LocalDate,
+    allDay: Boolean,
+): List<String> = listOfNotNull(shortDayAndMonth(date, today), clockText(time).takeUnless { allDay })
 
-/** The members who may take part, in their colours; on a private event, the member alone. */
+/** The members who may take part; on a private event, the member alone. */
 @Composable
-private fun ParticipantChips(
+private fun TakingPart(
     uiState: EventFormUiState,
     viewModel: EventFormViewModel,
 ) {
     val draft = uiState.draft
     PanelLabel(stringResource(Res.string.calendar_form_participants))
+    ParticipantChips(
+        participants = uiState.participants,
+        members = uiState.members,
+        chosenIds = draft.participantIds,
+        onChosenChange = { memberId, chosen -> viewModel.onDraftChange { withParticipant(memberId, chosen) } },
+        mayChoose = { memberId -> !draft.private || memberId == uiState.memberId },
+    )
+    FieldError(uiState, EventFieldError.ParticipantNotAllowed, Res.string.calendar_form_participant_not_allowed)
+    if (draft.private) PanelHint(stringResource(Res.string.calendar_form_participants_private))
+}
+
+/** A chip for each of [participants], in their colours as [members] has them. */
+@Composable
+internal fun ParticipantChips(
+    participants: List<CalendarParticipant>,
+    members: List<Member>,
+    chosenIds: List<String>,
+    onChosenChange: (memberId: String, chosen: Boolean) -> Unit,
+    mayChoose: (memberId: String) -> Boolean = { true },
+) {
     ChipGroup {
-        uiState.participants.forEach { participant ->
-            val member = uiState.members.find { it.id == participant.memberId }
+        participants.forEach { participant ->
+            val member = members.find { it.id == participant.memberId }
             ChoiceChip(
                 text = greetingName(participant.displayName),
-                selected = participant.memberId in draft.participantIds,
-                onSelectedChange = { chosen -> viewModel.onDraftChange { withParticipant(participant.memberId, chosen) } },
-                enabled = !draft.private || participant.memberId == uiState.memberId,
+                selected = participant.memberId in chosenIds,
+                onSelectedChange = { chosen -> onChosenChange(participant.memberId, chosen) },
+                enabled = mayChoose(participant.memberId),
                 leading = {
                     Avatar(
                         name = participant.displayName,
@@ -200,8 +231,6 @@ private fun ParticipantChips(
             )
         }
     }
-    FieldError(uiState, EventFieldError.ParticipantNotAllowed, Res.string.calendar_form_participant_not_allowed)
-    if (draft.private) PanelHint(stringResource(Res.string.calendar_form_participants_private))
 }
 
 /** What most people pick, and what the member has now; "Other" opens the rest. Everyone else gets their own default. */

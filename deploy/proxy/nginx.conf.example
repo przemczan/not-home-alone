@@ -9,6 +9,12 @@ map $uri $nothomealone_loggable {
     default 1;
 }
 
+# Live updates are a WebSocket (/api/v1/events): nginx passes its upgrade on only when told to.
+map $http_upgrade $nothomealone_connection {
+    default upgrade;
+    ''      "";
+}
+
 server {
     listen 443 ssl;
     listen [::]:443 ssl;
@@ -23,7 +29,7 @@ server {
     # Uploads come through tus in chunks the server checks itself: no body limit here.
     client_max_body_size 0;
     proxy_request_buffering off;
-    # Live updates are server-sent events, which must reach the browser as they are sent.
+    # Answers reach the browser as they are sent, and a quiet live-updates socket stays open.
     proxy_buffering off;
     proxy_read_timeout 1h;
 
@@ -32,6 +38,8 @@ server {
     location / {
         proxy_pass http://127.0.0.1:8470;
         proxy_http_version 1.1;
+        proxy_set_header Upgrade           $http_upgrade;
+        proxy_set_header Connection        $nothomealone_connection;
         proxy_set_header Host              $host;
         # Set, not appended to, so a client can't prepend a fake address.
         proxy_set_header X-Forwarded-For   $remote_addr;

@@ -161,6 +161,26 @@
     "cleared_one": "{{count}} bought item cleared",
     "cleared_other": "{{count}} bought items cleared"
   },
+  "selectItems": {
+    "button": "Select items",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "selectNamed": "Select {{name}}",
+    "selectAll": "Select all",
+    "clear": "Clear the selection",
+    "pickFirst": "Pick items to delete",
+    "delete_one": "Delete {{count}} item",
+    "delete_other": "Delete {{count}} items",
+    "addedByOther": "Someone else added it",
+    "title_one": "Delete {{count}} item?",
+    "title_other": "Delete {{count}} items?",
+    "body_one": "It leaves the list for everyone.",
+    "body_other": "They leave the list for everyone.",
+    "confirm": "Delete",
+    "cancel": "Cancel",
+    "deleted_one": "{{count}} item deleted",
+    "deleted_other": "{{count}} items deleted"
+  },
   "shoppingMode": {
     "label": "Shopping mode",
     "description": "Items others add from now on stand out until you open or tick them."

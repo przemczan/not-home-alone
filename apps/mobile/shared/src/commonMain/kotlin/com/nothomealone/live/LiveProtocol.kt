@@ -1,5 +1,6 @@
 package com.nothomealone.live
 
+import com.nothomealone.justsayit.JustSayItQueries
 import com.nothomealone.members.MembersQueries
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleQueries
@@ -60,12 +61,18 @@ class LiveProtocol(
 
     /**
      * A module switched, or the member's permission on it changed: the enabled modules, the module's own
-     * data and the notifications (which leave out an off module's) may all differ, as on the web.
+     * data, the notifications (which leave out an off module's) and what "Just say it" may suggest may all differ, as on
+     * the web.
      */
     private fun platformInvalidations(event: LiveEvent): Set<String> =
         when (event.type) {
             MODULE_SWITCHED, PERMISSIONS_CHANGED -> {
-                setOfNotNull(ModuleQueries.ENABLED, NotificationQueries.ROOT, event.stringField("moduleKey"))
+                setOfNotNull(
+                    ModuleQueries.ENABLED,
+                    NotificationQueries.ROOT,
+                    JustSayItQueries.OFFER,
+                    event.stringField("moduleKey"),
+                )
             }
 
             NOTIFICATIONS_CHANGED -> {

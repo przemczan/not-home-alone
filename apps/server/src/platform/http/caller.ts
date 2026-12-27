@@ -1,3 +1,5 @@
+import type { ConnectionAbilities } from "@nothomealone/contracts";
+
 /**
  * The signed-in member a request comes from. The platform knows callers only through this shape and
  * {@link CallerResolver}; the accounts module makes them.
@@ -35,6 +37,43 @@ export interface Caller {
 }
 
 /**
+ * An integration session a request comes from, such as Home Assistant: never a member, so it is no
+ * {@link Caller} and whatever needs one refuses it (docs/integrations/home-assistant.md).
+ */
+export interface ConnectionCaller {
+  readonly connectionId: string;
+  readonly familyId: string;
+  /**
+   * Its permission on the module now, read at every call, so a change reaches its open sockets at
+   * once; `none` for a module it can't be given, and once it has ended.
+   */
+  permissionFor(moduleKey: string): "view" | "none";
+  /** Whether it has the ability now, read at every call as its permissions are. */
+  hasAbility(ability: keyof ConnectionAbilities): boolean;
+}
+
+/**
+ * An assistant such as Claude at a call of the MCP server, acting as the member who connected it
+ * (docs/integrations/assistants.md). It is no {@link Caller}: its token opens no route of the API.
+ */
+export interface AssistantCaller {
+  readonly connectionId: string;
+  readonly familyId: string;
+  readonly memberId: string;
+  readonly role: "parent" | "child";
+  /** Whether it also reads outside calendars, which strangers can write in. */
+  readonly outsideCalendars: boolean;
+  /** Its permission on the module now: its member's own where they ticked it, `none` elsewhere. */
+  permissionFor(moduleKey: string): "edit" | "view" | "none";
+}
+
+/** Finds the assistant of an access token; `main` binds it to the accounts module. */
+export interface AssistantResolver {
+  /** Null for an unknown or expired token, an ended assistant's, and any other kind of token. */
+  resolve(familyId: string, accessToken: string): AssistantCaller | null;
+}
+
+/**
  * How a request carries its session: a browser's cookie, or the native app's
  * `Authorization: Bearer` header (docs/architecture/decisions/0007-mobile-app-authentication.md).
  */
@@ -56,8 +95,14 @@ export interface CallerResolver {
    * session isn't one carried that way.
    */
   resolve(familyId: string, credential: SessionCredential): Caller | null;
+  /**
+   * The integration session of a bearer token, or null for a cookie's, an unknown token, an
+   * assistant's or one that has ended.
+   */
+  resolveConnection(familyId: string, credential: SessionCredential): ConnectionCaller | null;
 }
 
+/** Called with a session's id, or an integration session's connection id. */
 export type SessionEndedListener = (sessionId: string) => void;
 
 /**

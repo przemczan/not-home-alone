@@ -31,8 +31,8 @@ import { addToOutbox, outboxEntries } from "./api/offline/outbox.ts";
 import { tickEntry } from "./api/offline/testing.ts";
 import { shoppingListQueryKey, shoppingListsQueryKey } from "./api/shopping-list.ts";
 import { i18n } from "./shell/i18n.ts";
+import { amountOf } from "./shell/item-amount.ts";
 import { surfaces } from "./surfaces.ts";
-import { amountOf } from "./surfaces/shopping-list/item-text.ts";
 import { shoppingListSurface } from "./surfaces/shopping-list/shopping-list-surface.tsx";
 import {
   problem,
@@ -425,6 +425,27 @@ describe("the list screen", () => {
     expect(screen.getByText("0 items to buy")).toBeVisible();
   });
 
+  it("says once that an assistant added an item, on its row and in its details", async () => {
+    stubApi({
+      ...platform(),
+      [`GET /api/v1/shopping-list/lists/${LIST_ID}`]: () => ({
+        list: list(),
+        items: [
+          milk({ addedBy: ANNA, addedThrough: { id: "c2", name: "Claude", memberId: ANNA } }),
+        ],
+      }),
+    });
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    expect(await screen.findByRole("img", { name: "Added by Anna through Claude" })).toBeVisible();
+    expect(screen.queryByRole("img", { name: "Added by Anna" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Details of Milk" }));
+    const details = await screen.findByRole("dialog", { name: "Milk" });
+    expect(within(details).getByText("Added by Anna through Claude")).toBeVisible();
+    expect(within(details).queryByText("Added by Anna")).toBeNull();
+  });
+
   it("ticks an item and unticks it from the open Bought group, from a fresh start", async () => {
     let item = milk();
     const calls = stubApi({
@@ -462,9 +483,11 @@ describe("the list screen", () => {
     const changes = calls.filter((call) => call.path.endsWith("/bought"));
     expect(changes.map((call) => call.method)).toEqual(["PUT", "DELETE"]);
     // Neither change waits nor was refused.
+    await waitFor(async () => {
+      expect(await outboxEntries(ANNA)).toEqual([]);
+    });
     expect(screen.queryByText(/couldn't be applied/)).toBeNull();
     expect(screen.queryByText(/offline/)).toBeNull();
-    expect(await outboxEntries(ANNA)).toEqual([]);
   });
 
   it("shows the amount, unit and note on the row, and who bought it in its details", async () => {
@@ -601,6 +624,10 @@ async function boughtOpen(): Promise<HTMLElement> {
 const EGGS_ID = "83e1c596-a4b5-4d34-a576-8192a3b4c5d6";
 const APPLES_ID = "94f2d6a7-b5c6-4e45-b687-92a3b4c5d6e7";
 
+/** What each PATCH sent, in order. */
+const patchBodies = (calls: readonly ApiCall[]) =>
+  calls.filter((call) => call.method === "PATCH").map((call) => call.body);
+
 describe("an item's details", () => {
   it("sends only the fields that changed, and nothing when none did", async () => {
     let item = milk({ quantity: 2, unit: "l", note: "Organic" });
@@ -624,7 +651,6 @@ describe("an item's details", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
-    expect(calls.some((call) => call.method === "PATCH")).toBe(false);
 
     await user.click(screen.getByRole("button", { name: "Details of Milk" }));
     details = screen.getByRole("dialog", { name: "Milk" });
@@ -642,11 +668,11 @@ describe("an item's details", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
-    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({
-      quantity: 1.5,
-      unit: null,
-      category: "beverages",
-      note: null,
+    // The outbox sends it after the dialog closes. The first save sent nothing, so it is the only one.
+    await waitFor(() => {
+      expect(patchBodies(calls)).toEqual([
+        { quantity: 1.5, unit: null, category: "beverages", note: null },
+      ]);
     });
     expect(await screen.findByRole("list", { name: "Beverages" })).toBeVisible();
   });
@@ -678,7 +704,9 @@ describe("an item's details", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
-    expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ note: "Lactose-free" });
+    await waitFor(() => {
+      expect(patchBodies(calls)).toEqual([{ note: "Lactose-free" }]);
+    });
   });
 
   it("says when the quantity isn't a valid one", async () => {
@@ -895,6 +923,87 @@ describe("grouping and display", () => {
     expect(clears).toHaveLength(1);
     // It names the items the member saw bought, so one ticked off after that stays.
     expect(clears[0]?.body).toEqual({ itemIds: [BREAD_ID, EGGS_ID] });
+  });
+});
+
+describe("selecting items", () => {
+  it("deletes the picked items after one question, one already gone among them", async () => {
+    let items: ShoppingItem[] = [milk(), bread, { ...bread, id: EGGS_ID, name: "Eggs" }];
+    const calls = stubApi(
+      listScreen(() => items, {
+        [`DELETE /api/v1/shopping-list/items/${MILK_ID}`]: () =>
+          problem("/problems/not-found", 404),
+        [`DELETE /api/v1/shopping-list/items/${BREAD_ID}`]: () => {
+          items = items.filter((item) => item.id === EGGS_ID);
+          return new Response(null, { status: 204 });
+        },
+      }),
+    );
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    await menuItems(user);
+    await user.click(screen.getByRole("menuitem", { name: "Select items" }));
+    expect(screen.queryByLabelText("Item name")).toBeNull();
+    expect(screen.getByRole("button", { name: "Pick items to delete" })).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: "Select Milk" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select Bread" }));
+    expect(screen.getByText("2 selected")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Delete 2 items" }));
+    const confirm = screen.getByRole("dialog", { name: "Delete 2 items?" });
+    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+
+    // Selecting is over: the checkboxes tick items off again.
+    expect(await screen.findByRole("checkbox", { name: "Eggs" })).toBeChecked();
+    await waitFor(() => {
+      expect(screen.queryByRole("checkbox", { name: "Bread" })).toBeNull();
+    });
+    expect(calls.filter((call) => call.method !== "GET").map((call) => call.method)).toEqual([
+      "DELETE",
+      "DELETE",
+    ]);
+    expect(screen.getByRole("button", { name: "List actions" })).toHaveFocus();
+  });
+
+  it("lets a Child pick only the items they added", async () => {
+    let items: ShoppingItem[] = [milk(), bread];
+    stubApi(
+      listScreen(
+        () => items,
+        {
+          [`DELETE /api/v1/shopping-list/items/${MILK_ID}`]: () => {
+            items = [bread];
+            return new Response(null, { status: 204 });
+          },
+        },
+        signedInAs({ id: BEN, displayName: "Ben", role: "child", isAdmin: false }),
+      ),
+    );
+    const { user } = renderApp(`/shopping-list/${LIST_ID}`, surfaces);
+
+    await menuItems(user);
+    await user.click(screen.getByRole("menuitem", { name: "Select items" }));
+    await user.click(screen.getByRole("button", { name: "Select all" }));
+    expect(screen.getByRole("checkbox", { name: "Select Milk" })).toBeChecked();
+    const others = screen.getByRole("checkbox", { name: "Select Bread" });
+    expect(others).toBeDisabled();
+    expect(others).not.toBeChecked();
+    expect(others).toHaveAccessibleDescription(/^Someone else added it/);
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("checkbox", { name: "Milk" })).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "List actions" })).toHaveFocus();
+
+    // Deleting the last one they may pick ends selecting too.
+    await menuItems(user);
+    await user.click(screen.getByRole("menuitem", { name: "Select items" }));
+    await user.click(screen.getByRole("button", { name: "Select all" }));
+    await user.click(screen.getByRole("button", { name: "Delete 1 item" }));
+    const confirm = screen.getByRole("dialog", { name: "Delete 1 item?" });
+    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(screen.getByRole("button", { name: "List actions" })).toHaveFocus();
   });
 });
 

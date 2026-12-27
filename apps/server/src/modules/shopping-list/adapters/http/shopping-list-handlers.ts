@@ -8,8 +8,13 @@ import {
 } from "@nothomealone/contracts";
 import { HttpProblem } from "../../../../platform/http/problems.ts";
 import type { RequestContext } from "../../../../platform/http/request-context.ts";
-import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/index.ts";
-import type { Actor } from "../../application/actor.ts";
+import {
+  moduleRoute,
+  type ItemMadeThrough,
+  type ItemsMadeThrough,
+  type ModuleRoute,
+} from "../../../../platform/modules/index.ts";
+import type { Actor, Viewer } from "../../application/actor.ts";
 import type { AddItem } from "../../application/add-item.ts";
 import type { AddItems } from "../../application/add-items.ts";
 import type { ArchiveList } from "../../application/archive-list.ts";
@@ -63,15 +68,24 @@ export interface ShoppingListServices {
   readonly removeHistoryEntry: RemoveHistoryEntry;
   readonly starFavourite: StarFavourite;
   readonly unstarFavourite: UnstarFavourite;
+  /** Which connection each item was added and last changed through. */
+  readonly madeThrough: Pick<ItemsMadeThrough, "of">;
 }
 
 /** The module's twenty-three routes, each answered by its application service. */
 export function shoppingListRouteHandlers(services: ShoppingListServices): ModuleRoute[] {
+  // Each item with what it was made through, read for all of them at once.
+  const itemBodiesOf = (items: readonly ShoppingItem[]): ShoppingItemBody[] => {
+    const madeThrough = services.madeThrough.of(items.map((item) => item.id));
+    return items.map((item) => itemBody(item, madeThrough.get(item.id)));
+  };
+  const itemBodyOf = (item: ShoppingItem): ShoppingItemBody =>
+    itemBody(item, services.madeThrough.of([item.id]).get(item.id));
   return [
     moduleRoute(shoppingListRoutes.listShoppingLists, async (_input, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: { lists: services.listLists.execute(actorOf(context)).map(listBody) },
+        body: { lists: services.listLists.execute(viewerOf(context)).map(listBody) },
       })),
     ),
     moduleRoute(shoppingListRoutes.createShoppingList, async ({ body }, context) =>
@@ -88,8 +102,8 @@ export function shoppingListRouteHandlers(services: ShoppingListServices): Modul
     ),
     moduleRoute(shoppingListRoutes.getShoppingList, async ({ params }, context) =>
       answeringProblems(() => {
-        const { summary, items } = services.getList.execute(actorOf(context), params.listId);
-        return { status: 200, body: { list: listBody(summary), items: items.map(itemBody) } };
+        const { summary, items } = services.getList.execute(viewerOf(context), params.listId);
+        return { status: 200, body: { list: listBody(summary), items: itemBodiesOf(items) } };
       }),
     ),
     moduleRoute(shoppingListRoutes.renameShoppingList, async ({ params, body }, context) =>
@@ -103,7 +117,7 @@ export function shoppingListRouteHandlers(services: ShoppingListServices): Modul
         const { id, ...fields } = body;
         return {
           status: 201,
-          body: itemBody(services.addItem.execute(actorOf(context), params.listId, fields, id)),
+          body: itemBodyOf(services.addItem.execute(actorOf(context), params.listId, fields, id)),
         };
       }),
     ),
@@ -111,20 +125,20 @@ export function shoppingListRouteHandlers(services: ShoppingListServices): Modul
       answeringProblems(() => ({
         status: 200,
         body: {
-          items: services.addItems
-            .execute(
+          items: itemBodiesOf(
+            services.addItems.execute(
               actorOf(context),
               params.listId,
               body.names.map((entry) => (typeof entry === "string" ? { name: entry } : entry)),
-            )
-            .map(itemBody),
+            ),
+          ),
         },
       })),
     ),
     moduleRoute(shoppingListRoutes.editShoppingItem, async ({ params, headers, body }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: itemBody(
+        body: itemBodyOf(
           services.editItem.execute(
             actorOf(context),
             params.itemId,
@@ -169,7 +183,7 @@ export function shoppingListRouteHandlers(services: ShoppingListServices): Modul
     moduleRoute(shoppingListRoutes.tickShoppingItem, async ({ params, headers }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: itemBody(
+        body: itemBodyOf(
           services.tickItem.execute(actorOf(context), params.itemId, headers["idempotency-key"]),
         ),
       })),
@@ -177,7 +191,7 @@ export function shoppingListRouteHandlers(services: ShoppingListServices): Modul
     moduleRoute(shoppingListRoutes.untickShoppingItem, async ({ params, headers }, context) =>
       answeringProblems(() => ({
         status: 200,
-        body: itemBody(
+        body: itemBodyOf(
           services.untickItem.execute(actorOf(context), params.itemId, headers["idempotency-key"]),
         ),
       })),
@@ -257,6 +271,12 @@ function actorOf(context: RequestContext): Actor {
   return { familyId, memberId, role, isAdmin };
 }
 
+/** Who a route open to connections answers: the member, or the integration session. */
+function viewerOf(context: RequestContext): Viewer {
+  if (context.connection === null) return actorOf(context);
+  return { familyId: context.connection.familyId, memberId: null };
+}
+
 function listBody({
   list,
   openItemCount,
@@ -276,7 +296,7 @@ function listBody({
   };
 }
 
-function itemBody(item: ShoppingItem): ShoppingItemBody {
+function itemBody(item: ShoppingItem, madeThrough: ItemMadeThrough | undefined): ShoppingItemBody {
   return {
     id: item.id,
     name: item.name,
@@ -288,6 +308,7 @@ function itemBody(item: ShoppingItem): ShoppingItemBody {
     addedAt: item.addedAt.toISOString(),
     boughtBy: item.bought?.by ?? null,
     boughtAt: item.bought?.at.toISOString() ?? null,
+    ...madeThrough,
   };
 }
 

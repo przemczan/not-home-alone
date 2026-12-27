@@ -2,19 +2,19 @@ import { ShoppingItemNotFound, ShoppingListNotFound } from "../domain/errors.ts"
 import type { ShoppingItem } from "../domain/shopping-item.ts";
 import { canSee, type ShoppingList, type ShoppingListSummary } from "../domain/shopping-list.ts";
 import type { ShoppingListRepository } from "../ports/shopping-list-repository.ts";
-import type { Actor } from "./actor.ts";
+import type { Actor, Viewer } from "./actor.ts";
 
 /**
- * The list, if the member sees it. Throws `ShoppingListNotFound` for a list that isn't the
+ * The list, if the viewer sees it. Throws `ShoppingListNotFound` for a list that isn't the
  * family's, and for another member's private list, so no answer tells that one exists.
  */
 export function visibleList(
   lists: ShoppingListRepository,
-  actor: Actor,
+  viewer: Viewer,
   listId: string,
 ): ShoppingList {
-  const list = lists.findList(actor.familyId, listId);
-  if (list === undefined || !canSee(list, actor.memberId)) throw new ShoppingListNotFound();
+  const list = lists.findList(viewer.familyId, listId);
+  if (list === undefined || !canSee(list, viewer.memberId)) throw new ShoppingListNotFound();
   return list;
 }
 

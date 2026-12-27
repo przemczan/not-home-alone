@@ -27,6 +27,8 @@ export interface MessagesSearched {
   readonly conversationIds: readonly string[];
   /** No words find nothing. */
   readonly words: readonly string[];
+  /** Only members' own posts, not those another module posted. */
+  readonly ownPostsAlone?: true;
 }
 
 /** Which files of a conversation: those whose name has every word, or all when `words` is null. */
@@ -176,6 +178,11 @@ export interface ChatRepository {
     before: MessageCursor | null,
     limit: number,
   ): Message[];
+  /**
+   * The message with those around it in its conversation, oldest first: at most `eachSide`
+   * before it and as many after it, deleted ones and those another module posted left out.
+   */
+  listAround(message: Message, eachSide: number): Message[];
   /**
    * The messages found, newest first, deleted ones left out: at most `limit` of those older than
    * `before`, or the newest when it is null, and how many there are in all.

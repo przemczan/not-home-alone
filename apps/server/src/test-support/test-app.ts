@@ -23,6 +23,7 @@ import { ensureInstanceFamily } from "../platform/family.ts";
 import type { Logger } from "../platform/logger.ts";
 import type { ModuleDefinition, ModuleFactory } from "../platform/modules/index.ts";
 import type { OutgoingFetch } from "../platform/outgoing-requests/outgoing-fetch.ts";
+import type { OutgoingRequests } from "../platform/outgoing-requests/outgoing-request.ts";
 import { dataPaths, ensureDataFolders } from "../platform/paths.ts";
 import { SECRET_KEY_BYTES } from "../platform/secret-key.ts";
 import type { FileStorage } from "../platform/storage/file-storage.ts";
@@ -35,7 +36,7 @@ import { FakePasskeyVerifier } from "./fake-passkey-verifier.ts";
 import { FakeHostResolver } from "./fake-host-resolver.ts";
 import { FakePushSender } from "./fake-push-sender.ts";
 import { FakeSsoProtocol } from "./fake-sso-protocol.ts";
-import { unreachableOutgoingFetch } from "./unused-outgoing.ts";
+import { unreachableOutgoingFetch, unreachableOutgoingRequests } from "./unused-outgoing.ts";
 
 export const migrationsFolder = fileURLToPath(new URL("../../drizzle/", import.meta.url));
 
@@ -148,6 +149,8 @@ export async function buildTestApp(
     readonly pushResolver?: FakeHostResolver;
     /** One that fails every fetch when left out: no test reaches a network. */
     readonly outgoingFetch?: OutgoingFetch;
+    /** One that reaches nothing when left out: no test reaches a network. */
+    readonly outgoingRequests?: OutgoingRequests;
     /** `0.0.0-test` when left out. */
     readonly release?: string;
     readonly config?: Config;
@@ -160,6 +163,8 @@ export async function buildTestApp(
     readonly events?: DomainEventBus;
     /** A database of its own, migrated, when left out; it stays open after `close()`. */
     readonly database?: Database;
+    /** One of its own when left out; a restarted server opens what was sealed with the first's. */
+    readonly secretKey?: Buffer;
     /** A storage of its own on a temporary data folder when left out; it stays open after `close()`. */
     readonly files?: FileStorage;
     /** A silent one when left out; a test reading the server's log lines passes its own. */
@@ -188,7 +193,7 @@ export async function buildTestApp(
     ffmpegDir,
   };
   // The server and its commands share the instance's secret key, as they do from its file.
-  const secretKey = randomBytes(SECRET_KEY_BYTES);
+  const secretKey = options.secretKey ?? randomBytes(SECRET_KEY_BYTES);
   const pushSender = options.pushSender ?? new FakePushSender();
   const pushResolver = options.pushResolver ?? new FakeHostResolver();
   const app = await buildApp(config, {
@@ -225,6 +230,7 @@ export async function buildTestApp(
     ...(options.gitCheckTiming === undefined ? {} : { gitCheckTiming: options.gitCheckTiming }),
     fetch: options.fetch ?? noNetwork,
     outgoingFetch: options.outgoingFetch ?? unreachableOutgoingFetch,
+    outgoingRequests: options.outgoingRequests ?? unreachableOutgoingRequests,
     ...(options.random === undefined ? {} : { random: options.random }),
     // Ample by default, so the free space check at start never alerts whatever the machine's disk.
     freeSpace: options.freeSpace ?? ampleFreeSpace,

@@ -10,9 +10,11 @@ import {
   type TestFileStorage,
 } from "../../test-support/test-app.ts";
 import { unusedDiskSpace } from "../../test-support/unused-disk-space.ts";
+import { noMadeThrough } from "../../test-support/no-made-through.ts";
 import { unusedOutgoingFetch, unusedSeals } from "../../test-support/unused-outgoing.ts";
 import { unusedEmail } from "../../test-support/unused-email.ts";
 import { unusedAppPush } from "../../test-support/unused-app-push.ts";
+import { unusedAppSessions } from "../../test-support/unused-app-sessions.ts";
 import { unusedFamilyPosts } from "../../test-support/unused-family-posts.ts";
 import { unusedLinks } from "../../test-support/unused-links.ts";
 import { unusedMedia } from "../../test-support/unused-media.ts";
@@ -23,6 +25,8 @@ import {
   type RegisteredNotificationType,
 } from "./notification-types.ts";
 import { platformNotificationTypes } from "./platform-notification-types.ts";
+import { Transactions } from "../database/transactions.ts";
+import { unusedWebhookPorts } from "../../test-support/unused-webhook-ports.ts";
 import { UploadClaims } from "../storage/uploads/module-uploads.ts";
 
 function declared(
@@ -45,6 +49,7 @@ async function instanceRegistry(): Promise<NotificationTypeRegistry> {
   storages.push(storage);
   const platform: ModulePlatform = {
     database,
+    transactions: new Transactions(database.sqlite),
     clock: new FakeClock(),
     liveEvents: { publish: () => undefined },
     files: storage.files,
@@ -57,6 +62,8 @@ async function instanceRegistry(): Promise<NotificationTypeRegistry> {
       markRead: () => undefined,
     },
     reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
+    connections: { thatMayKnowWhoIsHome: () => [] },
+    ...unusedWebhookPorts,
     timeZones: { family: () => "UTC", ofMember: () => "UTC" },
     audit: { record: () => undefined },
     instanceOrigin: "http://localhost:3000",
@@ -64,12 +71,14 @@ async function instanceRegistry(): Promise<NotificationTypeRegistry> {
     diskSpace: unusedDiskSpace,
     outgoingFetch: unusedOutgoingFetch,
     seals: unusedSeals,
+    madeThrough: noMadeThrough,
     release: "0.0.0-test",
     logger: silentLogger,
     modules: { isOn: () => true },
     links: unusedLinks,
     familyPosts: unusedFamilyPosts,
     appPush: unusedAppPush,
+    appSessions: unusedAppSessions,
     members: {
       find: () => undefined,
       list: () => [],

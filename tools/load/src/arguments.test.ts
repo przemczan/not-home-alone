@@ -3,6 +3,7 @@ import {
   ArgumentsError,
   parseBaselineArguments,
   parseDurationSeconds,
+  parseHomeAssistantCheckArguments,
   parseLoadArguments,
   profiles,
 } from "./arguments.ts";
@@ -34,6 +35,7 @@ describe("parseLoadArguments", () => {
       profile: profiles.family,
       durationSeconds: 300,
       idleSockets: 0,
+      connectEverything: false,
       setupLink: undefined,
       familyFile: "out/family.json",
       reportFile: undefined,
@@ -108,18 +110,33 @@ describe("parseBaselineArguments", () => {
 
   it("takes the profiles' intervals and a time scale of 1 by default", () => {
     expect(parseBaselineArguments(required)).toEqual({
-      container: "c",
+      sampled: { kind: "container", name: "c" },
       baseUrl: "http://127.0.0.1:18080",
       origin: "http://127.0.0.1:18080",
       setupLink: undefined,
       out: "o",
       timeScale: 1,
       familyActionIntervalSeconds: 10,
-      stressActionIntervalSeconds: 2,
+      stressActionIntervalSeconds: 2.5,
       steps: phaseNames,
       mediaDownload: true,
       mediaTimeoutSeconds: 300,
+      connectEverything: false,
     });
+  });
+
+  it("samples a process on this machine in place of a container, never both", () => {
+    const common = ["--base-url", "http://127.0.0.1:8470", "--out", "out/run"];
+    const ofProcess = ["--pid", "4242", "--report-directory", "reports"];
+    expect(parseBaselineArguments([...common, ...ofProcess]).sampled).toEqual({
+      kind: "process",
+      pid: 4242,
+      reportDirectory: "reports",
+    });
+    expect(() => parseBaselineArguments([...common, "--pid", "4242"])).toThrow(ArgumentsError);
+    expect(() =>
+      parseBaselineArguments([...common, ...ofProcess, "--container", "baseline"]),
+    ).toThrow(ArgumentsError);
   });
 
   it("takes some steps, in the baseline's order, and the media step's options", () => {
@@ -149,7 +166,10 @@ describe("parseBaselineArguments", () => {
   });
 
   it.each([
-    [["--base-url", "http://a", "--out", "o"], "Give --container."],
+    [
+      ["--base-url", "http://a", "--out", "o"],
+      "Give --container, or --pid and --report-directory.",
+    ],
     [["--container", "c", "--out", "o"], "Give --base-url."],
     [["--container", "c", "--base-url", "http://a"], "Give --out."],
     [[...required, "--time-scale", "2"], "--time-scale must be more than 0 and at most 1"],
@@ -159,5 +179,16 @@ describe("parseBaselineArguments", () => {
     [[...required, "--media-timeout", "0"], "--media-timeout must be more than 0"],
   ])("refuses %j", (args, message) => {
     expect(() => parseBaselineArguments(args)).toThrow(message);
+  });
+});
+
+describe("parseHomeAssistantCheckArguments", () => {
+  it("changes nothing on the instance unless asked to", () => {
+    expect(parseHomeAssistantCheckArguments(["--base-url", "https://home.example.com/"])).toEqual({
+      baseUrl: "https://home.example.com",
+      durationSeconds: 60,
+      notify: false,
+      createTask: false,
+    });
   });
 });

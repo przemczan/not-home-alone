@@ -8,20 +8,24 @@ import com.nothomealone.resources.allStringResources
 import com.nothomealone.resources.ic_at_sign
 import com.nothomealone.resources.ic_ban
 import com.nothomealone.resources.ic_bell
+import com.nothomealone.resources.ic_bot
 import com.nothomealone.resources.ic_cake
 import com.nothomealone.resources.ic_calendar
 import com.nothomealone.resources.ic_chart_bar_decreasing
 import com.nothomealone.resources.ic_circle_check
 import com.nothomealone.resources.ic_clock
+import com.nothomealone.resources.ic_cpu
 import com.nothomealone.resources.ic_database_backup
 import com.nothomealone.resources.ic_files
 import com.nothomealone.resources.ic_gift
 import com.nothomealone.resources.ic_hard_drive
+import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_log_out
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_map_pin_check
 import com.nothomealone.resources.ic_map_pin_off
 import com.nothomealone.resources.ic_message_circle
+import com.nothomealone.resources.ic_plug
 import com.nothomealone.resources.ic_shield_alert
 import com.nothomealone.resources.ic_square_check
 import com.nothomealone.resources.ic_thumbs_up
@@ -29,10 +33,12 @@ import com.nothomealone.resources.ic_trophy
 import com.nothomealone.resources.ic_undo_2
 import com.nothomealone.resources.ic_user
 import com.nothomealone.resources.ic_users
+import com.nothomealone.resources.ic_webhook
 import com.nothomealone.resources.mobile_push_types_arrivals
 import com.nothomealone.resources.mobile_push_types_birthdays
 import com.nothomealone.resources.mobile_push_types_check_ins
 import com.nothomealone.resources.mobile_push_types_comment_mentions
+import com.nothomealone.resources.mobile_push_types_connection_messages_hint
 import com.nothomealone.resources.mobile_push_types_control_handed_over
 import com.nothomealone.resources.mobile_push_types_control_taken_back
 import com.nothomealone.resources.mobile_push_types_departures
@@ -49,6 +55,7 @@ import com.nothomealone.resources.mobile_push_types_tasks_due
 import com.nothomealone.resources.mobile_push_types_tasks_given
 import com.nothomealone.resources.mobile_push_types_tasks_sent_back
 import com.nothomealone.resources.mobile_push_types_tasks_to_approve
+import com.nothomealone.resources.mobile_push_types_who_is_home
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
@@ -68,10 +75,14 @@ internal fun moduleName(
     strings: Map<String, StringResource> = Res.allStringResources,
 ): StringResource? = strings[resourceNameOf(moduleKey, MODULE_NAME_KEY)]
 
-/** How a type's row looks: its [icon] and a [name] short enough for one line, or null where its label is that short. */
+/**
+ * How a type's row looks: its [icon] and a [name] short enough for one line, or null where its label is that short. A
+ * [hint] says in its panel what its name doesn't.
+ */
 internal class NotificationTypeLook(
     val icon: DrawableResource,
     val name: StringResource? = null,
+    val hint: StringResource? = null,
 )
 
 /** The look of [type], as the server names it; a bell and its label for one the app doesn't know. */
@@ -99,6 +110,7 @@ private val looks: Map<String, NotificationTypeLook> =
         "location.child-location-off" to NotificationTypeLook(Res.drawable.ic_map_pin_off),
         "location.control-handed-over" to NotificationTypeLook(Res.drawable.ic_user, Res.string.mobile_push_types_control_handed_over),
         "location.control-taken-back" to NotificationTypeLook(Res.drawable.ic_users, Res.string.mobile_push_types_control_taken_back),
+        "location.home-or-away" to NotificationTypeLook(Res.drawable.ic_house, Res.string.mobile_push_types_who_is_home),
         "rewards.reward-purchase-waiting" to NotificationTypeLook(Res.drawable.ic_trophy, Res.string.mobile_push_types_rewards_waiting),
         "rewards.purchase-given" to NotificationTypeLook(Res.drawable.ic_gift, Res.string.mobile_push_types_rewards_given),
         "rewards.purchase-turned-down" to NotificationTypeLook(Res.drawable.ic_ban, Res.string.mobile_push_types_rewards_turned_down),
@@ -107,6 +119,11 @@ private val looks: Map<String, NotificationTypeLook> =
         "backup-failed" to NotificationTypeLook(Res.drawable.ic_database_backup),
         "backups-work-again" to NotificationTypeLook(Res.drawable.ic_database_backup),
         "free-space-low" to NotificationTypeLook(Res.drawable.ic_hard_drive),
+        "ai-provider-needs-admin" to NotificationTypeLook(Res.drawable.ic_cpu),
+        "webhook-switched-off" to NotificationTypeLook(Res.drawable.ic_webhook),
+        "assistant-connected" to NotificationTypeLook(Res.drawable.ic_bot),
+        "connection-message" to
+            NotificationTypeLook(Res.drawable.ic_plug, hint = Res.string.mobile_push_types_connection_messages_hint),
     )
 
 private const val MODULE_NAME_KEY = "name"

@@ -25,7 +25,9 @@ Android 8.0 (API 26) and newer
 
 ## The location service
 
-A `location` foreground service runs while the member shares.
+A `location` foreground service runs while the member shares, or while "Use my
+location for my own reminders" is on and a reminder about themselves is set
+([own reminders](#own-reminders)).
 
 - **Starts:** when the member switches sharing on (or a Child without control
   first opens the app with sharing set), when a pause ends, on
@@ -54,13 +56,12 @@ A `location` foreground service runs while the member shares.
   404 `module-switched-off`) or from a permissions-changed event; a pause or
   stop set on another device, from `sharing` in the answer
   ([api.md](api.md#routes)).
-- **Its notification** says that the member shares and with whom, in a
-  low-importance channel.
-- **With reminders at a place** (designed, not built yet), the service also runs
-  while the member uses their location for their own reminders and one about
-  themselves is set. A pause or stop of sharing then doesn't stop it, and its
-  notification says "Used for your own reminders. Nobody else sees it."
-  ([0011](decisions/0011-reminders-at-a-place.md)).
+  When own reminders still need it, a pause or stop doesn't end it for good
+  ([own reminders](#own-reminders)).
+- **Its notification** says what the location is used for, in a low-importance
+  channel. Its title is "Using your location" until the server has said what
+  for. Then it says that the member shares and with whom, or, while nobody sees
+  them, "Used for your own reminders. Nobody else sees it."
 - **Uploads run inside it,** not in a `dataSync` service.
 - **Not on a shared device:** sharing can't be switched on in a session signed
   in as a shared device
@@ -70,6 +71,34 @@ A `location` foreground service runs while the member shares.
   the app records it with `notice-shown`.
 - **Phone state:** the service sends `PUT /api/v1/location/phone-state` when
   location is switched off or the permission revoked, and when it is back.
+
+### Own reminders
+
+For a member's own reminders at a place ([reminders.md](reminders.md),
+[0011](decisions/0011-reminders-at-a-place.md)), the phone also sends while they
+share with nobody.
+
+- **What it sends for** is the server's word: sharing, own reminders only, or
+  nothing. The phone reports that it can send for own reminders with
+  `PUT /api/v1/location/reminders/phone`, and the answer says whether to. Nothing
+  is sent before that check. A server older than reminders at a place answers
+  404, which counts as no.
+- **Checked again** while the service runs: when the app comes back to the
+  foreground, the connection comes back, sharing is switched on, a pause ends, or
+  the member's reminders or the switch change. Each upload's answer says it too,
+  in `sharing` and `sendForOwnReminders`.
+- **From sharing to own reminders only:** the phone clears its queue, so
+  positions queued before a pause or stop never go out as shared. A pause or stop
+  on this phone stops the service first, then starts it again for own reminders
+  alone.
+- **From own reminders only to sharing:** the queue stays. The server sorts each
+  position by when it was taken, so one taken while nobody saw the member is
+  never shared.
+- **The switch** is in the reminders list's options, in Your location and in the
+  pause panel.
+- **Whether the phone can send for this** is said by `OwnReminderSending`
+  alone. The screens ask it for the offer and the switch
+  ([reminders.md](reminders.md#for-the-ios-app)).
 
 ## Modes
 
@@ -116,9 +145,11 @@ phone needs, "Step 2 of 5", with "optional" on physical activity:
    realme and Vivo, linking to the right settings screen where one exists.
 6. **"Physical activity"**, in `play` only, optional.
 
-- With reminders at a place (designed, not built yet), the same steps start from
-  the offer to use the member's location for their own reminders, with words that
-  name them ([design](design/reminders.html#android)).
+- **For own reminders,** the steps start from the offer "For your own reminders",
+  which comes after a reminder about yourself is saved while your own location
+  isn't in use. It takes the place of step 1, then come the disclosure and
+  Android's own steps. With the permissions granted already, the offer is a
+  single screen ([design](design/reminders.html#android)).
 - A member who declines background still shares while a service started in
   the app runs; sharing doesn't come back after a reboot, a kill, or a pause
   that ends with the app closed, and "locate now" needs a tap.
@@ -162,11 +193,12 @@ are", in a silent channel of its own, then:
 
 - the service runs: it switches to live mode;
 - it doesn't, and the member granted background: the app starts the service
-  for live mode and stops it after, unless sharing is on;
+  for live mode and stops it after, unless sharing is on or own reminders need
+  it;
 - otherwise: tapping the notification starts it.
 
 A run the push or the tap starts is live from its start, and like any run
-sends nothing until the server says the member shares. It stops when live
+sends nothing until the server says it may. It stops when live
 mode ends, dropping what it took, unless the server said so by then. Each
 step is logged, so a real phone shows which path a push took
 ([measuring.md](measuring.md#testing-locate-now)).

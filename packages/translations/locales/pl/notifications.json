@@ -30,6 +30,20 @@
     "body_twiceReserve": "Na dysku z danymi zostało {{free, number}} GB, mniej niż dwukrotność rezerwy wolnego miejsca ({{reserve, number}} GB). Zwolnij miejsce, zanim przesyłanie zostanie wstrzymane.",
     "body_reserve": "Na dysku z danymi zostało {{free, number}} GB, mniej niż rezerwa wolnego miejsca ({{reserve, number}} GB). Przesyłanie będzie odrzucane, dopóki nie zwolni się więcej miejsca."
   },
+  "webhook-switched-off": {
+    "title": "Webhook został wyłączony",
+    "body_gone": "Webhook „{{name}}” został wyłączony: jego adres odpowiedział, że już nie istnieje. Otwórz Ustawienia › Integracje, aby go zmienić.",
+    "body_failing": "Webhook „{{name}}” został wyłączony: od 5 dni nic nie dotarło pod jego adres. Otwórz Ustawienia › Integracje, aby włączyć go ponownie."
+  },
+  "ai-provider-needs-admin": {
+    "title": "Dostawca AI wymaga twojej uwagi",
+    "body_address-not-allowed": "„Po prostu powiedz” przestało działać: jego adres prowadzi poza dozwolone miejsca. Otwórz Ustawienia › Integracje, aby to naprawić.",
+    "body_key-refused": "„Po prostu powiedz” przestało działać: dostawca odrzuca klucz. Otwórz Ustawienia › Integracje, aby to naprawić.",
+    "body_key-unreadable": "„Po prostu powiedz” przestało działać: zapisanego klucza nie da się już odczytać na tym serwerze. Otwórz Ustawienia › Integracje, aby to naprawić.",
+    "body_no-credit": "„Po prostu powiedz” przestało działać: środki u dostawcy się skończyły. Otwórz Ustawienia › Integracje, aby to naprawić.",
+    "body_not-found": "„Po prostu powiedz” przestało działać: modelu lub adresu już nie ma. Otwórz Ustawienia › Integracje, aby to naprawić.",
+    "body_request-refused": "„Po prostu powiedz” przestało działać: dostawca odrzuca zapytania, być może z powodu limitu wydatków. Otwórz Ustawienia › Integracje, aby to naprawić."
+  },
   "backup-failed": {
     "title": "Kopia zapasowa się nie udała",
     "body_target-missing": "Kopia z {{day}} nie została skopiowana poza serwer: nie znaleziono miejsca docelowego kopii.",
@@ -41,6 +55,14 @@
   "backups-work-again": {
     "title": "Kopie zapasowe znów działają",
     "body": "Codzienna kopia i jej kopia poza serwerem udały się."
+  },
+  "assistant-connected": {
+    "title": "Połączono {{name}} z twoim kontem",
+    "body": "Jeśli to nie ty, zakończ to w Konto › Asystenci i zmień hasło."
+  },
+  "connection-message": {
+    "title": "{{connectionName}}: {{title}}",
+    "body": "{{text}}"
   },
   "settings": {
     "intro": "Jak aplikacja daje Ci znać, że coś wymaga Twojej uwagi.",
@@ -77,7 +99,7 @@
     "types": {
       "title": "Rodzaje powiadomień",
       "intro": "Wybierz, co ma się pojawiać w aplikacji, co trafiać na Twoje urządzenia jako push, a co przychodzić e-mailem.",
-      "adminAlerts": "Alerty administratora",
+      "platform": "Konto i serwer",
       "inApp": "W aplikacji",
       "push": "Push",
       "email": "E-mail",
@@ -93,7 +115,11 @@
     "admin-reset": "Reset administratora",
     "free-space-low": "Kończy się wolne miejsce",
     "backup-failed": "Nieudana kopia zapasowa",
-    "backups-work-again": "Kopie zapasowe znów działają"
+    "backups-work-again": "Kopie zapasowe znów działają",
+    "ai-provider-needs-admin": "Dostawca AI wymaga uwagi administratora",
+    "webhook-switched-off": "Webhook wyłączony",
+    "assistant-connected": "Połączony asystent",
+    "connection-message": "Wiadomości od połączeń"
   },
   "email": {
     "subject": "{{title}}",

@@ -105,6 +105,12 @@ class RowBar(
     val hollow: Boolean = false,
 )
 
+/** A small icon at a row's end that says one thing more about it, such as that an assistant added it; its [label] is spoken. */
+class RowMark(
+    val icon: DrawableResource,
+    val label: String,
+)
+
 /** What swiping a row to the right does: the row's main action, which a tap on its circle does too. */
 class RowSwipe(
     /** Names the act for screen readers, which offer it as the row's action, such as "Mark as bought". */
@@ -122,8 +128,11 @@ class RowSwipe(
  * [swipe] to the right does its main action. A [bar] before the text says whose it is, and a [supportingLead], such as a
  * small icon, starts the supporting line. A [detail] is a third line, quiet whatever the [emphasis], for what still holds,
  * such as when a calendar that didn't update last did.
+ * A [mark] stands before both, for what isn't said in words, such as that an assistant added it.
  * A search marks the letters it found, [titleMarks] and [supportingMarks].
  * At large text the value goes under the title. A [strongValue] is what the row is about, as an amount.
+ * A title that is a sentence, such as a notification's, may take more [titleLines].
+ * While rows are picked to act on together, [picked] says whether this one is, with a check at its end (section 3).
  * With [wrap] both texts show in full on as many lines as they need, as in an explanation, whose [lead] stands at its top.
  */
 @Composable
@@ -135,6 +144,7 @@ fun ScreenRow(
     strongValue: Boolean = false,
     lead: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    mark: RowMark? = null,
     emphasis: RowEmphasis = RowEmphasis.Plain,
     detail: String? = null,
     bar: RowBar? = null,
@@ -142,7 +152,9 @@ fun ScreenRow(
     swipe: RowSwipe? = null,
     titleMarks: List<IntRange> = emptyList(),
     supportingMarks: List<IntRange> = emptyList(),
+    titleLines: Int = 1,
     wrap: Boolean = false,
+    picked: Boolean? = null,
     onOptions: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
@@ -152,7 +164,7 @@ fun ScreenRow(
             shape = RectangleShape,
             onClick = onClick,
             onOptions = onOptions,
-            modifier = Modifier.swipeAction(swipe),
+            modifier = Modifier.swipeAction(swipe).then(if (picked == null) Modifier else Modifier.semantics { selected = picked }),
             verticalAlignment = if (wrap && supporting != null) Alignment.Top else Alignment.CenterVertically,
         ) {
             LeadSlot { lead?.invoke() }
@@ -162,15 +174,38 @@ fun ScreenRow(
                 value = value,
                 emphasis = emphasis,
                 detail = detail,
+                titleLines = titleLines,
                 wrap = wrap,
                 bar = bar,
                 supportingLead = supportingLead,
                 titleMarks = titleMarks,
                 supportingMarks = supportingMarks,
             )
+            if (mark != null) {
+                Icon(
+                    icon = mark.icon,
+                    contentDescription = mark.label,
+                    size = NhaSpacing.space4Point5,
+                    tint = NhaTheme.colors.subtleForeground,
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                )
+            }
             RowValue(value, Modifier.align(Alignment.CenterVertically), strong = strongValue)
             if (trailing != null) Box(modifier = Modifier.align(Alignment.CenterVertically)) { trailing() }
+            if (picked != null) PickedCheck(picked, Modifier.align(Alignment.CenterVertically))
         }
+    }
+}
+
+/** The check of a picked row. Its place is kept while not [picked], so the value beside it stays still. */
+@Composable
+private fun PickedCheck(
+    picked: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.size(NhaSpacing.space5)) {
+        // The row says it is picked, so the check isn't read too.
+        if (picked) Icon(Res.drawable.ic_check, contentDescription = null, size = NhaSpacing.space5, tint = NhaTheme.colors.foreground)
     }
 }
 
@@ -242,6 +277,23 @@ fun DetailRow(
         }
         RowWords(title = text, supporting = supporting, value = null, wrap = true)
         if (onClick != null) RowArrow(opensWeb)
+    }
+}
+
+/** A word at a row's end that says what it is, such as the family's Home, after its [icon]. At large text give the row the word as its value. */
+@Composable
+fun RowTag(
+    text: String,
+    icon: DrawableResource,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon = icon, contentDescription = null, size = NhaSpacing.space4, tint = NhaTheme.colors.mutedForeground)
+        Text(text = text, style = NhaTheme.typography.bodySm, color = NhaTheme.colors.mutedForeground, maxLines = 1)
     }
 }
 
@@ -411,6 +463,7 @@ internal fun RowScope.RowWords(
     emphasis: RowEmphasis = RowEmphasis.Plain,
     detail: String? = null,
     color: Color = NhaTheme.colors.foreground,
+    titleLines: Int = 1,
     wrap: Boolean = false,
     bar: RowBar? = null,
     supportingLead: (@Composable () -> Unit)? = null,
@@ -444,7 +497,7 @@ internal fun RowScope.RowWords(
                     RowEmphasis.Off, RowEmphasis.Leaving -> colors.mutedForeground
                     RowEmphasis.Plain, RowEmphasis.New, RowEmphasis.Wrong -> color
                 },
-            maxLines = lines,
+            maxLines = if (wrap) Int.MAX_VALUE else titleLines,
             overflow = TextOverflow.Ellipsis,
         )
         if (supporting != null) {

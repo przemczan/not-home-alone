@@ -1,14 +1,17 @@
 import { LOCATION_MODULE_KEY } from "@nothomealone/contracts";
 import type { ModulePlatform } from "../../../../platform/modules/index.ts";
 import { placePath } from "../../domain/places.ts";
+import { reminderPath } from "../../domain/reminders.ts";
 import type { CheckInPlace } from "../../domain/check-ins.ts";
 import type {
   CheckInNotice,
   ChildLocationOff,
   ControlChange,
+  HomeOrAwayNews,
   LocationNotifications,
   LocationOffReminders,
   PlaceAlertNotice,
+  ReminderNotice,
 } from "../../ports/location-notifications.ts";
 
 // The notification types' names, `location.<name>` in full, as location.module.ts declares them.
@@ -24,6 +27,10 @@ export const LEFT = "left";
  * and place name, as the readers' clients render a key and its params with no nesting.
  */
 export const CHECK_IN = "check-in";
+/** What connections may know of who is home; each notification names the body of its news. */
+export const HOME_OR_AWAY = "home-or-away";
+/** A member's own reminder; it names the body of who arrived or left itself. */
+export const REMINDER = "reminder";
 /** What the Child reads when a Parent takes the decision back: their own words, not the Parents'. */
 export const CONTROL_TAKEN_BACK_CHILD_BODY_KEY = "notifications.controlTakenBack.childBody";
 
@@ -51,6 +58,18 @@ const LOCATION_PATH = "/location";
 const CHILD_LOCATION_OFF_BODY_KEYS: Readonly<Record<ChildLocationOff["reason"], string>> = {
   "location-off": "notifications.childLocationOff.locationOffBody",
   "permission-revoked": "notifications.childLocationOff.permissionRevokedBody",
+};
+
+const HOME_OR_AWAY_BODY_KEYS: Readonly<Record<HomeOrAwayNews["kind"], string>> = {
+  "turned-on": "notifications.homeOrAway.turnedOnBody",
+  "turned-off": "notifications.homeOrAway.turnedOffBody",
+  "child-decides": "notifications.homeOrAway.childDecidesBody",
+  "parents-decide": "notifications.homeOrAway.parentsDecideBody",
+  "home-marked": "notifications.homeOrAway.homeMarkedBody",
+  "home-unmarked": "notifications.homeOrAway.homeUnmarkedBody",
+  "home-moved": "notifications.homeOrAway.homeMovedBody",
+  "home-deleted": "notifications.homeOrAway.homeDeletedBody",
+  "connection-may-know": "notifications.homeOrAway.connectionMayKnowBody",
 };
 
 /** Sends location's notifications through the platform's notifications port. */
@@ -118,6 +137,34 @@ export class PlatformLocationNotifications implements LocationNotifications {
       bodyKey: checkInBodyKey(notice.text, place),
       link: senderOnMapPath(notice.senderId),
     });
+  }
+
+  async homeOrAway(news: HomeOrAwayNews, recipientIds: readonly string[]): Promise<void> {
+    if (recipientIds.length === 0) return;
+    const { kind, ...params } = news;
+    await this.#notifications.notify({
+      type: `${LOCATION_MODULE_KEY}.${HOME_OR_AWAY}`,
+      recipients: { kind: "members", memberIds: recipientIds },
+      params,
+      bodyKey: HOME_OR_AWAY_BODY_KEYS[kind],
+      link: LOCATION_PATH,
+    });
+  }
+
+  reminderCame(notice: ReminderNotice): Promise<void> {
+    const who = notice.aboutOwner ? "you" : "other";
+    return this.#notifications.notify({
+      type: `${LOCATION_MODULE_KEY}.${REMINDER}`,
+      recipients: { kind: "members", memberIds: [notice.ownerId] },
+      itemId: notice.reminderId,
+      params: { text: notice.text, memberName: notice.memberName, placeName: notice.placeName },
+      bodyKey: `notifications.reminder.${who}.${notice.when === "arrive" ? "arrived" : "left"}`,
+      link: reminderPath(notice.reminderId),
+    });
+  }
+
+  reminderDeleted(reminderId: string): void {
+    this.#notifications.withdraw({ moduleKey: LOCATION_MODULE_KEY, itemId: reminderId });
   }
 
   placeDeleted(placeId: string): void {

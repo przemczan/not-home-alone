@@ -32,6 +32,8 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.links.LinkedModule
 import com.nothomealone.links.LocalLinkedModules
 import com.nothomealone.links.ResolvedLink
+import com.nothomealone.madethrough.MadeThrough
+import com.nothomealone.madethrough.ThroughConnection
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.location_name
@@ -76,6 +78,18 @@ class EventScreenshotTest {
         CalendarFixture.swimming.copy(
             place = "",
             placeLink = ResolvedLink.Available("location", "p-school", "School", "/location/places/p-school"),
+        )
+
+    private val swimmingThroughClaude: CalendarEvent =
+        CalendarFixture.swimming.copy(
+            repeat = null,
+            madeThrough =
+                MadeThrough(
+                    added = ThroughConnection("c2", "Home Assistant", null),
+                    changed = ThroughConnection("c1", "Claude", "m1"),
+                ),
+            createdAt = Instant.parse("2026-12-20T08:52:00Z"),
+            updatedAt = Instant.parse("2026-12-21T07:10:00Z"),
         )
 
     /** Location as a link to one of its items names it. */
@@ -135,6 +149,8 @@ class EventScreenshotTest {
             "10.6-event" to eventScene(),
             // Its place one of the family's, as a link that opens it on the map, seen by a member who may not edit.
             "10.6-event-view-only" to eventScene(event = swimmingAtSchool, permissions = CalendarFixture.viewer),
+            // Added by Home Assistant, then changed by Anna through Claude.
+            "10.6-event-made-through" to eventScene(event = swimmingThroughClaude),
             // The options as chat is on, with Send to chat.
             "10.6-event-options" to eventScene(EventSubPanel.Options, sendToChat = true),
             // The default the member gets, to change up to three.

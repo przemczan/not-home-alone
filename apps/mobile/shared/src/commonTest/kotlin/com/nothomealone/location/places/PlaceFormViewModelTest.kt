@@ -3,6 +3,7 @@ package com.nothomealone.location.places
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.nothomealone.auth.Family
 import com.nothomealone.auth.SessionState
+import com.nothomealone.auth.SignedInMember
 import com.nothomealone.auth.testServer
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.FakeLocationRepository
@@ -53,9 +54,11 @@ class PlaceFormViewModelTest {
         placeId: String? = null,
         repository: FakeLocationRepository = FakeLocationRepository(),
         from: NewPlaceFrom = NewPlaceFrom(),
+        asHome: Boolean = false,
+        me: SignedInMember = LocationStates.annaSignedIn,
     ): Form {
-        val session = MutableStateFlow<SessionState>(SessionState.SignedIn(testServer, LocationStates.annaSignedIn, Family("Nowakowie")))
-        val model = PlaceFormViewModel(placeId, repository, session, from)
+        val session = MutableStateFlow<SessionState>(SessionState.SignedIn(testServer, me, Family("Nowakowie")))
+        val model = PlaceFormViewModel(placeId, repository, session, from, asHome)
         val notices = mutableListOf<PlaceFormNotice>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.notices.collect { notices += it } }
@@ -241,5 +244,54 @@ class PlaceFormViewModelTest {
 
             assertEquals(LoadState.Content(null, LocationStates.LOADED_AT), form.state.place)
             assertFalse(form.state.ready)
+        }
+
+    /** From the suggestion of which place is Home; the mark goes after the rest, and which place loses it shows. */
+    @Test
+    fun aParentMarksThePlaceAsHomeInPlaceOfAnother() =
+        runTest {
+            val places = LocationStates.placesWithHome(LocationStates.SCHOOL_ID)
+            val form = form(LocationStates.HOME_ID, FakeLocationRepository(places = places), asHome = true)
+
+            assertEquals("School", form.state.home?.replaces)
+            assertFalse(form.state.hasChanges("Home"))
+            form.model.save()
+
+            assertEquals("setHome p-home true", form.repository.calls.last())
+            assertEquals(listOf<PlaceFormNotice>(PlaceFormNotice.Saved(LocationStates.HOME_ID)), form.notices)
+        }
+
+    @Test
+    fun theHomeSwitchIsForParentsOnAServerThatKnowsHome() =
+        runTest {
+            val knows = FakeLocationRepository(places = LocationStates.placesWithHome())
+            val firstPlace = FakeLocationRepository(places = emptyList())
+            firstPlace.homeOrAwayState.value = LoadState.Content(LocationStates.annaAway, LocationStates.LOADED_AT)
+
+            assertEquals(HomeMark(isHome = false), form(repository = knows).state.home)
+            assertEquals(HomeMark(isHome = false), form(repository = firstPlace).state.home)
+            assertNull(form(repository = knows, me = LocationStates.olaSignedIn).state.home)
+            assertNull(form().state.home)
+        }
+
+    /** An edited place's form stays to try again; a new place is added by then, so it opens and says so. */
+    @Test
+    fun aHomeMarkThatCouldntBeSavedSaysSo() =
+        runTest {
+            val repository = FakeLocationRepository(places = LocationStates.placesWithHome())
+            repository.homeFailure = IllegalStateException("offline")
+            val edited = form(LocationStates.HOME_ID, repository)
+            edited.model.onHomeChange(true)
+            assertTrue(edited.state.hasChanges("Home"))
+            edited.model.save()
+            assertEquals(listOf<PlaceFormNotice>(PlaceFormNotice.HomeFailed), edited.notices)
+            assertFalse(edited.state.saving)
+
+            val new = form(repository = repository)
+            new.model.name.setTextAndPlaceCursorAtEnd("Lipowa 12")
+            new.model.onSpotPicked(pin)
+            new.model.onHomeChange(true)
+            new.model.save()
+            assertEquals(listOf<PlaceFormNotice>(PlaceFormNotice.Saved("p1", homeNotSaved = true)), new.notices)
         }
 }

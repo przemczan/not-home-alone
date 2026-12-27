@@ -1,6 +1,7 @@
 package com.nothomealone.tasks.data
 
 import com.nothomealone.data.api.FieldChange
+import com.nothomealone.madethrough.MadeThrough
 import com.nothomealone.repeat.Repeat
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -109,6 +110,7 @@ data class Task(
     /** How the task's series repeats; null for a task that doesn't. */
     val repeat: Repeat?,
     val seriesId: String?,
+    val madeThrough: MadeThrough = MadeThrough.Directly,
 )
 
 /** A view's tasks: every open one, or Completed's pages loaded so far, newest done first. */

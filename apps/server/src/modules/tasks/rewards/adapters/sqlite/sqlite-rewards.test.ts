@@ -10,9 +10,11 @@ import {
   temporaryFileStorage,
 } from "../../../../../test-support/test-app.ts";
 import { unusedDiskSpace } from "../../../../../test-support/unused-disk-space.ts";
+import { noMadeThrough, nothingMadeThrough } from "../../../../../test-support/no-made-through.ts";
 import { unusedOutgoingFetch, unusedSeals } from "../../../../../test-support/unused-outgoing.ts";
 import { unusedEmail } from "../../../../../test-support/unused-email.ts";
 import { unusedAppPush } from "../../../../../test-support/unused-app-push.ts";
+import { unusedAppSessions } from "../../../../../test-support/unused-app-sessions.ts";
 import { unusedFamilyPosts } from "../../../../../test-support/unused-family-posts.ts";
 import { unusedLinks } from "../../../../../test-support/unused-links.ts";
 import { unusedMapsFolder } from "../../../../../test-support/unused-maps-folder.ts";
@@ -40,6 +42,8 @@ import {
 import { changeReward, newReward, type Reward } from "../../domain/reward.ts";
 import { rewardsModule } from "../../index.ts";
 import { SqlitePointsRepository } from "./sqlite-points-repository.ts";
+import { Transactions } from "../../../../../platform/database/transactions.ts";
+import { unusedWebhookPorts } from "../../../../../test-support/unused-webhook-ports.ts";
 import { SqliteRewardRepository } from "./sqlite-reward-repository.ts";
 
 // Rewards' tables are tasks' (`task_*`), so the tasks migration makes them; these test rewards'
@@ -93,7 +97,7 @@ function storedTask(opened: Database, family: FamilyRows, details: Partial<NewTa
     { title: "Tidy up", ...details },
     madeAt,
   );
-  new SqliteTaskRepository(opened.db).add(task);
+  new SqliteTaskRepository(opened.db, nothingMadeThrough).add(task);
   return task;
 }
 
@@ -102,7 +106,7 @@ function approvedTask(opened: Database, family: FamilyRows, task: Task): Task {
   const [parent, child] = family.memberIds;
   const waiting = markDone(task, { memberId: child, role: "child" }, "child", true, later(1)).task;
   const done = approve(waiting, parent, later(2)).task;
-  new SqliteTaskRepository(opened.db).update(done);
+  new SqliteTaskRepository(opened.db, nothingMadeThrough).update(done);
   return done;
 }
 
@@ -163,6 +167,7 @@ function definitionOn(
     onTestFinished(() => storage.close());
     return rewardsModule({
       database: opened,
+      transactions: new Transactions(opened.sqlite),
       clock: new FakeClock(),
       liveEvents: { publish: () => undefined },
       files: storage.files,
@@ -181,6 +186,8 @@ function definitionOn(
         markRead: () => undefined,
       },
       reminders: { replaceForItem: () => undefined, removeForItem: () => undefined },
+      connections: { thatMayKnowWhoIsHome: () => [] },
+      ...unusedWebhookPorts,
       timeZones: { family: () => "UTC", ofMember: () => "UTC" },
       audit: { record: () => undefined },
       instanceOrigin: "http://localhost:3000",
@@ -188,12 +195,14 @@ function definitionOn(
       diskSpace: unusedDiskSpace,
       outgoingFetch: unusedOutgoingFetch,
       seals: unusedSeals,
+      madeThrough: noMadeThrough,
       release: "0.0.0-test",
       logger: silentLogger,
       modules: { isOn: () => true },
       links: unusedLinks,
       familyPosts: unusedFamilyPosts,
       appPush: unusedAppPush,
+      appSessions: unusedAppSessions,
       members: {
         find: () => undefined,
         list: () => parents,
@@ -285,7 +294,7 @@ describe("SqlitePointsRepository", () => {
     );
     new SqliteTaskPoints(opened.db).add(entry);
 
-    new SqliteTaskRepository(opened.db).delete(family.familyId, task.id);
+    new SqliteTaskRepository(opened.db, nothingMadeThrough).delete(family.familyId, task.id);
 
     expect(points.history(family.familyId, child, undefined, 10)).toEqual([
       { ...entry, taskId: null, reason: null, purchaseId: null, rewardName: null },
@@ -494,7 +503,7 @@ describe("the module's data handlers", () => {
     const opened = openDatabase();
     const rewards = new SqliteRewardRepository(opened.db);
     const points = new SqlitePointsRepository(opened.db);
-    const tasks = new SqliteTaskRepository(opened.db);
+    const tasks = new SqliteTaskRepository(opened.db, nothingMadeThrough);
     const ours = familyWithMembers(opened, "ours");
     const theirs = familyWithMembers(opened, "theirs");
     const taskIds = new Map<string, string>();

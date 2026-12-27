@@ -18,10 +18,8 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.mobile_today_add_failed
 import com.nothomealone.resources.mobile_today_add_offline
 import com.nothomealone.resources.mobile_today_add_title
-import com.nothomealone.resources.mobile_today_add_typed
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.ui.components.DockPanel
-import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionTile
 import com.nothomealone.ui.components.OptionTiles
 import com.nothomealone.ui.components.PanelText
@@ -119,27 +117,5 @@ internal fun addPanel(
             },
         )
         if (offline) PanelText(stringResource(Res.string.mobile_today_add_offline))
-    }
-}
-
-/** Over the field while the member types: what the line can become. */
-@Composable
-internal fun typedPanel(
-    typed: TypedText,
-    choices: List<AddingChoice>,
-): DockPanel {
-    val text = typed.text
-    val title = stringResource(Res.string.mobile_today_add_typed, text)
-    return DockPanel(
-        key = "today-typed",
-        title = title,
-        onClose = { typed.closedFor = text },
-        keepsTyping = true,
-    ) {
-        PanelTitle(title)
-        choices.forEach { choice ->
-            val become = choice.typed ?: return@forEach
-            OptionRow(text = become.label, icon = choice.adding.icon, onClick = { typed.add(text, become) })
-        }
     }
 }

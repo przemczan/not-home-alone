@@ -11,7 +11,7 @@ import {
 } from "./support/chat.ts";
 import { signedInFamily } from "./support/family.ts";
 import { pdfFile, photoFile, type PickedFile } from "./support/files.ts";
-import { goTo } from "./support/navigation.ts";
+import { goTo, openTab } from "./support/navigation.ts";
 import { memberIdOf } from "./support/notifications.ts";
 import { displayNameOf, unique } from "./support/shopping-list.ts";
 
@@ -66,10 +66,7 @@ function bytesToRead(bytes: number): string {
 async function openFileSettings(admin: Page): Promise<void> {
   await admin.goto("/");
   await goTo(admin, "Ustawienia");
-  await admin
-    .getByRole("navigation", { name: "Sekcje ustawień" })
-    .getByRole("link", { name: "Pliki" })
-    .click();
+  await openTab(admin.getByRole("navigation", { name: "Sekcje ustawień" }), "Pliki");
   await expect(admin.getByRole("heading", { name: "Limity przesyłania" })).toBeVisible();
 }
 

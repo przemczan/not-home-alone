@@ -4,7 +4,7 @@ Which features from other apps for accounts, modules, installation and
 platforms are adopted now, later or never. The domain Grillings named below
 settle how each one works.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: product scope](/tasks/d47f6b64-016d-453b-85dc-2bd5eea22390).
+- **Status:** Amended by [0018](0018-outside-services-off-until-turned-on.md) (webhooks and Home Assistant are now designed, off until the family turns them on), 2026-12-26. Agreed, 2026-12-12, in [Grilling: product scope](/tasks/d47f6b64-016d-453b-85dc-2bd5eea22390).
 
 ## Context
 

@@ -4,7 +4,7 @@ Nothing is built now. Event shapes are public and versioned with the API;
 webhooks would be a module with a durable outbox; Home Assistant would be an
 outside integration on the REST API and the events socket.
 
-- **Status:** agreed, 2026-12-12, in [Grilling: API lifecycle: versions, old mobile apps and the OpenAPI file](/tasks/1658340d-fd56-40e6-a19a-b124d8e76e11).
+- **Status:** Amended by [0022](0022-webhooks-and-connections.md) (how the outbox is filled, the signature's form, new events, and what assistants add), 2026-12-26. Agreed, 2026-12-12, in [Grilling: API lifecycle: versions, old mobile apps and the OpenAPI file](/tasks/1658340d-fd56-40e6-a19a-b124d8e76e11).
 
 ## Context
 

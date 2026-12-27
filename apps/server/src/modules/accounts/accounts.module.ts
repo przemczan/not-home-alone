@@ -1,10 +1,14 @@
 import type { AndroidApp } from "@nothomealone/contracts";
 import type { Language } from "@nothomealone/translations";
 import type { Clock } from "../../platform/clock.ts";
+import type { NamedConnection, ThroughConnection } from "../../platform/modules/index.ts";
 import type { Database } from "../../platform/database/open.ts";
 import type { Email } from "../../platform/email/index.ts";
-import type { CallerResolver } from "../../platform/http/caller.ts";
+import type { FastifyInstance } from "fastify";
+import type { CountRequest } from "../../platform/http/api-rate-limit.ts";
+import type { AssistantResolver, CallerResolver } from "../../platform/http/caller.ts";
 import type { RouteHandlers } from "../../platform/http/routes.ts";
+import type { OutgoingFetch } from "../../platform/outgoing-requests/outgoing-fetch.ts";
 import type { SecuritySettings } from "../../platform/security/security-settings.ts";
 import type { FileStorage } from "../../platform/storage/file-storage.ts";
 import { Argon2PasswordHasher } from "./adapters/crypto/argon2-password-hasher.ts";
@@ -20,12 +24,21 @@ import {
   createAccountsHandlers,
   sessionCallerResolver,
 } from "./adapters/http/accounts-handlers.ts";
+import { FetchedClientMetadataSource } from "./adapters/oauth/fetched-client-metadata-source.ts";
+import { registerOAuthRoutes } from "./adapters/oauth/oauth-routes.ts";
+import {
+  SqliteAssistantClientRepository,
+  SqliteAssistantCodeRepository,
+  SqliteAssistantSettingsRepository,
+  SqliteAssistantTokenRepository,
+} from "./adapters/sqlite/sqlite-assistant-repositories.ts";
 import { SqliteAppSignInCodeRepository } from "./adapters/sqlite/sqlite-app-sign-in-code-repository.ts";
 import { SqliteEmailConfirmationRepository } from "./adapters/sqlite/sqlite-email-confirmation-repository.ts";
 import { SqliteInvitationRepository } from "./adapters/sqlite/sqlite-invitation-repository.ts";
 import { SqliteMemberRepository } from "./adapters/sqlite/sqlite-member-repository.ts";
 import { SqliteRecoveryCodeRepository } from "./adapters/sqlite/sqlite-recovery-code-repository.ts";
 import { SqliteSecondFactorRepository } from "./adapters/sqlite/sqlite-second-factor-repository.ts";
+import { SqliteConnectionRepository } from "./adapters/sqlite/sqlite-connection-repository.ts";
 import { SqliteSessionRepository } from "./adapters/sqlite/sqlite-session-repository.ts";
 import { SqliteSetupLinkRepository } from "./adapters/sqlite/sqlite-setup-link-repository.ts";
 import { SqliteSignInChallengeRepository } from "./adapters/sqlite/sqlite-sign-in-challenge-repository.ts";
@@ -46,6 +59,20 @@ import {
   RemoveEndedGoogleSignInNonces,
   SignInWithGoogleAccount,
 } from "./application/google-account-sign-in.ts";
+import { AssistantEnder } from "./application/assistant-ender.ts";
+import { AssistantOffers } from "./application/assistant-offers.ts";
+import {
+  AssistantSignIn,
+  mcpAddress,
+  RegisterAssistantClient,
+} from "./application/assistant-sign-in.ts";
+import {
+  AssistantTokens,
+  RemoveEndedAssistants,
+  ResolveAssistant,
+  type AssistantTokensDependencies,
+} from "./application/assistant-tokens.ts";
+import { ManageAssistantSettings, OwnAssistants } from "./application/assistants.ts";
 import { RemoveAvatar, SetAvatar } from "./application/avatars.ts";
 import { ChangeEmail } from "./application/change-email.ts";
 import { CompleteSetup } from "./application/complete-setup.ts";
@@ -66,6 +93,11 @@ import { IssueFirstAdminSetupLink } from "./application/issue-first-admin-setup-
 import { IssueMemberSetupLink } from "./application/issue-member-setup-link.ts";
 import { ListInvitations } from "./application/list-invitations.ts";
 import { ListMembers } from "./application/list-members.ts";
+import {
+  ManageConnections,
+  ReadThisConnection,
+  ResolveConnection,
+} from "./application/connections.ts";
 import { ListSessions } from "./application/list-sessions.ts";
 import { ReadProfile } from "./application/read-profile.ts";
 import { GetMemberPermissions, SetMemberPermissions } from "./application/member-permissions.ts";
@@ -131,9 +163,13 @@ import { SignOut } from "./application/sign-out.ts";
 import { TotpEnrolments } from "./application/totp-enrolment.ts";
 import { UpdateProfile } from "./application/update-profile.ts";
 import { UseLinkedEmail } from "./application/use-linked-email.ts";
-import { sessionLifetimesFromMinutes, type SessionLifetimes } from "./domain/session.ts";
+import { hasEnded, sessionLifetimesFromMinutes, type SessionLifetimes } from "./domain/session.ts";
+import type { AssistantConnectedNotice } from "./ports/assistant-connected-notice.ts";
+import type { HomeOrAwayNotice } from "./ports/home-or-away-notice.ts";
+import type { AssistantModuleAccess } from "./ports/assistant-module-access.ts";
 import type { AuditRecorder } from "./ports/audit-recorder.ts";
 import type { AvatarProcessor } from "./ports/avatar-processor.ts";
+import type { ClientMetadataSource } from "./ports/client-metadata-source.ts";
 import type { ConfirmationMailer } from "./ports/confirmation-mailer.ts";
 import type { FamilyProfile } from "./ports/family-profile.ts";
 import type { GoogleIdTokenVerifier } from "./ports/google-id-token-verifier.ts";
@@ -156,6 +192,8 @@ import {
 export interface AccountsModuleDependencies {
   readonly database: Database;
   readonly clock: Clock;
+  /** The running release's version, which an integration session's connection test answers. */
+  readonly release: string;
   /** Where members reach the instance, which set-up links point to. */
   readonly origin: string;
   readonly sessionEnded: SessionEndedNotifier;
@@ -246,6 +284,21 @@ export interface AccountsModuleDependencies {
    * one, email is off.
    */
   readonly email?: { readonly platform: Email; readonly defaultLanguage: Language };
+  /**
+   * What connecting an assistant needs of the platform. Left out, as by the server commands, which
+   * connect none, no module is on offer; ending assistants works all the same.
+   */
+  readonly assistants?: {
+    readonly access: AssistantModuleAccess;
+    /** Reads the metadata document of an app, at an address the app chose. */
+    readonly outgoingFetch: OutgoingFetch;
+    readonly connected: AssistantConnectedNotice;
+  };
+  /**
+   * Told of a connection that gained "Know who is home". Left out, as by the server commands, which
+   * change no connection's reach, no one is told.
+   */
+  readonly homeOrAway?: HomeOrAwayNotice;
 }
 
 /** The protocol of a composition that signs no one in with SSO. */
@@ -255,6 +308,23 @@ const unavailableSsoProtocol: SsoProtocol = {
   authorizationUrl: () => Promise.reject(new SsoDiscoveryFailedError("SSO isn't available here")),
   exchange: () => Promise.reject(new SsoExchangeFailedError("SSO isn't available here")),
 };
+
+/** The modules of a composition that connects no assistants. */
+const noModuleAccess: AssistantModuleAccess = {
+  isOn: () => false,
+  permissionFor: () => "none",
+};
+
+/** The metadata documents of a composition that connects no assistants. */
+const unavailableClientMetadata: ClientMetadataSource = {
+  read: () => Promise.resolve(undefined),
+};
+
+/** The notice of a composition that connects no assistants. */
+const noConnectedNotice: AssistantConnectedNotice = { assistantConnected: () => undefined };
+
+/** The notice of a composition that changes no connection's reach. */
+const noHomeOrAwayNotice: HomeOrAwayNotice = { connectionMayKnow: () => undefined };
 
 /** The mailer of a composition that sends no email. */
 const unsetInvitationMailer: InvitationMailer = {
@@ -280,6 +350,15 @@ const HOUR_MS = 60 * MINUTE_MS;
 export interface AccountsModule {
   readonly handlers: RouteHandlers;
   readonly callers: CallerResolver;
+  /** The assistants the MCP server lets in. */
+  readonly assistants: AssistantResolver;
+  /** Adds the routes assistants sign in through, which are outside the API and its route table. */
+  registerOAuthRoutes(app: FastifyInstance, countRequest: CountRequest): Promise<void>;
+  /**
+   * Sweeps assistants' codes and tokens that ended, assistants left unused and apps no one
+   * connected; the server runs it every hour.
+   */
+  readonly removeEndedAssistants: RemoveEndedAssistants;
   readonly issueFirstAdminSetupLink: IssueFirstAdminSetupLink;
   /** The server's `reset-admin` command. */
   readonly resetAdmin: ResetAdmin;
@@ -288,6 +367,15 @@ export interface AccountsModule {
   readonly removeEndedSessions: RemoveEndedSessions;
   /** Every session's id, which the platform's sweeps of what a session holds check against. */
   sessionIds(familyId: string): readonly string[];
+  /** The connections of these ids, ended ones too, to name on what was made through them. */
+  connectionsById(
+    familyId: string,
+    connectionIds: readonly string[],
+  ): ReadonlyMap<string, ThroughConnection>;
+  /** The connections with the ability "Know who is home" now. */
+  connectionsThatMayKnowWhoIsHome(familyId: string): readonly NamedConnection[];
+  /** The ids of the member's app sessions that haven't ended; none is ever on a shared device. */
+  ownAppSessionIds(familyId: string, memberId: string): readonly string[];
   /** Sweeps the sign-ins that waited for a second factor too long; the server runs it every hour. */
   readonly signInChallenges: SignInChallenges;
   /** Sweeps the SSO flows used or expired; the server runs it every hour. */
@@ -312,6 +400,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     sessionLifetimesFromMinutes(securitySettings.sessionLifetimes());
   const members = new SqliteMemberRepository(database.db);
   const sessions = new SqliteSessionRepository(database.db);
+  const connections = new SqliteConnectionRepository(database.db);
   const links = new SqliteSetupLinkRepository(database.db);
   const invitations = new SqliteInvitationRepository(database.db);
   const transactions = new SqliteTransactionRunner(database.sqlite);
@@ -349,6 +438,33 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     audit,
   });
   const notifier = dependencies.sessionEnded;
+  const assistantCodes = new SqliteAssistantCodeRepository(database.db);
+  const assistants = new AssistantEnder({ connections, codes: assistantCodes, clock, audit });
+  const assistantClients = new SqliteAssistantClientRepository(database.db);
+  const assistantSettings = new SqliteAssistantSettingsRepository(database.db);
+  const assistantOffers = new AssistantOffers({
+    settings: assistantSettings,
+    access: dependencies.assistants?.access ?? noModuleAccess,
+  });
+  const assistantTokensDependencies: AssistantTokensDependencies = {
+    clients: assistantClients,
+    codes: assistantCodes,
+    assistantTokens: new SqliteAssistantTokenRepository(database.db),
+    settings: assistantSettings,
+    connections,
+    members,
+    ender: assistants,
+    tokens,
+    transactions,
+    clock,
+    audit,
+    notice: dependencies.assistants?.connected ?? noConnectedNotice,
+    origin,
+  };
+  const resolveAssistant = new ResolveAssistant({
+    ...assistantTokensDependencies,
+    offers: assistantOffers,
+  });
   const { membersChanged } = dependencies;
   // Its deletions run on the connection accounts' transactions run on, so they are part of them.
   const avatarFiles = new StorageAvatarFiles(dependencies.files, database.db);
@@ -415,6 +531,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
   ]);
 
   const memberRemover = new MemberRemover({
+    assistants,
     members,
     sessions,
     keeper,
@@ -514,6 +631,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     sessionStatus: new SessionStatus(members, adminEnrolments),
     inspectSetupLink,
     completeSetup: new CompleteSetup({
+      assistants,
       inspect: inspectSetupLink,
       members,
       links,
@@ -581,6 +699,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
     }),
     issueMemberSetupLink: new IssueMemberSetupLink({ members, setupLinks, transactions, clock }),
     setOneTimePassword: new SetOneTimePassword({
+      assistants,
       members,
       sessions,
       notifier,
@@ -607,6 +726,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       membersChanged,
     }),
     setMemberDisabled: new SetMemberDisabled({
+      assistants,
       members,
       sessions,
       notifier,
@@ -681,7 +801,49 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       permissions: dependencies.modulePermissions,
       clock,
     }),
+    release: dependencies.release,
+    manageConnections: new ManageConnections({
+      connections,
+      tokens,
+      notifier,
+      homeOrAway: dependencies.homeOrAway ?? noHomeOrAwayNotice,
+      transactions,
+      clock,
+      audit,
+    }),
+    readThisConnection: new ReadThisConnection(connections),
+    manageAssistantSettings: new ManageAssistantSettings({
+      settings: assistantSettings,
+      ender: assistants,
+      transactions,
+      clock,
+      audit,
+    }),
+    ownAssistants: new OwnAssistants({
+      connections,
+      offers: assistantOffers,
+      ender: assistants,
+      transactions,
+      clock,
+      audit,
+    }),
+    assistantSignIn: new AssistantSignIn({
+      clients: assistantClients,
+      codes: assistantCodes,
+      metadata:
+        dependencies.assistants === undefined
+          ? unavailableClientMetadata
+          : new FetchedClientMetadataSource(dependencies.assistants.outgoingFetch),
+      offers: assistantOffers,
+      sessions,
+      tokens,
+      transactions,
+      clock,
+      origin,
+    }),
+    assistantsAddress: mcpAddress(origin),
     endMemberSessions: new EndMemberSessions({
+      assistants,
       members,
       sessions,
       notifier,
@@ -844,7 +1006,24 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
         clock,
         lifetimes,
       }),
+      new ResolveConnection({ connections, tokens, clock }),
     ),
+    assistants: {
+      resolve: (familyId, accessToken) => resolveAssistant.execute(familyId, accessToken),
+    },
+    registerOAuthRoutes: (app, countRequest) =>
+      registerOAuthRoutes(
+        app,
+        {
+          registerAssistantClient: new RegisterAssistantClient({
+            clients: assistantClients,
+            clock,
+          }),
+          assistantTokens: new AssistantTokens(assistantTokensDependencies),
+        },
+        { origin, clock, countRequest },
+      ),
+    removeEndedAssistants: new RemoveEndedAssistants(assistantTokensDependencies),
     issueFirstAdminSetupLink: new IssueFirstAdminSetupLink({
       members,
       links,
@@ -855,6 +1034,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       audit,
     }),
     resetAdmin: new ResetAdmin({
+      assistants,
       members,
       sessions,
       links,
@@ -876,6 +1056,23 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       lifetimes,
     }),
     sessionIds: (familyId) => sessions.listIds(familyId),
+    connectionsById: (familyId, connectionIds) =>
+      new Map(
+        connections
+          .listByIds(familyId, connectionIds)
+          .map(({ id, name, memberId }) => [id, { id, name, memberId }]),
+      ),
+    connectionsThatMayKnowWhoIsHome: (familyId) =>
+      connections
+        .listActive(familyId)
+        .filter(({ abilities }) => abilities.knowWhoIsHome)
+        .map(({ id, name }) => ({ id, name })),
+    ownAppSessionIds: (familyId, memberId) =>
+      sessions
+        .listForMember(familyId, memberId)
+        .filter((session) => session.client === "app")
+        .filter((session) => !hasEnded(session, lifetimes(), clock.now()))
+        .map((session) => session.id),
     signInChallenges,
     removeEndedSsoFlows: new RemoveEndedSsoFlows({ flows: ssoFlowRepository, clock }),
     removeEndedEmailConfirmations: new RemoveEndedEmailConfirmations({

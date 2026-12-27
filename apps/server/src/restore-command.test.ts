@@ -160,6 +160,23 @@ describe("runRestoreCommand", () => {
     takeInstanceLock(paths).release();
   });
 
+  it("says how many connections the backup brought back, leaving out the ended ones", async () => {
+    const snapshot = await dataWithSnapshot("Before");
+    const sqlite = new BetterSqlite3(join(snapshot.path, "nothomealone.sqlite"));
+    // The restore only counts them, so the family and the admin who made them can be missing.
+    sqlite.pragma("foreign_keys = OFF");
+    const insert = sqlite.prepare(
+      "INSERT INTO connections (id, family_id, kind, name, made_by, created_at, ended_at) VALUES (?, 'family', 'integration-session', 'Home Assistant', 'admin', 0, ?)",
+    );
+    insert.run("live", null);
+    insert.run("ended", 1);
+    sqlite.close();
+
+    expect(await runRestoreCommand([snapshot.name], options())).toBe(0);
+    expect(printed[0]).toContain("The backup's connections (1) are back");
+    expect(printed[0]).toContain("/settings/integrations");
+  });
+
   it("prints a refusal and answers 1, leaving the data", async () => {
     await dataWithSnapshot("Before");
     setFamilyName("Current");

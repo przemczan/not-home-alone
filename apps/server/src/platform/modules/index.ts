@@ -8,21 +8,34 @@ export {
   type FamilyPost,
   type FamilyPosted,
   type FamilyPostRefusal,
+  type FoundItem,
+  type ItemMadeThrough,
+  type ItemsMadeThrough,
   type LinkedItem,
   type LinkTargetContext,
   type MemberProfilesChangedContext,
   type MemberRemovedContext,
   type MemberStorageUse,
   type MemberTimeZonesChangedContext,
+  type ModuleAdminAlerts,
+  type ModuleBackgroundWork,
+  type ModuleConnections,
+  type ConnectionTask,
+  type ConnectionTaskAdded,
+  type ModuleConnectionTasks,
   type ModuleDataContext,
   type ModuleDefinition,
   type ModuleDiskSpace,
   type ModuleFactory,
+  type ModuleAppSessions,
   type ModuleFamilyPosts,
   type ModuleFamilyPostTarget,
   type ModuleFiles,
+  type ModuleHomeOrAway,
+  type ModuleHomeOrAwayChoice,
   type ModuleLinks,
   type ModuleLinkTarget,
+  type ModuleMadeThrough,
   type ModuleMember,
   type ModuleMemberBirthday,
   type ModuleMemberHolder,
@@ -38,11 +51,29 @@ export {
   type ModuleSwitchStates,
   type ModuleTimeZones,
   type ModuleTodayCard,
+  type ModuleWebhooks,
+  type NamedConnection,
   type Permission,
   type PermissionChangedContext,
   type RoleDefaults,
   type SearchContext,
+  type ThroughConnection,
 } from "./module-definition.ts";
+export {
+  assistantAction,
+  oldAndNew,
+  type AssistantAction,
+  type AssistantActionEffect,
+  type AssistantAnswer,
+  type AssistantContext,
+  type AssistantItemReader,
+  type ModuleAssistantActions,
+  type TextWriter,
+  type WrittenBy,
+} from "./assistant-actions.ts";
+export { createConnectionActionHandlers } from "./connection-action-routes.ts";
+export { HandledRequests } from "./handled-requests.ts";
+export { createWhoIsHomeHandlers } from "./who-is-home-routes.ts";
 export type { AppPushRequest, ModuleAppPush } from "../notifications/web-push/app-push.ts";
 export type {
   ByteRange,
@@ -60,6 +91,7 @@ export {
   type ModuleMedia,
   type PreparedMedia,
 } from "../media/index.ts";
+export { MadeThroughRecord } from "./made-through.ts";
 export { MemberProfilesChange } from "./member-profiles-change.ts";
 export { MemberRemoval } from "./member-removal.ts";
 export { MemberTimeZonesChange } from "./member-time-zones-change.ts";

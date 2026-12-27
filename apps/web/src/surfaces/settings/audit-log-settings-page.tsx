@@ -23,29 +23,19 @@ import { useTranslation } from "react-i18next";
 import { useAuditLog, type AuditLogFilters } from "../../api/audit-log.ts";
 import { useMembers } from "../../api/members.ts";
 import { useChangeSecuritySettings, useSecuritySettings } from "../../api/security-settings.ts";
-import { AdminGate } from "../../shell/admin-gate.tsx";
 import { memberName } from "../../shell/member-name.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { AuditEntriesList } from "../../shell/audit-entries-list.tsx";
 import { checkWholeNumber, securitySaveError } from "./security-settings-form.ts";
 import { SettingsFormSection } from "../../shell/settings-form-section.tsx";
-import { SettingsLayout } from "./settings-layout.tsx";
 import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 
 /** Settings › Audit log: an admin reads the security events, with filters, and sets how long they're kept. */
 export function AuditLogSettingsPage({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
-  return (
-    <AdminGate>
-      <AuditLog surfaces={surfaces} />
-    </AdminGate>
-  );
-}
-
-function AuditLog({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
   const { t } = useTranslation();
   const settings = useSecuritySettings();
   return (
-    <SettingsLayout current="audit-log" intro={t("settings.auditLog.intro")}>
+    <>
       {/* Retention first, short, so it isn't under a page or more of events. */}
       {settings.isSuccess ? (
         <Retention settings={settings.data} />
@@ -59,7 +49,7 @@ function AuditLog({ surfaces }: { readonly surfaces: readonly WebSurface[] }) {
         />
       )}
       <AuditEvents surfaces={surfaces} />
-    </SettingsLayout>
+    </>
   );
 }
 

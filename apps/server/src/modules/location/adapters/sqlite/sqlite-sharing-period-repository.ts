@@ -3,7 +3,7 @@ import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, or } from "drizzle-or
 import type { Db } from "../../../../platform/database/open.ts";
 import type { SharingPeriod, SharingPeriodChanges } from "../../domain/sharing-periods.ts";
 import type { SharingInterval } from "../../domain/who-sees-whom.ts";
-import type { SharingPeriodRepository } from "../../ports/sharing-repository.ts";
+import type { SharingPeriodRepository, ViewerInterval } from "../../ports/sharing-repository.ts";
 import { locationSharingPeriods } from "./schema.ts";
 
 /** Every query filters by `family_id`, so no call reads or changes another family's rows. */
@@ -99,6 +99,30 @@ export class SqliteSharingPeriodRepository implements SharingPeriodRepository {
         ),
       )
       .orderBy(asc(locationSharingPeriods.startedAt))
+      .all();
+  }
+
+  listWithAnyoneBetween(
+    familyId: string,
+    memberId: string,
+    from: Date,
+    to: Date,
+  ): readonly ViewerInterval[] {
+    return this.#db
+      .select({
+        viewerId: locationSharingPeriods.viewerId,
+        from: locationSharingPeriods.startedAt,
+        to: locationSharingPeriods.endedAt,
+      })
+      .from(locationSharingPeriods)
+      .where(
+        and(
+          eq(locationSharingPeriods.familyId, familyId),
+          eq(locationSharingPeriods.memberId, memberId),
+          lt(locationSharingPeriods.startedAt, to),
+          or(isNull(locationSharingPeriods.endedAt), gt(locationSharingPeriods.endedAt, from)),
+        ),
+      )
       .all();
   }
 

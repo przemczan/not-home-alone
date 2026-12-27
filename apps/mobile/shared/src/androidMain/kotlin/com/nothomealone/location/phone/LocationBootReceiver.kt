@@ -22,6 +22,7 @@ abstract class SharingStartReceiver :
     KoinComponent {
     private val auth: AuthRepository by inject()
     private val service: LocationServiceControl by inject()
+    private val recheck: SharingRecheck by inject()
     private val scope: AppScope by inject()
 
     /** Whether [intent] is one this receiver starts sharing for. */
@@ -37,7 +38,11 @@ abstract class SharingStartReceiver :
             try {
                 // A new process: the kept session isn't read yet.
                 if (auth.session.value == SessionState.Starting) auth.restore()
-                if (auth.session.value is SessionState.SignedIn) service.start()
+                if (auth.session.value is SessionState.SignedIn) {
+                    service.start()
+                    // One that ran on for own reminders finds that sharing is on again.
+                    recheck.ask()
+                }
             } catch (unreadable: Exception) {
                 // The kept session couldn't be read: the member opens the app to share again.
                 Log.w(LOCATION_LOG_TAG, "sharing not started from ${intent.action}", unreadable)

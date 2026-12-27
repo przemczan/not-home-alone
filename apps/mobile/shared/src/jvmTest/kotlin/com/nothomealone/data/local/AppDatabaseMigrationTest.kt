@@ -98,6 +98,27 @@ class AppDatabaseMigrationTest {
             }
         }
 
+    @Test
+    fun version4OpensWithItsItemsMadeDirectly() =
+        runTest {
+            val path = directory.resolve("nothomealone.db").absolutePath
+            createVersion(path, SCHEMA_4, version = 4)
+            BundledSQLiteDriver().open(path).use {
+                it.execSQL(
+                    "INSERT INTO offline_items (listId, id, name, quantity, category, addedBy, addedAt, position) " +
+                        "VALUES ('l1', 'i1', 'Milk', 1.0, 'dairy', 'm1', 0, 0)",
+                )
+            }
+
+            val database = buildAppDatabase(Room.databaseBuilder<AppDatabase>(name = path) { AppDatabaseConstructor.initialize() })
+            try {
+                val milk = database.offlineCopyDao().items("l1").single()
+                assertEquals(listOf("Milk", null, null), listOf(milk.name, milk.addedThrough, milk.changedThrough))
+            } finally {
+                database.close()
+            }
+        }
+
     /** Makes the tables of [version] as its exported [schemaFile] has them, with one list in them. */
     private fun createVersion(
         path: String,
@@ -136,5 +157,6 @@ class AppDatabaseMigrationTest {
         const val SCHEMA_1 = "schemas/com.nothomealone.data.local.AppDatabase/1.json"
         const val SCHEMA_2 = "schemas/com.nothomealone.data.local.AppDatabase/2.json"
         const val SCHEMA_3 = "schemas/com.nothomealone.data.local.AppDatabase/3.json"
+        const val SCHEMA_4 = "schemas/com.nothomealone.data.local.AppDatabase/4.json"
     }
 }
