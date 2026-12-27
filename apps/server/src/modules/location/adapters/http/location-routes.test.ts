@@ -8,14 +8,7 @@ import {
 } from "@nothomealone/contracts";
 import { and, eq, isNull } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  MEMBER_PASSWORD,
-  sessionCookieHeader,
-  sessionTokenOf,
-  type Family,
-  type SignedInTestMember,
-} from "../../../../../test/support/members.ts";
-import { apiHeaders } from "../../../../test-support/test-app.ts";
+import { type Family, type SignedInTestMember } from "../../../../../test/support/members.ts";
 import { locationSharingPeriods } from "../sqlite/schema.ts";
 import {
   answered,
@@ -25,6 +18,7 @@ import {
   expectStatus,
   locationFamily,
   locationNotificationsOf,
+  signInOnSharedDevice,
   type Call,
   type LocationFamily,
   type Sender,
@@ -90,22 +84,6 @@ async function setPermission(
     }),
     200,
   );
-}
-
-/** Signs the member in once more, on a device they say is shared; answers that session's cookie. */
-async function signInOnSharedDevice(
-  family: Family,
-  member: SignedInTestMember,
-): Promise<{ readonly cookie: string }> {
-  const response = await family.app.inject({
-    method: "POST",
-    url: "/api/v1/session",
-    headers: apiHeaders,
-    remoteAddress: family.nextAddress(),
-    payload: { username: member.member.username, password: MEMBER_PASSWORD, sharedDevice: true },
-  });
-  expect(response.statusCode, response.body).toBe(200);
-  return { cookie: sessionCookieHeader(sessionTokenOf(response) ?? "") };
 }
 
 /** An hour after the family's fake clock, which stands still. */

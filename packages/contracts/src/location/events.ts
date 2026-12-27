@@ -44,6 +44,12 @@ export const placeDeletedEvent = defineLiveEvent("location.place-deleted", {
  */
 export const mapChangedEvent = defineLiveEvent("location.map-changed", {});
 
+/**
+ * The member's own reminders, or what makes them work, changed, such as one that came. Only that
+ * member hears it; their reminders refetch (docs/location/reminders.md).
+ */
+export const remindersChangedEvent = defineLiveEvent("location.reminders-changed", {});
+
 /** Every live event of Location; they carry ids only. */
 export const locationEvents = [
   memberShownEvent,
@@ -52,6 +58,7 @@ export const locationEvents = [
   placeChangedEvent,
   placeDeletedEvent,
   mapChangedEvent,
+  remindersChangedEvent,
 ] as const;
 
 export type LocationLiveEvent = LiveEventPayload<(typeof locationEvents)[number]>;

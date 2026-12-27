@@ -3873,6 +3873,12 @@
   <string name="location_notifications_left_body">%1$s is no longer at %2$s</string>
   <string name="location_notifications_left_settings_label">Someone leaves a place</string>
   <string name="location_notifications_left_title">%1$s left %2$s</string>
+  <string name="location_notifications_reminder_other_arrived">%1$s arrived at %2$s</string>
+  <string name="location_notifications_reminder_other_left">%1$s left %2$s</string>
+  <string name="location_notifications_reminder_settings_label">Your reminder at a place</string>
+  <string name="location_notifications_reminder_title">%1$s</string>
+  <string name="location_notifications_reminder_you_arrived">You arrived at %1$s</string>
+  <string name="location_notifications_reminder_you_left">You left %1$s</string>
   <string name="location_phone_family_map_accuracy">accuracy</string>
   <string name="location_phone_family_map_back_when_sharing">%1$s shows up again when sharing is back on.</string>
   <string name="location_phone_family_map_battery">battery</string>

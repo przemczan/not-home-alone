@@ -1,6 +1,7 @@
-import { presenceAfter, staysInside } from "../domain/place-presence.ts";
+import { staysInside } from "../domain/place-presence.ts";
 import type { Place } from "../domain/place-names.ts";
 import type { Position } from "../domain/positions.ts";
+import { followTrack, type TrackStep } from "../domain/reminders.ts";
 import type {
   PlaceAlertRepository,
   PlacePresenceRepository,
@@ -40,33 +41,53 @@ export class PlacePresence {
 
   /**
    * Checks the member's new positions, oldest taken first, against the family's places, stores
-   * where they are after the last, and answers each arrival and leave with the members to tell:
-   * those whose alert asks for it and to whom the member shows now, `viewerIds`. A transition with
-   * nobody to tell is left out.
+   * where they are after the last, and answers the steps they made, every arrival and leave in
+   * them. `previousAt` is when the newest position before them was taken, null for none.
    */
   follow(
     familyId: string,
     memberId: string,
     fixes: readonly Position[],
-    viewerIds: ReadonlySet<string>,
-  ): readonly PlaceTransition[] {
+    previousAt: Date | null,
+  ): readonly TrackStep[] {
     if (fixes.length === 0) return [];
-    const places = this.#places.list(familyId);
-    let insideSince = new Map(
+    const before = new Map(
       this.#presence.of(familyId, memberId).map((each) => [each.placeId, each.since]),
     );
-    const changes: { readonly kind: PlaceTransition["kind"]; readonly place: Place }[] = [];
-    for (const fix of fixes) {
-      const step = presenceAfter(new Set(insideSince.keys()), fix, places);
-      changes.push(
-        ...step.arrived.map((place) => ({ kind: "arrived" as const, place })),
-        ...step.left.map((place) => ({ kind: "left" as const, place })),
-      );
-      insideSince = new Map(
-        [...step.inside].map((placeId) => [placeId, insideSince.get(placeId) ?? fix.recordedAt]),
-      );
+    const { inside, steps } = followTrack(
+      new Set(before.keys()),
+      previousAt,
+      fixes,
+      this.#places.list(familyId),
+    );
+    const since = new Map(before);
+    for (const step of steps) {
+      for (const place of step.arrived) since.set(place.id, step.recordedAt);
     }
-    this.#presence.replaceOf(familyId, memberId, presenceOf(memberId, insideSince));
+    this.#presence.replaceOf(
+      familyId,
+      memberId,
+      [...since]
+        .filter(([placeId]) => inside.has(placeId))
+        .map(([placeId, at]) => ({ memberId, placeId, since: at })),
+    );
+    return steps;
+  }
+
+  /**
+   * The arrivals and leaves of the steps, each with the members to tell: those whose alert asks for
+   * it and to whom the member shows now, `viewerIds`. One with nobody to tell is left out.
+   */
+  alertsOf(
+    familyId: string,
+    memberId: string,
+    steps: readonly TrackStep[],
+    viewerIds: ReadonlySet<string>,
+  ): readonly PlaceTransition[] {
+    const changes = steps.flatMap((step) => [
+      ...step.arrived.map((place) => ({ kind: "arrived" as const, place })),
+      ...step.left.map((place) => ({ kind: "left" as const, place })),
+    ]);
     if (changes.length === 0) return [];
     const alerts = this.#alerts.about(familyId, memberId);
     return changes
@@ -105,8 +126,4 @@ export class PlacePresence {
     }
     this.#presence.replaceInPlace(familyId, place.id, after);
   }
-}
-
-function presenceOf(memberId: string, insideSince: ReadonlyMap<string, Date>): Presence[] {
-  return [...insideSince].map(([placeId, since]) => ({ memberId, placeId, since }));
 }

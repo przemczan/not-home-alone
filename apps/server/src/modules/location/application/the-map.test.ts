@@ -66,6 +66,7 @@ function listing(position: Position, nearNames: NearNames): ListLocationMembers 
         listCurrentAndComing: () => [],
         apply: () => undefined,
         listBetween: () => [],
+        listWithAnyoneBetween: () => [],
         deleteEndedBefore: () => undefined,
       },
     }),

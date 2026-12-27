@@ -24,6 +24,7 @@ import { notesRoutes } from "./notes/routes.ts";
 import { locationCheckInRoutes } from "./location/check-ins.ts";
 import { locationMapRoutes, locationSettingsRoutes } from "./location/maps.ts";
 import { locationPlaceRoutes } from "./location/places.ts";
+import { locationReminderRoutes } from "./location/reminders.ts";
 import { locationSearchRoutes } from "./location/search.ts";
 import { locationRoutes } from "./location/routes.ts";
 import { notificationSettingsRoutes } from "./notification-settings.ts";
@@ -80,6 +81,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(locationMapRoutes),
   ...Object.values(locationSettingsRoutes),
   ...Object.values(locationPlaceRoutes),
+  ...Object.values(locationReminderRoutes),
   ...Object.values(locationSearchRoutes),
   ...Object.values(locationCheckInRoutes),
   ...Object.values(documentsRoutes),

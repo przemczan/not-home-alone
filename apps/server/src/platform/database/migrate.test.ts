@@ -129,6 +129,7 @@ describe("migrate", () => {
         "20261224044307_add_document_updated_by",
         "20261224142738_location_moving",
         "20261224150557_backup_retention",
+        "20261227002838_location_reminders",
       ],
       snapshot: undefined,
     });
@@ -204,6 +205,11 @@ describe("migrate", () => {
         "location_places",
         "location_place_alerts",
         "location_place_presence",
+        "location_reminders",
+        "location_own_latest",
+        "location_own_place_presence",
+        "location_own_reminder_consents",
+        "location_reminder_phones",
         "location_settings",
         "documents",
         "document_periods",
@@ -286,6 +292,7 @@ describe("migrate", () => {
       "20261224083210_outside_calendars",
       "20261224142738_location_moving",
       "20261224150557_backup_retention",
+      "20261227002838_location_reminders",
     ]);
     database.sqlite.close();
   });

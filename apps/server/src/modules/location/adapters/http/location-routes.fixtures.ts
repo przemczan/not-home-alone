@@ -8,6 +8,9 @@ import type { LightMyRequestResponse as InjectResponse } from "fastify";
 import { expect } from "vitest";
 import {
   makeFamily,
+  MEMBER_PASSWORD,
+  sessionCookieHeader,
+  sessionTokenOf,
   type Family,
   type SignedInTestMember,
 } from "../../../../../test/support/members.ts";
@@ -144,4 +147,20 @@ export async function expectStatus(
 ): Promise<void> {
   const answer = await response;
   expect(answer.statusCode, answer.body).toBe(status);
+}
+
+/** Signs the member in once more, on a device they say is shared; answers that session's cookie. */
+export async function signInOnSharedDevice(
+  family: Family,
+  member: SignedInTestMember,
+): Promise<{ readonly cookie: string }> {
+  const response = await family.app.inject({
+    method: "POST",
+    url: "/api/v1/session",
+    headers: apiHeaders,
+    remoteAddress: family.nextAddress(),
+    payload: { username: member.member.username, password: MEMBER_PASSWORD, sharedDevice: true },
+  });
+  expect(response.statusCode, response.body).toBe(200);
+  return { cookie: sessionCookieHeader(sessionTokenOf(response) ?? "") };
 }

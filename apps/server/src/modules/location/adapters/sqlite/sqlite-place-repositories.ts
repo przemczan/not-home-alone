@@ -8,7 +8,12 @@ import type {
   PlaceRepository,
   Presence,
 } from "../../ports/place-repository.ts";
-import { locationPlaceAlerts, locationPlacePresence, locationPlaces } from "./schema.ts";
+import {
+  locationOwnPlacePresence,
+  locationPlaceAlerts,
+  locationPlacePresence,
+  locationPlaces,
+} from "./schema.ts";
 
 const placeColumns = {
   id: locationPlaces.id,
@@ -73,6 +78,15 @@ export class SqlitePlaceRepository implements PlaceRepository {
         and(
           eq(locationPlacePresence.familyId, familyId),
           eq(locationPlacePresence.placeId, placeId),
+        ),
+      )
+      .run();
+    this.#db
+      .delete(locationOwnPlacePresence)
+      .where(
+        and(
+          eq(locationOwnPlacePresence.familyId, familyId),
+          eq(locationOwnPlacePresence.placeId, placeId),
         ),
       )
       .run();

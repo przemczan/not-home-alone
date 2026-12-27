@@ -192,6 +192,12 @@ export const uploadPositionsResultSchema = z
       .boolean()
       .describe("Whether an open map shows the member, so the phone stays live 5 more minutes."),
     sharing: z.enum(ownSharingStates).describe("Whether the member shares now."),
+    sendForOwnReminders: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether the phone goes on sending for the member's own reminders, whatever `sharing` says; left out by an older server. An app that doesn't know it goes by `sharing` alone.",
+      ),
   })
   .describe("What became of the upload.");
 export type UploadPositionsResult = z.infer<typeof uploadPositionsResultSchema>;
@@ -366,7 +372,7 @@ export const locationRoutes = {
     path: "/api/v1/location/positions",
     operationId: "uploadLocationPositions",
     description:
-      "Stores a batch of the phone's positions; only the mobile app calls it. A position whose id is already stored is ignored, and one refused on its own is named in `refused` with why, while the rest are stored. The answer says whether an open map shows the caller and whether they share now, so the phone stops its service when they paused or stopped elsewhere.",
+      "Stores a batch of the phone's positions; only the mobile app calls it. Each is sorted by when it was taken: while the caller shared, or for their own reminders alone, which nobody else ever sees; one taken for neither is refused as `not-sharing`. A position whose id is already stored is ignored, and one refused on its own is named in `refused` with why, while the rest are accepted. The answer says whether an open map shows the caller and whether they share now, so the phone stops its service when they paused or stopped elsewhere, and whether to go on sending for their own reminders.",
     module: LOCATION_MODULE_KEY,
     access: "edit",
     appOnly: true,

@@ -5,6 +5,7 @@ import {
   placeChangedEvent,
   placeDeletedEvent,
   positionChangedEvent,
+  remindersChangedEvent,
   type LocationLiveEvent,
 } from "@nothomealone/contracts";
 import type { LiveEvents, PublishOptions } from "../../../../platform/live-updates/live-events.ts";
@@ -52,6 +53,10 @@ export class LiveLocationChanges implements LocationChanges {
 
   placeDeleted(placeId: string): void {
     this.#events.publish({ type: placeDeletedEvent.type, placeId }, everyoneWithView);
+  }
+
+  remindersChanged(ownerId: string): void {
+    this.#events.publish({ type: remindersChangedEvent.type }, onlyViewer(ownerId));
   }
 
   mapChanged(): void {

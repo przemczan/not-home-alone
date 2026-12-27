@@ -2,10 +2,15 @@ import { and, eq, or } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
 import {
   locationLatest,
+  locationOwnLatest,
+  locationOwnPlacePresence,
+  locationOwnReminderConsents,
   locationPlaceAlerts,
   locationPlacePresence,
   locationPlaces,
   locationPositions,
+  locationReminderPhones,
+  locationReminders,
   locationSettings,
   locationSharing,
   locationSharingChoices,
@@ -16,7 +21,8 @@ import {
 /**
  * Deletes a removed member's positions, newest position, sharing rows, choices, temporary shares
  * and sharing periods (as sharer and as viewer), the alerts they chose and the alerts about them,
- * and their place presence, through `db`, the platform's open transaction. They are also taken out
+ * their place presence, their reminders and those about them, and their own track with its consent
+ * and phones, through `db`, the platform's open transaction. They are also taken out
  * of the other members' choices, temporary shares (a share left with no viewer is deleted) and
  * default check-in recipients. The places they created stay: a place is a shared item
  * (docs/location/data.md#a-removed-member).
@@ -69,6 +75,44 @@ export function deleteRemovedMembersLocation(db: Db, familyId: string, memberId:
       ),
     )
     .run();
+  db.delete(locationReminders)
+    .where(
+      and(
+        eq(locationReminders.familyId, familyId),
+        or(
+          eq(locationReminders.memberId, memberId),
+          eq(locationReminders.subjectMemberId, memberId),
+        ),
+      ),
+    )
+    .run();
+  db.delete(locationOwnPlacePresence)
+    .where(
+      and(
+        eq(locationOwnPlacePresence.familyId, familyId),
+        eq(locationOwnPlacePresence.memberId, memberId),
+      ),
+    )
+    .run();
+  db.delete(locationOwnLatest)
+    .where(and(eq(locationOwnLatest.familyId, familyId), eq(locationOwnLatest.memberId, memberId)))
+    .run();
+  db.delete(locationOwnReminderConsents)
+    .where(
+      and(
+        eq(locationOwnReminderConsents.familyId, familyId),
+        eq(locationOwnReminderConsents.memberId, memberId),
+      ),
+    )
+    .run();
+  db.delete(locationReminderPhones)
+    .where(
+      and(
+        eq(locationReminderPhones.familyId, familyId),
+        eq(locationReminderPhones.memberId, memberId),
+      ),
+    )
+    .run();
 
   // The viewer lists are JSON, so they are rewritten in code, not by a query.
   for (const share of db
@@ -112,6 +156,13 @@ export function deleteRemovedMembersLocation(db: Db, familyId: string, memberId:
 
 /** Deletes every Location table's rows of the family, through `db`, the open transaction. */
 export function deleteLocationData(db: Db, familyId: string): void {
+  db.delete(locationReminders).where(eq(locationReminders.familyId, familyId)).run();
+  db.delete(locationOwnPlacePresence).where(eq(locationOwnPlacePresence.familyId, familyId)).run();
+  db.delete(locationOwnLatest).where(eq(locationOwnLatest.familyId, familyId)).run();
+  db.delete(locationOwnReminderConsents)
+    .where(eq(locationOwnReminderConsents.familyId, familyId))
+    .run();
+  db.delete(locationReminderPhones).where(eq(locationReminderPhones.familyId, familyId)).run();
   db.delete(locationPlacePresence).where(eq(locationPlacePresence.familyId, familyId)).run();
   db.delete(locationPlaceAlerts).where(eq(locationPlaceAlerts.familyId, familyId)).run();
   db.delete(locationPlaces).where(eq(locationPlaces.familyId, familyId)).run();

@@ -25,6 +25,57 @@ export class SharedDevice extends LocationError {
   }
 }
 
+/** A session on a shared device asked to use the member's location for their own reminders. */
+export class OwnLocationFromSharedDevice extends LocationError {
+  constructor() {
+    super("A shared device never sends a location: switch this on from a device of your own.");
+  }
+}
+
+/** A Child without control asked to use their location for their own reminders. */
+export class OwnLocationWithoutControl extends LocationError {
+  constructor() {
+    super("This Child always shares their location, so their reminders work without the switch.");
+  }
+}
+
+/** A person a reminder can't be about: unknown, removed, or not shown on the owner's map. */
+export class ReminderPersonNotAllowed extends LocationError {
+  readonly memberId: string;
+
+  constructor(memberId: string) {
+    super("A reminder can only be about you or someone your map shows.");
+    this.memberId = memberId;
+  }
+}
+
+/** A member with view alone asked for a reminder about themselves, which needs their location. */
+export class OwnReminderNeedsEdit extends LocationError {
+  constructor() {
+    super("A reminder about yourself needs edit on location.");
+  }
+}
+
+/** There is no such reminder of the caller's; another member's is answered the same. */
+export class ReminderNotFound extends LocationError {
+  constructor() {
+    super("There is no such reminder of yours.");
+  }
+}
+
+/** A link the caller may not open, such as one to a private note. */
+export class ReminderLinkNotAvailable extends LocationError {
+  constructor() {
+    super("The reminder's link isn't one you may open.");
+  }
+}
+
+export class TooManyReminders extends LocationError {
+  constructor(most: number) {
+    super(`You can have at most ${String(most)} reminders set at a time.`);
+  }
+}
+
 export class InvalidTemporaryShare extends LocationError {}
 
 export class TemporaryShareNotFound extends LocationError {

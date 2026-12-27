@@ -385,11 +385,11 @@ describe("arrive and leave alerts", () => {
     const home = await addPlace(family, mum);
     await expectStatus(call(family, dad, calls.changeSharing([mum.member.id])), 200);
     await setAlerts(family, mum, [alert(home, dad, { onArrive: true, onLeave: true })]);
-    await upload(family, dadApp, [fix(family, 20)]);
+    await upload(family, dadApp, [fix(family, 20, 0)]);
     const pausedUntil = new Date(NOW.getTime() + 60 * MINUTE_MS).toISOString();
     await expectStatus(call(family, dad, calls.changeSharing([mum.member.id], pausedUntil)), 200);
 
-    const paused = await upload(family, dadApp, [fix(family, 1_000)]);
+    const paused = await upload(family, dadApp, [fix(family, 1_000, 0)]);
 
     expect(paused.sharing).toBe("paused");
     expect((await placeAlertsOf(family, mum)).map((each) => each.type)).toEqual([

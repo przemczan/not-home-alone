@@ -131,7 +131,7 @@ import { SignOut } from "./application/sign-out.ts";
 import { TotpEnrolments } from "./application/totp-enrolment.ts";
 import { UpdateProfile } from "./application/update-profile.ts";
 import { UseLinkedEmail } from "./application/use-linked-email.ts";
-import { sessionLifetimesFromMinutes, type SessionLifetimes } from "./domain/session.ts";
+import { hasEnded, sessionLifetimesFromMinutes, type SessionLifetimes } from "./domain/session.ts";
 import type { AuditRecorder } from "./ports/audit-recorder.ts";
 import type { AvatarProcessor } from "./ports/avatar-processor.ts";
 import type { ConfirmationMailer } from "./ports/confirmation-mailer.ts";
@@ -288,6 +288,8 @@ export interface AccountsModule {
   readonly removeEndedSessions: RemoveEndedSessions;
   /** Every session's id, which the platform's sweeps of what a session holds check against. */
   sessionIds(familyId: string): readonly string[];
+  /** The ids of the member's app sessions that haven't ended; none is ever on a shared device. */
+  ownAppSessionIds(familyId: string, memberId: string): readonly string[];
   /** Sweeps the sign-ins that waited for a second factor too long; the server runs it every hour. */
   readonly signInChallenges: SignInChallenges;
   /** Sweeps the SSO flows used or expired; the server runs it every hour. */
@@ -876,6 +878,12 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       lifetimes,
     }),
     sessionIds: (familyId) => sessions.listIds(familyId),
+    ownAppSessionIds: (familyId, memberId) =>
+      sessions
+        .listForMember(familyId, memberId)
+        .filter((session) => session.client === "app")
+        .filter((session) => !hasEnded(session, lifetimes(), clock.now()))
+        .map((session) => session.id),
     signInChallenges,
     removeEndedSsoFlows: new RemoveEndedSsoFlows({ flows: ssoFlowRepository, clock }),
     removeEndedEmailConfirmations: new RemoveEndedEmailConfirmations({

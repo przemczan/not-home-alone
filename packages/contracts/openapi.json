@@ -64215,7 +64215,7 @@
     "/api/v1/location/positions": {
       "post": {
         "operationId": "uploadLocationPositions",
-        "description": "Stores a batch of the phone's positions; only the mobile app calls it. A position whose id is already stored is ignored, and one refused on its own is named in `refused` with why, while the rest are stored. The answer says whether an open map shows the caller and whether they share now, so the phone stops its service when they paused or stopped elsewhere.",
+        "description": "Stores a batch of the phone's positions; only the mobile app calls it. Each is sorted by when it was taken: while the caller shared, or for their own reminders alone, which nobody else ever sees; one taken for neither is refused as `not-sharing`. A position whose id is already stored is ignored, and one refused on its own is named in `refused` with why, while the rest are accepted. The answer says whether an open map shows the caller and whether they share now, so the phone stops its service when they paused or stopped elsewhere, and whether to go on sending for their own reminders.",
         "x-module": "location",
         "x-access": "edit",
         "x-app-only": true,
@@ -64344,6 +64344,10 @@
                       "type": "string",
                       "enum": ["on", "paused", "off"],
                       "description": "Whether the member shares now."
+                    },
+                    "sendForOwnReminders": {
+                      "description": "Whether the phone goes on sending for the member's own reminders, whatever `sharing` says; left out by an older server. An app that doesn't know it goes by `sharing` alone.",
+                      "type": "boolean"
                     }
                   },
                   "required": ["refused", "watched", "sharing"],
@@ -67328,6 +67332,1998 @@
                   "required": ["alerts"],
                   "additionalProperties": false,
                   "description": "The caller's alerts now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/reminders": {
+      "get": {
+        "operationId": "listLocationReminders",
+        "description": "Lists the caller's own reminders at a place, each with why it can't work now, and their switch for using their location. Nobody else can read them.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "The caller's own reminders at a place, and the switch they need.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reminders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A reminder's id."
+                          },
+                          "text": { "type": "string", "description": "What to be reminded of." },
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "Who arrives or leaves: the caller, or someone who shares with them."
+                          },
+                          "when": {
+                            "type": "string",
+                            "enum": ["arrive", "leave"],
+                            "description": "Whether it comes when the person arrives at the place, or leaves it."
+                          },
+                          "place": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "place",
+                                    "description": "One saved place."
+                                  },
+                                  "placeId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "description": "A place's id."
+                                  }
+                                },
+                                "required": ["kind", "placeId"],
+                                "additionalProperties": false,
+                                "description": "One of the family's places; its id stays after the place is deleted."
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "const": "any",
+                                    "description": "Any place of a kind."
+                                  },
+                                  "icon": {
+                                    "type": "string",
+                                    "enum": [
+                                      "home",
+                                      "family-home",
+                                      "school",
+                                      "work",
+                                      "sport",
+                                      "swimming",
+                                      "shopping"
+                                    ],
+                                    "description": "The icon the places share, never the plain `pin`."
+                                  }
+                                },
+                                "required": ["kind", "icon"],
+                                "additionalProperties": false,
+                                "description": "Any of the family's places with the icon, those added later included."
+                              }
+                            ],
+                            "description": "Where it comes: one place, or any place with the same icon."
+                          },
+                          "repeat": {
+                            "type": "string",
+                            "enum": ["once", "every-time"],
+                            "description": "Whether it comes once, or every time."
+                          },
+                          "link": {
+                            "anyOf": [
+                              {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "type": "string",
+                                        "const": "available",
+                                        "description": "The member may open the item."
+                                      },
+                                      "module": {
+                                        "type": "string",
+                                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                        "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                      },
+                                      "itemId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 64,
+                                        "description": "The linked item's id, in its own module."
+                                      },
+                                      "title": {
+                                        "type": "string",
+                                        "maxLength": 200,
+                                        "description": "The item's title as it is now; empty when the item has none."
+                                      },
+                                      "path": {
+                                        "type": "string",
+                                        "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                      }
+                                    },
+                                    "required": ["state", "module", "itemId", "title", "path"],
+                                    "additionalProperties": false,
+                                    "description": "A link the member may open, with the item's title and address."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "type": "string",
+                                        "const": "switched-off",
+                                        "description": "The item's module is switched off."
+                                      },
+                                      "module": {
+                                        "type": "string",
+                                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                        "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                      }
+                                    },
+                                    "required": ["state", "module"],
+                                    "additionalProperties": false,
+                                    "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "state": {
+                                        "type": "string",
+                                        "const": "not-available",
+                                        "description": "The item is gone, private to someone else, or the member has none on its module."
+                                      },
+                                      "module": {
+                                        "type": "string",
+                                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                        "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                      }
+                                    },
+                                    "required": ["state", "module"],
+                                    "additionalProperties": false,
+                                    "description": "A link the member can't open: shown as plain text, with no title."
+                                  }
+                                ],
+                                "description": "A stored link as one member sees it now."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "The linked item as the caller sees it now; null without one."
+                          },
+                          "group": {
+                            "type": "string",
+                            "enum": ["not-working", "set", "came"],
+                            "description": "Where the list shows it: `not-working` with a reason, `set`, or `came` for a one-time reminder that was used."
+                          },
+                          "setAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When it was set, set again, or changed in who, when or where."
+                          },
+                          "lastCameAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "When it last came; null if it never has."
+                          },
+                          "notWorking": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "reason": {
+                                    "type": "string",
+                                    "enum": [
+                                      "place-deleted",
+                                      "no-place-of-the-kind",
+                                      "view-only",
+                                      "phone-location-off",
+                                      "phone-permission-missing",
+                                      "own-location-not-used",
+                                      "waiting-for-phone",
+                                      "app-too-old",
+                                      "no-android-phone",
+                                      "shared-device",
+                                      "person-paused",
+                                      "person-not-sharing",
+                                      "person-not-shown",
+                                      "person-location-off"
+                                    ],
+                                    "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: they don't share, and \"Use my location for my own reminders\" is off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
+                                  },
+                                  "pausedUntil": {
+                                    "description": "For `person-paused`: until when, as the map says.",
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["reason"],
+                                "additionalProperties": false,
+                                "description": "Why the reminder can't come now."
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "Why it can't work now; null while it can, and once a one-time reminder came."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "text",
+                          "memberId",
+                          "when",
+                          "place",
+                          "repeat",
+                          "link",
+                          "group",
+                          "setAt",
+                          "lastCameAt",
+                          "notWorking"
+                        ],
+                        "additionalProperties": false,
+                        "description": "One of the caller's own reminders at a place, which only they see."
+                      },
+                      "description": "The caller's reminders by group: not working, set, then came; in each, the newest first."
+                    },
+                    "ownLocation": {
+                      "type": "object",
+                      "properties": {
+                        "on": {
+                          "type": "boolean",
+                          "description": "Whether the caller's location is used for their own reminders."
+                        },
+                        "blockedBy": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": ["view-only", "child-without-control", "shared-device"]
+                            },
+                            { "type": "null" }
+                          ],
+                          "description": "Why the caller can't switch it on here, or null when they can: `view-only`, they can't send their location; `child-without-control`, they always share, so need no switch; `shared-device`, this session never sends a location."
+                        }
+                      },
+                      "required": ["on", "blockedBy"],
+                      "additionalProperties": false,
+                      "description": "The caller's switch \"Use my location for my own reminders\", off until they turn it on."
+                    }
+                  },
+                  "required": ["reminders", "ownLocation"],
+                  "additionalProperties": false,
+                  "description": "The caller's own reminders at a place, and the switch they need."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addLocationReminder",
+        "description": "Adds a reminder for the caller. One about themselves needs edit: with view it is `module-permission-too-low`. A person the caller's map doesn't show is `location-member-not-allowed`, an unknown place `not-found`, a link the caller may not open, a private note's included, `validation-failed` with the reason `link-not-available`, and one more than 100 set `too-many-reminders`. It may be added while it can't work.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "A reminder to add, for the caller alone.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "What to be reminded of, 1–200 characters once trimmed."
+                  },
+                  "memberId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "Who arrives or leaves: the caller, or someone their map shows them."
+                  },
+                  "when": {
+                    "type": "string",
+                    "enum": ["arrive", "leave"],
+                    "description": "Whether it comes when the person arrives at the place, or leaves it."
+                  },
+                  "place": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "place",
+                            "description": "One saved place."
+                          },
+                          "placeId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A place's id."
+                          }
+                        },
+                        "required": ["kind", "placeId"],
+                        "additionalProperties": false,
+                        "description": "One of the family's places; its id stays after the place is deleted."
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "any",
+                            "description": "Any place of a kind."
+                          },
+                          "icon": {
+                            "type": "string",
+                            "enum": [
+                              "home",
+                              "family-home",
+                              "school",
+                              "work",
+                              "sport",
+                              "swimming",
+                              "shopping"
+                            ],
+                            "description": "The icon the places share, never the plain `pin`."
+                          }
+                        },
+                        "required": ["kind", "icon"],
+                        "additionalProperties": false,
+                        "description": "Any of the family's places with the icon, those added later included."
+                      }
+                    ],
+                    "description": "Where it comes: one place, or any place with the same icon."
+                  },
+                  "repeat": {
+                    "description": "Once or every time; `once` when left out.",
+                    "type": "string",
+                    "enum": ["once", "every-time"]
+                  },
+                  "link": {
+                    "description": "An item to open from the reminder, which the caller may open now.",
+                    "type": "object",
+                    "properties": {
+                      "module": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                        "description": "The key of the module the linked item is in."
+                      },
+                      "itemId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "description": "The linked item's id, in its own module."
+                      }
+                    },
+                    "required": ["module", "itemId"],
+                    "additionalProperties": false
+                  }
+                },
+                "required": ["text", "memberId", "when", "place"],
+                "additionalProperties": false,
+                "description": "A reminder to add, for the caller alone."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The reminder added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "A reminder's id."
+                    },
+                    "text": { "type": "string", "description": "What to be reminded of." },
+                    "memberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "Who arrives or leaves: the caller, or someone who shares with them."
+                    },
+                    "when": {
+                      "type": "string",
+                      "enum": ["arrive", "leave"],
+                      "description": "Whether it comes when the person arrives at the place, or leaves it."
+                    },
+                    "place": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "place",
+                              "description": "One saved place."
+                            },
+                            "placeId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "A place's id."
+                            }
+                          },
+                          "required": ["kind", "placeId"],
+                          "additionalProperties": false,
+                          "description": "One of the family's places; its id stays after the place is deleted."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "any",
+                              "description": "Any place of a kind."
+                            },
+                            "icon": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "family-home",
+                                "school",
+                                "work",
+                                "sport",
+                                "swimming",
+                                "shopping"
+                              ],
+                              "description": "The icon the places share, never the plain `pin`."
+                            }
+                          },
+                          "required": ["kind", "icon"],
+                          "additionalProperties": false,
+                          "description": "Any of the family's places with the icon, those added later included."
+                        }
+                      ],
+                      "description": "Where it comes: one place, or any place with the same icon."
+                    },
+                    "repeat": {
+                      "type": "string",
+                      "enum": ["once", "every-time"],
+                      "description": "Whether it comes once, or every time."
+                    },
+                    "link": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "available",
+                                  "description": "The member may open the item."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                },
+                                "itemId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "description": "The linked item's id, in its own module."
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 200,
+                                  "description": "The item's title as it is now; empty when the item has none."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                }
+                              },
+                              "required": ["state", "module", "itemId", "title", "path"],
+                              "additionalProperties": false,
+                              "description": "A link the member may open, with the item's title and address."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "switched-off",
+                                  "description": "The item's module is switched off."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "not-available",
+                                  "description": "The item is gone, private to someone else, or the member has none on its module."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link the member can't open: shown as plain text, with no title."
+                            }
+                          ],
+                          "description": "A stored link as one member sees it now."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The linked item as the caller sees it now; null without one."
+                    },
+                    "group": {
+                      "type": "string",
+                      "enum": ["not-working", "set", "came"],
+                      "description": "Where the list shows it: `not-working` with a reason, `set`, or `came` for a one-time reminder that was used."
+                    },
+                    "setAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was set, set again, or changed in who, when or where."
+                    },
+                    "lastCameAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it last came; null if it never has."
+                    },
+                    "notWorking": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "enum": [
+                                "place-deleted",
+                                "no-place-of-the-kind",
+                                "view-only",
+                                "phone-location-off",
+                                "phone-permission-missing",
+                                "own-location-not-used",
+                                "waiting-for-phone",
+                                "app-too-old",
+                                "no-android-phone",
+                                "shared-device",
+                                "person-paused",
+                                "person-not-sharing",
+                                "person-not-shown",
+                                "person-location-off"
+                              ],
+                              "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: they don't share, and \"Use my location for my own reminders\" is off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
+                            },
+                            "pausedUntil": {
+                              "description": "For `person-paused`: until when, as the map says.",
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            }
+                          },
+                          "required": ["reason"],
+                          "additionalProperties": false,
+                          "description": "Why the reminder can't come now."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why it can't work now; null while it can, and once a one-time reminder came."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text",
+                    "memberId",
+                    "when",
+                    "place",
+                    "repeat",
+                    "link",
+                    "group",
+                    "setAt",
+                    "lastCameAt",
+                    "notWorking"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The reminder added."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/reminders/{reminderId}": {
+      "patch": {
+        "operationId": "changeLocationReminder",
+        "description": "Changes one of the caller's reminders, each field on its own, refused as adding is; a person, place or link sent as it already is isn't checked again. A new person, moment or place counts as setting it now. One that came stays so until it is set again. An unknown reminder, or another member's, is `not-found`.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "reminderId",
+            "in": "path",
+            "description": "A reminder's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "A reminder's id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The fields to change, at least one; a field left out stays as it is.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "What to be reminded of, 1–200 characters once trimmed."
+                  },
+                  "memberId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "Who arrives or leaves: the caller, or someone their map shows them."
+                  },
+                  "when": {
+                    "type": "string",
+                    "enum": ["arrive", "leave"],
+                    "description": "Whether it comes when the person arrives at the place, or leaves it."
+                  },
+                  "place": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "place",
+                            "description": "One saved place."
+                          },
+                          "placeId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A place's id."
+                          }
+                        },
+                        "required": ["kind", "placeId"],
+                        "additionalProperties": false,
+                        "description": "One of the family's places; its id stays after the place is deleted."
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "any",
+                            "description": "Any place of a kind."
+                          },
+                          "icon": {
+                            "type": "string",
+                            "enum": [
+                              "home",
+                              "family-home",
+                              "school",
+                              "work",
+                              "sport",
+                              "swimming",
+                              "shopping"
+                            ],
+                            "description": "The icon the places share, never the plain `pin`."
+                          }
+                        },
+                        "required": ["kind", "icon"],
+                        "additionalProperties": false,
+                        "description": "Any of the family's places with the icon, those added later included."
+                      }
+                    ],
+                    "description": "Where it comes: one place, or any place with the same icon."
+                  },
+                  "repeat": {
+                    "type": "string",
+                    "enum": ["once", "every-time"],
+                    "description": "Whether it comes once, or every time."
+                  },
+                  "link": {
+                    "description": "Another item to link; null for none.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "module": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                            "description": "The key of the module the linked item is in."
+                          },
+                          "itemId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "description": "The linked item's id, in its own module."
+                          }
+                        },
+                        "required": ["module", "itemId"],
+                        "additionalProperties": false,
+                        "description": "A link to another module's item, as it is stored: never its title or address."
+                      },
+                      { "type": "null" }
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "description": "The fields to change, at least one; a field left out stays as it is."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reminder as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "A reminder's id."
+                    },
+                    "text": { "type": "string", "description": "What to be reminded of." },
+                    "memberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "Who arrives or leaves: the caller, or someone who shares with them."
+                    },
+                    "when": {
+                      "type": "string",
+                      "enum": ["arrive", "leave"],
+                      "description": "Whether it comes when the person arrives at the place, or leaves it."
+                    },
+                    "place": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "place",
+                              "description": "One saved place."
+                            },
+                            "placeId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "A place's id."
+                            }
+                          },
+                          "required": ["kind", "placeId"],
+                          "additionalProperties": false,
+                          "description": "One of the family's places; its id stays after the place is deleted."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "any",
+                              "description": "Any place of a kind."
+                            },
+                            "icon": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "family-home",
+                                "school",
+                                "work",
+                                "sport",
+                                "swimming",
+                                "shopping"
+                              ],
+                              "description": "The icon the places share, never the plain `pin`."
+                            }
+                          },
+                          "required": ["kind", "icon"],
+                          "additionalProperties": false,
+                          "description": "Any of the family's places with the icon, those added later included."
+                        }
+                      ],
+                      "description": "Where it comes: one place, or any place with the same icon."
+                    },
+                    "repeat": {
+                      "type": "string",
+                      "enum": ["once", "every-time"],
+                      "description": "Whether it comes once, or every time."
+                    },
+                    "link": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "available",
+                                  "description": "The member may open the item."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                },
+                                "itemId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "description": "The linked item's id, in its own module."
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 200,
+                                  "description": "The item's title as it is now; empty when the item has none."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                }
+                              },
+                              "required": ["state", "module", "itemId", "title", "path"],
+                              "additionalProperties": false,
+                              "description": "A link the member may open, with the item's title and address."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "switched-off",
+                                  "description": "The item's module is switched off."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "not-available",
+                                  "description": "The item is gone, private to someone else, or the member has none on its module."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link the member can't open: shown as plain text, with no title."
+                            }
+                          ],
+                          "description": "A stored link as one member sees it now."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The linked item as the caller sees it now; null without one."
+                    },
+                    "group": {
+                      "type": "string",
+                      "enum": ["not-working", "set", "came"],
+                      "description": "Where the list shows it: `not-working` with a reason, `set`, or `came` for a one-time reminder that was used."
+                    },
+                    "setAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was set, set again, or changed in who, when or where."
+                    },
+                    "lastCameAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it last came; null if it never has."
+                    },
+                    "notWorking": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "enum": [
+                                "place-deleted",
+                                "no-place-of-the-kind",
+                                "view-only",
+                                "phone-location-off",
+                                "phone-permission-missing",
+                                "own-location-not-used",
+                                "waiting-for-phone",
+                                "app-too-old",
+                                "no-android-phone",
+                                "shared-device",
+                                "person-paused",
+                                "person-not-sharing",
+                                "person-not-shown",
+                                "person-location-off"
+                              ],
+                              "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: they don't share, and \"Use my location for my own reminders\" is off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
+                            },
+                            "pausedUntil": {
+                              "description": "For `person-paused`: until when, as the map says.",
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            }
+                          },
+                          "required": ["reason"],
+                          "additionalProperties": false,
+                          "description": "Why the reminder can't come now."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why it can't work now; null while it can, and once a one-time reminder came."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text",
+                    "memberId",
+                    "when",
+                    "place",
+                    "repeat",
+                    "link",
+                    "group",
+                    "setAt",
+                    "lastCameAt",
+                    "notWorking"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The reminder as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteLocationReminder",
+        "description": "Deletes one of the caller's reminders, or clears one that came, with its notifications. It can be restored for a day. An unknown one, or another member's, is `not-found`.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "reminderId",
+            "in": "path",
+            "description": "A reminder's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "A reminder's id."
+            }
+          }
+        ],
+        "responses": {
+          "204": { "description": "The reminder is deleted." },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/reminders/{reminderId}/restore": {
+      "post": {
+        "operationId": "restoreLocationReminder",
+        "description": "Brings back a reminder the caller deleted or cleared, as it was, for Undo; its notifications stay gone. One that isn't deleted is answered as it is. An unknown one, or another member's, is `not-found`, and one more than 100 set is `too-many-reminders`.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "reminderId",
+            "in": "path",
+            "description": "A reminder's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "A reminder's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The reminder as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "A reminder's id."
+                    },
+                    "text": { "type": "string", "description": "What to be reminded of." },
+                    "memberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "Who arrives or leaves: the caller, or someone who shares with them."
+                    },
+                    "when": {
+                      "type": "string",
+                      "enum": ["arrive", "leave"],
+                      "description": "Whether it comes when the person arrives at the place, or leaves it."
+                    },
+                    "place": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "place",
+                              "description": "One saved place."
+                            },
+                            "placeId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "A place's id."
+                            }
+                          },
+                          "required": ["kind", "placeId"],
+                          "additionalProperties": false,
+                          "description": "One of the family's places; its id stays after the place is deleted."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "any",
+                              "description": "Any place of a kind."
+                            },
+                            "icon": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "family-home",
+                                "school",
+                                "work",
+                                "sport",
+                                "swimming",
+                                "shopping"
+                              ],
+                              "description": "The icon the places share, never the plain `pin`."
+                            }
+                          },
+                          "required": ["kind", "icon"],
+                          "additionalProperties": false,
+                          "description": "Any of the family's places with the icon, those added later included."
+                        }
+                      ],
+                      "description": "Where it comes: one place, or any place with the same icon."
+                    },
+                    "repeat": {
+                      "type": "string",
+                      "enum": ["once", "every-time"],
+                      "description": "Whether it comes once, or every time."
+                    },
+                    "link": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "available",
+                                  "description": "The member may open the item."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                },
+                                "itemId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "description": "The linked item's id, in its own module."
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 200,
+                                  "description": "The item's title as it is now; empty when the item has none."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                }
+                              },
+                              "required": ["state", "module", "itemId", "title", "path"],
+                              "additionalProperties": false,
+                              "description": "A link the member may open, with the item's title and address."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "switched-off",
+                                  "description": "The item's module is switched off."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "not-available",
+                                  "description": "The item is gone, private to someone else, or the member has none on its module."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link the member can't open: shown as plain text, with no title."
+                            }
+                          ],
+                          "description": "A stored link as one member sees it now."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The linked item as the caller sees it now; null without one."
+                    },
+                    "group": {
+                      "type": "string",
+                      "enum": ["not-working", "set", "came"],
+                      "description": "Where the list shows it: `not-working` with a reason, `set`, or `came` for a one-time reminder that was used."
+                    },
+                    "setAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was set, set again, or changed in who, when or where."
+                    },
+                    "lastCameAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it last came; null if it never has."
+                    },
+                    "notWorking": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "enum": [
+                                "place-deleted",
+                                "no-place-of-the-kind",
+                                "view-only",
+                                "phone-location-off",
+                                "phone-permission-missing",
+                                "own-location-not-used",
+                                "waiting-for-phone",
+                                "app-too-old",
+                                "no-android-phone",
+                                "shared-device",
+                                "person-paused",
+                                "person-not-sharing",
+                                "person-not-shown",
+                                "person-location-off"
+                              ],
+                              "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: they don't share, and \"Use my location for my own reminders\" is off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
+                            },
+                            "pausedUntil": {
+                              "description": "For `person-paused`: until when, as the map says.",
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            }
+                          },
+                          "required": ["reason"],
+                          "additionalProperties": false,
+                          "description": "Why the reminder can't come now."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why it can't work now; null while it can, and once a one-time reminder came."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text",
+                    "memberId",
+                    "when",
+                    "place",
+                    "repeat",
+                    "link",
+                    "group",
+                    "setAt",
+                    "lastCameAt",
+                    "notWorking"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The reminder as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/reminders/{reminderId}/set-again": {
+      "post": {
+        "operationId": "setLocationReminderAgain",
+        "description": "Sets one of the caller's reminders again after it came, from now on. One about themselves needs edit. One already set is answered as it is. An unknown one, or another member's, is `not-found`, and one more than 100 set is `too-many-reminders`.",
+        "x-module": "location",
+        "x-access": "view",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "parameters": [
+          {
+            "name": "reminderId",
+            "in": "path",
+            "description": "A reminder's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "A reminder's id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The reminder as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "A reminder's id."
+                    },
+                    "text": { "type": "string", "description": "What to be reminded of." },
+                    "memberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "description": "Who arrives or leaves: the caller, or someone who shares with them."
+                    },
+                    "when": {
+                      "type": "string",
+                      "enum": ["arrive", "leave"],
+                      "description": "Whether it comes when the person arrives at the place, or leaves it."
+                    },
+                    "place": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "place",
+                              "description": "One saved place."
+                            },
+                            "placeId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "A place's id."
+                            }
+                          },
+                          "required": ["kind", "placeId"],
+                          "additionalProperties": false,
+                          "description": "One of the family's places; its id stays after the place is deleted."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "const": "any",
+                              "description": "Any place of a kind."
+                            },
+                            "icon": {
+                              "type": "string",
+                              "enum": [
+                                "home",
+                                "family-home",
+                                "school",
+                                "work",
+                                "sport",
+                                "swimming",
+                                "shopping"
+                              ],
+                              "description": "The icon the places share, never the plain `pin`."
+                            }
+                          },
+                          "required": ["kind", "icon"],
+                          "additionalProperties": false,
+                          "description": "Any of the family's places with the icon, those added later included."
+                        }
+                      ],
+                      "description": "Where it comes: one place, or any place with the same icon."
+                    },
+                    "repeat": {
+                      "type": "string",
+                      "enum": ["once", "every-time"],
+                      "description": "Whether it comes once, or every time."
+                    },
+                    "link": {
+                      "anyOf": [
+                        {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "available",
+                                  "description": "The member may open the item."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                },
+                                "itemId": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "description": "The linked item's id, in its own module."
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "maxLength": 200,
+                                  "description": "The item's title as it is now; empty when the item has none."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "The item's address in this app, such as `/notes/<id>`: a path, never another host."
+                                }
+                              },
+                              "required": ["state", "module", "itemId", "title", "path"],
+                              "additionalProperties": false,
+                              "description": "A link the member may open, with the item's title and address."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "switched-off",
+                                  "description": "The item's module is switched off."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link into a switched-off module: shown as plain text that can't be opened."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "const": "not-available",
+                                  "description": "The item is gone, private to someone else, or the member has none on its module."
+                                },
+                                "module": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                                  "description": "The module's key, in kebab-case, such as `shopping-list`."
+                                }
+                              },
+                              "required": ["state", "module"],
+                              "additionalProperties": false,
+                              "description": "A link the member can't open: shown as plain text, with no title."
+                            }
+                          ],
+                          "description": "A stored link as one member sees it now."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The linked item as the caller sees it now; null without one."
+                    },
+                    "group": {
+                      "type": "string",
+                      "enum": ["not-working", "set", "came"],
+                      "description": "Where the list shows it: `not-working` with a reason, `set`, or `came` for a one-time reminder that was used."
+                    },
+                    "setAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "description": "When it was set, set again, or changed in who, when or where."
+                    },
+                    "lastCameAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "When it last came; null if it never has."
+                    },
+                    "notWorking": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "enum": [
+                                "place-deleted",
+                                "no-place-of-the-kind",
+                                "view-only",
+                                "phone-location-off",
+                                "phone-permission-missing",
+                                "own-location-not-used",
+                                "waiting-for-phone",
+                                "app-too-old",
+                                "no-android-phone",
+                                "shared-device",
+                                "person-paused",
+                                "person-not-sharing",
+                                "person-not-shown",
+                                "person-location-off"
+                              ],
+                              "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: they don't share, and \"Use my location for my own reminders\" is off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
+                            },
+                            "pausedUntil": {
+                              "description": "For `person-paused`: until when, as the map says.",
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            }
+                          },
+                          "required": ["reason"],
+                          "additionalProperties": false,
+                          "description": "Why the reminder can't come now."
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why it can't work now; null while it can, and once a one-time reminder came."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text",
+                    "memberId",
+                    "when",
+                    "place",
+                    "repeat",
+                    "link",
+                    "group",
+                    "setAt",
+                    "lastCameAt",
+                    "notWorking"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The reminder as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/reminders/own-location": {
+      "put": {
+        "operationId": "setOwnLocationForReminders",
+        "description": "Switches \"Use my location for my own reminders\" on or off. Nobody else ever sees what the phone sends for it, and switching it off deletes it. Switching it on from a session signed in as a shared device is `shared-device`, and for a Child without control `child-without-control`.",
+        "x-module": "location",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "The switch.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "on": { "type": "boolean", "description": "Whether it is on." } },
+                "required": ["on"],
+                "additionalProperties": false,
+                "description": "The switch."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The switch as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "on": {
+                      "type": "boolean",
+                      "description": "Whether the caller's location is used for their own reminders."
+                    },
+                    "blockedBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["view-only", "child-without-control", "shared-device"]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why the caller can't switch it on here, or null when they can: `view-only`, they can't send their location; `child-without-control`, they always share, so need no switch; `shared-device`, this session never sends a location."
+                    }
+                  },
+                  "required": ["on", "blockedBy"],
+                  "additionalProperties": false,
+                  "description": "The switch as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/reminders/phone": {
+      "put": {
+        "operationId": "setReminderPhone",
+        "description": "Reports whether this phone can send its location for the member's own reminders, and asks whether to send now; only the mobile app calls it, at start and whenever the reminders or the switch change. An app that never calls it counts as too old for them.",
+        "x-module": "location",
+        "x-access": "edit",
+        "x-app-only": true,
+        "security": [{ "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "What the phone can do.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "canSend": {
+                    "type": "boolean",
+                    "description": "Whether the app on this phone can send for own reminders at all."
+                  }
+                },
+                "required": ["canSend"],
+                "additionalProperties": false,
+                "description": "What the phone can do."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the phone is to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sendForOwnReminders": {
+                      "type": "boolean",
+                      "description": "Whether to send for the member's own reminders now, whether they share or not."
+                    }
+                  },
+                  "required": ["sendForOwnReminders"],
+                  "additionalProperties": false,
+                  "description": "What the phone is to do."
                 }
               }
             }

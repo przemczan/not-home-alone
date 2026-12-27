@@ -437,6 +437,18 @@
       "body": "{{memberName}} is no longer at {{placeName}}",
       "settingsLabel": "Someone leaves a place"
     },
+    "reminder": {
+      "title": "{{text}}",
+      "you": {
+        "arrived": "You arrived at {{placeName}}",
+        "left": "You left {{placeName}}"
+      },
+      "other": {
+        "arrived": "{{memberName}} arrived at {{placeName}}",
+        "left": "{{memberName}} left {{placeName}}"
+      },
+      "settingsLabel": "Your reminder at a place"
+    },
     "checkIn": {
       "title": "{{memberName}} checked in",
       "atPlace": {

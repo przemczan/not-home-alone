@@ -1,4 +1,13 @@
-import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import {
+  check,
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
 import { hostedMapProviders, placeIcons } from "@nothomealone/contracts";
 import { families } from "../../../../platform/database/schema.ts";
 
@@ -235,6 +244,142 @@ export const locationPlacePresence = sqliteTable(
     since: integer("since", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [primaryKey({ columns: [table.familyId, table.memberId, table.placeId] })],
+);
+
+/**
+ * Each member's own reminders at a place (docs/location/reminders.md, location 0011), which only
+ * their owner reads.
+ */
+export const locationReminders = sqliteTable(
+  "location_reminders",
+  {
+    id: text("id").primaryKey(),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** Whose reminder it is. */
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    /** Who arrives or leaves: the owner themselves, or someone who shares with them. */
+    subjectMemberId: text("subject_member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    text: text("text").notNull(),
+    when: text("when_it_comes", { enum: ["arrive", "leave"] }).notNull(),
+    /**
+     * The one place it is about, or null for any place with `any_place_icon`. No foreign key: the
+     * reminder outlives its place, and says that the place was deleted.
+     */
+    placeId: text("place_id"),
+    anyPlaceIcon: text("any_place_icon", { enum: placeIcons }),
+    repeat: text("repeat", { enum: ["once", "every-time"] }).notNull(),
+    /** The linked item's module and id; both null for no link. */
+    linkModule: text("link_module"),
+    linkItemId: text("link_item_id"),
+    /** `came` for a one-time reminder that was used. */
+    status: text("status", { enum: ["set", "came"] })
+      .notNull()
+      .default("set"),
+    /** When it was set, set again, or changed in what makes it come. */
+    setAt: integer("set_at", { mode: "timestamp_ms" }).notNull(),
+    lastCameAt: integer("last_came_at", { mode: "timestamp_ms" }),
+    /** The place of an arrival or a leave noticed but not yet told; null for none. */
+    notYetToldPlaceId: text("not_yet_told_place_id"),
+    /** Set while a deleted or cleared one can still be restored by Undo. */
+    deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("location_reminders_family_member_idx").on(table.familyId, table.memberId),
+    index("location_reminders_family_subject_idx").on(table.familyId, table.subjectMemberId),
+    check(
+      "location_reminders_place_check",
+      sql`(${table.placeId} IS NULL) <> (${table.anyPlaceIcon} IS NULL)`,
+    ),
+    check(
+      "location_reminders_link_check",
+      sql`(${table.linkModule} IS NULL) = (${table.linkItemId} IS NULL)`,
+    ),
+  ],
+);
+
+/**
+ * The own track's newest position of each member, read by nothing but their own reminders
+ * (docs/location/decisions/0011-reminders-at-a-place.md).
+ */
+export const locationOwnLatest = sqliteTable(
+  "location_own_latest",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    recordedAt: integer("recorded_at", { mode: "timestamp_ms" }).notNull(),
+    latitude: real("latitude").notNull(),
+    longitude: real("longitude").notNull(),
+    accuracyM: real("accuracy_m").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.familyId, table.memberId] })],
+);
+
+/** The places each member is inside by their own track, read by nothing but their own reminders. */
+export const locationOwnPlacePresence = sqliteTable(
+  "location_own_place_presence",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    placeId: text("place_id")
+      .notNull()
+      .references(() => locationPlaces.id),
+  },
+  (table) => [primaryKey({ columns: [table.familyId, table.memberId, table.placeId] })],
+);
+
+/** The members with "Use my location for my own reminders" on; no row while it is off. */
+export const locationOwnReminderConsents = sqliteTable(
+  "location_own_reminder_consents",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    /** Since when it is on: no position taken before it is used. */
+    since: integer("since", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.familyId, table.memberId] })],
+);
+
+/**
+ * What each app session reported of sending for own reminders. A session with no row is of an app
+ * that doesn't know them.
+ */
+export const locationReminderPhones = sqliteTable(
+  "location_reminder_phones",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** The app's session, which accounts owns; the hourly chore deletes the rows of ended ones. */
+    sessionId: text("session_id").notNull(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    canSend: integer("can_send", { mode: "boolean" }).notNull(),
+    /** Whether the server's last answer told the phone to send for own reminders. */
+    toldToSend: integer("told_to_send", { mode: "boolean" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.familyId, table.sessionId] }),
+    index("location_reminder_phones_family_member_idx").on(table.familyId, table.memberId),
+  ],
 );
 
 /**

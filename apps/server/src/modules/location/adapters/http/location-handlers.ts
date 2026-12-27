@@ -69,7 +69,9 @@ import type { PlaceAlert, PlaceDeleter, StoredPlace } from "../../domain/places.
 import type { Position } from "../../domain/positions.ts";
 import type { InstalledMapFile } from "../../ports/map-file.ts";
 import type { TemporaryShare } from "../../domain/who-sees-whom.ts";
+import { actorOf, sessionIdOf } from "./callers.ts";
 import { answeringProblems } from "./problems.ts";
+import { reminderRouteHandlers, type ReminderServices } from "./reminder-handlers.ts";
 
 export interface LocationServices {
   readonly getLocationSharing: GetLocationSharing;
@@ -90,6 +92,7 @@ export interface LocationServices {
   readonly getLocationMap: GetLocationMap;
   readonly locationSettings: LocationSettings;
   readonly places: PlaceServices;
+  readonly reminders: ReminderServices;
   readonly searchLocationAddresses: SearchAddresses;
   readonly sendLocationCheckIn: SendCheckIn;
 }
@@ -178,6 +181,7 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
       answeringProblems(async () => {
         const result = await services.uploadLocationPositions.execute(
           actorOf(context),
+          sessionIdOf(context),
           body.positions.map((position) => ({
             ...position,
             moving: position.moving ?? null,
@@ -186,7 +190,7 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
         );
         return {
           status: 200,
-          body: { refused: [...result.refused], watched: result.watched, sharing: result.sharing },
+          body: { ...result, refused: [...result.refused] },
         };
       }),
     ),
@@ -283,6 +287,7 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
     ),
     ...settingsRouteHandlers(services.locationSettings),
     ...placeRouteHandlers(services.places),
+    ...reminderRouteHandlers(services.reminders),
   ];
 }
 
@@ -421,18 +426,6 @@ function downloadBody(download: MapDownloadState): MapDownloadBody {
   return download.state === "running"
     ? { ...download, startedAt: download.startedAt.toISOString() }
     : { ...download, failedAt: download.failedAt.toISOString() };
-}
-
-function actorOf(context: RequestContext): Actor {
-  if (context.caller === null) throw new HttpProblem(401, problemTypes.signInRequired);
-  const { familyId, memberId, role, sharedDevice } = context.caller;
-  return { familyId, memberId, role, sharedDevice };
-}
-
-/** The caller's session, which an open map's watching is kept by. */
-function sessionIdOf(context: RequestContext): string {
-  if (context.caller === null) throw new HttpProblem(401, problemTypes.signInRequired);
-  return context.caller.sessionId;
 }
 
 function dateOf(value: string | null): Date | null {

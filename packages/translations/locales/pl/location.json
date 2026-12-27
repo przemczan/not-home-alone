@@ -471,6 +471,18 @@
       "body": "{{memberName}} nie jest już w miejscu {{placeName}}",
       "settingsLabel": "Ktoś opuszcza miejsce"
     },
+    "reminder": {
+      "title": "{{text}}",
+      "you": {
+        "arrived": "Jesteś w miejscu {{placeName}}",
+        "left": "Opuszczasz miejsce {{placeName}}"
+      },
+      "other": {
+        "arrived": "{{memberName}} jest teraz w miejscu {{placeName}}",
+        "left": "{{memberName}} opuszcza miejsce {{placeName}}"
+      },
+      "settingsLabel": "Twoje przypomnienie w miejscu"
+    },
     "checkIn": {
       "title": "{{memberName}} melduje się",
       "atPlace": {

@@ -4073,6 +4073,12 @@
   <string name="location_notifications_left_body">%1$s nie jest już w miejscu %2$s</string>
   <string name="location_notifications_left_settings_label">Ktoś opuszcza miejsce</string>
   <string name="location_notifications_left_title">%1$s opuszcza: %2$s</string>
+  <string name="location_notifications_reminder_other_arrived">%1$s jest teraz w miejscu %2$s</string>
+  <string name="location_notifications_reminder_other_left">%1$s opuszcza miejsce %2$s</string>
+  <string name="location_notifications_reminder_settings_label">Twoje przypomnienie w miejscu</string>
+  <string name="location_notifications_reminder_title">%1$s</string>
+  <string name="location_notifications_reminder_you_arrived">Jesteś w miejscu %1$s</string>
+  <string name="location_notifications_reminder_you_left">Opuszczasz miejsce %1$s</string>
   <string name="location_phone_family_map_accuracy">dokładność</string>
   <string name="location_phone_family_map_back_when_sharing">%1$s pojawi się znowu po włączeniu udostępniania.</string>
   <string name="location_phone_family_map_battery">bateria</string>

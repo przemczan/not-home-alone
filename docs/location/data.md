@@ -56,16 +56,26 @@ and its migrations run at start whether the module is on or off
 - `location_place_presence`: (`member_id`, `place_id`, `since`), the places a
   member is inside now, so the server tells an arrival and a leave apart.
 
-**Reminders** ([0011](decisions/0011-reminders-at-a-place.md), designed, not built
-yet), in tables of their own:
+**Reminders** ([0011](decisions/0011-reminders-at-a-place.md)):
 
-- each member's reminders, with their place or icon, their link and when they
-  last came;
-- the own reminder track: the member's newest position, and the places they are
-  inside by it, with no history. It is read only for that member's own
-  reminders, and never written to `location_latest` or
-  `location_place_presence`. Turning the switch off and "Delete my history"
-  clear it.
+- `location_reminders`: `id`, `member_id` (its owner), `subject_member_id` (who
+  it is about), `text`, `when_it_comes`, `place_id` or `any_place_icon`,
+  `repeat`, `link_module` and `link_item_id`, `status` (`set` or `came`),
+  `set_at`, `last_came_at`, `not_yet_told_place_id` (an arrival or leave noticed
+  late) and `deleted_at`, while it can still be restored.
+- `location_own_latest` and `location_own_place_presence`, the **own track**:
+  the member's newest position and the places they are inside by it, with no
+  history. Every accepted position of theirs feeds it, shared or not.
+- `location_own_reminder_consents`: since when "Use my location for my own
+  reminders" is on; no row while it is off.
+- `location_reminder_phones`: per app session, whether that phone can send for
+  own reminders, and whether it was last told to.
+
+**Nothing but the member's own reminders may read the own track.** A position
+sent only for them is never written to `location_positions`, `location_latest` or
+`location_place_presence`. Whatever else needs to know where a member is reads
+those shared tables: the map, alerts, reminders about someone else, and also
+Home Assistant's home-or-away.
 
 **Family settings,** set by admins: history days, the map area and the hosted
 map with its key ([maps.md](maps.md)).
@@ -89,6 +99,14 @@ From [0006](decisions/0006-storage-and-retention.md#decision):
 - **Late positions** older than the setting are not stored when they arrive
   from a queue.
 
+## Reminders
+
+- **The own track** goes when the member turns the switch off and whenever their
+  history is deleted, by them or by a Parent.
+- **The hourly chore** deletes one-time reminders that came over 30 days ago,
+  those deleted over a day ago, and the phones whose session ended. It runs
+  while the module is switched off too.
+
 ## Who deletes history
 
 - **A member** deletes their own history, all of it, the newest position
@@ -111,8 +129,8 @@ position is personal, never a shared item kept under their name
 ([0006](decisions/0006-storage-and-retention.md#decision)). Places they
 created are shared items: they stay, under the name marked removed.
 
-With reminders (designed, not built yet), it also deletes the reminders the
-member set, those about them and their own reminder track.
+It also deletes the reminders the member set and those about them, their own
+track, their consent and what their phones reported.
 
 ## A switched-off module
 

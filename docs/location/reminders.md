@@ -1,6 +1,7 @@
 # Location reminders at a place
 
-**Designed, not built yet.** The screens are in
+**Built on the server, not yet in the apps.** The routes are in
+[api.md](api.md#routes), the screens to build in
 [design/reminders.html](design/reminders.html), and the rules with their
 reasons in [0011](decisions/0011-reminders-at-a-place.md).
 
@@ -57,7 +58,10 @@ happen at once, with Undo.
   leaving still away from it.
 - An arrival noticed late still counts while the member is there. A short stop
   noticed only after leaving is missed, and the reminder stays set.
-- A place moved or resized makes nothing fire.
+- Someone who was at the place all along isn't told: the position before the
+  arrival must have been taken after the reminder was set, or at most 30 minutes
+  before it was set.
+- A place added, moved or resized makes nothing fire.
 - **The notification** shows the reminder's text, then who arrived or left
   where. Tapping it opens the reminder, with the linked item one tap away.
 - **In quiet hours** it isn't pushed and isn't sent later. It is in the
@@ -65,24 +69,41 @@ happen at once, with Undo.
 
 ## When it can't work
 
-It can still be saved, stays in the list and says why:
+It can still be saved, stays in the list and says why. The server works out the
+code, and the apps only show its words:
 
-| Case | What the member sees | The way out |
-| --- | --- | --- |
-| The place was deleted | "The place was deleted" | Choose another place |
-| No place of the kind is left | "No shopping places left" | Choose another place, or add one |
-| The phone's location is off | "Your phone's location is off" | Turn on location |
-| The permission is missing | "Your phone doesn't let the app use location" | Android's settings |
-| The switch is off | "Your location isn't used for reminders" | Use my location |
-| Added on the web while the phone sends nothing | "Waiting for your phone" | Open the app on it once |
-| No Android app | "Needs NotHomeAlone on an Android phone" | Sign in on a phone |
-| A session signed in as a shared device | It never sends your location | Sign in on a phone of your own |
-| The person paused | "Paused until …", as on the map | None |
-| The person stopped sharing | "Not sharing", as on the map | None |
-| The map shows the member nothing about them | "Not sharing with you now", as place alerts say | None |
+| Case | Code | What the member sees | The way out |
+| --- | --- | --- | --- |
+| The place was deleted | `place-deleted` | "The place was deleted" | Choose another place |
+| No place of the kind is left | `no-place-of-the-kind` | "No shopping places left" | Choose another place, or add one |
+| The phone's location is off | `phone-location-off` | "Your phone's location is off" | Turn on location |
+| The permission is missing | `phone-permission-missing` | "Your phone doesn't let the app use location" | Android's settings |
+| The switch is off | `own-location-not-used` | "Your location isn't used for reminders" | Use my location |
+| Added on the web while the phone sends nothing | `waiting-for-phone` | "Waiting for your phone" | Open the app on it once |
+| The app is too old to send for own reminders | `app-too-old` | "Update NotHomeAlone on your phone" | Update the app |
+| No Android app | `no-android-phone` | "Needs NotHomeAlone on an Android phone" | Sign in on a phone |
+| A session signed in as a shared device | `shared-device` | It never sends your location | Sign in on a phone of your own |
+| The member has only view now | `view-only` | "You can't send your location any more" | A Parent or an admin gives edit back |
+| The person paused | `person-paused` | "Paused until …", as on the map | None |
+| The person stopped sharing | `person-not-sharing` | "Not sharing", as on the map | None |
+| The map shows the member nothing about them | `person-not-shown` | "Not sharing with you now", as place alerts say | None |
+| The person's location is off, a Child without control | `person-location-off` | "Location off", as on the map | None |
+
+While the member shares, their phone sends anyway, so nothing about the switch or
+an old app applies: their reminders work with an older app too.
 
 What the member may not do isn't offered: with view, "You" isn't among the
 people. When nobody shares with them either, the list says so and has no plus.
 
 About another person it never says more than the map does: not why, since when,
 or where they were.
+
+## For the iOS app
+
+Until an iPhone sends its location, the Reminders screen and form work there,
+with no offer and no switch, and a reminder about yourself that can't come says
+"Needs NotHomeAlone on an Android phone". The shared mobile code keeps this in
+one place: whether this phone can send its location for own reminders, which the
+app also reports to the server. The screens ask that and never check for iOS. So
+the Task that builds sending from an iPhone turns it on, and adds the offer and
+the switch.

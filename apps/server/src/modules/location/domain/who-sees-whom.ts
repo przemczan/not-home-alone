@@ -54,6 +54,11 @@ export interface SharingInterval {
   readonly to: Date | null;
 }
 
+/** Whether the moment lies in the interval, its end left out. */
+export function covers(interval: SharingInterval, moment: Date): boolean {
+  return interval.from <= moment && (interval.to === null || moment < interval.to);
+}
+
 export function defaultSharingSettings(memberId: string): SharingSettings {
   return {
     memberId,
