@@ -19,9 +19,9 @@ server with a demo family. Each run keeps its screenshots for 14 days. These
 parts have passed:
 
 - signing in through the browser sheet, live updates, the shopping list
-  offline, and signing out ([0035](decisions/0035-sign-in-and-live-updates-on-ios.md))
+  offline, and signing out ([0039](decisions/0039-sign-in-and-live-updates-on-ios.md))
 - photos, sharing, saving to the Files app and a document's PDF
-  ([0036](decisions/0036-files-photos-and-sharing-on-ios.md))
+  ([0040](decisions/0040-files-photos-and-sharing-on-ios.md))
 - the look, swiping back, the keyboard, large text and a hidden secret
   ([0037](decisions/0037-the-look-and-habits-of-ios.md))
 - every module as a member, in the light and dark themes: Today, Shopping,
@@ -34,7 +34,7 @@ parts have passed:
   ([run](https://github.com/przemczan/not-home-alone/actions/runs/52174309750))
 - the family's map: trying again after it failed, a member and their history, a
   place in Apple Maps, another member's check-in in chat, and the form for one's
-  own ([0037](decisions/0037-family-map-on-ios.md))
+  own ([0041](decisions/0041-family-map-on-ios.md))
 - sharing this phone's location with the app open, in the background, with no
   server, after the app was ended, after a rest, and paused
   ([0038](decisions/0038-sharing-this-phones-location-on-ios.md))
@@ -52,7 +52,7 @@ the iPhone.
 - **Updating itself.** iOS lets no app install apps. A newer version is built
   again in Xcode, and About says so.
 - **Taking a share from another app into chat**, and uploading while the app is
-  closed ([0036](decisions/0036-files-photos-and-sharing-on-ios.md#known-limits)).
+  closed ([0040](decisions/0040-files-photos-and-sharing-on-ios.md#known-limits)).
 - **"Locate now"** for an iPhone, and a fresh position while it rests
   ([0038](decisions/0038-sharing-this-phones-location-on-ios.md#limits)).
 - **An iPad layout.** The app is made for the iPhone, so an iPad shows it at an
@@ -129,7 +129,9 @@ through them on a real device yet, so correct them here when one differs.
    VPN & Device Management**, tap your Apple ID and trust it, then open the app
    again. Apple describes the step
    [for a company's apps](https://support.apple.com/en-us/118254).
-9. In the app, enter your server's address and sign in.
+9. In the app, enter your server's address and sign in. If the server is on
+   your home network, iOS may ask whether the app may find devices on it: allow
+   it, or the app can't reach the server there.
 
 Choosing the team in step 3 changes the project file. Don't commit that. To
 keep it out of Git for good, write the team into `Local.xcconfig` instead, as

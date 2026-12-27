@@ -1,4 +1,4 @@
-# 0035: Sign-in, secure storage and live updates on iOS
+# 0039: Sign-in, secure storage and live updates on iOS
 
 The iPhone app signs in through the system's browser sheet and keeps the
 session's token in the Keychain. UI tests prove it in the Simulator, against a

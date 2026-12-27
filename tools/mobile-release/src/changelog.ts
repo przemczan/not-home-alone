@@ -10,8 +10,18 @@ export type ChangelogLanguage = (typeof CHANGELOG_LANGUAGES)[number];
 /** Google Play's limit on a release's notes, per language. */
 export const CHANGELOG_LIMIT = 500;
 
-/** The paths whose commits change what the app does. */
-export const APP_PATHS = ["apps/mobile", "packages/contracts", "packages/translations"] as const;
+/**
+ * git pathspecs of the paths whose commits change what the released Android app does. The iPhone app is
+ * built from the same folder but never released, so a commit to its own files alone counts for nothing.
+ */
+export const APP_PATHS = [
+  "apps/mobile",
+  "packages/contracts",
+  "packages/translations",
+  ":(exclude)apps/mobile/iosApp",
+  ":(exclude)apps/mobile/shared/src/iosMain",
+  ":(exclude,glob)apps/mobile/scripts/ios-*",
+] as const;
 
 interface Wording {
   readonly added: string;

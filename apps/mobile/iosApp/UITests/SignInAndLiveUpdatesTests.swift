@@ -1,6 +1,6 @@
 import XCTest
 
-/// The app against a real server (docs/mobile-app/decisions/0035-sign-in-and-live-updates-on-ios.md): one journey, as
+/// The app against a real server (docs/mobile-app/decisions/0039-sign-in-and-live-updates-on-ios.md): one journey, as
 /// each step needs the one before it. Run it with apps/mobile/iosApp/test-in-simulator.sh, which starts the server.
 @MainActor
 final class SignInAndLiveUpdatesTests: XCTestCase {

@@ -7,7 +7,9 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
 import kotlinx.cinterop.useContents
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -21,7 +23,6 @@ import platform.Foundation.NSTimeZone
 import platform.Foundation.timeZoneForSecondsFromGMT
 import platform.UIKit.NSLayoutConstraint
 import platform.UIKit.UIAction
-import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
 import platform.UIKit.UIBarButtonItem
 import platform.UIKit.UIBarButtonSystemItem
 import platform.UIKit.UIColor
@@ -30,16 +31,13 @@ import platform.UIKit.UIDatePickerMode
 import platform.UIKit.UIDatePickerStyle
 import platform.UIKit.UILayoutFittingCompressedSize
 import platform.UIKit.UINavigationController
-import platform.UIKit.UIPresentationController
 import platform.UIKit.UISheetPresentationControllerDetent
 import platform.UIKit.UIViewController
 import platform.UIKit.navigationItem
-import platform.UIKit.presentationController
 import platform.UIKit.sheetPresentationController
 import platform.UIKit.systemBackgroundColor
 import platform.UIKit.systemLayoutSizeFittingSize
 import platform.UIKit.translatesAutoresizingMaskIntoConstraints
-import platform.darwin.NSObject
 
 /** iOS's time wheels in a sheet, with its own Cancel and Done; a swipe down backs out too. */
 @Composable
@@ -74,7 +72,7 @@ private class IosTimePicker(
 
 /** What the member set on the wheels [setUp] makes ready; null when they backed out. */
 private suspend fun pickOnWheels(setUp: UIDatePicker.() -> Unit): NSDate? =
-    answerOfSheet(notShown = null) { answer ->
+    withContext(Dispatchers.Main) {
         val picker =
             UIDatePicker().apply {
                 datePickerMode = UIDatePickerMode.UIDatePickerModeTime
@@ -82,20 +80,26 @@ private suspend fun pickOnWheels(setUp: UIDatePicker.() -> Unit): NSDate? =
                 setUp()
             }
         val page = pageWith(picker)
-        val sheet = UINavigationController(rootViewController = page)
+        try {
+            answerOfSheet(backedOut = null) { answer ->
+                val sheet = UINavigationController(rootViewController = page)
 
-        fun closeWith(date: NSDate?) {
-            closeSheet(sheet)
-            answer(date)
+                fun closeWith(date: NSDate?) {
+                    closeSheet(sheet)
+                    answer(date)
+                }
+                page.navigationItem.leftBarButtonItem =
+                    systemButton(UIBarButtonSystemItem.UIBarButtonSystemItemCancel) { closeWith(null) }
+                page.navigationItem.rightBarButtonItem =
+                    systemButton(UIBarButtonSystemItem.UIBarButtonSystemItemDone) { closeWith(picker.date) }
+                sheet.sheetPresentationController?.detents = listOf(justHighEnoughFor(picker))
+                SystemSheet(sheet)
+            }
+        } finally {
+            // The buttons hold the sheet that holds them, which nothing else would let go of.
+            page.navigationItem.leftBarButtonItem = null
+            page.navigationItem.rightBarButtonItem = null
         }
-        page.navigationItem.leftBarButtonItem =
-            systemButton(UIBarButtonSystemItem.UIBarButtonSystemItemCancel) { closeWith(null) }
-        page.navigationItem.rightBarButtonItem =
-            systemButton(UIBarButtonSystemItem.UIBarButtonSystemItemDone) { closeWith(picker.date) }
-        val delegate = SwipedAway { answer(null) }
-        sheet.presentationController?.delegate = delegate
-        sheet.sheetPresentationController?.detents = listOf(justHighEnoughFor(picker))
-        SystemSheet(sheet, delegate)
     }
 
 private fun systemButton(
@@ -125,13 +129,6 @@ private fun justHighEnoughFor(picker: UIDatePicker): UISheetPresentationControll
         val height = picker.systemLayoutSizeFittingSize(UILayoutFittingCompressedSize.readValue()).useContents { height }
         minOf(height + BAR_AND_MARGIN, context?.maximumDetentValue ?: Double.MAX_VALUE)
     }
-
-private class SwipedAway(
-    private val onSwipedAway: () -> Unit,
-) : NSObject(),
-    UIAdaptivePresentationControllerDelegateProtocol {
-    override fun presentationControllerDidDismiss(presentationController: UIPresentationController) = onSwipedAway()
-}
 
 /** In points: the space beside the picker, and the sheet's own bar with a little room under the picker. */
 private const val SIDE_MARGIN = 16.0

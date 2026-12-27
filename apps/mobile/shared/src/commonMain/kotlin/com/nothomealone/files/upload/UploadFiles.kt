@@ -4,7 +4,7 @@ import io.ktor.utils.io.ByteReadChannel
 
 /**
  * A file the member picked, took with the camera or shared in from another app, by the platform's
- * reference to it: a `content://` URI on Android, the path of the app's own copy on iOS. [isCapture] marks a
+ * reference to it: a `content://` URI on Android, on iOS the path of the app's own copy or a photo yet to load. [isCapture] marks a
  * camera capture in a file of the app's own, which is deleted once it is copied.
  */
 data class PickedFile(

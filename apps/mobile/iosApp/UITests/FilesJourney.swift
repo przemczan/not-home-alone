@@ -1,7 +1,7 @@
 import XCTest
 
 /// Everything that takes a file in or out of the app
-/// (docs/mobile-app/decisions/0036-files-photos-and-sharing-on-ios.md), by a member who is signed in. Each part starts
+/// (docs/mobile-app/decisions/0040-files-photos-and-sharing-on-ios.md), by a member who is signed in. Each part starts
 /// the app anew, so that one that fails doesn't stop the next.
 @MainActor
 struct FilesJourney {

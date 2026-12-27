@@ -27,8 +27,9 @@ import platform.posix.fseeko
 import kotlin.uuid.Uuid
 
 /**
- * The [UploadFileStore] on iOS. A picked file is already the app's own copy ([PickedCopies]), so it is moved into
- * `Caches/chat-uploads/`, under a new name keeping its extension.
+ * The [UploadFileStore] on iOS. A picked file is already the app's own copy ([PickedCopies]), and a photo from the
+ * library becomes one here ([PickedPhotos]), so it is moved into `Caches/chat-uploads/`, under a new name keeping its
+ * extension.
  */
 internal class IosUploadFileStore : UploadFileStore {
     private val folder = Path(appCacheFolder, "chat-uploads")
@@ -42,7 +43,7 @@ internal class IosUploadFileStore : UploadFileStore {
 
     override suspend fun copyIn(file: PickedFile): CachedFile =
         withContext(Dispatchers.IO) {
-            val picked = Path(file.uri)
+            val picked = PickedPhotos.take(file.uri)?.let { copyOf(it) } ?: Path(file.uri)
             try {
                 val description = describe(picked)
                 SystemFileSystem.createDirectories(folder)
@@ -74,6 +75,7 @@ internal class IosUploadFileStore : UploadFileStore {
     override suspend fun deleteAll() {
         withContext(Dispatchers.IO) {
             deleteAll(folder)
+            PickedPhotos.forgetAll()
             PickedCopies.deleteAll()
         }
     }

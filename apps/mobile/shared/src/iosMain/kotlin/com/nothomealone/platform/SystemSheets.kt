@@ -1,15 +1,23 @@
 package com.nothomealone.platform
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
 import platform.UIKit.UIApplication
+import platform.UIKit.UIPresentationController
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowScene
+import platform.UIKit.presentationController
+import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** The app's window on screen; null while none is, such as in the background. */
 internal val shownWindow: UIWindow?
@@ -33,25 +41,51 @@ internal fun closeSheet(sheet: UIViewController) {
     sheet.presentingViewController?.dismissViewControllerAnimated(true, completion = null)
 }
 
-/** A sheet of the system's to show, with the [delegate] that hears what the member did on it. */
+/** A sheet of the system's to show, with the [delegate] of its own that hears what the member did on it. */
 internal class SystemSheet(
     val controller: UIViewController,
-    val delegate: Any,
+    val delegate: Any? = null,
 )
 
 /**
- * Shows the sheet [make] gives and waits for its first answer; [notShown] when the app isn't on screen. When the
- * caller is cancelled, the sheet closes.
+ * Shows the sheet [make] gives, waits for its first answer and until it is gone, so another can be shown right after.
+ * [backedOut] when the member swiped it away, or when the app isn't on screen. When the caller is cancelled, the sheet
+ * closes.
  */
 internal suspend fun <T> answerOfSheet(
-    notShown: T,
+    backedOut: T,
     make: (answer: (T) -> Unit) -> SystemSheet,
 ): T =
     withContext(Dispatchers.Main) {
-        suspendCancellableCoroutine { continuation ->
-            val sheet = make { answer -> if (continuation.isActive) continuation.resume(answer) }
-            // Holding the sheet here also keeps its delegate while it is open, as UIKit doesn't.
-            continuation.invokeOnCancellation { dispatch_async(dispatch_get_main_queue()) { closeSheet(sheet.controller) } }
-            if (!showOverApp(sheet.controller)) continuation.resume(notShown)
-        }
+        var shown: OpenSheet? = null
+        val given =
+            suspendCancellableCoroutine { continuation ->
+                val answer = { answer: T -> if (continuation.isActive) continuation.resume(answer) }
+                val sheet = OpenSheet(make(answer)) { answer(backedOut) }
+                shown = sheet
+                continuation.invokeOnCancellation { dispatch_async(dispatch_get_main_queue()) { closeSheet(sheet.controller) } }
+                if (!showOverApp(sheet.controller)) continuation.resume(backedOut)
+            }
+        withTimeoutOrNull(CLOSING_WAIT) { while (shown?.isShown == true) delay(CLOSING_CHECK) }
+        given
     }
+
+/** Holds a [sheet] with its delegate while it is open, as UIKit doesn't, and hears of a swipe down, which not every sheet tells. */
+private class OpenSheet(
+    private val sheet: SystemSheet,
+    private val onSwipedAway: () -> Unit,
+) : NSObject(),
+    UIAdaptivePresentationControllerDelegateProtocol {
+    val controller get() = sheet.controller
+    val isShown get() = controller.presentingViewController != null
+
+    init {
+        controller.presentationController?.delegate = this
+    }
+
+    override fun presentationControllerDidDismiss(presentationController: UIPresentationController) = onSwipedAway()
+}
+
+/** Longer than a sheet takes to close; the caller goes on then all the same. */
+private val CLOSING_WAIT = 2.seconds
+private val CLOSING_CHECK = 20.milliseconds

@@ -281,7 +281,7 @@ class SettingsScreenTest {
 
             onNode(row("Share the app")).performScrollTo().performClick()
             waitFor(code)
-            onNode(hasText("Scan the code with another phone to download the newest version from GitHub.")).assertExists()
+            onNode(hasText("Scan the code with an Android phone to download the newest version from GitHub.")).assertExists()
             onNode(hasContentDescription("Close") and hasRole(Role.Button)).performClick()
             waitUntil(timeoutMillis = 5_000) { onAllNodes(code).fetchSemanticsNodes().isEmpty() }
 

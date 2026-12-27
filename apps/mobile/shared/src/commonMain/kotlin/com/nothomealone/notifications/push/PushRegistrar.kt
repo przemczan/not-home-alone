@@ -159,15 +159,16 @@ class PushRegistrar(
             current.value = PushState.NotAvailable
             return
         }
+        // Before the server is asked, which an app opened offline can't reach.
+        if (!connector.supported) {
+            current.value = PushState.NotOnThisPlatform
+            return
+        }
         val info = readInfo() ?: return
         if (info.sharedDevice) {
             current.value = PushState.SharedDevice
             connector.unregister()
             forgetRegistration()
-            return
-        }
-        if (!connector.supported) {
-            current.value = PushState.NotOnThisPlatform
             return
         }
         if (devicePreferences.pushTurnedOff.first()) {

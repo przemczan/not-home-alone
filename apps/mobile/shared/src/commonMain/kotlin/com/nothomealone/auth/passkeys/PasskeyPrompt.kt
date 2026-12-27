@@ -17,7 +17,7 @@ interface PasskeyPrompt {
     suspend fun get(optionsJson: String): PasskeyPromptResult
 
     /**
-     * No prompt at all: iOS (docs/mobile-app/decisions/0035-sign-in-and-live-updates-on-ios.md) and the
+     * No prompt at all: iOS (docs/mobile-app/decisions/0039-sign-in-and-live-updates-on-ios.md) and the
      * desktop JVM the tests run on.
      */
     object Unavailable : PasskeyPrompt {

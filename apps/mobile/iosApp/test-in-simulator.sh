@@ -50,6 +50,7 @@ until curl --fail --silent --output /dev/null "$control/family"; do
   waited=$((waited + 1))
 done
 
+started_at=$(date '+%Y-%m-%d %H:%M:%S')
 only=NotHomeAloneUITests${ONLY_TEST:+/$ONLY_TEST}
 status=0
 xcodebuild test-without-building \
@@ -67,7 +68,8 @@ curl --silent --output "$output/map-tiles.json" "$control/map-tiles" || true
 xcrun xcresulttool export attachments --path "$output/ui-tests.xcresult" --output-path "$output/ui-tests" || true
 if [ "$status" -ne 0 ]; then
   cat "$output/ui-tests.log" >&2
-  xcrun simctl spawn "$device" log show --last 10m --predicate 'process == "NotHomeAlone"' > "$output/ui-tests-app.log" || true
+  xcrun simctl spawn "$device" log show --start "$started_at" --predicate 'process == "NotHomeAlone"' > "$output/ui-tests-app.log" || true
+  cp ~/Library/Logs/DiagnosticReports/NotHomeAlone* "$output/" || true
   exit "$status"
 fi
 

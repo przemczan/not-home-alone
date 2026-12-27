@@ -55,7 +55,7 @@ Ktus is a KMP client with one maintainer
 - **Downloads** stream through Ktor with `Range`, never through the generated
   calls ([0004](0004-generated-api-client.md)).
 - **On iOS** URLSession sends the hand-set `Authorization` on the upgrade, as
-  the UI tests of [0035](0035-sign-in-and-live-updates-on-ios.md) check.
+  the UI tests of [0039](0039-sign-in-and-live-updates-on-ios.md) check.
 
 ## Reasons
 

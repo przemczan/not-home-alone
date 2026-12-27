@@ -1,7 +1,7 @@
 # Location
 
 The Location module: members share where they are, so a Parent sees where
-the kids are on a map in the web app and the Android app, with every location
+the kids are on a map in the web app and the mobile app, with every location
 kept on the family's own server.
 
 **Built** by the Initiative
@@ -59,7 +59,7 @@ the feature is live is under [Handed to the build](#handed-to-the-build).
 - [Other apps compared](../product/research/other-apps-comparison.md#possible-new-modules): location as a candidate new module.
 - [modules](../modules/README.md): the module contract.
 - [accounts-and-access](../accounts-and-access/README.md): roles, module permissions and what a Parent may do for a Child.
-- [mobile-app](../mobile-app/README.md): the Android app, its `play` and `fdroid` flavors.
+- [mobile-app](../mobile-app/README.md): the Android app, its `play` and `fdroid` flavors, and the iPhone app.
 
 ## Open questions
 

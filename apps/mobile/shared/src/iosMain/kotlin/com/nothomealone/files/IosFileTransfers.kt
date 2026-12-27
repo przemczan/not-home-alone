@@ -28,6 +28,7 @@ import platform.QuickLook.QLPreviewControllerDelegateProtocol
 import platform.QuickLook.QLPreviewItemProtocol
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIDocumentPickerViewController
+import platform.UniformTypeIdentifiers.UTType
 import platform.darwin.NSObject
 
 /**
@@ -51,17 +52,22 @@ internal class IosFileTransfers(
     /** The preview on screen, kept here as the system doesn't keep what it asks for the file. Main thread only. */
     private var preview: FilePreview? = null
 
+    init {
+        // One left by an app that iOS ended while the member chose where to save it.
+        deleteAll(savesFolder)
+    }
+
     override suspend fun save(
         url: String,
         name: String,
         mediaType: String,
     ): SaveOutcome {
         // An original keeps its own name.
-        val file = withContext(Dispatchers.IO) { newFileIn(savesFolder, sharedName(name, contentType = null)) }
+        val file = withContext(Dispatchers.IO) { newFileIn(savesFolder, openableName(sharedName(name, contentType = null), mediaType)) }
         try {
             download(url) { file }
             val places =
-                answerOfSheet(notShown = emptyList<NSURL>()) { answer ->
+                answerOfSheet(backedOut = emptyList<NSURL>()) { answer ->
                     val delegate = DocumentsAnswer(answer)
                     val picker = UIDocumentPickerViewController(forExportingURLs = listOf(file.url), asCopy = false)
                     picker.delegate = delegate
@@ -92,7 +98,7 @@ internal class IosFileTransfers(
         deleteOpened()
         val file =
             try {
-                download(url) { type -> newFileIn(openedFolder, sharedName(name, type)) }
+                download(url) { type -> newFileIn(openedFolder, openableName(sharedName(name, type), mediaType)) }
             } catch (exception: Exception) {
                 withContext(NonCancellable) { deleteOpened() }
                 throw exception
@@ -143,6 +149,19 @@ internal class IosFileTransfers(
                 file
             }
         }
+}
+
+/**
+ * [name] with the extension of [mediaType] when it has none that iOS knows: the preview and the Files app go by the
+ * extension alone, and a PDF may have been uploaded as "Contract".
+ */
+private fun openableName(
+    name: String,
+    mediaType: String,
+): String {
+    val known = UTType.typeWithFilenameExtension(name.substringAfterLast('.', ""))?.isDynamic() == false
+    val extension = UTType.typeWithMIMEType(mediaType.substringBefore(';').trim())?.preferredFilenameExtension
+    return if (known || extension == null) name else "$name.$extension"
 }
 
 /** The system's preview of [file]; [onClosed] hears when the member closed it. */

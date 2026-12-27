@@ -23,7 +23,7 @@ the API, the maps and the Android app are in the topic files it links.
   family's own server
   ([Geolocation Initiative](/work/initiatives/8c727aea-01c5-46c0-b4f5-b1b780f6c959)).
 - **On iOS** the family map
-  ([mobile app 0037](../mobile-app/decisions/0037-family-map-on-ios.md)) and
+  ([mobile app 0041](../mobile-app/decisions/0041-family-map-on-ios.md)) and
   sharing the phone's own location
   ([mobile app 0038](../mobile-app/decisions/0038-sharing-this-phones-location-on-ios.md))
   follow the same rules. Only the way the phone collects positions differs, and
@@ -165,7 +165,7 @@ The first version ([0008](decisions/0008-first-version-and-later.md#decision)):
 
 ### On the phone
 
-The Android app's screens follow the
+The mobile app's screens follow the
 [UI guidelines](../mobile-app/ui-guidelines.md) and the Location section of the
 [design](../mobile-app/design/new-design.html). A saved place shows its radius
 only ([mobile spec](../mobile-app/spec.md)).
@@ -196,8 +196,8 @@ The screens:
   which you can end for one person and keep for the others; whom check-ins go
   to. "Home or away" is whether connections may know when you're home
   ([integrations](../integrations/home-assistant.md#who-chooses)); an older
-  server doesn't show it. "Sharing may stop" says what to fix, and Fix opens the permission steps or
-  Android's settings.
+  server doesn't show it. "Sharing may stop" says what to fix, and Fix opens
+  the permission steps or the phone's settings.
 - **A person** shows where they are and how old that is, their battery, and the
   alerts for the place they are at. The wide button is Locate now, or a message
   to someone who doesn't share.

@@ -30,7 +30,7 @@ for. The Agents and the Project's checks run on Linux, where Xcode doesn't.
   runs on Apple silicon only. `shared` makes one static framework, `Shared`.
 - **`iosApp/`:** one app target in Swift that starts Koin and shows Compose's
   view controller, and its UI tests
-  ([0035](0035-sign-in-and-live-updates-on-ios.md)). Xcode runs Gradle's
+  ([0039](0039-sign-in-and-live-updates-on-ios.md)). Xcode runs Gradle's
   `embedAndSignAppleFrameworkForXcode` before it compiles, so its script
   sandbox is off. Folders are synchronized, so a new Swift file needs no change
   to the project file.
@@ -48,7 +48,8 @@ for. The Agents and the Project's checks run on Linux, where Xcode doesn't.
 - **The workflow `ios-app.yml`** runs on a push to the Initiative's branch
   that touches the app's iOS side, and by hand once it is on `main`. A newer
   push cancels the older run, and Gradle's home and the Kotlin/Native compiler
-  are cached. It keeps the app, the screenshots and the logs for 14 days.
+  are cached. After the UI tests it builds the app for a device, unsigned, to
+  prove that it links there. It keeps the app, the screenshots and the logs for 14 days.
   Xcode is pinned to 26.4.1, and is raised with Kotlin.
 
 ### Libraries
@@ -63,10 +64,10 @@ which Android and iOS share and the tests' JVM target doesn't.
 The first build had stand-ins that compiled and did nothing, or said no. Each
 has its iOS side now: secure storage, network and foreground state, the browser
 sheet and the system's language
-([0035](0035-sign-in-and-live-updates-on-ios.md)), files, photos, the camera
-and sharing ([0036](0036-files-photos-and-sharing-on-ios.md)), the time picker,
+([0039](0039-sign-in-and-live-updates-on-ios.md)), files, photos, the camera
+and sharing ([0040](0040-files-photos-and-sharing-on-ios.md)), the time picker,
 hidden secrets and the status bar ([0037](0037-the-look-and-habits-of-ios.md)),
-the family map ([0037](0037-family-map-on-ios.md)), and this phone's location
+the family map ([0041](0041-family-map-on-ios.md)), and this phone's location
 ([0038](0038-sharing-this-phones-location-on-ios.md)).
 
 Two are small enough to say here:

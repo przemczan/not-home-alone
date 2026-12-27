@@ -1,6 +1,6 @@
 import XCTest
 
-/// The family's map (docs/mobile-app/decisions/0037-family-map-on-ios.md), by a member who is signed in and has yet to
+/// The family's map (docs/mobile-app/decisions/0041-family-map-on-ios.md), by a member who is signed in and has yet to
 /// open it, as the tiles the phone keeps would hide that the server fails.
 @MainActor
 struct MapJourney {

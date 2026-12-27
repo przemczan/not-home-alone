@@ -46,13 +46,13 @@ The iOS app isn't released yet ([iphone-and-ipad.md](iphone-and-ipad.md)).
 - [0032-outside-calendars-are-outlined.md](decisions/0032-outside-calendars-are-outlined.md): an outside calendar has one of the eight member colours, only as an outline, with the rss icon and its name.
 - [0033-ios-app.md](decisions/0033-ios-app.md): iOS targets and the `iosApp` Xcode project, iOS 16 and newer, a build started in the Simulator on GitHub's Macs, the iOS code compiled on Linux in `mobile:check`, and what iOS leaves out.
 - [0034-calm-motion-and-loading.md](decisions/0034-calm-motion-and-loading.md): one 200 ms fade between all screens, a spinner only once a load takes over 300 ms, a dock that never changes its kind while loading, and an orange icon with no pill for the selected tab; supersedes parts of 0012, 0013, 0014 and 0017.
-- [0035-sign-in-and-live-updates-on-ios.md](decisions/0035-sign-in-and-live-updates-on-ios.md): sign-in in the system's browser sheet, the token in the Keychain, iOS's own language setting for the app, and UI tests in the Simulator against a server started in the same run.
 - [0035-two-backs-leave-the-app.md](decisions/0035-two-backs-leave-the-app.md): Back on Today says "Press Back again to exit", and a second one while that shows leaves the app; supersedes a part of 0013.
-- [0036-files-photos-and-sharing-on-ios.md](decisions/0036-files-photos-and-sharing-on-ios.md): iOS's own pickers, camera, share sheet and preview, each picked file copied into the app's cache first, a HEIC photo turned into a JPEG, and two limits: no sharing into chat from other apps, and uploads that pause with the app.
 - [0036-picking-rows-to-delete.md](decisions/0036-picking-rows-to-delete.md): "Select items" in a list's options picks rows to delete together, with Select all and one question.
-- [0037-family-map-on-ios.md](decisions/0037-family-map-on-ios.md): the family map on iOS from Android's MapLibre code, with no Google Maps, the session on every tile request until sign-out, and a UI test that draws a small made-up map from the server.
 - [0037-the-look-and-habits-of-ios.md](decisions/0037-the-look-and-habits-of-ios.md): the approved design with iOS's swipe back, time wheels, app theme on the status bar and keyboard, and secrets covered in the app switcher; what Apple's accessibility audit found, and what to try with VoiceOver on a real phone.
 - [0038-sharing-this-phones-location-on-ios.md](decisions/0038-sharing-this-phones-location-on-ios.md): how an iPhone shares its location: standard updates while it moves, suspended while it rests and woken when it leaves, with no "locate now".
+- [0039-sign-in-and-live-updates-on-ios.md](decisions/0039-sign-in-and-live-updates-on-ios.md): sign-in in the system's browser sheet, the token in the Keychain, iOS's own language setting for the app, and UI tests in the Simulator against a server started in the same run.
+- [0040-files-photos-and-sharing-on-ios.md](decisions/0040-files-photos-and-sharing-on-ios.md): iOS's own pickers, camera, share sheet and preview, each picked file copied into the app's cache first, a HEIC photo turned into a JPEG, and two limits: no sharing into chat from other apps, and uploads that pause with the app.
+- [0041-family-map-on-ios.md](decisions/0041-family-map-on-ios.md): the family map on iOS from Android's MapLibre code, with no Google Maps, the session on every tile request until sign-out, and a UI test that draws a small made-up map from the server.
 
 ## Research
 
@@ -91,4 +91,4 @@ The iOS app isn't released yet ([iphone-and-ipad.md](iphone-and-ipad.md)).
   it is.
 - Does iOS's URLSession send a hand-set `Authorization` header on the socket's upgrade? (Prototype)
   **Answered:** yes. In the iOS 26 Simulator the app's socket reached a real server with the header, was
-  accepted, and brought live updates ([0035](decisions/0035-sign-in-and-live-updates-on-ios.md)).
+  accepted, and brought live updates ([0039](decisions/0039-sign-in-and-live-updates-on-ios.md)).

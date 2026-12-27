@@ -14,8 +14,8 @@ in The Office did the first part; the Initiative
 [NotHomeAlone: finish spec and design](/work/initiatives/eb30c590-2d94-412f-be35-43f43d5b6a83)
 finished it: the spec and design are complete. The build continues in the
 follow-up Initiatives listed, in order, in the [build plan](build-plan.md),
-each captured as an Idea in The Office. The native mobile app is left for
-later; the design only keeps it possible.
+each captured as an Idea in The Office. The [native mobile app](mobile-app/README.md)
+came after it: for Android, and for the iPhone as a proof that isn't released.
 
 ## How these docs are laid out
 
@@ -73,7 +73,7 @@ later; the design only keeps it possible.
   - [location/android.md](location/android.md): collecting and sending positions on Android, and "locate now".
 - [integrations](integrations/README.md): a member's own assistant (MCP), Home Assistant, webhooks and an AI provider, each off until the family turns it on, built.
   - [integrations/design/integrations.html](integrations/design/integrations.html): its screens for the web app and the Android app, built in both.
-- [architecture](architecture/README.md): stack and code architecture, from the-office's; an API a future mobile app can use.
+- [architecture](architecture/README.md): stack and code architecture, from the-office's; the API the web and mobile apps use.
 - [design-system](design-system/README.md): the design system, from not-unreachable's, and the logo.
 - [installation](installation/README.md): the install script and the helper service, like not-unreachable's.
-- [mobile-app](mobile-app/README.md): the native mobile app's foundations: Kotlin Multiplatform, Compose Unstyled, the generated API client, and Play and F-Droid builds.
+- [mobile-app](mobile-app/README.md): the native mobile app's foundations: Kotlin Multiplatform, Compose Unstyled, the generated API client, Play and F-Droid builds, and the iPhone app.

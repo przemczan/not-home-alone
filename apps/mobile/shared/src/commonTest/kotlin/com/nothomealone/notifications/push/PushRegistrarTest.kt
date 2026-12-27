@@ -96,9 +96,10 @@ class PushRegistrarTest {
         }
 
     @Test
-    fun saysPushIsNotOnThisPlatformWhereTheAppHasNone() =
+    fun saysPushIsNotOnThisPlatformWhereTheAppHasNoneAlsoOffline() =
         runTest {
             connector.supported = false
+            api.offline = true
             session.value = signedIn
 
             val registrar = startRegistrar()

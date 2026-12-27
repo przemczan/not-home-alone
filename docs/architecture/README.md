@@ -1,7 +1,7 @@
 # Architecture
 
 NotHomeAlone's stack and code architecture, starting from the-office's, and
-an API that a future native mobile app can use.
+the API that the web app and the native mobile app use.
 
 - [spec.md](spec.md): the chosen stack, code layout and data, the storage port, the API lifecycle, how the mobile app uses the API, and connections to outside services.
 - [migrations.md](migrations.md): adding a database migration, and rebuilding drizzle-kit's snapshots after merging main into a branch.

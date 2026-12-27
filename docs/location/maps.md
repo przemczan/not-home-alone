@@ -80,7 +80,7 @@ Nominatim's public server.
   (`shared/src/phoneMain`), on MapLibre Native's Metal engine, which comes
   inside the library. There is no Google Maps: a family that chose it for the
   `play` build sees the map file or the hosted map, as in the `fdroid` build
-  ([mobile app 0037](../mobile-app/decisions/0037-family-map-on-ios.md)).
+  ([mobile app 0041](../mobile-app/decisions/0041-family-map-on-ios.md)).
 
 ## Place names
 

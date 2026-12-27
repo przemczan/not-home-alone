@@ -1,4 +1,4 @@
-# 0036: Files, photos, the camera and sharing on iOS
+# 0040: Files, photos, the camera and sharing on iOS
 
 The iPhone app takes files in and out through the system's own pickers, camera,
 share sheet and preview. Sharing into chat from another app is left out.
@@ -26,6 +26,8 @@ the app's cache, uploaded in resumable parts and cleared on sign-out
   when the picker's answer is handled, and then moved to `Caches/chat-uploads`.
   iOS gives the app's folders a new address with each update, so a kept path is
   looked up again by its file name.
+- **Photos from the library** are loaded by the upload queue, one after another,
+  so the screen shows them coming, and they come also when the member leaves it.
 - **A HEIC from the photo picker** becomes a JPEG, as the app can't show a HEIC
   while it is being sent. One picked in the Files app is sent as it is.
 - **Saving** asks where in the Files app. **Sharing** opens the share sheet, and

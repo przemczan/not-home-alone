@@ -6,9 +6,6 @@ import com.nothomealone.platform.answerOfSheet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -32,7 +29,6 @@ import platform.PhotosUI.PHPickerFilter
 import platform.PhotosUI.PHPickerResult
 import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
-import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.UIImage
@@ -44,53 +40,49 @@ import platform.UIKit.UIImagePickerControllerOriginalImage
 import platform.UIKit.UIImagePickerControllerQualityTypeHigh
 import platform.UIKit.UIImagePickerControllerSourceType
 import platform.UIKit.UINavigationControllerDelegateProtocol
-import platform.UIKit.UIPresentationController
-import platform.UIKit.presentationController
 import platform.UniformTypeIdentifiers.UTType
 import platform.UniformTypeIdentifiers.UTTypeImage
 import platform.UniformTypeIdentifiers.UTTypeMovie
 import platform.darwin.NSObject
 import kotlin.coroutines.resume
 
-// The system's own pickers, which run outside the app: none but the camera needs the member's permission. Each
-// answers the paths of the app's copies (PickedCopies), nothing when the member backs out.
+// The system's own pickers, which run outside the app: none but the camera needs the member's permission. Files and
+// captures are answered as the paths of the app's copies (PickedCopies), nothing when the member backs out.
 
-/** Up to [max] photos from the photo library, and videos [withVideos], in the order they were picked. */
+/**
+ * Up to [max] photos from the photo library, and videos [withVideos], in the order they were picked. They are answered
+ * before they are loaded, which takes long for one only in iCloud: [copyOf] loads each.
+ */
 internal suspend fun pickFromPhotos(
     max: Int,
     withVideos: Boolean,
-): List<Path> {
-    val picked =
-        answerOfSheet(notShown = emptyList()) { answer ->
-            val configuration =
-                PHPickerConfiguration().apply {
-                    // Zero would mean no limit.
-                    selectionLimit = max.coerceAtLeast(1).toLong()
-                    // Numbers the picked ones, and answers them in that order.
-                    selection = PHPickerConfigurationSelectionOrdered
-                    // As they are, since the system would convert whole videos before it answers.
-                    preferredAssetRepresentationMode = PHPickerConfigurationAssetRepresentationModeCurrent
-                    filter =
-                        if (withVideos) {
-                            PHPickerFilter.anyFilterMatchingSubfilters(listOf(PHPickerFilter.imagesFilter, PHPickerFilter.videosFilter))
-                        } else {
-                            PHPickerFilter.imagesFilter
-                        }
-                }
-            val delegate = PhotosAnswer(answer)
-            val picker = PHPickerViewController(configuration)
-            picker.delegate = delegate
-            picker.presentationController?.delegate = delegate
-            SystemSheet(picker, delegate)
-        }
-    return coroutineScope { picked.map { async { copyOf(it) } }.awaitAll() }
-}
+): List<NSItemProvider> =
+    answerOfSheet(backedOut = emptyList()) { answer ->
+        val configuration =
+            PHPickerConfiguration().apply {
+                // Zero would mean no limit.
+                selectionLimit = max.coerceAtLeast(1).toLong()
+                // Numbers the picked ones, and answers them in that order.
+                selection = PHPickerConfigurationSelectionOrdered
+                // As they are, since the system would convert whole videos before it answers.
+                preferredAssetRepresentationMode = PHPickerConfigurationAssetRepresentationModeCurrent
+                filter =
+                    if (withVideos) {
+                        PHPickerFilter.anyFilterMatchingSubfilters(listOf(PHPickerFilter.imagesFilter, PHPickerFilter.videosFilter))
+                    } else {
+                        PHPickerFilter.imagesFilter
+                    }
+            }
+        val delegate = PhotosAnswer(answer)
+        val picker = PHPickerViewController(configuration)
+        picker.delegate = delegate
+        SystemSheet(picker, delegate)
+    }
 
 private class PhotosAnswer(
     private val answer: (List<NSItemProvider>) -> Unit,
 ) : NSObject(),
-    PHPickerViewControllerDelegateProtocol,
-    UIAdaptivePresentationControllerDelegateProtocol {
+    PHPickerViewControllerDelegateProtocol {
     override fun picker(
         picker: PHPickerViewController,
         didFinishPicking: List<*>,
@@ -98,16 +90,13 @@ private class PhotosAnswer(
         picker.dismissViewControllerAnimated(true, completion = null)
         answer(didFinishPicking.filterIsInstance<PHPickerResult>().map { it.itemProvider })
     }
-
-    // Swiped down, which the picker itself doesn't tell.
-    override fun presentationControllerDidDismiss(presentationController: UIPresentationController) = answer(emptyList())
 }
 
 /**
  * The app's copy of a picked photo or video. For one that can't be loaded, such as one only in iCloud while offline,
  * the path of no file, so that whoever takes it tells the member it can't be used.
  */
-private suspend fun copyOf(item: NSItemProvider): Path {
+internal suspend fun copyOf(item: NSItemProvider): Path {
     // A Live Photo has both; it goes as the photo.
     val type = listOf(UTTypeImage, UTTypeMovie).firstOrNull { item.hasItemConformingToTypeIdentifier(it.identifier) } ?: UTTypeImage
     val copy =
@@ -137,7 +126,7 @@ private fun nameOf(
 /** Files of [types] from the Files app, several at once. */
 internal suspend fun pickFromFiles(types: List<UTType>): List<Path> {
     val picked =
-        answerOfSheet(notShown = emptyList()) { answer ->
+        answerOfSheet(backedOut = emptyList()) { answer ->
             val delegate = DocumentsAnswer(answer)
             val picker = UIDocumentPickerViewController(forOpeningContentTypes = types, asCopy = true)
             picker.allowsMultipleSelection = true
@@ -189,7 +178,7 @@ private suspend fun mayUseCamera(): Boolean =
 
 private suspend fun takeWithCamera(withVideo: Boolean): Path? {
     val capture =
-        answerOfSheet<Capture?>(notShown = null) { answer ->
+        answerOfSheet<Capture?>(backedOut = null) { answer ->
             val delegate = CameraResult(answer)
             val camera = UIImagePickerController()
             camera.sourceType = UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera

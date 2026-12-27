@@ -31,7 +31,7 @@ ticks and edits sent in order on reconnect, both cleared on sign-out
   through Tink, stored in DataStore. The data is excluded from cloud backup
   and device transfer, so a restored phone signs in again.
 - **On iOS:** the Keychain, with `AfterFirstUnlockThisDeviceOnly`
-  ([0035](0035-sign-in-and-live-updates-on-ios.md)).
+  ([0039](0039-sign-in-and-live-updates-on-ios.md)).
 - **Settings:** the server's address, the theme choice and the language
   override in DataStore, unencrypted.
 - **Local database:** Room 3 (`androidx.room3`) in `shared`, holding:

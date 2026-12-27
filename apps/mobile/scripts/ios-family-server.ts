@@ -1,5 +1,5 @@
 /**
- * The family server the iPhone app's UI tests use (docs/mobile-app/decisions/0035-sign-in-and-live-updates-on-ios.md):
+ * The family server the iPhone app's UI tests use (docs/mobile-app/decisions/0039-sign-in-and-live-updates-on-ios.md):
  * the built NotHomeAlone server with a small family on it, behind an HTTPS proxy, as the app speaks https only. The
  * tests steer it through a plain HTTP port on loopback, which stands for the rest of the family and for the network:
  *

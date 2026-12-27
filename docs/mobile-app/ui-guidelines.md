@@ -298,6 +298,8 @@ on: what differs is behind a shared part.
   at a time and asks about unsaved changes, with the keyboard as the first
   layer. So every panel and form handles Back, and nothing else starts at the
   left edge. On Today it does nothing, as no gesture of the app leaves it.
+  Text written in the page itself, such as a note's, is saved as it is written,
+  so there one swipe puts the keyboard away and leaves the page.
 - **Keyboard:** the dock rests on it, and a form's main action stays in sight.
 - **Theme:** the status bar, the keyboard and the system's sheets follow the
   app's theme, not the phone's. Over a black picture the status bar is white.

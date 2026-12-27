@@ -2,7 +2,7 @@ package com.nothomealone.notifications.push
 
 /**
  * Push on this phone, as Settings › Notifications shows it and the permission sheet
- * reads it. The checks run in this order: the session, a shared device, a platform with push, turned off here, a
+ * reads it. The checks run in this order: the session, a platform with push, a shared device, turned off here, a
  * distributor, Android's permission.
  */
 sealed interface PushState {

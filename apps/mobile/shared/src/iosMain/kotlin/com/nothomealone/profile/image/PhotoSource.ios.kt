@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import com.nothomealone.files.CameraAnswer
+import com.nothomealone.files.upload.copyOf
 import com.nothomealone.files.upload.openCamera
 import com.nothomealone.files.upload.pickFromPhotos
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +28,8 @@ private class IosPhotoSource(
 
     override fun chooseFromGallery() {
         scope.launch {
-            pickFromPhotos(max = 1, withVideos = false).firstOrNull()?.let { onPicked(PickedPhoto(it.toString(), isCapture = false)) }
+            val photo = pickFromPhotos(max = 1, withVideos = false).firstOrNull() ?: return@launch
+            onPicked(PickedPhoto(copyOf(photo).toString(), isCapture = false))
         }
     }
 }

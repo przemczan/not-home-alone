@@ -465,7 +465,7 @@
       "apiKeyHint": "Klucz z konta rodziny w {{provider}}.",
       "apiKeyMissing": "Wpisz klucz z konta rodziny w {{provider}}.",
       "googleMaps": "Mapy Google w aplikacji z Google Play",
-      "googleMapsDescription": "Aplikacja na Androida z Google Play pokazuje Mapy Google. Aplikacja webowa i aplikacja z F-Droid zostają przy mapie wybranej powyżej.",
+      "googleMapsDescription": "Aplikacja na Androida z Google Play pokazuje Mapy Google. Aplikacja webowa, aplikacja z F-Droid i aplikacja na iPhone'a zostają przy mapie wybranej powyżej.",
       "warningTitle": "Dostawca widzi, gdzie zaglądają domownicy",
       "warning": "Dostawca widzi, jakie obszary oglądają domownicy, także to, gdzie jest dziecko, gdy rodzic otwiera jego pozycję. Obowiązują oznaczenia autorstwa i warunki dostawcy.",
       "saved": "Zapisano źródło mapy."

@@ -55,7 +55,8 @@ key any more.
 - **The version from semantic-release:** one config,
   `scripts/release/mobile-release-config.ts`, gives semantic-release the tag
   format `mobile-v${version}` and a plugin that hands commit-analyzer only the
-  commits that touched those paths, as `changelog.ts` lists them. The version
+  commits that touched those paths, as `changelog.ts` lists them. It leaves
+  out the iPhone app's own files, as that app is never released. The version
   is the newer of the last `mobile-v` tag and the version in
   `build.gradle.kts`, raised by what those commits call for (breaking: major,
   `feat`: minor, `fix` and `perf`: patch), so it is never below either, also

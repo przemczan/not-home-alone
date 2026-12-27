@@ -429,7 +429,7 @@
       "apiKeyHint": "The key from the family's {{provider}} account.",
       "apiKeyMissing": "Enter the key from the family's {{provider}} account.",
       "googleMaps": "Google Maps in the Google Play app",
-      "googleMapsDescription": "The Android app from Google Play shows Google Maps. The web app and the F-Droid app keep the map above.",
+      "googleMapsDescription": "The Android app from Google Play shows Google Maps. The web app, the F-Droid app and the iPhone app keep the map above.",
       "warningTitle": "The provider sees where members look",
       "warning": "The provider sees which areas members look at, including where a Child is when a Parent opens their position. The provider's attribution and terms apply.",
       "saved": "Map source saved."

@@ -165,6 +165,16 @@ describe("planRelease", () => {
     expect(plan.mobile.version).toEqual(v("0.2.1"));
   });
 
+  it("bumps neither app for the iPhone app's own files, as it is never released", async () => {
+    await release();
+    await commit("feat(mobile): build for an iPhone", {
+      "apps/mobile/iosApp/App/App.swift": "",
+      "apps/mobile/scripts/ios-family-server.ts": "export {};\n",
+      "apps/mobile/shared/src/iosMain/kotlin/com/nothomealone/App.ios.kt": "",
+    });
+    expect((await planRelease(root)).tag).toBeNull();
+  });
+
   it("makes a breaking change a major release", async () => {
     await release();
     await commit("feat(server)!: drop API v1", { "apps/server/src/index.ts": "export {}; //\n" });

@@ -18,6 +18,7 @@ internal class FakePushApi : PushApi {
 
     override suspend fun pushInfo(): PushInfo {
         whileAnswering()
+        if (offline) error("Offline")
         return PushInfo(VAPID_KEY, sharedDevice, serverEndpoint)
     }
 

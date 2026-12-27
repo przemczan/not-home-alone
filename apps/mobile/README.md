@@ -16,7 +16,8 @@ It is a Gradle build inside the pnpm monorepo; the decisions behind it are in
   ([0033](../../docs/mobile-app/decisions/0033-ios-app.md)).
 - `scripts/`: `gradle.ts`, which finds a JDK and runs the Gradle wrapper,
   `fix-openapi.ts`, which prepares the OpenAPI file for the generator, and
-  `ios-family-server.ts`, the server the iPhone app's UI tests use.
+  `ios-family-server.ts`, the server the iPhone app's UI tests use, which
+  `ios-demo-family.ts` fills with a family through `ios-family-api.ts`.
 
 ## What the environment needs
 
@@ -83,7 +84,7 @@ apps/mobile/iosApp/test-in-simulator.sh \
 
 The script makes a Simulator and a server of its own and removes both. How the
 tests are set up, and how to add one, is in
-[0035](../../docs/mobile-app/decisions/0035-sign-in-and-live-updates-on-ios.md#the-proof).
+[0039](../../docs/mobile-app/decisions/0039-sign-in-and-live-updates-on-ios.md#the-proof).
 
 What the iPhone app leaves out, and what is proven, is in
 [iphone-and-ipad.md](../../docs/mobile-app/iphone-and-ipad.md).

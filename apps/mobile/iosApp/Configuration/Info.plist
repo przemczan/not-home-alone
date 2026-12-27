@@ -15,6 +15,8 @@
 	<!-- What iOS shows as it asks the member; App/InfoPlist.xcstrings has each language's. -->
 	<key>NSCameraUsageDescription</key>
 	<string>NotHomeAlone uses the camera when you take a photo or a video to send, add to a document or set as a profile photo.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>NotHomeAlone connects to your family's server when it is on your home network.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>NotHomeAlone sends this phone's location to your family's server also while the app is closed, so the family members you share with see where you are, and for your own reminders at a place.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

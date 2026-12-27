@@ -8,7 +8,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import com.nothomealone.files.CameraAnswer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.io.files.Path
 import platform.UniformTypeIdentifiers.UTType
 import platform.UniformTypeIdentifiers.UTTypeData
 import platform.UniformTypeIdentifiers.UTTypeImage
@@ -37,14 +36,12 @@ private class IosFilePicker(
     override fun camera(): CameraAnswer = scope.openCamera(withVideos) { onPicked(listOf(PickedFile(it.toString(), isCapture = true))) }
 
     override fun gallery(max: Int) {
-        scope.launch { onPicked(pickFromPhotos(max, withVideos).map(::picked)) }
+        scope.launch { onPicked(pickFromPhotos(max, withVideos).map { PickedFile(PickedPhotos.keep(it)) }) }
     }
 
     override fun files() {
-        scope.launch { onPicked(pickFromFiles(kinds.types).map(::picked)) }
+        scope.launch { onPicked(pickFromFiles(kinds.types).map { PickedFile(it.toString()) }) }
     }
-
-    private fun picked(copy: Path) = PickedFile(copy.toString())
 }
 
 private val FileKinds.types: List<UTType>

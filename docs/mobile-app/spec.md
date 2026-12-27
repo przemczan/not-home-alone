@@ -189,7 +189,7 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
 [design-system 0008](../design-system/decisions/0008-phone-navigation.md)):
 
 - **Sign-in** (no tabs): server address → Sign in → Custom Tab, or iOS's
-  browser sheet ([0035](decisions/0035-sign-in-and-live-updates-on-ios.md)) →
+  browser sheet ([0039](decisions/0039-sign-in-and-live-updates-on-ios.md)) →
   Finishing → Today, with the notification ask over it the first time. An
   app or server too old stops at the version prompt. On the Play build, when
   the server reports `googleAccountSignIn`, the screen also offers "Continue
@@ -354,11 +354,12 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   screen, Back and signing in. With reduced motion screens cut
   ([0034](decisions/0034-calm-motion-and-loading.md)).
 - **Back** closes the keyboard, then a panel, then a pushed screen;
-  on a tab root it goes to Today, and on Today the first
-  one says "Press Back again to exit" and the second leaves the app
-  ([0035](decisions/0035-two-backs-leave-the-app.md)).
+  on a tab root it goes to Today. On Android the first Back on Today says
+  "Press Back again to exit" and the second leaves the app
+  ([0035](decisions/0035-two-backs-leave-the-app.md)); on an iPhone it does
+  nothing there.
 - **A push notification** opens its item with the module's root under it.
-- **A share from another app** opens a screen over that app to pick the
+- **A share from another app** (Android) opens a screen over that app to pick the
   conversation and add a message; Send opens the conversation, where the files
   show until they are sent.
 
@@ -406,7 +407,7 @@ The account security, member, family and server admin screens
   that decides between Credential Manager and the browser
   ([0025](decisions/0025-native-passkeys-on-android.md)): only when the
   server's `/api/meta` answers `appPasskeys: true`, and never on iOS
-  ([0035](decisions/0035-sign-in-and-live-updates-on-ios.md)), does it ask
+  ([0039](decisions/0039-sign-in-and-live-updates-on-ios.md)), does it ask
   the system's prompt (`CredentialManagerPasskeyPrompt`, `androidx.credentials` in both
   flavors; the Play build adds Play services' provider for Android 13 and
   older). The member closing the prompt changes nothing; any other failure

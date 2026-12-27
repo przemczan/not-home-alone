@@ -33,7 +33,7 @@ language.
   - The app uses Android's per-app language (`AppCompatDelegate` locales,
     `LocaleManager` on Android 13 and later), so the system's app-language
     screen shows the same choice and changes it too. iOS's own setting for
-    the app does the same ([0035](0035-sign-in-and-live-updates-on-ios.md)).
+    the app does the same ([0039](0039-sign-in-and-live-updates-on-ios.md)).
 - **Notifications and push** keep the profile's language whatever this phone
   shows, as the server writes them.
 - Signing out clears neither: both are the phone's, not the account's.

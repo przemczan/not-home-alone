@@ -993,10 +993,10 @@
   <string name="accounts_settings_mobile_server_release">Server release</string>
   <string name="accounts_settings_mobile_server_updates">Server updates</string>
   <string name="accounts_settings_mobile_share_app">Share the app</string>
-  <string name="accounts_settings_mobile_share_app_apk">Scan the code with another phone to download the newest version from GitHub.</string>
+  <string name="accounts_settings_mobile_share_app_apk">Scan the code with an Android phone to download the newest version from GitHub.</string>
   <string name="accounts_settings_mobile_share_app_code">QR code with the app's address</string>
   <string name="accounts_settings_mobile_share_app_fdroid">Scan the code with another phone to open the app on F-Droid.</string>
-  <string name="accounts_settings_mobile_share_app_latest_release">Scan the code with another phone to open the latest release on GitHub, then pick the APK there.</string>
+  <string name="accounts_settings_mobile_share_app_latest_release">Scan the code with an Android phone to open the latest release on GitHub, then pick the APK there.</string>
   <string name="accounts_settings_mobile_share_app_play">Scan the code with another phone to open the app on Google Play.</string>
   <string name="accounts_settings_mobile_shared_device_used">Shared device · used %1$s</string>
   <string name="accounts_settings_mobile_sign_device_out">Sign it out</string>
@@ -4057,7 +4057,7 @@
   <string name="location_admin_settings_hosted_api_key_missing">Enter the key from the family's %1$s account.</string>
   <string name="location_admin_settings_hosted_description">Instead of the family's map file, the map can come from a map provider.</string>
   <string name="location_admin_settings_hosted_google_maps">Google Maps in the Google Play app</string>
-  <string name="location_admin_settings_hosted_google_maps_description">The Android app from Google Play shows Google Maps. The web app and the F-Droid app keep the map above.</string>
+  <string name="location_admin_settings_hosted_google_maps_description">The Android app from Google Play shows Google Maps. The web app, the F-Droid app and the iPhone app keep the map above.</string>
   <string name="location_admin_settings_hosted_saved">Map source saved.</string>
   <string name="location_admin_settings_hosted_source_label">Where the map comes from</string>
   <string name="location_admin_settings_hosted_sources_map_file_description">Nobody outside the family sees where members look.</string>
