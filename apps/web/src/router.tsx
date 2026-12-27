@@ -16,6 +16,7 @@ import {
   AppSignInPage,
   validateAppSignInSearch,
 } from "./surfaces/app-sign-in/app-sign-in-page.tsx";
+import { AccountLayout } from "./surfaces/account/account-layout.tsx";
 import { NewPasswordPage } from "./surfaces/account/new-password-page.tsx";
 import { NotificationSettingsPage } from "./surfaces/account/notifications-page.tsx";
 import { ProfilePage } from "./surfaces/account/profile-page.tsx";
@@ -35,6 +36,7 @@ import { EmailSettingsPage } from "./surfaces/settings/email-settings-page.tsx";
 import { FamilySettingsPage } from "./surfaces/settings/family-settings-page.tsx";
 import { FilesSettingsPage } from "./surfaces/settings/files-settings-page.tsx";
 import { ModulesSettingsPage } from "./surfaces/settings/modules-settings-page.tsx";
+import { SettingsLayout } from "./surfaces/settings/settings-layout.tsx";
 import { SignInSettingsPage } from "./surfaces/settings/sign-in-settings-page.tsx";
 import { validateSignInSettingsSearch } from "./surfaces/settings/sign-in-settings-search.ts";
 import { UpdatesSettingsPage } from "./surfaces/settings/updates-settings-page.tsx";
@@ -104,38 +106,44 @@ function createRouteTree(
     path: "/notifications",
     component: NotificationsPage,
   });
-  const modulesSettingsRoute = createRoute({
+  // Mounted once around every Settings tab, so the tab bar keeps its focus and place between them.
+  const settingsLayoutRoute = createRoute({
     getParentRoute: () => rootRoute,
+    id: "settings-layout",
+    component: SettingsLayout,
+  });
+  const modulesSettingsRoute = createRoute({
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/modules",
     component: ModulesSettingsPage,
   });
   const familySettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/family",
     component: FamilySettingsPage,
   });
   const filesSettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/files",
     component: () => <FilesSettingsPage surfaces={surfaces} />,
   });
   const emailSettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/email",
     component: EmailSettingsPage,
   });
   const backupsSettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/backups",
     component: BackupsSettingsPage,
   });
   const updatesSettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/updates",
     component: UpdatesSettingsPage,
   });
   const signInSettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/sign-in",
     validateSearch: validateSignInSettingsSearch,
     component: SignInSettingsRoute,
@@ -144,32 +152,38 @@ function createRouteTree(
     return <SignInSettingsPage adding={signInSettingsRoute.useSearch().add} />;
   }
   const auditLogSettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => settingsLayoutRoute,
     path: "/settings/audit-log",
     component: () => <AuditLogSettingsPage surfaces={surfaces} />,
   });
-  const profileRoute = createRoute({
+  // Mounted once around every Account tab, so the tab bar keeps its focus and place between them.
+  const accountLayoutRoute = createRoute({
     getParentRoute: () => rootRoute,
+    id: "account-layout",
+    component: AccountLayout,
+  });
+  const profileRoute = createRoute({
+    getParentRoute: () => accountLayoutRoute,
     path: "/account/profile",
     component: ProfilePage,
   });
   const signInHistoryRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => accountLayoutRoute,
     path: "/account/sign-ins",
     component: SignInHistoryPage,
   });
   const sessionsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => accountLayoutRoute,
     path: "/account/sessions",
     component: SessionsPage,
   });
   const signInMethodsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => accountLayoutRoute,
     path: "/account/sign-in-methods",
     component: SignInMethodsPage,
   });
   const notificationSettingsRoute = createRoute({
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => accountLayoutRoute,
     path: "/account/notifications",
     component: () => <NotificationSettingsPage surfaces={surfaces} />,
   });
@@ -205,19 +219,23 @@ function createRouteTree(
     membersRoute,
     memberRoute,
     notificationsRoute,
-    modulesSettingsRoute,
-    familySettingsRoute,
-    filesSettingsRoute,
-    emailSettingsRoute,
-    backupsSettingsRoute,
-    updatesSettingsRoute,
-    signInSettingsRoute,
-    auditLogSettingsRoute,
-    profileRoute,
-    signInHistoryRoute,
-    sessionsRoute,
-    signInMethodsRoute,
-    notificationSettingsRoute,
+    settingsLayoutRoute.addChildren([
+      modulesSettingsRoute,
+      familySettingsRoute,
+      filesSettingsRoute,
+      emailSettingsRoute,
+      backupsSettingsRoute,
+      updatesSettingsRoute,
+      signInSettingsRoute,
+      auditLogSettingsRoute,
+    ]),
+    accountLayoutRoute.addChildren([
+      profileRoute,
+      signInHistoryRoute,
+      sessionsRoute,
+      signInMethodsRoute,
+      notificationSettingsRoute,
+    ]),
     newPasswordRoute,
     appSignInRoute,
   ] as const;

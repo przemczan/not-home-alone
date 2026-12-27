@@ -3354,6 +3354,7 @@
     <item quantity="many">%1$d zmian na liście zakupów nie zostało jeszcze wysłanych i przepadnie. Aby je zachować, najpierw połącz się z internetem.</item>
     <item quantity="other">%1$d zmian na liście zakupów nie zostało jeszcze wysłanych i przepadnie. Aby je zachować, najpierw połącz się z internetem.</item>
   </plurals>
+  <string name="common_tabs_more">Więcej</string>
   <string name="common_theme_auto">Automatyczny</string>
   <string name="common_theme_dark">Ciemny</string>
   <string name="common_theme_label">Motyw</string>

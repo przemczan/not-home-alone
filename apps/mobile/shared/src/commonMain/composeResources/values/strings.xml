@@ -3196,6 +3196,7 @@
     <item quantity="one">%1$d change to the shopping list hasn't been sent yet and will be lost. Connect to the internet first to keep it.</item>
     <item quantity="other">%1$d changes to the shopping list haven't been sent yet and will be lost. Connect to the internet first to keep them.</item>
   </plurals>
+  <string name="common_tabs_more">More</string>
   <string name="common_theme_auto">Auto</string>
   <string name="common_theme_dark">Dark</string>
   <string name="common_theme_label">Theme</string>

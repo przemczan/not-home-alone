@@ -1,65 +1,79 @@
 import { PageHeader, PageLayout, Tabs } from "@nothomealone/design-system";
-import { Link } from "@tanstack/react-router";
+import { Link, Outlet, useChildMatches } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 // The avatar menu's entries lead to the same tabs, under the same names (shell/account-menu.tsx).
 const sections = [
-  { value: "profile", path: "/account/profile", labelKey: "accountMenu.profile" },
+  {
+    value: "profile",
+    path: "/account/profile",
+    labelKey: "accountMenu.profile",
+    introKey: "accounts:profile.intro",
+  },
   {
     value: "sign-in-methods",
     path: "/account/sign-in-methods",
     labelKey: "accountMenu.signInMethods",
+    introKey: "accounts:signInMethods.intro",
   },
   {
     value: "notifications",
     path: "/account/notifications",
     labelKey: "accountMenu.notifications",
+    introKey: "notifications:settings.intro",
   },
-  { value: "sign-ins", path: "/account/sign-ins", labelKey: "accountMenu.signIns" },
-  { value: "sessions", path: "/account/sessions", labelKey: "accountMenu.sessions" },
+  {
+    value: "sign-ins",
+    path: "/account/sign-ins",
+    labelKey: "accountMenu.signIns",
+    introKey: "accounts:signInHistory.intro",
+  },
+  {
+    value: "sessions",
+    path: "/account/sessions",
+    labelKey: "accountMenu.sessions",
+    introKey: "accounts:sessions.intro",
+  },
 ] as const;
 
-type AccountSection = (typeof sections)[number]["value"];
-
-interface AccountLayoutProps {
-  readonly current: AccountSection;
-  /** The tab's intro, under the tab bar, so its length never moves the tabs. */
-  readonly intro: string;
-  /** The tab's cards and Sections. */
-  readonly children?: ReactNode;
-}
-
 /**
- * The frame of every Account tab: the one-line title "Account", the tab bar, then the tab's intro
- * and its content. As in Settings, the title and tabs are the same on every tab, so moving between
- * them moves nothing; each tab keeps its own route.
+ * The layout route of the Account tabs: the one-line title "Account", the tab bar, the open tab's
+ * intro, then its page. As in Settings, the frame stays mounted from tab to tab.
  */
-export function AccountLayout({ current, intro, children }: AccountLayoutProps) {
-  const { t } = useTranslation();
+export function AccountLayout(): ReactNode {
+  const { t } = useTranslation(["common", "accounts", "notifications"]);
+  const openPath = useChildMatches({
+    select: (matches): string | undefined => matches[0]?.fullPath,
+  });
+  const current = sections.find((section) => section.path === openPath);
   return (
     <PageLayout>
-      <PageHeader title={t("account.title")} description={intro}>
+      <PageHeader
+        title={t("account.title")}
+        description={current === undefined ? undefined : t(current.introKey)}
+      >
         <Tabs
           aria-label={t("account.sectionsLabel")}
-          value={current}
+          moreLabel={t("tabs.more")}
+          value={current?.value}
           tabs={sections.map((section) => ({
             value: section.value,
             label: t(section.labelKey),
             href: section.path,
           }))}
-          renderLink={({ href, children: label, ...rest }) => {
+          renderLink={({ href, children, ...rest }) => {
             // Back from the plain href to the section's path, so the router still checks the link.
             const section = sections.find((candidate) => candidate.path === href);
             return section === undefined ? null : (
               <Link to={section.path} {...rest}>
-                {label}
+                {children}
               </Link>
             );
           }}
         />
       </PageHeader>
-      {children}
+      <Outlet />
     </PageLayout>
   );
 }

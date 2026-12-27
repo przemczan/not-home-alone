@@ -37,7 +37,6 @@ import {
   useUpdateSettings,
   useUpdates,
 } from "../../api/updates.ts";
-import { AdminGate } from "../../shell/admin-gate.tsx";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { useFormatMoment } from "../../shell/format-moment.ts";
 import {
@@ -51,7 +50,6 @@ import {
   UPDATE_STEP_COUNT,
   updateFromUiOn,
 } from "./update-commands.ts";
-import { SettingsLayout } from "./settings-layout.tsx";
 import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 
 /**
@@ -60,29 +58,17 @@ import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
  * through the helper service, or the commands to copy where Settings can't install.
  */
 export function UpdatesSettingsPage() {
-  return (
-    <AdminGate>
-      <UpdatesSettings />
-    </AdminGate>
-  );
-}
-
-function UpdatesSettings() {
   const { t } = useTranslation();
   const updates = useUpdates();
-  return (
-    <SettingsLayout current="updates" intro={t("settings.updates.intro")}>
-      {updates.isSuccess ? (
-        <Updates overview={updates.data} />
-      ) : (
-        <SettingsLoadState
-          title={t("settings.updates.release.title")}
-          query={updates}
-          loadFailed={t("settings.updates.loadFailed")}
-          rows={3}
-        />
-      )}
-    </SettingsLayout>
+  return updates.isSuccess ? (
+    <Updates overview={updates.data} />
+  ) : (
+    <SettingsLoadState
+      title={t("settings.updates.release.title")}
+      query={updates}
+      loadFailed={t("settings.updates.loadFailed")}
+      rows={3}
+    />
   );
 }
 

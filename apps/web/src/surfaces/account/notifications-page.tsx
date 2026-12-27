@@ -15,7 +15,6 @@ import {
   type PushSupport,
 } from "../../shell/push-device.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
-import { AccountLayout } from "./account-layout.tsx";
 import { NotificationSettingsSections, SwitchRow } from "./notification-settings-sections.tsx";
 
 /**
@@ -28,12 +27,11 @@ export function NotificationSettingsPage({
 }: {
   readonly surfaces: readonly WebSurface[];
 }) {
-  const { t } = useTranslation("notifications");
   return (
-    <AccountLayout current="notifications" intro={t("settings.intro")}>
+    <>
       <PushSection />
       <NotificationSettingsSections surfaces={surfaces} />
-    </AccountLayout>
+    </>
   );
 }
 

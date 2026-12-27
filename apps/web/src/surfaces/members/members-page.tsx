@@ -64,6 +64,7 @@ export function MembersPage({ tab }: { readonly tab: string | undefined }) {
           <Tabs
             id={tabsId}
             aria-label={t("members.title")}
+            moreLabel={t("tabs.more", { ns: "common" })}
             value={current}
             onChange={(value) => {
               const picked = tabs.find((candidate) => candidate === value);

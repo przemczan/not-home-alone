@@ -1,1 +1,1 @@
-export { Menu, type MenuItem, type MenuProps } from "./Menu.tsx";
+export { Menu, type MenuItem, type MenuLinkProps, type MenuProps } from "./Menu.tsx";

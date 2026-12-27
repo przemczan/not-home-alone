@@ -32,6 +32,9 @@
     "unread": "Nieprzeczytane: {{count}}"
   },
   "signOut": "Wyloguj się",
+  "tabs": {
+    "more": "Więcej"
+  },
   "signOutConfirm": {
     "title": "Wylogować się?",
     "unsentChangesWillBeLost_one": "{{count}} zmiana na liście zakupów nie została jeszcze wysłana i przepadnie. Aby ją zachować, najpierw połącz się z internetem.",

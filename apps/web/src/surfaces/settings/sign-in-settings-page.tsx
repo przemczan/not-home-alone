@@ -9,11 +9,9 @@ import { Field, FieldRow, Input, useToast } from "@nothomealone/design-system";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useChangeSecuritySettings, useSecuritySettings } from "../../api/security-settings.ts";
-import { AdminGate } from "../../shell/admin-gate.tsx";
 import { checkWholeNumber, securitySaveError } from "./security-settings-form.ts";
 import { SessionLifetimesGroup } from "./session-lifetimes-group.tsx";
 import { SettingsFormSection } from "../../shell/settings-form-section.tsx";
-import { SettingsLayout } from "./settings-layout.tsx";
 import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 import { SsoProvidersGroup } from "./sso-providers-group.tsx";
 
@@ -28,18 +26,10 @@ interface SignInSettingsPageProps {
  * lifetimes.
  */
 export function SignInSettingsPage({ adding }: SignInSettingsPageProps) {
-  return (
-    <AdminGate>
-      <SignInSettings adding={adding} />
-    </AdminGate>
-  );
-}
-
-function SignInSettings({ adding }: SignInSettingsPageProps) {
   const { t } = useTranslation();
   const settings = useSecuritySettings();
   return (
-    <SettingsLayout current="sign-in" intro={t("settings.signIn.intro")}>
+    <>
       <SsoProvidersGroup adding={adding} />
       {settings.isSuccess ? (
         <FailedSignInLimits settings={settings.data} />
@@ -53,7 +43,7 @@ function SignInSettings({ adding }: SignInSettingsPageProps) {
         />
       )}
       <SessionLifetimesGroup />
-    </SettingsLayout>
+    </>
   );
 }
 

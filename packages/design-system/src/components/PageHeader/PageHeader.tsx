@@ -34,11 +34,11 @@ export interface PageHeaderProps {
 
 /**
  * The top of a page, in the same place on every page (spec.md › Page layout): a one-line title row
- * with the page's actions, then a fixed 48px tab bar that scrolls sideways when the tabs are given
- * as `children`. On phones the title row scrolls away and the tab bar sticks under the app bar;
- * from 768px the title row and tab bar stick together at the top of the content. Put it first in a
- * PageLayout, whose box is what they stick within. The notice of a PageNoticeProvider around it
- * shows right after it (after the intro with tabs), outside the sticky part.
+ * with the page's actions, then a fixed 48px tab bar when the tabs are given as `children`. On
+ * phones the title row scrolls away and the tab bar sticks under the app bar; from 768px the title
+ * row and tab bar stick together at the top of the content. Put it first in a PageLayout, whose box
+ * is what they stick within. The notice of a PageNoticeProvider around it shows right after it
+ * (after the intro with tabs), outside the sticky part.
  *
  * @example
  * <PageHeader title="Settings" description="Who the family is and how it signs in.">

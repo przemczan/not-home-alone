@@ -1,7 +1,7 @@
 import { expect, test } from "./support/test.ts";
 import { signedInFamily } from "./support/family.ts";
 import { expectTouchFriendly } from "./support/layout.ts";
-import { goTo } from "./support/navigation.ts";
+import { goTo, openTab } from "./support/navigation.ts";
 
 test("Settings › Backups shows the target as not set and takes a snapshot by hand", async ({
   browser,
@@ -9,10 +9,7 @@ test("Settings › Backups shows the target as not set and takes a snapshot by h
   const [admin] = await signedInFamily(browser, [{ role: "parent", isAdmin: true }]);
   await admin.goto("/");
   await goTo(admin, "Ustawienia");
-  await admin
-    .getByRole("navigation", { name: "Sekcje ustawień" })
-    .getByRole("link", { name: "Kopie zapasowe" })
-    .click();
+  await openTab(admin.getByRole("navigation", { name: "Sekcje ustawień" }), "Kopie zapasowe");
 
   await expect(admin.getByRole("heading", { level: 1, name: "Ustawienia" })).toBeVisible();
   await expect(admin.getByText("Nie ustawiono")).toBeVisible();

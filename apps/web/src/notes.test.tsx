@@ -854,6 +854,10 @@ describe("folders, pins and archive", () => {
       "aria-current",
       "page",
     );
+    // Only the open place is current, though every place shares the page's path.
+    expect(within(tabs).getByRole("link", { name: "All notes" })).not.toHaveAttribute(
+      "aria-current",
+    );
     // The chosen folder's intro, with its menu.
     expect(screen.getByRole("heading", { level: 2, name: "Trips" })).toBeVisible();
     expect(screen.getByText("1 note · Only you see this folder.")).toBeVisible();

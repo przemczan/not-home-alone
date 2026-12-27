@@ -32,6 +32,9 @@
     "unread": "{{count}} unread"
   },
   "signOut": "Sign out",
+  "tabs": {
+    "more": "More"
+  },
   "signOutConfirm": {
     "title": "Sign out?",
     "unsentChangesWillBeLost_one": "{{count}} change to the shopping list hasn't been sent yet and will be lost. Connect to the internet first to keep it.",

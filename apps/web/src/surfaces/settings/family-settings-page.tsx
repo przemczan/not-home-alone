@@ -9,10 +9,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useChangeFamilySettings, useFamilySettings } from "../../api/family-settings.ts";
 import { commonErrorKey, problemTypeOf } from "../../shell/errors.ts";
-import { AdminGate } from "../../shell/admin-gate.tsx";
 import { timeZoneOptions } from "../../shell/time-zones.ts";
 import { SettingsFormSection } from "../../shell/settings-form-section.tsx";
-import { SettingsLayout } from "./settings-layout.tsx";
 import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
 
 /**
@@ -20,28 +18,16 @@ import { SettingsLoadState } from "../../shell/settings-load-state.tsx";
  * (accounts decision 0021).
  */
 export function FamilySettingsPage() {
-  return (
-    <AdminGate>
-      <FamilySettings />
-    </AdminGate>
-  );
-}
-
-function FamilySettings() {
   const { t } = useTranslation();
   const settings = useFamilySettings();
-  return (
-    <SettingsLayout current="family" intro={t("settings.family.intro")}>
-      {settings.isSuccess ? (
-        <FamilySettingsForm settings={settings.data} />
-      ) : (
-        <SettingsLoadState
-          title={t("settings.family.group")}
-          query={settings}
-          loadFailed={t("settings.family.loadFailed")}
-        />
-      )}
-    </SettingsLayout>
+  return settings.isSuccess ? (
+    <FamilySettingsForm settings={settings.data} />
+  ) : (
+    <SettingsLoadState
+      title={t("settings.family.group")}
+      query={settings}
+      loadFailed={t("settings.family.loadFailed")}
+    />
   );
 }
 

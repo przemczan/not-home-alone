@@ -51,8 +51,6 @@ function relativeImports(source: string, from: string): Map<string, string> {
 
 /** The layouts a page may render PageLayout and PageHeader through. */
 const knownLayouts: Readonly<Record<string, string>> = {
-  "surfaces/settings/settings-layout.tsx": "SettingsLayout, the frame of every Settings tab",
-  "surfaces/account/account-layout.tsx": "AccountLayout, the frame of every Account tab",
   "shell/page-message.tsx": "PageMessage, the frame of Not found, Not available and Switched off",
 };
 
@@ -77,10 +75,26 @@ const signedOutPages: Readonly<Record<string, string>> = {
     "signed in, standalone: confirming the native app's sign-in, opened from the app",
 };
 
+const settingsTab = "a child route of SettingsLayout (settings-layout.tsx), the frame of every tab";
+const accountTab = "a child route of AccountLayout (account-layout.tsx), the frame of every tab";
+
 /** Route pages that render no PageLayout of their own. */
 const withoutPageLayout: Readonly<Record<string, string>> = {
   "surfaces/chat/conversation-page.tsx":
     "a child route of ChatLayout (chat-layout.tsx), whose PageLayout fill frames the list and the conversation",
+  "surfaces/settings/modules-settings-page.tsx": settingsTab,
+  "surfaces/settings/family-settings-page.tsx": settingsTab,
+  "surfaces/settings/files-settings-page.tsx": settingsTab,
+  "surfaces/settings/email-settings-page.tsx": settingsTab,
+  "surfaces/settings/backups-settings-page.tsx": settingsTab,
+  "surfaces/settings/updates-settings-page.tsx": settingsTab,
+  "surfaces/settings/sign-in-settings-page.tsx": settingsTab,
+  "surfaces/settings/audit-log-settings-page.tsx": settingsTab,
+  "surfaces/account/profile-page.tsx": accountTab,
+  "surfaces/account/sign-in-methods/sign-in-methods-page.tsx": accountTab,
+  "surfaces/account/notifications-page.tsx": accountTab,
+  "surfaces/account/sign-in-history-page.tsx": accountTab,
+  "surfaces/account/sessions-page.tsx": accountTab,
 };
 
 /** Route pages with PageLayout but no PageHeader. */
@@ -99,6 +113,8 @@ const routeModulesNotNamedPage: Readonly<Record<string, string>> = {
   "surfaces/notes/note-history.tsx": "a note's history and its versions, NoteHistoryPage",
   "surfaces/chat/chat-layout.tsx":
     "Chat's layout route: the list, and the open conversation beside it from 768px",
+  "surfaces/settings/settings-layout.tsx": "the layout route of the Settings tabs",
+  "surfaces/account/account-layout.tsx": "the layout route of the Account tabs",
 };
 
 /**

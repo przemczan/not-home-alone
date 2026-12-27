@@ -63,6 +63,7 @@ export function TasksPage() {
         <Tabs
           id={tabsId}
           aria-label={t("views.label")}
+          moreLabel={t("tabs.more", { ns: "common" })}
           value={view}
           tabs={taskViews.map((value) => ({ value, label: t(`views.${value}`) }))}
           onChange={(value) => {

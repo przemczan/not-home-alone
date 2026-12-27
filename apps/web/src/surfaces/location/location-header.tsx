@@ -33,6 +33,7 @@ export function LocationHeader({ current }: { readonly current: LocationTab }) {
     >
       <Tabs
         aria-label={t("name")}
+        moreLabel={t("tabs.more", { ns: "common" })}
         value={current}
         tabs={[
           { value: "map", href: mapPath, label: t("tabs.map") },
@@ -40,7 +41,7 @@ export function LocationHeader({ current }: { readonly current: LocationTab }) {
           { value: "sharing", href: sharingPath, label: t("tabs.sharing") },
         ]}
         renderLink={({ href, children, ...rest }) => (
-          <Link to={href} {...rest}>
+          <Link to={href} activeOptions={{ exact: true }} {...rest}>
             {children}
           </Link>
         )}
