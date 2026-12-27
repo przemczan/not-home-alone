@@ -19,7 +19,7 @@ literals and finds releases by git tag
 ([f-droid.md](../research/f-droid.md)). AGP 9's KMP library plugin has no
 flavors, so flavors live in `androidApp`
 ([0001](0001-kmp-project-layout.md)). How push reaches phones is still open
-([notifications README](../../notifications/README.md#later-mobile-app)).
+([notifications README](../../notifications/README.md#the-mobile-app)).
 
 ## Decision
 
@@ -55,7 +55,7 @@ flavors, so flavors live in `androidApp`
   signed APK and one key covers F-Droid, Play and a direct download.
 - **Push:** whatever the notifications domain decides must work in `fdroid`
   with no FCM; only its Google part may sit in `play`. The decision is
-  [notifications'](../../notifications/README.md#later-mobile-app).
+  [notifications'](../../notifications/README.md#the-mobile-app).
 - **Licences:** every library added to the app is checked to be free
   software first, as Compose Unstyled is
   ([0002](0002-compose-unstyled-components.md)).

@@ -19,6 +19,12 @@ struct FamilyServer {
         let documentFile: String
     }
 
+    /// The sign-in of the family's admin, who also has a second step.
+    struct Admin: Decodable {
+        let username: String
+        let password: String
+    }
+
     /// A file sent to the family's General conversation.
     struct ChatFile: Decodable {
         let name: String
@@ -62,11 +68,28 @@ struct FamilyServer {
         let url: String?
     }
 
+    private struct AdminCode: Decodable {
+        let code: String
+    }
+
     private struct Nothing: Decodable {}
 
     private let origin = URL(string: "http://127.0.0.1:8473")!
 
     func family() async throws -> Family { try await send("GET", "/family") }
+
+    func admin() async throws -> Admin { try await send("GET", "/admin") }
+
+    /// A code for the admin's second step. Can take half a minute, until one not used before is due.
+    func adminCode() async throws -> String {
+        let answer: AdminCode = try await send("GET", "/admin-code")
+        return answer.code
+    }
+
+    /// Ends what the sign-in sheet's browser keeps, so that it asks for a username and password again.
+    func endBrowserSessions() async throws {
+        let _: Nothing = try await send("POST", "/browser-sessions/end", body: [:])
+    }
 
     func items() async throws -> [String] { try await send("GET", "/items") }
 

@@ -58,20 +58,26 @@ engine is Darwin, in the place of OkHttp. Tink, Credential Manager and the
 UnifiedPush connector are in `androidMain` only. MapLibre is in `phoneMain`,
 which Android and iOS share and the tests' JVM target doesn't.
 
-### Stand-ins
+### No stand-ins left
 
-These compile and do nothing, or say no, until their Task gives them an iOS
-side. Secure storage, network and foreground state, the browser sheet and the
-system's language have theirs ([0035](0035-sign-in-and-live-updates-on-ios.md)),
-as do files, photos, the camera and sharing
-([0036](0036-files-photos-and-sharing-on-ios.md)), the time picker, hidden
-secrets and the status bar ([0037](0037-the-look-and-habits-of-ios.md)), the
-family map ([0037](0037-family-map-on-ios.md)), and this phone's location
+The first build had stand-ins that compiled and did nothing, or said no. Each
+has its iOS side now: secure storage, network and foreground state, the browser
+sheet and the system's language
+([0035](0035-sign-in-and-live-updates-on-ios.md)), files, photos, the camera
+and sharing ([0036](0036-files-photos-and-sharing-on-ios.md)), the time picker,
+hidden secrets and the status bar ([0037](0037-the-look-and-habits-of-ios.md)),
+the family map ([0037](0037-family-map-on-ios.md)), and this phone's location
 ([0038](0038-sharing-this-phones-location-on-ios.md)).
 
-| What                                                                                              | Task                                                                                                       |
-| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| The list of open-source libraries, and asking the keyboard not to learn                            | [Go through every module](/tasks/b4a2e52b-bc80-4596-9d3a-77a4855c614e)                                     |
+Two are small enough to say here:
+
+- **The open-source licences:** the shared build lists the iOS libraries with
+  the AboutLibraries plugin and puts the list in the app's Compose resources.
+  The plugin's own task for an iOS target finds none, as it looks for JVM
+  classpaths, so `exportIosLibraries` names the iOS one.
+- **A keyboard that learns nothing:** iOS has no switch for it. Its keyboard
+  learns nothing from a field without autocorrection, so a field for a secret
+  link turns that off.
 
 ### Not on iOS
 

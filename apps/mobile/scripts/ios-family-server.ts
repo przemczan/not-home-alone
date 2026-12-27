@@ -5,6 +5,12 @@
  *
  *   GET  /family       where the server is, who signs in on the phone, the names of their list and document, who is on
  *                      the map for them, and a place of the family
+ *   GET  /admin        {"username", "password"}: the admin's sign-in
+ *   GET  /admin-code   {"code": …}: a code for the admin's second step, not used before; answers once one is due, which
+ *                      can take up to 30 seconds
+ *   POST /browser-sessions/end
+ *                      signs the admin and who signs in on the phone out of every browser, so that the app's sign-in
+ *                      sheet asks for a username and password again
  *   GET  /items        the names of the list's items, as the server has them
  *   POST /items        {"name": …}: another member adds an item to the list
  *   GET  /chat-files   the files sent to the family's General conversation, the newest message's first
@@ -34,13 +40,23 @@ import { json } from "node:stream/consumers";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Duplex } from "node:stream";
 import { nextTotpCode } from "../../../e2e/support/totp.ts";
+import { fillModules } from "./ios-demo-family.ts";
+import {
+  type ApiSession,
+  apiSession,
+  listAt,
+  LOOPBACK,
+  type Member,
+  pdfWith,
+  PROXY_PORT,
+  PUBLIC_ORIGIN,
+  SERVER_PORT,
+  textAt,
+  valueAt,
+} from "./ios-family-api.ts";
 
-const LOOPBACK = "127.0.0.1";
-const SERVER_PORT = 8472;
-const PROXY_PORT = 8443;
 const UNTRUSTED_PORT = 8444;
 const CONTROL_PORT = 8473;
-const PUBLIC_ORIGIN = `https://localhost:${String(PROXY_PORT)}`;
 const START_TIMEOUT_MS = 60_000;
 /** Longer than a test's pauses: Node's 5 seconds can close a connection just as a browser sends a form on it. */
 const IDLE_CONNECTION_TIMEOUT_MS = 120_000;
@@ -84,21 +100,6 @@ class Traffic {
   tilesFail = false;
 }
 
-interface Member {
-  readonly id: string;
-  readonly username: string;
-  readonly password: string;
-  readonly session: ApiSession;
-}
-
-/** The API as one member uses it, on a session of their own. */
-interface ApiSession {
-  /** Answers the body, and throws unless it went well. */
-  readonly call: (method: string, route: string, body?: unknown) => Promise<unknown>;
-  /** Uploads a file whole; answers the stored file's id. */
-  readonly upload: (name: string, mediaType: string, bytes: Buffer) => Promise<string>;
-}
-
 async function main(directory: string): Promise<void> {
   const dataDirectory = path.join(directory, "data");
   mkdirSync(dataDirectory, { recursive: true });
@@ -119,7 +120,7 @@ async function main(directory: string): Promise<void> {
     dataDirectory,
   ]);
   await startServer(environment);
-  const { admin, phoneMember } = await makeFamily(environment);
+  const { admin, adminTotp, phoneMember, child } = await makeFamily(environment);
   const listId = textAt(
     await admin.session.call("POST", "/shopping-list/lists", { name: LIST_NAME }),
     "id",
@@ -132,12 +133,13 @@ async function main(directory: string): Promise<void> {
   });
   await admin.session.call("POST", `/shopping-list/lists/${listId}/items`, { name: "Milk" });
   await putOnTheMap(admin, phoneMember);
+  await fillModules({ admin, phoneMember, child });
 
   const traffic = new Traffic();
   const proxy = new HttpsProxy(PROXY_PORT, certificateIn(directory, "server"), traffic);
   await proxy.open();
   await new HttpsProxy(UNTRUSTED_PORT, certificateIn(directory, "untrusted"), traffic).open();
-  await startControl({ admin, phoneMember, listId, traffic, proxy });
+  await startControl({ admin, adminTotp, phoneMember, listId, traffic, proxy });
   console.log(`The family's server is at ${PUBLIC_ORIGIN}`);
 }
 
@@ -179,10 +181,22 @@ async function answers(url: string): Promise<boolean> {
   }
 }
 
-/** Tomek, the admin, and Anna, who signs in on the phone: she isn't an admin, so she needs no second step. */
-async function makeFamily(
-  environment: NodeJS.ProcessEnv,
-): Promise<{ readonly admin: Member; readonly phoneMember: Member }> {
+/** The admin's authenticator app: its setup key and the time step of the last code it gave. */
+interface Authenticator {
+  readonly setupKey: string;
+  lastUsedStep: number;
+}
+
+/**
+ * Tomek, the admin, Anna, who signs in on the phone: she isn't an admin, so she needs no second step, and their child
+ * Jan.
+ */
+async function makeFamily(environment: NodeJS.ProcessEnv): Promise<{
+  readonly admin: Member;
+  readonly adminTotp: Authenticator;
+  readonly phoneMember: Member;
+  readonly child: Member;
+}> {
   const setupLink = execFileSync(
     process.execPath,
     [path.join(serverDist, "cli.js"), "setup-link"],
@@ -191,7 +205,8 @@ async function makeFamily(
   const admin = { username: "tomek", password: newPassword(), session: apiSession() };
   const token = tokenOf(setupLink.trim());
   const started = await admin.session.call("POST", "/setup/second-factor/start", { token });
-  const { code } = await nextTotpCode(textAt(started, "setupKey"), null);
+  const setupKey = textAt(started, "setupKey");
+  const { code, step } = await nextTotpCode(setupKey, null);
   const checked = await admin.session.call("POST", "/setup/second-factor/check", {
     token,
     enrolmentToken: textAt(started, "enrolmentToken"),
@@ -207,16 +222,17 @@ async function makeFamily(
     secondFactor: { enrolmentToken: textAt(checked, "enrolmentToken"), code },
   });
 
-  const phoneMember = { username: "anna", password: newPassword(), session: apiSession() };
-  const added = await admin.session.call("POST", "/members", {
-    username: phoneMember.username,
-    displayName: "Anna",
-    role: "parent",
-  });
-  await phoneMember.session.call("POST", "/setup", {
-    token: tokenOf(textAt(added, "setupLink", "url")),
-    password: phoneMember.password,
-  });
+  const addMember = async (username: string, displayName: string, role: "parent" | "child") => {
+    const member = { username, password: newPassword(), session: apiSession() };
+    const added = await admin.session.call("POST", "/members", { username, displayName, role });
+    await member.session.call("POST", "/setup", {
+      token: tokenOf(textAt(added, "setupLink", "url")),
+      password: member.password,
+    });
+    return member;
+  };
+  const phoneMember = await addMember("anna", "Anna", "parent");
+  const child = await addMember("jan", "Jan", "child");
   const members = listAt(await admin.session.call("GET", "/members"), "members");
   const idOf = ({ username }: { readonly username: string }): string =>
     textAt(
@@ -225,19 +241,23 @@ async function makeFamily(
     );
   return {
     admin: { ...admin, id: idOf(admin) },
+    adminTotp: { setupKey, lastUsedStep: step },
     phoneMember: { ...phoneMember, id: idOf(phoneMember) },
+    child: { ...child, id: idOf(child) },
   };
+}
+
+async function shareWith(member: Member, other: Member): Promise<void> {
+  await member.session.call("PUT", "/location/sharing", {
+    shareWith: [other.id],
+    pausedUntil: null,
+    stopped: false,
+    checkInRecipients: [other.id],
+  });
 }
 
 /** Tomek and Anna share their location with each other; Tomek's phone sends his way to School, and he checks in there. */
 async function putOnTheMap(admin: Member, phoneMember: Member): Promise<void> {
-  const shareWith = async (member: Member, other: Member): Promise<unknown> =>
-    member.session.call("PUT", "/location/sharing", {
-      shareWith: [other.id],
-      pausedUntil: null,
-      stopped: false,
-      checkInRecipients: [other.id],
-    });
   await shareWith(admin, phoneMember);
   await shareWith(phoneMember, admin);
   for (const place of [HOME, SCHOOL]) await admin.session.call("POST", "/location/places", place);
@@ -294,96 +314,6 @@ function newPassword(): string {
 
 function tokenOf(setupLink: string): string {
   return new URL(setupLink).hash.slice(1);
-}
-
-/** Calls the API as the web app does, keeping the session's cookies, or as the app does, with its `bearerToken`. */
-function apiSession(bearerToken?: string): ApiSession {
-  const cookies = new Map<string, string>();
-  const send = async (
-    method: string,
-    route: string,
-    headers: Record<string, string>,
-    body?: string | Uint8Array<ArrayBuffer>,
-  ): Promise<Response> => {
-    const response = await fetch(`http://${LOOPBACK}:${String(SERVER_PORT)}${route}`, {
-      method,
-      headers: {
-        origin: PUBLIC_ORIGIN,
-        "x-nha-request": "1",
-        ...(bearerToken === undefined
-          ? { cookie: [...cookies].map(([name, value]) => `${name}=${value}`).join("; ") }
-          : { authorization: `Bearer ${bearerToken}` }),
-        ...headers,
-      },
-      ...(body === undefined ? {} : { body }),
-    });
-    if (!response.ok) {
-      throw new Error(`${method} ${route}: ${String(response.status)} ${await response.text()}`);
-    }
-    for (const cookie of response.headers.getSetCookie()) {
-      const [pair = ""] = cookie.split(";");
-      const equals = pair.indexOf("=");
-      cookies.set(pair.slice(0, equals), pair.slice(equals + 1));
-    }
-    return response;
-  };
-  return {
-    call: async (method, route, body) => {
-      const jsonHeaders = { "content-type": "application/json" };
-      const response = await (body === undefined
-        ? send(method, `/api/v1${route}`, {})
-        : send(method, `/api/v1${route}`, jsonHeaders, JSON.stringify(body)));
-      const text = await response.text();
-      return text === "" ? undefined : JSON.parse(text);
-    },
-    upload: async (name, mediaType, bytes) => {
-      const tus = { "tus-resumable": "1.0.0" };
-      const created = await send("POST", "/api/v1/uploads", {
-        ...tus,
-        "upload-length": String(bytes.length),
-        "upload-metadata": `filename ${base64(name)},filetype ${base64(mediaType)}`,
-      });
-      const sent = await send(
-        "PATCH",
-        headerOf(created, "location"),
-        { ...tus, "upload-offset": "0", "content-type": "application/offset+octet-stream" },
-        Uint8Array.from(bytes),
-      );
-      return headerOf(sent, "upload-file-id");
-    },
-  };
-}
-
-function base64(text: string): string {
-  return Buffer.from(text).toString("base64");
-}
-
-function headerOf(response: Response, name: string): string {
-  const value = response.headers.get(name);
-  if (value === null) throw new Error(`No ${name} in the answer`);
-  return value;
-}
-
-/** A PDF of one page that says `text`, whole enough for the phone's own preview. */
-function pdfWith(text: string): Buffer {
-  const drawing = `BT /F1 24 Tf 40 200 Td (${text}) Tj ET`;
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-    `<< /Length ${String(drawing.length)} >>\nstream\n${drawing}\nendstream`,
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-  ];
-  let pdf = "%PDF-1.4\n";
-  const offsets = objects.map((object, index) => {
-    const offset = pdf.length;
-    pdf += `${String(index + 1)} 0 obj\n${object}\nendobj\n`;
-    return `${String(offset).padStart(10, "0")} 00000 n \n`;
-  });
-  const size = String(objects.length + 1);
-  const table = `xref\n0 ${size}\n0000000000 65535 f \n${offsets.join("")}`;
-  const trailer = `trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${String(pdf.length)}\n%%EOF\n`;
-  return Buffer.from(pdf + table + trailer, "latin1");
 }
 
 interface Certificate {
@@ -522,6 +452,7 @@ function headOf(answer: IncomingMessage): string {
 
 interface Control {
   readonly admin: Member;
+  readonly adminTotp: Authenticator;
   readonly phoneMember: Member;
   readonly listId: string;
   readonly traffic: Traffic;
@@ -531,6 +462,7 @@ interface Control {
 /** The port the tests steer the family and the network through. */
 async function startControl({
   admin,
+  adminTotp,
   phoneMember,
   listId,
   traffic,
@@ -540,6 +472,17 @@ async function startControl({
   const watch = async (memberIds: readonly string[]): Promise<unknown> =>
     admin.session.call("PUT", "/location/watching", { memberIds });
   const list = `/shopping-list/lists/${listId}`;
+  // One at a time, so that no two answers carry the same code.
+  let lastCode: Promise<unknown> = Promise.resolve();
+  const adminCode = async (): Promise<string> => {
+    const next = lastCode.then(async () => {
+      const { code, step } = await nextTotpCode(adminTotp.setupKey, adminTotp.lastUsedStep);
+      adminTotp.lastUsedStep = step;
+      return code;
+    });
+    lastCode = next;
+    return next;
+  };
   const routes: Record<string, (body: unknown) => Promise<unknown>> = {
     "GET /family": async () => ({
       server: new URL(PUBLIC_ORIGIN).host,
@@ -551,6 +494,12 @@ async function startControl({
       document: DOCUMENT_TITLE,
       documentFile: DOCUMENT_FILE,
     }),
+    "GET /admin": async () => ({ username: admin.username, password: admin.password }),
+    "GET /admin-code": async () => ({ code: await adminCode() }),
+    "POST /browser-sessions/end": async () => {
+      for (const { session } of [admin, phoneMember]) await endOtherBrowserSessions(session);
+      return {};
+    },
     "GET /items": async () => itemNames(await admin.session.call("GET", list)),
     "POST /items": async (body) => {
       await admin.session.call("POST", `${list}/items`, { name: textAt(body, "name") });
@@ -620,27 +569,17 @@ async function startControl({
   await once(control, "listening");
 }
 
+/** Not all sessions at once, as that ends the one this script uses too. */
+async function endOtherBrowserSessions(session: ApiSession): Promise<void> {
+  const sessions = listAt(await session.call("GET", "/account/sessions"), "sessions");
+  for (const one of sessions) {
+    if (valueAt(one, "current") === true || valueAt(one, "client") !== "browser") continue;
+    await session.call("DELETE", `/account/sessions/${textAt(one, "id")}`);
+  }
+}
+
 function itemNames(list: unknown): string[] {
   return listAt(list, "items").map((item) => textAt(item, "name"));
-}
-
-function listAt(value: unknown, key: string): readonly unknown[] {
-  const found = valueAt(value, key);
-  if (!Array.isArray(found)) throw new Error(`No list of ${key} in the answer`);
-  return found;
-}
-
-function valueAt(value: unknown, key: string): unknown {
-  return typeof value === "object" && value !== null
-    ? Object.getOwnPropertyDescriptor(value, key)?.value
-    : undefined;
-}
-
-/** The text under the keys, one inside the other. */
-function textAt(value: unknown, ...keys: string[]): string {
-  const found = keys.reduce(valueAt, value);
-  if (typeof found !== "string") throw new Error(`No ${keys.join(".")} in the answer`);
-  return found;
 }
 
 const [folder] = process.argv.slice(2);

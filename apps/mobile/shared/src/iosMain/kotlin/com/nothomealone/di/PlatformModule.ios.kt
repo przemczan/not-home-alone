@@ -66,8 +66,8 @@ import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.platform.SecureStore
 import com.nothomealone.platform.TextSharer
 import com.nothomealone.platform.appDataFolder
+import com.nothomealone.settings.IosOpenSourceLibraries
 import com.nothomealone.settings.OpenSourceLibraries
-import com.nothomealone.settings.OpenSourceLibrariesMissing
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin
 import kotlinx.io.files.Path
@@ -79,9 +79,7 @@ import org.koin.dsl.module
 import platform.CoreLocation.CLLocationManager
 import platform.Foundation.NSTemporaryDirectory
 
-/**
- * What is a stand-in, and the Task that replaces each, is in docs/mobile-app/decisions/0033-ios-app.md#stand-ins.
- */
+/** What the iPhone app leaves out, and why, is in docs/mobile-app/decisions/0033-ios-app.md#not-on-ios. */
 actual val platformModule: Module =
     module {
         // Nothing the server answers is kept on disk, where a sign-out wouldn't clear it.
@@ -106,18 +104,17 @@ actual val platformModule: Module =
         // The map's session ends with sign-out.
         single { MapLibreFamilyMap } bind SignOutCleaner::class
 
+        single<OpenSourceLibraries> { IosOpenSourceLibraries }
+
         locationSharing()
 
-        // Not on iOS, or not in this Initiative.
+        // Not on iOS.
         single<PushConnector> { NoPushConnector }
         single<NotificationPermission> { NoNotificationPermission }
         single<PhoneAccountSignIn> { PhoneAccountSignIn.Unavailable }
         single<PasskeyPrompt> { PasskeyPrompt.Unavailable }
         single<AppInstaller> { NoAppInstaller }
         single { AppUpdateCache(Path(NSTemporaryDirectory(), "app-updates")) }
-
-        // Stand-ins.
-        single { OpenSourceLibraries { throw OpenSourceLibrariesMissing("The iOS build lists no libraries yet") } }
     }
 
 /** Sharing this phone's location (docs/mobile-app/decisions/0038). */

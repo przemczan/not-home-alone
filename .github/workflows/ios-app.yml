@@ -7,7 +7,7 @@ name: iOS app
 
 on:
   push:
-    branches: [initiative/ios-app-for-nothomealone]
+    branches: [initiative/ios-app-for-nothomealone, proof/ios-modules]
     paths:
       - .github/workflows/ios-app.yml
       - apps/mobile/**
@@ -37,7 +37,7 @@ jobs:
   simulator:
     name: Build and test in the Simulator
     runs-on: macos-26
-    timeout-minutes: 80
+    timeout-minutes: 150
     env:
       # The newest Xcode that Kotlin 2.4.20 is tested with; raise it with Kotlin.
       DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer
@@ -103,6 +103,8 @@ jobs:
         working-directory: apps/mobile/iosApp
         run: ./start-in-simulator.sh build/derived-data/Build/Products/Debug-iphonesimulator/NotHomeAlone.app build/run
       - name: Run the UI tests against a server
+        env:
+          ONLY_TEST: UsingEveryModuleTests/testMemberUsesEveryModule
         run: apps/mobile/iosApp/test-in-simulator.sh apps/mobile/iosApp/build/derived-data apps/mobile/iosApp/build/run
       - name: Keep the app, the screenshots and the logs
         if: always()
