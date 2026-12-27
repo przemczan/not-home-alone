@@ -12,6 +12,10 @@
  *   GET  /sockets      every live-updates socket the app asked for so far, and whether its token came in the header
  *   GET  /map-tiles    every tile of the family's map the app asked for so far, and whether its token came in the header
  *   POST /map-tiles    {"fail": true}: the server fails at every tile, until {"fail": false}
+ *   GET  /phone-location
+ *                      {"state": …, "latest": …}: who signs in on the phone, as the member on their map sees them
+ *   GET  /phone-way    every position the server has from the phone, oldest first
+ *   POST /watching     {"watch": true}: that member has the map open, so the phone sends live, until {"watch": false}
  *   POST /connection   {"open": false}: nothing answers at the server's address, until {"open": true}
  *
  * Usage, after `pnpm build` and `pnpm map-assets`: node apps/mobile/scripts/ios-family-server.ts <folder>
@@ -49,6 +53,10 @@ const MAP_MEMBER_NAME = "Tomek";
 const HOME = { name: "Home", latitude: 52.2297, longitude: 20.99, icon: "home" };
 const SCHOOL = { name: "School", latitude: 52.24, longitude: 21.03, icon: "school" };
 const POSITION_ACCURACY_M = 12;
+/** As an open map does; the server forgets a map that stops. */
+const WATCH_RENEWAL_MS = 60_000;
+/** Longer than a run of the tests. */
+const PHONE_WAY_MS = 3 * 60 * 60 * 1000;
 const APP_SIGN_IN_LINK = "com.notnullsoft.nothomealone:/app-sign-in";
 const MAP_TILES_PATH = "/api/v1/location/tiles/";
 
@@ -528,6 +536,9 @@ async function startControl({
   traffic,
   proxy,
 }: Control): Promise<void> {
+  let watchRenewal: NodeJS.Timeout | undefined;
+  const watch = async (memberIds: readonly string[]): Promise<unknown> =>
+    admin.session.call("PUT", "/location/watching", { memberIds });
   const list = `/shopping-list/lists/${listId}`;
   const routes: Record<string, (body: unknown) => Promise<unknown>> = {
     "GET /family": async () => ({
@@ -560,6 +571,31 @@ async function startControl({
     "GET /map-tiles": async () => traffic.tiles,
     "POST /map-tiles": async (body) => {
       traffic.tilesFail = valueAt(body, "fail") === true;
+      return {};
+    },
+    "GET /phone-location": async () => {
+      const members = listAt(await admin.session.call("GET", "/location/members"), "members");
+      const member = members.find((one) => valueAt(one, "memberId") === phoneMember.id);
+      return { state: textAt(member, "state"), latest: valueAt(member, "latest") ?? null };
+    },
+    "GET /phone-way": async () => {
+      const range = new URLSearchParams({
+        from: new Date(Date.now() - PHONE_WAY_MS).toISOString(),
+        to: new Date().toISOString(),
+      });
+      const history = `/location/members/${phoneMember.id}/history?${range.toString()}`;
+      return listAt(await phoneMember.session.call("GET", history), "positions");
+    },
+    "POST /watching": async (body) => {
+      clearInterval(watchRenewal);
+      const watched = valueAt(body, "watch") === true ? [phoneMember.id] : [];
+      await watch(watched);
+      if (watched.length > 0) {
+        watchRenewal = setInterval(
+          () => void watch(watched).catch(console.error),
+          WATCH_RENEWAL_MS,
+        );
+      }
       return {};
     },
     "POST /connection": async (body) => {

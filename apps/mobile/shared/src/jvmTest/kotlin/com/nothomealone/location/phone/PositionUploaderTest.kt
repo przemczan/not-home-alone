@@ -73,6 +73,17 @@ class PositionUploaderTest {
         }
 
     @Test
+    fun aServerOlderThanSilentAtRestStillLearnsWhetherThePhoneMoved() =
+        runTest {
+            answer = { if (sent.size == 1) respondProblem(422, "/problems/validation-failed") else respondJson(STORED) }
+
+            uploader.upload(listOf(position.copy(silentAtRest = true)))
+
+            assertEquals(listOf(true, false), sent.map { "\"silentAtRest\":" in it })
+            assertEquals(listOf(true, true), sent.map { "\"moving\":" in it })
+        }
+
+    @Test
     fun namesWhatEachProblemMeans() =
         runTest {
             val cases =

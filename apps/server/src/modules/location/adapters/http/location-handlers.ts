@@ -191,6 +191,7 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
           body.positions.map((position) => ({
             ...position,
             moving: position.moving ?? null,
+            silentAtRest: position.silentAtRest ?? null,
             recordedAt: new Date(position.recordedAt),
           })),
         );
@@ -541,6 +542,7 @@ function latestPositionBody(position: Position, name: PositionName | undefined):
     recordedAt: position.recordedAt.toISOString(),
     batteryPercent: position.batteryPercent,
     ...(position.moving === null ? {} : { moving: position.moving }),
+    ...(position.silentAtRest === null ? {} : { silentAtRest: position.silentAtRest }),
     placeName: placeNameBody(name),
   };
 }

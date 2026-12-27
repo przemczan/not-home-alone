@@ -55,6 +55,17 @@ class SetupStepsTest {
     }
 
     @Test
+    fun anIphonesOwnSettingsAreNamedToo() {
+        val phone = PhoneReadiness(background = false, precise = false, backgroundRefresh = false)
+
+        assertEquals(
+            listOf(MissingSetting.Background, MissingSetting.BackgroundRefresh, MissingSetting.PreciseLocation),
+            missingSettings(phone),
+        )
+        assertEquals(listOf(SetupStep.Background), dueSteps(phone))
+    }
+
+    @Test
     fun withoutLocationBackgroundIsNotNamed() {
         assertEquals(listOf(MissingSetting.LocationPermission), missingSettings(PhoneReadiness(location = false, background = false)))
     }

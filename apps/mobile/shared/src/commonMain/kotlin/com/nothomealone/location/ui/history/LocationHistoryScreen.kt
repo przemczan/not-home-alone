@@ -24,6 +24,7 @@ import com.nothomealone.location.checkin.CheckInNotices
 import com.nothomealone.location.checkin.CheckInUiState
 import com.nothomealone.location.checkin.CheckInViewModel
 import com.nothomealone.location.checkin.checkInPanel
+import com.nothomealone.location.data.LatestPosition
 import com.nothomealone.location.data.PathPoint
 import com.nothomealone.location.data.Place
 import com.nothomealone.location.data.SharingState
@@ -290,7 +291,18 @@ internal fun LocationHistoryContent(
             Dock(
                 state = dock,
                 panel = openPanel(title, uiState, checkIn, panels, actions, onOnlyMap = { view = PanelView.OnlyMap }),
-                resting = daysPanel(title, uiState, mapUiState.places, view, { view = it }, now, timeZone, actions.onDay),
+                resting =
+                    daysPanel(
+                        title = title,
+                        uiState = uiState,
+                        latest = mapUiState.member(memberId)?.latest,
+                        places = mapUiState.places,
+                        view = view,
+                        onViewChange = { view = it },
+                        now = now,
+                        timeZone = timeZone,
+                        onDay = actions.onDay,
+                    ),
                 snackbar = snackbar,
             ) {
                 HistoryRow(memberId, uiState, mapUiState, map, area, actions, panels, checkIn.canCheckIn, offline = offlineStatus != null)
@@ -533,6 +545,7 @@ private fun HistoryRow(
 private fun daysPanel(
     title: String,
     uiState: LocationHistoryUiState,
+    latest: LatestPosition?,
     places: List<Place>,
     view: PanelView,
     onViewChange: (PanelView) -> Unit,
@@ -563,14 +576,15 @@ private fun daysPanel(
                 modifier = Modifier.testTag("location-history-days"),
             )
         },
-        open = { DaySteps(uiState, places, now, timeZone) },
+        open = { DaySteps(uiState, latest, places, now, timeZone) },
     )
 }
 
-/** The day's steps, newest first, or why there are none. */
+/** The day's steps, newest first, or why there are none; [latest] is the member's newest position, as the map has it. */
 @Composable
 private fun DaySteps(
     uiState: LocationHistoryUiState,
+    latest: LatestPosition?,
     places: List<Place>,
     now: Instant,
     timeZone: TimeZone,
@@ -614,8 +628,9 @@ private fun DaySteps(
             val timeline = stringResource(Res.string.location_history_timeline)
             Column(modifier = Modifier.semantics { contentDescription = timeline }.testTag("location-history-timeline")) {
                 steps.forEachIndexed { index, step ->
-                    // A phone silent for long may be anywhere by now.
-                    val current = index == 0 && uiState.day == uiState.today && !isStale(step.to, now)
+                    // A phone silent for long may be anywhere by now. Only the newest position says whether it is so at rest.
+                    val silentAtRest = latest?.recordedAt == step.to && latest.silentAtRest
+                    val current = index == 0 && uiState.day == uiState.today && !isStale(step.to, silentAtRest, now)
                     StepRow(step, current, first = index == 0, last = index == steps.lastIndex, uiState.isYou, now, timeZone)
                 }
             }

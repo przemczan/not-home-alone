@@ -98,7 +98,7 @@ share with nobody.
   pause panel.
 - **Whether the phone can send for this** is said by `OwnReminderSending`
   alone. The screens ask it for the offer and the switch
-  ([reminders.md](reminders.md#for-the-ios-app)).
+  ([reminders.md](reminders.md#on-an-iphone)).
 
 ## Modes
 

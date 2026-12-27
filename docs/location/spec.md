@@ -22,9 +22,12 @@ the API, the maps and the Android app are in the topic files it links.
   background in both the `play` and the `fdroid` builds. Locations stay on the
   family's own server
   ([Geolocation Initiative](/work/initiatives/8c727aea-01c5-46c0-b4f5-b1b780f6c959)).
-- **On iOS** the family map is there
-  ([mobile app 0037](../mobile-app/decisions/0037-family-map-on-ios.md));
-  sharing the phone's own location isn't yet.
+- **On iOS** the family map
+  ([mobile app 0037](../mobile-app/decisions/0037-family-map-on-ios.md)) and
+  sharing the phone's own location
+  ([mobile app 0038](../mobile-app/decisions/0038-sharing-this-phones-location-on-ios.md))
+  follow the same rules. Only the way the phone collects positions differs, and
+  "Locate now" can't reach an iPhone.
 - **Out of scope:** sharing the location of the computer the web app runs
   on; sending a position to any third party. An admin may opt in to a hosted
   map, which then sees the areas members look at ([maps.md](maps.md#a-hosted-map)).
@@ -98,10 +101,10 @@ default) ([0002](decisions/0002-child-control-and-consent.md#decision)):
   the app;
 - chooses, per other Child, whether to share with them as well; off until
   chosen ([0001](decisions/0001-family-map-and-who-shares.md#decision));
-- gets a one-time notice in the Android app when their sharing starts, saying
+- gets a one-time notice in the mobile app when their sharing starts, saying
   that they share and with whom;
-- when their location goes off (location off in Android, the permission
-  revoked, or no position for 2 hours),
+- when their location goes off (location off on the phone, the permission
+  revoked, or [too long without a position](#notifications)),
   the map shows it under the Child and every Parent is notified.
 
 **A Child with control** shares like a Parent: chooses whom, may pause or
@@ -148,14 +151,14 @@ The first version ([0008](decisions/0008-first-version-and-later.md#decision)):
   the last time seen after 60 seconds.
 - **Places with arrive and leave alerts:** [places.md](places.md).
 - **Reminders at a place:** [reminders.md](reminders.md).
-- **Check-ins:** a member with edit taps one check-in in the Android app ("I've
+- **Check-ins:** a member with edit taps one check-in in the mobile app ("I've
   arrived", "I'm home"); the members they pick, with view or edit, get a
   notification with the position and its place name. Quiet hours and each
   member's switches apply. The sender may also post it to the family chat
   while Chat is on and they have edit on it, to General, in their own
   language and linked to the family place when they are at one, never with
   their position ([modules 0019](../modules/decisions/0019-slots-offered-through-the-shell-and-the-platform.md)).
-  Both are sent or neither. Check-ins are sent from the Android app, as only the app
+  Both are sent or neither. Check-ins are sent from the mobile app, as only the app
   takes positions ([0004](decisions/0004-sending-and-offline-queue.md#decision)).
   The check-in texts offered come with the
   [screen design](/tasks/8a8b518b-4d24-4fe4-b709-263c0befcbd8).
@@ -180,7 +183,8 @@ The screens:
   position, and people at one place share a marker. Someone whose phone says it
   moves has the word "moving" in their row and chip, until the position is 2
   hours old; a phone that doesn't say, as with an older app, shows no state
-  ([0010](decisions/0010-who-is-moving.md)). With more than 5 people, the chips
+  ([0010](decisions/0010-who-is-moving.md)). A marker fades once the position is as
+  old as [counts as a location going off](#notifications). With more than 5 people, the chips
   "Moving" and "Low battery", each with its count, narrow the open list.
   While offline, the status line says since when. The map stays still while the
   panel moves. With the phone's location off, the status
@@ -242,7 +246,10 @@ phone by push ([notifications 0008](../notifications/decisions/0008-mobile-app-p
 
 - **2 hours without a new position** counts as a Child's location going off;
   the phone reporting location off or the permission revoked counts at once
-  ([0002](decisions/0002-child-control-and-consent.md#decision)).
+  ([0002](decisions/0002-child-control-and-consent.md#decision)). An iPhone that
+  rests sends nothing until it moves and says so with its position, so after
+  such a position the wait is 24 hours
+  ([mobile 0038](../mobile-app/decisions/0038-sharing-this-phones-location-on-ios.md)).
 - **"Locate now" is not a notification type:** it is a push of its own,
   outside quiet hours and the switches, not in the in-app list and never
   e-mailed ([0007](decisions/0007-live-position-and-locate-now.md#decision)).
@@ -269,8 +276,7 @@ time" alert; a low-battery alert; SOS to the family; precision levels; crash
 detection and emergency dispatch; an emergency request that overrides a pause
 or privacy (needs 0001 and 0002 changed first); a member choosing how often
 their phone sends; "Share my location for a while" sent as a chat message;
-each member seeing who gets alerts about them ([0009](decisions/0009-places-and-alerts.md));
-and sharing an iPhone's location.
+and each member seeing who gets alerts about them ([0009](decisions/0009-places-and-alerts.md)).
 
 **Never:** driving reports and speed alerts; public links for people outside
 the family.

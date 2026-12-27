@@ -79,7 +79,8 @@ it changes what is known about them.
 
 - `home` while the member's newest position is inside Home, `away` while it is
   outside.
-- `unknown` when their newest position is more than 2 hours old, they paused
+- `unknown` when their newest position is more than 2 hours old, or 24 hours
+  for [an iPhone at rest](../location/spec.md#notifications), they paused
   or stopped sharing, their location is off, or Location is switched off. Also
   when it is too inaccurate to tell that they are outside, as with a phone that
   gives its approximate location only.

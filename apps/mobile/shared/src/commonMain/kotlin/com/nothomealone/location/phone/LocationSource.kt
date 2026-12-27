@@ -10,6 +10,8 @@ data class LocationFix(
     val longitude: Double,
     val accuracyM: Double,
     val recordedAt: Instant,
+    /** Whether the phone rests here and is silent until it leaves; only a source that is woken then says so. */
+    val silentAtRest: Boolean = false,
 )
 
 /** How hard the source tries: [Balanced] mostly by Wi-Fi and cell towers, [High] by satellites as well. */

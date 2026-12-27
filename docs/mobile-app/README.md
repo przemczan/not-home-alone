@@ -51,6 +51,7 @@ app.
 - [0036-picking-rows-to-delete.md](decisions/0036-picking-rows-to-delete.md): "Select items" in a list's options picks rows to delete together, with Select all and one question.
 - [0037-family-map-on-ios.md](decisions/0037-family-map-on-ios.md): the family map on iOS from Android's MapLibre code, with no Google Maps, the session on every tile request until sign-out, and a UI test that draws a small made-up map from the server.
 - [0037-the-look-and-habits-of-ios.md](decisions/0037-the-look-and-habits-of-ios.md): the approved design with iOS's swipe back, time wheels, app theme on the status bar and keyboard, and secrets covered in the app switcher; what Apple's accessibility audit found, and what to try with VoiceOver on a real phone.
+- [0038-sharing-this-phones-location-on-ios.md](decisions/0038-sharing-this-phones-location-on-ios.md): how an iPhone shares its location: standard updates while it moves, suspended while it rests and woken when it leaves, with no "locate now".
 
 ## Research
 

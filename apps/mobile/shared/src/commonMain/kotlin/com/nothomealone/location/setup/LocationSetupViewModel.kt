@@ -162,6 +162,7 @@ class LocationSetupViewModel(
             busy = walk.busy,
             purpose = purpose,
             failure = walk.failure,
+            words = phone.words,
         )
 
     private data class Walk(
@@ -191,4 +192,5 @@ data class LocationSetupUiState(
     val purpose: SetupPurpose = SetupPurpose.Sharing,
     /** Why the step's last answer couldn't be saved; null while it could. */
     val failure: Exception? = null,
+    val words: SetupWords = androidSetupWords,
 )

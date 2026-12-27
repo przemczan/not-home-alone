@@ -1,6 +1,6 @@
 import { PRESENCE_MAX_ACCURACY_M, staysInside } from "../domain/place-presence.ts";
 import type { Place } from "../domain/place-names.ts";
-import type { Position } from "../domain/positions.ts";
+import type { LastHeard, Position } from "../domain/positions.ts";
 import { followTrack, type TrackStep } from "../domain/reminders.ts";
 import type { PlaceRepository } from "../ports/place-repository.ts";
 import type { OwnTrackRepository } from "../ports/reminder-repository.ts";
@@ -36,8 +36,15 @@ export class OwnTrack {
       fixes,
       this.#places.list(familyId),
     );
-    const { recordedAt, latitude, longitude, accuracyM } = newest;
-    this.#track.saveLatest(familyId, { memberId, recordedAt, latitude, longitude, accuracyM });
+    const { recordedAt, latitude, longitude, accuracyM, silentAtRest } = newest;
+    this.#track.saveLatest(familyId, {
+      memberId,
+      recordedAt,
+      latitude,
+      longitude,
+      accuracyM,
+      silentAtRest,
+    });
     this.#track.replaceInsideOf(familyId, memberId, inside);
     return steps;
   }
@@ -52,9 +59,9 @@ export class OwnTrack {
     this.#track.replaceMembersInside(familyId, place.id, new Set(inside));
   }
 
-  /** When the member's newest position was taken, shared or not; for the member alone. */
-  newestAt(familyId: string, memberId: string): Date | undefined {
-    return this.#track.latestOf(familyId, memberId)?.recordedAt;
+  /** When the member's phone was last heard from, shared or not; for the member alone. */
+  lastHeard(familyId: string, memberId: string): LastHeard | undefined {
+    return this.#track.latestOf(familyId, memberId);
   }
 
   clear(familyId: string, memberId: string): void {

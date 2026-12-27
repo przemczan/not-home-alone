@@ -1,5 +1,6 @@
 package com.nothomealone.location.ui.map
 
+import com.nothomealone.location.data.LatestPosition
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.PlaceName
 import com.nothomealone.location.data.SharingState
@@ -69,7 +70,7 @@ val MemberOnMap.lowOnBattery: Boolean
  * never guessed for a phone that doesn't say.
  */
 fun MemberOnMap.isMoving(now: Instant): Boolean =
-    sharing == SharingState.Sharing && latest?.let { it.moving == true && !isStale(it.recordedAt, now) } == true
+    sharing == SharingState.Sharing && latest?.let { it.moving == true && !isStale(it, now) } == true
 
 /** Low on battery first, then moving, then newest position; one without a position yet after those with one, by name. */
 private fun lowBatteryThenMovingThenNewest(now: Instant): Comparator<MemberOnMap> =
@@ -80,16 +81,26 @@ private fun lowBatteryThenMovingThenNewest(now: Instant): Comparator<MemberOnMap
 
 /**
  * After this long without a new position a member's phone counts as stopped sending: the map fades their
- * marker and says "Last seen …". The same 2 hours count as a Child's location going off
+ * marker and says "Last seen …". A Child's location counts as off after as long
  * (docs/location/spec.md#notifications).
  */
 private val STALE_AFTER = 2.hours
 
-/** Whether a position recorded at [recordedAt] is too old to trust at [now]. */
+/** The same for a phone that said it stays silent until it moves, as a resting iPhone does. */
+private val SILENT_AT_REST_STALE_AFTER = 24.hours
+
+/** Whether a member's newest position is too old to trust at [now]. */
+fun isStale(
+    latest: LatestPosition,
+    now: Instant,
+): Boolean = isStale(latest.recordedAt, latest.silentAtRest, now)
+
+/** Whether a position recorded at [recordedAt] is, for a phone that is [silentAtRest] after it or not. */
 fun isStale(
     recordedAt: Instant,
+    silentAtRest: Boolean,
     now: Instant,
-): Boolean = now - recordedAt > STALE_AFTER
+): Boolean = now - recordedAt > if (silentAtRest) SILENT_AT_REST_STALE_AFTER else STALE_AFTER
 
 /** A member's marker before the theme gives it colours: where, how sure, and whether it is faded. */
 data class MemberPin(
@@ -146,7 +157,7 @@ fun memberPins(
                 colour = onMap.member.colour,
                 position = latest.position,
                 accuracyMeters = latest.accuracyMeters,
-                faded = onMap.sharing == SharingState.LocationOff || isStale(latest.recordedAt, now),
+                faded = onMap.sharing == SharingState.LocationOff || isStale(latest, now),
                 selected = onMap.member.id == selectedId,
                 locating = onMap.member.id in locatingIds,
                 placeId = (latest.placeName as? PlaceName.AtPlace)?.placeId,

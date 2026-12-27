@@ -217,7 +217,7 @@ private fun PersonRow(
                 {
                     Column(horizontalAlignment = Alignment.End) {
                         // "Last seen 5 h ago" already says it.
-                        if (!isStale(it.recordedAt, now)) {
+                        if (!isStale(it, now)) {
                             Text(
                                 text = shortAgoText(it.recordedAt, now, timeZone),
                                 style = NhaTheme.typography.bodySm,

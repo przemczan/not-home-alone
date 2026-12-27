@@ -101,8 +101,8 @@ export interface LocationNotifications {
 }
 
 /**
- * The `child-location-off` reminder of each Child without control, which tells the Parents once 2
- * hours pass without a new position. Writes go through the caller's transaction.
+ * The `child-location-off` reminder of each Child without control, which tells the Parents once
+ * its phone is silent for too long. Writes go through the caller's transaction.
  */
 export interface LocationOffReminders {
   /** Replaces the Child's reminder with one for these Parents at `moment`; none for no Parents. */

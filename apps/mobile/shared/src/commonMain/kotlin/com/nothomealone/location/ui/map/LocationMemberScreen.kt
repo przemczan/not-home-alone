@@ -322,7 +322,7 @@ private fun memberStatus(
             ScreenStatus(stringResource(Res.string.location_phone_family_map_locating), StatusDot.Live)
         }
 
-        onMap.sharing == SharingState.LocationOff || (latest != null && isStale(latest.recordedAt, now)) -> {
+        onMap.sharing == SharingState.LocationOff || (latest != null && isStale(latest, now)) -> {
             ScreenStatus(line, StatusDot.Warning)
         }
 

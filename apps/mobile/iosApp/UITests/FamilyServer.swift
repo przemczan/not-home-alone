@@ -44,6 +44,20 @@ struct FamilyServer {
         let status: Int?
     }
 
+    /// A position the server has from the phone.
+    struct Position: Decodable {
+        let latitude: Double
+        let longitude: Double
+    }
+
+    /// The member who signs in on the phone, as `mapMember` sees them on the map.
+    struct PhoneLocation: Decodable {
+        /// `sharing`, `paused`, `not-sharing` or `location-off`.
+        let state: String
+        /// Only while they share, once the phone sent one.
+        let latest: Position?
+    }
+
     private struct Avatar: Decodable {
         let url: String?
     }
@@ -73,6 +87,16 @@ struct FamilyServer {
         let _: Nothing = try await send("POST", "/map-tiles", body: ["fail": fail])
     }
 
+    func phoneLocation() async throws -> PhoneLocation { try await send("GET", "/phone-location") }
+
+    /// Every position the server has from the phone, oldest first, as the member themselves sees them.
+    func phoneWay() async throws -> [Position] { try await send("GET", "/phone-way") }
+
+    /// Whether `mapMember` has the map open with the phone's member on it.
+    func setWatched(_ watched: Bool) async throws {
+        let _: Nothing = try await send("POST", "/watching", body: ["watch": watched])
+    }
+
     /// Another member adds an item to the family's list.
     func addItem(_ name: String) async throws {
         let _: Nothing = try await send("POST", "/items", body: ["name": name])
@@ -84,17 +108,21 @@ struct FamilyServer {
     }
 
     /// Asks the server again and again, as what the phone sends takes a moment to reach it.
+    /// By default for longer than the longest wait between two of the app's tries, a minute.
     @MainActor
-    func waitUntil(_ outcome: String, _ happened: @MainActor () async throws -> Bool) async throws {
-        // The longest wait between two of the app's tries is a minute.
-        let deadline = Date(timeIntervalSinceNow: 90)
+    func waitUntil(
+        _ outcome: String,
+        within patience: TimeInterval = 90,
+        _ happened: @MainActor () async throws -> Bool
+    ) async throws {
+        let deadline = Date(timeIntervalSinceNow: patience)
         while try await !happened() {
             guard Date() < deadline else { throw NeverHappened(description: "Never happened: \(outcome)") }
             try await Task.sleep(for: .seconds(1))
         }
     }
 
-    private struct NeverHappened: Error, CustomStringConvertible {
+    struct NeverHappened: Error, CustomStringConvertible {
         let description: String
     }
 

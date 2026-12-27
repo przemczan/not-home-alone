@@ -26,6 +26,8 @@ data class QueuedPositionEntity(
     /** Whether the phone was moving then, as [ModeSwitcher.moving] says; null while it didn't know. */
     val moving: Boolean?,
     val batteryPercent: Int?,
+    /** [LocationFix.silentAtRest]; null for a fix that isn't. */
+    val silentAtRest: Boolean? = null,
 )
 
 @Dao

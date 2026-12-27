@@ -26,7 +26,8 @@ import kotlinx.coroutines.IO
  * its outbox (live-updates 0007), and chat's uploads to resume (0005). It belongs to the signed-in member,
  * so signing out empties it ([AppDatabaseCleaner]). Version 2 added the uploads, version 3 the positions
  * waiting to be sent (docs/location/decisions/0004), version 4 whether the phone moved at each (0010), version 5
- * what each shopping item was made through (docs/integrations/spec.md).
+ * what each shopping item was made through (docs/integrations/spec.md), version 6 whether the phone is silent at rest
+ * after a position waiting to be sent (docs/mobile-app/decisions/0038).
  */
 @Database(
     entities = [
@@ -38,12 +39,13 @@ import kotlinx.coroutines.IO
         UploadResumeEntity::class,
         QueuedPositionEntity::class,
     ],
-    version = 5,
+    version = 6,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)

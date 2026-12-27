@@ -25,7 +25,11 @@ const dad: LocationMember = { memberId: "dad", role: "parent", permission: "edit
 const mum: LocationMember = { memberId: "mum", role: "parent", permission: "edit" };
 const ola: LocationMember = { memberId: "ola", role: "child", permission: "edit" };
 
-const atHome: Whereabouts = { latest: { recordedAt: ago(1000) }, phone: null, home: "inside" };
+const atHome: Whereabouts = {
+  latest: { recordedAt: ago(1000), silentAtRest: null },
+  phone: null,
+  home: "inside",
+};
 
 /** Dad's, who shares with Mum. */
 function stateOf(
@@ -65,7 +69,9 @@ describe("whether a member is home", () => {
     expect(stateOf({}, nothing)).toBe("no-home");
     expect(stateOf({}, { ...nothing, home: "outside" })).toBe("location-off");
     expect(stateOf({}, { latest: undefined })).toBe("no-recent-position");
-    expect(stateOf({}, { latest: { recordedAt: ago(2 * HOUR_MS) } })).toBe("no-recent-position");
+    expect(stateOf({}, { latest: { recordedAt: ago(2 * HOUR_MS), silentAtRest: null } })).toBe(
+      "no-recent-position",
+    );
     expect(stateOf({}, { home: "unsure" })).toBe("position-not-precise");
   });
 

@@ -84,7 +84,7 @@ class SharingMayStopViewModelTest {
         }
 
     @Test
-    fun aFixOpensTheStepsOrAndroidsSettingsForWhatHasNone() {
+    fun aFixOpensTheStepsOrThePhonesSettingsForWhatHasNone() {
         val phone = FakePhoneSetup()
         val model = SharingMayStopViewModel(phone, flowOf(true), location)
         val steps = mutableListOf<MissingSetting>()
@@ -92,7 +92,7 @@ class SharingMayStopViewModelTest {
         MissingSetting.entries.forEach { setting -> model.onFix(setting, openSteps = { steps += setting }) }
 
         assertEquals(listOf(MissingSetting.LocationPermission, MissingSetting.Background, MissingSetting.BatteryOptimisation), steps)
-        assertEquals(listOf("location settings", "battery saver settings"), phone.asked)
+        assertEquals(listOf("location settings", "app settings", "app settings", "battery saver settings"), phone.asked)
     }
 
     @Test

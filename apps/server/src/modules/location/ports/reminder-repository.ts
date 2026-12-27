@@ -34,6 +34,7 @@ export interface OwnPosition extends Point {
   readonly memberId: string;
   readonly recordedAt: Date;
   readonly accuracyM: number;
+  readonly silentAtRest: boolean | null;
 }
 
 /**

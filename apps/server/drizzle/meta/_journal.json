@@ -554,6 +554,13 @@
       "when": 1798331318692,
       "tag": "20261226151348_webhooks",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "6",
+      "when": 1798393670067,
+      "tag": "20261227174750_location_silent_at_rest",
+      "breakpoints": true
     }
   ]
 }

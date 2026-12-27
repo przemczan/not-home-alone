@@ -44,7 +44,7 @@ export interface ReminderViewsDependencies {
   readonly phoneStates: Pick<PhoneStateRepository, "find">;
   readonly consents: Pick<OwnReminderConsentRepository, "onSince">;
   readonly phones: Pick<ReminderPhoneRepository, "list">;
-  readonly ownTrack: Pick<OwnTrack, "newestAt">;
+  readonly ownTrack: Pick<OwnTrack, "lastHeard">;
   readonly appSessions: AppSessions;
 }
 
@@ -107,14 +107,11 @@ export class ReminderViews {
   /** What the phone reported since its newest position, whichever track that one is on. */
   #phoneOff(familyId: string, memberId: string, now: Date): LocationOffReason | null {
     const { positions, ownTrack, phoneStates } = this.#dependencies;
-    const shared = positions.latestOf(familyId, memberId)?.recordedAt;
-    const own = ownTrack.newestAt(familyId, memberId);
-    const newest = shared === undefined || (own !== undefined && own > shared) ? own : shared;
-    return locationOffReason(
-      newest === undefined ? undefined : { recordedAt: newest },
-      phoneStates.find(familyId, memberId),
-      now,
-    );
+    const shared = positions.latestOf(familyId, memberId);
+    const own = ownTrack.lastHeard(familyId, memberId);
+    const ownIsNewer =
+      shared === undefined || (own !== undefined && own.recordedAt > shared.recordedAt);
+    return locationOffReason(ownIsNewer ? own : shared, phoneStates.find(familyId, memberId), now);
   }
 
   #shownTo(owner: ReminderOwner, snapshot: FamilySnapshot, memberId: string, now: Date) {

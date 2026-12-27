@@ -23,6 +23,7 @@ function fix(recordedAt: Date, coordinates: Partial<Position> = {}): Position {
     accuracyM: 12,
     mode: "moving",
     moving: true,
+    silentAtRest: null,
     batteryPercent: 80,
     ...coordinates,
   };
@@ -77,6 +78,13 @@ describe("location off", () => {
   it("is off 2 hours after the newest position", () => {
     expect(locationOffReason(fix(minutes(-120)), null, now)).toBe("no-position");
     expect(locationOffAt(fix(minutes(-30)))).toEqual(minutes(90));
+  });
+
+  it("is off only 24 hours after the position of a phone that stays silent at rest", () => {
+    const silent = { silentAtRest: true };
+    expect(locationOffReason(fix(minutes(-120), silent), null, now)).toBeNull();
+    expect(locationOffReason(fix(minutes(-24 * 60), silent), null, now)).toBe("no-position");
+    expect(locationOffAt(fix(now, silent))).toEqual(minutes(24 * 60));
   });
 
   it("is off as the phone reported, until a newer position arrives", () => {

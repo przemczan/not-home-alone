@@ -5,20 +5,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
-import platform.UIKit.UIApplicationDidEnterBackgroundNotification
-import platform.UIKit.UIApplicationWillEnterForegroundNotification
+import platform.UIKit.UISceneDidEnterBackgroundNotification
+import platform.UIKit.UISceneWillEnterForegroundNotification
 
 /**
  * Follows the app between the foreground and the background, for its whole life. Being covered, as by the sign-in
- * sheet or Control Centre, is still the foreground. It starts there: iOS starts the app only to show it.
+ * sheet or Control Centre, is still the foreground. It starts in the background, with no window yet, as iOS also
+ * starts the app without showing it (docs/mobile-app/decisions/0038). Made on the main thread, before the first window.
  */
 internal class IosAppForeground : AppForeground {
-    private val current = MutableStateFlow(true)
+    private val current = MutableStateFlow(false)
     override val inForeground: StateFlow<Boolean> = current.asStateFlow()
 
     init {
-        follow(UIApplicationWillEnterForegroundNotification, inForeground = true)
-        follow(UIApplicationDidEnterBackgroundNotification, inForeground = false)
+        follow(UISceneWillEnterForegroundNotification, inForeground = true)
+        follow(UISceneDidEnterBackgroundNotification, inForeground = false)
     }
 
     private fun follow(

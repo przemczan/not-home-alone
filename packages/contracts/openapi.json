@@ -71883,6 +71883,10 @@
                           "description": "Whether the phone was moving then, also in `live` mode; left out when it doesn't know, and by an older app.",
                           "type": "boolean"
                         },
+                        "silentAtRest": {
+                          "description": "Whether the phone rests and sends nothing more until it moves, as an iPhone does, so its silence is expected; left out by a phone that goes on sending at rest, or can't wake once it moves.",
+                          "type": "boolean"
+                        },
                         "batteryPercent": {
                           "anyOf": [
                             { "type": "integer", "minimum": 0, "maximum": 100 },
@@ -72154,6 +72158,10 @@
                               },
                               "moving": {
                                 "description": "Whether the phone was moving then; left out when it didn't say.",
+                                "type": "boolean"
+                              },
+                              "silentAtRest": {
+                                "description": "Whether the phone sends nothing more until it moves, so the position counts as old after 24 hours, not 2; left out when it didn't say.",
                                 "type": "boolean"
                               },
                               "placeName": {

@@ -195,6 +195,7 @@ object LocationStates {
         sharing: SharingState = SharingState.Sharing,
         isYou: Boolean = false,
         moving: Boolean? = null,
+        silentAtRest: Boolean = false,
     ): MemberOnMap =
         MemberOnMap(
             member = member,
@@ -208,6 +209,7 @@ object LocationStates {
                     batteryPercent = battery,
                     moving = moving,
                     placeName = place,
+                    silentAtRest = silentAtRest,
                 ),
             isYou = isYou,
         )

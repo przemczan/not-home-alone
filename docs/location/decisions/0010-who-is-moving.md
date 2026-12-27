@@ -32,6 +32,10 @@ Where the phone didn't say, the map shows nothing.
   with 422, on which the phone would drop the batch
   ([0004](0004-sending-and-offline-queue.md)). So a batch with `moving` that
   gets a 422 is sent once more without it.
+- **Added 2026-12-27:** `silentAtRest` came after `moving`
+  ([0002](0002-child-control-and-consent.md#decision)). A batch that gets a 422 is
+  sent again without `silentAtRest`, and only then without `moving` too, so a
+  server that knows `moving` still gets it.
 
 ## Why not
 

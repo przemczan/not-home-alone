@@ -26,6 +26,9 @@ import com.nothomealone.location.setup.PhoneMaker
 import com.nothomealone.location.setup.PhoneReadiness
 import com.nothomealone.location.setup.SetupPurpose
 import com.nothomealone.location.setup.SetupStep
+import com.nothomealone.location.setup.SetupWords
+import com.nothomealone.location.setup.androidSetupWords
+import com.nothomealone.location.setup.iphoneSetupWords
 import com.nothomealone.location.ui.history.HistoryPanels
 import com.nothomealone.location.ui.history.LocationHistoryActions
 import com.nothomealone.location.ui.history.LocationHistoryContent
@@ -75,7 +78,8 @@ class LocationScreenshotTest {
         map: FamilyMapSpec = LocationStates.readyMap,
         canSetUpMap: Boolean = false,
         settings: SharingSettings = LocationStates.annasSharing,
-        mayStop: Boolean = false,
+        missing: List<MissingSetting> = emptyList(),
+        words: SetupWords = androidSetupWords,
         locationOff: Boolean = false,
         renderers: FamilyMapRenderers = plainRenderers,
         fontScale: Float = 1f,
@@ -87,7 +91,8 @@ class LocationScreenshotTest {
             panelsUiState =
                 MapPanelsUiState(
                     sharingState(settings),
-                    missing = if (mayStop) listOf(MissingSetting.Background) else emptyList(),
+                    missing = missing,
+                    setupWords = words,
                     locationOff = locationOff,
                 ),
             canSetUpMap = canSetUpMap,
@@ -213,6 +218,7 @@ class LocationScreenshotTest {
         step: SetupStep,
         phone: PhoneReadiness = PhoneReadiness(),
         purpose: SetupPurpose = SetupPurpose.Sharing,
+        words: SetupWords = androidSetupWords,
         fontScale: Float = 1f,
     ) = Scene(fontScale = fontScale) {
         LocationSetupContent(
@@ -223,9 +229,10 @@ class LocationScreenshotTest {
                     count = SetupStep.entries.size,
                     atStart = PhoneReadiness(batteryOptimised = true, unusedAppRestrictions = true),
                     phone = phone,
-                    backgroundOption = "Allow all the time",
+                    backgroundOption = "Allow all the time".takeIf { words == androidSetupWords },
                     childWithoutControl = false,
                     purpose = purpose,
+                    words = words,
                 ),
             actions = LocationSetupActions(),
         )
@@ -262,7 +269,13 @@ class LocationScreenshotTest {
             "location-map-text-200" to mapScene(mapState(busy), fontScale = 2f),
             "location-map-open-text-200" to mapScene(mapState(busy), PanelView.Open, fontScale = 2f),
             "location-map-phone-location-off" to mapScene(mapState(family), locationOff = true),
-            "location-map-may-stop" to mapScene(mapState(family), mayStop = true),
+            "location-map-may-stop" to mapScene(mapState(family), missing = listOf(MissingSetting.Background)),
+            "location-map-may-stop-iphone" to
+                mapScene(
+                    mapState(family),
+                    missing = listOf(MissingSetting.Background, MissingSetting.BackgroundRefresh, MissingSetting.PreciseLocation),
+                    words = iphoneSetupWords,
+                ),
             "location-map-every-state" to mapScene(mapState(LocationStates.everyState), PanelView.Open),
             "location-map-nobody" to mapScene(mapState(emptyList()), PanelView.Open),
             "location-map-not-set-up" to mapScene(mapState(), map = LocationStates.mapNotSetUp),
@@ -308,6 +321,10 @@ class LocationScreenshotTest {
                 setup(SetupStep.Location, purpose = SetupPurpose.OwnRemindersOffer, fontScale = 2f),
             "location-setup-background" to setup(SetupStep.Background),
             "location-setup-background-text-200" to setup(SetupStep.Background, fontScale = 2f),
+            "location-setup-location-iphone" to setup(SetupStep.Location, words = iphoneSetupWords),
+            "location-setup-background-iphone" to setup(SetupStep.Background, words = iphoneSetupWords),
+            "location-setup-background-iphone-text-200" to
+                setup(SetupStep.Background, words = iphoneSetupWords, fontScale = 2f),
             "location-setup-battery" to setup(SetupStep.Battery, PhoneReadiness(batteryOptimised = true)),
             "location-setup-xiaomi" to setup(SetupStep.Maker, PhoneReadiness(maker = PhoneMaker.Xiaomi)),
             "location-setup-physical-activity" to setup(SetupStep.PhysicalActivity),

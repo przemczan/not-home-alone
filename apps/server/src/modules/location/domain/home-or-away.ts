@@ -1,4 +1,4 @@
-import { locationOffReason, type PhoneStateReport, type Position } from "./positions.ts";
+import { locationOffReason, type LastHeard, type PhoneStateReport } from "./positions.ts";
 import type { PlaceTransitionKind } from "./place-presence.ts";
 import {
   canShare,
@@ -29,7 +29,7 @@ export type HomeOrAwayNow =
 
 /** What is known of where the member is. */
 export interface Whereabouts {
-  readonly latest: Pick<Position, "recordedAt"> | undefined;
+  readonly latest: LastHeard | undefined;
   readonly phone: PhoneStateReport | null;
   /** Their newest position against Home: `unsure` for one too inaccurate to say they are out. */
   readonly home: "inside" | "outside" | "unsure" | "not-marked";

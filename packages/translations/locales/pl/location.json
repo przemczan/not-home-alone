@@ -113,7 +113,7 @@
     "loading": "Wczytywanie udostępniania",
     "loadFailed": "Nie udało się wczytać udostępniania.",
     "retry": "Spróbuj ponownie",
-    "webHelper": "Twoją lokalizację wysyła telefon z Androidem. Ta przeglądarka nigdy tego nie robi.",
+    "webHelper": "Twoją lokalizację wysyła telefon. Ta przeglądarka nigdy tego nie robi.",
     "status": {
       "sharingWith": "Udostępniasz: {{names}}",
       "sharingWithNobody": "Nikomu nie udostępniasz lokalizacji",
@@ -132,11 +132,11 @@
       "stoppedBody_other": "{{names}} widzą „Nie udostępnia”. Telefon nie zapisuje pozycji.",
       "stoppedBodyNobody": "Telefon nie zapisuje pozycji.",
       "withParents": "Udostępniasz lokalizację rodzicom",
-      "withParentsBody_one": "{{names}} widzi, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon z Androidem.",
-      "withParentsBody_few": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon z Androidem.",
-      "withParentsBody_many": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon z Androidem.",
-      "withParentsBody_other": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon z Androidem.",
-      "withParentsBodyNobody": "Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon z Androidem.",
+      "withParentsBody_one": "{{names}} widzi, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon.",
+      "withParentsBody_few": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon.",
+      "withParentsBody_many": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon.",
+      "withParentsBody_other": "{{names}} widzą, gdzie jesteś. Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon.",
+      "withParentsBodyNobody": "Decyduje o tym rodzic, więc nie możesz tu wstrzymać ani zatrzymać udostępniania. Lokalizację wysyła twój telefon.",
       "controlInfo": "Gdy wstrzymasz lub zatrzymasz udostępnianie, rodzice zobaczą „Wstrzymane do …” albo „Nie udostępnia”, nigdy nic.",
       "viewOnly": "Widzisz mapę bez udostępniania",
       "viewOnlyBody": "Masz uprawnienie do podglądu Lokalizacji, więc twoja lokalizacja nie jest udostępniana. Może to zmienić rodzic lub administrator."
@@ -499,7 +499,7 @@
     },
     "childLocationOff": {
       "title": "Lokalizacja dziecka {{childName}} jest wyłączona",
-      "body": "Telefon dziecka {{childName}} nie wysłał pozycji od 2 godzin",
+      "body": "Telefon dziecka {{childName}} nie wysłał pozycji od co najmniej 2 godzin",
       "locationOffBody": "W telefonie dziecka {{childName}} wyłączono lokalizację",
       "permissionRevokedBody": "Telefon dziecka {{childName}} nie pozwala już aplikacji korzystać z lokalizacji",
       "settingsLabel": "Lokalizacja dziecka się wyłącza"
@@ -791,6 +791,14 @@
       "batterySaver": {
         "title": "Oszczędzanie baterii jest włączone",
         "hint": "Wyłącza lokalizację, gdy ekran jest wygaszony"
+      },
+      "backgroundRefresh": {
+        "title": "Odświeżanie w tle jest wyłączone",
+        "hint": "Bez niego iPhone nie obudzi aplikacji, gdy ruszysz"
+      },
+      "preciseLocation": {
+        "title": "Tylko przybliżona lokalizacja",
+        "hint": "Włącz dokładne położenie, żeby telefon zauważał, że wychodzisz z miejsca"
       }
     },
     "familyMap": {
@@ -900,6 +908,22 @@
       "saved": "Zapisano",
       "usedStatus": "używana do twoich przypomnień",
       "stoppedStillUsed": "Nikt cię nie widzi. Lokalizacja nadal służy do twoich przypomnień."
+    },
+    "iphone": {
+      "noticeBody": "{{names}}, czyli Twoi rodzice, widzą na rodzinnej mapie, gdzie jesteś. Gdy iPhone odczytuje lokalizację, pokazuje strzałkę u góry ekranu.",
+      "always": "Zawsze",
+      "locationLead": "Rodzinna mapa musi wiedzieć, gdzie jest ten telefon. Za chwilę zapyta o to iPhone.",
+      "ownRemindersLead": "Przypomnienia o tobie muszą wiedzieć, gdzie jest ten telefon. Za chwilę zapyta o to iPhone.",
+      "inSightBody": "Gdy iPhone odczytuje twoją lokalizację, pokazuje strzałkę u góry ekranu.",
+      "disclosure": "NotHomeAlone zbiera dane o lokalizacji, aby działały własne przypomnienia w miejscu, rodzinna mapa i powiadomienia o miejscach, nawet gdy aplikacja jest zamknięta lub nieużywana.",
+      "chooseBody": "Za chwilę zapyta o to iPhone albo otworzy ustawienia aplikacji, gdzie wybierzesz to w lokalizacji.",
+      "withoutBody": "Telefon udostępnia lokalizację tylko wtedy, gdy aplikacja jest otwarta na ekranie.",
+      "ownRemindersWithoutBody": "Przypomnienia działają tylko wtedy, gdy aplikacja jest otwarta na ekranie.",
+      "keepOpenTitle": "Nie zamykaj aplikacji przesunięciem",
+      "keepOpenBody": "iPhone może jej potem sam nie uruchomić. Jeśli ją zamkniesz, otwórz ją raz.",
+      "locateTitle": "„Zlokalizuj teraz” nie działa na iPhonie",
+      "locateBody": "Rodzina widzi, gdzie telefon był, gdy ostatnio wysłał pozycję. Wysyła ją, gdy się przemieszczasz i gdy otwierasz aplikację.",
+      "locationOffHint": "Włącz usługi lokalizacji w Ustawieniach, w sekcji Prywatność i ochrona"
     }
   },
   "places": {
@@ -1175,11 +1199,11 @@
       },
       "phone-location-off": {
         "title": "Lokalizacja w telefonie jest wyłączona",
-        "body": "Włącz lokalizację w ustawieniach Androida, a przypomnienie samo znów zadziała."
+        "body": "Włącz lokalizację w ustawieniach telefonu, a przypomnienie samo znów zadziała."
       },
       "phone-permission-missing": {
         "title": "Telefon nie pozwala aplikacji korzystać z lokalizacji",
-        "body": "W ustawieniach Androida wybierz dla lokalizacji „Zawsze zezwalaj”."
+        "body": "W ustawieniach telefonu wybierz dla lokalizacji „Zawsze zezwalaj”, a na iPhonie „Zawsze”."
       },
       "own-location-not-used": {
         "title": "Twoja lokalizacja nie jest używana do przypomnień",
@@ -1194,8 +1218,8 @@
         "body": "Ta wersja aplikacji jest za stara, aby wysyłać lokalizację do twoich przypomnień."
       },
       "no-android-phone": {
-        "title": "Wymaga NotHomeAlone w telefonie z Androidem",
-        "body": "Tylko aplikacja na Androida może wysyłać, gdzie jesteś. Zaloguj się w niej, a przypomnienie zacznie działać."
+        "title": "Wymaga aplikacji NotHomeAlone w telefonie",
+        "body": "Tylko aplikacja w telefonie może wysyłać, gdzie jesteś. Zaloguj się w niej, a przypomnienie zacznie działać."
       },
       "shared-device": {
         "title": "To urządzenie współdzielone",
@@ -1229,9 +1253,9 @@
       },
       "inSight": {
         "title": "Zawsze na widoku",
-        "body": "Gdy lokalizacja jest używana, widać powiadomienie."
+        "body": "Gdy lokalizacja jest używana, widać to w telefonie."
       },
-      "then": "Potem otwórz raz NotHomeAlone w telefonie. Aplikacja poprosi o to, czego wymaga Android.",
+      "then": "Potem otwórz raz NotHomeAlone w telefonie. Aplikacja poprosi o to, czego potrzebuje.",
       "notNow": "Nie teraz",
       "use": "Używaj mojej lokalizacji"
     },

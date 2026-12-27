@@ -3,22 +3,27 @@ package com.nothomealone.location.setup
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_battery_medium
 import com.nothomealone.resources.ic_battery_warning
+import com.nothomealone.resources.ic_crosshair
 import com.nothomealone.resources.ic_lock
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_map_pin_off
 import com.nothomealone.resources.ic_power
 import com.nothomealone.resources.ic_radar
+import com.nothomealone.resources.ic_refresh_cw
 import com.nothomealone.resources.ic_zap_off
 import com.nothomealone.resources.location_phone_may_stop_background_hint
+import com.nothomealone.resources.location_phone_may_stop_background_refresh_hint
+import com.nothomealone.resources.location_phone_may_stop_background_refresh_title
 import com.nothomealone.resources.location_phone_may_stop_background_title
 import com.nothomealone.resources.location_phone_may_stop_battery_optimisation_hint
 import com.nothomealone.resources.location_phone_may_stop_battery_optimisation_title
 import com.nothomealone.resources.location_phone_may_stop_battery_saver_hint
 import com.nothomealone.resources.location_phone_may_stop_battery_saver_title
-import com.nothomealone.resources.location_phone_may_stop_location_off_hint
 import com.nothomealone.resources.location_phone_may_stop_location_off_title
 import com.nothomealone.resources.location_phone_may_stop_location_permission_hint
 import com.nothomealone.resources.location_phone_may_stop_location_permission_title
+import com.nothomealone.resources.location_phone_may_stop_precise_location_hint
+import com.nothomealone.resources.location_phone_may_stop_precise_location_title
 import com.nothomealone.resources.location_phone_setup_maker_autostart_hint
 import com.nothomealone.resources.location_phone_setup_maker_autostart_title
 import com.nothomealone.resources.location_phone_setup_maker_coloros_background_hint
@@ -105,8 +110,8 @@ internal class MissingTexts(
     val hint: StringResource,
 )
 
-/** The panel's rows; the background row's hint names Android's option. */
-internal val missingSettingTexts: Map<MissingSetting, MissingTexts> =
+/** The panel's rows in the platform's [words]; the background row's hint names the option to choose. */
+internal fun missingSettingTexts(words: SetupWords): Map<MissingSetting, MissingTexts> =
     mapOf(
         MissingSetting.LocationPermission to
             MissingTexts(
@@ -118,13 +123,25 @@ internal val missingSettingTexts: Map<MissingSetting, MissingTexts> =
             MissingTexts(
                 Res.drawable.ic_map_pin_off,
                 Res.string.location_phone_may_stop_location_off_title,
-                Res.string.location_phone_may_stop_location_off_hint,
+                words.locationOffHint,
             ),
         MissingSetting.Background to
             MissingTexts(
                 Res.drawable.ic_radar,
                 Res.string.location_phone_may_stop_background_title,
                 Res.string.location_phone_may_stop_background_hint,
+            ),
+        MissingSetting.BackgroundRefresh to
+            MissingTexts(
+                Res.drawable.ic_refresh_cw,
+                Res.string.location_phone_may_stop_background_refresh_title,
+                Res.string.location_phone_may_stop_background_refresh_hint,
+            ),
+        MissingSetting.PreciseLocation to
+            MissingTexts(
+                Res.drawable.ic_crosshair,
+                Res.string.location_phone_may_stop_precise_location_title,
+                Res.string.location_phone_may_stop_precise_location_hint,
             ),
         MissingSetting.BatteryOptimisation to
             MissingTexts(

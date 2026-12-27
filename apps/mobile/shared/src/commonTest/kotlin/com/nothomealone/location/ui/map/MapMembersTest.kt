@@ -7,6 +7,7 @@ import com.nothomealone.location.map.LatLng
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
 class MapMembersTest {
@@ -72,6 +73,16 @@ class MapMembersTest {
         val pins = memberPins(mapMembersOf(listOf(fresh), LocationStates.NOW), selectedId = null, now = LocationStates.NOW)
 
         assertEquals(listOf(false), pins.map { it.faded })
+    }
+
+    @Test
+    fun aPhoneSilentAtRestFadesOnlyAfterADay() {
+        val latest =
+            listOf(23.hours, 25.hours).map { ago ->
+                LocationStates.onMap(LocationStates.ola, ago, place = null, battery = null, silentAtRest = true).latest!!
+            }
+
+        assertEquals(listOf(false, true), latest.map { isStale(it, LocationStates.NOW) })
     }
 
     @Test

@@ -75,6 +75,8 @@ export const locationLatest = sqliteTable(
     mode: text("mode", { enum: ["still", "moving", "live"] }).notNull(),
     /** Whether the phone was moving then, also in live mode; null when it didn't say. */
     moving: integer("moving", { mode: "boolean" }),
+    /** Whether the phone sends nothing more until it moves; null when it didn't say. */
+    silentAtRest: integer("silent_at_rest", { mode: "boolean" }),
     batteryPercent: integer("battery_percent"),
   },
   (table) => [primaryKey({ columns: [table.familyId, table.memberId] })],
@@ -335,6 +337,8 @@ export const locationOwnLatest = sqliteTable(
     latitude: real("latitude").notNull(),
     longitude: real("longitude").notNull(),
     accuracyM: real("accuracy_m").notNull(),
+    /** As in `location_latest`. */
+    silentAtRest: integer("silent_at_rest", { mode: "boolean" }),
   },
   (table) => [primaryKey({ columns: [table.familyId, table.memberId] })],
 );

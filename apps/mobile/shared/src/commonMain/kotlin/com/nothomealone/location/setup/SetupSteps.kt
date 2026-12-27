@@ -50,6 +50,12 @@ enum class MissingSetting {
     LocationPermission,
     LocationOff,
     Background,
+
+    /** iOS: Background App Refresh is off. */
+    BackgroundRefresh,
+
+    /** iOS: only approximate location is granted. */
+    PreciseLocation,
     BatteryOptimisation,
     BatterySaver,
 }
@@ -63,6 +69,8 @@ fun missingSettings(phone: PhoneReadiness): List<MissingSetting> =
         if (!phone.location) add(MissingSetting.LocationPermission)
         if (!phone.locationOn) add(MissingSetting.LocationOff)
         if (phone.location && !phone.background) add(MissingSetting.Background)
+        if (!phone.backgroundRefresh) add(MissingSetting.BackgroundRefresh)
+        if (phone.location && !phone.precise) add(MissingSetting.PreciseLocation)
         if (phone.batteryOptimised) add(MissingSetting.BatteryOptimisation)
         if (phone.batterySaverLimitsLocation) add(MissingSetting.BatterySaver)
     }

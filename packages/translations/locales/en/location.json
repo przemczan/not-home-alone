@@ -107,7 +107,7 @@
     "loading": "Loading your sharing",
     "loadFailed": "Your sharing couldn't be loaded.",
     "retry": "Try again",
-    "webHelper": "Your Android phone sends your location. This browser never does.",
+    "webHelper": "Your phone sends your location. This browser never does.",
     "status": {
       "sharingWith": "You're sharing with {{names}}",
       "sharingWithNobody": "You're not sharing with anyone",
@@ -122,9 +122,9 @@
       "stoppedBody_other": "{{names}} see \"Not sharing\". Your phone takes no positions.",
       "stoppedBodyNobody": "Your phone takes no positions.",
       "withParents": "You share with your parents",
-      "withParentsBody_one": "{{names}} sees where you are. A parent decides this for you, so you can't pause or stop it here. Your Android phone sends your location.",
-      "withParentsBody_other": "{{names}} see where you are. A parent decides this for you, so you can't pause or stop it here. Your Android phone sends your location.",
-      "withParentsBodyNobody": "A parent decides this for you, so you can't pause or stop it here. Your Android phone sends your location.",
+      "withParentsBody_one": "{{names}} sees where you are. A parent decides this for you, so you can't pause or stop it here. Your phone sends your location.",
+      "withParentsBody_other": "{{names}} see where you are. A parent decides this for you, so you can't pause or stop it here. Your phone sends your location.",
+      "withParentsBodyNobody": "A parent decides this for you, so you can't pause or stop it here. Your phone sends your location.",
       "controlInfo": "When you pause or stop, your parents see \"Paused until …\" or \"Not sharing\", never nothing.",
       "viewOnly": "You see the map without sharing",
       "viewOnlyBody": "Your permission on Location is view, so your location isn't shared. A Parent or an admin can change it."
@@ -461,7 +461,7 @@
     },
     "childLocationOff": {
       "title": "{{childName}}'s location is off",
-      "body": "No position from {{childName}}'s phone for 2 hours",
+      "body": "No position from {{childName}}'s phone for 2 hours or more",
       "locationOffBody": "Location is switched off on {{childName}}'s phone",
       "permissionRevokedBody": "{{childName}}'s phone no longer lets the app use location",
       "settingsLabel": "A Child's location goes off"
@@ -743,6 +743,14 @@
       "batterySaver": {
         "title": "Battery Saver is on",
         "hint": "It stops location while the screen is off"
+      },
+      "backgroundRefresh": {
+        "title": "Background App Refresh is off",
+        "hint": "Without it your iPhone can't wake the app when you move"
+      },
+      "preciseLocation": {
+        "title": "Only your approximate location",
+        "hint": "Turn on Precise Location, so your phone notices when you leave a place"
       }
     },
     "familyMap": {
@@ -840,6 +848,22 @@
       "saved": "Saved",
       "usedStatus": "used for your reminders",
       "stoppedStillUsed": "Nobody sees you. Still used for your reminders."
+    },
+    "iphone": {
+      "noticeBody": "{{names}}, your parents, can see where you are on the family map. While your iPhone reads its location, it shows an arrow at the top of the screen.",
+      "always": "Always",
+      "locationLead": "The family map needs to know where this phone is. Your iPhone asks you next.",
+      "ownRemindersLead": "Reminders about you need to know where this phone is. Your iPhone asks you next.",
+      "inSightBody": "Your iPhone shows an arrow at the top of the screen while it reads your location.",
+      "disclosure": "NotHomeAlone collects location data to enable your own reminders at a place, the family map and place alerts even when the app is closed or not in use.",
+      "chooseBody": "Your iPhone asks you next, or opens its settings for the app, under Location.",
+      "withoutBody": "Your phone shares only while the app is open on the screen.",
+      "ownRemindersWithoutBody": "Your reminders work only while the app is open on the screen.",
+      "keepOpenTitle": "Don't swipe the app away",
+      "keepOpenBody": "Your iPhone may not start it again by itself. If you did, open it once.",
+      "locateTitle": "“Locate now” can't reach an iPhone",
+      "locateBody": "Your family sees where you were when this phone last sent. It sends as you move and when you open the app.",
+      "locationOffHint": "Turn on Location Services in Settings, under Privacy & Security"
     }
   },
   "places": {
@@ -1105,11 +1129,11 @@
       },
       "phone-location-off": {
         "title": "Your phone's location is off",
-        "body": "Turn location on in Android's settings and it works again by itself."
+        "body": "Turn location on in your phone's settings and it works again by itself."
       },
       "phone-permission-missing": {
         "title": "Your phone doesn't let the app use location",
-        "body": "Choose \"Allow all the time\" for location in Android's settings."
+        "body": "In your phone's settings, choose \"Allow all the time\" for location, or \"Always\" on an iPhone."
       },
       "own-location-not-used": {
         "title": "Your location isn't used for reminders",
@@ -1124,8 +1148,8 @@
         "body": "The app on it is too old to send your location for your own reminders."
       },
       "no-android-phone": {
-        "title": "Needs NotHomeAlone on an Android phone",
-        "body": "Only the Android app can send where you are. Sign in there and this starts to work."
+        "title": "Needs the NotHomeAlone app on a phone",
+        "body": "Only the app on your phone can send where you are. Sign in there and this starts to work."
       },
       "shared-device": {
         "title": "You're signed in on a shared device",
@@ -1159,9 +1183,9 @@
       },
       "inSight": {
         "title": "Always in sight",
-        "body": "A notification shows while your location is used."
+        "body": "Your phone shows when your location is used."
       },
-      "then": "Then open NotHomeAlone on your phone once. It asks for what Android needs.",
+      "then": "Then open NotHomeAlone on your phone once. It asks for what your phone needs.",
       "notNow": "Not now",
       "use": "Use my location"
     },

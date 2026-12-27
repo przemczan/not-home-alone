@@ -44,8 +44,8 @@ Initiative's branch. Until a run passes, the map is only known to compile.
 
 ## Known limits
 
-- **Sending a check-in** needs this phone's position, which comes with
-  [Sharing this phone's location](/tasks/5b38601f-b716-45b2-b5c4-507a2e51170a).
+- **Sending a check-in** isn't in the journey: it needs this phone's position
+  ([0038](0038-sharing-this-phones-location-on-ios.md)).
 - **A map that can't be drawn** is partly told from a line in MapLibre's log, as
   the library has no event for a failed tile. The engine for iOS has the same
   words as Android's; the journey's first part fails if an update changes them.

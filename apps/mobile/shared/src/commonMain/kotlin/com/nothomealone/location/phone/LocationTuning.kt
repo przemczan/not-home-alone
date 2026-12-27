@@ -76,6 +76,17 @@ object LocationTuning {
     /** How long a fresh fix may take: still mode's timer on a source without batching. */
     val freshFixTimeout = 60.seconds
 
+    // iOS only (docs/mobile-app/decisions/0038).
+
+    /** A resting phone that gets this many metres away has started to move. */
+    const val RESTING_RADIUS_M = 150.0
+
+    /** A fix this many times surer than the last one kept doesn't wait for the interval. */
+    const val MUCH_SURER = 3
+
+    /** A fix older than this as it is delivered is one the phone kept from before. */
+    val staleAfter = 60.seconds
+
     // The offline queue (docs/location/android.md#the-offline-queue).
 
     /** Past this many positions, the oldest are dropped. */

@@ -1,6 +1,6 @@
 # Location reminders at a place
 
-**Built** on the server, in the web app and in the Android app. The routes are in
+**Built** on the server, in the web app and in the mobile app. The routes are in
 [api.md](api.md#routes), the screens in
 [design/reminders.html](design/reminders.html), what the phone does in
 [android.md](android.md#the-location-service), and the rules with their reasons
@@ -81,11 +81,11 @@ code, and the apps only show its words:
 | The place was deleted | `place-deleted` | "The place was deleted" | Choose another place |
 | No place of the kind is left | `no-place-of-the-kind` | "No shopping places left" | Choose another place, or add one |
 | The phone's location is off | `phone-location-off` | "Your phone's location is off" | Turn on location |
-| The permission is missing | `phone-permission-missing` | "Your phone doesn't let the app use location" | Android's settings |
+| The permission is missing | `phone-permission-missing` | "Your phone doesn't let the app use location" | The phone's settings |
 | The switch is off | `own-location-not-used` | "Your location isn't used for reminders" | Use my location |
 | Added on the web while the phone sends nothing | `waiting-for-phone` | "Waiting for your phone" | Open the app on it once |
 | The app is too old to send for own reminders | `app-too-old` | "Update NotHomeAlone on your phone" | Update the app |
-| No Android app | `no-android-phone` | "Needs NotHomeAlone on an Android phone" | Sign in on a phone |
+| No mobile app | `no-android-phone` | "Needs the NotHomeAlone app on a phone" | Sign in on a phone |
 | A session signed in as a shared device | `shared-device` | It never sends your location | Sign in on a phone of your own |
 | The member has only view now | `view-only` | "You can't send your location any more" | A Parent or an admin gives edit back |
 | The person paused | `person-paused` | "Paused until …", as on the map | None |
@@ -102,15 +102,13 @@ people. When nobody shares with them either, the list says so and has no plus.
 About another person it never says more than the map does: not why, since when,
 or where they were.
 
-## For the iOS app
+## On an iPhone
 
-The iOS app doesn't send the phone's location yet. `OwnReminderSending`
-(`location/phone/SharingCheck.kt`) is the one place that says whether this phone
-can send its location for own reminders, which the app also reports to the
+An iPhone sends its location for own reminders as Android does, with the same
+offer and switch. How it collects positions, and what that means for how soon a
+reminder comes, is in
+[mobile app 0038](../mobile-app/decisions/0038-sharing-this-phones-location-on-ios.md).
+
+`OwnReminderSending` (`location/phone/SharingCheck.kt`) is the one place that
+says whether an app can send for own reminders, which it also reports to the
 server. The screens ask it and never check for iOS.
-
-Until an iPhone sends its location, that ability stays off there: the Reminders
-screen and form work, with no offer and no switch, and a reminder about yourself
-that can't come says "Needs NotHomeAlone on an Android phone".
-[Sharing this phone's location on iOS](/tasks/5b38601f-b716-45b2-b5c4-507a2e51170a)
-turns it on, and adds the offer and the switch there.

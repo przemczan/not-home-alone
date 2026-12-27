@@ -27,7 +27,7 @@ export class SqlitePositionRepository implements PositionRepository {
       .from(locationLatest)
       .where(and(eq(locationLatest.familyId, familyId), eq(locationLatest.memberId, memberId)))
       .all()
-      .map(positionOf)
+      .map(latestPositionOf)
       .at(0);
   }
 
@@ -37,7 +37,7 @@ export class SqlitePositionRepository implements PositionRepository {
       .from(locationLatest)
       .where(eq(locationLatest.familyId, familyId))
       .all()
-      .map(positionOf);
+      .map(latestPositionOf);
   }
 
   saveLatest(familyId: string, position: Position): void {
@@ -92,6 +92,10 @@ export class SqlitePositionRepository implements PositionRepository {
   }
 }
 
+function latestPositionOf(row: typeof locationLatest.$inferSelect): Position {
+  return { ...positionOf(row), silentAtRest: row.silentAtRest };
+}
+
 function positionOf(row: typeof locationPositions.$inferSelect): Position {
   return {
     id: row.id,
@@ -103,6 +107,7 @@ function positionOf(row: typeof locationPositions.$inferSelect): Position {
     accuracyM: row.accuracyM,
     mode: row.mode,
     moving: row.moving,
+    silentAtRest: null,
     batteryPercent: row.batteryPercent,
   };
 }

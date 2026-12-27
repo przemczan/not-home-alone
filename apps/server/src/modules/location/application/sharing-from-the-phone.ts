@@ -306,7 +306,7 @@ export class SetPhoneState {
     if (watched.switched) {
       for (const viewerId of watched.viewerIds) changes.memberShown(viewerId, memberId);
     }
-    // Only going off is told: a report while already off, such as 2 hours without a position, isn't.
+    // Only going off is told: a report while already off, such as a phone silent for too long, isn't.
     if (watched.switched && watched.isOff !== null && watched.isOff !== "no-position") {
       await this.#dependencies.notifications.childLocationOff({
         childId: memberId,

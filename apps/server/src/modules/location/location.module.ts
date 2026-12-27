@@ -449,7 +449,7 @@ export function createLocationModule(
       notificationType(CONTROL_TAKEN_BACK, "controlTakenBack"),
       {
         ...notificationType(CHILD_LOCATION_OFF, "childLocationOff"),
-        // Asked at delivery and when the 2-hour reminder comes: told only while it still holds.
+        // Asked at delivery and when the reminder of a silent phone comes: told only while it still holds.
         itemVisibleTo: (childId, recipient) => locationOff.stillOff(childId, recipient.memberId),
       },
       // About the place: told only while it still exists. Who arrived or left was shared with the

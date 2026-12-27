@@ -9,6 +9,7 @@ internal class FakePhoneSetup(
     /** Whether the member says yes to what Android asks. */
     var grants: Boolean = true,
 ) : PhoneSetup {
+    override val words = androidSetupWords
     val asked = mutableListOf<String>()
 
     /** Whether the steps opened by themselves on this install. */
@@ -67,6 +68,10 @@ internal class FakePhoneSetup(
 
     override fun openBatterySaverSettings() {
         asked += "battery saver settings"
+    }
+
+    override fun openAppSettings() {
+        asked += "app settings"
     }
 }
 

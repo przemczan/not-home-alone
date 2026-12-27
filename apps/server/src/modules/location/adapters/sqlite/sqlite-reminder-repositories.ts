@@ -274,6 +274,7 @@ export class SqliteOwnTrackRepository implements OwnTrackRepository {
         latitude: locationOwnLatest.latitude,
         longitude: locationOwnLatest.longitude,
         accuracyM: locationOwnLatest.accuracyM,
+        silentAtRest: locationOwnLatest.silentAtRest,
       })
       .from(locationOwnLatest)
       .where(and(eq(locationOwnLatest.familyId, familyId), which))

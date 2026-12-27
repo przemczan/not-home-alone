@@ -7,9 +7,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nothomealone.location.setup.PhoneSetup
+import com.nothomealone.location.setup.SetupWords
+import com.nothomealone.location.setup.androidSetupWords
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.location_phone_names_and
-import com.nothomealone.resources.location_phone_notice_body
 import com.nothomealone.resources.location_phone_notice_got_it
 import com.nothomealone.resources.location_phone_notice_parent_decides
 import com.nothomealone.resources.location_phone_notice_title
@@ -24,10 +26,13 @@ import org.koin.compose.koinInject
 
 /** Opens the one-time notice over any screen when [notice] says it is due; the shell draws it. */
 @Composable
-fun LocationNoticeSlot(notice: LocationNotice = koinInject()) {
+fun LocationNoticeSlot(
+    notice: LocationNotice = koinInject(),
+    phone: PhoneSetup = koinInject(),
+) {
     val names by notice.parentNames.collectAsStateWithLifecycle(null)
     val scope = rememberCoroutineScope()
-    LocationNoticeOverScreen(names = names, onGotIt = { scope.launch { notice.shown() } })
+    LocationNoticeOverScreen(names = names, onGotIt = { scope.launch { notice.shown() } }, words = phone.words)
 }
 
 /** The notice as drawn, open while [names], the Parents who see the Child, are given. */
@@ -35,18 +40,20 @@ fun LocationNoticeSlot(notice: LocationNotice = koinInject()) {
 internal fun LocationNoticeOverScreen(
     names: List<String>?,
     onGotIt: () -> Unit,
+    words: SetupWords = androidSetupWords,
 ) {
     // The panel keeps its words while it sinks.
     var drawn by remember { mutableStateOf(names) }
     names?.let { drawn = it }
     val shown = drawn ?: return
-    PanelOverScreen(panel = locationNoticePanel(shown, onGotIt), open = names != null, onGone = { drawn = null })
+    PanelOverScreen(panel = locationNoticePanel(shown, words, onGotIt), open = names != null, onGone = { drawn = null })
 }
 
 /** Only "Got it" closes it: Back, a swipe down and a tap outside don't, so the Child reads it. */
 @Composable
 private fun locationNoticePanel(
     names: List<String>,
+    words: SetupWords,
     onGotIt: () -> Unit,
 ): DockPanel {
     val title = stringResource(Res.string.location_phone_notice_title)
@@ -59,7 +66,7 @@ private fun locationNoticePanel(
         row = { DockButtonRow(text = stringResource(Res.string.location_phone_notice_got_it), onClick = onGotIt, hasCross = false) },
     ) {
         PanelTitle(title)
-        PanelText(stringResource(Res.string.location_phone_notice_body, listed))
+        PanelText(stringResource(words.noticeBody, listed))
         PanelText(stringResource(Res.string.location_phone_notice_parent_decides))
     }
 }

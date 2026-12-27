@@ -138,7 +138,16 @@ fun LocationMapScreen(
         uiState = uiState,
         map = map,
         panelsUiState =
-            MapPanelsUiState(sharing, missing, mayStopViewModel.backgroundOption, checkIn, locationOff, homeOrAway, reminders),
+            MapPanelsUiState(
+                sharing,
+                missing,
+                mayStopViewModel.backgroundOption,
+                checkIn,
+                locationOff,
+                homeOrAway,
+                reminders,
+                mayStopViewModel.words,
+            ),
         canSetUpMap = actsAsAdmin(LocalSignedInMember.current),
         now = now,
         renderers = renderers,

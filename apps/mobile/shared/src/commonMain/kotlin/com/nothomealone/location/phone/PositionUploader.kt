@@ -40,16 +40,23 @@ sealed interface UploadAnswer {
 
 /**
  * Sends one batch of the queue through `POST /api/v1/location/positions` and says what its answer means. A server
- * older than `moving` refuses a batch that has it with 422, so that batch goes once more without it
- * (docs/location/decisions/0010-who-is-moving.md).
+ * refuses a batch with 422 for a field added after it, so that batch goes again without the fields added since,
+ * the newest first (docs/location/decisions/0010-who-is-moving.md).
  */
 class PositionUploader(
     private val api: LocationPhoneApi,
 ) {
     suspend fun upload(batch: List<QueuedPositionEntity>): UploadAnswer {
-        val answer = send(batch)
-        if (answer != UploadAnswer.Malformed || batch.all { it.moving == null }) return answer
-        return send(batch.map { it.copy(moving = null) })
+        var sent = batch
+        var answer = send(sent)
+        for (without in fieldsAddedLater) {
+            if (answer != UploadAnswer.Malformed) break
+            val simpler = sent.map(without)
+            if (simpler == sent) continue
+            sent = simpler
+            answer = send(sent)
+        }
+        return answer
     }
 
     private suspend fun send(batch: List<QueuedPositionEntity>): UploadAnswer =
@@ -99,6 +106,14 @@ private fun QueuedPositionEntity.toRequest() =
         mode = UploadLocationPositionsRequestPositionsInner.Mode.entries.first { it.value == mode },
         moving = moving,
         batteryPercent = batteryPercent,
+        silentAtRest = silentAtRest,
+    )
+
+/** Leaves out each field an older server doesn't know, the newest first. */
+private val fieldsAddedLater: List<(QueuedPositionEntity) -> QueuedPositionEntity> =
+    listOf(
+        { it.copy(silentAtRest = null) },
+        { it.copy(moving = null) },
     )
 
 private const val UNAUTHORIZED = 401

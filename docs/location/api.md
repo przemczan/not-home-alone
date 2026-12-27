@@ -32,7 +32,7 @@ unless the platform has them.
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
-| `POST /api/v1/location/positions` | edit, app only | `{ positions: [{ id, recordedAt, latitude, longitude, accuracyM, mode, moving?, batteryPercent }] }`, 1–100, oldest first → 200 `{ refused: [{ id, reason }], watched, sharing, sendForOwnReminders }` |
+| `POST /api/v1/location/positions` | edit, app only | `{ positions: [{ id, recordedAt, latitude, longitude, accuracyM, mode, moving?, silentAtRest?, batteryPercent }] }`, 1–100, oldest first → 200 `{ refused: [{ id, reason }], watched, sharing, sendForOwnReminders }` |
 | `PUT /api/v1/location/phone-state` | edit, app only | `{ state: "ok" \| "location-off" \| "permission-revoked" }` → 204 |
 
 - **Positions** ([0004](decisions/0004-sending-and-offline-queue.md#decision),
@@ -46,7 +46,10 @@ unless the platform has them.
   `not-sharing` (below). `moving` says whether
   the phone was moving, also in `live` mode; it is left out while the phone
   doesn't know, and by an older app
-  ([0010](decisions/0010-who-is-moving.md#decision)).
+  ([0010](decisions/0010-who-is-moving.md#decision)). `silentAtRest` is true when
+  the phone rests and sends nothing more until it moves; an iPhone sets it, and only
+  when iOS will wake the app
+  ([mobile 0038](../mobile-app/decisions/0038-sharing-this-phones-location-on-ios.md)).
   `watched` is true when an open map shows the member
   ([Watching](#watching)). `sharing` is `on`, `paused` or `off`, so the phone
   stops its service when the member paused or stopped elsewhere. A malformed
@@ -81,7 +84,8 @@ unless the platform has them.
   `accuracyM`, `recordedAt`, `batteryPercent` and `placeName`: a family
   place's id and name, or the road and area it lies near, or none
   ([maps.md](maps.md#place-names)). It also holds `moving`, left out when the
-  phone didn't say ([0010](decisions/0010-who-is-moving.md)). Only a member
+  phone didn't say ([0010](decisions/0010-who-is-moving.md)), and `silentAtRest`,
+  with which the position counts as old after 24 hours, not 2. Only a member
   who shares with the caller has `latest`.
 - **History:** `from` and `to` are instants; the client sends the bounds of
   the day it shows. Only positions inside the caller's sharing periods with
@@ -230,7 +234,7 @@ member's answers 404 `not-found`, as an unknown one does.
 - `position-changed` goes at most once per upload, when the member's newest
   position changed. A state change seen by a viewer ("Paused until …", location
   off) sends that viewer `member-shown` or `member-hidden`, so the map
-  refetches. As built, 2 hours without a position sends no event, as nothing
+  refetches. As built, too long without a position sends no event, as nothing
   runs at that moment but the `child-location-off` reminder: the map shows
   location off on its next fetch.
 - Events carry ids only; the client refetches

@@ -36,6 +36,7 @@ class AndroidPhoneSetup(
     /** Whether this build offers "Physical activity": the `play` build's activity transitions use it. */
     private val offersPhysicalActivity: Boolean,
 ) : PhoneSetup {
+    override val words = androidSetupWords
     private val preferences by lazy { context.getSharedPreferences(PREFERENCES_FILE, Context.MODE_PRIVATE) }
     private val power = context.getSystemService(PowerManager::class.java)
     private val locationManager = context.getSystemService(LocationManager::class.java)
@@ -88,7 +89,7 @@ class AndroidPhoneSetup(
 
     override fun openMakerSetting(setting: MakerSetting) {
         val opened = makerScreens(context, PhoneMaker.of(Build.MANUFACTURER), setting).any(::start)
-        if (!opened) start(appDetails())
+        if (!opened) openAppSettings()
     }
 
     override fun finishMakerChecklist() = preferences.edit { putBoolean(MAKER_CHECKLIST_DONE, true) }
@@ -103,6 +104,10 @@ class AndroidPhoneSetup(
 
     override fun openBatterySaverSettings() {
         if (!start(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))) start(Intent(Settings.ACTION_SETTINGS))
+    }
+
+    override fun openAppSettings() {
+        start(appDetails())
     }
 
     /** Android 12's "Pause app activity if unused", on unless the member exempted the app. */

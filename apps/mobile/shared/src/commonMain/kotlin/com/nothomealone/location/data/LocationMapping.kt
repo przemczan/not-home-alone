@@ -67,6 +67,7 @@ private fun ListLocationMembers200ResponseMembersInnerLatest.toLatestPosition():
         batteryPercent = batteryPercent?.toInt(),
         moving = moving,
         placeName = placeName?.toPlaceName(),
+        silentAtRest = silentAtRest == true,
     )
 
 private fun ListLocationMembers200ResponseMembersInnerLatestPlaceName.toPlaceName(): PlaceName? =

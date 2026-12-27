@@ -173,7 +173,7 @@ fun memberLine(
             MemberLine(Res.drawable.ic_map_pin, stringResource(Res.string.location_states_no_position_yet))
         }
 
-        isStale(latest.recordedAt, now) -> {
+        isStale(latest, now) -> {
             MemberLine(
                 icon = Res.drawable.ic_clock,
                 text = stringResource(Res.string.location_states_last_seen, agoText(latest.recordedAt, now, timeZone)),
@@ -218,7 +218,7 @@ fun whereaboutsText(
     now: Instant,
     timeZone: TimeZone,
 ): String {
-    val place = onMap.latest?.takeUnless { isStale(it.recordedAt, now) }?.placeName as? PlaceName.AtPlace
+    val place = onMap.latest?.takeUnless { isStale(it, now) }?.placeName as? PlaceName.AtPlace
     return when {
         onMap.sharing == SharingState.LocationOff -> stringResource(Res.string.location_states_location_off)
         place != null && onMap.onMap -> place.name

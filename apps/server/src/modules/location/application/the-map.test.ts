@@ -40,6 +40,7 @@ function positionAt(latitude: number, longitude: number): Position {
     accuracyM: 10,
     mode: "still",
     moving: false,
+    silentAtRest: null,
     batteryPercent: 80,
   };
 }

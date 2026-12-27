@@ -39,6 +39,7 @@ import kotlinx.serialization.encoding.*
  * @param mode The mode the phone took the fix in.
  * @param batteryPercent The phone's battery level then; null when the phone can't tell.
  * @param moving Whether the phone was moving then, also in `live` mode; left out when it doesn't know, and by an older app.
+ * @param silentAtRest Whether the phone rests and sends nothing more until it moves, as an iPhone does, so its silence is expected; left out by a phone that goes on sending at rest, or can't wake once it moves.
  */
 @Serializable
 
@@ -66,7 +67,10 @@ data class UploadLocationPositionsRequestPositionsInner (
     @SerialName(value = "batteryPercent") @Required val batteryPercent: kotlin.Int?,
 
     /* Whether the phone was moving then, also in `live` mode; left out when it doesn't know, and by an older app. */
-    @SerialName(value = "moving") val moving: kotlin.Boolean? = null
+    @SerialName(value = "moving") val moving: kotlin.Boolean? = null,
+
+    /* Whether the phone rests and sends nothing more until it moves, as an iPhone does, so its silence is expected; left out by a phone that goes on sending at rest, or can't wake once it moves. */
+    @SerialName(value = "silentAtRest") val silentAtRest: kotlin.Boolean? = null
 
 ) {
 

@@ -41,7 +41,7 @@ export function parentsWhoSee(
 
 /**
  * Watches a Child without control for their location going off for want of a new position
- * (docs/location/spec.md#notifications): keeps their reminder 2 hours after their newest position,
+ * (docs/location/spec.md#notifications): keeps their reminder for when `locationOffAt` says,
  * and tells, when the reminder comes, whether it still holds.
  */
 export class LocationOffWatch {
@@ -73,7 +73,7 @@ export class LocationOffWatch {
 
   /**
    * Sets the member's reminder after their newest position or phone state changed, inside the
-   * change's transaction: due 2 hours after the newest position while their location is on, none
+   * change's transaction: due at `locationOffAt` while their location is on, none
    * while it is already off, for a member not watched, or before their first position.
    */
   follow(

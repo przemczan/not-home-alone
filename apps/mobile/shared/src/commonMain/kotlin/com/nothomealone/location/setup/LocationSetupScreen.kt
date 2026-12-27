@@ -29,12 +29,8 @@ import com.nothomealone.resources.location_phone_setup_activity_lead
 import com.nothomealone.resources.location_phone_setup_activity_not_needed_body
 import com.nothomealone.resources.location_phone_setup_activity_not_needed_title
 import com.nothomealone.resources.location_phone_setup_activity_title
-import com.nothomealone.resources.location_phone_setup_background_allow_all_the_time
-import com.nothomealone.resources.location_phone_setup_background_choose_body
 import com.nothomealone.resources.location_phone_setup_background_choose_title
-import com.nothomealone.resources.location_phone_setup_background_disclosure
 import com.nothomealone.resources.location_phone_setup_background_title
-import com.nothomealone.resources.location_phone_setup_background_without_body
 import com.nothomealone.resources.location_phone_setup_background_without_title
 import com.nothomealone.resources.location_phone_setup_battery_lead
 import com.nothomealone.resources.location_phone_setup_battery_optimisation_hint
@@ -49,9 +45,7 @@ import com.nothomealone.resources.location_phone_setup_location_children_body
 import com.nothomealone.resources.location_phone_setup_location_children_title
 import com.nothomealone.resources.location_phone_setup_location_choose_body
 import com.nothomealone.resources.location_phone_setup_location_choose_title
-import com.nothomealone.resources.location_phone_setup_location_in_sight_body
 import com.nothomealone.resources.location_phone_setup_location_in_sight_title
-import com.nothomealone.resources.location_phone_setup_location_lead
 import com.nothomealone.resources.location_phone_setup_location_parents_body
 import com.nothomealone.resources.location_phone_setup_location_parents_title
 import com.nothomealone.resources.location_phone_setup_location_pause_body
@@ -63,15 +57,12 @@ import com.nothomealone.resources.location_phone_setup_no_thanks
 import com.nothomealone.resources.location_phone_setup_not_now
 import com.nothomealone.resources.location_phone_setup_open
 import com.nothomealone.resources.location_phone_setup_own_reminders_battery_lead
-import com.nothomealone.resources.location_phone_setup_own_reminders_lead
 import com.nothomealone.resources.location_phone_setup_own_reminders_not_needed_body
 import com.nothomealone.resources.location_phone_setup_own_reminders_title
-import com.nothomealone.resources.location_phone_setup_own_reminders_without_body
 import com.nothomealone.resources.location_phone_setup_skip
 import com.nothomealone.resources.location_phone_setup_step_of
 import com.nothomealone.resources.location_phone_setup_step_of_optional
 import com.nothomealone.resources.location_reminders_offer_description
-import com.nothomealone.resources.location_reminders_offer_in_sight_body
 import com.nothomealone.resources.location_reminders_offer_in_sight_title
 import com.nothomealone.resources.location_reminders_offer_needed_body
 import com.nothomealone.resources.location_reminders_offer_needed_title
@@ -184,11 +175,32 @@ internal fun LocationSetupContent(
             Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
                 if (!onlyOffer) Meter(part = uiState.number, all = uiState.count)
                 when (step) {
-                    SetupStep.Location -> if (ownReminders) OwnRemindersStep(offer) else LocationStep(uiState.childWithoutControl)
-                    SetupStep.Background -> BackgroundStep(uiState.backgroundOption, ownReminders)
-                    SetupStep.Battery -> BatteryStep(uiState.atStart, uiState.phone, ownReminders, actions)
-                    SetupStep.Maker -> uiState.phone.maker?.let { MakerStep(it, actions.onOpen) }
-                    SetupStep.PhysicalActivity -> PhysicalActivityStep(ownReminders)
+                    SetupStep.Location -> {
+                        if (ownReminders) {
+                            OwnRemindersStep(
+                                offer,
+                                uiState.words,
+                            )
+                        } else {
+                            LocationStep(uiState.childWithoutControl, uiState.words)
+                        }
+                    }
+
+                    SetupStep.Background -> {
+                        BackgroundStep(uiState.backgroundOption, ownReminders, uiState.words)
+                    }
+
+                    SetupStep.Battery -> {
+                        BatteryStep(uiState.atStart, uiState.phone, ownReminders, actions)
+                    }
+
+                    SetupStep.Maker -> {
+                        uiState.phone.maker?.let { MakerStep(it, actions.onOpen) }
+                    }
+
+                    SetupStep.PhysicalActivity -> {
+                        PhysicalActivityStep(ownReminders)
+                    }
                 }
             }
         }
@@ -275,8 +287,11 @@ private fun SettingRow(
 
 /** Why the app needs location; a Child without control is told their Parents see them. */
 @Composable
-private fun LocationStep(childWithoutControl: Boolean) {
-    PanelText(stringResource(Res.string.location_phone_setup_location_lead))
+private fun LocationStep(
+    childWithoutControl: Boolean,
+    words: SetupWords,
+) {
+    PanelText(stringResource(words.locationLead))
     if (childWithoutControl) {
         PointRow(
             Res.drawable.ic_users,
@@ -303,16 +318,19 @@ private fun LocationStep(childWithoutControl: Boolean) {
     PointRow(
         Res.drawable.ic_bell,
         stringResource(Res.string.location_phone_setup_location_in_sight_title),
-        stringResource(Res.string.location_phone_setup_location_in_sight_body),
+        stringResource(words.locationInSight),
     )
 }
 
 /** Why the member's own reminders need location and what becomes of it; [offered], it comes before anything is used. */
 @Composable
-private fun OwnRemindersStep(offered: Boolean) {
+private fun OwnRemindersStep(
+    offered: Boolean,
+    words: SetupWords,
+) {
     PanelText(
         stringResource(
-            if (offered) Res.string.location_reminders_offer_description else Res.string.location_phone_setup_own_reminders_lead,
+            if (offered) Res.string.location_reminders_offer_description else words.ownRemindersLead,
         ),
     )
     PointRow(
@@ -333,39 +351,35 @@ private fun OwnRemindersStep(offered: Boolean) {
     PointRow(
         Res.drawable.ic_bell,
         stringResource(Res.string.location_reminders_offer_in_sight_title),
-        stringResource(Res.string.location_reminders_offer_in_sight_body),
+        stringResource(words.ownRemindersInSight),
     )
 }
 
 /**
- * Google Play's prominent disclosure word for word (docs/location/play-submission.md#the-disclosure-screen), then the
- * setting to choose as Android names it ([option]), or as the app does where Android doesn't say.
+ * What location is used for with the app closed, then the setting to choose as the platform names it ([option]), or as
+ * the app does where it doesn't say, and what the platform can't do.
  */
 @Composable
 private fun BackgroundStep(
     option: String?,
     ownReminders: Boolean,
+    words: SetupWords,
 ) {
-    PanelText(stringResource(Res.string.location_phone_setup_background_disclosure))
+    PanelText(stringResource(words.backgroundDisclosure))
     PointRow(
         Res.drawable.ic_smartphone,
         stringResource(
             Res.string.location_phone_setup_background_choose_title,
-            option ?: stringResource(Res.string.location_phone_setup_background_allow_all_the_time),
+            option ?: stringResource(words.backgroundOption),
         ),
-        stringResource(Res.string.location_phone_setup_background_choose_body),
+        stringResource(words.backgroundChoose),
     )
     PointRow(
         Res.drawable.ic_circle_alert,
         stringResource(Res.string.location_phone_setup_background_without_title),
-        stringResource(
-            if (ownReminders) {
-                Res.string.location_phone_setup_own_reminders_without_body
-            } else {
-                Res.string.location_phone_setup_background_without_body
-            },
-        ),
+        stringResource(if (ownReminders) words.ownRemindersWithoutBackground else words.withoutBackground),
     )
+    words.backgroundLimits.forEach { PointRow(it.icon, stringResource(it.title), stringResource(it.body)) }
 }
 
 /**

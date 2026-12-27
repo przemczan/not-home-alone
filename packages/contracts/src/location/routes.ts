@@ -137,6 +137,12 @@ export const uploadedPositionSchema = z
       .describe(
         "Whether the phone was moving then, also in `live` mode; left out when it doesn't know, and by an older app.",
       ),
+    silentAtRest: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether the phone rests and sends nothing more until it moves, as an iPhone does, so its silence is expected; left out by a phone that goes on sending at rest, or can't wake once it moves.",
+      ),
     batteryPercent: z
       .number()
       .int()
@@ -247,6 +253,12 @@ export const latestPositionSchema = z
       .boolean()
       .optional()
       .describe("Whether the phone was moving then; left out when it didn't say."),
+    silentAtRest: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether the phone sends nothing more until it moves, so the position counts as old after 24 hours, not 2; left out when it didn't say.",
+      ),
     placeName: positionPlaceNameSchema
       .nullable()
       .describe("The family place it lies in, or the road and area near it; null when neither."),

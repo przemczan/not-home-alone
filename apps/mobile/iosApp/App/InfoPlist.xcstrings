@@ -18,6 +18,40 @@
         }
       }
     },
+    "NSLocationAlwaysAndWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotHomeAlone sends this phone's location to your family's server also while the app is closed, so the family members you share with see where you are, and for your own reminders at a place."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotHomeAlone wysyła lokalizację tego telefonu na serwer twojej rodziny także przy zamkniętej aplikacji, żeby osoby, którym ją udostępniasz, widziały, gdzie jesteś, oraz na potrzeby twoich przypomnień w miejscu."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotHomeAlone uses this phone's location to show you on the family map, to share it with the family members you choose, and for your own reminders at a place."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotHomeAlone używa lokalizacji tego telefonu, żeby pokazać cię na mapie rodziny, udostępniać ją wybranym osobom z rodziny oraz na potrzeby twoich przypomnień w miejscu."
+          }
+        }
+      }
+    },
     "NSMicrophoneUsageDescription": {
       "extractionState": "manual",
       "localizations": {

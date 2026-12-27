@@ -852,6 +852,7 @@ internal val textArguments: Map<String, List<TextArgument>> =
         "location_phone_history_no_positions" to listOf(TextArgument("day")),
         "location_phone_history_other_day" to listOf(TextArgument("weekday"), TextArgument("date")),
         "location_phone_history_to_now" to listOf(TextArgument("from")),
+        "location_phone_iphone_notice_body" to listOf(TextArgument("names")),
         "location_phone_may_stop_background_hint" to listOf(TextArgument("option")),
         "location_phone_names_and" to listOf(TextArgument("rest"), TextArgument("last")),
         "location_phone_notice_body" to listOf(TextArgument("names")),

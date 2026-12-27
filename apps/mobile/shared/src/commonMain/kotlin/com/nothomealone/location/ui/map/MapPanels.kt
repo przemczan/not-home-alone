@@ -18,7 +18,9 @@ import com.nothomealone.location.homeoraway.HomeOrAwayUiState
 import com.nothomealone.location.homeoraway.homeOrAwayPanel
 import com.nothomealone.location.reminders.RemindersUiState
 import com.nothomealone.location.setup.MissingSetting
+import com.nothomealone.location.setup.SetupWords
 import com.nothomealone.location.setup.SharingSwitchedOn
+import com.nothomealone.location.setup.androidSetupWords
 import com.nothomealone.location.setup.mayStopPanel
 import com.nothomealone.location.sharing.LocationSharingUiState
 import com.nothomealone.location.sharing.LocationSharingViewModel
@@ -193,7 +195,7 @@ internal fun openPanel(
             if (uiState.missing.isEmpty()) {
                 null
             } else {
-                mayStopPanel(uiState.missing, uiState.backgroundOption, onFix = actions.onFix, onClose = panels::back)
+                mayStopPanel(uiState.missing, uiState.backgroundOption, uiState.setupWords, onFix = actions.onFix, onClose = panels::back)
             }
         }
 
@@ -217,6 +219,8 @@ internal data class MapPanelsUiState(
     val homeOrAway: HomeOrAwayUiState = HomeOrAwayUiState(),
     /** The member's own reminders, for their row and what the phone still sends for them. */
     val reminders: RemindersUiState = RemindersUiState(),
+    /** What "Sharing may stop" says in the platform's words. */
+    val setupWords: SetupWords = androidSetupWords,
 )
 
 /**

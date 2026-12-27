@@ -37,7 +37,7 @@ fun interface SharingCheck {
 /**
  * Whether this app can send the phone's location for the member's own reminders while they don't share. The one
  * place that tells the platforms apart: the app reports it to the server, and the screens ask it to show the offer
- * and the switch (docs/location/reminders.md#for-the-ios-app).
+ * and the switch (docs/location/reminders.md#on-an-iphone).
  */
 data class OwnReminderSending(
     val canSend: Boolean,

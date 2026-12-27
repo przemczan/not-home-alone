@@ -25,7 +25,7 @@ import kotlin.time.Instant
 
 /**
  * "Sharing may stop": what the [phone] lacks for sharing, while the member [shares]; nothing otherwise. The member
- * changes these in the set-up's steps or Android's settings, so the screen reads the phone again each time it comes back
+ * changes these in the set-up's steps or the phone's settings, so the screen reads the phone again each time it comes back
  * ([recheck]).
  */
 class SharingMayStopViewModel(
@@ -38,6 +38,8 @@ class SharingMayStopViewModel(
 
     /** How Android names "Allow all the time", for the background row; null where the app names it itself. */
     val backgroundOption: String? = phone.backgroundOptionLabel()
+
+    val words: SetupWords = phone.words
 
     /** What is missing, the worst first. */
     val missing: StateFlow<List<MissingSetting>> =
@@ -58,13 +60,14 @@ class SharingMayStopViewModel(
         readiness.value = phone.read()
     }
 
-    /** Fix on [setting]: the set-up, which explains each step ([openSteps]), or Android's settings for what has no step. */
+    /** Fix on [setting]: the set-up, which explains each step ([openSteps]), or the phone's settings for what has no step. */
     fun onFix(
         setting: MissingSetting,
         openSteps: () -> Unit,
     ) = when (setting) {
         MissingSetting.LocationPermission, MissingSetting.Background, MissingSetting.BatteryOptimisation -> openSteps()
         MissingSetting.LocationOff -> phone.openLocationSettings()
+        MissingSetting.PreciseLocation, MissingSetting.BackgroundRefresh -> phone.openAppSettings()
         MissingSetting.BatterySaver -> phone.openBatterySaverSettings()
     }
 

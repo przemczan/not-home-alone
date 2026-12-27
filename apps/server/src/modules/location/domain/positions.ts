@@ -15,6 +15,9 @@ export const FUTURE_TOLERANCE_MS = 5 * MINUTE_MS;
 /** How long without a new position counts as a Child's location going off (location 0002). */
 export const LOCATION_OFF_AFTER_MS = 2 * 60 * MINUTE_MS;
 
+/** The same for a position whose phone said it stays silent until it moves, as a resting iPhone does. */
+export const SILENT_AT_REST_OFF_AFTER_MS = 24 * 60 * MINUTE_MS;
+
 /** How the phone was collecting when it took the fix (location 0006). */
 export type PositionMode = "still" | "moving" | "live";
 
@@ -45,6 +48,11 @@ export interface Position {
   readonly mode: PositionMode;
   /** Whether the phone was moving then, which `live` doesn't tell; null when it didn't say. */
   readonly moving: boolean | null;
+  /**
+   * Whether the phone sends nothing more until it moves, so its silence is expected; null when it
+   * didn't say. Kept with the newest position alone, so null in the history.
+   */
+  readonly silentAtRest: boolean | null;
   readonly batteryPercent: number | null;
 }
 
@@ -54,7 +62,10 @@ export interface PhoneStateReport {
   readonly at: Date;
 }
 
-/** Why a Child's location counts as off: what the phone reported, or no position for 2 hours. */
+/** What of the newest position says when the phone has been silent for too long. */
+export type LastHeard = Pick<Position, "recordedAt" | "silentAtRest">;
+
+/** Why a Child's location counts as off: what the phone reported, or no position for too long. */
 export type LocationOffReason = Exclude<PhoneState, "ok"> | "no-position";
 
 /** Why the position is refused on its own, or null to store it. */
@@ -87,11 +98,12 @@ export function newestOf(positions: readonly Position[]): Position | undefined {
 
 /**
  * Why the member's location is off now, or null while it isn't: the phone reported location off or
- * the permission revoked and sent no newer position since, or the newest position is 2 hours old.
+ * the permission revoked and sent no newer position since, or the newest position is too old
+ * (`locationOffAt`).
  * A member who never sent a position and reported nothing isn't off: their sharing hasn't started.
  */
 export function locationOffReason(
-  latest: Pick<Position, "recordedAt"> | undefined,
+  latest: LastHeard | undefined,
   phone: PhoneStateReport | null,
   now: Date,
 ): LocationOffReason | null {
@@ -99,12 +111,11 @@ export function locationOffReason(
     if (latest === undefined || latest.recordedAt <= phone.at) return phone.state;
   }
   if (latest === undefined) return null;
-  return now.getTime() - latest.recordedAt.getTime() >= LOCATION_OFF_AFTER_MS
-    ? "no-position"
-    : null;
+  return now >= locationOffAt(latest) ? "no-position" : null;
 }
 
 /** When the member's location counts as off for want of a new position. */
-export function locationOffAt(latest: Pick<Position, "recordedAt">): Date {
-  return new Date(latest.recordedAt.getTime() + LOCATION_OFF_AFTER_MS);
+export function locationOffAt({ recordedAt, silentAtRest }: LastHeard): Date {
+  const wait = silentAtRest === true ? SILENT_AT_REST_OFF_AFTER_MS : LOCATION_OFF_AFTER_MS;
+  return new Date(recordedAt.getTime() + wait);
 }

@@ -58,6 +58,13 @@ hands each Child control when ready. This ADR settles that control.
   location going off; the phone reporting location off or the permission
   revoked counts at once. When control is handed over, the Child goes on
   sharing with every Parent until they change it. Answered by the CTO in Auto mode on [Location: complete spec and build plan](/tasks/5b201a92-bcdd-461e-86bd-896a35b4b139).
+- **Added 2026-12-27:** after a position whose phone said it stays silent until it
+  moves, the wait is 24 hours instead of 2. An iPhone at rest sends nothing, so
+  each night at home would tell every Parent that the location went off. 24 hours
+  cover a night and a school day; an occasional false notice after a full day at
+  home is better than hearing of a dead phone two days late. Any newer position
+  without the mark brings back the 2 hours. Answered by the CTO in Auto mode on
+  [Sharing this phone's location on iOS](/tasks/5b38601f-b716-45b2-b5c4-507a2e51170a).
 
 ## Reasons
 

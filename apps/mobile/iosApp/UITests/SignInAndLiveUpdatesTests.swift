@@ -40,6 +40,9 @@ final class SignInAndLiveUpdatesTests: XCTestCase {
         await LookAndHabitsJourney(robot: robot, family: family).run()
         let map = MapJourney(server: server, robot: robot, family: family)
         await map.run()
+        if #available(iOS 16.4, *) {
+            await LocationJourney(server: server, robot: robot, family: family).run()
+        }
 
         // The map was open in the app that signs out, so its engine has the session to lose.
         robot.start()

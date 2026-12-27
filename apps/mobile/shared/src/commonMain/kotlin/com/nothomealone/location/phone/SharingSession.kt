@@ -197,6 +197,7 @@ class SharingSession(
                     mode = mode.wire,
                     moving = moving,
                     batteryPercent = batteryPercent,
+                    silentAtRest = true.takeIf { fix.silentAtRest },
                 )
             }
         if (locateOnly && use.value == null) queuedToLocateLock.withLock { queuedToLocate += positions.map { it.id } }

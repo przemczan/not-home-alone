@@ -4,13 +4,6 @@ import { useTranslation } from "react-i18next";
 import { useFormatRecent } from "../../shell/format-moment.ts";
 import { useFormatUntil } from "./sharing-time.ts";
 
-/**
- * After this long without a new position a member's phone counts as stopped sending: the map
- * greys their marker and says "Last seen …". The same 2 hours count as a Child's location going
- * off (docs/location/spec.md#notifications).
- */
-const STALE_AFTER_MS = 2 * 60 * 60 * 1000;
-
 /** Under this battery level the level shows in the warning colour; shown only, never an alert. */
 const LOW_BATTERY_PERCENT = 15;
 
@@ -21,9 +14,23 @@ const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-/** Whether the member's newest position is older than `STALE_AFTER_MS`. */
-export function isStale(latest: Pick<LatestPosition, "recordedAt">, now: Date): boolean {
-  return now.getTime() - new Date(latest.recordedAt).getTime() > STALE_AFTER_MS;
+/**
+ * After this long without a new position a member's phone counts as stopped sending: the map
+ * greys their marker and says "Last seen …". A Child's location counts as off after as long
+ * (docs/location/spec.md#notifications).
+ */
+const STALE_AFTER_MS = 2 * HOUR_MS;
+
+/** The same for a phone that said it stays silent until it moves, as a resting iPhone does. */
+const SILENT_AT_REST_STALE_AFTER_MS = 24 * HOUR_MS;
+
+/** Whether the member's newest position is too old to trust. */
+export function isStale(
+  latest: Pick<LatestPosition, "recordedAt" | "silentAtRest">,
+  now: Date,
+): boolean {
+  const staleAfter = latest.silentAtRest === true ? SILENT_AT_REST_STALE_AFTER_MS : STALE_AFTER_MS;
+  return now.getTime() - new Date(latest.recordedAt).getTime() > staleAfter;
 }
 
 /** Whether `useAgo` says the moment itself, a day or more ago, rather than how long ago it was. */

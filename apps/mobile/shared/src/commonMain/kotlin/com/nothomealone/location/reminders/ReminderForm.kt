@@ -144,7 +144,7 @@ class ReminderForm(
                     is ReminderPlace.AnyOfKind -> family.placeNamed(at.placeId)?.icon == where.icon
                 }
         val known =
-            person != null && latest != null && !isStale(latest.recordedAt, now) && (person.isYou || person.sharing == SharingState.Sharing)
+            person != null && latest != null && !isStale(latest, now) && (person.isYou || person.sharing == SharingState.Sharing)
         return at?.name?.takeIf { matches && known && moment == ReminderMoment.Arrive }
     }
 

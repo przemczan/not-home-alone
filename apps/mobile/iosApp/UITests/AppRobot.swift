@@ -148,6 +148,27 @@ struct AppRobot {
         app.activate()
     }
 
+    /// Goes to the home screen, with the app left running.
+    func leaveApp() {
+        XCUIDevice.shared.press(.home)
+    }
+
+    /// Answers a question of iOS's own, such as one for a permission.
+    func answerSystem(_ button: String) throws {
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let answer = try shown(system.alerts.buttons[button].firstMatch, "iOS's question with “\(button)”")
+        keepScreenshot("system-question")
+        answer.tap()
+    }
+
+    /// Keeps what a run found out, for a person to read, where either outcome is fine.
+    func keepNote(_ name: String, _ text: String) {
+        let note = XCTAttachment(string: text)
+        note.name = name
+        note.lifetime = .keepAlways
+        test.add(note)
+    }
+
     /// Keeps what Apple's accessibility audit finds on the screen shown, for a person to judge: it can't tell a control
     /// Compose draws from a fault of ours.
     func auditAccessibility(of screen: String) throws {
@@ -172,8 +193,7 @@ struct AppRobot {
     /// Signs in on the server's page in the system's browser sheet, up to the app being signed in.
     func signInInBrowser(username: String, password: String) throws {
         // iOS asks first whether the app may use the server's site to sign in.
-        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        try shown(system.alerts.buttons["Continue"].firstMatch, "The system's sign-in question").tap()
+        try answerSystem("Continue")
 
         let page = app.webViews
         let usernameField = try shown(page.textFields["Username"].firstMatch, "The page's username field")

@@ -230,6 +230,21 @@ describe("POST /api/v1/location/positions", () => {
     expect((await memberOnMap(family, parent, child))?.latest).not.toHaveProperty("moving");
   });
 
+  it("trusts a phone silent at rest past 2 hours, until a position that doesn't say so", async () => {
+    const family = await positionsFamily();
+    const { parent, child, childApp } = family;
+    await upload(family, childApp, [fix(family, 0, { mode: "still", silentAtRest: true })]);
+    family.clock.advance({ minutes: 121 });
+    expect(await memberOnMap(family, parent, child)).toMatchObject({
+      state: "sharing",
+      latest: { silentAtRest: true },
+    });
+
+    await upload(family, childApp, [fix(family, 0)]);
+    family.clock.advance({ minutes: 121 });
+    expect((await memberOnMap(family, parent, child))?.state).toBe("location-off");
+  });
+
   it("ignores a position sent again, and keeps the newest when an older one comes late", async () => {
     const family = await positionsFamily();
     const { parent, child, childApp } = family;

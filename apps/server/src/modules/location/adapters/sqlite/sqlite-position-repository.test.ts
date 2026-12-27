@@ -60,6 +60,7 @@ function fix(memberId: string, recordedAt: Date): Position {
     accuracyM: 12,
     mode: "moving",
     moving: true,
+    silentAtRest: null,
     batteryPercent: 80,
   };
 }

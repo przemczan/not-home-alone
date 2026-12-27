@@ -78,3 +78,45 @@ fun interface LocationJournal {
         val None = LocationJournal { }
     }
 }
+
+/** The event as the platform's log tells it: fixes by their count and accuracy, never by where they are. */
+internal fun JournalEvent.logLine(): String =
+    when (this) {
+        is JournalEvent.Refused -> {
+            "${reasons.size} positions refused: ${reasons.values.toSet()}"
+        }
+
+        is JournalEvent.Dropped -> {
+            "$count positions dropped: $reason"
+        }
+
+        is JournalEvent.ServiceStopped -> {
+            "service stopped: $reason"
+        }
+
+        is JournalEvent.ServiceStarted -> {
+            "service started"
+        }
+
+        is JournalEvent.ModeChanged -> {
+            "mode ${mode.wire}"
+        }
+
+        is JournalEvent.FixesDelivered -> {
+            "${fixes.size} fixes in ${mode.wire} mode, accuracy " +
+                "${fixes.minOf { it.accuracyM }.toInt()}–${fixes.maxOf { it.accuracyM }.toInt()} m, " +
+                "battery ${batteryPercent ?: "unknown"}"
+        }
+
+        is JournalEvent.Uploaded -> {
+            "$count positions sent in ${mode.wire} mode: $outcome"
+        }
+
+        is JournalEvent.PhoneStateSent -> {
+            "phone state ${state.wire}"
+        }
+
+        is JournalEvent.Locate -> {
+            "locate now: $step"
+        }
+    }

@@ -17,7 +17,7 @@ import type {
 // The notification types' names, `location.<name>` in full, as location.module.ts declares them.
 export const CONTROL_HANDED_OVER = "control-handed-over";
 export const CONTROL_TAKEN_BACK = "control-taken-back";
-/** Its own body says 2 hours passed without a position; the phone's reports have bodies of their own. */
+/** Its own body says no position came for 2 hours or more; the phone's reports have bodies of their own. */
 export const CHILD_LOCATION_OFF = "child-location-off";
 /** A place alert's types; each is about the place, its item id. */
 export const ARRIVED = "arrived";

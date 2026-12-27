@@ -8,6 +8,7 @@ import coil3.PlatformContext
 import com.nothomealone.appupdate.AppInstaller
 import com.nothomealone.appupdate.AppUpdateCache
 import com.nothomealone.appupdate.NoAppInstaller
+import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.PhoneAccountSignIn
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.auth.passkeys.PasskeyPrompt
@@ -19,21 +20,31 @@ import com.nothomealone.files.upload.IosUploadFileStore
 import com.nothomealone.files.upload.UploadFileStore
 import com.nothomealone.language.IosSystemAppLocales
 import com.nothomealone.language.SystemAppLocales
-import com.nothomealone.location.NoLocationService
-import com.nothomealone.location.NoLocationSource
-import com.nothomealone.location.NoPhoneSetup
-import com.nothomealone.location.UnwatchedPhoneLocation
 import com.nothomealone.location.map.FamilyMapRenderers
 import com.nothomealone.location.map.MapLibreFamilyMap
 import com.nothomealone.location.phone.BackgroundLocationPermission
+import com.nothomealone.location.phone.BackgroundTime
 import com.nothomealone.location.phone.BatteryLevel
+import com.nothomealone.location.phone.IosBatteryLevel
+import com.nothomealone.location.phone.IosLocationService
+import com.nothomealone.location.phone.IosLocationSource
+import com.nothomealone.location.phone.IosPauseEndAlarm
+import com.nothomealone.location.phone.IosPhoneLocationMonitor
+import com.nothomealone.location.phone.LeavingRestDetector
 import com.nothomealone.location.phone.LocationJournal
 import com.nothomealone.location.phone.LocationServiceControl
 import com.nothomealone.location.phone.LocationSource
 import com.nothomealone.location.phone.MovementDetector
+import com.nothomealone.location.phone.NsLogLocationJournal
 import com.nothomealone.location.phone.OwnReminderSending
 import com.nothomealone.location.phone.PauseEndAlarm
 import com.nothomealone.location.phone.PhoneLocationMonitor
+import com.nothomealone.location.phone.SharingAfterWakeUps
+import com.nothomealone.location.phone.SharingResumption
+import com.nothomealone.location.phone.SharingSession
+import com.nothomealone.location.phone.SharingWakeUps
+import com.nothomealone.location.phone.allowsAlways
+import com.nothomealone.location.setup.IosPhoneSetup
 import com.nothomealone.location.setup.PhoneSetup
 import com.nothomealone.notifications.push.NoNotificationPermission
 import com.nothomealone.notifications.push.NoPushConnector
@@ -65,6 +76,7 @@ import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.binds
 import org.koin.dsl.module
+import platform.CoreLocation.CLLocationManager
 import platform.Foundation.NSTemporaryDirectory
 
 /**
@@ -76,7 +88,7 @@ actual val platformModule: Module =
         single<HttpClientEngine> { Darwin.create { configureSession { setURLCache(null) } } }
         single<SecureStore> { IosSecureStore() }
         single<NetworkMonitor> { IosNetworkMonitor() }
-        single<AppForeground> { IosAppForeground() }
+        single<AppForeground>(createdAtStart = true) { IosAppForeground() }
         // Made at start, before the first screen writes the language it shows.
         single(createdAtStart = true) { IosSystemAppLocales() } bind SystemAppLocales::class
         single<PlatformContext> { PlatformContext.INSTANCE }
@@ -94,6 +106,8 @@ actual val platformModule: Module =
         // The map's session ends with sign-out.
         single { MapLibreFamilyMap } bind SignOutCleaner::class
 
+        locationSharing()
+
         // Not on iOS, or not in this Initiative.
         single<PushConnector> { NoPushConnector }
         single<NotificationPermission> { NoNotificationPermission }
@@ -103,18 +117,38 @@ actual val platformModule: Module =
         single { AppUpdateCache(Path(NSTemporaryDirectory(), "app-updates")) }
 
         // Stand-ins.
-        single<LocationSource> { NoLocationSource }
-        single<MovementDetector> { MovementDetector.None }
-        single { BatteryLevel { null } }
-        single<PhoneLocationMonitor> { UnwatchedPhoneLocation }
-        single<LocationServiceControl> { NoLocationService }
-        single { OwnReminderSending(canSend = false) }
-        single { BackgroundLocationPermission { false } }
-        single<PauseEndAlarm> { PauseEndAlarm.None }
-        single<PhoneSetup> { NoPhoneSetup }
-        single { LocationJournal.None }
         single { OpenSourceLibraries { throw OpenSourceLibrariesMissing("The iOS build lists no libraries yet") } }
     }
+
+/** Sharing this phone's location (docs/mobile-app/decisions/0038). */
+private fun Module.locationSharing() {
+    single { BackgroundTime(get()) }
+    single { SharingWakeUps(get(), get()) }
+    single<LocationSource> { IosLocationSource(get(), get(), get(), get()) }
+    single<MovementDetector> { LeavingRestDetector(get()) }
+    // Both read what only the main thread may, so they are made at start.
+    single<BatteryLevel>(createdAtStart = true) { IosBatteryLevel() }
+    single<PhoneLocationMonitor>(createdAtStart = true) { IosPhoneLocationMonitor(get()) }
+    single<LocationServiceControl> { IosLocationService(get(), get<AppScope>()) { get<SharingSession>() } }
+    single { OwnReminderSending(canSend = true) }
+    single { BackgroundLocationPermission { CLLocationManager().allowsAlways } }
+    single { IosPauseEndAlarm(get(), get()) } bind PauseEndAlarm::class
+    single<PhoneSetup> { IosPhoneSetup(get()) }
+    single<LocationJournal> { NsLogLocationJournal }
+    single {
+        val auth = get<AuthRepository>()
+        SharingResumption(
+            session = auth.session,
+            restore = auth::restore,
+            service = get(),
+            check = get(),
+            recheck = get(),
+            pauseEnd = get<IosPauseEndAlarm>()::end,
+            clock = get(),
+        )
+    }
+    single { SharingAfterWakeUps(get(), get(), get(), get(), get(), get()) }
+}
 
 private fun preferencesIn(name: String): DataStore<Preferences> =
     PreferenceDataStoreFactory.createWithPath { "$appDataFolder/$name.preferences_pb".toPath() }

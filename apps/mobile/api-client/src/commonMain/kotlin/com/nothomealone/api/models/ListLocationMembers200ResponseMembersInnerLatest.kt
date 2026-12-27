@@ -39,6 +39,7 @@ import kotlinx.serialization.encoding.*
  * @param batteryPercent The phone's battery level then.
  * @param placeName
  * @param moving Whether the phone was moving then; left out when it didn't say.
+ * @param silentAtRest Whether the phone sends nothing more until it moves, so the position counts as old after 24 hours, not 2; left out when it didn't say.
  */
 @Serializable
 
@@ -62,7 +63,10 @@ data class ListLocationMembers200ResponseMembersInnerLatest (
     @SerialName(value = "placeName") @Required val placeName: ListLocationMembers200ResponseMembersInnerLatestPlaceName?,
 
     /* Whether the phone was moving then; left out when it didn't say. */
-    @SerialName(value = "moving") val moving: kotlin.Boolean? = null
+    @SerialName(value = "moving") val moving: kotlin.Boolean? = null,
+
+    /* Whether the phone sends nothing more until it moves, so the position counts as old after 24 hours, not 2; left out when it didn't say. */
+    @SerialName(value = "silentAtRest") val silentAtRest: kotlin.Boolean? = null
 
 ) {
 

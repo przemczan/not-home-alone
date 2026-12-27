@@ -256,7 +256,7 @@ describe("the Sharing tab", () => {
       await screen.findByRole("heading", { name: "You're sharing with Tomek and Ewa" }),
     ).toBeVisible();
     expect(
-      screen.getByText("Your Android phone sends your location. This browser never does."),
+      screen.getByText("Your phone sends your location. This browser never does."),
     ).toBeVisible();
     const whoSees = card("Who sees you");
     expect(whoSees.queryByRole("switch", { name: "Anna" })).toBeNull();
@@ -598,7 +598,7 @@ describe("the Sharing tab", () => {
     ).toBeVisible();
     expect(
       screen.getByText(
-        "Anna, Tomek, and Ewa see where you are. A parent decides this for you, so you can't pause or stop it here. Your Android phone sends your location.",
+        "Anna, Tomek, and Ewa see where you are. A parent decides this for you, so you can't pause or stop it here. Your phone sends your location.",
       ),
     ).toBeVisible();
     expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();

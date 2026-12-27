@@ -20,8 +20,9 @@ and its migrations run at start whether the module is on or off
   ([0008](decisions/0008-first-version-and-later.md#decision)). Index on
   (`family_id`, `member_id`, `recorded_at`).
 - `location_latest`, one row per member: the same fields for their newest
-  position. The map and the Today card read it. An upload updates it only
-  with a newer `recorded_at`.
+  position, and `silent_at_rest` (whether the phone said it sends nothing more
+  until it moves; null when it didn't say). The map and the Today card read it.
+  An upload updates it only with a newer `recorded_at`.
 
 **Sharing**, tables of their own as 0006 leaves to the build:
 
@@ -67,7 +68,7 @@ and its migrations run at start whether the module is on or off
   `set_at`, `last_came_at`, `not_yet_told_place_id` (an arrival or leave noticed
   late) and `deleted_at`, while it can still be restored.
 - `location_own_latest` and `location_own_place_presence`, the **own track**:
-  the member's newest position and the places they are inside by it, with no
+  the member's newest position, with `silent_at_rest` as above, and the places they are inside by it, with no
   history. Every accepted position of theirs feeds it, shared or not.
 - `location_own_reminder_consents`: since when "Use my location for my own
   reminders" is on; no row while it is off.

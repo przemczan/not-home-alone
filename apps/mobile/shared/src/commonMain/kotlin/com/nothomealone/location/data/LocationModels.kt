@@ -46,6 +46,8 @@ data class LatestPosition(
     val moving: Boolean?,
     /** Null where nothing near has a name. */
     val placeName: PlaceName?,
+    /** Whether the phone said it sends nothing more until it moves, as a resting iPhone does. */
+    val silentAtRest: Boolean = false,
 )
 
 /**

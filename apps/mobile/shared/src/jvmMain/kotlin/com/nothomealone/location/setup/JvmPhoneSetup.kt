@@ -2,6 +2,8 @@ package com.nothomealone.location.setup
 
 /** The desktop JVM's phone, for the tests: it lacks nothing for sharing, so no step is due, and it opens nothing. */
 object JvmPhoneSetup : PhoneSetup {
+    override val words = androidSetupWords
+
     override fun read(): PhoneReadiness = PhoneReadiness()
 
     override fun backgroundOptionLabel(): String? = null
@@ -29,4 +31,6 @@ object JvmPhoneSetup : PhoneSetup {
     override fun openLocationSettings() = Unit
 
     override fun openBatterySaverSettings() = Unit
+
+    override fun openAppSettings() = Unit
 }
