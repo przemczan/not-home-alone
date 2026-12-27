@@ -12,7 +12,7 @@ code out of their F-Droid build, and what that means for ours. Checked
   pages, and the build files of the apps named below. **Unverified** marks what
   came from memory or a secondary source only.
 - Push is only a constraint here; the notifications Task chooses it
-  ([README](../../notifications/README.md#later-mobile-app)).
+  ([README](../../notifications/README.md#the-mobile-app)).
 
 ## Inclusion rules
 

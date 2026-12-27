@@ -18,7 +18,7 @@ struct LookAndHabitsJourney {
     }
 
     private func swipeBack() async throws {
-        try openSettings()
+        try robot.openSettings()
         try robot.tap(containing: "Theme")
         try robot.find(containing: "Only on this phone.")
         robot.swipeBack()
@@ -58,7 +58,7 @@ struct LookAndHabitsJourney {
     }
 
     private func useDarkTheme() async throws {
-        try openSettings()
+        try robot.openSettings()
         try robot.tap(containing: "Theme")
         try robot.tap(containing: "Dark")
         try robot.expectGone(containing: "Only on this phone.")
@@ -100,11 +100,5 @@ struct LookAndHabitsJourney {
         robot.start(largestText: true)
         try robot.find(containing: "Today")
         robot.keepScreenshot("large-text-today")
-    }
-
-    private func openSettings() throws {
-        try robot.openMore()
-        try robot.tap(containing: "Settings")
-        try robot.find(containing: "Find a setting")
     }
 }

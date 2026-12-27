@@ -60,7 +60,8 @@ way. The guides also cover [backups and restore](docs/guides/backups-and-restore
 and [letting a locked-out admin back in](docs/guides/regain-access.md).
 
 The Android app is for a family whose server is set up: it asks for the
-server's address, then you sign in.
+server's address, then you sign in. There is an iPhone app too. It isn't
+released: you [build and install it from a Mac](docs/mobile-app/iphone-and-ipad.md).
 
 ## Docs
 
@@ -70,7 +71,7 @@ server's address, then you sign in.
 - [docs/](docs/README.md): the spec and design of every module and part, with
   their decisions.
 - [deploy/](deploy/README.md): the installer, the service and the container.
-- [apps/mobile/](apps/mobile/README.md): the Android app, and the iPhone app in the making.
+- [apps/mobile/](apps/mobile/README.md): the Android app and the iPhone app.
 
 ## Develop
 

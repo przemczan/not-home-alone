@@ -19,7 +19,7 @@ final class SignInAndLiveUpdatesTests: XCTestCase {
 
         try robot.submit(family.server, in: "Server address")
         try robot.tap(containing: "Sign in in your browser")
-        try robot.signInInBrowser(username: family.username, password: family.password)
+        try await robot.signInInBrowser(username: family.username, password: family.password)
 
         try robot.tap("Shopping")
         try robot.tap(containing: family.list)
@@ -47,16 +47,7 @@ final class SignInAndLiveUpdatesTests: XCTestCase {
         // The map was open in the app that signs out, so its engine has the session to lose.
         robot.start()
         try await map.open("map-before-sign-out")
-        try robot.openMore()
-        robot.keepScreenshot("still-signed-in")
-        try robot.tap(containing: "profile and sign-out")
-        try robot.find("Sign-in methods")
-        robot.scrollDown()
-        try robot.tap(containing: "Only on this phone")
-        try robot.find("Sign out on this phone?")
-        robot.keepScreenshot("sign-out-question")
-        try robot.tap("Sign out")
-        try robot.find(containing: "Sign in in your browser")
+        try robot.signOut()
 
         let tiles = try await server.mapTiles()
         XCTAssertFalse(tiles.isEmpty, "The app asked for no tile of the map")

@@ -16,8 +16,8 @@ data class OpenSourceLibrary(
 )
 
 /**
- * The libraries this build ships. The AboutLibraries plugin lists each variant's at build time, so the
- * play and fdroid builds each list their own.
+ * The libraries this build ships. The AboutLibraries plugin lists them at build time, so the play, fdroid and
+ * iPhone builds each list their own.
  */
 fun interface OpenSourceLibraries {
     /** The libraries; throws [OpenSourceLibrariesMissing] when the build's list is missing or unreadable. */

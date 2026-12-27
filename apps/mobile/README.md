@@ -1,6 +1,6 @@
 # apps/mobile
 
-NotHomeAlone's Android app, and its iPhone app in the making, in Kotlin
+NotHomeAlone's Android app and its iPhone app, which isn't released, in Kotlin
 Multiplatform and Compose Multiplatform.
 It is a Gradle build inside the pnpm monorepo; the decisions behind it are in
 [docs/mobile-app](../../docs/mobile-app/README.md).
@@ -66,8 +66,8 @@ screenshots and the logs as the run's artifact.
 
 On a Mac with Xcode 26.4 and JDK 21, open `iosApp/NotHomeAlone.xcodeproj` and
 run it on an iPhone Simulator; Xcode runs Gradle for the shared code. For a
-real iPhone, put your team in `iosApp/Configuration/Local.xcconfig`, which git
-ignores, as `DEVELOPMENT_TEAM = <team ID>`.
+real iPhone or iPad, follow
+[iphone-and-ipad.md](../../docs/mobile-app/iphone-and-ipad.md#install-it-from-a-mac-with-a-free-apple-id).
 
 To run the UI tests on a Mac, from the repository's root and after
 `pnpm install`, `pnpm build` and `pnpm map-assets`:
@@ -85,8 +85,8 @@ The script makes a Simulator and a server of its own and removes both. How the
 tests are set up, and how to add one, is in
 [0035](../../docs/mobile-app/decisions/0035-sign-in-and-live-updates-on-ios.md#the-proof).
 
-What is a stand-in on iOS so far is listed in
-[0033](../../docs/mobile-app/decisions/0033-ios-app.md#stand-ins).
+What the iPhone app leaves out, and what is proven, is in
+[iphone-and-ipad.md](../../docs/mobile-app/iphone-and-ipad.md).
 
 ## Generated files
 

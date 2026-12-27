@@ -2,7 +2,7 @@
 # Runs the app's UI tests on an iPhone Simulator, against a NotHomeAlone server started for them
 # (apps/mobile/scripts/ios-family-server.ts). Needs a Mac with Xcode, Node, `pnpm build` and `pnpm map-assets`, and the
 # app and its tests built with `xcodebuild build-for-testing`. Uses the booted Simulator SIMULATOR_ID names, or else makes
-# a fresh one of its own.
+# a fresh one of its own. ONLY_TEST runs one class or test of the UI tests, such as UsingEveryModuleTests.
 #
 #   apps/mobile/iosApp/test-in-simulator.sh <derived data folder> <output folder>
 set -euo pipefail
@@ -50,12 +50,14 @@ until curl --fail --silent --output /dev/null "$control/family"; do
   waited=$((waited + 1))
 done
 
+only=NotHomeAloneUITests${ONLY_TEST:+/$ONLY_TEST}
 status=0
 xcodebuild test-without-building \
   -project "$here/NotHomeAlone.xcodeproj" \
   -scheme NotHomeAlone \
   -configuration Debug \
   -destination "id=$device" \
+  -only-testing:"$only" \
   -derivedDataPath "$derived_data" \
   -resultBundlePath "$output/ui-tests.xcresult" > "$output/ui-tests.log" 2>&1 || status=$?
 

@@ -1,3 +1,4 @@
+import com.mikepenz.aboutlibraries.plugin.AboutLibrariesTask
 import groovy.json.JsonSlurper
 import java.security.MessageDigest
 import java.util.Base64
@@ -16,6 +17,9 @@ plugins {
     alias(libs.plugins.androidxRoom3)
     alias(libs.plugins.kotlinter)
     alias(libs.plugins.roborazzi)
+    // Lists the iPhone app's libraries and their licences for About › Licences; the Android builds list their own in
+    // the app module.
+    alias(libs.plugins.aboutLibraries)
 }
 
 kotlin {
@@ -93,7 +97,7 @@ kotlin {
             implementation(libs.coil.svg)
             // Zoom and pan in the chat image viewer, on any image; its Coil module is Android only.
             implementation(libs.telephoto.zoomable)
-            // Reads the libraries the app module's AboutLibraries plugin lists, for About › Open-source licences.
+            // Reads the libraries the AboutLibraries plugin lists, for About › Licences.
             implementation(libs.aboutlibraries.core)
             // Parses note Markdown into the note editor's model; our own writer writes it back in Tiptap's form.
             implementation(libs.markdown)
@@ -271,9 +275,33 @@ kotlin {
     }
 }
 
+aboutLibraries {
+    // By default only JVM classpaths are read, and iOS has none.
+    collect.all = true
+    library {
+        // A BOM only pins the versions of other libraries and ships no code of its own.
+        exclusionPatterns.add(Regex(".*-bom").toPattern())
+    }
+}
+
+/** The iPhone app's own Compose resources that the build writes: `files/aboutlibraries.json`, its libraries. */
+val iosLibraryList = layout.buildDirectory.dir("generated/aboutLibraries/iosMain/composeResources")
+val exportIosLibraries =
+    tasks.register<AboutLibrariesTask>("exportIosLibraries") {
+        // By its whole name, as the plugin's own task for the target looks for classpaths. A device's libraries: the
+        // Simulator's are the same.
+        variant = "iosArm64CompileKlibraries"
+        configureOutputFile(iosLibraryList.map { it.file("files/aboutlibraries.json") })
+        configure()
+    }
+
 compose.resources {
     publicResClass = true
     packageOfResClass = "com.nothomealone.resources"
+    customDirectory(
+        sourceSetName = "iosMain",
+        directoryProvider = exportIosLibraries.map { iosLibraryList.get() },
+    )
 }
 
 room3 {
