@@ -1,0 +1,12 @@
+Nowości:
+• Use every module on an iPhone and write down how to install it
+• Share this phone's location from an iPhone
+• Draw the family map on iOS with MapLibre
+• Make the app feel at home on an iPhone
+• Select items to delete, and leave the app with two Backs
+• Reminders at a place in the Android app
+• Reminders at a place in the web app
+• Put tabs that don't fit in a More menu
+• Remind a member at a place, on the server
+• "Just say it", the home or away choice, and what a connection made
+• …
