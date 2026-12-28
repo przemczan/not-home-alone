@@ -4,7 +4,7 @@ A member picks the three modules between Today and More, and their order, in
 an edit mode of More. The server keeps the picks. A picked module that is away
 gives its place to the next one and gets it back when it returns.
 
-- **Status:** proposed, 2026-12-28, in [Design the bar's edit mode in More and write down its rules](/tasks/d92158fb-f972-44e9-964b-8a0fb42e82d3), with its [design](../design/edit-bar.html).
+- **Status:** agreed, 2026-12-28, in [Design the bar's edit mode in More and write down its rules](/tasks/d92158fb-f972-44e9-964b-8a0fb42e82d3), with its [design](../design/edit-bar.html).
 - **Supersedes:**
   - in [0013](0013-navigation.md), the fixed Shopping, Calendar and Chat
     between Today and More, and the bar without them when they are off;
@@ -71,6 +71,20 @@ Notes, Shopping and Chat:
 | Puts Tasks in the first place | Tasks, Location, Chat | Tasks, Location, Chat |
 | Puts Documents in the middle place | Notes, Documents, Chat | Notes, Documents, Chat |
 | Swaps the first two places | Shopping, Notes, Chat | Shopping, Notes, Chat |
+
+On the server:
+
+- **The table** `member_bars` has a row for each member who chose, with the
+  module keys in order. No row means the member never chose. Removing a member
+  deletes theirs.
+- **`GET /api/v1/account/bar`** answers the caller's own bar, `{ modules }`:
+  the picked keys, or null for a member who never chose.
+- **`PUT /api/v1/account/bar`** saves `{ modules }`, and null clears the picks.
+  It takes a module that is away. An unknown key, or that of a module only
+  admins have, is `module-not-found`. No module, more than three or the same
+  one twice is `validation-failed`.
+- **`bar-changed`**, a live event, tells the member's own devices of a change
+  ([live-updates](../../live-updates/spec.md#who-gets-an-event)).
 
 ### Editing
 

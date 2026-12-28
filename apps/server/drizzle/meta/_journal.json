@@ -561,6 +561,13 @@
       "when": 1798393670067,
       "tag": "20261227174750_location_silent_at_rest",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "6",
+      "when": 1798489688541,
+      "tag": "20261228202808_member_bars",
+      "breakpoints": true
     }
   ]
 }

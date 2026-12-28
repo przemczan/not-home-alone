@@ -43,7 +43,8 @@ From [0002](decisions/0002-live-changes-per-module.md):
 | Calendar | Events and their comments (`calendar.event-created`, `event-changed`, `event-deleted`, `event-shown`, [calendar 0008](../calendar/decisions/0008-events-core-as-built.md); `calendar.comment-added`, `comment-deleted`, `{ eventId, commentId }`, [calendar 0012](../calendar/decisions/0012-comments-as-built.md)) | — |
 | Today | Its cards, from the same events | — |
 
-A member's own settings show on their other devices on the next load.
+A member's own settings show on their other devices on the next load, except
+their bar in the mobile app, which is live (`bar-changed`, below).
 
 ## Who gets an event
 
@@ -71,6 +72,10 @@ From [0003](decisions/0003-permission-filter.md):
   changed for, when a notification arrives, is read or marked all read, or is
   withdrawn, so their other tabs and devices refetch the list and the unread
   count ([notifications 0004](../notifications/decisions/0004-delivery-as-built.md)).
+- A member's bar in the mobile app changing sends them bar-changed, a platform
+  event with no fields and no module, so their other devices load it again.
+  Saving the picks they already have sends none
+  ([mobile-app 0042](../mobile-app/decisions/0042-each-member-picks-their-bar.md)).
 - The family's member list changing sends members-changed, a platform event
   with no fields and no module, to the whole family. Accounts sends it once
   the change commits: a member added, joining with an invitation or finishing

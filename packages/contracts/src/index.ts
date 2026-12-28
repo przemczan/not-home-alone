@@ -152,6 +152,7 @@ export {
   type Snapshot,
   type SnapshotKind,
 } from "./backups.ts";
+export { BAR_MODULES_MAX, barRoutes, barSchema, type Bar } from "./bar.ts";
 export * from "./ai-provider.ts";
 export * from "./webhooks.ts";
 export * from "./just-say-it.ts";

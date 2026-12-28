@@ -86,6 +86,26 @@ export const memberModulePermissions = sqliteTable(
 );
 
 /**
+ * The modules a member picked for their bar in the mobile app, in order
+ * (docs/mobile-app/decisions/0042-each-member-picks-their-bar.md). No row means they never chose,
+ * so they follow any later change to the default.
+ */
+export const memberBars = sqliteTable(
+  "member_bars",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    /** No foreign key, as the platform sits below accounts. */
+    memberId: text("member_id").notNull(),
+    moduleKeys: text("module_keys", { mode: "json" }).$type<readonly string[]>().notNull(),
+    /** Milliseconds since the epoch, read as a `Date`. */
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.familyId, table.memberId] })],
+);
+
+/**
  * The connection an item was added through and the one it was last changed through
  * (docs/integrations/spec.md#what-an-item-was-made-through); no row for an item made directly.
  */

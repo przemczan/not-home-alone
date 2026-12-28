@@ -92,6 +92,8 @@ export {
   type PreparedMedia,
 } from "../media/index.ts";
 export { MadeThroughRecord } from "./made-through.ts";
+export { createMemberBarHandlers } from "./member-bar-routes.ts";
+export { MemberBars } from "./member-bars.ts";
 export { MemberProfilesChange } from "./member-profiles-change.ts";
 export { MemberRemoval } from "./member-removal.ts";
 export { MemberTimeZonesChange } from "./member-time-zones-change.ts";

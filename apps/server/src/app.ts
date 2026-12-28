@@ -137,10 +137,12 @@ import {
 } from "./platform/updates/index.ts";
 import {
   createConnectionActionHandlers,
+  createMemberBarHandlers,
   createWhoIsHomeHandlers,
   createModulesPlatform,
   HandledRequests,
   MadeThroughRecord,
+  MemberBars,
   MemberProfilesChange,
   MemberRemoval,
   MemberTimeZonesChange,
@@ -530,6 +532,19 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     registry: modules.registry,
     db: deps.db.db,
   });
+  const memberBars = new MemberBars({
+    db: deps.db.db,
+    familyId: deps.familyId,
+    clock,
+    // The stream is built once the app has its hooks; a bar changes only once it serves.
+    publishChanged: (memberId) => {
+      if (eventStream === undefined) throw new Error("A live event was published before start");
+      eventStream.publishPlatform(
+        { type: "bar-changed" },
+        { kind: "members", memberIds: [memberId] },
+      );
+    },
+  });
   const accounts = createAccountsModule({
     database: deps.db,
     release: deps.release,
@@ -555,6 +570,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       db: deps.db.db,
       files: deps.files,
       permissions: modules.permissions,
+      bars: memberBars,
       notifications,
       logger: deps.logger,
     }),
@@ -814,6 +830,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       }),
       ...accounts.handlers,
       ...modules.handlers,
+      ...createMemberBarHandlers({ bars: memberBars, registry: modules.registry }),
       ...createWhoIsHomeHandlers(homeOrAway()),
       ...createConnectionActionHandlers({
         transactions,

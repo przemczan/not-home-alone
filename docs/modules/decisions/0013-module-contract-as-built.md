@@ -322,7 +322,7 @@ failed request's error, stay in `common`.
    ([accounts 0014](../../accounts-and-access/decisions/0014-leaving-and-removing.md)),
    `MemberRemoval` (`platform/modules/member-removal.ts`) calls every
    registered module's handler, switched off or not, in the removal's
-   transaction, then deletes the member's permissions, notifications and uploads and records
+   transaction, then deletes the member's permissions, bar, notifications and uploads and records
    the files the handlers name for deletion; they are unlinked after the
    commit. Module tables point at `members` with foreign keys, so removal
    keeps the removed member's row, cleared and marked removed. The shopping

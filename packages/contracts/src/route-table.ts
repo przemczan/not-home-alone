@@ -8,6 +8,7 @@ import {
 } from "./assistants.ts";
 import { auditLogRoutes } from "./audit-log.ts";
 import { backupsRoutes } from "./backups.ts";
+import { barRoutes } from "./bar.ts";
 import { securitySettingsRoutes, sessionLifetimesRoutes } from "./security-settings.ts";
 import { sessionsRoutes } from "./sessions.ts";
 import { signInMethodsRoutes } from "./sign-in-methods.ts";
@@ -69,6 +70,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(profileRoutes),
   ...Object.values(emailConfirmationRoutes),
   ...Object.values(modulesRoutes),
+  ...Object.values(barRoutes),
   ...Object.values(fileSettingsRoutes),
   ...Object.values(filesFolderRoutes),
   ...Object.values(emailSettingsRoutes),

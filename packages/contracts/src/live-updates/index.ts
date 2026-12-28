@@ -1,4 +1,5 @@
 export {
+  barChangedEvent,
   defineLiveEvent,
   eventTypeSchema,
   liveEventBaseSchema,

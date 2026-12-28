@@ -54,7 +54,7 @@ The iOS app isn't released yet ([iphone-and-ipad.md](iphone-and-ipad.md)).
 - [0039-sign-in-and-live-updates-on-ios.md](decisions/0039-sign-in-and-live-updates-on-ios.md): sign-in in the system's browser sheet, the token in the Keychain, iOS's own language setting for the app, and UI tests in the Simulator against a server started in the same run.
 - [0040-files-photos-and-sharing-on-ios.md](decisions/0040-files-photos-and-sharing-on-ios.md): iOS's own pickers, camera, share sheet and preview, each picked file copied into the app's cache first, a HEIC photo turned into a JPEG, and two limits: no sharing into chat from other apps, and uploads that pause with the app.
 - [0041-family-map-on-ios.md](decisions/0041-family-map-on-ios.md): the family map on iOS from Android's MapLibre code, with no Google Maps, the session on every tile request until sign-out, and a UI test that draws a small made-up map from the server.
-- [0042-each-member-picks-their-bar.md](decisions/0042-each-member-picks-their-bar.md): proposed: each member picks the three modules between Today and More in an edit mode of More, kept on the server; a module that is away gives its place to the next one and gets it back; supersedes the fixed tabs of 0013 and 0027.
+- [0042-each-member-picks-their-bar.md](decisions/0042-each-member-picks-their-bar.md): each member picks the three modules between Today and More in an edit mode of More, kept on the server; a module that is away gives its place to the next one and gets it back; supersedes the fixed tabs of 0013 and 0027.
 
 ## Research
 

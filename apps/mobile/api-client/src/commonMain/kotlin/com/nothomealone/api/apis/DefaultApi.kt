@@ -176,6 +176,7 @@ import com.nothomealone.api.models.GetNote200Response
 import com.nothomealone.api.models.GetNoteVersion200Response
 import com.nothomealone.api.models.GetNotificationSettings200Response
 import com.nothomealone.api.models.GetNotificationSettings200ResponseQuietHours
+import com.nothomealone.api.models.GetOwnBar200Response
 import com.nothomealone.api.models.GetOwnHomeOrAway200Response
 import com.nothomealone.api.models.GetOwnProfile200Response
 import com.nothomealone.api.models.GetOwnSignInMethods200Response
@@ -313,6 +314,7 @@ import com.nothomealone.api.models.SetMyEventRemindersRequest
 import com.nothomealone.api.models.SetNotificationTypeSettingRequest
 import com.nothomealone.api.models.SetOneTimePasswordRequest
 import com.nothomealone.api.models.SetOwnAvatarRequest
+import com.nothomealone.api.models.SetOwnBarRequest
 import com.nothomealone.api.models.SetOwnHomeOrAwayRequest
 import com.nothomealone.api.models.SetOwnLocationForReminders200Response
 import com.nothomealone.api.models.SetOwnLocationForRemindersRequest
@@ -5418,6 +5420,38 @@ open class DefaultApi : ApiClient {
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = false,
+        )
+
+        return request(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+    /**
+     * 
+     * Answers the modules the caller picked for their bar in the mobile app, or null while they never chose.
+     * @return GetOwnBar200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun getOwnBar(): HttpResponse<GetOwnBar200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = 
+            io.ktor.client.utils.EmptyContent
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.GET,
+            "/api/v1/account/bar",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
         )
 
         return request(
@@ -10776,6 +10810,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/account/avatar",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Saves the modules the caller picked for their bar and their order; answers the bar now. Null clears the picks, so the caller counts as never having chosen. A module that is switched off or not open to the caller is saved too. A key no module has, or one of a module only admins have, is &#x60;module-not-found&#x60;; no module, more than three or the same one twice is &#x60;validation-failed&#x60;. A change sends the caller&#39;s devices a &#x60;bar-changed&#x60; live event.
+     * @param setOwnBarRequest What the member picked for the mobile app&#39;s bar, between Today and More.
+     * @return SetOwnBarRequest
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun setOwnBar(setOwnBarRequest: SetOwnBarRequest): HttpResponse<SetOwnBarRequest> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = setOwnBarRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/account/bar",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
