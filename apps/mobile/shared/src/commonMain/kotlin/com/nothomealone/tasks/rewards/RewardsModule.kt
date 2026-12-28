@@ -31,8 +31,6 @@ import com.nothomealone.time.familyTimeZone
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.StringResource
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.scope.Scope
@@ -47,18 +45,14 @@ object RewardsEvents {
 }
 
 /**
- * Rewards in the shell: a tile of More but no tab, so its root is pushed, from More, from Tasks and by
- * `/rewards` links; its screens; and what each live event loads again. A purchase given or turned down moves the
+ * Rewards in the shell: its tab, whose root Tasks and `/rewards` links push over their own screen instead; its
+ * screens; and what each live event loads again. A purchase given or turned down moves the
  * buyer's points too, and approving a task adds points, so both load the totals and histories again.
  */
 class RewardsModuleEntry : ModuleEntry {
     override val key: String = ModuleKeys.REWARDS
 
-    override val tab: ModuleTab? = null
-
-    override val name: StringResource = Res.string.rewards_name
-
-    override val icon: DrawableResource = Res.drawable.ic_trophy
+    override val tab: ModuleTab = ModuleTab(Res.string.rewards_name, Res.drawable.ic_trophy, order = 8)
 
     override val rootRoute: Any = RewardsRoute
 
@@ -78,7 +72,7 @@ class RewardsModuleEntry : ModuleEntry {
 
     /**
      * `/rewards/points` opens the member's own points history, `/rewards/points/<memberId>` a member's; any other
-     * rewards page opens Rewards, pushed, as the module has no tab to open at.
+     * rewards page opens Rewards over the screen shown, so back returns to where the link was.
      */
     override fun routeForLink(link: AppLink): Any {
         val segments = link.segmentsAfter(webPath)

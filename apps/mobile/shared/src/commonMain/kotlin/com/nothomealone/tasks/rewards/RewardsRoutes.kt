@@ -2,7 +2,7 @@ package com.nothomealone.tasks.rewards
 
 import kotlinx.serialization.Serializable
 
-/** Rewards, pushed from its tile in More, from Tasks or by a `/rewards` link. */
+/** Rewards, a tab root from the bar or More, and pushed from Tasks or by a `/rewards` link. */
 @Serializable
 data object RewardsRoute
 

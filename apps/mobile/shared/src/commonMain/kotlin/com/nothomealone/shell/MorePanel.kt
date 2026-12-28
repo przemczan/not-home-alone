@@ -51,7 +51,7 @@ internal class MorePanelActions(
 
 /**
  * More, opened from the tabs: who is signed in, which opens their profile with Sign out; the notifications; then a tile
- * for each of the [modules] without a tab and Members for a Parent; and Settings. Opening one closes the panel.
+ * for each of the [modules] not in the bar and Members for a Parent; and Settings. Opening one closes the panel.
  */
 @Composable
 internal fun morePanel(
@@ -62,21 +62,19 @@ internal fun morePanel(
     settings: AccountScreenEntry?,
     actions: MorePanelActions,
     onClose: () -> Unit,
-): DockPanel {
-    return DockPanel(
+): DockPanel =
+    DockPanel(
         key = MORE_PANEL,
         title = stringResource(Res.string.common_nav_more),
         onClose = onClose,
         standsOnTabs = true,
     ) {
         val moduleTiles =
-            modules.mapNotNull { module ->
-                val label = module.name ?: return@mapNotNull null
-                val icon = module.icon ?: return@mapNotNull null
+            modules.map { module ->
                 key(module.key) {
                     OptionTile(
-                        label = stringResource(label),
-                        icon = icon,
+                        label = stringResource(module.tab.label),
+                        icon = module.tab.icon,
                         count = countOf(module.unreadCount),
                         onClick = closeThen { actions.onOpenModule(module.key) },
                     )
@@ -98,7 +96,6 @@ internal fun morePanel(
             )
         }
     }
-}
 
 @Composable
 private fun SettingsRow(

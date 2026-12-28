@@ -84,6 +84,11 @@ class LiveProtocol(
                 setOf(MembersQueries.MEMBERS)
             }
 
+            // The member changed their bar, on this device or another.
+            BAR_CHANGED -> {
+                setOf(ModuleQueries.BAR)
+            }
+
             else -> {
                 emptySet()
             }
@@ -94,9 +99,11 @@ class LiveProtocol(
         const val PERMISSIONS_CHANGED = "permissions-changed"
         const val NOTIFICATIONS_CHANGED = "notifications-changed"
         const val MEMBERS_CHANGED = "members-changed"
+        const val BAR_CHANGED = "bar-changed"
 
         /** The platform's own event types, which the app hears whatever screen is open. */
-        val platformEvents: List<String> = listOf(MODULE_SWITCHED, PERMISSIONS_CHANGED, NOTIFICATIONS_CHANGED, MEMBERS_CHANGED)
+        val platformEvents: List<String> =
+            listOf(MODULE_SWITCHED, PERMISSIONS_CHANGED, NOTIFICATIONS_CHANGED, MEMBERS_CHANGED, BAR_CHANGED)
 
         /**
          * The event types to subscribe to: the platform's, then those of the modules in [onBackStack], by

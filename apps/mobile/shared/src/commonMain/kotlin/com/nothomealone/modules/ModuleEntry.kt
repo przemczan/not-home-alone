@@ -22,36 +22,26 @@ import org.jetbrains.compose.resources.StringResource
  * event form it offers their screens. The shell shows a module only while it is on with a permission other than none.
  *
  * The shell tells which module a back stack entry belongs to by the destinations [graph] adds, for
- * [ModulesOnBackStack]. A module with a [tab] has its root route only ever as a tab root, never pushed; one
- * without, reached from another module's screens, has its root pushed like any other of its screens.
+ * [ModulesOnBackStack]. Every module can be in the bar, so each has a main screen with the tabs, its root.
  */
 interface ModuleEntry : InvalidatesOnLiveEvents {
     /** The server's module key, such as `shopping-list` ([ModuleKeys]). */
     val key: String
 
-    /**
-     * The module's place in the bar or More; null for a module whose root is pushed
-     * over the current tab, such as Rewards. More still has a tile for it.
-     */
-    val tab: ModuleTab?
+    /** The module's destination, in the bar or in More as the member picks. */
+    val tab: ModuleTab
 
-    /** The module's name, as the module-off screen titles it: its tab's label, or its own for a module with no tab. */
-    val name: StringResource? get() = tab?.label
-
-    /** The module's icon: its tab's, or its own for a module with no tab. */
-    val icon: DrawableResource? get() = tab?.icon
-
-    /** The route of the module's root screen, its tab root or, with no [tab], pushed; [graph] adds it. */
+    /** The route of the module's root screen, its tab root; [graph] adds it. */
     val rootRoute: Any
 
     /** Adds the module's screens, its root among them, to the shell's graph. */
     fun NavGraphBuilder.graph(navigator: ShellNavigator)
 
     /**
-     * Whether opening the module from its More row, a Today card or a link to its root starts it afresh at
+     * Whether opening the module from its tile in More, a Today card or a link to its root starts it afresh at
      * [rootRoute], rather than as it was left, such as Location always on its Map. Inside the module, across rotation
-     * and while Android ends the app in the background, it keeps its place as every tab does; its bar tab, when it has
-     * one, still restores it.
+     * and while Android ends the app in the background, it keeps its place as every tab does; its tab, while it is in
+     * the bar, still restores it.
      */
     val opensAfresh: Boolean get() = false
 
@@ -59,7 +49,7 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
     val liveEvents: Set<String> get() = emptySet()
 
     /**
-     * The count on the module's tab or More row, such as unread messages; null for none. Made once, not in a
+     * The count on the module's tab or its tile in More, such as unread messages; null for none. Made once, not in a
      * getter, as the bar collects it again whenever it gets a new flow.
      */
     val unreadCount: Flow<Int>? get() = null
@@ -133,17 +123,13 @@ interface ModuleEntry : InvalidatesOnLiveEvents {
     fun movedTo(link: AppLink): String? = null
 }
 
-/** Where a module's destination sits (docs/mobile-app/decisions/0013): a tab of its own, or a row of More. */
-enum class TabPlace { Bar, More }
-
 /**
- * A module's destination in the shell: its [label] and [icon], and its place, ordered by [order] within
- * it.
+ * A module's destination in the shell: its [label] and [icon], and its place in the app's order
+ * (docs/mobile-app/decisions/0042). A new module takes the highest [order], so it starts in More and moves nobody's bar.
  */
 data class ModuleTab(
     val label: StringResource,
     val icon: DrawableResource,
-    val place: TabPlace,
     val order: Int,
 )
 

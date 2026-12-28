@@ -45,6 +45,9 @@ object ProblemTypes {
     /** A password, or a second step, wasn't accepted; Confirm it's you answers a wrong password so, signed in still. */
     const val SIGN_IN_FAILED = "/problems/sign-in-failed"
 
+    /** What was asked for is gone or never was. A route an older server lacks answers so too, unlike a proxy's own 404. */
+    const val NOT_FOUND = "/problems/not-found"
+
     /** The member may not do it. */
     const val FORBIDDEN = "/problems/forbidden"
 

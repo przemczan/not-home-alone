@@ -199,8 +199,12 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   that Google account; a member who needs a second factor is sent to the
   browser sign-in. F-Droid builds have only the browser sign-in. Setup of the
   Google clients is in `apps/mobile/google-sign-in/README.md`.
-- **Tabs under the dock:** Today, Shopping, Calendar, Chat, More, on main
-  screens only. Each tab keeps its own back stack.
+- **Tabs under the dock:** Today, three modules and More, on main screens
+  only. The three are the member's own picks, kept on the server, or Shopping,
+  Calendar and Chat for one who never chose; the next open module stands in
+  for one that is away
+  ([0042](decisions/0042-each-member-picks-their-bar.md)). Each tab keeps its
+  own back stack.
   - **Today** shows the next event, the newest notification, then a section
     per module: Later today, Documents, To do and Family. Events of outside
     calendars are among the day's events. A row opens in its module. A

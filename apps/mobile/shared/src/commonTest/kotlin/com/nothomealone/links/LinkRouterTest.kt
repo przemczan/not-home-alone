@@ -9,7 +9,6 @@ import com.nothomealone.admin.UpdatesRoute
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
-import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TestModules
 import com.nothomealone.notes.NoteRoute
 import com.nothomealone.notes.NotesModuleEntry
@@ -39,7 +38,7 @@ class LinkRouterTest {
     /** A module built in the app that opens `/tasks/<id>` on the task's screen and anything else at its root. */
     private object Tasks : ModuleEntry {
         override val key = ModuleKeys.TASKS
-        override val tab = ModuleTab(Res.string.tasks_name, Res.drawable.ic_list_checks, TabPlace.More, order = 1)
+        override val tab = ModuleTab(Res.string.tasks_name, Res.drawable.ic_list_checks, order = 4)
         override val rootRoute: Any = "tasks-root"
 
         override fun NavGraphBuilder.graph(navigator: ShellNavigator) = Unit

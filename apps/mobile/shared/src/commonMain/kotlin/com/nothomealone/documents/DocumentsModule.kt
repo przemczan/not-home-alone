@@ -21,7 +21,6 @@ import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
 import com.nothomealone.modules.ModuleTab
-import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodaySection
 import com.nothomealone.profile.ProfileRepository
 import com.nothomealone.resources.Res
@@ -53,7 +52,7 @@ object DocumentsEvents {
 object DocumentsModuleEntry : ModuleEntry {
     override val key: String = ModuleKeys.DOCUMENTS
 
-    override val tab: ModuleTab = ModuleTab(Res.string.documents_name, Res.drawable.ic_files, TabPlace.More, order = 3)
+    override val tab: ModuleTab = ModuleTab(Res.string.documents_name, Res.drawable.ic_files, order = 6)
 
     override val rootRoute: Any = DocumentsRoute
 

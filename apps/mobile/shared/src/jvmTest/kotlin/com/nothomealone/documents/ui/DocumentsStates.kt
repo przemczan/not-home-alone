@@ -7,6 +7,7 @@ import com.nothomealone.documents.data.DocumentSharing
 import com.nothomealone.documents.data.DocumentSummary
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleTab
+import com.nothomealone.modules.TestModules
 import com.nothomealone.modules.TodaySection
 import com.nothomealone.modules.TodaySectionContent
 import com.nothomealone.modules.TodaySectionState
@@ -108,7 +109,7 @@ private class SectionModule(
     order: Int,
     section: @Composable () -> TodaySectionContent,
 ) : ModuleEntry {
-    override val tab: ModuleTab? = null
+    override val tab: ModuleTab = TestModules.tasks.tab
     override val rootRoute: Any = key
     override val todaySection: TodaySection =
         object : TodaySection {

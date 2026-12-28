@@ -5,7 +5,6 @@ import com.nothomealone.auth.SessionEnded
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
-import com.nothomealone.modules.TabPlace
 import com.nothomealone.platform.AppForeground
 import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.resources.Res
@@ -22,7 +21,7 @@ const val LISTS_QUERY = "shopping-list/lists"
 /** The shopping list as far as the socket sees it: one event type, which invalidates its lists. */
 object ShoppingListEntry : ModuleEntry {
     override val key = ModuleKeys.SHOPPING_LIST
-    override val tab = ModuleTab(Res.string.mobile_catalogue_bottom_bar_shopping, Res.drawable.ic_shopping_cart, TabPlace.Bar, 0)
+    override val tab = ModuleTab(Res.string.mobile_catalogue_bottom_bar_shopping, Res.drawable.ic_shopping_cart, order = 1)
     override val rootRoute = "shopping-list"
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) = Unit

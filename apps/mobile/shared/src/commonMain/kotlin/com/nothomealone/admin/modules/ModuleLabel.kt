@@ -31,8 +31,8 @@ internal class ModuleLabel(
 )
 
 /**
- * The module of [key]'s name and icon, as its tab has them; Rewards, which has no tab, its own. A module the app
- * doesn't know is named by its key, as on the web.
+ * The module of [key]'s name and icon, as its tab has them. A module the app doesn't know is named by its key, as
+ * on the web.
  */
 internal fun moduleLabel(key: String): ModuleLabel =
     when (key) {

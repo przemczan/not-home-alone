@@ -74,6 +74,7 @@ internal fun SignedInShell(
     debugTools: Boolean,
     authRepository: AuthRepository = koinInject(),
     enabledModules: EnabledModules = koinInject(),
+    memberBar: MemberBar = koinInject(),
     unreadNotificationCount: UnreadNotificationCount = koinInject(),
     modulesOnBackStack: ModulesOnBackStack = koinInject(),
     browserLauncher: BrowserLauncher = koinInject(),
@@ -106,8 +107,8 @@ internal fun SignedInShell(
     val onTabRoot = screens.size == 1
     val onToday = root?.destination?.hasRoute<TodayRoute>() == true
 
-    val enabled by enabledModules.entries.collectAsStateWithLifecycle(enabledModules.currentEntries)
-    val tabs = shellTabs(enabled, hasSettings = settings != null)
+    val bar by memberBar.modules.collectAsStateWithLifecycle(memberBar.current)
+    val tabs = shellTabs(enabledModules.entriesOf(bar?.open.orEmpty()), bar?.picked, hasSettings = settings != null)
     val unread by unreadNotificationCount.count.collectAsStateWithLifecycle(0)
     val newestNotification by notificationsRepository.newestUnread.collectAsStateWithLifecycle(null)
     val scope = rememberCoroutineScope()
@@ -155,7 +156,7 @@ internal fun SignedInShell(
                         session = signedIn,
                         unreadNotifications = unread,
                         newestNotification = newestNotification,
-                        modules = tabs.more + enabled.filter { it.tab == null },
+                        modules = tabs.more,
                         settings = settings,
                         actions =
                             MorePanelActions(
@@ -273,7 +274,7 @@ private fun ShowTappedNotification(
     }
 }
 
-/** Today, the modules with a tab and More, which is active while Settings, Members or a More module's root is the tab shown. */
+/** Today, the modules in the bar and More, which is active while Settings, Members or a More module's root is the tab shown. */
 @Composable
 private fun dockTabs(
     tabs: ShellTabs,
@@ -292,12 +293,11 @@ private fun dockTabs(
             onClick = { onSelect(TodayRoute) },
         )
     val modules =
-        tabs.bar.mapNotNull { module ->
-            val tab = module.tab ?: return@mapNotNull null
+        tabs.bar.map { module ->
             key(module.key) {
                 DockTab(
-                    label = stringResource(tab.label),
-                    icon = tab.icon,
+                    label = stringResource(module.tab.label),
+                    icon = module.tab.icon,
                     selected = isRoot(module),
                     count = countOf(module.unreadCount),
                     onClick = { onSelect(module.rootRoute) },

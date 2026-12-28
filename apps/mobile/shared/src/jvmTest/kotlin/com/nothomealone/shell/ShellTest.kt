@@ -39,6 +39,8 @@ import com.nothomealone.admin.MembersRoute
 import com.nothomealone.admin.member.leaveForMembers
 import com.nothomealone.auth.BearerTokenStore
 import com.nothomealone.clickOnUiThread
+import com.nothomealone.data.api.ProblemJson
+import com.nothomealone.data.api.ProblemTypes
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.links.AppLink
 import com.nothomealone.modules.EnabledModules
@@ -46,16 +48,12 @@ import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.ModulesOnBackStack
-import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TestModules
 import com.nothomealone.notifications.push.NotificationTap
 import com.nothomealone.notifications.push.NotificationTaps
 import com.nothomealone.platform.DeviceSettings
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.platform.NetworkMonitor
-import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_list_checks
-import com.nothomealone.resources.tasks_name
 import com.nothomealone.shoppinglist.ShoppingListModuleEntry
 import com.nothomealone.startAppModules
 import com.nothomealone.tasks.TasksModuleEntry
@@ -101,6 +99,9 @@ class ShellTest {
     private var modulesOn = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CALENDAR, ModuleKeys.CHAT, ModuleKeys.TASKS, ModuleKeys.NOTES)
     private var unreadNotifications = 0
 
+    /** What `GET /api/v1/account/bar` answers; no such route while null, as on a server too old for it. */
+    private var barJson: String? = null
+
     /** Every path the app asked the server for, in order. */
     private val requested = CopyOnWriteArrayList<String>()
 
@@ -120,6 +121,7 @@ class ShellTest {
                             "/api/v1/notifications/unread-count" -> respondJson("""{"count":$unreadNotifications}""")
                             "/api/v1/calendar/occurrences" -> respondJson("""{"occurrences":[]}""")
                             "/api/v1/calendar/birthdays" -> respondJson("""{"birthdays":[]}""")
+                            "/api/v1/account/bar" -> barJson?.let { respondJson(it) } ?: respondNoSuchRoute()
                             else -> respond("", HttpStatusCode.NoContent)
                         }
                     }
@@ -175,6 +177,13 @@ class ShellTest {
         return respond(json, HttpStatusCode.OK, headersOf(*headers.toList().toTypedArray()))
     }
 
+    private fun io.ktor.client.engine.mock.MockRequestHandleScope.respondNoSuchRoute(): HttpResponseData =
+        respond(
+            """{"type":"${ProblemTypes.NOT_FOUND}","title":"Not found","status":404}""",
+            HttpStatusCode.NotFound,
+            headersOf(HttpHeaders.ContentType, ProblemJson.toString()),
+        )
+
     private fun tab(label: String) = hasText(label) and hasRole(Role.Tab)
 
     private fun button(text: String) = hasText(text) and hasRole(Role.Button)
@@ -225,6 +234,19 @@ class ShellTest {
             onNode(tab("Calendar")).assertDoesNotExist()
             clickOnUiThread(tab("More"))
             waitFor(button("Settings"))
+        }
+
+    @Test
+    fun theBarIsTheMembersOwnWithAStandInForAPickedModuleThatIsOff() =
+        runComposeUiTest {
+            modulesOn -= ModuleKeys.CALENDAR
+            barJson = """{"modules":["${ModuleKeys.NOTES}","${ModuleKeys.CALENDAR}","${ModuleKeys.TASKS}"]}"""
+            openTheShell()
+            waitFor(tab("Notes"))
+
+            val lefts = listOf("Today", "Notes", "Shopping", "Tasks", "More").map { onNode(tab(it)).getUnclippedBoundsInRoot().left }
+            assertEquals(lefts.sorted(), lefts)
+            onNode(tab("Chat")).assertDoesNotExist()
         }
 
     @Test
@@ -539,16 +561,48 @@ class ShellTest {
             assertTrue(navigation.shown().single().hasRoute<TodayRoute>())
         }
 
-    /** The shell's navigation on Today, with Members and a member's page left empty. */
-    private fun ComposeUiTest.membersNavigation(): ShellNavigation {
+    /** As Rewards opens over Tasks, and from a notification read while Rewards is the tab shown. */
+    @Test
+    fun aModulesRootOpensOverAnotherTabButOnlyOnceInItsOwn() =
+        runComposeUiTest {
+            val navigation = membersNavigation(listOf(RootOnly))
+            runOnUiThread { navigation.push(RootOnlyRoute) }
+            waitForIdle()
+            assertEquals(2, navigation.shown().size)
+
+            runOnUiThread {
+                navigation.selectTab(RootOnlyRoute)
+                navigation.push(MemberRoute("m2"))
+                navigation.push(RootOnlyRoute)
+            }
+            waitForIdle()
+            assertTrue(navigation.shown().single().hasRoute<RootOnlyRoute>())
+
+            runOnUiThread { navigation.selectTab(TodayRoute) }
+            waitForIdle()
+            assertTrue(navigation.shown().first().hasRoute<TodayRoute>())
+        }
+
+    @Test
+    fun aTappedNotificationAboutAModulesRootOpensItAtItsOwnTab() =
+        runComposeUiTest {
+            val navigation = membersNavigation(listOf(RootOnly))
+            runOnUiThread { navigation.openFromNotification("/rewards") }
+            waitForIdle()
+            assertTrue(navigation.shown().single().hasRoute<RootOnlyRoute>())
+        }
+
+    /** The shell's navigation on Today, with Members, a member's page and [modules]' roots left empty. */
+    private fun ComposeUiTest.membersNavigation(modules: List<ModuleEntry> = emptyList()): ShellNavigation {
         lateinit var navigation: ShellNavigation
         setContent {
             val navController = rememberNavController()
-            navigation = remember { ShellNavigation(navController, emptyList(), openOnWeb = {}) }
+            navigation = remember { ShellNavigation(navController, modules, openOnWeb = {}) }
             NavHost(
                 navController,
                 remember {
                     navController.createGraph(startDestination = TodayRoute) {
+                        composable<RootOnlyRoute> {}
                         composable<TodayRoute> {}
                         composable<MembersRoute> {}
                         composable<MemberRoute> {}
@@ -712,18 +766,25 @@ internal object TestShopping : ModuleEntry {
 }
 
 @Serializable
+internal data object RootOnlyRoute
+
+private object RootOnly : ModuleEntry {
+    override val key = ModuleKeys.REWARDS
+    override val tab: ModuleTab = TestModules.tasks.tab
+    override val rootRoute: Any = RootOnlyRoute
+
+    override fun routeForLink(link: AppLink): Any = RootOnlyRoute
+
+    override fun NavGraphBuilder.graph(navigator: ShellNavigator) = Unit
+}
+
+@Serializable
 internal data object TestTasksRoute
 
 /** Tasks with two due today, its count on More, opening afresh from it as Location does. */
 internal object TestTasks : ModuleEntry {
     override val key = ModuleKeys.TASKS
-    override val tab: ModuleTab =
-        ModuleTab(
-            Res.string.tasks_name,
-            Res.drawable.ic_list_checks,
-            TabPlace.More,
-            order = 1,
-        )
+    override val tab: ModuleTab = TestModules.tasks.tab
     override val rootRoute: Any = TestTasksRoute
     override val unreadCount: Flow<Int> = flowOf(2)
     override val opensAfresh: Boolean = true

@@ -1,78 +1,71 @@
 package com.nothomealone.shell
 
-import com.nothomealone.modules.TestModules
-import com.nothomealone.tasks.rewards.RewardsModuleEntry
+import com.nothomealone.modules.ModuleKeys
+import com.nothomealone.modules.TestModules.calendar
+import com.nothomealone.modules.TestModules.chat
+import com.nothomealone.modules.TestModules.notes
+import com.nothomealone.modules.TestModules.shopping
+import com.nothomealone.modules.TestModules.tasks
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ShellTabsTest {
-    @Test
-    fun everyModuleOnPutsTasksAndNotesInMore() {
-        val tabs = shellTabs(listOf(TestModules.notes, TestModules.chat, TestModules.tasks, TestModules.shopping, TestModules.calendar))
+    private val all = listOf(notes, chat, tasks, shopping, calendar)
 
-        assertEquals(listOf(TestModules.shopping, TestModules.calendar, TestModules.chat), tabs.bar)
-        assertEquals(listOf(TestModules.tasks, TestModules.notes), tabs.more)
+    @Test
+    fun aMemberWhoNeverChoseHasShoppingCalendarAndChat() {
+        val tabs = shellTabs(all)
+
+        assertEquals(listOf(shopping, calendar, chat), tabs.bar)
+        assertEquals(listOf(tasks, notes), tabs.more)
         assertTrue(tabs.hasMore)
     }
 
     @Test
-    fun fourDestinationsAreAllTabs() {
-        val tabs = shellTabs(listOf(TestModules.tasks, TestModules.chat, TestModules.shopping))
+    fun theBarHasThePicksInTheirOrderAndMoreTheOthersInTheAppsOrder() {
+        val tabs = shellTabs(all, picked = listOf(ModuleKeys.NOTES, ModuleKeys.CHAT, ModuleKeys.SHOPPING_LIST))
 
-        assertEquals(listOf(TestModules.shopping, TestModules.chat, TestModules.tasks), tabs.bar)
-        assertFalse(tabs.hasMore)
+        assertEquals(listOf(notes, chat, shopping), tabs.bar)
+        assertEquals(listOf(calendar, tasks), tabs.more)
     }
 
     @Test
-    fun fiveDestinationsWithFewBarModulesStillHaveMore() {
-        val tabs = shellTabs(listOf(TestModules.tasks, TestModules.notes, TestModules.chat, TestModules.shopping))
+    fun theFirstModuleNotPickedStandsInWhereAPickIsAwayUntilItIsBack() {
+        val picked = listOf(ModuleKeys.NOTES, ModuleKeys.TASKS, ModuleKeys.CHAT)
 
-        assertEquals(listOf(TestModules.shopping, TestModules.chat), tabs.bar)
-        assertEquals(listOf(TestModules.tasks, TestModules.notes), tabs.more)
+        assertEquals(listOf(notes, shopping, chat), shellTabs(all - tasks, picked).bar)
+        assertEquals(listOf(notes, tasks, chat), shellTabs(all, picked).bar)
     }
 
     @Test
-    fun aModuleWithNoTabIsNeitherATabNorInMore() {
-        val rewards = RewardsModuleEntry()
+    fun theDefaultPicksAreFilledInTheSameWay() {
+        val tabs = shellTabs(all - calendar)
 
-        val few = shellTabs(listOf(TestModules.tasks, rewards, TestModules.chat, TestModules.shopping))
-        assertEquals(listOf(TestModules.shopping, TestModules.chat, TestModules.tasks), few.bar)
+        assertEquals(listOf(shopping, tasks, chat), tabs.bar)
+        assertEquals(listOf(notes), tabs.more)
+    }
+
+    @Test
+    fun aModuleThisVersionDoesNotKnowAndAPlaceWithNoPickAreFilledToo() {
+        assertEquals(listOf(shopping, notes, calendar), shellTabs(all, listOf("pets", ModuleKeys.NOTES)).bar)
+    }
+
+    @Test
+    fun aPlaceIsNotDrawnWithNoModuleLeftForIt() {
+        val few = shellTabs(listOf(tasks, chat))
+
+        assertEquals(listOf(tasks, chat), few.bar)
         assertFalse(few.hasMore)
-
-        val every =
-            shellTabs(listOf(TestModules.notes, rewards, TestModules.chat, TestModules.tasks, TestModules.shopping, TestModules.calendar))
-        assertEquals(listOf(TestModules.shopping, TestModules.calendar, TestModules.chat), every.bar)
-        assertEquals(listOf(TestModules.tasks, TestModules.notes), every.more)
+        assertEquals(emptyList(), shellTabs(emptyList()).bar)
     }
 
     @Test
-    fun settingsKeepsMoreWithFewModulesAndNoOverflow() {
-        val few = shellTabs(listOf(TestModules.tasks, TestModules.chat, TestModules.shopping), hasSettings = true)
-        assertEquals(listOf(TestModules.shopping, TestModules.chat, TestModules.tasks), few.bar)
+    fun settingsKeepsMoreWithNoModuleInIt() {
+        val few = shellTabs(listOf(chat, shopping), hasSettings = true)
+
         assertEquals(emptyList(), few.more)
         assertTrue(few.hasMore)
-
-        val none = shellTabs(emptyList(), hasSettings = true)
-        assertTrue(none.hasMore)
-    }
-
-    @Test
-    fun settingsKeepsTheBarWithinFiveSlots() {
-        val all = listOf(TestModules.notes, TestModules.chat, TestModules.tasks, TestModules.shopping, TestModules.calendar)
-        val tabs = shellTabs(all, hasSettings = true)
-
-        // Today + 3 modules + More.
-        assertEquals(3, tabs.bar.size)
-        assertEquals(listOf(TestModules.tasks, TestModules.notes), tabs.more)
-    }
-
-    @Test
-    fun noModulesLeavesTodayAlone() {
-        val tabs = shellTabs(emptyList())
-
-        assertEquals(emptyList(), tabs.bar)
-        assertFalse(tabs.hasMore)
     }
 }

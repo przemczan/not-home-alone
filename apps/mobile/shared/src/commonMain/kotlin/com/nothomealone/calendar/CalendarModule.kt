@@ -33,7 +33,6 @@ import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.NewEventSlot
 import com.nothomealone.modules.NotificationSettingsSection
 import com.nothomealone.modules.SuggestionSlot
-import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.modules.TodaySection
 import com.nothomealone.resources.Res
@@ -73,7 +72,7 @@ object CalendarEvents {
 object CalendarModuleEntry : ModuleEntry {
     override val key: String = ModuleKeys.CALENDAR
 
-    override val tab: ModuleTab = ModuleTab(Res.string.calendar_name, Res.drawable.ic_calendar, TabPlace.Bar, order = 2)
+    override val tab: ModuleTab = ModuleTab(Res.string.calendar_name, Res.drawable.ic_calendar, order = 2)
 
     override val rootRoute: Any = CalendarRoute
 

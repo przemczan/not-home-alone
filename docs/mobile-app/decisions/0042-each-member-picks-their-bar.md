@@ -111,9 +111,10 @@ On the server:
   editor and its place is filled by the rule. What the member changed stays. A
   bar saved on another device doesn't replace an open edit, and the last Done
   wins.
-- **The phone keeps the last bar it had**, so the app opens with it, also
-  offline. After signing in, the places show once the picks are known: never the
-  default first and the member's own a moment later.
+- **The phone keeps the last bar it had**, the picks and which modules were
+  open, so the app opens with it, also offline. Signing out clears it. After
+  signing in, the places show once the picks are known: never the default first
+  and the member's own a moment later.
 
 How it looks, what a screen reader says and every text in both languages are in
 the [design](../design/edit-bar.html). The rules for screens are in the

@@ -8,7 +8,6 @@ import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
-import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.notes.data.ApiNotesRepository
 import com.nothomealone.notes.data.NotesPermissions
@@ -53,7 +52,7 @@ object NotesEvents {
 }
 
 /**
- * Notes in the shell: their More row, their screens, and what each live event loads again, as
+ * Notes in the shell: their tab, their screens, and what each live event loads again, as
  * the web's notes-surface.tsx maps them. The app's invalidations are by event type, not by note, so an
  * event about a note loads again every note's key a screen shows; one nobody shows loads when next shown.
  * `note-hidden` and `note-deleted` also reach an open note through the LiveEventStream, which then says why
@@ -62,7 +61,7 @@ object NotesEvents {
 object NotesModuleEntry : ModuleEntry {
     override val key: String = ModuleKeys.NOTES
 
-    override val tab: ModuleTab = ModuleTab(Res.string.notes_name, Res.drawable.ic_notebook_pen, TabPlace.More, order = 2)
+    override val tab: ModuleTab = ModuleTab(Res.string.notes_name, Res.drawable.ic_notebook_pen, order = 5)
 
     override val rootRoute: Any = NotesRoute
 

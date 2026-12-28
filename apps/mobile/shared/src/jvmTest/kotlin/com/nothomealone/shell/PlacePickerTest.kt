@@ -8,6 +8,7 @@ import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModulePermission
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.PlacePickerSlot
+import com.nothomealone.modules.TestModules
 import com.nothomealone.shell.placepicker.offeredPlacePicker
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -66,7 +67,7 @@ class PlacePickerTest {
         override val key: String,
         override val placePicker: PlacePickerSlot?,
     ) : ModuleEntry {
-        override val tab: ModuleTab? = null
+        override val tab: ModuleTab = TestModules.tasks.tab
         override val rootRoute: Any = key
 
         override fun NavGraphBuilder.graph(navigator: ShellNavigator) = Unit
