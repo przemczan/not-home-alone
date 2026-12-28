@@ -641,7 +641,7 @@
       "open": "Open",
       "location": {
         "title": "Share your location",
-        "lead": "The family map needs to know where this phone is. Android asks you next.",
+        "lead": "Android asks for your location next.",
         "chooseTitle": "Only the people you choose",
         "chooseBody": "Everyone is off until you turn them on.",
         "pauseTitle": "Stop at any time",
@@ -714,7 +714,6 @@
       },
       "ownReminders": {
         "title": "For your own reminders",
-        "lead": "Reminders about you need to know where this phone is. Android asks you next.",
         "withoutBody": "Your reminders stop when your phone restarts or Android closes the app.",
         "batteryLead": "To save battery, Android closes apps it thinks you don't use. These switches keep your reminders working.",
         "notNeededBody": "Your reminders work the same without it."

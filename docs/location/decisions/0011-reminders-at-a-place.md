@@ -193,5 +193,4 @@ The web and Android Tasks followed the server's.
   store listing name own reminders. The user submits the declarations, with the
   video, before a release that has this
   ([play-submission.md](../play-submission.md#declarations-you)).
-  The offer comes before the disclosure, and the disclosure before Android's
-  prompt.
+  The offer opens with the disclosure, before Android's first prompt.

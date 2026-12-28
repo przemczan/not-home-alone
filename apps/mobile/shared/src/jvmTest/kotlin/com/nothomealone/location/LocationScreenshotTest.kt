@@ -219,6 +219,7 @@ class LocationScreenshotTest {
         phone: PhoneReadiness = PhoneReadiness(),
         purpose: SetupPurpose = SetupPurpose.Sharing,
         words: SetupWords = androidSetupWords,
+        childWithoutControl: Boolean = false,
         fontScale: Float = 1f,
     ) = Scene(fontScale = fontScale) {
         LocationSetupContent(
@@ -230,7 +231,7 @@ class LocationScreenshotTest {
                     atStart = PhoneReadiness(batteryOptimised = true, unusedAppRestrictions = true),
                     phone = phone,
                     backgroundOption = "Allow all the time".takeIf { words == androidSetupWords },
-                    childWithoutControl = false,
+                    childWithoutControl = childWithoutControl,
                     purpose = purpose,
                     words = words,
                 ),
@@ -316,6 +317,8 @@ class LocationScreenshotTest {
             "location-history-error" to history(PanelView.Open, LoadState.Error(IllegalStateException("offline"))),
             "location-history-map-failed" to history(renderers = failingRenderers),
             "location-setup-location" to setup(SetupStep.Location),
+            "location-setup-location-child" to setup(SetupStep.Location, childWithoutControl = true),
+            "location-setup-location-text-200" to setup(SetupStep.Location, fontScale = 2f),
             "location-reminders-offer" to setup(SetupStep.Location, purpose = SetupPurpose.OwnRemindersOffer),
             "location-reminders-offer-text-200" to
                 setup(SetupStep.Location, purpose = SetupPurpose.OwnRemindersOffer, fontScale = 2f),

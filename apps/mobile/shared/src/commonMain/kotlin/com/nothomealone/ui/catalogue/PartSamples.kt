@@ -52,6 +52,7 @@ import com.nothomealone.resources.ic_trash_2
 import com.nothomealone.resources.ic_users
 import com.nothomealone.resources.location_home_or_away_now_away
 import com.nothomealone.resources.location_phone_places_around_it
+import com.nothomealone.resources.location_phone_setup_background_disclosure
 import com.nothomealone.resources.location_phone_setup_background_without_body
 import com.nothomealone.resources.location_phone_setup_background_without_title
 import com.nothomealone.resources.location_phone_setup_battery_lead
@@ -353,7 +354,7 @@ internal fun ScreenRowSamples() {
     }
 }
 
-/** A number a screen is about, and a step's meter over its sentence. */
+/** A number a screen is about, and a step's meter over its sentences, the first one prominent. */
 @Composable
 internal fun MeterSamples() {
     PageSample {
@@ -362,6 +363,7 @@ internal fun MeterSamples() {
             unit = stringResource(Res.string.location_states_battery),
         )
         Meter(part = 2, all = 5)
+        PanelText(stringResource(Res.string.location_phone_setup_background_disclosure), prominent = true)
         PanelText(stringResource(Res.string.location_phone_setup_battery_lead))
     }
 }

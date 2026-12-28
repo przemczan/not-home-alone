@@ -21,7 +21,7 @@ say otherwise. Do them after the one-time setup in
 
 | Play asks for | Where it is |
 | --- | --- |
-| A prominent in-app disclosure, shown before the background request | The "With the app closed" step of the permission steps ([below](#the-disclosure-screen)) |
+| A prominent in-app disclosure, shown before the first location request | The first of the permission steps, "Share your location" or "For your own reminders", and again on the "With the app closed" step ([below](#the-disclosure-screen)) |
 | The privacy policy, live, mentioning location | [notnullsoft.pl/nothomealone/privacy-policy/](https://notnullsoft.pl/nothomealone/privacy-policy/), with a "Location" section and the location permissions. It doesn't name own reminders yet ([below](#the-privacy-policy-you)) |
 | The privacy policy inside the app | About › Privacy policy, in the app's language (English or Polish) |
 | The store listing saying the app uses location in the background | The Location bullet in `apps/mobile/fastlane/metadata/android/{en-US,pl-PL}/full_description.txt`, sent with Publish to Play's **listing** |
@@ -122,21 +122,29 @@ button. When Play Console shows the form, answer:
 
 ## The disclosure screen
 
-The second of the permission steps
-([android.md](android.md#permissions-in-steps)), in
+The first of the permission steps
+([android.md](android.md#permissions-in-steps)) opens with the disclosure, above
+the button that brings up Android's first location prompt: "Share your location",
+also for a Child without control, and "For your own reminders". The second step,
+"With the app closed", shows it again before Android's background request, as a
+member who already allowed location while using the app starts there. Play
+rejected 0.8.0 for showing it on the second step only.
+
+Both are in
 `apps/mobile/shared/src/commonMain/kotlin/com/nothomealone/location/setup/LocationSetupScreen.kt`,
 words in `packages/translations/locales/{en,pl}/location.json` under
-`phone.setup.background`. Checked against Play's requirements:
+`phone.setup.background.disclosure`. No other screen asks Android for location.
+Checked against Play's requirements:
 
 | Play's requirement | The screen |
 | --- | --- |
-| Shown in the app's normal use, before the runtime request | It opens when the member switches sharing on, or takes the offer to use their location for their own reminders, before Android's prompt (Android 10) or its settings page (Android 11 and newer) |
-| Not only in the privacy policy or the terms | Its own screen |
+| Shown in the app's normal use, before the runtime request | It opens when the member switches sharing on, or takes the offer to use their location for their own reminders, before Android's first location prompt. It shows again before the background prompt (Android 10) or settings page (Android 11 and newer) |
+| Not only in the privacy policy or the terms | At the top of the step, above everything else it says, in the main text colour |
 | Uses the word "location" | "NotHomeAlone collects location data to enable …" |
 | And "background", "when the app is closed", "always in use" or "when the app is not in use" | "… even when the app is closed or not in use." |
 | Lists every feature that uses background location | Own reminders at a place, the family map, place alerts and "locate now". Check-ins are taken in the foreground, by a tap. |
 | Follows Google's pattern | "[This app] collects location data to enable [feature] … even when the app is closed or not in use." |
-| The member may decline | "No thanks", and "Without it" says what declining costs |
+| The member may decline | "Not now" on the first step, where a Child without control has Back and Android's own "Don't allow". "No thanks" on the second, where "Without it" says what declining costs |
 
 The English words:
 
@@ -231,7 +239,7 @@ To samo dotyczy twoich własnych przypomnień w miejscu, jeśli używasz do nich
 app in English, signed in to the demo server. Record the screen with
 Android's own screen recorder; no sound is needed. Upload it to YouTube as
 unlisted. One video serves both declarations. It shows both uses: own reminders
-first, as their offer leads to the disclosure, then sharing.
+first, as their offer opens with the disclosure, then sharing.
 
 Before recording, so only the two location steps come up:
 
@@ -247,8 +255,8 @@ Before recording, so only the two location steps come up:
 | Time | What the screen shows |
 | --- | --- |
 | 0–2 s | The filled-in reminder. Tap "Set the reminder". |
-| 2–6 s | The offer, "For your own reminders". Tap "Use my location", then **While using the app** in Android's prompt. |
-| 6–11 s | The disclosure screen, "With the app closed". Hold it for 3 seconds so the words can be read, then tap Continue. |
+| 2–8 s | The offer, "For your own reminders", with the disclosure at its top. Hold it for 4 seconds so the words can be read, then tap "Use my location". Only now does Android's first location prompt open: tap **While using the app**. |
+| 8–11 s | "With the app closed", with the disclosure again. Hold it for 2 seconds, then tap Continue. |
 | 11–15 s | Android's settings page for the app's location. Choose **Allow all the time**, then go back. |
 | 15–19 s | Pull down the notification shade: "Used for your own reminders. Nobody else sees it." |
 | 19–22 s | The map. Tap "Share my location". |

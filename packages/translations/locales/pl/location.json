@@ -689,7 +689,7 @@
       "open": "Otwórz",
       "location": {
         "title": "Udostępnij lokalizację",
-        "lead": "Rodzinna mapa musi wiedzieć, gdzie jest ten telefon. Za chwilę zapyta o to Android.",
+        "lead": "Za chwilę Android zapyta o lokalizację.",
         "chooseTitle": "Tylko osoby, które wybierzesz",
         "chooseBody": "Dla wszystkich jest wyłączone, dopóki kogoś nie włączysz.",
         "pauseTitle": "Zatrzymasz w każdej chwili",
@@ -762,7 +762,6 @@
       },
       "ownReminders": {
         "title": "Do twoich przypomnień",
-        "lead": "Przypomnienia o tobie muszą wiedzieć, gdzie jest ten telefon. Za chwilę zapyta o to Android.",
         "withoutBody": "Przypomnienia przestaną działać po ponownym uruchomieniu telefonu albo gdy Android zamknie aplikację.",
         "batteryLead": "Aby oszczędzać baterię, Android zamyka aplikacje, których według niego nie używasz. Te przełączniki sprawią, że przypomnienia będą działać.",
         "notNeededBody": "Przypomnienia działają tak samo bez tego."

@@ -81,16 +81,20 @@ fun PanelTitle(
     }
 }
 
-/** A sentence in a dock's panel, such as what a question's act will do, or on the page, such as what a step is for. */
+/**
+ * A sentence in a dock's panel, such as what a question's act will do, or on the page, such as what a step is for;
+ * [prominent] in the main text colour, when the member must not miss it.
+ */
 @Composable
 fun PanelText(
     text: String,
     modifier: Modifier = Modifier,
+    prominent: Boolean = false,
 ) {
     Text(
         text = text,
         style = NhaTheme.typography.body,
-        color = NhaTheme.colors.mutedForeground,
+        color = if (prominent) NhaTheme.colors.foreground else NhaTheme.colors.mutedForeground,
         modifier =
             modifier
                 .fillMaxWidth()

@@ -1608,7 +1608,7 @@ body[data-view="light"] .theme-block.dark, body[data-view="dark"] .theme-block.l
 <article class="screen" id="s-ob-location">
   <h3><span class="num">6.1</span> Step 1: location</h3>
   <div class="note">
-    <p>When a member switches sharing on (or a Child without control first opens the app with sharing set), the app explains why it needs location, then Android asks for precise and approximate location in one request. Approximate only still shares, as 6.6 shows. A Child without control gets its own explainer: they share with every Parent and can't pause, so it says that instead of "Only the people you choose".</p>
+    <p>When a member switches sharing on (or a Child without control first opens the app with sharing set), the app shows Google Play's prominent disclosure, word for word, then Android asks for precise and approximate location in one request. Approximate only still shares, as 6.6 shows. A Child without control gets its own explainer: they share with every Parent and can't pause, so it says that instead of "Only the people you choose".</p>
     <p class="refs">Implements <a href="../android.md#permissions-in-steps">android › Permissions, in steps</a> and <a href="../decisions/0003-android-collection.md">0003</a>.</p>
   </div>
   <template data-kind="phone" data-only="android" data-chrome="none" data-status="on-bg" data-cap="Our explainer">
@@ -1616,7 +1616,8 @@ body[data-view="light"] .theme-block.dark, body[data-view="dark"] .theme-block.l
       <div class="step">Step 1 of 4<div class="bars"><span class="on"></span><span></span><span></span><span></span></div></div>
       <div class="art"><i data-i="map-pin"></i></div>
       <h1>Share your location with your family</h1>
-      <p class="lead">NotHomeAlone needs your location to show you on the family map. Android asks for it next.</p>
+      <p class="disclosure">NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and “locate now” even when the app is closed or not in use.</p>
+      <p class="lead" style="margin-top:16px">Android asks for your location next.</p>
       <div class="pts">
         <div><i data-i="users"></i><span><b>Only the people you choose</b>Everyone is off until you turn them on.</span></div>
         <div><i data-i="pause"></i><span><b>Pause or stop at any time</b>From the Sharing tab, on this phone or on the web.</span></div>
@@ -1630,7 +1631,8 @@ body[data-view="light"] .theme-block.dark, body[data-view="dark"] .theme-block.l
       <div class="step">Step 1 of 4<div class="bars"><span class="on"></span><span></span><span></span><span></span></div></div>
       <div class="art"><i data-i="map-pin"></i></div>
       <h1>Share your location with your family</h1>
-      <p class="lead">NotHomeAlone needs your location to show you on the family map. Android asks for it next.</p>
+      <p class="disclosure">NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and “locate now” even when the app is closed or not in use.</p>
+      <p class="lead" style="margin-top:16px">Android asks for your location next.</p>
       <div class="pts">
         <div><i data-i="users"></i><span><b>Your Parents see where you are</b>Your Parents decide this for now, and can let you decide later.</span></div>
         <div><i data-i="lock"></i><span><b>Other Children only if you choose</b>Each is off until you turn them on.</span></div>
@@ -1644,7 +1646,8 @@ body[data-view="light"] .theme-block.dark, body[data-view="dark"] .theme-block.l
       <div class="step">Step 1 of 4<div class="bars"><span class="on"></span><span></span><span></span><span></span></div></div>
       <div class="art"><i data-i="map-pin"></i></div>
       <h1>Share your location with your family</h1>
-      <p class="lead">NotHomeAlone needs your location to show you on the family map. Android asks for it next.</p>
+      <p class="disclosure">NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and “locate now” even when the app is closed or not in use.</p>
+      <p class="lead" style="margin-top:16px">Android asks for your location next.</p>
     </div>
     <div class="sys-scrim" data-layer="screen"></div>
     <div class="sys-dialog" role="dialog" data-layer="screen">
@@ -1662,7 +1665,7 @@ body[data-view="light"] .theme-block.dark, body[data-view="dark"] .theme-block.l
 <article class="screen" id="s-ob-background">
   <h3><span class="num">6.2</span> Step 2: in the background</h3>
   <div class="note">
-    <p>On Android 10 and newer, the background step opens with Google Play's prominent disclosure, word for word, and names the setting as Android labels it (<code>getBackgroundPermissionOptionLabel()</code>, "Allow all the time" here). Continue opens Android's location permission page. "No thanks" keeps sharing while the app's service runs; sharing then doesn't come back after a restart, "locate now" needs a tap, and "Sharing may stop" (6.5) says so.</p>
+    <p>On Android 10 and newer, the background step opens with the same disclosure as step 1, for a member who already allowed location while using the app, and names the setting as Android labels it (<code>getBackgroundPermissionOptionLabel()</code>, "Allow all the time" here). Continue opens Android's location permission page. "No thanks" keeps sharing while the app's service runs; sharing then doesn't come back after a restart, "locate now" needs a tap, and "Sharing may stop" (6.5) says so.</p>
     <p class="refs">Implements <a href="../android.md#permissions-in-steps">android › Permissions, in steps</a>, <a href="../decisions/0003-android-collection.md">0003</a> and <a href="../research/android-background-location.md">research › Background location</a>.</p>
   </div>
   <template data-kind="phone" data-only="android" data-chrome="none" data-status="on-bg" data-cap="Our explainer, in Play's words">
@@ -1670,7 +1673,7 @@ body[data-view="light"] .theme-block.dark, body[data-view="dark"] .theme-block.l
       <div class="step">Step 2 of 4<div class="bars"><span class="on"></span><span class="on"></span><span></span><span></span></div></div>
       <div class="art"><i data-i="radar"></i></div>
       <h1>Keep sharing when the app is closed</h1>
-      <p class="disclosure">NotHomeAlone collects location data to enable the family map, place alerts and "locate now" even when the app is closed or not in use.</p>
+      <p class="disclosure">NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and “locate now” even when the app is closed or not in use.</p>
       <p class="lead" style="margin-top:16px">On the next screen, choose <b style="color:var(--nha-foreground)">Allow all the time</b>.</p>
       <div class="pts">
         <div><i data-i="info"></i><span><b>Without it</b>Sharing stops when your phone restarts or Android closes the app, and "locate now" needs a tap on this phone.</span></div>

@@ -130,10 +130,12 @@ tuned without a new ADR after the feature is live, in
 Each step is explained before it is asked. The screen counts the steps this
 phone needs, "Step 2 of 5", with "optional" on physical activity:
 
-1. **Location** when the member switches sharing on: fine and coarse in one
-   request.
-2. **Background** on Android 10 and newer: a screen of our own with Play's
-   required words, naming the setting by
+1. **Location** when the member switches sharing on: a screen of our own that
+   opens with Play's required words
+   ([the disclosure](play-submission.md#the-disclosure-screen)), as Play wants
+   them before the first location prompt. Then fine and coarse in one request.
+2. **Background** on Android 10 and newer: the same words again, for a member
+   who starts here with location already allowed, naming the setting by
    `getBackgroundPermissionOptionLabel()`, then Settings. The member may
    decline.
 3. **Battery optimisation off:** the direct
@@ -147,9 +149,9 @@ phone needs, "Step 2 of 5", with "optional" on physical activity:
 
 - **For own reminders,** the steps start from the offer "For your own reminders",
   which comes after a reminder about yourself is saved while your own location
-  isn't in use. It takes the place of step 1, then come the disclosure and
-  Android's own steps. With the permissions granted already, the offer is a
-  single screen ([design](design/reminders.html#android)).
+  isn't in use. It takes the place of step 1 and opens with the same disclosure,
+  then come Android's prompt and the other steps. With the permissions granted
+  already, the offer is a single screen ([design](design/reminders.html#android)).
 - A member who declines background still shares while a service started in
   the app runs; sharing doesn't come back after a reboot, a kill, or a pause
   that ends with the app closed, and "locate now" needs a tap.

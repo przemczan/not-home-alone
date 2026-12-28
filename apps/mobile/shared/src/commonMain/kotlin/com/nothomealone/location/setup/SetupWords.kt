@@ -25,7 +25,6 @@ import com.nothomealone.resources.location_phone_setup_background_disclosure
 import com.nothomealone.resources.location_phone_setup_background_without_body
 import com.nothomealone.resources.location_phone_setup_location_in_sight_body
 import com.nothomealone.resources.location_phone_setup_location_lead
-import com.nothomealone.resources.location_phone_setup_own_reminders_lead
 import com.nothomealone.resources.location_phone_setup_own_reminders_without_body
 import com.nothomealone.resources.location_reminders_offer_in_sight_body
 import org.jetbrains.compose.resources.DrawableResource
@@ -37,6 +36,8 @@ import org.jetbrains.compose.resources.StringResource
  * checks which one it runs on.
  */
 class SetupWords(
+    /** What location is used for with the app closed, before the platform first asks for location; null where it needn't say so yet. */
+    val locationDisclosure: StringResource?,
     val locationLead: StringResource,
     val locationInSight: StringResource,
     val ownRemindersLead: StringResource,
@@ -65,11 +66,13 @@ class SetupLimit(
 
 val androidSetupWords =
     SetupWords(
+        // Google Play's prominent disclosure, word for word (docs/location/play-submission.md#the-disclosure-screen). It
+        // wants it before the first location prompt, not only before the background one.
+        locationDisclosure = Res.string.location_phone_setup_background_disclosure,
         locationLead = Res.string.location_phone_setup_location_lead,
         locationInSight = Res.string.location_phone_setup_location_in_sight_body,
-        ownRemindersLead = Res.string.location_phone_setup_own_reminders_lead,
+        ownRemindersLead = Res.string.location_phone_setup_location_lead,
         ownRemindersInSight = Res.string.location_reminders_offer_in_sight_body,
-        // Google Play's prominent disclosure, word for word (docs/location/play-submission.md#the-disclosure-screen).
         backgroundDisclosure = Res.string.location_phone_setup_background_disclosure,
         backgroundOption = Res.string.location_phone_setup_background_allow_all_the_time,
         backgroundChoose = Res.string.location_phone_setup_background_choose_body,
@@ -83,6 +86,7 @@ val androidSetupWords =
 /** docs/mobile-app/decisions/0038. */
 val iphoneSetupWords =
     SetupWords(
+        locationDisclosure = null,
         locationLead = Res.string.location_phone_iphone_location_lead,
         locationInSight = Res.string.location_phone_iphone_in_sight_body,
         ownRemindersLead = Res.string.location_phone_iphone_own_reminders_lead,

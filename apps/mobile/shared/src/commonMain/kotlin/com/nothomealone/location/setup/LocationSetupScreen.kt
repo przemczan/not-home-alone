@@ -176,6 +176,7 @@ internal fun LocationSetupContent(
                 if (!onlyOffer) Meter(part = uiState.number, all = uiState.count)
                 when (step) {
                     SetupStep.Location -> {
+                        uiState.words.locationDisclosure?.let { PanelText(stringResource(it), prominent = true) }
                         if (ownReminders) {
                             OwnRemindersStep(
                                 offer,

@@ -4501,7 +4501,7 @@
   <string name="location_phone_setup_location_choose_title">Only the people you choose</string>
   <string name="location_phone_setup_location_in_sight_body">A notification shows while you're sharing.</string>
   <string name="location_phone_setup_location_in_sight_title">Always in sight</string>
-  <string name="location_phone_setup_location_lead">The family map needs to know where this phone is. Android asks you next.</string>
+  <string name="location_phone_setup_location_lead">Android asks for your location next.</string>
   <string name="location_phone_setup_location_parents_body">Your Parents decide this for now, and can let you decide later.</string>
   <string name="location_phone_setup_location_parents_title">Your Parents see where you are</string>
   <string name="location_phone_setup_location_pause_body">Pause or turn it off in Location, behind the dots.</string>
@@ -4529,7 +4529,6 @@
   <string name="location_phone_setup_not_now">Not now</string>
   <string name="location_phone_setup_open">Open</string>
   <string name="location_phone_setup_own_reminders_battery_lead">To save battery, Android closes apps it thinks you don't use. These switches keep your reminders working.</string>
-  <string name="location_phone_setup_own_reminders_lead">Reminders about you need to know where this phone is. Android asks you next.</string>
   <string name="location_phone_setup_own_reminders_not_needed_body">Your reminders work the same without it.</string>
   <string name="location_phone_setup_own_reminders_title">For your own reminders</string>
   <string name="location_phone_setup_own_reminders_without_body">Your reminders stop when your phone restarts or Android closes the app.</string>

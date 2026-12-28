@@ -4733,7 +4733,7 @@
   <string name="location_phone_setup_location_choose_title">Tylko osoby, które wybierzesz</string>
   <string name="location_phone_setup_location_in_sight_body">Gdy udostępniasz lokalizację, telefon pokazuje powiadomienie.</string>
   <string name="location_phone_setup_location_in_sight_title">Zawsze na widoku</string>
-  <string name="location_phone_setup_location_lead">Rodzinna mapa musi wiedzieć, gdzie jest ten telefon. Za chwilę zapyta o to Android.</string>
+  <string name="location_phone_setup_location_lead">Za chwilę Android zapyta o lokalizację.</string>
   <string name="location_phone_setup_location_parents_body">Na razie decydują o tym rodzice. Później mogą pozwolić decydować tobie.</string>
   <string name="location_phone_setup_location_parents_title">Rodzice widzą, gdzie jesteś</string>
   <string name="location_phone_setup_location_pause_body">Wstrzymasz lub wyłączysz to w Lokalizacji, pod trzema kropkami.</string>
@@ -4761,7 +4761,6 @@
   <string name="location_phone_setup_not_now">Nie teraz</string>
   <string name="location_phone_setup_open">Otwórz</string>
   <string name="location_phone_setup_own_reminders_battery_lead">Aby oszczędzać baterię, Android zamyka aplikacje, których według niego nie używasz. Te przełączniki sprawią, że przypomnienia będą działać.</string>
-  <string name="location_phone_setup_own_reminders_lead">Przypomnienia o tobie muszą wiedzieć, gdzie jest ten telefon. Za chwilę zapyta o to Android.</string>
   <string name="location_phone_setup_own_reminders_not_needed_body">Przypomnienia działają tak samo bez tego.</string>
   <string name="location_phone_setup_own_reminders_title">Do twoich przypomnień</string>
   <string name="location_phone_setup_own_reminders_without_body">Przypomnienia przestaną działać po ponownym uruchomieniu telefonu albo gdy Android zamknie aplikację.</string>
