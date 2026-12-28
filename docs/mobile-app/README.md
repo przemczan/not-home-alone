@@ -8,6 +8,7 @@ The iOS app isn't released yet ([iphone-and-ipad.md](iphone-and-ipad.md)).
 - [ui-guidelines.md](ui-guidelines.md): the rules every screen follows: where each action goes, panels, maps, lots of data, states, look, words, access, and a checklist before review.
 - [iphone-and-ipad.md](iphone-and-ipad.md): the iOS app: what was proven in the Simulator, what needs a real device, installing it from a Mac with a free Apple ID, and what is left before the App Store.
 - [design/new-design.html](design/new-design.html): the design of every screen ([0027](decisions/0027-one-dock-on-every-screen.md)), one self-contained file that opens offline: a working phone, the general layout, every module, Settings, Profile and sign-in with little and a lot of data, states, a dark theme, shared components and what changed from the first design, which was retired and is in git history.
+- [design/edit-bar.html](design/edit-bar.html): the design of editing the bar in More ([0042](decisions/0042-each-member-picks-their-bar.md)): a working phone to try it on, every state, what is saved when a module is away, and the texts in both languages.
 
 ## Decisions
 
@@ -53,6 +54,7 @@ The iOS app isn't released yet ([iphone-and-ipad.md](iphone-and-ipad.md)).
 - [0039-sign-in-and-live-updates-on-ios.md](decisions/0039-sign-in-and-live-updates-on-ios.md): sign-in in the system's browser sheet, the token in the Keychain, iOS's own language setting for the app, and UI tests in the Simulator against a server started in the same run.
 - [0040-files-photos-and-sharing-on-ios.md](decisions/0040-files-photos-and-sharing-on-ios.md): iOS's own pickers, camera, share sheet and preview, each picked file copied into the app's cache first, a HEIC photo turned into a JPEG, and two limits: no sharing into chat from other apps, and uploads that pause with the app.
 - [0041-family-map-on-ios.md](decisions/0041-family-map-on-ios.md): the family map on iOS from Android's MapLibre code, with no Google Maps, the session on every tile request until sign-out, and a UI test that draws a small made-up map from the server.
+- [0042-each-member-picks-their-bar.md](decisions/0042-each-member-picks-their-bar.md): proposed: each member picks the three modules between Today and More in an edit mode of More, kept on the server; a module that is away gives its place to the next one and gets it back; supersedes the fixed tabs of 0013 and 0027.
 
 ## Research
 
