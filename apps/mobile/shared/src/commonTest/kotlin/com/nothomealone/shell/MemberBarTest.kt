@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class MemberBarTest {
@@ -33,6 +34,7 @@ class MemberBarTest {
 
     private var fetchOpen: suspend () -> Set<String> = { OPEN }
     private var fetchPicked: suspend () -> List<String>? = { PICKED }
+    private var savePicked: suspend (List<String>?) -> List<String>? = { it }
 
     /** The app as it starts: the phone's settings are kept, the QueryCache is empty. */
     private fun startApp(queryCache: QueryCache = QueryCache()): MemberBar {
@@ -47,7 +49,7 @@ class MemberBarTest {
                     )
                 }
             }
-        return MemberBar(queryCache, enabledModules, phone, session) { fetchPicked() }
+        return MemberBar(queryCache, enabledModules, phone, session, { fetchPicked() }, { savePicked(it) })
     }
 
     private suspend fun MemberBar.load() = modules.first { it != null }
@@ -56,6 +58,35 @@ class MemberBarTest {
         fetchOpen = { error("offline") }
         fetchPicked = { error("offline") }
     }
+
+    @Test
+    fun aSavedBarShowsAndStaysOnThePhone() =
+        runTest {
+            val saved = listOf(ModuleKeys.NOTES, ModuleKeys.CHAT)
+            val memberBar = startApp()
+            memberBar.modules.test {
+                assertNull(awaitItem())
+                assertEquals(PICKED, awaitItem()?.picked)
+                memberBar.save(saved)
+                assertEquals(saved, awaitItem()?.picked)
+                memberBar.save(null)
+                assertEquals(BarModules(OPEN, picked = null), awaitItem())
+            }
+
+            goOffline()
+            assertEquals(BarModules(OPEN, null), startApp().load())
+        }
+
+    @Test
+    fun aBarThatCouldNotBeSavedStaysAsItWas() =
+        runTest {
+            savePicked = { error("offline") }
+            val memberBar = startApp()
+            memberBar.load()
+
+            assertFailsWith<IllegalStateException> { memberBar.save(listOf(ModuleKeys.NOTES)) }
+            assertEquals(PICKED, memberBar.load()?.picked)
+        }
 
     @Test
     fun saysNothingUntilThePicksAreKnownSoTheDefaultNeverShowsFirst() =

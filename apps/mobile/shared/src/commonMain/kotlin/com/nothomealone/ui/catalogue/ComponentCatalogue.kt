@@ -48,6 +48,7 @@ import com.nothomealone.resources.mobile_catalogue_sections_segmented_control
 import com.nothomealone.resources.mobile_catalogue_sections_setting_rows
 import com.nothomealone.resources.mobile_catalogue_sections_snackbar
 import com.nothomealone.resources.mobile_catalogue_sections_spinner
+import com.nothomealone.resources.mobile_catalogue_sections_swap_tiles
 import com.nothomealone.resources.mobile_catalogue_sections_switch
 import com.nothomealone.resources.mobile_catalogue_sections_time_wheel
 import com.nothomealone.resources.mobile_catalogue_sections_vote
@@ -124,6 +125,7 @@ internal val catalogueEntries: List<CatalogueEntry> =
         CatalogueEntry("outside", Res.string.mobile_catalogue_sections_outside) { OutsideSamples() },
         CatalogueEntry("face-row", Res.string.mobile_catalogue_sections_face_row) { FaceRowSamples() },
         CatalogueEntry("options", Res.string.mobile_catalogue_sections_options) { OptionsSamples() },
+        CatalogueEntry("swap-tiles", Res.string.mobile_catalogue_sections_swap_tiles) { SwapTilesSamples() },
         CatalogueEntry("choices", Res.string.mobile_catalogue_sections_choices) { ChoicesSamples() },
         CatalogueEntry("item-form", Res.string.mobile_catalogue_sections_item_form) { ItemFormSamples() },
         CatalogueEntry("screen-states", Res.string.mobile_catalogue_sections_screen_states) { ScreenStatesSamples() },

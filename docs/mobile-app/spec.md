@@ -246,7 +246,14 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     New task. → Notes → folder → note → version history. → Documents → a
     document → an earlier version; the form, who sees it, reminders and Renew
     open from the dock ([documents](../documents/spec.md)). → Location. →
-    Rewards. → Members, for a Parent. → Settings.
+    Rewards. → Members, for a Parent. → Edit bar. → Settings.
+  - **Edit bar** (in the same panel, also by holding a tile in More or a tab
+    under it) → modules are swapped between More and the bar, or within the
+    bar, by dragging, with two taps or from a screen reader's actions. Today,
+    More and Members stay. Done saves the bar on the server, so it needs a
+    connection; leaving with changes asks first. A member with one module has
+    nothing to order, so there is no Edit bar
+    ([0042](decisions/0042-each-member-picks-their-bar.md)).
   - **Location** (from More) → a person → a day's history; Places → a place
     → edit; adding a place, by a search in the dock or a pin. Your location, who
     sees you, home or away and the check-in open from the dock over the map
@@ -464,6 +471,7 @@ and [the controls](ui-guidelines.md#4-options-details-and-forms-open-from-the-do
 | SuggestionRow                                                                  | Unstyled `Button`                    | something suggested to add: change it, leave it out or put it back                             |
 | SaidRow, TimelineRow, WorkStepRow                                              | Foundation                           | a comment; a step of a day; a step of the app's own work                                       |
 | ReorderableRows, DragHandle                                                    | Foundation                           | rows to put in order                                                                           |
+| SwapTiles, SwapPlace                                                           | Foundation                           | tiles and tabs that trade places by dragging or taps, in an edit mode                          |
 | SectionTitle, SectionMoreRow, SectionedList                                    | Unstyled `Button`                    | folds; shows 5 rows, then "9 more in Produce"; loads more while scrolling                      |
 | ChoiceChip, ActiveFilterChip, AddMoreChip, TryAgainChip, PlaceChip, PersonChip | Foundation                           | in a `ChipRow` that scrolls or a `ChipGroup` that wraps                                        |
 | ColourTiles                                                                    | Foundation                           | a colour to pick, or none                                                                      |

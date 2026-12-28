@@ -36,12 +36,14 @@ data class BarModules(
  * event loads them again.
  */
 class MemberBar(
-    queryCache: QueryCache,
+    private val queryCache: QueryCache,
     private val enabledModules: EnabledModules,
     private val deviceSettings: DeviceSettings,
     private val session: StateFlow<SessionState>,
     /** The keys the member picked, as `GET /api/v1/account/bar` says. */
     private val fetchPicked: suspend () -> List<String>?,
+    /** Saves the picks, or null to clear them, and answers what the server keeps, as `PUT /api/v1/account/bar` does. */
+    private val savePicked: suspend (List<String>?) -> List<String>?,
 ) : SignOutCleaner {
     /** With whose it is: what a screen under way writes as the member signs out must not be the next member's bar. */
     private val lastKnown = MutableStateFlow<KnownBar?>(null)
@@ -68,6 +70,9 @@ class MemberBar(
 
     /** What [modules] says now, for the shell's first frame. */
     val current: BarModules? get() = signedInMemberId()?.let(::lastKnownOf)
+
+    /** Saves the member's [picks], or null for the default bar, and has [modules] follow; throws when it couldn't. */
+    suspend fun save(picks: List<String>?) = queryCache.put(ModuleQueries.BAR, savePicked(picks))
 
     override suspend fun clear() {
         lastKnown.value = null

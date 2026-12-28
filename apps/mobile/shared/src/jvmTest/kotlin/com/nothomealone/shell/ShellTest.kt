@@ -9,12 +9,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -23,7 +25,9 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
@@ -66,15 +70,18 @@ import com.nothomealone.waitFor
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import org.koin.core.Koin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.bind
@@ -102,6 +109,9 @@ class ShellTest {
     /** What `GET /api/v1/account/bar` answers; no such route while null, as on a server too old for it. */
     private var barJson: String? = null
 
+    /** Whether `PUT /api/v1/account/bar` fails; else it keeps what it is sent. */
+    private var barSaveFails = false
+
     /** Every path the app asked the server for, in order. */
     private val requested = CopyOnWriteArrayList<String>()
 
@@ -116,13 +126,39 @@ class ShellTest {
                     MockEngine { request ->
                         requested += request.url.encodedPath
                         when (request.url.encodedPath) {
-                            "/api/meta" -> respondJson("""{"apiVersions":[{"version":"v1"}],"release":"1.4.2"}""")
-                            "/api/v1/modules" -> respondJson(modulesJson())
-                            "/api/v1/notifications/unread-count" -> respondJson("""{"count":$unreadNotifications}""")
-                            "/api/v1/calendar/occurrences" -> respondJson("""{"occurrences":[]}""")
-                            "/api/v1/calendar/birthdays" -> respondJson("""{"birthdays":[]}""")
-                            "/api/v1/account/bar" -> barJson?.let { respondJson(it) } ?: respondNoSuchRoute()
-                            else -> respond("", HttpStatusCode.NoContent)
+                            "/api/meta" -> {
+                                respondJson("""{"apiVersions":[{"version":"v1"}],"release":"1.4.2"}""")
+                            }
+
+                            "/api/v1/modules" -> {
+                                respondJson(modulesJson())
+                            }
+
+                            "/api/v1/notifications/unread-count" -> {
+                                respondJson("""{"count":$unreadNotifications}""")
+                            }
+
+                            "/api/v1/calendar/occurrences" -> {
+                                respondJson("""{"occurrences":[]}""")
+                            }
+
+                            "/api/v1/calendar/birthdays" -> {
+                                respondJson("""{"birthdays":[]}""")
+                            }
+
+                            "/api/v1/account/bar" if request.method == HttpMethod.Put -> {
+                                respondToSavedBar(
+                                    request.body.toByteArray().decodeToString(),
+                                )
+                            }
+
+                            "/api/v1/account/bar" -> {
+                                barJson?.let { respondJson(it) } ?: respondNoSuchRoute()
+                            }
+
+                            else -> {
+                                respond("", HttpStatusCode.NoContent)
+                            }
                         }
                     }
                 }
@@ -175,6 +211,12 @@ class ShellTest {
         val headers = mutableMapOf(HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString()))
         deprecation?.let { headers["Deprecation"] = listOf(it) }
         return respond(json, HttpStatusCode.OK, headersOf(*headers.toList().toTypedArray()))
+    }
+
+    private fun io.ktor.client.engine.mock.MockRequestHandleScope.respondToSavedBar(json: String): HttpResponseData {
+        if (barSaveFails) return respond("", HttpStatusCode.InternalServerError)
+        barJson = json
+        return respondJson(json)
     }
 
     private fun io.ktor.client.engine.mock.MockRequestHandleScope.respondNoSuchRoute(): HttpResponseData =
@@ -322,6 +364,128 @@ class ShellTest {
         }
 
     private fun ComposeUiTest.shows(matcher: SemanticsMatcher) = onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+
+    private fun ComposeUiTest.openMore() {
+        clickOnUiThread(tab("More"))
+        waitFor(button("Settings"))
+    }
+
+    private fun ComposeUiTest.editTheBar() {
+        openMore()
+        clickOnUiThread(button("Edit bar"))
+        waitFor(hasContentDescription("Notes, in More"))
+    }
+
+    private fun ComposeUiTest.swapNotesWithCalendar() {
+        clickOnUiThread(hasContentDescription("Notes, in More"))
+        waitFor(hasContentDescription("Notes is picked. Tap what it should swap with."))
+        clickOnUiThread(hasContentDescription("Swap with Calendar, place 2 of 3 in the bar"))
+        waitFor(hasContentDescription("Notes, place 2 of 3 in the bar"))
+        waitFor(hasContentDescription("Notes is in place 2 of 3, Calendar is in More"))
+    }
+
+    @Test
+    fun theBarIsEditedFromMoreWithTapsAndDoneSavesIt() =
+        runComposeUiTest {
+            openTheShell()
+            editTheBar()
+            swapNotesWithCalendar()
+            onNode(hasContentDescription("Today, stays in its place")).assertIsDisplayed()
+
+            clickOnUiThread(button("Done"))
+            waitFor(hasText("Your bar is saved"))
+            waitFor(tab("Notes"))
+            onAllNodes(tab("Calendar")).assertCountEquals(0)
+            assertEquals(Json.parseToJsonElement("""{"modules":["shopping-list","notes","chat"]}"""), Json.parseToJsonElement(barJson!!))
+        }
+
+    @Test
+    fun aBarThatCouldNotBeSavedStaysInTheEditorWhichAsksBeforeItLeaves() =
+        runComposeUiTest {
+            barSaveFails = true
+            openTheShell()
+            editTheBar()
+            swapNotesWithCalendar()
+            clickOnUiThread(button("Done"))
+            waitFor(hasText("Couldn't save your bar. Try again"))
+
+            // Back lets go of a picked tile before it leaves.
+            clickOnUiThread(hasContentDescription("Notes, place 2 of 3 in the bar"))
+            waitFor(hasContentDescription("Notes is picked. Tap what it should swap with."))
+            pressBack()
+            onNode(hasContentDescription("Notes, place 2 of 3 in the bar")).assertIsDisplayed()
+            pressBack()
+            waitFor(hasText("Discard your changes?"))
+            clickOnUiThread(button("Discard the changes"))
+            waitFor(button("Edit bar"))
+            waitFor(tab("Calendar"))
+        }
+
+    @Test
+    fun goingOfflineWhileEditingKeepsTheChangesAndIsSaidAfterTheLastMove() =
+        runComposeUiTest {
+            openTheShell()
+            editTheBar()
+            swapNotesWithCalendar()
+            runOnUiThread { (koin.get<NetworkMonitor>() as JvmNetworkMonitor).network.value = null }
+
+            val offline = "You're offline. Your changes stay here until you're back."
+            waitFor(hasContentDescription("Notes is in place 2 of 3, Calendar is in More. $offline"))
+            clickOnUiThread(hasContentDescription("Notes, place 2 of 3 in the bar"))
+            waitFor(hasContentDescription("Notes is picked. Tap what it should swap with. $offline"))
+            onNode(button("Done")).assertIsNotEnabled()
+        }
+
+    @Test
+    fun holdingATileInMoreStartsEditingAndDragsItOnIntoTheBar() =
+        runComposeUiTest {
+            openTheShell()
+            openMore()
+            val tile = onNode(button("Notes")).fetchSemanticsNode().boundsInRoot.center
+            val place = onNode(tab("Chat")).fetchSemanticsNode().boundsInRoot.center
+            onRoot().performTouchInput { down(tile) }
+            mainClock.advanceTimeBy(HOLD_MILLIS)
+            waitFor(hasContentDescription("Notes, in More"))
+
+            onRoot().performTouchInput { moveTo(place) }
+            onRoot().performTouchInput { up() }
+            waitFor(hasContentDescription("Notes, place 3 of 3 in the bar"))
+            waitFor(hasContentDescription("Chat, in More"))
+        }
+
+    @Test
+    fun aHeldTabLetGoOfWhereItIsSwapsNothingThoughTheTabsMoveUnderTheFinger() =
+        runComposeUiTest {
+            openTheShell()
+            openMore()
+            // While edited, Calendar reaches to where Shopping ends now.
+            val end = onNode(tab("Shopping")).fetchSemanticsNode().boundsInRoot.centerRight + Offset(-1f, 0f)
+            onRoot().performTouchInput { down(end) }
+            mainClock.advanceTimeBy(HOLD_MILLIS)
+            waitFor(hasContentDescription("Shopping, place 1 of 3 in the bar"))
+
+            onRoot().performTouchInput { moveBy(Offset(1f, 0f)) }
+            onRoot().performTouchInput { up() }
+            waitForIdle()
+            onNode(hasContentDescription("Shopping, place 1 of 3 in the bar")).assertExists()
+        }
+
+    @Test
+    fun theDefaultBarClearsThePicksOnTheServer() =
+        runComposeUiTest {
+            barJson = """{"modules":["notes","calendar","chat"]}"""
+            openTheShell()
+            waitFor(tab("Notes"))
+            openMore()
+            clickOnUiThread(button("Edit bar"))
+            waitFor(button("Use the default bar"))
+            clickOnUiThread(button("Use the default bar"))
+            waitFor(hasContentDescription("In your bar: Shopping, Calendar and Chat"))
+            clickOnUiThread(button("Done"))
+
+            waitFor(tab("Shopping"))
+            assertEquals(Json.parseToJsonElement("""{"modules":null}"""), Json.parseToJsonElement(barJson!!))
+        }
 
     @Test
     fun openingTheShownTabAgainPopsToItsRoot() =
@@ -777,6 +941,9 @@ private object RootOnly : ModuleEntry {
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) = Unit
 }
+
+/** Longer than any platform's long press. */
+private const val HOLD_MILLIS = 1_000L
 
 @Serializable
 internal data object TestTasksRoute

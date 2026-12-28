@@ -32,6 +32,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -52,12 +54,19 @@ import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import org.jetbrains.compose.resources.stringResource
 
-/** The title at the top of a dock's panel, whole however long, with an optional second line and something at its end, such as an avatar. */
+/**
+ * The title at the top of a dock's panel, whole however long, with an optional second line and something at its end, such
+ * as an avatar. A second line that changes while the panel is open is [announced]: read out each time, in these words.
+ * It keeps room for [supportingLines], so what is under it stays where it is. [current] says before it what is chosen now.
+ */
 @Composable
 fun PanelTitle(
     title: String,
     modifier: Modifier = Modifier,
     supporting: String? = null,
+    current: String? = null,
+    announced: String? = null,
+    supportingLines: Int = 1,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -75,7 +84,24 @@ fun PanelTitle(
                 color = NhaTheme.colors.foreground,
                 modifier = Modifier.semantics { heading() },
             )
-            if (supporting != null) Text(text = supporting, style = DesignLook.status, color = NhaTheme.colors.mutedForeground)
+            if (current != null) Text(text = current, style = DesignLook.status, color = NhaTheme.colors.foreground)
+            if (supporting != null) {
+                Text(
+                    text = supporting,
+                    style = DesignLook.status,
+                    color = NhaTheme.colors.mutedForeground,
+                    minLines = supportingLines,
+                    modifier =
+                        if (announced == null) {
+                            Modifier
+                        } else {
+                            Modifier.clearAndSetSemantics {
+                                liveRegion = LiveRegionMode.Polite
+                                contentDescription = announced
+                            }
+                        },
+                )
+            }
         }
         trailing?.invoke()
     }

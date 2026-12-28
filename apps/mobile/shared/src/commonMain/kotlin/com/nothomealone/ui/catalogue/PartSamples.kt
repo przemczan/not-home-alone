@@ -204,7 +204,7 @@ internal fun PageSample(content: @Composable ColumnScope.() -> Unit) {
 
 /** Parts in the panel that opens from the dock. */
 @Composable
-private fun PanelSample(content: @Composable ColumnScope.() -> Unit) {
+internal fun PanelSample(content: @Composable ColumnScope.() -> Unit) {
     CompositionLocalProvider(LocalDesignSurface provides DesignSurface.Dock) {
         Column(
             modifier = Modifier.fillMaxWidth().background(NhaTheme.colors.popover).padding(vertical = NhaSpacing.space2),

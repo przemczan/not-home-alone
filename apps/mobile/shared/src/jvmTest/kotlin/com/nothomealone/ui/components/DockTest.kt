@@ -538,6 +538,23 @@ class DockTest {
         }
 
     @Test
+    fun aPanelWithAButtonOfItsOwnKeepsTheTabsUnderItUntilItAsksAboutUnsavedChanges() =
+        runComposeUiTest {
+            standsOnTabs = true
+            changed = true
+            showScreen(tabs = listOf(DockTab("Today", Res.drawable.ic_house, selected = true, onClick = {})))
+            panel = "Event"
+            waitForIdle()
+            onNodeWithText("Save the event").assertIsDisplayed()
+            onNodeWithText("Today").assertIsDisplayed()
+
+            pressBack()
+
+            onNodeWithText("Discard your changes?").assertIsDisplayed()
+            onNodeWithText("Today").assertDoesNotExist()
+        }
+
+    @Test
     fun theDockOnlyGrowsAsAPanelWithAButtonOfItsOwnOpensAndOnlyShrinksAsItCloses() =
         runComposeUiTest {
             showScreen(tabs = listOf(DockTab("Today", Res.drawable.ic_house, selected = true, onClick = {})))

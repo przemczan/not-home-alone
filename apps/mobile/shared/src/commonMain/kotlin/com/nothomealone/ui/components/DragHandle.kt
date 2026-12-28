@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -43,7 +44,7 @@ fun DragHandle(
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
                         onDragStart = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            haptics.dragFeedback()
                             start()
                         },
                         onVerticalDrag = { change, amount ->
@@ -59,3 +60,6 @@ fun DragHandle(
         Icon(icon = Res.drawable.ic_grip_vertical, contentDescription = null, tint = NhaTheme.colors.subtleForeground)
     }
 }
+
+/** The short vibration of everything that is dragged: as it lifts, and as a tile swaps. */
+internal fun HapticFeedback.dragFeedback() = performHapticFeedback(HapticFeedbackType.LongPress)

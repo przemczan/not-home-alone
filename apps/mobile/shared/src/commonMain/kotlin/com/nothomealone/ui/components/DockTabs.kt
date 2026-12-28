@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,13 +47,18 @@ class DockTab(
     val count: Int = 0,
     /** What is new there when it has no number, as screen readers say it, such as "New in the app". It shows as a dot. */
     val news: String? = null,
+    /** How it looks while the tabs are edited, which shows nothing new; null while they aren't. */
+    val swap: SwapPlace? = null,
+    /** For the whole tab, such as [swapCell]. */
+    val modifier: Modifier = Modifier,
     val onClick: () -> Unit,
 )
 
 /**
  * The main screens under the dock's row, sharing its width: evenly, or where a label needs more than its share, such as
  * "Kalendarz", each by its label. Labels that still don't fit get smaller, and only when that isn't enough, as at the
- * largest text sizes, the active tab alone keeps its label; screen readers still say every one.
+ * largest text sizes, the active tab alone keeps its label; screen readers still say every one. While the tabs are
+ * edited, those that stay take only the room they need.
  */
 @Composable
 internal fun DockTabs(
@@ -64,23 +70,37 @@ internal fun DockTabs(
     val label = remember(text) { text.copy(fontSize = text.fontSize * TAB_LABEL, fontWeight = NhaFontWeight.weightRegular) }
     val styles = remember(label) { listOf(label, label.copy(fontSize = label.fontSize * SMALLER_LABEL)) }
     val density = LocalDensity.current
-    BoxWithConstraints(modifier = modifier.fillMaxWidth().padding(bottom = NhaSpacing.space1Point5)) {
+    val edited = tabs.any { it.swap != null }
+    // The outlines of edited tabs stand apart from each other and from the dock's side.
+    val side = if (edited) NhaSpacing.space1Point5 else NhaSpacing.space0
+    BoxWithConstraints(modifier = modifier.fillMaxWidth().padding(start = side, end = side, bottom = NhaSpacing.space1Point5)) {
         val room = constraints.maxWidth
         val fit =
-            remember(tabs.map { it.label }, room, styles, density) {
+            remember(tabs.map { it.label to it.stays }, room, styles, density) {
                 val gap = with(density) { LabelGap.roundToPx() }
+                val spaces = with(density) { (EditGap * (tabs.size - 1)).roundToPx() }
                 val narrowest = with(density) { MinimumTouchTarget.roundToPx() }
                 styles.firstNotNullOfOrNull { style ->
                     val labels = tabs.map { measurer.measure(it.label, style, maxLines = 1, density = density).size.width }
-                    tabWidths(labels, room, gap, narrowest)?.let { TabLabelsFit(style, it) }
+                    val widths =
+                        if (edited) {
+                            editedTabWidths(labels, tabs.map { it.stays }, room - spaces, gap, narrowest)
+                        } else {
+                            tabWidths(labels, room, gap, narrowest)
+                        }
+                    widths?.let { TabLabelsFit(style, it) }
                 }
             }
         val allFit = fit != null
         // Every other tab still gets a full touch target beside the active one's label.
         val widest = maxWidth - LabelInset * 2 - MinimumTouchTarget * (tabs.size - 1)
         // The active label takes its own width, so at either end it needs room to the dock's rounded side.
-        val inset = if (allFit) NhaSpacing.space0 else LabelInset
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = inset), verticalAlignment = Alignment.CenterVertically) {
+        val inset = if (allFit || edited) NhaSpacing.space0 else LabelInset
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = inset),
+            horizontalArrangement = Arrangement.spacedBy(if (edited) EditGap else NhaSpacing.space0),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             tabs.forEachIndexed { index, tab ->
                 val width =
                     when {
@@ -88,7 +108,13 @@ internal fun DockTabs(
                         tab.selected -> Modifier.widthIn(min = MinimumTouchTarget, max = widest)
                         else -> Modifier.weight(1f)
                     }
-                DockTabItem(tab = tab, showLabel = allFit || tab.selected, labelStyle = fit?.style ?: label, modifier = width)
+                val whole = width.then(tab.modifier)
+                val style = fit?.style ?: label
+                if (tab.swap == null) {
+                    DockTabItem(tab = tab, showLabel = allFit || tab.selected, labelStyle = style, modifier = whole)
+                } else {
+                    EditedTab(tab = tab, place = tab.swap, showLabel = allFit, labelStyle = style, modifier = whole)
+                }
             }
         }
     }
@@ -98,6 +124,11 @@ private val LabelInset = NhaSpacing.space3
 
 /** Between two labels that both fill their tab. */
 private val LabelGap = NhaSpacing.space1
+
+/** Between two edited tabs. */
+private val EditGap = NhaSpacing.space1
+
+private val DockTab.stays: Boolean get() = swap?.look == SwapLook.Stays
 
 /** A tab's label, as a share of the other labels' size: 12 sp of 14. */
 private const val TAB_LABEL = 12f / 14f
@@ -126,6 +157,48 @@ internal fun tabWidths(
     val needed = labels.map { maxOf(it + gap, narrowest) }
     val left = room - needed.sum()
     return if (left < 0) null else needed.map { it + left / labels.size }
+}
+
+/** The edited tabs' widths: those that stay are as narrow as they can be, and the others share the rest. */
+internal fun editedTabWidths(
+    labels: List<Int>,
+    stays: List<Boolean>,
+    room: Int,
+    gap: Int,
+    narrowest: Int,
+): List<Int>? {
+    val staying = labels.indices.filter { stays[it] }.associateWith { maxOf(labels[it] + gap, narrowest) }
+    val places = labels.indices - staying.keys
+    if (places.isEmpty()) return tabWidths(labels, room, gap, narrowest)
+    val widths = tabWidths(places.map { labels[it] }, room - staying.values.sum(), gap, narrowest) ?: return null
+    return labels.indices.map { staying[it] ?: widths[places.indexOf(it)] }
+}
+
+@Composable
+private fun EditedTab(
+    tab: DockTab,
+    place: SwapPlace,
+    showLabel: Boolean,
+    labelStyle: TextStyle,
+    modifier: Modifier,
+) = SwapPlaceBox(place, tab.onClick, SwapPlaceSize.Tab, modifier.heightIn(min = NhaSpacing.dockTabHeight)) { color ->
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space0Point5),
+    ) {
+        Box(modifier = Modifier.height(NhaSpacing.space7), contentAlignment = Alignment.Center) {
+            Icon(icon = place.face?.icon ?: tab.icon, contentDescription = null, tint = color)
+        }
+        if (showLabel) {
+            Text(
+                text = place.face?.label ?: tab.label,
+                style = labelStyle,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package com.nothomealone.shell
 
+import com.nothomealone.api.models.SetOwnBarRequest
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.data.api.SignedInApi
@@ -59,6 +60,14 @@ val shellModule: Module =
                         .body()
                         .modules
                         ?.filterNotNull()
+                },
+                savePicked = { picks ->
+                    scope
+                        .get<SignedInApi>()
+                        .api()
+                        .setOwnBar(SetOwnBarRequest(picks))
+                        .body()
+                        .modules
                 },
             )
         } bind SignOutCleaner::class

@@ -27,14 +27,23 @@ fun shellTabs(
     picked: List<String>? = null,
     hasSettings: Boolean = false,
 ): ShellTabs {
-    val inAppOrder = open.sortedBy { it.tab.order }
-    val picks = (picked ?: DEFAULT_PICKS).distinct().take(BAR_PLACES)
-    val pickedModules = inAppOrder.filter { it.key in picks }.associateBy { it.key }
-    val standIns = ArrayDeque(inAppOrder.filterNot { it.key in picks })
-    val bar = List(BAR_PLACES) { place -> pickedModules[picks.getOrNull(place)] ?: standIns.removeFirstOrNull() }.filterNotNull()
-    // Every open picked module has its place, so what is left of the stand-ins is what the bar doesn't hold.
-    return ShellTabs(bar = bar, more = standIns.toList(), hasSettings = hasSettings)
+    val places = barPlaces(open, picked)
+    return ShellTabs(bar = places.filterNotNull(), more = open.inAppOrder() - places.filterNotNull().toSet(), hasSettings = hasSettings)
 }
+
+/** The bar's places as [shellTabs] fills them, with null for one that isn't drawn. */
+internal fun barPlaces(
+    open: List<ModuleEntry>,
+    picked: List<String>?,
+): List<ModuleEntry?> {
+    val picks = (picked ?: DEFAULT_PICKS).distinct().take(BAR_PLACES)
+    val (pickedModules, others) = open.inAppOrder().partition { it.key in picks }
+    val pickedByKey = pickedModules.associateBy { it.key }
+    val standIns = ArrayDeque(others)
+    return List(BAR_PLACES) { place -> pickedByKey[picks.getOrNull(place)] ?: standIns.removeFirstOrNull() }
+}
+
+internal fun List<ModuleEntry>.inAppOrder(): List<ModuleEntry> = sortedBy { it.tab.order }
 
 /** The places between Today and More. */
 private const val BAR_PLACES = 3

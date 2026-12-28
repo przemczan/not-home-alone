@@ -1,5 +1,10 @@
 package com.nothomealone.shell
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -8,14 +13,17 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.App
 import com.nothomealone.auth.BearerTokenStore
 import com.nothomealone.clickOnUiThread
 import com.nothomealone.data.api.appApiVersions
+import com.nothomealone.language.AppLanguage
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.notifications.notificationJson
 import com.nothomealone.notifications.pageJson
@@ -135,17 +143,105 @@ class ShellScreenshotTest {
                     runOnUiThread { koin.get<ApiDeprecation>().onResponse("/api/${appApiVersions.last()}/tasks", dates) }
                     waitFor(hasText("Update by 10 January"))
                 },
-            "2.1-more" to
-                Scene(modulesOn = ALL_MODULES + MORE_MODULES) { _ ->
-                    clickOnUiThread(hasText("More") and hasRole(Role.Tab))
-                    waitFor(hasText("Settings") and hasRole(Role.Button))
-                },
             "11.9-offline-banner" to
                 Scene { koin ->
-                    runOnUiThread { (koin.get<NetworkMonitor>() as JvmNetworkMonitor).network.value = null }
+                    goOffline(koin)
                     waitFor(hasText("Offline · as of", substring = true))
                 },
         )
+
+    /** More, and the bar edited from it. */
+    private val moreScenes: Map<String, Scene> =
+        mapOf(
+            "2.1-more" to Scene(modulesOn = EVERY_MODULE) { _ -> openMore() },
+            "2.1-more-offline" to
+                Scene(modulesOn = EVERY_MODULE) { koin ->
+                    goOffline(koin)
+                    openMore()
+                    waitFor(hasText("Needs a connection"))
+                },
+            "2.1-edit-bar" to Scene(modulesOn = EVERY_MODULE) { _ -> editTheBar() },
+            "2.1-edit-bar-dragging" to
+                Scene(modulesOn = EVERY_MODULE) { _ ->
+                    editTheBar()
+                    val tile = centreOf(hasContentDescription("Notes, in More"))
+                    val place = centreOf(hasContentDescription("Calendar, place 2 of 3 in the bar"))
+                    onAllNodes(isRoot()).onLast().performTouchInput {
+                        down(tile)
+                        moveTo((tile + place) / 2f)
+                        moveTo(place)
+                    }
+                },
+            "2.1-edit-bar-kept-place-picked" to
+                Scene(modulesOn = EVERY_MODULE - ModuleKeys.LOCATION, answers = PICKED_LOCATION) { _ ->
+                    editTheBar()
+                    clickOnUiThread(hasContentDescription("Notes, in More"))
+                    waitFor(hasContentDescription("Notes is picked. Tap what it should swap with."))
+                },
+            "2.1-edit-bar-few-modules" to
+                Scene(
+                    modulesOn = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CHAT, ModuleKeys.TASKS),
+                    shown = hasText("Take the bins out"),
+                ) { _ ->
+                    openMore()
+                    clickOnUiThread(hasText("Edit bar") and hasRole(Role.Button))
+                    waitFor(hasContentDescription("All your modules are in the bar, so you can only change their order."))
+                },
+            "2.1-edit-bar-offline" to
+                Scene(modulesOn = EVERY_MODULE) { koin ->
+                    editTheBar()
+                    swapNotesWithCalendar()
+                    goOffline(koin)
+                    waitFor(hasText("Done") and hasRole(Role.Button) and isNotEnabled())
+                },
+            "2.1-edit-bar-could-not-save" to
+                Scene(modulesOn = EVERY_MODULE, answers = mapOf("PUT $OWN_BAR" to null)) { _ ->
+                    editTheBar()
+                    swapNotesWithCalendar()
+                    clickOnUiThread(hasText("Done") and hasRole(Role.Button))
+                    waitFor(hasText("Couldn't save your bar. Try again"))
+                },
+            "2.1-edit-bar-discard" to
+                Scene(modulesOn = EVERY_MODULE) { _ ->
+                    editTheBar()
+                    swapNotesWithCalendar()
+                    clickOnUiThread(hasContentDescription("Close") and hasRole(Role.Button))
+                    waitFor(hasText("Discard your changes?"))
+                },
+            "2.1-edit-bar-polish" to
+                Scene(modulesOn = EVERY_MODULE - ModuleKeys.LOCATION, answers = PICKED_LOCATION) { koin ->
+                    runBlocking { koin.get<AppLanguage>().use("pl") }
+                    waitFor(hasText("Więcej") and hasRole(Role.Tab))
+                    clickOnUiThread(hasText("Więcej") and hasRole(Role.Tab))
+                    waitFor(hasText("Edytuj pasek") and hasRole(Role.Button))
+                    clickOnUiThread(hasText("Edytuj pasek") and hasRole(Role.Button))
+                    waitFor(hasContentDescription("Notatki, w panelu Więcej"))
+                },
+            "2.1-edit-bar-text-200" to Scene(modulesOn = EVERY_MODULE, fontScale = 2f) { _ -> editTheBar() },
+        )
+
+    private fun ComposeUiTest.goOffline(koin: Koin) =
+        runOnUiThread { (koin.get<NetworkMonitor>() as JvmNetworkMonitor).network.value = null }
+
+    private fun ComposeUiTest.openMore() {
+        clickOnUiThread((hasText("More") or hasContentDescription("More")) and hasRole(Role.Tab))
+        waitFor(hasText("Settings") and hasRole(Role.Button))
+    }
+
+    private fun ComposeUiTest.editTheBar() {
+        openMore()
+        clickOnUiThread(hasText("Edit bar") and hasRole(Role.Button))
+        waitFor(hasContentDescription("Notes, in More"))
+    }
+
+    private fun ComposeUiTest.swapNotesWithCalendar() {
+        clickOnUiThread(hasContentDescription("Notes, in More"))
+        waitFor(hasContentDescription("Swap with Calendar, place 2 of 3 in the bar"))
+        clickOnUiThread(hasContentDescription("Swap with Calendar, place 2 of 3 in the bar"))
+        waitFor(hasContentDescription("Calendar, in More"))
+    }
+
+    private fun ComposeUiTest.centreOf(matcher: SemanticsMatcher): Offset = onNode(matcher).fetchSemanticsNode().boundsInRoot.center
 
     private fun ComposeUiTest.typeSentence() {
         onNode(hasSetTextAction()).performTextInput("dentist on Monday at 5, buy milk, remind Tomek about the bins")
@@ -165,7 +261,12 @@ class ShellScreenshotTest {
     }
 
     @Test
-    fun everyScreenLooksAsRecorded() {
+    fun everyScreenLooksAsRecorded() = looksAsRecorded(scenes)
+
+    @Test
+    fun moreAndTheEditedBarLookAsRecorded() = looksAsRecorded(moreScenes)
+
+    private fun looksAsRecorded(scenes: Map<String, Scene>) {
         val failures = mutableListOf<String>()
         val systemTimeZone = java.util.TimeZone.getDefault()
         java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
@@ -176,7 +277,12 @@ class ShellScreenshotTest {
                     val koin = startTheApp(scene, mode)
                     try {
                         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-                            setContent { WithFontScale(scene.fontScale) { App() } }
+                            setContent {
+                                // As under a finger: a computer's keyboard mode would draw the focus ring on a swapped tile.
+                                CompositionLocalProvider(LocalInputModeManager provides TouchMode) {
+                                    WithFontScale(scene.fontScale) { App() }
+                                }
+                            }
                             waitFor(hasText(if (scene.fontScale > 1f) "Good morning" else "Good morning, Anna") and isHeading())
                             waitFor(scene.shown)
                             if (UNREAD_COUNT !in scene.answers) {
@@ -212,7 +318,7 @@ class ShellScreenshotTest {
         mode: ThemeMode,
     ): Koin {
         val modules =
-            (ALL_MODULES + MORE_MODULES).joinToString(",") {
+            EVERY_MODULE.joinToString(",") {
                 """{"key":"$it","on":${it in scene.modulesOn},"requires":[],"permission":"edit"}"""
             }
         val server =
@@ -252,6 +358,12 @@ class ShellScreenshotTest {
         override fun now(): Instant = Instant.parse("2026-12-15T09:30:00Z")
     }
 
+    private object TouchMode : InputModeManager {
+        override val inputMode = InputMode.Touch
+
+        override fun requestInputMode(inputMode: InputMode) = inputMode == InputMode.Touch
+    }
+
     private companion object {
         const val WIDTH = 360
         const val HEIGHT = 780
@@ -266,6 +378,12 @@ class ShellScreenshotTest {
 
         val ALL_MODULES =
             setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CALENDAR, ModuleKeys.CHAT, ModuleKeys.TASKS, ModuleKeys.NOTES, ModuleKeys.LOCATION)
+
+        const val OWN_BAR = "/api/v1/account/bar"
+
+        /** The bar of a member who picked Location for its middle place. */
+        val PICKED_LOCATION: Map<String, String?> =
+            mapOf(OWN_BAR to """{"modules":["${ModuleKeys.SHOPPING_LIST}","${ModuleKeys.LOCATION}","${ModuleKeys.CHAT}"]}""")
 
         /** The answer of a server that takes longer than the scene. */
         const val NEVER = "never"
@@ -305,6 +423,8 @@ class ShellScreenshotTest {
 
         /** On in More's own scene, which shows six tiles. */
         val MORE_MODULES = setOf(ModuleKeys.DOCUMENTS, ModuleKeys.REWARDS)
+
+        val EVERY_MODULE = ALL_MODULES + MORE_MODULES
 
         val MEMBERS_JSON: String =
             listOf("m1" to "Anna" to "teal", "m2" to "Tomek" to "orange", "m4" to "Ola" to "blue").joinToString(
