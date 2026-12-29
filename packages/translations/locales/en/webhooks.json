@@ -17,7 +17,17 @@
     "working": "Working",
     "failing": "Failing since {{since}}",
     "switched-off": "Switched off",
-    "nothingSent": "Nothing sent yet"
+    "nothingSent": "Nothing sent yet",
+    "setUpAgain": "Set up again"
+  },
+  "setUpAgain": {
+    "title": "Set this webhook up again",
+    "endedNothingLeft": "It was told who is home. That has ended, so nothing is sent to it now.",
+    "endedSomeLeft_one": "It was also told who is home. That has ended. Its {{count}} other event stays as it is.",
+    "endedSomeLeft_other": "It was also told who is home. That has ended. Its {{count}} other events stay as they are.",
+    "whatToDo": "Choose \"Someone arrives at a place\" or \"Someone leaves a place\" instead, then change the other side to match: each call now names a member and a place.",
+    "choose": "Choose events",
+    "fine": "It's fine as it is"
   },
   "groups": {
     "tasks": "Tasks",
@@ -63,6 +73,8 @@
     "eventsRequired": "Tick at least one.",
     "placesTitle": "Don't lock up on this alone",
     "placesBody": "It covers only ticked places and members who allow it. Someone else may still be there.",
+    "placesTold": "Told: which member and which place, by id. Places a Parent ticked: {{places}}.",
+    "placesNoneTicked": "No place is ticked yet, so neither of these happens. A Parent ticks them under Location › Places.",
     "make": "Make the webhook",
     "save": "Save changes",
     "saved": "{{name}} saved"

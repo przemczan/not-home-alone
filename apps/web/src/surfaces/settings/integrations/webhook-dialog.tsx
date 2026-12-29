@@ -18,6 +18,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useChangeWebhook, useCreateWebhook, type WebhookFields } from "../../../api/webhooks.ts";
 import { OfflineAlert } from "../../../shell/connections/connection-parts.tsx";
+import { usePlaceNames } from "../../../shell/place-names.ts";
 import { useOnline } from "../../../shell/use-online.ts";
 import {
   changeOf,
@@ -26,6 +27,7 @@ import {
   type WebhookForm,
   type WebhookFormProblems,
 } from "./webhook-form.ts";
+import { useTickedPlaces } from "./use-ticked-places.ts";
 import { WebhookSecretDialog } from "./webhook-secret-dialog.tsx";
 import { eventGroups, isAboutPlaces, useWebhookErrorWords } from "./webhook-words.ts";
 
@@ -221,6 +223,21 @@ function WebhookFormDialog({
   );
 }
 
+/** What an event about places tells, and of which places; nothing when they can't be read. */
+function PlacesTold() {
+  const { t } = useTranslation("webhooks");
+  const placeNames = usePlaceNames();
+  const ticked = useTickedPlaces();
+  if (ticked === undefined) return null;
+  return (
+    <p className="m-0 type-body-sm text-subtle-foreground wrap-anywhere">
+      {ticked.length === 0
+        ? t("form.placesNoneTicked")
+        : t("form.placesTold", { places: placeNames(ticked) })}
+    </p>
+  );
+}
+
 /** The events a webhook is told about, ticked in groups: two beside each other from 768px. */
 function EventFields({
   events,
@@ -282,6 +299,7 @@ function EventFields({
                 }}
               />
             ))}
+            {group.key === "places" ? <PlacesTold /> : null}
           </div>
         ))}
       </div>

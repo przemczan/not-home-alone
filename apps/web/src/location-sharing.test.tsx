@@ -3,6 +3,8 @@ import {
   createTemporaryShareSchema,
   ownLocationForRemindersSchema,
   problemTypes,
+  setConnectionsChoiceSchema,
+  type ConnectionsChoice,
   type LocationSharing,
   type Member,
   type OwnLocationForReminders,
@@ -25,6 +27,9 @@ const JAN = "3e9c7041-5f6d-4e8f-9021-3c4d5e6f7081";
 const OLA = "4fad8152-6071-4f90-a132-4d5e6f708192";
 const SHARE_ID = "50be9263-7182-4a01-b243-5e6f708192a3";
 const SHARING = "/api/v1/location/sharing";
+const CONNECTIONS = "/api/v1/location/connections/me";
+const HOME = "61cfa374-8293-4b12-8354-6f708192a3b4";
+const ALLOTMENT = "72d0b485-93a4-4c23-9465-708192a3b4c5";
 const HOUR_MS = 60 * 60 * 1000;
 
 function member(id: string, displayName: string, role: Member["role"]): Member {
@@ -62,6 +67,27 @@ const sharing = (overrides: Partial<LocationSharing> = {}): LocationSharing => (
   membersWithAccess: members.map(({ id }) => id),
   ...overrides,
 });
+
+/** The member's choice, off as it starts, with Home ticked and Home Assistant asking. */
+const connections = (overrides: Partial<ConnectionsChoice> = {}): ConnectionsChoice => ({
+  mayKnow: false,
+  withoutSharing: false,
+  decidedBy: "member",
+  connections: [{ id: SHARE_ID, name: "Home Assistant" }],
+  places: [{ id: HOME, name: "Home", icon: "home" }],
+  told: null,
+  unknownBecause: null,
+  ...overrides,
+});
+
+/** The choice once allowed, told to be at Home. */
+const allowed = (overrides: Partial<ConnectionsChoice> = {}): ConnectionsChoice =>
+  connections({
+    mayKnow: true,
+    withoutSharing: true,
+    told: [{ placeId: HOME, state: "at" }],
+    ...overrides,
+  });
 
 const ola = {
   id: OLA,
@@ -102,6 +128,7 @@ function locationApi(
     }),
     "GET /api/v1/members": () => ({ members }),
     [`GET ${SHARING}`]: () => current,
+    [`GET ${CONNECTIONS}`]: () => connections(),
     [`PUT ${SHARING}`]: (call) => {
       current = { ...current, ...changeLocationSharingSchema.parse(call.body) };
       return current;
@@ -307,7 +334,7 @@ describe("the Sharing tab", () => {
 
     expect(await screen.findByRole("heading", { name: "You're not sharing" })).toBeVisible();
     expect(
-      screen.getByText('Tomek and Ewa see "Not sharing". Your phone takes no positions.'),
+      await screen.findByText('Tomek and Ewa see "Not sharing". Your phone takes no positions.'),
     ).toBeVisible();
     const whoSees = card("Who sees you when you share");
     expect(whoSees.getByText("Kept as you set it.")).toBeVisible();
@@ -632,5 +659,176 @@ describe("the Sharing tab", () => {
     expect(screen.queryByRole("region", { name: "Who sees you" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Check-ins" })).toBeNull();
     expect(screen.getByRole("button", { name: "Delete my history" })).toBeVisible();
+  });
+});
+
+describe("what connections know, on the Sharing tab", () => {
+  const MAY_KNOW = { name: "Connections may know which places I'm at" };
+
+  it("turns on only once the offer is allowed, then says what they're told", async () => {
+    let choice = connections();
+    const calls = locationApi(sharing(), {
+      routes: {
+        [`GET ${CONNECTIONS}`]: () => choice,
+        [`PUT ${CONNECTIONS}`]: (call) => {
+          const { mayKnow } = setConnectionsChoiceSchema.parse(call.body);
+          choice = mayKnow ? allowed() : connections();
+          return choice;
+        },
+      },
+    });
+    const { user } = openSharing();
+    const saved = () => calls.filter((call) => call.method === "PUT").map((call) => call.body);
+
+    const mayKnow = await screen.findByRole("switch", MAY_KNOW);
+    expect(mayKnow).toHaveAccessibleDescription(
+      "They learn whether you're at this place: Home. Never where else you are, since when or why. Asking for it: Home Assistant.",
+    );
+    await user.click(mayKnow);
+    const offer = within(
+      await screen.findByRole("dialog", { name: "Let connections know which places you're at?" }),
+    );
+    expect(offer.getByText("Also when you're not sharing")).toBeVisible();
+    expect(saved()).toEqual([]);
+    await user.click(offer.getByRole("button", { name: "Allow" }));
+
+    expect(await screen.findByText("at Home")).toBeVisible();
+    expect(mayKnow).toBeChecked();
+    await user.click(mayKnow);
+    await waitFor(() => {
+      expect(mayKnow).not.toBeChecked();
+    });
+    expect(saved()).toEqual([{ mayKnow: true }, { mayKnow: false }]);
+  });
+
+  it("says in the offer why a shared device can't allow it", async () => {
+    locationApi(sharing(), {
+      routes: { [`PUT ${CONNECTIONS}`]: () => problem(problemTypes.sharedDevice, 403) },
+    });
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("switch", MAY_KNOW));
+    await user.click(await screen.findByRole("button", { name: "Allow" }));
+
+    expect(await screen.findByText(/so it can only turn this off/)).toBeVisible();
+  });
+
+  it("goes on when sharing is paused or stopped, with its switch in the pause", async () => {
+    locationApi(sharing(), { routes: { [`GET ${CONNECTIONS}`]: () => allowed() } });
+    const { user } = openSharing();
+
+    await screen.findByText("at Home");
+    await user.click(screen.getByRole("button", { name: "Pause" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Pause sharing" }));
+    expect(dialog.getByRole("switch", MAY_KNOW)).toHaveAccessibleDescription(
+      /your phone still sends for it when it can/,
+    );
+    await user.click(dialog.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Stop sharing" }));
+
+    expect(
+      await notifications().findByText(/Connections may still know which places you're at\.$/),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'Tomek and Ewa see "Not sharing". Your phone still sends for connections, and nobody in the family sees it.',
+      ),
+    ).toBeVisible();
+  });
+
+  it("doesn't claim in the pause that the phone sends while nothing asks for it", async () => {
+    locationApi(sharing(), {
+      routes: { [`GET ${CONNECTIONS}`]: () => allowed({ connections: [] }) },
+    });
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("button", { name: "Pause" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Pause sharing" }));
+    expect(await dialog.findByRole("switch", MAY_KNOW)).toHaveAccessibleDescription(
+      "Nothing asks for it now, so your phone sends nothing for it.",
+    );
+  });
+
+  it("leaves opening the app out of the offer when the phone already sends", async () => {
+    locationApi(sharing(), {
+      routes: { [`GET ${CONNECTIONS}`]: () => allowed({ withoutSharing: false }) },
+    });
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("button", { name: "Allow it then too" }));
+    const offer = within(await screen.findByRole("dialog"));
+    expect(offer.getByText("Also when you're not sharing")).toBeVisible();
+    expect(offer.queryByText(/open NotHomeAlone on your phone once/)).toBeNull();
+  });
+
+  it("offers a member who said yes before to allow it while not sharing", async () => {
+    locationApi(sharing({ stopped: true }), {
+      routes: {
+        [`GET ${CONNECTIONS}`]: () =>
+          allowed({
+            withoutSharing: false,
+            told: [{ placeId: HOME, state: "unknown" }],
+            unknownBecause: "not-sharing",
+          }),
+        [`PUT ${CONNECTIONS}`]: () => allowed(),
+      },
+    });
+    const { user } = openSharing();
+
+    expect(await screen.findByText(/You said yes to connections knowing/)).toBeVisible();
+    expect(screen.getByText(/Your phone takes no positions\.$/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Allow" }));
+    const offer = within(await screen.findByRole("dialog"));
+    expect(offer.getByText(/open NotHomeAlone on your phone once/)).toBeVisible();
+    await user.click(offer.getByRole("button", { name: "Allow" }));
+
+    expect(await screen.findByText(/also while your sharing is paused or off\.$/)).toBeVisible();
+    expect(screen.queryByText(/You said yes to connections knowing/)).toBeNull();
+  });
+
+  it("names a place that can't be told, and claims nothing of the others", async () => {
+    locationApi(sharing(), {
+      routes: {
+        [`GET ${CONNECTIONS}`]: () =>
+          allowed({
+            places: [
+              { id: ALLOTMENT, name: "Allotment", icon: "home" },
+              { id: HOME, name: "Home", icon: "home" },
+            ],
+            told: [
+              { placeId: ALLOTMENT, state: "unknown" },
+              { placeId: HOME, state: "not-at" },
+            ],
+          }),
+      },
+    });
+    openSharing();
+
+    expect(await screen.findByText(/^For Allotment they're told "unknown"/)).toBeVisible();
+    expect(screen.getByText("at none of the others")).toBeVisible();
+  });
+
+  it("says that a Parent can choose the places to a member who can't", async () => {
+    locationApi(sharing(), {
+      session: signedInAs(ola),
+      routes: {
+        [`GET ${CONNECTIONS}`]: () =>
+          allowed({
+            decidedBy: "parent",
+            withoutSharing: false,
+            places: [],
+            told: [],
+            unknownBecause: "no-place-ticked",
+          }),
+      },
+    });
+    openSharing();
+
+    expect(await screen.findByText(/A Parent can choose the places\.$/)).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Choose places" })).toBeNull();
+    expect(screen.getByRole("switch", MAY_KNOW)).toBeDisabled();
+    expect(
+      screen.getByText("A parent decides this for you. You're told when it changes."),
+    ).toBeVisible();
   });
 });

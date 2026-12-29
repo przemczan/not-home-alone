@@ -33,9 +33,8 @@ From [0009](decisions/0009-places-and-alerts.md#decision):
   learn who is there, for members who chose it
   ([integrations](../integrations/home-assistant.md#places-for-connections)). The
   whole family may see which are ticked. The place that was Home before is ticked
-  by the upgrade. **Built on the server only:** the place's form gets the tick with
-  the [web app's](/tasks/7a342dca-db93-4b33-b8a9-d3f5f28fdf6a) and the
-  [mobile app's](/tasks/23fed896-1b02-40f7-8bb5-783da871286f) parts.
+  by the upgrade. **Built on the server and in the web app,** not released yet: the
+  mobile app's form gets the tick with [its part](/tasks/23fed896-1b02-40f7-8bb5-783da871286f).
 - **Checked on the server** from the positions phones send, in both builds;
   the phone runs no geofencing ([0003](decisions/0003-android-collection.md#decision)).
   A member is inside a place while their newest position is; arriving and

@@ -1,5 +1,6 @@
 import {
   LOCATION_MODULE_KEY,
+  locationConnectionRoutes,
   locationMapRoutes,
   locationPlaceRoutes,
   locationReminderRoutes,
@@ -11,6 +12,7 @@ import {
   type ChangeLocationSharing,
   type ChangePlace,
   type ChangeReminder,
+  type ConnectionsChoice,
   type CreateTemporaryShare,
   type LocationSettings,
   type LocationSharing,
@@ -21,7 +23,13 @@ import {
   type PlaceAlerts,
   type ReminderList,
 } from "@nothomealone/contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  hashKey,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { useRef } from "react";
 import { callRoute } from "./client.ts";
 
@@ -59,6 +67,23 @@ export const locationPlaceAlertsQueryKey = [...locationQueryKey, "place-alerts"]
 
 /** The caller's own reminders at a place, with their switch for using their location. */
 export const locationRemindersQueryKey = [...locationQueryKey, "reminders"] as const;
+
+/** Every "What connections know" the caller reads. */
+export const locationConnectionsQueryKey = [...locationQueryKey, "connections"] as const;
+
+/** The caller's own "What connections know". */
+export const locationOwnConnectionsQueryKey = [...locationConnectionsQueryKey, "me"] as const;
+
+/** The same choice for a Child without control, as a Parent reads it. */
+export function locationChildConnectionsQueryKey(childId: string) {
+  return [...locationConnectionsQueryKey, childId] as const;
+}
+
+/**
+ * How often what connections are told now is read again: a member hears no live event of their own
+ * positions, and none tells that the newest one got too old.
+ */
+const CONNECTIONS_TOLD_INTERVAL_MS = 60_000;
 
 /** The longest a browser timer waits; a later moment is waited for again then. */
 export const MAX_TIMER_MS = 2_147_483_647;
@@ -123,6 +148,7 @@ export function useChangeLocationSharing() {
       queryClient.setQueryData<LocationSharing>(locationSharingQueryKey, sharing);
       // Whether the member shares decides whether reminders about themselves can work.
       void queryClient.invalidateQueries({ queryKey: locationRemindersQueryKey });
+      void queryClient.invalidateQueries({ queryKey: locationConnectionsQueryKey });
     },
   });
 }
@@ -134,6 +160,7 @@ export function useCreateTemporaryShare() {
     mutationFn: (share: CreateTemporaryShare) =>
       callRoute(locationRoutes.createTemporaryShare, { body: share }),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: locationConnectionsQueryKey });
       return queryClient.invalidateQueries({ queryKey: locationSharingQueryKey });
     },
   });
@@ -146,7 +173,70 @@ export function useDeleteTemporaryShare() {
     mutationFn: (shareId: string) =>
       callRoute(locationRoutes.deleteTemporaryShare, { params: { shareId } }),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: locationConnectionsQueryKey });
       return queryClient.invalidateQueries({ queryKey: locationSharingQueryKey });
+    },
+  });
+}
+
+/** Which ticked places connections may know the caller is at, and what they are told now. */
+export function useOwnConnectionsChoice() {
+  return useQuery({
+    queryKey: locationOwnConnectionsQueryKey,
+    queryFn: () => callRoute(locationConnectionRoutes.getOwnConnectionsChoice),
+    refetchInterval: CONNECTIONS_TOLD_INTERVAL_MS,
+  });
+}
+
+/**
+ * Shows the choice the server answered at once, over any read still under way, which may be older.
+ */
+function useConnectionsChoiceSaved(queryKey: QueryKey) {
+  const queryClient = useQueryClient();
+  return async (choice: ConnectionsChoice) => {
+    await queryClient.cancelQueries({ queryKey });
+    queryClient.setQueryData<ConnectionsChoice>(queryKey, choice);
+  };
+}
+
+/** Sets the caller's own choice. A refusal may mean a Parent decides now, so it is read again. */
+export function useSetOwnConnectionsChoice() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (mayKnow: boolean) =>
+      callRoute(locationConnectionRoutes.setOwnConnectionsChoice, { body: { mayKnow } }),
+    onSuccess: useConnectionsChoiceSaved(locationOwnConnectionsQueryKey),
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: locationOwnConnectionsQueryKey });
+      void queryClient.invalidateQueries({ queryKey: locationSharingQueryKey });
+    },
+  });
+}
+
+/** The choice of a Child without control; Parents only, anyone else is refused. */
+export function useChildConnectionsChoice(childId: string) {
+  return useQuery({
+    queryKey: locationChildConnectionsQueryKey(childId),
+    queryFn: () =>
+      callRoute(locationConnectionRoutes.getConnectionsChoiceOf, { params: { memberId: childId } }),
+    refetchInterval: CONNECTIONS_TOLD_INTERVAL_MS,
+  });
+}
+
+/** A Parent sets it. A refusal may mean the Child decides now, so both are read again. */
+export function useSetChildConnectionsChoice(childId: string) {
+  const queryClient = useQueryClient();
+  const queryKey = locationChildConnectionsQueryKey(childId);
+  return useMutation({
+    mutationFn: (mayKnow: boolean) =>
+      callRoute(locationConnectionRoutes.setConnectionsChoiceOf, {
+        params: { memberId: childId },
+        body: { mayKnow },
+      }),
+    onSuccess: useConnectionsChoiceSaved(queryKey),
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey: locationControlQueryKey(childId) });
     },
   });
 }
@@ -176,7 +266,14 @@ export function useSetLocationControl(childId: string) {
       }),
     onSuccess: (_answer, decidesOwnLocation) => {
       queryClient.setQueryData(locationControlQueryKey(childId), { decidesOwnLocation });
-      return queryClient.invalidateQueries({ queryKey: locationQueryKey });
+      const connectionsKey = locationChildConnectionsQueryKey(childId);
+      // The Child may have changed it while deciding, so it is never shown as it was before.
+      if (!decidesOwnLocation) queryClient.removeQueries({ queryKey: connectionsKey });
+      return queryClient.invalidateQueries({
+        queryKey: locationQueryKey,
+        // Refused to a Parent while the Child decides, and its row is about to go: not read again.
+        predicate: (query) => !decidesOwnLocation || query.queryHash !== hashKey(connectionsKey),
+      });
     },
   });
 }
@@ -191,6 +288,7 @@ export function useDeleteLocationHistory() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: locationMembersQueryKey }),
         queryClient.invalidateQueries({ queryKey: locationHistoryQueryKey }),
+        queryClient.invalidateQueries({ queryKey: locationConnectionsQueryKey }),
       ]),
   });
 }
@@ -251,10 +349,11 @@ export function useDownloadLocationMap() {
 }
 
 /** The family's places, by name. */
-export function useLocationPlaces() {
+export function useLocationPlaces(enabled = true) {
   return useQuery({
     queryKey: locationPlacesQueryKey,
     queryFn: () => callRoute(locationPlaceRoutes.listLocationPlaces),
+    enabled,
   });
 }
 
@@ -271,6 +370,7 @@ function usePlaceSaved() {
     queryClient.setQueryData<{ places: Place[] }>(locationPlacesQueryKey, (old) =>
       old === undefined ? old : { places: withPlace(old.places, place) },
     );
+    void queryClient.invalidateQueries({ queryKey: locationConnectionsQueryKey });
     await queryClient.invalidateQueries({ queryKey: locationPlacesQueryKey });
   };
 }
@@ -295,6 +395,21 @@ export function useChangeLocationPlace(placeId: string) {
   });
 }
 
+/** Lets connections know who is at a place, or no longer; Parents only. */
+export function useTickLocationPlace() {
+  const saved = usePlaceSaved();
+  return useMutation({
+    mutationFn: ({ placeId, ticked }: { readonly placeId: string; readonly ticked: boolean }) =>
+      callRoute(
+        ticked
+          ? locationConnectionRoutes.tickPlaceForConnections
+          : locationConnectionRoutes.untickPlaceForConnections,
+        { params: { placeId } },
+      ),
+    onSuccess: saved,
+  });
+}
+
 /**
  * Deletes a place for the whole family, with everyone's alerts for it. The place leaves the list at
  * once; the lists are read again without waiting, so the page can go back to the places straight
@@ -310,6 +425,7 @@ export function useDeleteLocationPlace(placeId: string) {
       );
       void queryClient.invalidateQueries({ queryKey: locationPlacesQueryKey });
       void queryClient.invalidateQueries({ queryKey: locationPlaceAlertsQueryKey });
+      void queryClient.invalidateQueries({ queryKey: locationConnectionsQueryKey });
     },
   });
 }

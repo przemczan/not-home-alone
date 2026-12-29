@@ -283,6 +283,54 @@ describe("A webhook's page", () => {
     });
   });
 
+  it("marks one to set up again, until its admin chooses events or says it is fine", async () => {
+    let webhook: Webhook = { ...dashboard, setUpAgain: true };
+    const { calls, user, router } = open(
+      "/settings/integrations",
+      () => ({ webhooks: [webhook] }),
+      {
+        "GET /api/v1/modules": () => ({
+          modules: [{ key: "location", on: true, requires: [], permission: "view" }],
+        }),
+        "GET /api/v1/location/places": () => ({
+          places: ["Home", "School", "Grandma's", "Allotment"].map((name) => ({
+            id: crypto.randomUUID(),
+            name,
+            latitude: 52.2,
+            longitude: 21,
+            radiusM: 150,
+            icon: "pin",
+            createdBy: dashboard.madeBy,
+            connectionsMayKnow: name !== "School",
+          })),
+        }),
+        [`PATCH ${url}/w1`]: () => {
+          webhook = { ...webhook, setUpAgain: false };
+          return webhook;
+        },
+      },
+    );
+
+    expect(await screen.findByRole("link", { name: /Family dashboard/ })).toHaveTextContent(
+      "Set up again",
+    );
+    await router.navigate({ href: pagePath });
+    expect(await screen.findByText("Set this webhook up again")).toBeVisible();
+    expect(screen.getByText(/Its 2 other events stay as they are\./)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Choose events" }));
+    const form = await screen.findByRole("dialog", { name: "Edit Family dashboard" });
+    expect(
+      await within(form).findByText(/Places a Parent ticked: Home, Grandma's, Allotment\./),
+    ).toBeVisible();
+    await user.click(within(form).getByRole("button", { name: "Cancel" }));
+
+    await user.click(screen.getByRole("button", { name: "It's fine as it is" }));
+    await waitFor(() => {
+      expect(screen.queryByText("Set this webhook up again")).toBeNull();
+    });
+    expect(bodiesOf(calls, "PATCH")).toEqual([{ setUpAgain: false }]);
+  });
+
   it("says a webhook that isn't there may have been ended", async () => {
     open(pagePath, () => ({ webhooks: [] }));
     expect(await screen.findByText("This webhook isn't here")).toBeInTheDocument();

@@ -1,6 +1,8 @@
 import type { Place, PlaceAlert } from "@nothomealone/contracts";
 import {
+  Alert,
   Badge,
+  Button,
   EmptyState,
   ErrorState,
   Icon,
@@ -10,14 +12,27 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocationPlaceAlerts, useLocationPlaces } from "../../api/location.ts";
+import {
+  useLocationPlaceAlerts,
+  useLocationPlaces,
+  useOwnConnectionsChoice,
+  useTickLocationPlace,
+} from "../../api/location.ts";
 import { RouterButtonLink } from "../../shell/router-button-link.tsx";
+import { useOnline } from "../../shell/use-online.ts";
 import { FamilyMap } from "./family-map.tsx";
 import { LocationHeader } from "./location-header.tsx";
 import { LocationSplit } from "./map-page.tsx";
 import { PlaceGlyph } from "./place-icons.tsx";
 import { newPlacePath, placeHref, placesPath } from "./paths.ts";
-import { alertsOn, mapPlacesOf, placesSpots, useCanEditLocation, useRadiusText } from "./places.ts";
+import {
+  alertsOn,
+  mapPlacesOf,
+  placesSpots,
+  useCanEditLocation,
+  useMayTickPlaces,
+  useRadiusText,
+} from "./places.ts";
 
 /** The Location page around a places pane and its map, under the Location tabs. */
 export function PlacesLayout({
@@ -67,9 +82,64 @@ export function PlacePaneHeading({
   );
 }
 
+/** Says connections may know who is at the place, as a Parent ticked it. */
+export function MayKnowBadge() {
+  const { t } = useTranslation("location");
+  return <Badge icon={<Icon name="plug" size={14} />}>{t("places.connections.badge")}</Badge>;
+}
+
 /**
- * A place's row: its name, its radius and how many of the caller's alerts are on
- * for it.
+ * "Which places may connections know about?", for a Parent while a connection asks and none is
+ * ticked: it offers the first place with the home icon, which alone never counts.
+ */
+function NoneTicked({ places }: { readonly places: readonly Place[] }) {
+  const mayTick = useMayTickPlaces();
+  const noneTicked = places.every((place) => place.connectionsMayKnow !== true);
+  return mayTick && noneTicked ? <TickSuggestion places={places} /> : null;
+}
+
+function TickSuggestion({ places }: { readonly places: readonly Place[] }) {
+  const { t } = useTranslation("location");
+  const choice = useOwnConnectionsChoice();
+  const online = useOnline();
+  const tick = useTickLocationPlace();
+  const suggested = places.find((place) => place.icon === "home");
+  if (choice.data === undefined || choice.data.connections.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2 px-4 pb-4">
+      <Alert
+        live={false}
+        title={t("places.connections.which")}
+        action={
+          suggested === undefined ? null : (
+            <Button
+              variant="secondary"
+              // The place's name may be long: it wraps instead of running out of the pane.
+              className="h-auto min-h-control-md max-w-full whitespace-normal py-2 text-left"
+              loading={tick.isPending}
+              disabled={!online}
+              onClick={() => {
+                tick.mutate({ placeId: suggested.id, ticked: true });
+              }}
+            >
+              {t("places.connections.tick", { place: suggested.name })}
+            </Button>
+          )
+        }
+      >
+        {t("places.connections.noneTicked")}{" "}
+        {suggested === undefined
+          ? t("places.connections.editToTick")
+          : t("places.connections.suggestion", { place: suggested.name })}
+      </Alert>
+      {tick.isError ? <Alert tone="danger">{t("places.connections.saveFailed")}</Alert> : null}
+    </div>
+  );
+}
+
+/**
+ * A place's row: its name, its radius, whether connections may know who is there and how many of
+ * the caller's alerts are on for it.
  */
 function PlaceRow({
   place,
@@ -97,6 +167,11 @@ function PlaceRow({
             {radiusText(place.radiusM)} ·{" "}
             {count === 0 ? t("places.noAlerts") : t("places.alertsOn", { count })}
           </span>
+          {place.connectionsMayKnow === true ? (
+            <span className="mt-1 flex">
+              <MayKnowBadge />
+            </span>
+          ) : null}
         </span>
         <Icon name="chevron-right" size={20} className="flex-none text-subtle-foreground" />
       </Link>
@@ -171,6 +246,7 @@ export function PlacesPage() {
   } else {
     content = (
       <>
+        <NoneTicked places={places.data.places} />
         <ul aria-label={t("places.listLabel")} className="m-0 list-none p-0">
           {places.data.places.map((place) => (
             <PlaceRow key={place.id} place={place} alerts={alerts.data?.alerts ?? []} />

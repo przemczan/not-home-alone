@@ -613,9 +613,9 @@ this part installed; its steps are in
 Home or away (16.5, 16.12 and 16.13) is replaced by
 [integrations 0008](integrations/decisions/0008-places-for-connections.md), in the
 Initiative [Connections learn which family places a member is at](/work/initiatives/1eaea6b0-2a8b-491f-b514-bab0ec4bf9e6).
-The server has it, and the old choice is gone from both apps. Next come the
-[web app](/tasks/7a342dca-db93-4b33-b8a9-d3f5f28fdf6a) and the
-[mobile app](/tasks/23fed896-1b02-40f7-8bb5-783da871286f).
+The server and the [web app](/tasks/7a342dca-db93-4b33-b8a9-d3f5f28fdf6a) have it, not released
+yet, and the old choice is gone from both apps. Next come the
+[mobile app's screens and the phone's sending for connections](/tasks/23fed896-1b02-40f7-8bb5-783da871286f).
 
 ## Left for later
 

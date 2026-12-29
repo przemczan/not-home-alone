@@ -271,8 +271,8 @@ From [0008](decisions/0008-first-version-and-later.md#decision):
 - **What connections know:** the member's choice, or a Parent's for a Child without
   control, with a switch of its own, which pausing or stopping sharing doesn't turn
   off ([the choice](../integrations/decisions/0008-places-for-connections.md#the-choice)).
-  The server has it. The [web app](/tasks/7a342dca-db93-4b33-b8a9-d3f5f28fdf6a) and the
-  [mobile app](/tasks/23fed896-1b02-40f7-8bb5-783da871286f) don't show it yet.
+  The server and the web app have it, not released yet. The
+  [mobile app](/tasks/23fed896-1b02-40f7-8bb5-783da871286f) doesn't show it yet.
 
 ## Later and never
 

@@ -9,7 +9,16 @@ import {
   type Place,
   type PlaceIcon,
 } from "@nothomealone/contracts";
-import { Alert, Button, EmptyState, Icon, Input, RadioGroup } from "@nothomealone/design-system";
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Icon,
+  Input,
+  RadioGroup,
+  Switch,
+  useToast,
+} from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,7 +26,9 @@ import {
   useAddLocationPlace,
   useChangeLocationPlace,
   useLocationPlaces,
+  useTickLocationPlace,
 } from "../../api/location.ts";
+import { ChoiceNote } from "../../shell/connections/connections-told.tsx";
 import { RouterButtonLink, RouterIconButtonLink } from "../../shell/router-button-link.tsx";
 import { FamilyMap } from "./family-map.tsx";
 import { isOnMap, useLocationPeople } from "./location-people.ts";
@@ -25,7 +36,13 @@ import { circleSpots, type MapCentre, type MapSpot } from "./map-view.ts";
 import { PlaceGlyph } from "./place-icons.tsx";
 import { placeHref, placesPath } from "./paths.ts";
 import { PlacePaneHeading, PlacesLayout, PlacesNotLoaded } from "./places-page.tsx";
-import { mapPlacesOf, placesSpots, useCanEditLocation, useRadiusText } from "./places.ts";
+import {
+  mapPlacesOf,
+  placesSpots,
+  useCanEditLocation,
+  useMayTickPlaces,
+  useRadiusText,
+} from "./places.ts";
 
 /** The slider's step, in metres. */
 const RADIUS_STEP_M = 10;
@@ -41,6 +58,14 @@ function rounded(degrees: number): number {
  */
 const PIN_TOLERANCE_DEGREES = 1e-5;
 
+/** Whether the pin sits somewhere else than it was, by more than the map's own rounding. */
+function isMoved(from: MapCentre, to: MapCentre): boolean {
+  return (
+    Math.abs(to.latitude - from.latitude) > PIN_TOLERANCE_DEGREES ||
+    Math.abs(to.longitude - from.longitude) > PIN_TOLERANCE_DEGREES
+  );
+}
+
 /** What a saved place's form sends: its name, its pin and its radius. */
 interface PlaceDraft {
   readonly name: string;
@@ -55,12 +80,9 @@ interface PlaceDraft {
  * pin or radius someone else changed meanwhile.
  */
 function changesOf(place: Place, draft: PlaceDraft): ChangePlace | undefined {
-  const moved =
-    Math.abs(draft.latitude - place.latitude) > PIN_TOLERANCE_DEGREES ||
-    Math.abs(draft.longitude - place.longitude) > PIN_TOLERANCE_DEGREES;
   const changes: ChangePlace = {
     ...(draft.name === place.name ? {} : { name: draft.name }),
-    ...(moved ? { latitude: draft.latitude, longitude: draft.longitude } : {}),
+    ...(isMoved(place, draft) ? { latitude: draft.latitude, longitude: draft.longitude } : {}),
     ...(draft.radiusM === place.radiusM ? {} : { radiusM: draft.radiusM }),
     ...(draft.icon === place.icon ? {} : { icon: draft.icon }),
   };
@@ -80,6 +102,42 @@ function DropPin() {
 }
 
 /**
+ * "Connections may know about this place", for a Parent, ticked on Save, with what saving tells the
+ * members who let connections know (docs/integrations/decisions/0008-places-for-connections.md).
+ */
+function ConnectionsTick({
+  wasTicked,
+  ticked,
+  moved,
+  resized,
+  onChange,
+}: {
+  readonly wasTicked: boolean;
+  readonly ticked: boolean;
+  readonly moved: boolean;
+  readonly resized: boolean;
+  readonly onChange: (ticked: boolean) => void;
+}) {
+  const { t } = useTranslation("location");
+  let note: string | undefined;
+  if (ticked && !wasTicked) note = t("places.connections.ticking");
+  else if (!ticked && wasTicked) note = t("places.connections.unticking");
+  else if (ticked && moved) note = t("places.connections.moved");
+  else if (ticked && resized) note = t("places.connections.resized");
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <Switch
+        label={t("places.connections.switch")}
+        description={t("places.connections.description")}
+        checked={ticked}
+        onChange={onChange}
+      />
+      {note === undefined ? null : <ChoiceNote icon="info">{note}</ChoiceNote>}
+    </div>
+  );
+}
+
+/**
  * Adding or changing a place (4.2, 4.4): its name and radius beside the map, whose middle is the
  * pin; the circle of the radius follows the map and the slider.
  */
@@ -93,6 +151,7 @@ function PlaceForm({
   saveLabel,
   saving,
   error,
+  tickError = null,
   onSave,
 }: {
   readonly title: string;
@@ -103,6 +162,7 @@ function PlaceForm({
     readonly name: string;
     readonly radiusM: number;
     readonly icon: PlaceIcon;
+    readonly ticked: boolean;
     readonly pin?: MapCentre;
   };
   /** The family's other places, faint on the map. */
@@ -111,13 +171,19 @@ function PlaceForm({
   readonly saveLabel: string;
   readonly saving: boolean;
   readonly error: unknown;
-  readonly onSave: (draft: PlaceDraft) => void;
+  /** Why the tick for connections couldn't be saved. */
+  readonly tickError?: unknown;
+  /** `ticked` is undefined while the Parent leaves the tick as it is. */
+  readonly onSave: (draft: PlaceDraft, ticked: boolean | undefined) => void;
 }) {
   const { t } = useTranslation("location");
   const radiusText = useRadiusText();
   const [name, setName] = useState(initial.name);
   const [radiusM, setRadiusM] = useState(initial.radiusM);
   const [icon, setIcon] = useState(initial.icon);
+  const mayTick = useMayTickPlaces();
+  // Undefined until switched, so a tick another Parent changes meanwhile isn't changed back.
+  const [ticked, setTicked] = useState<boolean>();
   const [mapCentre, setMapCentre] = useState<MapCentre>();
   const centre = mapCentre ?? initial.pin;
   const [nameMissing, setNameMissing] = useState(false);
@@ -138,13 +204,16 @@ function PlaceForm({
       return;
     }
     if (centre === undefined) return;
-    onSave({
-      name: name.trim(),
-      latitude: rounded(centre.latitude),
-      longitude: rounded(centre.longitude),
-      radiusM,
-      icon,
-    });
+    onSave(
+      {
+        name: name.trim(),
+        latitude: rounded(centre.latitude),
+        longitude: rounded(centre.longitude),
+        radiusM,
+        icon,
+      },
+      ticked === initial.ticked ? undefined : ticked,
+    );
   }
 
   return (
@@ -218,6 +287,20 @@ function PlaceForm({
               }}
             />
             <p className="m-0 type-body-sm text-muted-foreground">{t("places.form.pinHint")}</p>
+            {mayTick ? (
+              <ConnectionsTick
+                wasTicked={initial.ticked}
+                ticked={ticked ?? initial.ticked}
+                moved={
+                  initial.pin !== undefined && centre !== undefined && isMoved(initial.pin, centre)
+                }
+                resized={radiusM !== initial.radiusM}
+                onChange={setTicked}
+              />
+            ) : null}
+            {tickError !== null && (
+              <Alert tone="danger">{t("places.connections.saveFailed")}</Alert>
+            )}
             {error !== null && <Alert tone="danger">{t("places.form.saveFailed")}</Alert>}
           </div>
           <div className="sticky bottom-0 mt-auto flex gap-2 border-0 border-t border-solid border-border bg-card p-4">
@@ -297,6 +380,8 @@ function NewPlaceForm() {
   const places = useMemo(() => loaded ?? [], [loaded]);
   const { people } = useLocationPeople();
   const add = useAddLocationPlace();
+  const tick = useTickLocationPlace();
+  const toast = useToast();
 
   const members = (people?.sharing ?? []).filter(isOnMap).flatMap((person): MapSpot[] => {
     const latest = person.location.latest;
@@ -304,12 +389,20 @@ function NewPlaceForm() {
   });
   const frameSpots = members.length > 0 ? members : placesSpots(places);
 
-  async function save(draft: PlaceDraft) {
+  async function save(draft: PlaceDraft, ticked: boolean | undefined) {
     let place: Place;
     try {
       place = await add.mutateAsync(draft);
     } catch {
       return; // Said in the form, from `add.error`.
+    }
+    if (ticked === true) {
+      try {
+        await tick.mutateAsync({ placeId: place.id, ticked });
+      } catch {
+        // The place is added, so saving the form again would add a second one.
+        toast.show({ tone: "danger", title: t("places.connections.addedNotTicked") });
+      }
     }
     void navigate({ href: placeHref(place.id) });
   }
@@ -323,13 +416,14 @@ function NewPlaceForm() {
         name: "",
         radiusM: PLACE_RADIUS_DEFAULT_M,
         icon: PLACE_ICON_DEFAULT,
+        ticked: false,
       }}
       others={places}
       frameSpots={frameSpots.length > 0 ? frameSpots : undefined}
       saveLabel={t("places.form.save")}
-      saving={add.isPending}
+      saving={add.isPending || tick.isPending}
       error={add.error}
-      onSave={(draft) => void save(draft)}
+      onSave={(draft, ticked) => void save(draft, ticked)}
     />
   );
 }
@@ -350,6 +444,7 @@ function EditPlaceForm({ placeId }: { readonly placeId: string }) {
   const navigate = useNavigate();
   const places = useLocationPlaces();
   const change = useChangeLocationPlace(placeId);
+  const tick = useTickLocationPlace();
   const place = places.data?.places.find((each) => each.id === placeId);
   const others = useMemo(
     () => places.data?.places.filter((other) => other.id !== placeId) ?? [],
@@ -361,13 +456,17 @@ function EditPlaceForm({ placeId }: { readonly placeId: string }) {
   }
   if (place === undefined) return <GonePlace />;
 
-  async function save(current: Place, draft: PlaceDraft) {
+  async function save(current: Place, draft: PlaceDraft, ticked: boolean | undefined) {
     change.reset();
+    tick.reset();
     const changes = changesOf(current, draft);
     try {
+      // Unticked first and ticked last, so members aren't also told that the place moved.
+      if (ticked === false) await tick.mutateAsync({ placeId, ticked });
       if (changes !== undefined) await change.mutateAsync(changes);
+      if (ticked === true) await tick.mutateAsync({ placeId, ticked });
     } catch {
-      return; // Said in the form, from `change.error`.
+      return; // Said in the form; what was saved isn't sent again.
     }
     void navigate({ href: placeHref(placeId) });
   }
@@ -381,14 +480,16 @@ function EditPlaceForm({ placeId }: { readonly placeId: string }) {
         name: place.name,
         radiusM: place.radiusM,
         icon: place.icon,
+        ticked: place.connectionsMayKnow === true,
         pin: { latitude: place.latitude, longitude: place.longitude },
       }}
       others={others}
       frameSpots={circleSpots(place)}
       saveLabel={t("places.form.saveChanges")}
-      saving={change.isPending}
+      saving={change.isPending || tick.isPending}
       error={change.error}
-      onSave={(draft) => void save(place, draft)}
+      tickError={tick.error}
+      onSave={(draft, ticked) => void save(place, draft, ticked)}
     />
   );
 }

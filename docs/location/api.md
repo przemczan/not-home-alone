@@ -164,8 +164,8 @@ unless the platform has them.
   sends nothing ([0009](decisions/0009-places-and-alerts.md#decision)).
 
 **What connections know** ([integrations](../integrations/home-assistant.md#places-for-connections)),
-on the server only so far: the [web app](/tasks/7a342dca-db93-4b33-b8a9-d3f5f28fdf6a) and the
-[mobile app](/tasks/23fed896-1b02-40f7-8bb5-783da871286f) come next.
+on the server and in the web app so far (not released yet): the
+[mobile app](/tasks/23fed896-1b02-40f7-8bb5-783da871286f) comes next.
 
 | Route | Access | Request → answer |
 | --- | --- | --- |

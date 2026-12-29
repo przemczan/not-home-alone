@@ -65,9 +65,9 @@ its own repository; this is the server's side. The sources are in
 
 ## Places for connections
 
-> **Built on the server, not released yet.** No screen has the tick or the choice
-> until the [web app's part](/tasks/7a342dca-db93-4b33-b8a9-d3f5f28fdf6a) and the
-> [mobile app's](/tasks/23fed896-1b02-40f7-8bb5-783da871286f) are built.
+> **Built on the server and in the web app, not released yet.** The
+> [mobile app's screens and the phone's sending for connections](/tasks/23fed896-1b02-40f7-8bb5-783da871286f)
+> come next.
 
 A connection with **Know which places members are at** reads, at `GET /api/v1/integrations/places`,
 whether each member who chose it is at each place a Parent ticked: `at`, `not-at`

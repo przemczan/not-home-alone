@@ -1121,6 +1121,8 @@
         "createTasksNeedsTasks": "Wymaga zaznaczenia Zadań powyżej.",
         "knowWhoIsHome": "Wiedzieć, w których miejscach są domownicy",
         "knowWhoIsHomeHint": "Tylko dla miejsc zaznaczonych przez rodzica i osób, które na to pozwalają. Nigdy położenie.",
+        "knowWhoIsHomeHintPlaces": "W miejscu, poza nim lub nieznane, dla miejsc zaznaczonych przez rodzica: {{places}}. Tylko dla osób, które na to pozwalają. Nigdy położenie.",
+        "knowWhoIsHomeNoPlace": "Żadne miejsce nie jest jeszcze zaznaczone, więc nic nie wie. Zaznacza je rodzic w Lokalizacja › Miejsca.",
         "make": "Utwórz token",
         "save": "Zapisz zmiany",
         "saved": "Zapisano: {{name}}",

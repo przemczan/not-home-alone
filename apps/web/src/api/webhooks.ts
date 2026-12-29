@@ -2,6 +2,7 @@ import { webhooksRoutes, type Webhook } from "@nothomealone/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { auditLogQueryKey } from "./audit-log.ts";
 import { callRoute } from "./client.ts";
+import { locationConnectionsQueryKey } from "./location.ts";
 
 export const webhooksQueryKey = ["webhooks"] as const;
 const webhookListQueryKey = [...webhooksQueryKey, "list"] as const;
@@ -32,7 +33,8 @@ export function useWebhookDeliveries(webhookId: string) {
 }
 
 /**
- * Asks again for the webhooks with their deliveries, the audit log and who is told of places.
+ * Asks again for the webhooks with their deliveries, the audit log and what connections know of
+ * members.
  * Never awaited: a secret just made shows at once, however long the lists take.
  */
 function useRefreshWebhooks() {
@@ -40,6 +42,7 @@ function useRefreshWebhooks() {
   return () => {
     void queryClient.invalidateQueries({ queryKey: webhooksQueryKey });
     void queryClient.invalidateQueries({ queryKey: auditLogQueryKey });
+    void queryClient.invalidateQueries({ queryKey: locationConnectionsQueryKey });
   };
 }
 
@@ -53,11 +56,12 @@ export function useCreateWebhook() {
   });
 }
 
-/** Changes a webhook, or switches it on or off. */
+/** Changes a webhook, switches it on or off, or says that one to set up again is fine. */
 export function useChangeWebhook(webhookId: string) {
   return useMutation({
-    mutationFn: (change: Partial<WebhookFields> & { readonly on?: boolean }) =>
-      callRoute(webhooksRoutes.changeWebhook, { params: { webhookId }, body: change }),
+    mutationFn: (
+      change: Partial<WebhookFields> & { readonly on?: boolean; readonly setUpAgain?: false },
+    ) => callRoute(webhooksRoutes.changeWebhook, { params: { webhookId }, body: change }),
     onSettled: useRefreshWebhooks(),
   });
 }

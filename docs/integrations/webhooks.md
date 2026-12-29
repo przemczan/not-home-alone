@@ -33,8 +33,8 @@ Integrations and on a page of each webhook.
   upgrade takes those choices off, so it may have no events left, and marks it with
   `setUpAgain` until an admin saves its events or sends `{ "setUpAgain": false }`.
   Admins are told once which ones
-  ([0008](decisions/0008-places-for-connections.md#how-home-or-away-ends-user)). The
-  web app's "Set up again" badge isn't [built yet](/tasks/7a342dca-db93-4b33-b8a9-d3f5f28fdf6a).
+  ([0008](decisions/0008-places-for-connections.md#how-home-or-away-ends-user)). In the
+  web app, Settings › Integrations shows "Set up again" on them.
 - Only events for everyone with view are sent, so nothing about a private item.
 - Notes, Chat, Documents and members' positions have no events here.
 

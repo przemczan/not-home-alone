@@ -1089,6 +1089,8 @@
         "createTasksNeedsTasks": "Needs Tasks ticked above.",
         "knowWhoIsHome": "Know which places members are at",
         "knowWhoIsHomeHint": "Only for places a Parent ticks and members who allow it. Never a position.",
+        "knowWhoIsHomeHintPlaces": "At, not at or unknown, for the places a Parent ticked: {{places}}. Only for members who allow it. Never a position.",
+        "knowWhoIsHomeNoPlace": "No place is ticked yet, so it learns nothing. A Parent ticks them under Location › Places.",
         "make": "Make the token",
         "save": "Save changes",
         "saved": "{{name}} saved",

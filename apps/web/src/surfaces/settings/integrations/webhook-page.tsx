@@ -138,13 +138,21 @@ function WithoutWebhook({ children }: { readonly children: ReactNode }) {
   );
 }
 
+/** What an admin is asked in a dialog. */
+type Asking = "edit" | "end";
+
 function WebhookDetails({ webhook, readAt }: { readonly webhook: Webhook; readonly readAt: Date }) {
   const { t } = useTranslation("webhooks");
   const online = useOnline();
   const deliveries = useWebhookDeliveries(webhook.id);
   const [failedTest, setFailedTest] = useState<WebhookTestResult>();
+  const [asking, setAsking] = useState<Asking>();
+  const close = () => {
+    setAsking(undefined);
+  };
   const nothingSent =
     webhook.state === "working" &&
+    webhook.setUpAgain !== true &&
     deliveries.data?.deliveries.length === 0 &&
     isNew(webhook, readAt);
   return (
@@ -169,14 +177,17 @@ function WebhookDetails({ webhook, readAt }: { readonly webhook: Webhook; readon
           }}
         />
       )}
+      {webhook.setUpAgain === true ? <SetUpAgainAlert webhook={webhook} onAsk={setAsking} /> : null}
       <StateAlert webhook={webhook} deliveries={deliveries.data?.deliveries ?? []} />
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-with-aside lg:gap-8">
         <WebhookDeliveries webhook={webhook} deliveries={deliveries} />
         <div className="flex min-w-0 flex-col gap-4">
           <AboutCard webhook={webhook} />
-          <WebhookActions webhook={webhook} onTested={setFailedTest} />
+          <WebhookActions webhook={webhook} onTested={setFailedTest} onAsk={setAsking} />
         </div>
       </div>
+      {asking === "edit" ? <EditWebhookDialog webhook={webhook} onClose={close} /> : null}
+      {asking === "end" ? <EndWebhookDialog webhook={webhook} onClose={close} /> : null}
     </PageLayout>
   );
 }
@@ -203,6 +214,75 @@ function FailedTestAlert({
       {causeOf(result)}
       {result.failure === null ? ` ${t("testResult.checkAnswer")}` : null}
     </Alert>
+  );
+}
+
+/**
+ * Says that events the webhook was sent have ended, until an admin chooses others or, while some
+ * are left, says it is fine
+ * (docs/integrations/decisions/0008-places-for-connections.md#how-home-or-away-ends-user).
+ */
+function SetUpAgainAlert({
+  webhook,
+  onAsk,
+}: {
+  readonly webhook: Webhook;
+  readonly onAsk: (what: Asking) => void;
+}) {
+  const { t } = useTranslation("webhooks");
+  const online = useOnline();
+  const errorWords = useWebhookErrorWords();
+  const change = useChangeWebhook(webhook.id);
+  const left = webhook.events.length;
+  return (
+    <>
+      <Alert
+        live={false}
+        tone="warning"
+        title={t("setUpAgain.title")}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              disabled={!online || change.isPending}
+              onClick={() => {
+                onAsk("edit");
+              }}
+            >
+              {t("setUpAgain.choose")}
+            </Button>
+            {left === 0 ? (
+              <Button
+                variant="danger-ghost"
+                disabled={!online}
+                onClick={() => {
+                  onAsk("end");
+                }}
+              >
+                {t("page.end")}
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                loading={change.isPending}
+                disabled={!online}
+                onClick={() => {
+                  change.mutate({ setUpAgain: false });
+                }}
+              >
+                {t("setUpAgain.fine")}
+              </Button>
+            )}
+          </div>
+        }
+      >
+        {left === 0
+          ? t("setUpAgain.endedNothingLeft")
+          : t("setUpAgain.endedSomeLeft", { count: left })}{" "}
+        {t("setUpAgain.whatToDo")}
+      </Alert>
+      {change.error === null ? null : <Alert tone="danger">{errorWords(change.error)}</Alert>}
+    </>
   );
 }
 
@@ -306,10 +386,12 @@ function AboutCard({ webhook }: { readonly webhook: Webhook }) {
 function WebhookActions({
   webhook,
   onTested,
+  onAsk,
 }: {
   readonly webhook: Webhook;
   /** Given why the last test failed, or undefined once a new one is sent or arrived. */
   readonly onTested: (failed: WebhookTestResult | undefined) => void;
+  readonly onAsk: (what: Asking) => void;
 }) {
   const { t } = useTranslation("webhooks");
   const toast = useToast();
@@ -319,7 +401,6 @@ function WebhookActions({
   const change = useChangeWebhook(webhook.id);
   const replaceSecret = useReplaceWebhookSecret(webhook.id);
   const [secret, setSecret] = useState<string>();
-  const [asking, setAsking] = useState<"edit" | "end">();
   const isOff = webhook.state === "switched-off";
   const error = test.error ?? change.error ?? replaceSecret.error;
 
@@ -361,13 +442,9 @@ function WebhookActions({
     );
   }
 
-  function ask(what: "edit" | "end") {
+  function ask(what: Asking) {
     forgetErrors();
-    setAsking(what);
-  }
-
-  function close() {
-    setAsking(undefined);
+    onAsk(what);
   }
 
   return (
@@ -459,8 +536,6 @@ function WebhookActions({
           }}
         />
       )}
-      {asking === "edit" ? <EditWebhookDialog webhook={webhook} onClose={close} /> : null}
-      {asking === "end" ? <EndWebhookDialog webhook={webhook} onClose={close} /> : null}
     </div>
   );
 }

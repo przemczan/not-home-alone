@@ -26,8 +26,10 @@ import {
   type IntegrationSessionFields,
 } from "../../../api/connections.ts";
 import { ChoiceList, choiceClasses } from "../../../shell/choice-list.tsx";
+import { usePlaceNames } from "../../../shell/place-names.ts";
 import { useOnline } from "../../../shell/use-online.ts";
 import { AppTokenDialog } from "./app-token-dialog.tsx";
+import { useTickedPlaces } from "./use-ticked-places.ts";
 import {
   ConnectionDetails,
   EndButton,
@@ -74,6 +76,8 @@ export function AppDialog({ app, madeBy, moduleName, onClose, onEnd }: AppDialog
   const { t } = useTranslation();
   const toast = useToast();
   const online = useOnline();
+  const tickedPlaces = useTickedPlaces();
+  const placeNames = usePlaceNames();
   const nameField = useRef<HTMLInputElement>(null);
   const create = useCreateIntegrationSession();
   const change = useChangeIntegrationSession();
@@ -88,6 +92,18 @@ export function AppDialog({ app, madeBy, moduleName, onClose, onEnd }: AppDialog
   const readsTasks = reads.has("tasks");
   const makingToken = create.isPending || replaceToken.isPending;
   const error = create.error ?? change.error ?? replaceToken.error;
+
+  function hintOf(ability: keyof ConnectionAbilities): string {
+    if (ability === "createTasks" && !readsTasks) {
+      return t("settings.integrations.apps.createTasksNeedsTasks");
+    }
+    if (ability === "knowWhoIsHome" && tickedPlaces !== undefined && tickedPlaces.length > 0) {
+      return t("settings.integrations.apps.knowWhoIsHomeHintPlaces", {
+        places: placeNames(tickedPlaces),
+      });
+    }
+    return t(`settings.integrations.apps.${ability}Hint`);
+  }
 
   function forgetErrors() {
     create.reset();
@@ -223,11 +239,7 @@ export function AppDialog({ app, madeBy, moduleName, onClose, onEnd }: AppDialog
               key={ability}
               className={choiceClasses}
               label={t(`settings.integrations.apps.${ability}`)}
-              description={
-                needsTasks
-                  ? t("settings.integrations.apps.createTasksNeedsTasks")
-                  : t(`settings.integrations.apps.${ability}Hint`)
-              }
+              description={hintOf(ability)}
               checked={can[ability] && !needsTasks}
               disabled={needsTasks}
               onChange={(on) => {
@@ -237,6 +249,9 @@ export function AppDialog({ app, madeBy, moduleName, onClose, onEnd }: AppDialog
           );
         })}
       </ChoiceList>
+      {can.knowWhoIsHome && tickedPlaces?.length === 0 ? (
+        <Alert tone="info">{t("settings.integrations.apps.knowWhoIsHomeNoPlace")}</Alert>
+      ) : null}
       {app === undefined ? null : (
         <div className="flex min-w-0 items-center gap-3 rounded-lg border border-solid border-border px-4 py-3">
           <div className="flex min-w-0 flex-1 flex-col">

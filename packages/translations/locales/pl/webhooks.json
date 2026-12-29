@@ -19,7 +19,19 @@
     "working": "Działa",
     "failing": "Nie działa od {{since}}",
     "switched-off": "Wyłączony",
-    "nothingSent": "Nic jeszcze nie wysłano"
+    "nothingSent": "Nic jeszcze nie wysłano",
+    "setUpAgain": "Ustaw ponownie"
+  },
+  "setUpAgain": {
+    "title": "Ustaw ten webhook ponownie",
+    "endedNothingLeft": "Był powiadamiany o tym, kto jest w domu. To się skończyło, więc nic teraz nie dostaje.",
+    "endedSomeLeft_one": "Był też powiadamiany o tym, kto jest w domu. To się skończyło. {{count}} inne zdarzenie zostaje bez zmian.",
+    "endedSomeLeft_few": "Był też powiadamiany o tym, kto jest w domu. To się skończyło. {{count}} inne zdarzenia zostają bez zmian.",
+    "endedSomeLeft_many": "Był też powiadamiany o tym, kto jest w domu. To się skończyło. {{count}} innych zdarzeń zostaje bez zmian.",
+    "endedSomeLeft_other": "Był też powiadamiany o tym, kto jest w domu. To się skończyło. {{count}} innego zdarzenia zostaje bez zmian.",
+    "whatToDo": "Wybierz zamiast tego „Ktoś przychodzi do miejsca” lub „Ktoś wychodzi z miejsca”, a potem dostosuj drugą stronę: każde wywołanie podaje teraz osobę i miejsce.",
+    "choose": "Wybierz zdarzenia",
+    "fine": "Tak jest dobrze"
   },
   "groups": {
     "tasks": "Zadania",
@@ -65,6 +77,8 @@
     "eventsRequired": "Zaznacz co najmniej jedno.",
     "placesTitle": "Nie zamykaj domu tylko na tej podstawie",
     "placesBody": "Dotyczy tylko zaznaczonych miejsc i osób, które na to pozwalają. Ktoś inny może tam nadal być.",
+    "placesTold": "Dostaje: identyfikator osoby i miejsca. Miejsca zaznaczone przez rodzica: {{places}}.",
+    "placesNoneTicked": "Żadne miejsce nie jest jeszcze zaznaczone, więc nic z tego się nie zdarzy. Zaznacza je rodzic w Lokalizacja › Miejsca.",
     "make": "Utwórz webhook",
     "save": "Zapisz zmiany",
     "saved": "Zapisano: {{name}}"

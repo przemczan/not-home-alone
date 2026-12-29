@@ -202,6 +202,15 @@ function placesApi({
     }),
     "PUT /api/v1/location/watching": () => new Response(null, { status: 204 }),
     "GET /api/v1/location/places": () => ({ places }),
+    "GET /api/v1/location/connections/me": () => ({
+      mayKnow: false,
+      withoutSharing: false,
+      decidedBy: "member",
+      connections: [{ id: TOMEK, name: "Home Assistant" }],
+      places: [],
+      told: null,
+      unknownBecause: null,
+    }),
     "GET /api/v1/location/place-alerts": () => ({ alerts }),
     "PUT /api/v1/location/place-alerts": (call: ApiCall) => call.body,
     ...routes,
@@ -820,5 +829,92 @@ describe("deleting a place", () => {
     renderApp(`/location/places/${SCHOOL}`, [locationSurface]);
 
     expect(await screen.findByRole("button", { name: "Delete place" })).toBeVisible();
+  });
+});
+
+const tickUrl = (placeId: string) => `/api/v1/location/places/${placeId}/connections`;
+
+/** The server, keeping the ticked places as each PUT and DELETE leaves them. */
+function tickApi(
+  ticked: readonly string[],
+  {
+    me = {},
+    failsOnce = false,
+  }: { readonly me?: SessionMember; readonly failsOnce?: boolean } = {},
+) {
+  const now = new Set(ticked);
+  let fails = failsOnce;
+  const list = () =>
+    [school, home].map((place) => ({ ...place, connectionsMayKnow: now.has(place.id) }));
+  const set = (placeId: string, tick: boolean) => () => {
+    if (fails) {
+      fails = false;
+      return problem("/problems/internal-error", 500);
+    }
+    if (tick) now.add(placeId);
+    else now.delete(placeId);
+    return list().find((place) => place.id === placeId);
+  };
+  return stubApi(
+    placesApi({
+      me,
+      routes: {
+        "GET /api/v1/location/places": () => ({ places: list() }),
+        [`PUT ${tickUrl(SCHOOL)}`]: set(SCHOOL, true),
+        [`PUT ${tickUrl(HOME)}`]: set(HOME, true),
+        [`DELETE ${tickUrl(HOME)}`]: set(HOME, false),
+      },
+    }),
+  );
+}
+
+describe("the places connections may know about", () => {
+  const TICK = { name: "Connections may know about this place" };
+
+  it("offers a Parent the place with the home icon while none is ticked", async () => {
+    const calls = tickApi([]);
+    const { user } = renderApp("/location/places", [locationSurface]);
+
+    expect(await screen.findByText("Which places may connections know about?")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Tick Home" }));
+
+    expect(await screen.findByRole("link", { name: /^Home.*Connections may know$/ })).toBeVisible();
+    expect(screen.queryByText("Which places may connections know about?")).toBeNull();
+    expect(sent(calls, "PUT", tickUrl(HOME))).toHaveLength(1);
+  });
+
+  it("shows a Child what is ticked, with nothing to tick", async () => {
+    tickApi([HOME], { me: asOla });
+    const { router } = renderApp("/location/places", [locationSurface]);
+
+    expect(await screen.findByText("Connections may know")).toBeVisible();
+    await router.navigate({ href: `/location/places/${HOME}/edit` });
+    expect(await screen.findByRole("textbox", { name: "Name" })).toBeVisible();
+    expect(screen.queryByRole("switch", TICK)).toBeNull();
+  });
+
+  it("ticks another place on Save, staying on the form while that fails", async () => {
+    shownMap.centre = { latitude: school.latitude, longitude: school.longitude };
+    const calls = tickApi([HOME], { failsOnce: true });
+    const { user, router } = renderApp(`/location/places/${SCHOOL}/edit`, [locationSurface]);
+
+    const tick = await screen.findByRole("switch", TICK);
+    expect(tick).not.toBeChecked();
+    await user.click(tick);
+    expect(
+      screen.getByText("Members who let connections know are told, and can say no."),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByText("Couldn't save whether connections may know about it. Try again."),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/location/places/${SCHOOL}`);
+    });
+    expect(sent(calls, "PUT", tickUrl(SCHOOL))).toHaveLength(2);
+    expect(sent(calls, "PATCH", `/api/v1/location/places/${SCHOOL}`)).toEqual([]);
+    expect(await screen.findByText("Connections may know")).toBeVisible();
   });
 });

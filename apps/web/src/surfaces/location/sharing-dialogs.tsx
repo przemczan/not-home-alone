@@ -100,14 +100,14 @@ function isPauseLength(value: string): value is PauseLength {
  */
 export function PauseDialog({
   viewerNames,
-  ownLocation,
+  goesOn,
   onPause,
   onClose,
 }: {
   /** Who sees the member now, told they will see "Paused until …". */
   readonly viewerNames: readonly string[];
-  /** What pausing leaves as it is: the member's location for their own reminders; null for none. */
-  readonly ownLocation: ReactNode;
+  /** What pausing leaves as it is, with the switches for it. */
+  readonly goesOn: ReactNode;
   /** Pauses until the moment; the dialog closes once it resolves and shows a rejection. */
   readonly onPause: (until: Date) => Promise<unknown>;
   readonly onClose: () => void;
@@ -203,7 +203,7 @@ export function PauseDialog({
           error={checked && !timeValid ? t("sharing.pauseDialog.invalidTime") : undefined}
         />
       ) : null}
-      {ownLocation}
+      {goesOn}
     </FormDialog>
   );
 }

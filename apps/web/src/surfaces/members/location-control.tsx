@@ -1,19 +1,25 @@
-import type { Member, SignedInMember } from "@nothomealone/contracts";
+import type { ConnectionsChoice, Member, SignedInMember } from "@nothomealone/contracts";
 import { Alert, Button, Icon, Switch, useToast } from "@nothomealone/design-system";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  useChildConnectionsChoice,
   useLocationControl,
   useLocationSharing,
+  useSetChildConnectionsChoice,
   useSetLocationControl,
 } from "../../api/location.ts";
 import { useMembers } from "../../api/members.ts";
+import { ChoiceNote, ConnectionsToldNow } from "../../shell/connections/connections-told.tsx";
 import { DeleteLocationHistoryDialog } from "../../shell/delete-location-history-dialog.tsx";
+import { usePlaceNames } from "../../shell/place-names.ts";
+import { useOnline } from "../../shell/use-online.ts";
 import { actionError } from "./member-section-parts.tsx";
 
 /**
  * A Child's Location on their Permissions tab, for a Parent: "Decides about their own location",
- * which acts at once, and, while the Child doesn't decide, deleting the Child's history.
+ * which acts at once, and, while the Child doesn't decide, what connections may know of the Child and
+ * deleting the Child's history.
  */
 export function LocationControl({
   viewer,
@@ -91,6 +97,8 @@ function LocationControlRows({
         disabled={setControl.isPending}
         onChange={change}
       />
+      {/* A Child who decides chooses alone, and the server refuses a Parent. */}
+      {decides ? null : <ChildConnections child={child} />}
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <div className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
           <p className="m-0 type-label text-foreground">{t("control.history.title")}</p>
@@ -127,4 +135,120 @@ function LocationControlRows({
       ) : null}
     </div>
   );
+}
+
+/**
+ * "Connections may know which places Ola is at", which a Parent chooses while the Child doesn't
+ * decide, with what they are told now.
+ */
+function ChildConnections({ child }: { readonly child: Member }) {
+  const { t, i18n } = useTranslation("location");
+  const placeNames = usePlaceNames();
+  const online = useOnline();
+  const choice = useChildConnectionsChoice(child.id);
+  const setChoice = useSetChildConnectionsChoice(child.id);
+  const name = child.displayName;
+  if (choice.data === undefined) {
+    return choice.isError ? (
+      <Alert
+        tone="danger"
+        action={
+          <Button
+            variant="secondary"
+            loading={choice.isFetching}
+            onClick={() => void choice.refetch()}
+          >
+            {t("connectionsKnow.retry")}
+          </Button>
+        }
+      >
+        {t("connectionsKnow.child.loadFailed", { name })}
+      </Alert>
+    ) : null;
+  }
+
+  const { mayKnow, connections, places } = choice.data;
+  const list = new Intl.ListFormat(i18n.language, { type: "conjunction" });
+  const learned = {
+    name,
+    names: list.format(connections.map((connection) => connection.name)),
+    count: connections.length,
+    places: placeNames(places.map((place) => place.name)),
+  };
+  let learn: string;
+  if (connections.length === 0) {
+    learn = mayKnow
+      ? t("connectionsKnow.child.nobodyAsks")
+      : t("connectionsKnow.child.nobodyAsksOff", { name });
+  } else if (places.length === 0) learn = t("connectionsKnow.child.learnNoPlace", learned);
+  else if (places.length === 1) learn = t("connectionsKnow.child.learnPlace", learned);
+  else learn = t("connectionsKnow.child.learnPlaces", learned);
+
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <Switch
+        label={t("connectionsKnow.child.title", { name })}
+        description={`${learn} ${t("connectionsKnow.child.seesIt", { name })}`}
+        checked={mayKnow}
+        disabled={setChoice.isPending || !online}
+        onChange={(next) => {
+          setChoice.mutate(next);
+        }}
+      />
+      {setChoice.isError && setChoice.variables !== mayKnow ? (
+        <Alert tone="danger">
+          {mayKnow ? t("connectionsKnow.stillOn") : t("connectionsKnow.stillOff")}
+        </Alert>
+      ) : null}
+      {mayKnow && connections.length > 0 && !choice.isError ? (
+        <ChildToldNow choice={choice.data} name={name} />
+      ) : null}
+    </div>
+  );
+}
+
+/** What connections are told of the Child now, or why it is `unknown`. */
+function ChildToldNow({
+  choice,
+  name,
+}: {
+  readonly choice: ConnectionsChoice;
+  readonly name: string;
+}) {
+  const { t } = useTranslation("location");
+  switch (choice.unknownBecause) {
+    case null:
+      return <ConnectionsToldNow choice={choice} />;
+    case "no-place-ticked":
+      return (
+        <ChoiceNote icon="map-pin" title={t("connectionsKnow.unknown.noPlace.title")}>
+          {t("connectionsKnow.child.unknown.noPlace")}
+        </ChoiceNote>
+      );
+    case "view-only":
+      return (
+        <ChoiceNote icon="eye" title={t("connectionsKnow.child.unknown.viewOnlyTitle", { name })}>
+          {t("connectionsKnow.child.unknown.viewOnly", { name })}
+        </ChoiceNote>
+      );
+    case "location-off":
+      return (
+        <ChoiceNote
+          icon="map-pin"
+          title={t("connectionsKnow.child.unknown.locationOffTitle", { name })}
+        >
+          {t("connectionsKnow.child.unknown.locationOff")}
+        </ChoiceNote>
+      );
+    // The others are only for a member who doesn't share, which a Child without control always does.
+    default:
+      return (
+        <ChoiceNote
+          icon="clock"
+          title={t("connectionsKnow.child.unknown.noRecentPositionTitle", { name })}
+        >
+          {t("connectionsKnow.child.unknown.noRecentPosition", { name })}
+        </ChoiceNote>
+      );
+  }
 }

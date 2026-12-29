@@ -235,6 +235,128 @@
       "childWithoutControl": "Decyduje o tym rodzic, więc nie możesz wstrzymać ani zatrzymać udostępniania."
     }
   },
+  "connectionsKnow": {
+    "title": "Co wiedzą połączenia",
+    "loading": "Wczytywanie tego, co mogą wiedzieć połączenia",
+    "loadFailed": "Nie udało się wczytać, co mogą wiedzieć połączenia.",
+    "retry": "Spróbuj ponownie",
+    "own": "Połączenia mogą wiedzieć, w których miejscach jestem",
+    "learnPlace": "Dowiadują się, czy jesteś w tym miejscu: {{places}}. Nigdy, gdzie jesteś poza nim, od kiedy ani dlaczego.",
+    "learnPlaces": "Dowiadują się, czy jesteś w jednym z tych miejsc: {{places}}. Nigdy, gdzie jesteś poza nimi, od kiedy ani dlaczego.",
+    "learnNoPlace": "Dowiadują się tylko, czy jesteś w miejscu, które zaznaczy dla nich rodzic. Nigdy, gdzie jesteś poza nim, od kiedy ani dlaczego.",
+    "told": "Dowiadują się: {{names}}.",
+    "toldAlways": "Dowiadują się: {{names}}, także gdy udostępnianie jest wstrzymane lub wyłączone.",
+    "toldWhileSharing": "Dowiadują się: {{names}}, tylko gdy udostępniasz lokalizację.",
+    "asking": "Pytają o to: {{names}}.",
+    "nobodyAsks": "Teraz nikt o to nie pyta, więc telefon nic do tego nie wysyła.",
+    "nobodyAsksOff": "Teraz nikt o to nie pyta, więc telefon nic do tego nie wysyła. Jeśli się zgodzisz, dowiesz się, gdy dojdzie nowe połączenie.",
+    "now": "Teraz widzą:",
+    "at": "{{places}}",
+    "notAtPlace": "poza tym miejscem",
+    "atNone": "w żadnym z tych miejsc",
+    "atNoneOfOthers": "w żadnym z pozostałych miejsc",
+    "notPrecise_one": "Dla miejsca {{places}} widzą „nieznane”, bo lokalizacja z telefonu jest zbyt mało dokładna.",
+    "notPrecise_few": "Dla miejsc: {{places}} widzą „nieznane”, bo lokalizacja z telefonu jest zbyt mało dokładna.",
+    "notPrecise_many": "Dla miejsc: {{places}} widzą „nieznane”, bo lokalizacja z telefonu jest zbyt mało dokładna.",
+    "notPrecise_other": "Dla miejsc: {{places}} widzą „nieznane”, bo lokalizacja z telefonu jest zbyt mało dokładna.",
+    "unknown": {
+      "noPlace": {
+        "title": "Żadne miejsce nie jest jeszcze zaznaczone dla połączeń",
+        "body": "Widzą „nieznane”, a telefon nic do tego nie wysyła.",
+        "parentChooses": "Miejsca może wybrać rodzic.",
+        "choose": "Wybierz miejsca"
+      },
+      "viewOnly": {
+        "title": "Telefon nie może wysyłać twojej lokalizacji",
+        "body": "Widzą „nieznane”, bo masz uprawnienie do podglądu Lokalizacji. Może to zmienić rodzic lub administrator."
+      },
+      "notSharing": {
+        "title": "Widzą „nieznane”, gdy nie udostępniasz lokalizacji"
+      },
+      "noApp": {
+        "title": "Wymaga aplikacji NotHomeAlone w telefonie",
+        "body": "Widzą „nieznane”. Tylko aplikacja w telefonie może wysyłać, gdzie jesteś. Zaloguj się w niej, a to zacznie działać."
+      },
+      "appTooOld": {
+        "title": "Zaktualizuj NotHomeAlone w telefonie",
+        "body": "Widzą „nieznane”. Ta wersja aplikacji jest za stara, aby wysyłać lokalizację dla połączeń, gdy jej nie udostępniasz."
+      },
+      "waitingForPhone": {
+        "title": "Czeka na twój telefon",
+        "body": "Widzą „nieznane”. Otwórz raz NotHomeAlone w telefonie. Od tej chwili będzie wysyłać do tego twoją lokalizację."
+      },
+      "locationOff": {
+        "title": "Lokalizacja w telefonie jest wyłączona",
+        "body": "Widzą „nieznane”. Włącz lokalizację w ustawieniach telefonu, a to samo znów zadziała."
+      },
+      "noRecentPosition": {
+        "title": "Od jakiegoś czasu brak wieści z telefonu",
+        "body": "Widzą „nieznane”, dopóki znów nie wyśle twojej lokalizacji."
+      }
+    },
+    "earlierYes": "Połączenia mają twoją zgodę, aby wiedzieć, kiedy jesteś w domu. Dotąd działało to tylko, gdy udostępniasz lokalizację.",
+    "earlierYesChild": "Połączenia mogą wiedzieć, w których miejscach jesteś, ale tylko gdy udostępniasz lokalizację.",
+    "unknownWhenNotSharing": "Gdy wstrzymasz lub zatrzymasz udostępnianie, widzą „nieznane”.",
+    "allow": "Zezwól",
+    "allowThenToo": "Zezwól także wtedy",
+    "parentDecides": "Decyduje o tym rodzic. Dowiesz się, gdy to się zmieni.",
+    "offline": "Brak połączenia. Zmienisz to, gdy wrócisz do sieci.",
+    "stillOn": "Nie udało się tego zapisać, więc nadal jest włączone. Spróbuj ponownie.",
+    "stillOff": "Nie udało się tego zapisać, więc nadal jest wyłączone. Spróbuj ponownie.",
+    "sharedDevice": "Ta przeglądarka jest zalogowana jako urządzenie współdzielone, więc może to tylko wyłączyć. Zezwól na to we własnym telefonie lub przeglądarce.",
+    "allowFailed": "Nie udało się tego zapisać, więc nic się nie zmieniło. Spróbuj ponownie.",
+    "stillSends": "Telefon nadal wysyła lokalizację dla połączeń i nikt z rodziny jej nie widzi.",
+    "stillKnow": "Połączenia nadal mogą wiedzieć, w których miejscach jesteś.",
+    "offer": {
+      "title": "Pozwolić połączeniom wiedzieć, w których miejscach jesteś?",
+      "nobodyAsks": "Połączenia dodane później",
+      "learnPlace": "Dowiadują się, czy jesteś w tym miejscu: {{places}}. Widzi to też każdy, kto otworzy połączoną aplikację, np. Home Assistant.",
+      "learnPlaces": "Dowiadują się, czy jesteś w jednym z miejsc: {{places}}. Widzi to też każdy, kto otworzy połączoną aplikację, np. Home Assistant.",
+      "learnNoPlace": "Dowiadują się, czy jesteś w miejscu, które zaznaczy dla nich rodzic. Widzi to też każdy, kto otworzy połączoną aplikację, np. Home Assistant.",
+      "alsoNotSharing": "Także gdy nie udostępniasz",
+      "alsoNotSharingBody": "Telefon wysyła do tego lokalizację nawet wtedy, gdy udostępnianie jest wstrzymane lub wyłączone. W NotHomeAlone nikt z rodziny jej nie widzi.",
+      "newestOnly": "Tylko najnowsza pozycja",
+      "newestOnlyBody": "Jest na serwerze twojej rodziny, bez historii. Kopie zapasowe przechowują ją, dopóki nie zastąpią ich nowsze.",
+      "inSight": "Zawsze na widoku",
+      "inSightBody": "Gdy lokalizacja jest używana, widać to w telefonie.",
+      "openPhone": "Potem otwórz raz NotHomeAlone w telefonie. Aplikacja poprosi o to, czego potrzebuje.",
+      "notNow": "Nie teraz",
+      "close": "Zamknij"
+    },
+    "pause": {
+      "title": "Działa mimo wstrzymania",
+      "body": "Wstrzymanie tego nie zatrzymuje: telefon nadal wysyła do tego lokalizację, gdy może. Nikt z rodziny jej nie widzi.",
+      "off": "Połączenia już nie wiedzą, gdzie jesteś."
+    },
+    "child": {
+      "title": "Połączenia mogą wiedzieć, w których miejscach jest {{name}}",
+      "nobodyAsks": "Teraz nikt o to nie pyta.",
+      "nobodyAsksOff": "Teraz nikt o to nie pyta. Jeśli się zgodzisz, {{name}} dowie się, gdy dojdzie nowe połączenie.",
+      "seesIt": "Tylko z tego, co {{name}} wam udostępnia. {{name}} widzi ten wybór i dowie się, gdy go zmienisz.",
+      "loadFailed": "Nie udało się wczytać, co połączenia mogą wiedzieć o osobie {{name}}.",
+      "unknown": {
+        "noPlace": "Widzą „nieznane”. Miejsca zaznacza rodzic w Lokalizacja › Miejsca.",
+        "viewOnlyTitle": "Telefon osoby {{name}} nie może wysyłać lokalizacji",
+        "viewOnly": "Widzą „nieznane”, bo {{name}} ma uprawnienie do podglądu Lokalizacji.",
+        "locationOffTitle": "Lokalizacja w telefonie osoby {{name}} jest wyłączona",
+        "locationOff": "Widzą „nieznane”, dopóki nie zostanie włączona w ustawieniach telefonu.",
+        "noRecentPositionTitle": "Od jakiegoś czasu brak wieści z telefonu osoby {{name}}",
+        "noRecentPosition": "Widzą „nieznane”, dopóki telefon znów nie wyśle lokalizacji."
+      },
+      "learnPlace_one": "{{names}} dowiaduje się, czy {{name}} jest w tym miejscu: {{places}}.",
+      "learnPlace_few": "{{names}} dowiadują się, czy {{name}} jest w tym miejscu: {{places}}.",
+      "learnPlace_many": "{{names}} dowiadują się, czy {{name}} jest w tym miejscu: {{places}}.",
+      "learnPlace_other": "{{names}} dowiadują się, czy {{name}} jest w tym miejscu: {{places}}.",
+      "learnPlaces_one": "{{names}} dowiaduje się, czy {{name}} jest w jednym z tych miejsc: {{places}}.",
+      "learnPlaces_few": "{{names}} dowiadują się, czy {{name}} jest w jednym z tych miejsc: {{places}}.",
+      "learnPlaces_many": "{{names}} dowiadują się, czy {{name}} jest w jednym z tych miejsc: {{places}}.",
+      "learnPlaces_other": "{{names}} dowiadują się, czy {{name}} jest w jednym z tych miejsc: {{places}}.",
+      "learnNoPlace_one": "{{names}} dowiaduje się tylko, czy {{name}} jest w miejscu, które rodzic zaznaczy dla połączeń.",
+      "learnNoPlace_few": "{{names}} dowiadują się tylko, czy {{name}} jest w miejscu, które rodzic zaznaczy dla połączeń.",
+      "learnNoPlace_many": "{{names}} dowiadują się tylko, czy {{name}} jest w miejscu, które rodzic zaznaczy dla połączeń.",
+      "learnNoPlace_other": "{{names}} dowiadują się tylko, czy {{name}} jest w miejscu, które rodzic zaznaczy dla połączeń."
+    }
+  },
   "yourLocation": {
     "title": "Twoja lokalizacja",
     "modeOn": "Włączona",
@@ -897,6 +1019,10 @@
     }
   },
   "places": {
+    "andMore_one": "{{names}} i {{count}} inne",
+    "andMore_few": "{{names}} i {{count}} inne",
+    "andMore_many": "{{names}} i {{count}} innych",
+    "andMore_other": "{{names}} i {{count}} innego",
     "title": "Miejsca",
     "listLabel": "Miejsca rodziny",
     "loading": "Wczytywanie miejsc…",
@@ -1005,6 +1131,22 @@
       "sourceMapFile": "Wyniki z mapy twojej rodziny. To, co wpisujesz, zostaje na twoim serwerze.",
       "sourceHosted": "Wyniki z {{provider}}. To, co wpisujesz, trafia do {{provider}}.",
       "failed": "Nie udało się teraz wyszukać"
+    },
+    "connections": {
+      "badge": "Dla połączeń",
+      "switch": "Połączenia mogą wiedzieć o tym miejscu",
+      "description": "Dowiadują się, kiedy jest tu ktoś, kto się na to zgodził. Nigdy nie znają dokładnego położenia.",
+      "ticking": "Osoby, które na to pozwalają, dostaną wiadomość i mogą się nie zgodzić.",
+      "unticking": "Połączenia od razu przestaną o nim wiedzieć, nawet o jego nazwie. Osoby, które na to pozwalały, dostaną wiadomość.",
+      "moved": "Zmieniono położenie. Osoby, które pozwalają połączeniom wiedzieć, dostaną wiadomość.",
+      "resized": "Zmieniono wielkość. Osoby, które pozwalają połączeniom wiedzieć, dostaną wiadomość.",
+      "saveFailed": "Nie udało się zapisać, czy połączenia mogą o nim wiedzieć. Spróbuj ponownie.",
+      "addedNotTicked": "Miejsce dodano, ale połączenia jeszcze o nim nie wiedzą: tego nie udało się zapisać. Edytuj miejsce, aby spróbować ponownie.",
+      "which": "O których miejscach mogą wiedzieć połączenia?",
+      "noneTicked": "Żadne nie jest zaznaczone, więc o nikim nic nie wiedzą.",
+      "suggestion": "Na początek pasuje „{{place}}”.",
+      "editToTick": "Edytuj miejsce, aby je zaznaczyć.",
+      "tick": "Zaznacz: {{place}}"
     }
   },
   "reminders": {
