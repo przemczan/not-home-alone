@@ -1128,7 +1128,7 @@ S['map-notset'] = () => screen({ head: head({ title: 'Location', status: 'No map
 /* The set-up asks for one thing at a time, and says what happens without it. */
 const setupRow = (icon, title, text, trail = '', to = '') => row({ tag: trail ? 'button' : 'div', cls: 'wrapped', lead: tile(icon), title, sub: text, trail, to });
 const setupOpen = `<span class="h">${value('Open')}${more}</span>`;
-const LOCATION_DISCLOSURE = 'NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and “locate now” even when the app is closed or not in use.';
+const LOCATION_DISCLOSURE = 'NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts, “locate now” and telling connected services when you\'re at a family place, even when the app is closed or not in use.';
 const LOCATION_SETUP = [
   ['Share your location', `<span class="disclosure">${LOCATION_DISCLOSURE}</span>Android asks for your location next.`, setupRow('users', 'Only the people you choose', 'Everyone is off until you turn them on.') + setupRow('pause', 'Stop at any time', 'Pause or turn it off in Location, behind the dots.') + setupRow('bell', 'Always in sight', 'A notification shows while you’re sharing.'), 'Not now'],
   ['When the app is closed', LOCATION_DISCLOSURE, setupRow('smartphone', 'Choose “Allow all the time”', 'It’s on the next screen, which Android shows.') + setupRow('circle-alert', 'Without it', 'Sharing stops when the phone restarts or Android closes the app.'), 'No thanks'],

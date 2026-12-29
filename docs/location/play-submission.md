@@ -8,10 +8,10 @@ the policy notes in
 The `fdroid` build needs none of this.
 
 > **Yours to do, before a release that has [reminders at a place](reminders.md):**
-> submit both declarations in Play Console with the texts below, record the video
-> and link it there, and publish the privacy policy's changes. Nothing in the
-> repository or its release does this. Declarations sent before own reminders
-> were added don't name them, so send them again.
+> fill in both declarations in Play Console as below, record the video and link
+> it there, and publish the privacy policy's changes. Nothing in the repository
+> or its release does this. Declarations sent with older texts don't name every
+> use of location, so send them again.
 
 Steps marked **(you)** are the user's, as maintainer, in Play Console unless they
 say otherwise. Do them after the one-time setup in
@@ -48,46 +48,38 @@ say otherwise. Do them after the one-time setup in
 ## Declarations (you)
 
 All three are on **App content** in Play Console. Copy the texts as they are.
+Each is within the form's limit of 500 characters.
 
 ### Location permissions (background location)
 
-**App content › Sensitive app permissions › Location permissions.** Play
-wants one feature only: naming several gets the app rejected. So sharing stays
-the feature, and the description says that own reminders use the same location.
+**App content › Sensitive app permissions › Location permissions.** The form
+asks for two texts and a video. Under **Location access**, Play wants one
+feature only: naming several gets the app rejected. That feature is the family
+map; the other uses are named under **App purpose**.
 
-- **Feature:** Share your location with your family
-- **Description:**
-
-  ```text
-  NotHomeAlone is a family hub that runs on the family's own server. With its Location module, a member shares their location with the family members they choose, who see them on a family map. Sharing is off until the member turns it on, and a notification shows the whole time it runs. Background location keeps sharing going while the app is closed, after the phone restarts, and when a family member asks for a fresh position with "locate now". A member can also let the app use their location for their own reminders at a place, such as "Buy batteries" at the shop, even if they share with nobody. That is off until they turn it on, runs only while such a reminder is set, and nobody else sees it. Positions go only to the family's own server.
-  ```
-
-- **Why the app can't do without it:**
+- **App purpose:**
 
   ```text
-  The family map is useful only if it shows where a member is now, not where they were when they last opened the app. Without background location, sharing stops when Android closes the app or the phone restarts, and the family sees an old position without knowing it. A member's own reminder at a place would not come either, as they rarely have the app open when they arrive.
+  NotHomeAlone is a family hub that runs on the family's own server: calendar, chat, tasks, shopping list, notes, documents and a family map. On the map, members see those who share their location with them. Location is also used for place alerts, a member's own reminders at a place and, if allowed, telling a service the family connects, such as Home Assistant, when someone is at a family place, such as Home. Positions go only to the family's own server.
   ```
 
-- **Video:** the link to the video.
-
-### Foreground service: location
-
-**App content › Foreground service permissions.** Tick **Location** and its
-task type **User-initiated location sharing**.
-
-- **Description:**
+- **Location access:**
 
   ```text
-  The location foreground service runs while the member shares their location with their family, or while they let the app use it for their own reminders at a place and such a reminder is set. The member switches each on in Location, and can stop each there. While it runs, a notification says with whom they share, or that the location is used only for their own reminders and nobody else sees it.
+  Family map: a member shares their location with the family members they choose, who see where they are on a map. A Child shares with their Parents until the Parents let them decide. Sharing is off until it is turned on. It needs location in the background so the map stays right while the app is closed, after the phone restarts, and when a family member taps "Locate now". Without it, the family would see an old position. A notification shows the whole time sharing runs.
   ```
 
-- **Impact if the task is deferred or interrupted:**
+- **Video:** the link to [the video](#the-video).
 
-  ```text
-  The family sees an old position, and alerts that a member arrived at or left a place such as Home or School come late or not at all. So do the member's own reminders at a place.
-  ```
+### Foreground service permissions
 
-- **Video:** the same video.
+**App content › Foreground service permissions.** The form has ticks and a
+video link, and asks for no description.
+
+- **Location:** tick only **User-initiated location sharing**. Leave
+  **Geofencing** unticked: from 2027-01-27 Google no longer accepts it as a use
+  of a foreground service ([foreground services][play-foreground]).
+- **Video:** the link to the same video.
 
 ### Precise location (from 2027-01-27)
 
@@ -107,7 +99,9 @@ button. When Play Console shows the form, answer:
 
 - **Data safety:** under **Location**, both **Approximate** and **Precise**:
   collected, not shared (it goes to the family's own server, and on to the
-  members the user chose, at their own direction), optional, for **App
+  members the user chose, at their own direction; a service the family connects
+  learns only home or away, and only once that is allowed in the app, where it
+  is off to start), optional, for **App
   functionality**, encrypted in transit, and the user can ask for it to be
   deleted (Location › Your history › options › Delete my history). Own reminders
   change none of these answers: their positions go to the same server, no other
@@ -142,20 +136,20 @@ Checked against Play's requirements:
 | Not only in the privacy policy or the terms | At the top of the step, above everything else it says, in the main text colour |
 | Uses the word "location" | "NotHomeAlone collects location data to enable …" |
 | And "background", "when the app is closed", "always in use" or "when the app is not in use" | "… even when the app is closed or not in use." |
-| Lists every feature that uses background location | Own reminders at a place, the family map, place alerts and "locate now". Check-ins are taken in the foreground, by a tap. |
+| Lists every feature that uses background location | Own reminders at a place, the family map, place alerts, "locate now", and telling connected services, such as Home Assistant and webhooks, when a member is at a family place. Today they learn only home or away. Check-ins are taken in the foreground, by a tap. |
 | Follows Google's pattern | "[This app] collects location data to enable [feature] … even when the app is closed or not in use." |
 | The member may decline | "Not now" on the first step, where a Child without control has Back and Android's own "Don't allow". "No thanks" on the second, where "Without it" says what declining costs |
 
 The English words:
 
 ```text
-NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and “locate now” even when the app is closed or not in use.
+NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts, “locate now” and telling connected services when you're at a family place, even when the app is closed or not in use.
 ```
 
 The Polish words say the same:
 
 ```text
-NotHomeAlone zbiera dane o lokalizacji, aby działały własne przypomnienia w miejscu, rodzinna mapa, powiadomienia o miejscach i „Zlokalizuj teraz”, nawet gdy aplikacja jest zamknięta lub nieużywana.
+NotHomeAlone zbiera dane o lokalizacji, aby działały własne przypomnienia w miejscu, rodzinna mapa, powiadomienia o miejscach, „Zlokalizuj teraz” i informowanie połączonych usług, kiedy jesteś w miejscu rodziny, nawet gdy aplikacja jest zamknięta lub nieużywana.
 ```
 
 ## The privacy policy (you)
@@ -235,33 +229,40 @@ To samo dotyczy twoich własnych przypomnień w miejscu, jeśli używasz do nich
 
 ## The video
 
-30 seconds or less, in English, on a phone with Android 11 or newer and the
-app in English, signed in to the demo server. Record the screen with
-Android's own screen recorder; no sound is needed. Upload it to YouTube as
-unlisted. One video serves both declarations. It shows both uses: own reminders
-first, as their offer opens with the disclosure, then sharing.
+30 seconds or less, showing one feature, the family map, as declared. Record it
+in English, with the app signed in to the demo server before you start:
+sign-in isn't shown. No sound is needed. Upload it to YouTube as unlisted. One
+video serves both declarations.
+
+**On an emulator.** An emulator with Android 11 or newer and Google Play will
+do. Give it a fake position in its **Extended controls › Location**, at a public
+place such as a park or a town square. A real phone needs a fake position too.
+
+**Nothing private in view.** No real home address may be seen, on the map or
+among the places, and no private notification: use an emulator or phone without
+your own accounts, and clear its notifications first. The demo server's members
+and places are made up.
 
 Before recording, so only the two location steps come up:
 
-- Use a phone whose maker has no checklist of its own, such as a Pixel. In
-  Android's settings for the app, turn battery optimisation and "Pause app
+- In Android's settings for the app, turn battery optimisation and "Pause app
   activity if unused" off, and allow physical activity. Leave location not
-  allowed.
-- Stop sharing, but keep the second member chosen under who sees you. Turn "Use
-  my location for my own reminders" off.
-- Add a place, "Corner shop". In Location › the dots › Reminders, fill in a new
-  reminder: "Buy batteries", You, arrive, Corner shop. Don't save it yet.
+  allowed. On a real phone, use one whose maker has no checklist of its own,
+  such as a Pixel.
+- Stop sharing, but keep the second member chosen under who sees you.
+- Turn "Use my location for my own reminders" off.
+- Sign in as the second member on another emulator or in the web app, with the
+  family map open, and record that screen for the last shot.
 
 | Time | What the screen shows |
 | --- | --- |
-| 0–2 s | The filled-in reminder. Tap "Set the reminder". |
-| 2–8 s | The offer, "For your own reminders", with the disclosure at its top. Hold it for 4 seconds so the words can be read, then tap "Use my location". Only now does Android's first location prompt open: tap **While using the app**. |
-| 8–11 s | "With the app closed", with the disclosure again. Hold it for 2 seconds, then tap Continue. |
-| 11–15 s | Android's settings page for the app's location. Choose **Allow all the time**, then go back. |
-| 15–19 s | Pull down the notification shade: "Used for your own reminders. Nobody else sees it." |
-| 19–22 s | The map. Tap "Share my location". |
-| 22–26 s | Press Home, then swipe the app away from Recents. Pull down the shade: "Sharing your location with …" is still there. |
-| 26–30 s | On a second device (or the web app), the family map shows the phone's member, "Just now". |
+| 0–2 s | The family map. Tap "Share my location". |
+| 2–10 s | "Share your location", with the disclosure at its top. Hold it for 7 seconds so the words can be read, then tap Continue. |
+| 10–12 s | Only now does Android's first location prompt open: tap **While using the app**. |
+| 12–15 s | "With the app closed", with the disclosure again. Hold it for 2 seconds, then tap Continue. |
+| 15–19 s | Android's settings page for the app's location. Choose **Allow all the time**, then go back. |
+| 19–25 s | Press Home, then swipe the app away from Recents. Pull down the notification shade: "Sharing your location with …" is still there. |
+| 25–30 s | The second member's family map, with the first member on it, "Just now". |
 
 If Play's review asks for the "locate now" path, record a second take that
 ends with a member tapping "Locate now" on the second device while the app is
@@ -316,4 +317,5 @@ the `play` build to opening the battery settings list instead, as
 [0003](decisions/0003-android-collection.md) planned.
 
 [play-stalker]: https://support.google.com/googleplay/android-developer/answer/9888380
+[play-foreground]: https://support.google.com/googleplay/android-developer/answer/16965181
 [play-monitoring]: https://support.google.com/googleplay/android-developer/answer/12955211

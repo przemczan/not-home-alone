@@ -323,7 +323,8 @@ class ApiShoppingRepositoryTest {
                 val loadsBefore = listLoads
                 assertFailsWith<ApiProblemException> { repository.deleteItems("l1", setOf("i1", "refused", "i2")) }
                 assertEquals(listOf("gone", "i1", "i1", "refused"), deletes)
-                testScheduler.advanceUntilIdle()
+                // The mock server answers on real threads, which the test's scheduler doesn't wait for.
+                while (listLoads == loadsBefore) awaitItem()
                 assertEquals(loadsBefore + 1, listLoads)
                 cancelAndIgnoreRemainingEvents()
             }

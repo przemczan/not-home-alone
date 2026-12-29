@@ -4364,7 +4364,7 @@
   <string name="location_phone_history_to_now">%1$s to now</string>
   <string name="location_phone_iphone_always">Always</string>
   <string name="location_phone_iphone_choose_body">Your iPhone asks you next, or opens its settings for the app, under Location.</string>
-  <string name="location_phone_iphone_disclosure">NotHomeAlone collects location data to enable your own reminders at a place, the family map and place alerts even when the app is closed or not in use.</string>
+  <string name="location_phone_iphone_disclosure">NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and telling connected services when you're at a family place, even when the app is closed or not in use.</string>
   <string name="location_phone_iphone_in_sight_body">Your iPhone shows an arrow at the top of the screen while it reads your location.</string>
   <string name="location_phone_iphone_keep_open_body">Your iPhone may not start it again by itself. If you did, open it once.</string>
   <string name="location_phone_iphone_keep_open_title">Don't swipe the app away</string>
@@ -4482,7 +4482,7 @@
   <string name="location_phone_setup_background_allow_all_the_time">Allow all the time</string>
   <string name="location_phone_setup_background_choose_body">It's on the next screen, which Android shows.</string>
   <string name="location_phone_setup_background_choose_title">Choose “%1$s”</string>
-  <string name="location_phone_setup_background_disclosure">NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and “locate now” even when the app is closed or not in use.</string>
+  <string name="location_phone_setup_background_disclosure">NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts, “locate now” and telling connected services when you're at a family place, even when the app is closed or not in use.</string>
   <string name="location_phone_setup_background_title">With the app closed</string>
   <string name="location_phone_setup_background_without_body">Sharing stops when your phone restarts or Android closes the app, and “locate now” needs a tap on this phone.</string>
   <string name="location_phone_setup_background_without_title">Without it</string>

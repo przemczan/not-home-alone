@@ -703,7 +703,7 @@
       },
       "background": {
         "title": "Aplikacja w tle",
-        "disclosure": "NotHomeAlone zbiera dane o lokalizacji, aby działały własne przypomnienia w miejscu, rodzinna mapa, powiadomienia o miejscach i „Zlokalizuj teraz”, nawet gdy aplikacja jest zamknięta lub nieużywana.",
+        "disclosure": "NotHomeAlone zbiera dane o lokalizacji, aby działały własne przypomnienia w miejscu, rodzinna mapa, powiadomienia o miejscach, „Zlokalizuj teraz” i informowanie połączonych usług, kiedy jesteś w miejscu rodziny, nawet gdy aplikacja jest zamknięta lub nieużywana.",
         "chooseTitle": "Wybierz „{{option}}”",
         "chooseBody": "Ta opcja jest na następnym ekranie, który pokaże Android.",
         "allowAllTheTime": "Zezwalaj zawsze",
@@ -914,7 +914,7 @@
       "locationLead": "Rodzinna mapa musi wiedzieć, gdzie jest ten telefon. Za chwilę zapyta o to iPhone.",
       "ownRemindersLead": "Przypomnienia o tobie muszą wiedzieć, gdzie jest ten telefon. Za chwilę zapyta o to iPhone.",
       "inSightBody": "Gdy iPhone odczytuje twoją lokalizację, pokazuje strzałkę u góry ekranu.",
-      "disclosure": "NotHomeAlone zbiera dane o lokalizacji, aby działały własne przypomnienia w miejscu, rodzinna mapa i powiadomienia o miejscach, nawet gdy aplikacja jest zamknięta lub nieużywana.",
+      "disclosure": "NotHomeAlone zbiera dane o lokalizacji, aby działały własne przypomnienia w miejscu, rodzinna mapa, powiadomienia o miejscach i informowanie połączonych usług, kiedy jesteś w miejscu rodziny, nawet gdy aplikacja jest zamknięta lub nieużywana.",
       "chooseBody": "Za chwilę zapyta o to iPhone albo otworzy ustawienia aplikacji, gdzie wybierzesz to w lokalizacji.",
       "withoutBody": "Telefon udostępnia lokalizację tylko wtedy, gdy aplikacja jest otwarta na ekranie.",
       "ownRemindersWithoutBody": "Przypomnienia działają tylko wtedy, gdy aplikacja jest otwarta na ekranie.",

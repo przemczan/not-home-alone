@@ -655,7 +655,7 @@
       },
       "background": {
         "title": "With the app closed",
-        "disclosure": "NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and “locate now” even when the app is closed or not in use.",
+        "disclosure": "NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts, “locate now” and telling connected services when you're at a family place, even when the app is closed or not in use.",
         "chooseTitle": "Choose “{{option}}”",
         "chooseBody": "It's on the next screen, which Android shows.",
         "allowAllTheTime": "Allow all the time",
@@ -854,7 +854,7 @@
       "locationLead": "The family map needs to know where this phone is. Your iPhone asks you next.",
       "ownRemindersLead": "Reminders about you need to know where this phone is. Your iPhone asks you next.",
       "inSightBody": "Your iPhone shows an arrow at the top of the screen while it reads your location.",
-      "disclosure": "NotHomeAlone collects location data to enable your own reminders at a place, the family map and place alerts even when the app is closed or not in use.",
+      "disclosure": "NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and telling connected services when you're at a family place, even when the app is closed or not in use.",
       "chooseBody": "Your iPhone asks you next, or opens its settings for the app, under Location.",
       "withoutBody": "Your phone shares only while the app is open on the screen.",
       "ownRemindersWithoutBody": "Your reminders work only while the app is open on the screen.",

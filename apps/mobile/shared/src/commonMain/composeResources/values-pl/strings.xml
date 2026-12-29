@@ -4586,7 +4586,7 @@
   <string name="location_phone_history_to_now">od %1$s do teraz</string>
   <string name="location_phone_iphone_always">Zawsze</string>
   <string name="location_phone_iphone_choose_body">Za chwilę zapyta o to iPhone albo otworzy ustawienia aplikacji, gdzie wybierzesz to w lokalizacji.</string>
-  <string name="location_phone_iphone_disclosure">NotHomeAlone zbiera dane o lokalizacji, aby działały własne przypomnienia w miejscu, rodzinna mapa i powiadomienia o miejscach, nawet gdy aplikacja jest zamknięta lub nieużywana.</string>
+  <string name="location_phone_iphone_disclosure">NotHomeAlone zbiera dane o lokalizacji, aby działały własne przypomnienia w miejscu, rodzinna mapa, powiadomienia o miejscach i informowanie połączonych usług, kiedy jesteś w miejscu rodziny, nawet gdy aplikacja jest zamknięta lub nieużywana.</string>
   <string name="location_phone_iphone_in_sight_body">Gdy iPhone odczytuje twoją lokalizację, pokazuje strzałkę u góry ekranu.</string>
   <string name="location_phone_iphone_keep_open_body">iPhone może jej potem sam nie uruchomić. Jeśli ją zamkniesz, otwórz ją raz.</string>
   <string name="location_phone_iphone_keep_open_title">Nie zamykaj aplikacji przesunięciem</string>
@@ -4714,7 +4714,7 @@
   <string name="location_phone_setup_background_allow_all_the_time">Zezwalaj zawsze</string>
   <string name="location_phone_setup_background_choose_body">Ta opcja jest na następnym ekranie, który pokaże Android.</string>
   <string name="location_phone_setup_background_choose_title">Wybierz „%1$s”</string>
-  <string name="location_phone_setup_background_disclosure">NotHomeAlone zbiera dane o lokalizacji, aby działały własne przypomnienia w miejscu, rodzinna mapa, powiadomienia o miejscach i „Zlokalizuj teraz”, nawet gdy aplikacja jest zamknięta lub nieużywana.</string>
+  <string name="location_phone_setup_background_disclosure">NotHomeAlone zbiera dane o lokalizacji, aby działały własne przypomnienia w miejscu, rodzinna mapa, powiadomienia o miejscach, „Zlokalizuj teraz” i informowanie połączonych usług, kiedy jesteś w miejscu rodziny, nawet gdy aplikacja jest zamknięta lub nieużywana.</string>
   <string name="location_phone_setup_background_title">Aplikacja w tle</string>
   <string name="location_phone_setup_background_without_body">Udostępnianie zatrzyma się po ponownym uruchomieniu telefonu albo gdy Android zamknie aplikację, a „Zlokalizuj teraz” będzie wymagać dotknięcia na tym telefonie.</string>
   <string name="location_phone_setup_background_without_title">Bez tego</string>
