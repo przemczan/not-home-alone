@@ -1,0 +1,7 @@
+New:
+• Send for connections from the mobile app without sharing
+• Choose in the web app which places connections know
+• Tell connections which ticked places members are at
+
+Fixed:
+• Name connected services in the location disclosure
