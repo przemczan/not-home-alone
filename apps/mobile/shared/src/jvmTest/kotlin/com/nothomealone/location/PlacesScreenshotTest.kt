@@ -7,6 +7,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
@@ -23,6 +24,7 @@ import com.nothomealone.location.map.FamilyMapRenderers
 import com.nothomealone.location.map.LatLng
 import com.nothomealone.location.places.AddPlaceUiState
 import com.nothomealone.location.places.AddressResults
+import com.nothomealone.location.places.ConnectionsTick
 import com.nothomealone.location.places.FamilyPlaceResult
 import com.nothomealone.location.places.FoundAddress
 import com.nothomealone.location.places.PlaceActions
@@ -198,6 +200,10 @@ class PlacesScreenshotTest {
             )
         }
 
+    private val ticked = placesState(LocationStates.placesTicked(LocationStates.SCHOOL_ID, LocationStates.HOME_ID))
+    private val noneTicked = placesState(LocationStates.placesTicked()).copy(noneTicked = true)
+    private val tickingSchool = school.copy(tick = ConnectionsTick(ticked = true, saved = false))
+
     private val offline = LoadState.Error(IllegalStateException("offline"))
 
     private val scenes: Map<String, Scene> =
@@ -206,6 +212,11 @@ class PlacesScreenshotTest {
             "location-places-busy" to list(busy),
             "location-places-text-200" to list(busy, fontScale = 2f),
             "location-places-find" to list { onNode(hasSetTextAction()).performTextInput("sch") },
+            "location-places-ticked" to list(ticked),
+            "location-places-ticked-text-200" to list(ticked, fontScale = 2f),
+            "location-places-none-ticked" to list(noneTicked),
+            "location-places-choose-for-connections" to
+                list(noneTicked) { onNode(hasText("Choose a place for connections")).performClick() },
             "location-places-empty" to list(placesState(emptyList())),
             "location-places-loading" to list(PlacesUiState(), act = { mainClock.advanceTimeBy(400) }),
             "location-places-error" to list(PlacesUiState(offline)),
@@ -216,6 +227,8 @@ class PlacesScreenshotTest {
             "location-place" to place(),
             "location-place-open" to place(view = PanelView.Open),
             "location-place-text-200" to place(fontScale = 2f),
+            "location-place-ticked" to
+                place(schoolState(place = LocationStates.school.copy(connectionsMayKnow = true)), view = PanelView.Open),
             "location-place-open-text-200" to place(view = PanelView.Open, fontScale = 2f),
             "location-place-options" to place { onNode(hasContentDescription("More options")).performClick() },
             "location-place-delete" to place(schoolState(askingToDelete = true)),
@@ -225,6 +238,8 @@ class PlacesScreenshotTest {
             "location-place-new" to form(newPlace, name = "Orlik on Polna"),
             "location-place-edit" to form(school.copy(radiusMeters = 200), name = "School"),
             "location-place-edit-text-200" to form(school, name = "School", fontScale = 2f),
+            "location-place-edit-ticked" to form(tickingSchool, name = "School"),
+            "location-place-edit-ticked-text-200" to form(tickingSchool, name = "School", fontScale = 2f),
             "location-place-edit-map-failed" to form(school, name = "School", renderers = failingRenderers),
             "location-place-edit-discard" to
                 form(school, name = "Ola's school") { onNode(hasContentDescription("Close")).performClick() },

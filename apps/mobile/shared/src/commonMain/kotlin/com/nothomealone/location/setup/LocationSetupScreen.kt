@@ -12,6 +12,10 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nothomealone.location.connections.offerFailureText
+import com.nothomealone.location.connections.offerLearnText
+import com.nothomealone.location.connections.offeredToText
+import com.nothomealone.location.data.ConnectionsChoice
 import com.nothomealone.location.reminders.reminderFailureText
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_battery_medium
@@ -23,8 +27,17 @@ import com.nothomealone.resources.ic_footprints
 import com.nothomealone.resources.ic_lock
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_pause
+import com.nothomealone.resources.ic_plug
 import com.nothomealone.resources.ic_smartphone
 import com.nothomealone.resources.ic_users
+import com.nothomealone.resources.location_connections_know_allow
+import com.nothomealone.resources.location_connections_know_offer_also_not_sharing
+import com.nothomealone.resources.location_connections_know_offer_also_not_sharing_body
+import com.nothomealone.resources.location_connections_know_offer_in_sight
+import com.nothomealone.resources.location_connections_know_offer_in_sight_body
+import com.nothomealone.resources.location_connections_know_offer_newest_only
+import com.nothomealone.resources.location_connections_know_offer_newest_only_body
+import com.nothomealone.resources.location_connections_know_title
 import com.nothomealone.resources.location_phone_setup_activity_lead
 import com.nothomealone.resources.location_phone_setup_activity_not_needed_body
 import com.nothomealone.resources.location_phone_setup_activity_not_needed_title
@@ -38,6 +51,8 @@ import com.nothomealone.resources.location_phone_setup_battery_optimisation_titl
 import com.nothomealone.resources.location_phone_setup_battery_title
 import com.nothomealone.resources.location_phone_setup_battery_unused_hint
 import com.nothomealone.resources.location_phone_setup_battery_unused_title
+import com.nothomealone.resources.location_phone_setup_connections_battery_lead
+import com.nothomealone.resources.location_phone_setup_connections_not_needed_body
 import com.nothomealone.resources.location_phone_setup_continue
 import com.nothomealone.resources.location_phone_setup_done
 import com.nothomealone.resources.location_phone_setup_later
@@ -78,6 +93,7 @@ import com.nothomealone.ui.components.DockChoice
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.Meter
 import com.nothomealone.ui.components.PanelText
+import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenRow
@@ -92,9 +108,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * The steps that let the phone send its location in the background, for [purpose]: pushed when sharing goes on, or for
- * the member's own reminders. The member changes settings away
- * from the app, so the screen reads the phone again each time it comes back; once the steps are over it goes back.
+ * The steps that let the phone send its location in the background, for [purpose]: pushed when sharing goes on, for
+ * the member's own reminders, or for what connections know. The member changes settings away from the app, so the screen reads the phone again each time it comes back; once the steps are over it goes back.
  */
 @Composable
 fun LocationSetupScreen(
@@ -106,7 +121,7 @@ fun LocationSetupScreen(
     val over = uiState.step == null
     LaunchedEffect(over) { if (over) navigator.back() }
     val snackbar = rememberSnackbarHostState()
-    LaunchedEffect(uiState.failure) { uiState.failure?.let { snackbar.show(getString(reminderFailureText(it))) } }
+    LaunchedEffect(uiState.failure) { uiState.failure?.let { snackbar.show(getString(failureTextOf(it, uiState))) } }
     LifecycleResumeEffect(viewModel) {
         viewModel.recheck()
         onPauseOrDispose {}
@@ -125,6 +140,13 @@ fun LocationSetupScreen(
         snackbar = snackbar,
     )
 }
+
+/** Why a yes to the offer couldn't be saved. */
+private fun failureTextOf(
+    failure: Exception,
+    uiState: LocationSetupUiState,
+): StringResource =
+    if (uiState.purpose.use == SetupUse.Connections) offerFailureText(failure, uiState.connections) else reminderFailureText(failure)
 
 /** What the steps' buttons and rows do: [LocationSetupScreen] wires them to the ViewModel; tests pass only those they follow. */
 internal class LocationSetupActions(
@@ -145,22 +167,24 @@ internal fun LocationSetupContent(
     snackbar: SnackbarHostState? = null,
 ) {
     val step = uiState.step ?: return
-    val ownReminders = uiState.purpose != SetupPurpose.Sharing
-    val offer = uiState.purpose == SetupPurpose.OwnRemindersOffer && step == SetupStep.Location
+    val use = uiState.purpose.use
+    val offer = uiState.purpose.offer && step == SetupStep.Location
     // An offer on a phone that lacks nothing is a question, not a step.
     val onlyOffer = offer && uiState.count == 1
     val optional = step == SetupStep.PhysicalActivity
     val stepOf = if (optional) Res.string.location_phone_setup_step_of_optional else Res.string.location_phone_setup_step_of
     ScreenLayout(
-        title = titleOf(step, uiState.phone.maker, ownReminders),
+        title = titleOf(step, uiState.phone.maker, use),
         status = if (onlyOffer) null else ScreenStatus(stringResource(stepOf, uiState.number, uiState.count)),
         onBack = actions.onBack,
         modifier = modifier,
         dock = { state ->
             Dock(state = state, snackbar = snackbar) {
                 DockButtonRow(
-                    text = stringResource(if (offer) Res.string.location_reminders_offer_use else Res.string.location_phone_setup_continue),
+                    text = stringResource(if (offer) yesTo(use) else Res.string.location_phone_setup_continue),
                     onClick = actions.onContinue,
+                    // Nobody says yes to what isn't told yet.
+                    enabled = !(offer && use == SetupUse.Connections && uiState.connections == null),
                     busy = uiState.busy,
                     choices =
                         listOfNotNull(
@@ -177,22 +201,19 @@ internal fun LocationSetupContent(
                 when (step) {
                     SetupStep.Location -> {
                         uiState.words.locationDisclosure?.let { PanelText(stringResource(it), prominent = true) }
-                        if (ownReminders) {
-                            OwnRemindersStep(
-                                offer,
-                                uiState.words,
-                            )
-                        } else {
-                            LocationStep(uiState.childWithoutControl, uiState.words)
+                        when (use) {
+                            SetupUse.Sharing -> LocationStep(uiState.childWithoutControl, uiState.words)
+                            SetupUse.OwnReminders -> OwnRemindersStep(offer, uiState.words)
+                            SetupUse.Connections -> ConnectionsStep(uiState.connections, uiState.words.connectionsLead.takeUnless { offer })
                         }
                     }
 
                     SetupStep.Background -> {
-                        BackgroundStep(uiState.backgroundOption, ownReminders, uiState.words)
+                        BackgroundStep(uiState.backgroundOption, use, uiState.words)
                     }
 
                     SetupStep.Battery -> {
-                        BatteryStep(uiState.atStart, uiState.phone, ownReminders, actions)
+                        BatteryStep(uiState.atStart, uiState.phone, use, actions)
                     }
 
                     SetupStep.Maker -> {
@@ -200,7 +221,7 @@ internal fun LocationSetupContent(
                     }
 
                     SetupStep.PhysicalActivity -> {
-                        PhysicalActivityStep(ownReminders)
+                        PhysicalActivityStep(use)
                     }
                 }
             }
@@ -212,12 +233,16 @@ internal fun LocationSetupContent(
 private fun titleOf(
     step: SetupStep,
     maker: PhoneMaker?,
-    ownReminders: Boolean,
+    use: SetupUse,
 ): String =
     when (step) {
         SetupStep.Location -> {
             stringResource(
-                if (ownReminders) Res.string.location_phone_setup_own_reminders_title else Res.string.location_phone_setup_location_title,
+                when (use) {
+                    SetupUse.Sharing -> Res.string.location_phone_setup_location_title
+                    SetupUse.OwnReminders -> Res.string.location_phone_setup_own_reminders_title
+                    SetupUse.Connections -> Res.string.location_connections_know_title
+                },
             )
         }
 
@@ -237,6 +262,10 @@ private fun titleOf(
             stringResource(Res.string.location_phone_setup_activity_title)
         }
     }
+
+/** The words of the yes to an offer of [use]; sharing is never offered here, as its switch is in Your location. */
+private fun yesTo(use: SetupUse): StringResource =
+    if (use == SetupUse.Connections) Res.string.location_connections_know_allow else Res.string.location_reminders_offer_use
 
 /** The words of a step's way out; null where there is none, as a Child without control can't put location off. */
 private fun wayOutOf(
@@ -357,13 +386,45 @@ private fun OwnRemindersStep(
 }
 
 /**
+ * Who would know which places the member is at, and what becomes of their location: the same four facts as in the web's
+ * offer. The [lead] says that the phone asks next, where that isn't an offer first.
+ */
+@Composable
+private fun ConnectionsStep(
+    choice: ConnectionsChoice?,
+    lead: StringResource?,
+) {
+    lead?.let { PanelText(stringResource(it)) }
+    if (choice == null) {
+        PartLoading()
+        return
+    }
+    PointRow(Res.drawable.ic_plug, offeredToText(choice), offerLearnText(choice))
+    PointRow(
+        Res.drawable.ic_eye_off,
+        stringResource(Res.string.location_connections_know_offer_also_not_sharing),
+        stringResource(Res.string.location_connections_know_offer_also_not_sharing_body),
+    )
+    PointRow(
+        Res.drawable.ic_map_pin,
+        stringResource(Res.string.location_connections_know_offer_newest_only),
+        stringResource(Res.string.location_connections_know_offer_newest_only_body),
+    )
+    PointRow(
+        Res.drawable.ic_bell,
+        stringResource(Res.string.location_connections_know_offer_in_sight),
+        stringResource(Res.string.location_connections_know_offer_in_sight_body),
+    )
+}
+
+/**
  * What location is used for with the app closed, then the setting to choose as the platform names it ([option]), or as
  * the app does where it doesn't say, and what the platform can't do.
  */
 @Composable
 private fun BackgroundStep(
     option: String?,
-    ownReminders: Boolean,
+    use: SetupUse,
     words: SetupWords,
 ) {
     PanelText(stringResource(words.backgroundDisclosure))
@@ -378,7 +439,13 @@ private fun BackgroundStep(
     PointRow(
         Res.drawable.ic_circle_alert,
         stringResource(Res.string.location_phone_setup_background_without_title),
-        stringResource(if (ownReminders) words.ownRemindersWithoutBackground else words.withoutBackground),
+        stringResource(
+            when (use) {
+                SetupUse.Sharing -> words.withoutBackground
+                SetupUse.OwnReminders -> words.ownRemindersWithoutBackground
+                SetupUse.Connections -> words.connectionsWithoutBackground
+            },
+        ),
     )
     words.backgroundLimits.forEach { PointRow(it.icon, stringResource(it.title), stringResource(it.body)) }
 }
@@ -391,12 +458,16 @@ private fun BackgroundStep(
 private fun BatteryStep(
     atStart: PhoneReadiness,
     now: PhoneReadiness,
-    ownReminders: Boolean,
+    use: SetupUse,
     actions: LocationSetupActions,
 ) {
     PanelText(
         stringResource(
-            if (ownReminders) Res.string.location_phone_setup_own_reminders_battery_lead else Res.string.location_phone_setup_battery_lead,
+            when (use) {
+                SetupUse.Sharing -> Res.string.location_phone_setup_battery_lead
+                SetupUse.OwnReminders -> Res.string.location_phone_setup_own_reminders_battery_lead
+                SetupUse.Connections -> Res.string.location_phone_setup_connections_battery_lead
+            },
         ),
     )
     if (atStart.batteryOptimised) {
@@ -439,16 +510,16 @@ private fun MakerStep(
 
 /** "Physical activity", in the `play` build only. */
 @Composable
-private fun PhysicalActivityStep(ownReminders: Boolean) {
+private fun PhysicalActivityStep(use: SetupUse) {
     PanelText(stringResource(Res.string.location_phone_setup_activity_lead))
     PointRow(
         Res.drawable.ic_footprints,
         stringResource(Res.string.location_phone_setup_activity_not_needed_title),
         stringResource(
-            if (ownReminders) {
-                Res.string.location_phone_setup_own_reminders_not_needed_body
-            } else {
-                Res.string.location_phone_setup_activity_not_needed_body
+            when (use) {
+                SetupUse.Sharing -> Res.string.location_phone_setup_activity_not_needed_body
+                SetupUse.OwnReminders -> Res.string.location_phone_setup_own_reminders_not_needed_body
+                SetupUse.Connections -> Res.string.location_phone_setup_connections_not_needed_body
             },
         ),
     )

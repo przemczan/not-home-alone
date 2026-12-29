@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.DrawableResource
  * What to know before anything else in a panel, on a grey box, such as why a Parent sent a task back: the [title] over
  * its [text], both whole however long. The [lead] is a picture of what the title says, such as that Parent's avatar, so
  * screen readers skip it. One that leads to what to do about it ([onClick]) has an arrow at its end, another one
- * when it [opensWeb].
+ * when it [opensWeb], and says so in [action] where its text doesn't.
  */
 @Composable
 fun CalloutRow(
@@ -42,12 +42,24 @@ fun CalloutRow(
     text: String,
     modifier: Modifier = Modifier,
     opensWeb: Boolean = false,
+    action: String? = null,
     onClick: (() -> Unit)? = null,
     lead: @Composable () -> Unit,
 ) = CalloutBox(modifier, onClick, lead, opensWeb) {
     Text(text = title, style = DesignLook.rowTitle, color = NhaTheme.colors.foreground)
     Text(text = text, style = NhaTheme.typography.bodySm, color = NhaTheme.colors.mutedForeground)
+    if (action != null) CalloutAction(action)
 }
+
+/** What a tap on a callout does, under its words. */
+@Composable
+private fun CalloutAction(text: String) =
+    Text(
+        text = text,
+        style = NhaTheme.typography.bodySm,
+        fontWeight = NhaFontWeight.weightSemibold,
+        color = NhaTheme.colors.foreground,
+    )
 
 /** The grey box every kind of callout stands on: the [lead], the [words] and, for one that opens something, its [end]. */
 @Composable
@@ -102,14 +114,7 @@ fun NoteRow(
     onClick: (() -> Unit)? = null,
 ) = CalloutBox(modifier, onClick, lead = { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.mutedForeground) }) {
     Text(text = text, style = NhaTheme.typography.bodySm, color = NhaTheme.colors.foreground)
-    if (supporting != null) {
-        Text(
-            text = supporting,
-            style = NhaTheme.typography.bodySm,
-            fontWeight = NhaFontWeight.weightSemibold,
-            color = NhaTheme.colors.foreground,
-        )
-    }
+    if (supporting != null) CalloutAction(supporting)
 }
 
 /**

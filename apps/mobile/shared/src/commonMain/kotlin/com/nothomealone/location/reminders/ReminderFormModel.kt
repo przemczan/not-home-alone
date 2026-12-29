@@ -9,7 +9,7 @@ import com.nothomealone.location.data.Reminder
 import com.nothomealone.location.data.ReminderChanges
 import com.nothomealone.location.data.ReminderProblem
 import com.nothomealone.location.data.RemindersRepository
-import com.nothomealone.location.phone.OwnReminderSending
+import com.nothomealone.location.phone.SendingWithoutSharing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -33,7 +33,7 @@ data class ReminderSaved(
 @Stable
 class ReminderFormModel(
     private val repository: RemindersRepository,
-    private val sending: OwnReminderSending,
+    private val sending: SendingWithoutSharing,
     private val scope: CoroutineScope,
 ) {
     private val savedChannel = Channel<ReminderSaved>(Channel.BUFFERED)

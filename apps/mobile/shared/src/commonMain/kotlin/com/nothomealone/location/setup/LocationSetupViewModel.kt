@@ -2,6 +2,7 @@ package com.nothomealone.location.setup
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nothomealone.location.data.ConnectionsChoice
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,18 +19,19 @@ import kotlinx.coroutines.launch
  * granted, so it runs even if the member leaves before the last step; without location the steps end there, as none
  * after it can help, and "Sharing may stop" or the reminder itself names what is missing.
  *
- * An offer ([SetupPurpose.OwnRemindersOffer]) sends nothing until the member says yes to it, which [useOwnLocation]
- * saves first.
+ * An offer ([SetupPurpose.offer]) sends nothing until the member says yes to it, which [saveYes] saves first.
  */
 class LocationSetupViewModel(
     private val phone: PhoneSetup,
     private val purpose: SetupPurpose,
     /** Starts sending for the [purpose]: Android lets the app. */
     private val startSending: () -> Unit,
-    /** Lets the member's own reminders use their location, on the server. */
-    private val useOwnLocation: suspend () -> Unit,
+    /** Saves on the server that the member allows what the [purpose] offers. */
+    private val saveYes: suspend () -> Unit,
     /** A Child without control can't say "Not now" to location, and is told their Parents see them. */
     childWithoutControl: Flow<Boolean>,
+    /** What connections would learn, which their offer names; null until it is known. */
+    connections: Flow<ConnectionsChoice?>,
 ) : ViewModel() {
     private val plan: List<SetupStep>
     private val atStart: PhoneReadiness
@@ -40,12 +42,12 @@ class LocationSetupViewModel(
         atStart = readiness
         plan = stepsFor(purpose, readiness)
         walk = MutableStateFlow(Walk(index = 0, readiness = readiness))
-        if (readiness.location && purpose != SetupPurpose.OwnRemindersOffer) startSending()
+        if (readiness.location && !purpose.offer) startSending()
     }
 
     val uiState: StateFlow<LocationSetupUiState> =
-        combine(walk, childWithoutControl) { walk, child -> uiStateOf(walk, child) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, uiStateOf(walk.value, childWithoutControl = false))
+        combine(walk, childWithoutControl, connections, ::uiStateOf)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, uiStateOf(walk.value, childWithoutControl = false, connections = null))
 
     private val step: SetupStep? get() = plan.getOrNull(walk.value.index)
 
@@ -57,7 +59,11 @@ class LocationSetupViewModel(
         act {
             when (step) {
                 SetupStep.Location -> {
-                    if (purpose == SetupPurpose.OwnRemindersOffer) useOwnLocation()
+                    if (purpose.offer) {
+                        // Before the yes is known, so the steps don't open by themselves for it on top of these.
+                        phone.recordStepsOpened(purpose.use)
+                        saveYes()
+                    }
                     askLocation()
                 }
 
@@ -150,6 +156,7 @@ class LocationSetupViewModel(
     private fun uiStateOf(
         walk: Walk,
         childWithoutControl: Boolean,
+        connections: ConnectionsChoice?,
     ): LocationSetupUiState =
         LocationSetupUiState(
             step = plan.getOrNull(walk.index),
@@ -159,6 +166,7 @@ class LocationSetupViewModel(
             phone = walk.readiness,
             backgroundOption = phone.backgroundOptionLabel(),
             childWithoutControl = childWithoutControl,
+            connections = connections,
             busy = walk.busy,
             purpose = purpose,
             failure = walk.failure,
@@ -193,4 +201,6 @@ data class LocationSetupUiState(
     /** Why the step's last answer couldn't be saved; null while it could. */
     val failure: Exception? = null,
     val words: SetupWords = androidSetupWords,
+    /** What connections would learn, for the steps about them; null until it is known. */
+    val connections: ConnectionsChoice? = null,
 )

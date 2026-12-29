@@ -3,7 +3,7 @@ package com.nothomealone.location
 import com.nothomealone.links.AppLink
 import com.nothomealone.live.LiveProtocol
 import com.nothomealone.location.data.LocationQueries
-import com.nothomealone.location.phone.OwnReminderSending
+import com.nothomealone.location.phone.SendingWithoutSharing
 import com.nothomealone.location.reminders.FakeRemindersRepository
 import com.nothomealone.location.reminders.RemindAtPlaceAction
 import com.nothomealone.modules.ModuleAccess
@@ -20,12 +20,15 @@ import kotlin.time.Clock
 
 class LocationModuleEntryTest {
     private val entry =
-        LocationModuleEntry(RemindAtPlaceAction(FakeRemindersRepository(), emptyFlow(), OwnReminderSending(canSend = true), Clock.System))
+        LocationModuleEntry(
+            RemindAtPlaceAction(FakeRemindersRepository(), emptyFlow(), SendingWithoutSharing(canSend = true), Clock.System),
+        )
     private val mapAndHistory = setOf(LocationQueries.MEMBERS, LocationQueries.HISTORY)
     private val places =
         setOf(
             LocationQueries.PLACES,
             LocationQueries.PLACE_ALERTS,
+            LocationQueries.CONNECTIONS_CHOICE,
             LocationQueries.MEMBERS,
             LocationQueries.REMINDERS,
         )
@@ -47,6 +50,7 @@ class LocationModuleEntryTest {
                 "location.place-deleted" to places,
                 "location.map-changed" to setOf(LocationQueries.MAP),
                 "location.reminders-changed" to setOf(LocationQueries.REMINDERS),
+                LiveProtocol.NOTIFICATIONS_CHANGED to setOf(LocationQueries.CONNECTIONS_CHOICE),
                 LiveProtocol.MODULE_SWITCHED to setOf(LocationQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(LocationQueries.ROOT),
             )

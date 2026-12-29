@@ -120,16 +120,18 @@ To be called instead of keeping a socket open, use
 **Know which places members are at** tells whether each member is at each place you ticked: `at`,
 `not-at` or `unknown`, never where else someone is. Three things are needed:
 
-1. **A ticked place.** A Parent ticks each place connections may know about. If you
-   had a Home before the update, it is ticked already.
-2. **Each member's yes.** It is off to start. For a Child who doesn't control their
-   own location, a Parent chooses.
-3. **A phone that sends its position.** Until the mobile app has its part, it does
-   that only while the member shares their location with someone in the family.
-   Otherwise they are `unknown`.
-
-> **The screens for the first two aren't built yet.** They come to the web app first,
-> then to the mobile app.
+1. **A ticked place.** A Parent turns on **Connections may know about this place** in
+   the place's form, in the web app or the mobile app. If you had a Home before the
+   update, it is ticked already.
+2. **Each member's yes.** It is off to start. Each member turns it on under **What
+   connections know** in Location: on the web under Sharing, in the mobile app under
+   Your location. For a Child who doesn't control their own location, a Parent
+   chooses on the Child's page.
+3. **A phone that sends its position.** After a yes, open the mobile app once and
+   allow what it asks for. The phone then sends for connections even while the member
+   shares with nobody. An older app does that only while they share; otherwise they
+   are `unknown`. A yes from before the update covers only what they share, until they
+   allow more.
 
 ```sh
 curl -H "Authorization: Bearer $TOKEN" "$ADDRESS/api/v1/integrations/places"

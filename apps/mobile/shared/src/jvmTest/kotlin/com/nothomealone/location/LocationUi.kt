@@ -114,13 +114,16 @@ internal fun placesState(places: List<Place> = LocationStates.places): PlacesUiS
     )
 
 /** Design 4.3: School as Anna sees it, Ola there now, Ewa not sharing with her, with the delete confirm when [askingToDelete]. */
-internal fun schoolState(askingToDelete: Boolean = false): PlaceUiState {
+internal fun schoolState(
+    askingToDelete: Boolean = false,
+    place: Place = LocationStates.school,
+): PlaceUiState {
     val onMap = LocationStates.atSchool.associateBy { it.member.id }
     return PlaceUiState(
         place =
             LoadState.Content(
                 PlaceDetails(
-                    place = LocationStates.school,
+                    place = place,
                     addedBy = LocationStates.tomek,
                     hereNow = listOfNotNull(onMap["m2"]),
                     mayEdit = true,

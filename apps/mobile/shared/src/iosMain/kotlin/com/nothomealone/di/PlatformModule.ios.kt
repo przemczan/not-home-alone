@@ -36,9 +36,9 @@ import com.nothomealone.location.phone.LocationServiceControl
 import com.nothomealone.location.phone.LocationSource
 import com.nothomealone.location.phone.MovementDetector
 import com.nothomealone.location.phone.NsLogLocationJournal
-import com.nothomealone.location.phone.OwnReminderSending
 import com.nothomealone.location.phone.PauseEndAlarm
 import com.nothomealone.location.phone.PhoneLocationMonitor
+import com.nothomealone.location.phone.SendingWithoutSharing
 import com.nothomealone.location.phone.SharingAfterWakeUps
 import com.nothomealone.location.phone.SharingResumption
 import com.nothomealone.location.phone.SharingSession
@@ -127,7 +127,7 @@ private fun Module.locationSharing() {
     single<BatteryLevel>(createdAtStart = true) { IosBatteryLevel() }
     single<PhoneLocationMonitor>(createdAtStart = true) { IosPhoneLocationMonitor(get()) }
     single<LocationServiceControl> { IosLocationService(get(), get<AppScope>()) { get<SharingSession>() } }
-    single { OwnReminderSending(canSend = true) }
+    single { SendingWithoutSharing(canSend = true) }
     single { BackgroundLocationPermission { CLLocationManager().allowsAlways } }
     single { IosPauseEndAlarm(get(), get()) } bind PauseEndAlarm::class
     single<PhoneSetup> { IosPhoneSetup(get()) }

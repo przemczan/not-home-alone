@@ -15,7 +15,7 @@ import com.nothomealone.location.data.ReminderNotWorking
 import com.nothomealone.location.data.ReminderPlace
 import com.nothomealone.location.data.ReminderProblem
 import com.nothomealone.location.data.SharingState
-import com.nothomealone.location.phone.OwnReminderSending
+import com.nothomealone.location.phone.SendingWithoutSharing
 import com.nothomealone.modules.ActionItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -164,5 +164,5 @@ class ReminderFormTest {
     private fun TestScope.model(
         repository: FakeRemindersRepository,
         canSend: Boolean,
-    ) = ReminderFormModel(repository, OwnReminderSending(canSend), TestScope(UnconfinedTestDispatcher(testScheduler)))
+    ) = ReminderFormModel(repository, SendingWithoutSharing(canSend), TestScope(UnconfinedTestDispatcher(testScheduler)))
 }

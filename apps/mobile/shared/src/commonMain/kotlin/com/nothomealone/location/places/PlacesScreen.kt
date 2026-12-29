@@ -21,16 +21,20 @@ import androidx.compose.ui.text.intl.Locale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.language.LocalAppLanguage
+import com.nothomealone.location.LocationEditPlaceRoute
 import com.nothomealone.location.LocationNewPlaceRoute
 import com.nothomealone.location.LocationPlaceRoute
 import com.nothomealone.location.data.AddressResult
+import com.nothomealone.location.data.PlaceIcon
 import com.nothomealone.location.data.PlaceLimits
 import com.nothomealone.location.ui.mapLanguageOf
 import com.nothomealone.location.ui.rememberOfflineStatus
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_map_pin
+import com.nothomealone.resources.ic_plug
 import com.nothomealone.resources.ic_plus
+import com.nothomealone.resources.location_phone_connections_choose_aplace
 import com.nothomealone.resources.location_phone_places_add_typed
 import com.nothomealone.resources.location_phone_places_alerts_arrive
 import com.nothomealone.resources.location_phone_places_alerts_both
@@ -48,6 +52,9 @@ import com.nothomealone.resources.location_phone_places_none_yet
 import com.nothomealone.resources.location_phone_places_not_loaded
 import com.nothomealone.resources.location_phone_places_other_places
 import com.nothomealone.resources.location_phone_places_someone_here
+import com.nothomealone.resources.location_places_connections_badge
+import com.nothomealone.resources.location_places_connections_none_ticked
+import com.nothomealone.resources.location_places_connections_which
 import com.nothomealone.resources.location_places_empty_title
 import com.nothomealone.resources.location_places_list_label
 import com.nothomealone.resources.location_places_no_alerts
@@ -64,14 +71,17 @@ import com.nothomealone.ui.components.DesignSurface
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockFieldRow
+import com.nothomealone.ui.components.DockNextStep
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockTryAgainRow
 import com.nothomealone.ui.components.FindText
+import com.nothomealone.ui.components.Icon
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LocalDesignSurface
 import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
+import com.nothomealone.ui.components.PanelTitle
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.RowsSection
@@ -121,6 +131,7 @@ fun PlacesScreen(
                 onBack = navigator::back,
                 onRefresh = viewModel::refresh,
                 onOpen = { navigator.push(LocationPlaceRoute(it)) },
+                onTick = { navigator.push(LocationEditPlaceRoute(it, startsTicked = true)) },
                 search =
                     AddPlaceActions(
                         onUseWhereIAm = {
@@ -140,6 +151,8 @@ internal class PlacesActions(
     /** Pull to refresh and "Try again". */
     val onRefresh: suspend () -> Unit = {},
     val onOpen: (placeId: String) -> Unit = {},
+    /** A place chosen for connections: its form, ready to save with the tick. */
+    val onTick: (placeId: String) -> Unit = {},
     val search: AddPlaceActions = AddPlaceActions(),
 )
 
@@ -154,7 +167,8 @@ internal class AddPlaceActions(
 /**
  * The places as drawn from [uiState]: those someone is at first, then the others, each with the member's alerts for it.
  * The dock's field finds a place by its name, and for a member with edit offers to add what is typed; that and the plus
- * open the [search] in a panel of its own, with its own text in [searchText].
+ * open the [search] in a panel of its own, with its own text in [searchText]. While no place is ticked for connections,
+ * the next step lets a Parent choose one.
  */
 @Composable
 internal fun PlacesContent(
@@ -169,6 +183,7 @@ internal fun PlacesContent(
     val find = rememberFindText()
     val places = (uiState.places as? LoadState.Content)?.data
     var searching by rememberSaveable { mutableStateOf(false) }
+    var ticking by rememberSaveable { mutableStateOf(false) }
 
     fun closeSearch() {
         searching = false
@@ -193,6 +208,16 @@ internal fun PlacesContent(
         dock = { dock ->
             Dock(
                 state = dock,
+                nextStep =
+                    if (uiState.noneTicked && !places.isNullOrEmpty()) {
+                        DockNextStep(
+                            text = stringResource(Res.string.location_phone_connections_choose_aplace),
+                            icon = Res.drawable.ic_plug,
+                            onClick = { ticking = true },
+                        )
+                    } else {
+                        null
+                    },
                 panel =
                     when {
                         searching && places != null -> {
@@ -202,6 +227,10 @@ internal fun PlacesContent(
                                 onOpen = actions.onOpen,
                                 onClose = ::closeSearch,
                             )
+                        }
+
+                        ticking && places != null -> {
+                            tickPanel(places, onTick = actions.onTick, onClose = { ticking = false })
                         }
 
                         find.open && places != null -> {
@@ -335,7 +364,7 @@ private fun alertsText(row: PlaceRow): String {
 @Composable
 internal fun aroundText(radiusMeters: Int): String = stringResource(Res.string.location_phone_places_around, radiusText(radiusMeters))
 
-/** A place in a list or in what the dock found: its icon, its name over [supporting], and who is there now. */
+/** A place in a list or in what the dock found: its icon, its name over [supporting], whether connections may know about it, and who is there now. */
 @Composable
 private fun PlaceListRow(
     row: PlaceRow,
@@ -351,6 +380,14 @@ private fun PlaceListRow(
                 horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (row.place.connectionsMayKnow == true) {
+                    Icon(
+                        icon = Res.drawable.ic_plug,
+                        contentDescription = stringResource(Res.string.location_places_connections_badge),
+                        size = NhaSpacing.space5,
+                        tint = NhaTheme.colors.mutedForeground,
+                    )
+                }
                 if (row.hereNow.isEmpty()) RowArrow() else HereNowAvatars(row.hereNow)
             }
         },
@@ -430,6 +467,23 @@ private fun foundPanel(
             )
         } else if (found.isEmpty()) {
             NoMatchText(stringResource(Res.string.location_phone_places_no_match))
+        }
+    }
+}
+
+/** "Which places may connections know about?": one opens its form with the tick on, those with the home icon first. */
+@Composable
+private fun tickPanel(
+    places: List<PlaceRow>,
+    onTick: (placeId: String) -> Unit,
+    onClose: () -> Unit,
+): DockPanel {
+    val title = stringResource(Res.string.location_places_connections_which)
+    return DockPanel(key = "place-to-tick", title = title, onClose = onClose) {
+        val dock = LocalDockState.current
+        PanelTitle(title, supporting = stringResource(Res.string.location_places_connections_none_ticked))
+        places.sortedByDescending { it.place.icon == PlaceIcon.Home }.forEach { row ->
+            PlaceListRow(row, supporting = aroundText(row.place.radiusMeters), onOpen = { dock.closeThen { onTick(it) } })
         }
     }
 }

@@ -25,9 +25,10 @@ Android 8.0 (API 26) and newer
 
 ## The location service
 
-A `location` foreground service runs while the member shares, or while "Use my
+A `location` foreground service runs while the member shares, while "Use my
 location for my own reminders" is on and a reminder about themselves is set
-([own reminders](#own-reminders)).
+([own reminders](#own-reminders)), or while connections need it
+([for connections](#for-connections)).
 
 - **Starts:** when the member switches sharing on (or a Child without control
   first opens the app with sharing set), when a pause ends, on
@@ -56,12 +57,13 @@ location for my own reminders" is on and a reminder about themselves is set
   404 `module-switched-off`) or from a permissions-changed event; a pause or
   stop set on another device, from `sharing` in the answer
   ([api.md](api.md#routes)).
-  When own reminders still need it, a pause or stop doesn't end it for good
-  ([own reminders](#own-reminders)).
+  When own reminders or connections still need it, a pause or stop doesn't end it
+  for good ([own reminders](#own-reminders)).
 - **Its notification** says what the location is used for, in a low-importance
   channel. Its title is "Using your location" until the server has said what
-  for. Then it says that the member shares and with whom, or, while nobody sees
-  them, "Used for your own reminders. Nobody else sees it."
+  for. Then it says that the member shares and with whom, or, while nobody in
+  the family sees them, that it is used for their own reminders, for
+  [connections](#for-connections) or for both.
 - **Uploads run inside it,** not in a `dataSync` service.
 - **Not on a shared device:** sharing can't be switched on in a session signed
   in as a shared device
@@ -78,15 +80,16 @@ For a member's own reminders at a place ([reminders.md](reminders.md),
 [0011](decisions/0011-reminders-at-a-place.md)), the phone also sends while they
 share with nobody.
 
-- **What it sends for** is the server's word: sharing, own reminders only, or
-  nothing. The phone reports that it can send for own reminders with
-  `PUT /api/v1/location/reminders/phone`, and the answer says whether to. Nothing
-  is sent before that check. A server older than reminders at a place answers
-  404, which counts as no.
+- **What it sends for** is the server's word: sharing, only own reminders,
+  connections or both, or nothing. The phone reports what it can send for with
+  `PUT /api/v1/location/sending/phone`, and the answer says what to send for.
+  Nothing is sent before that check. On a server without that route it asks
+  `PUT /api/v1/location/reminders/phone`, about own reminders alone; one older
+  than reminders at a place answers 404 there too, which counts as no.
 - **Checked again** while the service runs: when the app comes back to the
   foreground, the connection comes back, sharing is switched on, a pause ends, or
   the member's reminders or the switch change. Each upload's answer says it too,
-  in `sharing` and `sendForOwnReminders`.
+  in `sharing` and `sendFor` (`sendForOwnReminders` from an older server).
 - **From sharing to own reminders only:** the phone clears its queue, so
   positions queued before a pause or stop never go out as shared. A pause or stop
   on this phone stops the service first, then starts it again for own reminders
@@ -96,16 +99,15 @@ share with nobody.
   never shared.
 - **The switch** is in the reminders list's options, in Your location and in the
   pause panel.
-- **Whether the phone can send for this** is said by `OwnReminderSending`
+- **Whether the phone can send for this** is said by `SendingWithoutSharing`
   alone. The screens ask it for the offer and the switch
   ([reminders.md](reminders.md#on-an-iphone)).
 
 ### For connections
 
-**The server's part is built, the app's [isn't yet](/tasks/23fed896-1b02-40f7-8bb5-783da871286f)**
-([integrations 0008](../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)). The phone will send for what
-connections are told as it does for own reminders, also while the member shares with
-nobody:
+The phone sends for what connections are told as it does for own reminders, also while
+the member shares with nobody
+([integrations 0008](../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)):
 
 - **Only while** the member allowed it without sharing, a place is ticked, and a
   connection or webhook asks for it. The server works that out, and the phone
@@ -114,9 +116,12 @@ nobody:
   connections still need it. The queue is cleared as above.
 - **Its notification** says "Used to tell connections which places you're at. Nobody
   in the family sees it.", and names own reminders too when both use it.
-- **The offer** takes the place of step 1 of the
-  [permissions](#permissions-in-steps), with the same disclosure.
-- **An app that can't send for this** goes on as before, and the member is told
+- **Checked again** also when the member changes the choice on this phone or ticks a
+  place there. A start decided elsewhere reaches it when the app next opens, a stop
+  with its next upload.
+- **The switch** is in Your location, under "What connections know", and where the
+  member pauses or stops sharing.
+- **An app too old for this** sends only while the member shares, and they are told
   "Update NotHomeAlone on your phone".
 
 ## Modes
@@ -171,6 +176,13 @@ phone needs, "Step 2 of 5", with "optional" on physical activity:
   isn't in use. It takes the place of step 1 and opens with the same disclosure,
   then come Android's prompt and the other steps. With the permissions granted
   already, the offer is a single screen ([design](design/reminders.html#android)).
+- **For connections,** the steps start the same way from the offer "What connections
+  know", which opens when the member turns the choice on, or allows it without
+  sharing after an earlier yes
+  ([design](../integrations/design/places-for-connections.html#android)).
+- **Allowed away from this phone,** the steps open by themselves the first time the
+  app opens after, once on each install: for a Child without control whose sharing
+  is on, and for a member who said yes to connections on the web.
 - A member who declines background still shares while a service started in
   the app runs; sharing doesn't come back after a reboot, a kill, or a pause
   that ends with the app closed, and "locate now" needs a tap.
@@ -214,8 +226,8 @@ are", in a silent channel of its own, then:
 
 - the service runs: it switches to live mode;
 - it doesn't, and the member granted background: the app starts the service
-  for live mode and stops it after, unless sharing is on or own reminders need
-  it;
+  for live mode and stops it after, unless sharing is on, or own reminders or
+  connections need it;
 - otherwise: tapping the notification starts it.
 
 A run the push or the tap starts is live from its start, and like any run

@@ -193,6 +193,20 @@ class FakeLocationRepository(
         placesState.value = LoadState.Content(currentPlaces().filter { it.id != placeId }, LocationStates.LOADED_AT)
     }
 
+    /** What ticking a place for connections throws while set, apart from [failure]. */
+    var tickFailure: Exception? = null
+
+    override suspend fun setConnectionsMayKnow(
+        placeId: String,
+        mayKnow: Boolean,
+    ): Place {
+        calls += "setConnectionsMayKnow $placeId $mayKnow"
+        tickFailure?.let { throw it }
+        val places = currentPlaces().map { if (it.id == placeId) it.copy(connectionsMayKnow = mayKnow) else it }
+        placesState.value = LoadState.Content(places, LocationStates.LOADED_AT)
+        return places.first { it.id == placeId }
+    }
+
     override suspend fun setPlaceAlerts(alerts: List<PlaceAlert>): List<PlaceAlert> {
         calls += "setPlaceAlerts ${alerts.joinToString(",") { "${it.placeId}/${it.memberId}/${it.onArrive}/${it.onLeave}" }}"
         alertsAnswer?.await()

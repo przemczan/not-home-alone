@@ -81,11 +81,11 @@ interface PhoneSetup {
     /** Done on the maker's checklist: it isn't offered again. */
     fun finishMakerChecklist()
 
-    /** Whether the steps already opened by themselves on this install, for a Child without control ([StepsOnFirstOpen]). */
-    fun stepsOpenedOnFirstOpen(): Boolean
+    /** Whether the steps for [use] need not open by themselves any more on this install ([StepsOnFirstOpen]). */
+    fun stepsOpened(use: SetupUse): Boolean
 
-    /** The steps opened by themselves: they don't again on this install. */
-    fun recordStepsOpenedOnFirstOpen()
+    /** The steps for [use] opened: they don't open by themselves again on this install. */
+    fun recordStepsOpened(use: SetupUse)
 
     /** Android's Location settings, where Location is switched on. */
     fun openLocationSettings()

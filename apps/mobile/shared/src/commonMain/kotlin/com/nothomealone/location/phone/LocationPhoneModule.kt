@@ -12,7 +12,7 @@ import org.koin.dsl.module
  * Sharing the phone's location (docs/location/android.md): what starts the `location` service, and a
  * [SharingSession] for each of its runs. The platform module gives the phone's side: the [LocationSource],
  * [MovementDetector], [BatteryLevel], [PhoneLocationMonitor], [LocationServiceControl], [BackgroundLocationPermission],
- * [PauseEndAlarm], [OwnReminderSending] and [LocationJournal]. "Locate now" handles its push's action for notifications.
+ * [PauseEndAlarm], [SendingWithoutSharing] and [LocationJournal]. "Locate now" handles its push's action for notifications.
  */
 val locationPhoneModule: Module =
     module {

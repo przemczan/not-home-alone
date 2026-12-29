@@ -11,6 +11,9 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.checkin.CheckInPosition
 import com.nothomealone.location.checkin.CheckInRefusal
 import com.nothomealone.location.checkin.CheckInUiState
+import com.nothomealone.location.connections.ConnectionsChoiceUiState
+import com.nothomealone.location.data.ConnectionsChoice
+import com.nothomealone.location.data.UnknownBecause
 import com.nothomealone.location.phone.LocationFix
 import com.nothomealone.location.reminders.RemindersUiState
 import com.nothomealone.location.reminders.sendingForOwnReminders
@@ -44,6 +47,7 @@ class YourLocationScreenshotTest {
         val missing: List<MissingSetting> = emptyList(),
         val checkIn: CheckInUiState = CheckInUiState(),
         val reminders: RemindersUiState = RemindersUiState(),
+        val connections: ConnectionsChoice? = null,
         val fontScale: Float = 1f,
         val act: ComposeUiTest.() -> Unit = {},
     )
@@ -61,6 +65,9 @@ class YourLocationScreenshotTest {
             position = CheckInPosition.Found(LocationFix(52.2297, 21.0122, 12.0, LocationStates.NOW)),
             mayPostToChat = true,
         )
+
+    /** Anna said yes before it covered sending without sharing. */
+    private val earlierYes = LocationStates.annaKnown.copy(withoutSharing = false)
 
     private val scenes: Map<String, Scene> =
         mapOf(
@@ -85,6 +92,36 @@ class YourLocationScreenshotTest {
                 Scene(MapPanel.CheckIn, checkIn = annasCheckIn.copy(position = CheckInPosition.Finding)),
             "location-check-in-refused" to
                 Scene(MapPanel.CheckIn, checkIn = annasCheckIn.copy(refusal = CheckInRefusal.Failed)),
+            "location-options-connections" to Scene(MapPanel.YourLocation, connections = LocationStates.annaKnown),
+            "location-options-paused-connections" to
+                Scene(MapPanel.YourLocation, sharingState(LocationStates.annasPause), connections = LocationStates.annaKnown),
+            "location-options-paused-connections-earlier-yes" to
+                Scene(
+                    MapPanel.YourLocation,
+                    sharingState(LocationStates.annasPause),
+                    connections = earlierYes.copy(unknownBecause = UnknownBecause.NotSharing),
+                ),
+            "location-map-off-connections" to
+                Scene(null, sharingState(LocationStates.annasSharing.copy(stopped = true)), connections = LocationStates.annaKnown),
+            "location-pause-connections" to Scene(MapPanel.Pause, connections = LocationStates.annaKnown),
+            "location-pause-connections-earlier-yes" to Scene(MapPanel.Pause, connections = earlierYes),
+            "location-connections-know" to Scene(MapPanel.ConnectionsKnow, connections = LocationStates.annaKnown),
+            "location-connections-know-text-200" to
+                Scene(MapPanel.ConnectionsKnow, connections = LocationStates.annaKnown, fontScale = 2f),
+            "location-connections-know-off" to
+                Scene(MapPanel.ConnectionsKnow, connections = LocationStates.annaKnown.copy(mayKnow = false, withoutSharing = false)),
+            "location-connections-know-earlier-yes" to Scene(MapPanel.ConnectionsKnow, connections = earlierYes),
+            "location-connections-know-no-place" to
+                Scene(
+                    MapPanel.ConnectionsKnow,
+                    connections = LocationStates.annaKnown.copy(places = emptyList(), unknownBecause = UnknownBecause.NoPlaceTicked),
+                ),
+            "location-connections-know-child-without-control" to
+                Scene(
+                    MapPanel.ConnectionsKnow,
+                    sharingState(LocationStates.olasSharing, me = LocationStates.olaSignedIn),
+                    connections = LocationStates.annaKnown.copy(withoutSharing = false, parentDecides = true),
+                ),
         )
 
     @Composable
@@ -99,6 +136,7 @@ class YourLocationScreenshotTest {
                     backgroundOption = "Allow all the time",
                     checkIn = scene.checkIn,
                     reminders = scene.reminders,
+                    connections = ConnectionsChoiceUiState(LoadState.Content(scene.connections, LocationStates.LOADED_AT)),
                 ),
             canSetUpMap = false,
             now = LocationStates.NOW,

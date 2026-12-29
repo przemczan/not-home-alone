@@ -65,9 +65,7 @@ its own repository; this is the server's side. The sources are in
 
 ## Places for connections
 
-> **Built on the server and in the web app, not released yet.** The
-> [mobile app's screens and the phone's sending for connections](/tasks/23fed896-1b02-40f7-8bb5-783da871286f)
-> come next.
+> **Built** on the server, in the web app and in the mobile app, not released yet.
 
 A connection with **Know which places members are at** reads, at `GET /api/v1/integrations/places`,
 whether each member who chose it is at each place a Parent ticked: `at`, `not-at`
@@ -96,8 +94,8 @@ holds the contract and every rule.
   connections there are now. When one is added later, members who said yes are told.
 - **A member's own yes** also covers sending without sharing: their phone then sends
   for connections alone, and no family member sees it
-  ([when](decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)). No
-  app does this yet.
+  ([when](decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)). An app
+  from before this sends only while they share.
 - **A yes given to home or away** covers only what the member shares, until they
   allow more.
 - For a **Child without control** of their own location

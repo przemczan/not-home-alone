@@ -88,7 +88,7 @@ class LocationSharingStarterTest {
                         SharingStatus(api, family, session, clock),
                         pauseEnd,
                         api,
-                        OwnReminderSending(canSend = true),
+                        SendingWithoutSharing(canSend = true),
                     ),
                 phoneLocation = FakePhoneLocationMonitor(),
                 phoneState = PhoneStateReporter(api, session, RecordingJournal(), clock),
@@ -198,7 +198,7 @@ class LocationSharingStarterTest {
     fun aStopHereStartsTheServiceAgainForOwnRemindersWithNothingLeftQueued() =
         runTest {
             val rig = Rig(this)
-            rig.api.sendForOwnReminders = { true }
+            rig.api.sendFor = { setOf(PrivatePurpose.OwnReminders) }
             started(rig)
             val queued = QueuedPositionEntity("q1", 52.0, 21.0, 10.0, START.toEpochMilliseconds(), LocationMode.Still.wire, false, null)
             rig.queue.add(listOf(queued), LocationTuning.QUEUE_CAP)
@@ -217,15 +217,15 @@ class LocationSharingStarterTest {
         runTest {
             val rig = Rig(this)
             rig.api.sharing = sharingJson(stopped = true)
-            rig.api.sendForOwnReminders = {
+            rig.api.sendFor = {
                 throw ApiProblemException(ApiProblem(type = "/problems/not-found", title = "Not found", status = 404), Headers.Empty)
             }
             started(rig)
             assertFalse(rig.running)
-            assertEquals(listOf(true), rig.api.reminderPhones)
+            assertEquals(listOf(PrivatePurpose.entries.toSet()), rig.api.sendingPhones)
 
-            rig.api.sendForOwnReminders = { true }
-            rig.starter.remindersChanged()
+            rig.api.sendFor = { setOf(PrivatePurpose.OwnReminders) }
+            rig.starter.privateUseChanged()
             runCurrent()
 
             assertTrue(rig.running)

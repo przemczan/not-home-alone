@@ -194,8 +194,9 @@ The screens:
 - **Your location** opens from the dots or your own dot: pause for an hour,
   until 18:00 or 08:00, or until another time; who sees you; share for a while,
   which you can end for one person and keep for the others; whom check-ins go
-  to. "What connections know" isn't there [yet](/tasks/23fed896-1b02-40f7-8bb5-783da871286f)
-  ([integrations](../integrations/home-assistant.md#who-chooses)). "Sharing may stop" says what to fix, and Fix opens
+  to; and "What connections know"
+  ([integrations](../integrations/home-assistant.md#who-chooses)), whose switch the
+  pause and stop panels hold too, as it goes on. "Sharing may stop" says what to fix, and Fix opens
   the permission steps or the phone's settings.
 - **A person** shows where they are and how old that is, their battery, and the
   alerts for the place they are at. The wide button is Locate now, or a message
@@ -271,8 +272,7 @@ From [0008](decisions/0008-first-version-and-later.md#decision):
 - **What connections know:** the member's choice, or a Parent's for a Child without
   control, with a switch of its own, which pausing or stopping sharing doesn't turn
   off ([the choice](../integrations/decisions/0008-places-for-connections.md#the-choice)).
-  The server and the web app have it, not released yet. The
-  [mobile app](/tasks/23fed896-1b02-40f7-8bb5-783da871286f) doesn't show it yet.
+  A Parent finds the Child's on the Child's page. Built, not released yet.
 
 ## Later and never
 

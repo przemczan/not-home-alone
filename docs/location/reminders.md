@@ -53,13 +53,13 @@ happen at once, with Undo.
   hold the switch. It is also in the list's options on Android, in Your
   location, and on the web's Sharing page.
 - **The phone's ongoing notification** says "Used for your own reminders.
-  Nobody else sees it." While sharing, it says with whom, as today.
+  Nobody else sees it." While connections use it too, it names both, and while
+  sharing, it says with whom.
 - **A Child without control** always shares, so has no switch.
-- **Beside connections:** the server also lets the phone send for
+- **Beside connections:** the phone also sends for
   [connections](../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it), with a switch of its own beside
   this one. Neither switch turns the other on or off, and a position sent only for
-  connections makes no reminder come. The mobile app doesn't do it
-  [yet](/tasks/23fed896-1b02-40f7-8bb5-783da871286f).
+  connections makes no reminder come.
 
 ## When it comes
 
@@ -114,6 +114,6 @@ offer and switch. How it collects positions, and what that means for how soon a
 reminder comes, is in
 [mobile app 0038](../mobile-app/decisions/0038-sharing-this-phones-location-on-ios.md).
 
-`OwnReminderSending` (`location/phone/SharingCheck.kt`) is the one place that
-says whether an app can send for own reminders, which it also reports to the
-server. The screens ask it and never check for iOS.
+`SendingWithoutSharing` (`location/phone/SharingCheck.kt`) is the one place that
+says whether an app can send while the member doesn't share, for own reminders and
+for connections, which it also reports to the server. The screens ask it and never check for iOS.

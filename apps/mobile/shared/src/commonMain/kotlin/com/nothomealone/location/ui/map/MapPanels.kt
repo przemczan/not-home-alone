@@ -10,9 +10,15 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.nothomealone.auth.MemberRole
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.checkin.CheckInUiState
 import com.nothomealone.location.checkin.checkInPanel
+import com.nothomealone.location.connections.ConnectionsChoiceUiState
+import com.nothomealone.location.connections.ConnectionsChoiceViewModel
+import com.nothomealone.location.connections.ConnectionsMeans
+import com.nothomealone.location.connections.connectionsKnowPanel
+import com.nothomealone.location.connections.saveFailureText
 import com.nothomealone.location.reminders.RemindersUiState
 import com.nothomealone.location.setup.MissingSetting
 import com.nothomealone.location.setup.SetupWords
@@ -22,6 +28,7 @@ import com.nothomealone.location.setup.mayStopPanel
 import com.nothomealone.location.sharing.LocationSharingUiState
 import com.nothomealone.location.sharing.LocationSharingViewModel
 import com.nothomealone.location.sharing.SharingNotice
+import com.nothomealone.location.sharing.YourConnections
 import com.nothomealone.location.sharing.YourLocationLinks
 import com.nothomealone.location.sharing.checkInsGoToPanel
 import com.nothomealone.location.sharing.failureText
@@ -30,7 +37,6 @@ import com.nothomealone.location.sharing.shareForAWhilePanel
 import com.nothomealone.location.sharing.whoSeesPanel
 import com.nothomealone.location.sharing.yourLocationPanel
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.location_phone_reminders_stopped_still_used
 import com.nothomealone.resources.location_sharing_undo
 import com.nothomealone.resources.location_your_location_off_snackbar
 import com.nothomealone.shell.ShellNavigator
@@ -44,7 +50,7 @@ import org.jetbrains.compose.resources.getString
 import org.koin.compose.koinInject
 
 /** What opens from the family map's dock, over the family. */
-internal enum class MapPanel { YourLocation, WhoSeesYou, ShareForAWhile, Pause, CheckInsGoTo, MayStop, CheckIn }
+internal enum class MapPanel { YourLocation, WhoSeesYou, ConnectionsKnow, ShareForAWhile, Pause, CheckInsGoTo, MayStop, CheckIn }
 
 /** The map's open panel, with those it was opened from, which Back returns to. */
 @Stable
@@ -99,12 +105,27 @@ internal fun openPanel(
     placeCount: Int,
     timeZone: TimeZone,
     actions: LocationMapActions,
+    offline: Boolean,
     onShowEveryone: () -> Unit,
     onOnlyMap: () -> Unit,
 ): DockPanel? {
     val sharing = (uiState.sharing.sharing as? LoadState.Content)?.data
     val busy = uiState.sharing.busy
     val change = actions.sharing
+
+    val connections =
+        YourConnections(
+            uiState = uiState.connections,
+            means =
+                ConnectionsMeans(
+                    isChild = sharing?.me?.role == MemberRole.Child,
+                    mayTickPlaces = sharing?.me?.role == MemberRole.Parent && sharing.canEdit,
+                    offline = offline,
+                    locationOff = uiState.locationOff,
+                    locationAllowed = uiState.locationAllowed,
+                ),
+            actions = actions.connections,
+        )
 
     // Once the panel it opens from has closed, over that panel, so Back still returns there.
     fun over(panel: MapPanel): () -> Unit {
@@ -121,11 +142,13 @@ internal fun openPanel(
                 uiState = uiState.sharing,
                 placeCount = placeCount,
                 reminders = uiState.reminders,
+                connections = connections,
                 timeZone = timeZone,
                 actions = change,
                 links =
                     YourLocationLinks(
                         onWhoSeesYou = over(MapPanel.WhoSeesYou),
+                        onConnectionsKnow = over(MapPanel.ConnectionsKnow),
                         onShareForAWhile = over(MapPanel.ShareForAWhile),
                         onPause = over(MapPanel.Pause),
                         onCheckInsGoTo = over(MapPanel.CheckInsGoTo),
@@ -152,6 +175,16 @@ internal fun openPanel(
             }
         }
 
+        MapPanel.ConnectionsKnow -> {
+            connectionsKnowPanel(
+                uiState = connections.uiState,
+                means = connections.means,
+                actions = connections.actions,
+                onOpenPlaces = actions.onOpenPlaces,
+                onClose = panels::back,
+            )
+        }
+
         MapPanel.ShareForAWhile -> {
             sharing?.let { shareForAWhilePanel(it, busy, timeZone, onShare = change.onShareForAWhile, onClose = panels::back) }
         }
@@ -161,6 +194,7 @@ internal fun openPanel(
                 pausePanel(
                     sharing = it,
                     reminders = uiState.reminders,
+                    connections = connections,
                     busy = busy,
                     timeZone = timeZone,
                     onPause = change.onPause,
@@ -202,6 +236,10 @@ internal data class MapPanelsUiState(
     val reminders: RemindersUiState = RemindersUiState(),
     /** What "Sharing may stop" says in the platform's words. */
     val setupWords: SetupWords = androidSetupWords,
+    /** Whether connections may know which ticked places the member is at. */
+    val connections: ConnectionsChoiceUiState = ConnectionsChoiceUiState(),
+    /** Location is granted to the app on this phone. */
+    val locationAllowed: Boolean = true,
 )
 
 /**
@@ -209,7 +247,7 @@ internal data class MapPanelsUiState(
  * on "Location off" and a change still saving as its panel closes answer once it is gone. It closes the panel whose
  * change is saved, and the rest goes on [snackbar]. Once the server accepts that the member's sharing goes on,
  * [switchedOn] starts it from here, where its steps may push. "Location off" also says when the phone is
- * [stillUsedForReminders]. Coming back to the app loads the settings again.
+ * [stillUsedFor] something. Coming back to the app loads the settings again.
  */
 @Composable
 internal fun SharingNotices(
@@ -217,10 +255,10 @@ internal fun SharingNotices(
     panels: MapPanels,
     snackbar: SnackbarHostState,
     viewModel: LocationSharingViewModel,
-    stillUsedForReminders: Boolean = false,
+    stillUsedFor: StillUsedFor? = null,
     switchedOn: SharingSwitchedOn = koinInject(),
 ) {
-    val stillUsed by rememberUpdatedState(stillUsedForReminders)
+    val stillUsed by rememberUpdatedState(stillUsedFor)
     LaunchedEffect(viewModel, panels, snackbar) {
         viewModel.notices.collect { notice ->
             when (notice) {
@@ -241,12 +279,7 @@ internal fun SharingNotices(
                 }
 
                 is SharingNotice.Stopped -> {
-                    val off =
-                        if (stillUsed) {
-                            Res.string.location_phone_reminders_stopped_still_used
-                        } else {
-                            Res.string.location_your_location_off_snackbar
-                        }
+                    val off = stillUsed?.stopped ?: Res.string.location_your_location_off_snackbar
                     launch {
                         val said =
                             snackbar.show(
@@ -262,6 +295,32 @@ internal fun SharingNotices(
                 }
             }
         }
+    }
+    RefreshOnReturn(viewModel) { viewModel.refresh() }
+}
+
+/** The panels that show the member's choice about connections, and why a change of it couldn't be saved. */
+private val connectionsPanels = setOf(MapPanel.YourLocation, MapPanel.ConnectionsKnow, MapPanel.Pause)
+
+/**
+ * Says on [snackbar] that a change of the choice couldn't be saved, when the panel it was made in is gone, and lets a
+ * panel that said it forget it as it closes. Coming back to the app loads the choice again.
+ */
+@Composable
+internal fun ConnectionsNotices(
+    uiState: ConnectionsChoiceUiState,
+    panels: MapPanels,
+    snackbar: SnackbarHostState,
+    viewModel: ConnectionsChoiceViewModel,
+) {
+    val open = panels.open
+    LaunchedEffect(viewModel, open) { viewModel.onClosed() }
+    LaunchedEffect(viewModel, uiState.failure) {
+        val failure = uiState.failure
+        val choice = uiState.known
+        if (failure == null || choice == null || panels.open in connectionsPanels) return@LaunchedEffect
+        snackbar.show(getString(saveFailureText(failure, choice)))
+        viewModel.onClosed()
     }
     RefreshOnReturn(viewModel) { viewModel.refresh() }
 }

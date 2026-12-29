@@ -18,8 +18,8 @@ sealed interface UploadAnswer {
         val refused: Map<String, String>,
         val watched: Boolean,
         val sharing: OwnSharing,
-        /** Whether the phone goes on for the member's own reminders, whatever [sharing] says; never on an older server. */
-        val sendForOwnReminders: Boolean = false,
+        /** What the phone goes on for beside sharing, whatever [sharing] says. */
+        val sendFor: Set<PrivatePurpose> = emptySet(),
     ) : UploadAnswer
 
     /** 422: the request as a whole can't be taken, so the batch is dropped and can't block the queue. */
@@ -71,7 +71,7 @@ class PositionUploader(
                         UploadLocationPositions200Response.Sharing.paused -> OwnSharing.Paused
                         UploadLocationPositions200Response.Sharing.off -> OwnSharing.Off
                     },
-                sendForOwnReminders = answer.sendForOwnReminders == true,
+                sendFor = answer.privatePurposes(),
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -83,6 +83,11 @@ class PositionUploader(
             UploadAnswer.Retry
         }
 }
+
+/** A server older than places for connections says only whether own reminders need the phone, or nothing at all. */
+private fun UploadLocationPositions200Response.privatePurposes(): Set<PrivatePurpose> =
+    sendFor?.let(PrivatePurpose::of)
+        ?: if (sendForOwnReminders == true) setOf(PrivatePurpose.OwnReminders) else emptySet()
 
 internal fun answerTo(
     status: Int,

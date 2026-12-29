@@ -5,7 +5,6 @@ import com.nothomealone.members.MemberState
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_bot
 import com.nothomealone.resources.ic_cpu
-import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_plug
 import com.nothomealone.resources.ic_square_check
 import com.nothomealone.resources.ic_webhook
@@ -43,10 +42,10 @@ class NotificationIconTest {
     }
 
     @Test
-    fun whoIsHomeShowsTheHouseThoughItNamesAMember() {
+    fun whatConnectionsKnowHasThePlugThoughItNamesAMember() {
         val moved = notification("notifications.homeOrAway.title", "location", mapOf("memberName" to "Anna", "placeName" to "Home"))
 
         assertEquals(null, actorOf(moved, listOf(anna)))
-        assertEquals(Res.drawable.ic_house, notificationIcon(moved, listOf(anna)))
+        assertEquals(Res.drawable.ic_plug, notificationIcon(moved, listOf(anna)))
     }
 }

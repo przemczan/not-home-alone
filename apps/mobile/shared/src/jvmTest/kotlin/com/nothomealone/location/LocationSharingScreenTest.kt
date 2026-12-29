@@ -18,7 +18,11 @@ import com.nothomealone.auth.SignedInMember
 import com.nothomealone.auth.testServer
 import com.nothomealone.clickOnUiThread
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.connections.ConnectionsActions
+import com.nothomealone.location.connections.ConnectionsChoiceViewModel
+import com.nothomealone.location.data.ConnectionsChoice
 import com.nothomealone.location.data.SharingSettings
+import com.nothomealone.location.data.UnknownBecause
 import com.nothomealone.location.reminders.RemindersUiState
 import com.nothomealone.location.reminders.sendingForOwnReminders
 import com.nothomealone.location.sharing.LocationSharingActions
@@ -29,6 +33,7 @@ import com.nothomealone.location.ui.map.MapPanel
 import com.nothomealone.location.ui.map.MapPanelsUiState
 import com.nothomealone.location.ui.map.SharingNotices
 import com.nothomealone.location.ui.map.rememberMapPanels
+import com.nothomealone.location.ui.map.stillUsedFor
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.ModulePermission
@@ -51,6 +56,7 @@ import kotlin.time.Instant
 class LocationSharingScreenTest {
     private val switchedOnFrom = mutableListOf<ShellNavigator>()
     private val usedOwnLocation = mutableListOf<Boolean>()
+    private val choices = mutableListOf<String>()
     private val back = SystemBack()
     private lateinit var repository: FakeLocationRepository
     private lateinit var model: LocationSharingViewModel
@@ -62,7 +68,11 @@ class LocationSharingScreenTest {
         sharing: SharingSettings = LocationStates.annasSharing,
         me: SignedInMember = LocationStates.annaSignedIn,
         reminders: RemindersUiState = RemindersUiState(),
+        connections: ConnectionsChoice? = null,
+        panel: MapPanel = MapPanel.YourLocation,
     ) {
+        val connectionsRepository = FakeConnectionsChoiceRepository(connections)
+        val connectionsModel = ConnectionsChoiceViewModel(connectionsRepository)
         repository = FakeLocationRepository(sharing = sharing)
         val members =
             object : MembersRepository {
@@ -79,12 +89,13 @@ class LocationSharingScreenTest {
             back.Provide {
                 LocationHost {
                     val uiState by model.uiState.collectAsState()
+                    val choice by connectionsModel.uiState.collectAsState()
                     val snackbar = rememberSnackbarHostState()
-                    val panels = rememberMapPanels(MapPanel.YourLocation)
+                    val panels = rememberMapPanels(panel)
                     LocationMapContent(
                         uiState = mapState(),
                         map = LoadState.Content(LocationStates.readyMap, LocationStates.LOADED_AT),
-                        panelsUiState = MapPanelsUiState(uiState, reminders = reminders),
+                        panelsUiState = MapPanelsUiState(uiState, reminders = reminders, connections = choice),
                         canSetUpMap = false,
                         now = LocationStates.NOW,
                         renderers = plainRenderers,
@@ -100,6 +111,15 @@ class LocationSharingScreenTest {
                                         onStopSharingForAWhile = model::onStopSharingForAWhile,
                                         onUseOwnLocation = { usedOwnLocation += it },
                                     ),
+                                onOpenPlaces = { choices += "places" },
+                                connections =
+                                    ConnectionsActions(
+                                        onChange = {
+                                            choices += "change $it"
+                                            connectionsModel.onChange(it)
+                                        },
+                                        onOffer = { choices += "offer" },
+                                    ),
                             ),
                         timeZone = TimeZone.UTC,
                         snackbar = snackbar,
@@ -110,7 +130,7 @@ class LocationSharingScreenTest {
                         panels,
                         snackbar,
                         model,
-                        stillUsedForReminders = reminders.sendsFor > 0,
+                        stillUsedFor = stillUsedFor(reminders, choice),
                         switchedOn = { switchedOnFrom += it },
                     )
                 }
@@ -240,6 +260,59 @@ class LocationSharingScreenTest {
                 mainClock.advanceTimeByFrame()
                 onAllNodes(hasText("Nobody sees you. Still used for your reminders.")).fetchSemanticsNodes().isNotEmpty()
             }
+        }
+
+    @Test
+    fun whileOffConnectionsKeepTheirSwitchWhichGoesBackOnWithoutTheOffer() =
+        runComposeUiTest {
+            showYourLocation(LocationStates.annasSharing.copy(stopped = true), connections = LocationStates.annaKnown)
+            // The header is behind the open panel, so its texts stand as one.
+            onNode(hasText("You're not sharing · used for connections"), useUnmergedTree = true).assertExists()
+
+            onNode(hasTestTag("location-connections-switch")).performClick()
+            waitForIdle()
+            onNode(hasText("Connections no longer know where you are.")).assertExists()
+            onNode(hasTestTag("location-connections-switch")).performClick()
+            waitForIdle()
+
+            assertEquals(listOf("change false", "change true"), choices)
+            onNode(hasText("Your phone still sends for this. Nobody in the family sees it.")).assertExists()
+        }
+
+    /** Until it is allowed, an earlier yes covers only what the member shares, so nothing is sent while they pause. */
+    @Test
+    fun whilePausingAnEarlierYesIsAskedAgain() =
+        runComposeUiTest {
+            val earlier = LocationStates.annaKnown.copy(withoutSharing = false)
+            showYourLocation(connections = earlier, panel = MapPanel.Pause)
+
+            onNode(hasTestTag("location-connections-allow")).performScrollTo().performClick()
+
+            assertEquals(listOf("offer"), choices)
+        }
+
+    @Test
+    fun whatConnectionsKnowIsTurnedOnInItsOffer() =
+        runComposeUiTest {
+            showYourLocation(connections = LocationStates.annaKnown.copy(mayKnow = false, withoutSharing = false))
+
+            onNode(hasTestTag("location-connections-row")).performScrollTo().performClick()
+            waitFor(hasTestTag("location-connections-switch"))
+            onNode(hasTestTag("location-connections-switch")).performClick()
+
+            assertEquals(listOf("offer"), choices)
+        }
+
+    @Test
+    fun withNoPlaceTickedAParentIsLedToThePlaces() =
+        runComposeUiTest {
+            val noPlace = LocationStates.annaKnown.copy(places = emptyList(), unknownBecause = UnknownBecause.NoPlaceTicked)
+            showYourLocation(connections = noPlace, panel = MapPanel.ConnectionsKnow)
+
+            onNode(hasText("Choose places")).performClick()
+            waitForIdle()
+
+            assertEquals(listOf("places"), choices)
         }
 
     @Test

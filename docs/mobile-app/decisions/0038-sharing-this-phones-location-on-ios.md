@@ -81,8 +81,8 @@ live when someone watches the map. The set-up steps tell the iPhone's owner this
 
 ## Amendment 2026-12-29: sending for connections
 
-**Built on the server, [not yet in the app](/tasks/23fed896-1b02-40f7-8bb5-783da871286f).** [Integrations 0008](../../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)
-lets an iPhone also send for what connections are told, while the member shares with
+[Integrations 0008](../../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)
+has an iPhone also send for what connections are told, while the member shares with
 nobody. It changes when the phone sends, not how it collects positions:
 
 - **The wake-ups** (significant changes, the region at rest and the record that they
@@ -145,7 +145,7 @@ can show whether it helps.
   opened, where Android sends one every 15 minutes.
 - **A phone that dies, is switched off, loses its permission or has the app swiped
   away while at rest** shows its last place for up to 24 hours, and connections
-  such as Home Assistant keep its last `home` or `away` for as long.
+  such as Home Assistant keep what they were last told of its places for as long.
 - **A full day at home without opening the app** can still tell a Child's Parents
   that the location went off.
 - **Location switched off, or the permission taken back, while the app is suspended

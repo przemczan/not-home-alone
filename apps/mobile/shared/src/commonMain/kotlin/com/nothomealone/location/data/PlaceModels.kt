@@ -12,6 +12,8 @@ data class Place(
     val createdBy: String,
     /** What the map and the lists draw it with. */
     val icon: PlaceIcon = PlaceIcon.Pin,
+    /** Whether a Parent ticked it for connections; null from an older server, which can't tick any. */
+    val connectionsMayKnow: Boolean? = null,
 )
 
 /** A place's icon, one of eight (docs/location/design/redesign.html B.6); the pin when none was picked. */

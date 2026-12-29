@@ -72,7 +72,8 @@ class SharingResumptionTest {
     @Test
     fun ownRemindersGoOnThroughAPause() =
         runTest {
-            val needed = Rig(pauseEnd = START + 1.minutes, check = { SharingVerdict.Send(PhoneUse.OwnReminders) })
+            val needed =
+                Rig(pauseEnd = START + 1.minutes, check = { SharingVerdict.Send(PhoneUse.Private(setOf(PrivatePurpose.OwnReminders))) })
             val offline = Rig(pauseEnd = START + 1.minutes, check = { error("offline") })
 
             assertEquals(Resumed.Running, needed.resume())

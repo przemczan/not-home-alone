@@ -675,7 +675,9 @@
       "title": "Sharing your location",
       "text": "Sharing your location with {{names}}",
       "using": "Using your location",
-      "ownReminders": "Used for your own reminders. Nobody else sees it."
+      "ownReminders": "Used for your own reminders. Nobody else sees it.",
+      "connections": "Used to tell connections which places you're at. Nobody in the family sees it.",
+      "ownRemindersAndConnections": "Used for your own reminders and to tell connections which places you're at. Nobody in the family sees it."
     },
     "map": {
       "setUpOnWeb": "Pick the area it covers in the Location settings, on the web.",
@@ -806,6 +808,11 @@
         "withoutBody": "Your reminders stop when your phone restarts or Android closes the app.",
         "batteryLead": "To save battery, Android closes apps it thinks you don't use. These switches keep your reminders working.",
         "notNeededBody": "Your reminders work the same without it."
+      },
+      "connections": {
+        "withoutBody": "Connections are told \"unknown\" after your phone restarts or Android closes the app.",
+        "batteryLead": "To save battery, Android closes apps it thinks you don't use. These switches keep connections up to date.",
+        "notNeededBody": "Connections learn the same without it."
       }
     },
     "mayStop": {
@@ -937,6 +944,15 @@
       "usedStatus": "used for your reminders",
       "stoppedStillUsed": "Nobody sees you. Still used for your reminders."
     },
+    "connections": {
+      "stillSends": "Your phone still sends for this. Nobody in the family sees it.",
+      "sharedDevice": "This phone is signed in as a shared device, so it can only turn this off. Allow it on your own phone.",
+      "usedStatus": "used for connections",
+      "inUseStatus": "location in use",
+      "stoppedStillKnown": "Nobody in the family sees you. Connections still know your places.",
+      "stoppedStillInUse": "Nobody in the family sees you. Your location is still in use.",
+      "chooseAPlace": "Choose a place for connections"
+    },
     "iphone": {
       "noticeBody": "{{names}}, your parents, can see where you are on the family map. While your iPhone reads its location, it shows an arrow at the top of the screen.",
       "always": "Always",
@@ -947,6 +963,7 @@
       "chooseBody": "Your iPhone asks you next, or opens its settings for the app, under Location.",
       "withoutBody": "Your phone shares only while the app is open on the screen.",
       "ownRemindersWithoutBody": "Your reminders work only while the app is open on the screen.",
+      "connectionsWithoutBody": "Connections are told \"unknown\" unless the app is open on the screen.",
       "keepOpenTitle": "Don't swipe the app away",
       "keepOpenBody": "Your iPhone may not start it again by itself. If you did, open it once.",
       "locateTitle": "“Locate now” can't reach an iPhone",

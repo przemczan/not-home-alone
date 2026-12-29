@@ -2,9 +2,11 @@ package com.nothomealone.location.places
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.data.cache.mapContent
+import com.nothomealone.location.data.ConnectionsChoiceRepository
 import com.nothomealone.location.data.LocationRepository
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.Place
@@ -23,27 +25,30 @@ import kotlinx.coroutines.flow.stateIn
 
 /**
  * The list of places: the family's places, each with which of the member's own alerts are on for it, minding only the
- * people a place's screen has a row for, and whether the member may add one, which needs edit on Location.
+ * people a place's screen has a row for, and whether the member may add one, which needs edit on Location. A Parent with
+ * it is also asked to choose a place for connections while one asks and none is ticked.
  */
 class PlacesViewModel(
     private val repository: LocationRepository,
     membersRepository: MembersRepository,
+    connections: ConnectionsChoiceRepository,
     session: StateFlow<SessionState>,
     permission: Flow<ModulePermission?>,
 ) : ViewModel() {
     val uiState: StateFlow<PlacesUiState> =
         combine(
-            combine(repository.places, repository.membersOnMap, ::Pair),
+            combine(repository.places, repository.membersOnMap, connections.choice(), ::Triple),
             repository.placeAlerts,
             repository.sharing,
             membersRepository.members,
             combine(session, permission, ::Pair),
-        ) { (places, onMap), alerts, sharing, members, (signedIn, modulePermission) ->
+        ) { (places, onMap, choice), alerts, sharing, members, (signedIn, modulePermission) ->
             val loadedAlerts = (alerts as? LoadState.Content)?.data
             val settings = (sharing as? LoadState.Content)?.data
             val family = (members as? LoadState.Content)?.data
             val located = (onMap as? LoadState.Content)?.data.orEmpty()
-            val me = (signedIn as? SessionState.SignedIn)?.member?.id
+            val signedInMember = (signedIn as? SessionState.SignedIn)?.member
+            val me = signedInMember?.id
             // Known once the alerts, the settings and the family list are all in.
             val shown = if (settings != null && family != null) alerted(family, settings, me).mapTo(HashSet()) { it.id } else null
             val alertsOf = { placeId: String ->
@@ -62,6 +67,15 @@ class PlacesViewModel(
                         list.map { PlaceRow(it, alertsOf(it.id), hereNow(it.id, located)) }
                     },
                 canEdit = canEdit,
+                noneTicked =
+                    canEdit &&
+                        signedInMember?.role == MemberRole.Parent &&
+                        (choice as? LoadState.Content)
+                            ?.data
+                            ?.connections
+                            .orEmpty()
+                            .isNotEmpty() &&
+                        (places as? LoadState.Content)?.data?.none { it.connectionsMayKnow == true } == true,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), PlacesUiState())
 
@@ -77,6 +91,8 @@ data class PlacesUiState(
     val places: LoadState<List<PlaceRow>> = LoadState.Loading,
     /** Edit on Location: places can be added. */
     val canEdit: Boolean = false,
+    /** For a Parent who may tick one: a connection asks where members are, and no place is ticked for it. */
+    val noneTicked: Boolean = false,
 )
 
 /** Which of the member's alerts are on for a place, about anyone. */

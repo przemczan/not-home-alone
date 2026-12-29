@@ -10,7 +10,7 @@ import com.nothomealone.location.data.ReminderList
 import com.nothomealone.location.data.ReminderNotWorking
 import com.nothomealone.location.data.ReminderProblem
 import com.nothomealone.location.data.RemindersRepository
-import com.nothomealone.location.phone.OwnReminderSending
+import com.nothomealone.location.phone.SendingWithoutSharing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -30,7 +30,7 @@ class RemindersViewModel(
     private val repository: RemindersRepository,
     private val locationRepository: LocationRepository,
     family: Flow<ReminderFamily>,
-    private val sending: OwnReminderSending,
+    private val sending: SendingWithoutSharing,
 ) : ViewModel() {
     private val busy = MutableStateFlow(false)
     private val linkChecked = MutableStateFlow(false)
@@ -133,7 +133,7 @@ private val ReminderFamily.waiting: Boolean get() = !failed && (places == null |
 data class RemindersUiState(
     val reminders: LoadState<ReminderList> = LoadState.Loading,
     val family: ReminderFamily = ReminderFamily(),
-    /** Whether this phone can send its location for own reminders ([OwnReminderSending]). */
+    /** Whether this phone can send its location for own reminders ([SendingWithoutSharing]). */
     val canSend: Boolean = false,
     /** A change is on its way: the controls wait for it. */
     val busy: Boolean = false,

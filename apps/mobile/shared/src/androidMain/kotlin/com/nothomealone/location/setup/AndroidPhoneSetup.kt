@@ -94,9 +94,9 @@ class AndroidPhoneSetup(
 
     override fun finishMakerChecklist() = preferences.edit { putBoolean(MAKER_CHECKLIST_DONE, true) }
 
-    override fun stepsOpenedOnFirstOpen(): Boolean = preferences.getBoolean(STEPS_OPENED_ON_FIRST_OPEN, false)
+    override fun stepsOpened(use: SetupUse): Boolean = preferences.getBoolean(stepsOpenedKey(use), false)
 
-    override fun recordStepsOpenedOnFirstOpen() = preferences.edit { putBoolean(STEPS_OPENED_ON_FIRST_OPEN, true) }
+    override fun recordStepsOpened(use: SetupUse) = preferences.edit { putBoolean(stepsOpenedKey(use), true) }
 
     override fun openLocationSettings() {
         start(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
@@ -174,6 +174,13 @@ class AndroidPhoneSetup(
         const val BACKGROUND_ASKED = "background_asked"
         const val PHYSICAL_ACTIVITY_ASKED = "physical_activity_asked"
         const val MAKER_CHECKLIST_DONE = "maker_checklist_done"
-        const val STEPS_OPENED_ON_FIRST_OPEN = "steps_opened_on_first_open"
+
+        /** The one for sharing is older than the others, and keeps its name so the steps don't open again. */
+        fun stepsOpenedKey(use: SetupUse): String =
+            when (use) {
+                SetupUse.Sharing -> "steps_opened_on_first_open"
+                SetupUse.OwnReminders -> "steps_opened_for_own_reminders"
+                SetupUse.Connections -> "steps_opened_for_connections"
+            }
     }
 }

@@ -42,11 +42,12 @@ data class LocationHistoryRoute(
 @Serializable
 data object LocationSharingRoute
 
-/** One place with the member's alerts for it, also from an alert's link; [added] says that it was just added. */
+/** One place with the member's alerts for it, also from an alert's link; [added] says that it was just added, [notTicked] that it couldn't be ticked for connections then. */
 @Serializable
 data class LocationPlaceRoute(
     val placeId: String,
     val added: Boolean = false,
+    val notTicked: Boolean = false,
 )
 
 /**
@@ -76,10 +77,11 @@ data class LocationNewPlaceRoute(
             )
 }
 
-/** Changing a place, pushed from its screen. */
+/** Changing a place, pushed from its screen; [startsTicked], from choosing a place for connections, turns their switch on. */
 @Serializable
 data class LocationEditPlaceRoute(
     val placeId: String,
+    val startsTicked: Boolean = false,
 )
 
 /** The member's own reminders at a place. */
@@ -94,16 +96,18 @@ data class LocationReminderRoute(
 
 /**
  * The permission set-up: the steps that let the phone send its location in the background, pushed when sharing goes on,
- * or for the member's [ownReminders] once those may use it. With [offer] it asks first whether they may.
+ * or for the member's [ownReminders] or [connections] once those may use it. With [offer] it asks first whether they may.
  */
 @Serializable
 data class LocationSetupRoute(
     val ownReminders: Boolean = false,
     val offer: Boolean = false,
+    val connections: Boolean = false,
 ) {
     val purpose: SetupPurpose
         get() =
             when {
+                connections -> if (offer) SetupPurpose.ConnectionsOffer else SetupPurpose.Connections
                 offer -> SetupPurpose.OwnRemindersOffer
                 ownReminders -> SetupPurpose.OwnReminders
                 else -> SetupPurpose.Sharing
@@ -133,13 +137,13 @@ fun NavGraphBuilder.locationGraph(navigator: ShellNavigator) {
     }
     composable<LocationPlaceRoute> { entry ->
         val route = entry.toRoute<LocationPlaceRoute>()
-        PlaceScreen(placeId = route.placeId, added = route.added, navigator = navigator)
+        PlaceScreen(placeId = route.placeId, added = route.added, notTicked = route.notTicked, navigator = navigator)
     }
     composable<LocationNewPlaceRoute> { entry ->
         PlaceFormScreen(placeId = null, navigator = navigator, from = entry.toRoute<LocationNewPlaceRoute>().from)
     }
     composable<LocationEditPlaceRoute> { entry ->
         val route = entry.toRoute<LocationEditPlaceRoute>()
-        PlaceFormScreen(placeId = route.placeId, navigator = navigator)
+        PlaceFormScreen(placeId = route.placeId, navigator = navigator, startsTicked = route.startsTicked)
     }
 }

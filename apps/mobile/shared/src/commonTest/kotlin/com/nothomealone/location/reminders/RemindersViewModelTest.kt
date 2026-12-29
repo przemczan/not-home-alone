@@ -7,7 +7,7 @@ import com.nothomealone.location.data.ReminderGroup
 import com.nothomealone.location.data.ReminderNotWorking
 import com.nothomealone.location.data.ReminderPlace
 import com.nothomealone.location.data.ReminderProblem
-import com.nothomealone.location.phone.OwnReminderSending
+import com.nothomealone.location.phone.SendingWithoutSharing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,7 +79,12 @@ class RemindersViewModelTest {
     ): RemindersViewModel {
         this@RemindersViewModelTest.family.value = family
         val model =
-            RemindersViewModel(repository, FakeLocationRepository(), this@RemindersViewModelTest.family, OwnReminderSending(canSend = true))
+            RemindersViewModel(
+                repository,
+                FakeLocationRepository(),
+                this@RemindersViewModelTest.family,
+                SendingWithoutSharing(canSend = true),
+            )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
     }

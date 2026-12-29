@@ -8,6 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.nothomealone.location.connections.ConnectionsGoingOnSwitch
+import com.nothomealone.location.connections.rememberConnectionsGoingOn
 import com.nothomealone.location.reminders.OwnLocationSwitch
 import com.nothomealone.location.reminders.RemindersUiState
 import com.nothomealone.location.reminders.stillSendsText
@@ -61,13 +63,14 @@ private enum class PauseEndChoice { Hour, Preset, Other }
 
 /**
  * Pause sharing: for an hour, until a time that suits the day, or another one; sharing starts again by itself then. It
- * names those who see the member, as they see "Paused until …", and holds the switch for the member's own [reminders],
- * which the pause leaves as it is.
+ * names those who see the member, as they see "Paused until …", and holds the switches for the member's own [reminders]
+ * and for [connections], which the pause leaves as they are.
  */
 @Composable
 internal fun pausePanel(
     sharing: YourSharing,
     reminders: RemindersUiState,
+    connections: YourConnections,
     busy: Boolean,
     timeZone: TimeZone,
     onPause: (PauseLength, LocalTime) -> Unit,
@@ -81,6 +84,7 @@ internal fun pausePanel(
     var other by remember { mutableStateOf(defaultUntilTime(now, timeZone)) }
     val length = if (choice == PauseEndChoice.Hour) PauseLength.Hour else PauseLength.UntilTime
     val time = if (choice == PauseEndChoice.Preset) preset else other
+    val goingOn = rememberConnectionsGoingOn(connections.uiState)
     val title = stringResource(Res.string.location_sharing_pause_dialog_title)
     return DockPanel(
         key = "pause-sharing",
@@ -133,6 +137,7 @@ internal fun pausePanel(
         )
         if (choice == PauseEndChoice.Other) EndTime(other, onTimeChange = { other = it })
         if (reminders.offersOwnLocation) OwnLocationSwitch(reminders, stillSendsText(reminders), onUseOwnLocation)
+        if (goingOn != null) ConnectionsGoingOnSwitch(goingOn, connections.uiState, connections.means, connections.actions)
     }
 }
 

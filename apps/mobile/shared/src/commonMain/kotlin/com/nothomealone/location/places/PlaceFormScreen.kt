@@ -37,7 +37,9 @@ import com.nothomealone.location.ui.rememberMapLook
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_circle_dashed
+import com.nothomealone.resources.ic_info
 import com.nothomealone.resources.ic_move
+import com.nothomealone.resources.ic_plug
 import com.nothomealone.resources.ic_refresh_cw
 import com.nothomealone.resources.location_map_failed_title
 import com.nothomealone.resources.location_phone_places_around_it
@@ -47,6 +49,13 @@ import com.nothomealone.resources.location_phone_places_name
 import com.nothomealone.resources.location_phone_places_pick_title
 import com.nothomealone.resources.location_phone_places_save
 import com.nothomealone.resources.location_phone_places_use_spot
+import com.nothomealone.resources.location_places_connections_description
+import com.nothomealone.resources.location_places_connections_moved
+import com.nothomealone.resources.location_places_connections_resized
+import com.nothomealone.resources.location_places_connections_save_failed
+import com.nothomealone.resources.location_places_connections_switch
+import com.nothomealone.resources.location_places_connections_ticking
+import com.nothomealone.resources.location_places_connections_unticking
 import com.nothomealone.resources.location_places_form_icon
 import com.nothomealone.resources.location_places_form_name_required
 import com.nothomealone.resources.location_places_form_new_title
@@ -58,7 +67,9 @@ import com.nothomealone.ui.components.ChipRow
 import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
+import com.nothomealone.ui.components.NoteRow
 import com.nothomealone.ui.components.OptionRow
+import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.PanelError
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelNameField
@@ -86,9 +97,9 @@ fun PlaceFormScreen(
     placeId: String?,
     navigator: ShellNavigator,
     from: NewPlaceFrom = NewPlaceFrom(),
-    asHome: Boolean = false,
+    startsTicked: Boolean = false,
     viewModel: PlaceFormViewModel =
-        koinViewModel(key = "location-place-form-${placeId ?: "new"}") { parametersOf(placeId, from, asHome) },
+        koinViewModel(key = "location-place-form-${placeId ?: "new"}") { parametersOf(placeId, from, startsTicked) },
     renderers: FamilyMapRenderers = koinInject(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -100,10 +111,14 @@ fun PlaceFormScreen(
             when (notice) {
                 is PlaceFormNotice.Saved -> {
                     if (placeId == null) {
-                        navigator.replace(LocationPlaceRoute(notice.placeId, added = true))
+                        navigator.replace(LocationPlaceRoute(notice.placeId, added = true, notTicked = notice.notTicked))
                     } else {
                         navigator.back()
                     }
+                }
+
+                PlaceFormNotice.TickFailed -> {
+                    launch { snackbar.show(getString(Res.string.location_places_connections_save_failed)) }
                 }
 
                 is PlaceFormNotice.Failed -> {
@@ -128,6 +143,7 @@ fun PlaceFormScreen(
                 onOpenPlaces = { if (!navigator.backTo(LocationPlacesRoute)) navigator.replace(LocationPlacesRoute) },
                 onIconChange = viewModel::onIconChange,
                 onRadiusStep = viewModel::onRadiusStep,
+                onTickChange = viewModel::onTickChange,
                 onSpotPicked = viewModel::onSpotPicked,
                 onSave = viewModel::save,
             ),
@@ -146,6 +162,7 @@ internal class PlaceFormActions(
     val onOpenPlaces: () -> Unit = {},
     val onIconChange: (PlaceIcon) -> Unit = {},
     val onRadiusStep: (larger: Boolean) -> Unit = {},
+    val onTickChange: (ticked: Boolean) -> Unit = {},
     val onSpotPicked: (LatLng) -> Unit = {},
     val onSave: () -> Unit = {},
 )
@@ -351,6 +368,7 @@ private fun formPanel(
         if (uiState.checked && name.text.isBlank()) {
             PanelError(stringResource(Res.string.location_places_form_name_required))
         }
+        uiState.tick?.let { ConnectionsSwitch(it, uiState.tickNews, actions.onTickChange) }
         PanelLabel(stringResource(Res.string.location_places_form_icon))
         IconChips(uiState, actions.onIconChange)
         StepRow(
@@ -375,6 +393,37 @@ private fun formPanel(
                 onClick = onMovePin,
             )
         }
+    }
+}
+
+/** "Connections may know about this place", which goes with Save, and what saving it tells the members who let them know. */
+@Composable
+private fun ConnectionsSwitch(
+    tick: ConnectionsTick,
+    news: TickNews?,
+    onChange: (ticked: Boolean) -> Unit,
+) {
+    OptionSwitchRow(
+        text = stringResource(Res.string.location_places_connections_switch),
+        icon = Res.drawable.ic_plug,
+        checked = tick.ticked,
+        onCheckedChange = onChange,
+        supporting = stringResource(Res.string.location_places_connections_description),
+        modifier = Modifier.testTag("location-place-form-connections"),
+    )
+    if (news != null) {
+        NoteRow(
+            text =
+                stringResource(
+                    when (news) {
+                        TickNews.Ticked -> Res.string.location_places_connections_ticking
+                        TickNews.Unticked -> Res.string.location_places_connections_unticking
+                        TickNews.Moved -> Res.string.location_places_connections_moved
+                        TickNews.Resized -> Res.string.location_places_connections_resized
+                    },
+                ),
+            icon = Res.drawable.ic_info,
+        )
     }
 }
 

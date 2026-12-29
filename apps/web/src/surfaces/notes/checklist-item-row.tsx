@@ -59,6 +59,7 @@ export function ChecklistItemRow({
   const { t } = useTranslation("notes");
   const toast = useToast();
   const tickedById = useId();
+  const rowRef = useRef<HTMLLIElement>(null);
   const textRef = useRef<HTMLInputElement>(null);
   const tick = useTickChecklistItem(item.noteId);
   const change = useChangeChecklistItem(item.noteId);
@@ -102,12 +103,32 @@ export function ChecklistItemRow({
     void change.mutateAsync({ itemId: item.id, indent: item.indent + by }).catch(showError);
   }
 
+  /**
+   * Calls `giveFocus` once the server answers, unless the member turned to something else meanwhile:
+   * taking the focus from another item's menu they just opened would close it.
+   */
+  function unlessFocusMovedOn(giveFocus: () => void): () => void {
+    const focusedBefore = document.activeElement;
+    return () => {
+      const focusedNow = document.activeElement;
+      const movedOn =
+        focusedNow !== null &&
+        focusedNow !== document.body &&
+        focusedNow !== focusedBefore &&
+        rowRef.current?.contains(focusedNow) !== true;
+      if (!movedOn) giveFocus();
+    };
+  }
+
   function moveAfter(afterItemId: string | null) {
-    move.mutate({ itemId: item.id, afterItemId }, { onSuccess: onMoved, onError: showError });
+    move.mutate(
+      { itemId: item.id, afterItemId },
+      { onSuccess: unlessFocusMovedOn(onMoved), onError: showError },
+    );
   }
 
   function deleteItem() {
-    remove.mutate(item.id, { onSuccess: onDeleted, onError: showError });
+    remove.mutate(item.id, { onSuccess: unlessFocusMovedOn(onDeleted), onError: showError });
   }
 
   const { onKeyDown, canIndent, canOutdent } = useChecklistKeys({
@@ -177,6 +198,7 @@ export function ChecklistItemRow({
   const textClass = cn(ticked && "text-subtle-foreground line-through");
   return (
     <li
+      ref={rowRef}
       className={cn(
         "flex items-center gap-1 border-t border-solid border-border pr-2 first:border-t-0",
         item.indent > 0 && "pl-8",

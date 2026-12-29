@@ -1529,6 +1529,43 @@ describe("a note's checklist", () => {
     expect(server.texts()).toEqual(["Milk"]);
   });
 
+  it("leaves the menu opened while a move is answered open", async () => {
+    const server = checklistServer([
+      checklistItem(MILK_ID, "Milk"),
+      checklistItem(EGGS_ID, "Eggs"),
+    ]);
+    const moveMilk = server.routes[`PUT ${ITEMS}/${MILK_ID}/position`];
+    const answered = Promise.withResolvers<undefined>();
+    stubApi({
+      ...platform(),
+      [`GET ${NOTES}/${NOTE_ID}`]: () => note(),
+      ...server.routes,
+      [`PUT ${ITEMS}/${MILK_ID}/position`]: async (call) => {
+        await answered.promise;
+        return moveMilk?.(call);
+      },
+    });
+    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
+    await screen.findByRole("checkbox", { name: "Milk" });
+
+    await user.click(screen.getByRole("button", { name: "More for Milk" }));
+    await user.click(screen.getByRole("menuitem", { name: "Move down" }));
+    await user.click(screen.getByRole("button", { name: "More for Eggs" }));
+    answered.resolve(undefined);
+    await waitFor(() => {
+      expect(shownItems()).toEqual(["Eggs", "Milk"]);
+    });
+    // The focus would follow the new order a moment later.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    expect(screen.getByRole("button", { name: "More for Eggs" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    const eggsMenu = screen.getByRole("menu", { name: "More for Eggs" });
+    expect(eggsMenu.contains(document.activeElement)).toBe(true);
+  });
+
   it("starts on a note without one, its new item's input focused", async () => {
     const server = checklistServer([]);
     const calls = stubApi({

@@ -24,9 +24,9 @@ object JvmPhoneSetup : PhoneSetup {
 
     override fun finishMakerChecklist() = Unit
 
-    override fun stepsOpenedOnFirstOpen(): Boolean = false
+    override fun stepsOpened(use: SetupUse): Boolean = false
 
-    override fun recordStepsOpenedOnFirstOpen() = Unit
+    override fun recordStepsOpened(use: SetupUse) = Unit
 
     override fun openLocationSettings() = Unit
 

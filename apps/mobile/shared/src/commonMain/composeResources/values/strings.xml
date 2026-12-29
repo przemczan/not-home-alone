@@ -4383,6 +4383,13 @@
   <string name="location_notifications_reminder_title">%1$s</string>
   <string name="location_notifications_reminder_you_arrived">You arrived at %1$s</string>
   <string name="location_notifications_reminder_you_left">You left %1$s</string>
+  <string name="location_phone_connections_choose_aplace">Choose a place for connections</string>
+  <string name="location_phone_connections_in_use_status">location in use</string>
+  <string name="location_phone_connections_shared_device">This phone is signed in as a shared device, so it can only turn this off. Allow it on your own phone.</string>
+  <string name="location_phone_connections_still_sends">Your phone still sends for this. Nobody in the family sees it.</string>
+  <string name="location_phone_connections_stopped_still_in_use">Nobody in the family sees you. Your location is still in use.</string>
+  <string name="location_phone_connections_stopped_still_known">Nobody in the family sees you. Connections still know your places.</string>
+  <string name="location_phone_connections_used_status">used for connections</string>
   <string name="location_phone_family_map_accuracy">accuracy</string>
   <string name="location_phone_family_map_back_when_sharing">%1$s shows up again when sharing is back on.</string>
   <string name="location_phone_family_map_battery">battery</string>
@@ -4437,6 +4444,7 @@
   <string name="location_phone_history_to_now">%1$s to now</string>
   <string name="location_phone_iphone_always">Always</string>
   <string name="location_phone_iphone_choose_body">Your iPhone asks you next, or opens its settings for the app, under Location.</string>
+  <string name="location_phone_iphone_connections_without_body">Connections are told "unknown" unless the app is open on the screen.</string>
   <string name="location_phone_iphone_disclosure">NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and telling connected services when you're at a family place, even when the app is closed or not in use.</string>
   <string name="location_phone_iphone_in_sight_body">Your iPhone shows an arrow at the top of the screen while it reads your location.</string>
   <string name="location_phone_iphone_keep_open_body">Your iPhone may not start it again by itself. If you did, open it once.</string>
@@ -4477,7 +4485,9 @@
   <string name="location_phone_notice_parent_decides">A parent decides this for you. Ask them if you'd like to talk about it.</string>
   <string name="location_phone_notice_title">You're sharing your location</string>
   <string name="location_phone_notification_channel">Location sharing</string>
+  <string name="location_phone_notification_connections">Used to tell connections which places you're at. Nobody in the family sees it.</string>
   <string name="location_phone_notification_own_reminders">Used for your own reminders. Nobody else sees it.</string>
+  <string name="location_phone_notification_own_reminders_and_connections">Used for your own reminders and to tell connections which places you're at. Nobody in the family sees it.</string>
   <string name="location_phone_notification_text">Sharing your location with %1$s</string>
   <string name="location_phone_notification_title">Sharing your location</string>
   <string name="location_phone_notification_using">Using your location</string>
@@ -4565,6 +4575,9 @@
   <string name="location_phone_setup_battery_title">Battery</string>
   <string name="location_phone_setup_battery_unused_hint">Turn off “Pause app activity if unused”</string>
   <string name="location_phone_setup_battery_unused_title">Don't pause the app</string>
+  <string name="location_phone_setup_connections_battery_lead">To save battery, Android closes apps it thinks you don't use. These switches keep connections up to date.</string>
+  <string name="location_phone_setup_connections_not_needed_body">Connections learn the same without it.</string>
+  <string name="location_phone_setup_connections_without_body">Connections are told "unknown" after your phone restarts or Android closes the app.</string>
   <string name="location_phone_setup_continue">Continue</string>
   <string name="location_phone_setup_done">Done</string>
   <string name="location_phone_setup_later">Later</string>
@@ -5418,6 +5431,7 @@
   <string name="mobile_push_types_check_ins">Check-ins</string>
   <string name="mobile_push_types_comment_mentions">Mentions in comments</string>
   <string name="mobile_push_types_connection_messages_hint">Such as Home Assistant saying the washing machine finished. In quiet hours they stay silent and aren't sent later.</string>
+  <string name="mobile_push_types_connections_know">What connections know</string>
   <string name="mobile_push_types_control_handed_over">Sharing left to a Child</string>
   <string name="mobile_push_types_control_taken_back">Sharing back with a Parent</string>
   <string name="mobile_push_types_departures">Departures</string>
@@ -5434,7 +5448,6 @@
   <string name="mobile_push_types_tasks_given">Tasks given to you</string>
   <string name="mobile_push_types_tasks_sent_back">Tasks sent back</string>
   <string name="mobile_push_types_tasks_to_approve">Waiting for your approval</string>
-  <string name="mobile_push_types_who_is_home">Who is home</string>
   <string name="mobile_shell_bar_and">%1$s and %2$s</string>
   <string name="mobile_shell_bar_current">In your bar: %1$s</string>
   <string name="mobile_shell_bar_done">Done</string>

@@ -4,13 +4,32 @@ import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.notifications.push.PushApi
 import kotlinx.coroutines.CancellationException
 
-/** What the phone sends the member's location for (docs/location/decisions/0011-reminders-at-a-place.md). */
-enum class PhoneUse {
-    /** The member shares: those they chose see it. */
-    Sharing,
+/** What the phone sends the member's location for while nobody in the family sees it; [wire] is the server's name for it. */
+enum class PrivatePurpose(
+    val wire: String,
+) {
+    /** The member's own reminders at a place (docs/location/decisions/0011-reminders-at-a-place.md). */
+    OwnReminders("own-reminders"),
 
-    /** Only the member's own reminders at a place use it: nobody else sees it. */
-    OwnReminders,
+    /** Telling connections which ticked places the member is at (docs/integrations/decisions/0008-places-for-connections.md). */
+    Connections("connections"),
+    ;
+
+    companion object {
+        /** The purposes [wires] name; one this app doesn't know is ignored. */
+        fun of(wires: List<String>): Set<PrivatePurpose> = entries.filter { it.wire in wires }.toSet()
+    }
+}
+
+/** What the phone sends the member's location for. */
+sealed interface PhoneUse {
+    /** The member shares: those they chose see it. */
+    data object Sharing : PhoneUse
+
+    /** Only [purposes], never none, use it: nobody in the family sees it. */
+    data class Private(
+        val purposes: Set<PrivatePurpose>,
+    ) : PhoneUse
 }
 
 /** What the [SharingCheck] says the phone does now. */
@@ -26,8 +45,8 @@ sealed interface SharingVerdict {
 
 /**
  * Whether this phone may send now, and what for (docs/location/android.md#the-location-service): never in a
- * session signed in as a shared device (accounts 0007), and only while the member shares or their own reminders
- * need it.
+ * session signed in as a shared device (accounts 0007), and only while the member shares, or their own reminders or
+ * connections need it.
  */
 fun interface SharingCheck {
     /** Fails as a load does, such as offline. */
@@ -35,18 +54,18 @@ fun interface SharingCheck {
 }
 
 /**
- * Whether this app can send the phone's location for the member's own reminders while they don't share. The one
- * place that tells the platforms apart: the app reports it to the server, and the screens ask it to show the offer
- * and the switch (docs/location/reminders.md#on-an-iphone).
+ * Whether this app can send the phone's location while the member doesn't share, for every [PrivatePurpose]. The one
+ * place that tells the platforms apart: the app reports it to the server, and the screens ask it to show the offers
+ * and the switches (docs/location/reminders.md#on-an-iphone).
  */
-data class OwnReminderSending(
+data class SendingWithoutSharing(
     val canSend: Boolean,
 )
 
 /**
  * The server's word: the session's `sharedDevice` from `GET /api/v1/notifications/push`, then the member's
- * sharing as [SharingStatus] tells it, which says on whenever the server could, then whether to send for their own
- * reminders, answered to the report of what this phone can do ([ownReminders]). A pause it finds goes to
+ * sharing as [SharingStatus] tells it, which says on whenever the server could, then what to send for while they
+ * don't share, answered to the report of what this phone can do ([sending]). A pause it finds goes to
  * [pauseEnd], so sharing starts again when it ends; sharing on or off forgets one.
  */
 class ServerSharingCheck(
@@ -54,32 +73,32 @@ class ServerSharingCheck(
     private val status: SharingStatus,
     private val pauseEnd: PauseEnd,
     private val api: LocationPhoneApi,
-    private val ownReminders: OwnReminderSending,
+    private val sending: SendingWithoutSharing,
 ) : SharingCheck {
     override suspend fun check(): SharingVerdict {
         if (pushApi.pushInfo().sharedDevice) return SharingVerdict.Stop(StopReason.SharedDevice)
         val loaded = status.load()
         pauseEnd.pausedUntil(loaded.pausedUntil)
-        val forOwnReminders = reportPhone(whileSharing = loaded.sharing == OwnSharing.On)
+        val purposes = reportPhone(whileSharing = loaded.sharing == OwnSharing.On)
         return when {
             loaded.sharing == OwnSharing.On -> SharingVerdict.Send(PhoneUse.Sharing)
-            forOwnReminders -> SharingVerdict.Send(PhoneUse.OwnReminders)
+            purposes.isNotEmpty() -> SharingVerdict.Send(PhoneUse.Private(purposes))
             loaded.sharing == OwnSharing.Paused -> SharingVerdict.Stop(StopReason.SharingPaused)
             else -> SharingVerdict.Stop(StopReason.SharingOff)
         }
     }
 
-    /** Reports what this phone can do; answers whether to send for own reminders, never on a server without them. */
-    private suspend fun reportPhone(whileSharing: Boolean): Boolean =
+    /** Reports what this phone can do; answers what to send for beside sharing, nothing on a server without any of it. */
+    private suspend fun reportPhone(whileSharing: Boolean): Set<PrivatePurpose> =
         try {
-            api.setReminderPhone(ownReminders.canSend)
+            api.setSendingPhone(if (sending.canSend) PrivatePurpose.entries.toSet() else emptySet())
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
             val refused = (failure as? ApiProblemException)?.problem?.status in REFUSED
             // Sharing doesn't wait for the report, which goes again with the next check.
             if (!refused && !whileSharing) throw failure
-            false
+            emptySet()
         }
 
     private companion object {

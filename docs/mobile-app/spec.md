@@ -256,10 +256,10 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     ([0042](decisions/0042-each-member-picks-their-bar.md)).
   - **Location** (from More) → a person → a day's history; Places → a place
     → edit; adding a place, by a search in the dock or a pin. Your location, who
-    sees you and the check-in open from the dock over the map
-    ([on the phone](../location/spec.md#on-the-phone)). "What connections know"
-    ([integrations](../integrations/home-assistant.md#places-for-connections)) isn't
-    in the app [yet](/tasks/23fed896-1b02-40f7-8bb5-783da871286f). Low batteries come
+    sees you, what connections know
+    ([integrations](../integrations/home-assistant.md#places-for-connections)) and the
+    check-in open from the dock over the map
+    ([on the phone](../location/spec.md#on-the-phone)). Low batteries come
     first, then who is moving, then the newest position; a phone with an older
     app says nothing of moving, and nothing is shown for it
     ([location 0010](../location/decisions/0010-who-is-moving.md)). It differs

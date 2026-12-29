@@ -23,7 +23,6 @@ import com.nothomealone.resources.ic_cpu
 import com.nothomealone.resources.ic_database_backup
 import com.nothomealone.resources.ic_files
 import com.nothomealone.resources.ic_hard_drive
-import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.resources.ic_plug
@@ -121,7 +120,7 @@ internal fun actorOf(
     notification: Notification,
     members: List<Member>,
 ): Member? {
-    if (notification.isHomeOrAway) return null
+    if (notification.isWhatConnectionsKnow) return null
     val name = ActorParams.firstNotNullOfOrNull { notification.params[it] as? String } ?: return null
     return members.singleOrNull { it.displayName == name }
 }
@@ -142,12 +141,12 @@ internal fun notificationIcon(
         ModuleKeys.CALENDAR -> if (notification.titleKey == BIRTHDAY_TITLE) Res.drawable.ic_cake else Res.drawable.ic_calendar
         ModuleKeys.TASKS -> if (isGivenByConnection(notification, members)) Res.drawable.ic_plug else Res.drawable.ic_square_check
         ModuleKeys.REWARDS -> Res.drawable.ic_trophy
-        ModuleKeys.LOCATION -> if (notification.isHomeOrAway) Res.drawable.ic_house else Res.drawable.ic_map_pin
+        ModuleKeys.LOCATION -> if (notification.isWhatConnectionsKnow) Res.drawable.ic_plug else Res.drawable.ic_map_pin
         ModuleKeys.DOCUMENTS -> Res.drawable.ic_files
         else -> platformIconOf(notification.titleKey)
     }
 
-private val Notification.isHomeOrAway: Boolean
+private val Notification.isWhatConnectionsKnow: Boolean
     get() = namespace == ModuleKeys.LOCATION && titleKey in CONNECTIONS_TITLES
 
 private fun isGivenByConnection(

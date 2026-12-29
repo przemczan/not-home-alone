@@ -1,14 +1,20 @@
 package com.nothomealone.location.setup
 
-/** What the phone's location is set up for, which the steps say in their words. */
-enum class SetupPurpose {
-    Sharing,
+/** What the phone sends the member's location for, which the steps say in their words. */
+enum class SetupUse { Sharing, OwnReminders, Connections }
 
-    /** The member's own reminders at a place, which they already let use their location. */
-    OwnReminders,
+/** What the steps are opened for: a [use] the member already allowed, or with [offer] one they are asked about first. */
+enum class SetupPurpose(
+    val use: SetupUse,
+    val offer: Boolean = false,
+) {
+    Sharing(SetupUse.Sharing),
+    OwnReminders(SetupUse.OwnReminders),
+    OwnRemindersOffer(SetupUse.OwnReminders, offer = true),
 
-    /** The same, offered first: whether their own reminders may use their location at all. */
-    OwnRemindersOffer,
+    /** Telling connections which ticked places the member is at, also while they don't share. */
+    Connections(SetupUse.Connections),
+    ConnectionsOffer(SetupUse.Connections, offer = true),
 }
 
 /** The steps of the permission set-up, in their order. */
@@ -38,11 +44,7 @@ fun dueSteps(phone: PhoneReadiness): List<SetupStep> =
 fun stepsFor(
     purpose: SetupPurpose,
     phone: PhoneReadiness,
-): List<SetupStep> =
-    when (purpose) {
-        SetupPurpose.Sharing, SetupPurpose.OwnReminders -> dueSteps(phone)
-        SetupPurpose.OwnRemindersOffer -> listOf(SetupStep.Location) + (dueSteps(phone) - SetupStep.Location)
-    }
+): List<SetupStep> = if (purpose.offer) listOf(SetupStep.Location) + (dueSteps(phone) - SetupStep.Location) else dueSteps(phone)
 
 /** What "Sharing may stop" names: what keeps the phone from sending while the member shares. */
 enum class MissingSetting {

@@ -12,8 +12,8 @@ internal class FakePhoneSetup(
     override val words = androidSetupWords
     val asked = mutableListOf<String>()
 
-    /** Whether the steps opened by themselves on this install. */
-    var stepsOpened = false
+    /** What the steps opened for on this install. */
+    val stepsOpenedFor = mutableSetOf<SetupUse>()
 
     override fun read(): PhoneReadiness = readiness
 
@@ -56,10 +56,10 @@ internal class FakePhoneSetup(
         readiness = readiness.copy(makerChecklistDone = true)
     }
 
-    override fun stepsOpenedOnFirstOpen(): Boolean = stepsOpened
+    override fun stepsOpened(use: SetupUse): Boolean = use in stepsOpenedFor
 
-    override fun recordStepsOpenedOnFirstOpen() {
-        stepsOpened = true
+    override fun recordStepsOpened(use: SetupUse) {
+        stepsOpenedFor += use
     }
 
     override fun openLocationSettings() {

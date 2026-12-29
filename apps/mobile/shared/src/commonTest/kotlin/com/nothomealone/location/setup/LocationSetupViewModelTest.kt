@@ -1,5 +1,6 @@
 package com.nothomealone.location.setup
 
+import com.nothomealone.location.LocationStates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,11 +39,12 @@ class LocationSetupViewModelTest {
         phone = phone,
         purpose = purpose,
         startSending = { started++ },
-        useOwnLocation = {
+        saveYes = {
             allowing?.let { throw it }
             allowed++
         },
         childWithoutControl = MutableStateFlow(childWithoutControl),
+        connections = MutableStateFlow(LocationStates.annaKnown),
     )
 
     @Test
@@ -192,6 +194,25 @@ class LocationSetupViewModelTest {
         assertEquals(1, started)
         assertEquals(emptyList(), phone.asked)
         assertNull(model.uiState.value.step)
+    }
+
+    @Test
+    fun theOfferForConnectionsSavesTheYesBeforeTheFirstLocationPrompt() {
+        val phone = FakePhoneSetup(PhoneReadiness(location = false))
+        val model = model(phone, purpose = SetupPurpose.ConnectionsOffer)
+        allowing = IllegalStateException("offline")
+
+        model.onContinue()
+
+        assertEquals(LocationStates.annaKnown, model.uiState.value.connections)
+        assertEquals(emptyList(), phone.asked)
+
+        allowing = null
+        model.onContinue()
+
+        assertEquals(1, allowed)
+        assertEquals(listOf("location"), phone.asked)
+        assertEquals(1, started)
     }
 
     @Test

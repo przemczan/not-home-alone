@@ -5,8 +5,10 @@ import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.auth.testServer
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.FakeConnectionsChoiceRepository
 import com.nothomealone.location.FakeLocationRepository
 import com.nothomealone.location.LocationStates
+import com.nothomealone.location.data.ConnectionsChoice
 import com.nothomealone.location.data.PlaceAlert
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
@@ -46,6 +48,7 @@ class PlacesViewModelTest {
         repository: FakeLocationRepository = FakeLocationRepository(),
         permission: ModulePermission = ModulePermission.Edit,
         me: SignedInMember = LocationStates.annaSignedIn,
+        choice: ConnectionsChoice? = LocationStates.annaKnown,
     ): PlacesViewModel {
         val members =
             object : MembersRepository {
@@ -53,7 +56,7 @@ class PlacesViewModelTest {
                     flowOf(LoadState.Content(LocationStates.family, LocationStates.LOADED_AT))
             }
         val session = MutableStateFlow<SessionState>(SessionState.SignedIn(testServer, me, Family("Nowakowie")))
-        val model = PlacesViewModel(repository, members, session, flowOf(permission))
+        val model = PlacesViewModel(repository, members, FakeConnectionsChoiceRepository(choice), session, flowOf(permission))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
     }
@@ -86,6 +89,19 @@ class PlacesViewModelTest {
             val rows = (model.uiState.value.places as LoadState.Content).data
 
             assertEquals(listOf(null, null, null), rows.map { it.alerts })
+        }
+
+    @Test
+    fun onlyAParentWhoMayEditIsAskedToChooseAPlaceWhileAConnectionAsksAndNoneIsTicked() =
+        runTest {
+            fun places(vararg ticked: String) = FakeLocationRepository(places = LocationStates.placesTicked(*ticked))
+            val nothingAsks = LocationStates.annaKnown.copy(connections = emptyList())
+
+            assertTrue(tab(places()).uiState.value.noneTicked)
+            assertFalse(tab(places(LocationStates.SCHOOL_ID)).uiState.value.noneTicked)
+            assertFalse(tab(places(), choice = nothingAsks).uiState.value.noneTicked)
+            assertFalse(tab(places(), permission = ModulePermission.View).uiState.value.noneTicked)
+            assertFalse(tab(places(), me = LocationStates.olaSignedIn).uiState.value.noneTicked)
         }
 
     @Test

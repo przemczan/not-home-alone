@@ -2,6 +2,7 @@ package com.nothomealone.location
 
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SignedInMember
+import com.nothomealone.location.data.ConnectionsChoice
 import com.nothomealone.location.data.LatestPosition
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.PathPoint
@@ -12,6 +13,8 @@ import com.nothomealone.location.data.PlaceName
 import com.nothomealone.location.data.SharingSettings
 import com.nothomealone.location.data.SharingState
 import com.nothomealone.location.data.TemporaryShare
+import com.nothomealone.location.data.TickedPlace
+import com.nothomealone.location.data.ToldOfPlace
 import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.location.map.LatLng
 import com.nothomealone.location.map.MapSource
@@ -73,6 +76,9 @@ object LocationStates {
     val home = Place(HOME_ID, "Home", LatLng(52.2200, 21.0000), radiusMeters = 100, createdBy = "m1", icon = PlaceIcon.Home)
     val pool = Place(POOL_ID, "Swimming pool", LatLng(52.2400, 21.0300), radiusMeters = 200, createdBy = "m5", icon = PlaceIcon.Swimming)
     val places = listOf(school, home, pool)
+
+    /** The same places on a server that knows ticks for connections, those of [placeIds] ticked. */
+    fun placesTicked(vararg placeIds: String): List<Place> = places.map { it.copy(connectionsMayKnow = it.id in placeIds) }
 
     /** Design 4.3: Anna's alerts, 4 on for School (Ola both, Jan and Ewa arriving) and 2 for Home; none for the pool. */
     val annasAlerts =
@@ -137,6 +143,17 @@ object LocationStates {
 
     /** Anna before she chose anyone: sharing with nobody. */
     val nobodyChosen = annasSharing.copy(shareWith = emptyList(), temporaryShares = emptyList())
+
+    /** Anna lets connections know which places she's at, also while she doesn't share, and is at Home now. */
+    val annaKnown =
+        ConnectionsChoice(
+            mayKnow = true,
+            withoutSharing = true,
+            parentDecides = false,
+            connections = listOf("Home Assistant", "Hall lights"),
+            places = listOf(TickedPlace("Home", ToldOfPlace.At), TickedPlace("School", ToldOfPlace.NotAt)),
+            unknownBecause = null,
+        )
 
     /** A map that is ready, from the family's map file. */
     val readyMap =

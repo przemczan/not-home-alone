@@ -721,7 +721,9 @@
       "title": "Udostępniasz swoją lokalizację",
       "text": "Udostępniasz lokalizację: {{names}}",
       "using": "Twoja lokalizacja jest używana",
-      "ownReminders": "Tylko do twoich przypomnień. Nikt inny jej nie widzi."
+      "ownReminders": "Tylko do twoich przypomnień. Nikt inny jej nie widzi.",
+      "connections": "Służy do informowania połączeń, w których miejscach jesteś. Nikt z rodziny jej nie widzi.",
+      "ownRemindersAndConnections": "Służy do twoich przypomnień i do informowania połączeń, w których miejscach jesteś. Nikt z rodziny jej nie widzi."
     },
     "map": {
       "setUpOnWeb": "Wybierz obszar mapy w ustawieniach Lokalizacji, w przeglądarce.",
@@ -858,6 +860,11 @@
         "withoutBody": "Przypomnienia przestaną działać po ponownym uruchomieniu telefonu albo gdy Android zamknie aplikację.",
         "batteryLead": "Aby oszczędzać baterię, Android zamyka aplikacje, których według niego nie używasz. Te przełączniki sprawią, że przypomnienia będą działać.",
         "notNeededBody": "Przypomnienia działają tak samo bez tego."
+      },
+      "connections": {
+        "withoutBody": "Połączenia widzą „nieznane” po ponownym uruchomieniu telefonu albo gdy Android zamknie aplikację.",
+        "batteryLead": "Aby oszczędzać baterię, Android zamyka aplikacje, których według niego nie używasz. Dzięki tym przełącznikom połączenia będą na bieżąco.",
+        "notNeededBody": "Połączenia działają tak samo bez tego."
       }
     },
     "mayStop": {
@@ -1001,6 +1008,15 @@
       "usedStatus": "używana do twoich przypomnień",
       "stoppedStillUsed": "Nikt cię nie widzi. Lokalizacja nadal służy do twoich przypomnień."
     },
+    "connections": {
+      "stillSends": "Telefon nadal wysyła do tego lokalizację. Nikt z rodziny jej nie widzi.",
+      "sharedDevice": "Ten telefon jest zalogowany jako urządzenie współdzielone, więc może to tylko wyłączyć. Zezwól na to we własnym telefonie.",
+      "usedStatus": "używana dla połączeń",
+      "inUseStatus": "lokalizacja w użyciu",
+      "stoppedStillKnown": "Rodzina cię nie widzi. Połączenia znają twoje miejsca.",
+      "stoppedStillInUse": "Rodzina cię nie widzi. Twoja lokalizacja jest nadal używana.",
+      "chooseAPlace": "Wybierz miejsce dla połączeń"
+    },
     "iphone": {
       "noticeBody": "{{names}}, czyli Twoi rodzice, widzą na rodzinnej mapie, gdzie jesteś. Gdy iPhone odczytuje lokalizację, pokazuje strzałkę u góry ekranu.",
       "always": "Zawsze",
@@ -1011,6 +1027,7 @@
       "chooseBody": "Za chwilę zapyta o to iPhone albo otworzy ustawienia aplikacji, gdzie wybierzesz to w lokalizacji.",
       "withoutBody": "Telefon udostępnia lokalizację tylko wtedy, gdy aplikacja jest otwarta na ekranie.",
       "ownRemindersWithoutBody": "Przypomnienia działają tylko wtedy, gdy aplikacja jest otwarta na ekranie.",
+      "connectionsWithoutBody": "Połączenia widzą „nieznane”, chyba że aplikacja jest otwarta na ekranie.",
       "keepOpenTitle": "Nie zamykaj aplikacji przesunięciem",
       "keepOpenBody": "iPhone może jej potem sam nie uruchomić. Jeśli ją zamkniesz, otwórz ją raz.",
       "locateTitle": "„Zlokalizuj teraz” nie działa na iPhonie",

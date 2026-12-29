@@ -190,7 +190,7 @@ domain's spec; this list links there.
 | [**Webhook**](../integrations/webhooks.md) | An address an admin chose, which the server tells about chosen events. |
 | [**AI provider**](../integrations/ai-provider.md) | The AI service an admin connects, in the home or outside it. At most one. |
 | [**Just say it**](../integrations/ai-provider.md#just-say-it) | Typing one sentence and confirming the event, shopping item and task suggested from it. |
-| [**Places for connections**](../integrations/home-assistant.md#places-for-connections) | The family's places a Parent ticked, so connections learn which of them a member is at when that member chose it. Built on the server and in the web app. |
+| [**Places for connections**](../integrations/home-assistant.md#places-for-connections) | The family's places a Parent ticked, so connections learn which of them a member is at when that member chose it. Built, not released yet. |
 | [**Module**](../modules/spec.md) | A feature that can be switched on or off for the whole instance. |
 | [**Today**](decisions/0011-across-modules.md) | The home screen: what is on today across the modules. |
 | [**Shopping list**](../shopping-list/spec.md) | The module for things to buy; also one named list in it. |

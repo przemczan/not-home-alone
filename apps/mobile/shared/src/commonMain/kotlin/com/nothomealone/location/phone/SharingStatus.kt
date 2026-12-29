@@ -11,9 +11,13 @@ import com.nothomealone.members.MemberState
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.location_phone_names_and
+import com.nothomealone.resources.location_phone_notification_connections
+import com.nothomealone.resources.location_phone_notification_own_reminders
+import com.nothomealone.resources.location_phone_notification_own_reminders_and_connections
 import com.nothomealone.resources.location_phone_notification_text
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -128,3 +132,11 @@ suspend fun listNames(names: List<String>): String =
 /** The service's notification's text: "Sharing your location with Anna, Tomek and Ewa". */
 suspend fun sharingNotificationText(viewers: List<Member>): String =
     getString(Res.string.location_phone_notification_text, listNames(viewers.map { it.displayName }))
+
+/** The service's notification's text while nobody in the family sees the location: what [purposes] use it for. */
+fun privateUseText(purposes: Set<PrivatePurpose>): StringResource =
+    when {
+        PrivatePurpose.Connections !in purposes -> Res.string.location_phone_notification_own_reminders
+        PrivatePurpose.OwnReminders !in purposes -> Res.string.location_phone_notification_connections
+        else -> Res.string.location_phone_notification_own_reminders_and_connections
+    }

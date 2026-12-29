@@ -11,7 +11,7 @@ import com.nothomealone.chat.FakeShellNavigator
 import com.nothomealone.links.StoredLink
 import com.nothomealone.location.data.ReminderNotWorking
 import com.nothomealone.location.data.ReminderProblem
-import com.nothomealone.location.phone.OwnReminderSending
+import com.nothomealone.location.phone.SendingWithoutSharing
 import com.nothomealone.location.reminders.FakeRemindersRepository
 import com.nothomealone.location.reminders.RemindAtPlaceAction
 import com.nothomealone.location.reminders.ReminderFamily
@@ -45,7 +45,7 @@ class RemindAtPlaceActionTest {
             object : Clock {
                 override fun now(): Instant = LocationStates.NOW
             }
-        val action = RemindAtPlaceAction(repository, flowOf(family), OwnReminderSending(canSend = true), clock)
+        val action = RemindAtPlaceAction(repository, flowOf(family), SendingWithoutSharing(canSend = true), clock)
         val host =
             ItemActionSheetHost(
                 item = ActionItem(StoredLink(ModuleKeys.TASKS, "t1"), "Wrap the presents"),

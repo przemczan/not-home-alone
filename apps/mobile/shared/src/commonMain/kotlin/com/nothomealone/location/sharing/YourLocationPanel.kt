@@ -4,6 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.connections.ConnectionsActions
+import com.nothomealone.location.connections.ConnectionsChoiceUiState
+import com.nothomealone.location.connections.ConnectionsGoingOnSwitch
+import com.nothomealone.location.connections.ConnectionsMeans
+import com.nothomealone.location.connections.rememberConnectionsGoingOn
+import com.nothomealone.location.connections.saveFailureText
 import com.nothomealone.location.reminders.OwnLocationSwitch
 import com.nothomealone.location.reminders.RemindersUiState
 import com.nothomealone.location.reminders.stillSendsText
@@ -16,8 +22,10 @@ import com.nothomealone.resources.ic_history
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_maximize
 import com.nothomealone.resources.ic_message_square
+import com.nothomealone.resources.ic_plug
 import com.nothomealone.resources.ic_refresh_cw
 import com.nothomealone.resources.ic_users
+import com.nothomealone.resources.location_connections_know_title
 import com.nothomealone.resources.location_map_controls_show_everyone
 import com.nothomealone.resources.location_phone_family_map_only_map
 import com.nothomealone.resources.location_phone_family_map_places_and_alerts
@@ -45,6 +53,7 @@ import com.nothomealone.resources.mobile_states_try_again
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.LocalDockState
 import com.nothomealone.ui.components.OptionRow
+import com.nothomealone.ui.components.PanelError
 import com.nothomealone.ui.components.PanelHint
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelText
@@ -77,6 +86,7 @@ internal class LocationSharingActions(
 /** Where the rows of [yourLocationPanel] lead once it closed: another panel, a screen or the map. */
 internal class YourLocationLinks(
     val onWhoSeesYou: () -> Unit,
+    val onConnectionsKnow: () -> Unit,
     val onShareForAWhile: () -> Unit,
     val onPause: () -> Unit,
     val onCheckInsGoTo: () -> Unit,
@@ -87,9 +97,16 @@ internal class YourLocationLinks(
     val onOnlyMap: () -> Unit,
 )
 
+/** What connections may know of the member, for the panels where they share, pause or stop. */
+internal class YourConnections(
+    val uiState: ConnectionsChoiceUiState = ConnectionsChoiceUiState(),
+    val means: ConnectionsMeans = ConnectionsMeans(),
+    val actions: ConnectionsActions = ConnectionsActions(),
+)
+
 /**
- * The map's options, under the dock's dots: the member's own sharing, On, Paused or Off, and who sees them, then their
- * history, the family's [placeCount] places, their [reminders], whom their check-ins go to, and the map's own views. On and
+ * The map's options, under the dock's dots: the member's own sharing, On, Paused or Off, who sees them and what
+ * [connections] know, then their history, the family's [placeCount] places, their [reminders], whom their check-ins go to, and the map's own views. On and
  * Off are done at once and [onClose] the panel. A Child without control reads that a parent decides, and chooses here about the other Children; a
  * member with view only gets no control of what they don't share.
  */
@@ -98,6 +115,7 @@ internal fun yourLocationPanel(
     uiState: LocationSharingUiState,
     placeCount: Int,
     reminders: RemindersUiState,
+    connections: YourConnections,
     timeZone: TimeZone,
     actions: LocationSharingActions,
     links: YourLocationLinks,
@@ -110,7 +128,7 @@ internal fun yourLocationPanel(
         PanelTitle(title, supporting = sharing?.let { stateText(it, timeZone) })
         when {
             sharing != null -> {
-                YourSharingControls(sharing, reminders, uiState.busy, timeZone, actions, links)
+                YourSharingControls(sharing, reminders, connections, uiState.busy, timeZone, actions, links)
             }
 
             failed -> {
@@ -180,6 +198,7 @@ private fun stateText(
 private fun YourSharingControls(
     sharing: YourSharing,
     reminders: RemindersUiState,
+    connections: YourConnections,
     busy: Boolean,
     timeZone: TimeZone,
     actions: LocationSharingActions,
@@ -187,6 +206,7 @@ private fun YourSharingControls(
 ) {
     if (!sharing.canEdit) {
         PanelText(stringResource(Res.string.location_sharing_status_view_only_body))
+        ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
         return
     }
     if (sharing.childWithoutControl) {
@@ -195,6 +215,7 @@ private fun YourSharingControls(
             PanelLabel(stringResource(Res.string.location_phone_sharing_choose_others))
             WhoSeesRows(sharing, busy, timeZone, actions)
         }
+        ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
         return
     }
     val dock = LocalDockState.current
@@ -222,6 +243,9 @@ private fun YourSharingControls(
             onUseOwnLocation = { on -> dock.closeThen { actions.onUseOwnLocation(on) } },
         )
     }
+    // So does what connections know; once it goes on without sharing, the switch that ends it is at hand.
+    val goingOn = rememberConnectionsGoingOn(connections.uiState).takeIf { sharing.mode != YourLocationMode.On }
+    if (goingOn != null) ConnectionsGoingOnSwitch(goingOn, connections.uiState, connections.means, connections.actions)
     // A Child a Parent lets decide is reminded what their Parents see, as the web's page says.
     if (sharing.childWithControl) PanelHint(stringResource(Res.string.location_phone_sharing_parents_see))
     val seeing = sharing.seeing
@@ -232,7 +256,31 @@ private fun YourSharingControls(
         trailing = if (seeing.isEmpty()) null else ({ MemberStack(seeing) }),
         onClick = closeThen(links.onWhoSeesYou),
     )
+    if (goingOn == null) ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
     ShareForAWhileRow(closeThen(links.onShareForAWhile))
+}
+
+/** The way to "What connections know", where there is such a choice, with whether they may. */
+@Composable
+private fun ConnectionsRow(
+    uiState: ConnectionsChoiceUiState,
+    onClick: () -> Unit,
+) {
+    if (!uiState.offered) return
+    val choice = uiState.known
+    OptionRow(
+        text = stringResource(Res.string.location_connections_know_title),
+        icon = Res.drawable.ic_plug,
+        value =
+            choice?.let {
+                stringResource(if (it.mayKnow) Res.string.location_your_location_mode_on else Res.string.location_your_location_mode_off)
+            },
+        onClick = onClick,
+        modifier = Modifier.testTag("location-connections-row"),
+    )
+    // A change from the panel this one was behind.
+    val failure = uiState.failure
+    if (choice != null && failure != null) PanelError(stringResource(saveFailureText(failure, choice)))
 }
 
 @Composable

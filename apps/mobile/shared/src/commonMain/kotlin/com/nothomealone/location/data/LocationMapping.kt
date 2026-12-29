@@ -171,13 +171,13 @@ internal fun SharingChange.toRequest(): ChangeLocationSharingRequest =
     )
 
 internal fun ListLocationPlaces200ResponsePlacesInner.toPlace(): Place =
-    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value))
+    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value), connectionsMayKnow)
 
 internal fun AddLocationPlace201Response.toPlace(): Place =
-    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value))
+    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value), connectionsMayKnow)
 
 internal fun ChangeLocationPlace200Response.toPlace(): Place =
-    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value))
+    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value), connectionsMayKnow)
 
 internal fun PlaceDraft.toAddRequest(): AddLocationPlaceRequest =
     AddLocationPlaceRequest(

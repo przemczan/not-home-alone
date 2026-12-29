@@ -28,7 +28,7 @@ import kotlin.time.Instant
 
 /**
  * Starts and stops the `location` service from the app (docs/location/android.md#the-location-service).
- * It starts when the member, signed in with edit on location, shares or has own reminders that need it, as the
+ * It starts when the member, signed in with edit on location, shares, or their own reminders or connections need it, as the
  * [SharingCheck] tells, so a
  * Child without control shares as soon as the app opens; unless the location permission was revoked, which
  * [PhoneStateReporter] tells the server instead. It stops on sign-out, below edit, and with the module off.
@@ -39,7 +39,7 @@ import kotlin.time.Instant
  * connection comes back. Each return to the foreground checks again, as sharing may have been switched on on
  * another device, which tells this phone nothing; and once a pause the phone learnt of ends ([PauseEnd]), it
  * checks then. The sharing switch calls [switchedOn], and a pause or a stop on this phone [switchedOff]. The
- * member's own reminders call [remindersChanged], and [startForOwnReminders] once Android lets the app.
+ * member's own reminders call [privateUseChanged], and [startForPrivateUse] once Android lets the app.
  */
 class LocationSharingStarter(
     private val session: StateFlow<SessionState>,
@@ -89,11 +89,11 @@ class LocationSharingStarter(
         startOrCheckAgain()
     }
 
-    /** The member's own reminders, or their switch, changed: the phone may have to start sending for them, or stop. */
-    fun remindersChanged() = asked.update { it + 1 }
+    /** What the phone sends for beside sharing changed, such as the member's own reminders: it may have to start, or stop. */
+    fun privateUseChanged() = asked.update { it + 1 }
 
-    /** The member lets their own reminders use their location, and Android lets the app: the service starts at once. */
-    fun startForOwnReminders() = startOrCheckAgain()
+    /** The member lets their own reminders or connections use their location, and the phone lets the app: the service starts at once. */
+    fun startForPrivateUse() = startOrCheckAgain()
 
     private fun startOrCheckAgain() {
         service.start()
@@ -103,7 +103,7 @@ class LocationSharingStarter(
     /**
      * The member paused or stopped on this phone, or left nobody to see them: the service stops at once rather than at
      * its next upload's answer, a "locate now" run with it, and what it queued goes unsent, as the server would refuse
-     * it. A pause, until [pausedUntil], starts it again when it ends; own reminders that need it start it again for them
+     * it. A pause, until [pausedUntil], starts it again when it ends; own reminders or connections that need it start it again for them
      * alone, with nothing left from before.
      */
     suspend fun switchedOff(pausedUntil: Instant?) {
@@ -112,7 +112,7 @@ class LocationSharingStarter(
         // Cleared once it stopped, so a fix it took meanwhile doesn't stay behind.
         withTimeoutOrNull(STOP_WAIT) { service.running.first { !it } }
         queue.clear()
-        remindersChanged()
+        privateUseChanged()
     }
 
     private suspend fun apply(check: Check) {

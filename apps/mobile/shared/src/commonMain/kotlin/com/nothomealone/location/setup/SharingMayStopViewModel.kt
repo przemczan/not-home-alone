@@ -41,6 +41,12 @@ class SharingMayStopViewModel(
 
     val words: SetupWords = phone.words
 
+    /** Whether Location is granted to the app, whoever shares. */
+    val locationAllowed: StateFlow<Boolean> =
+        readiness
+            .map { it.location }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), readiness.value.location)
+
     /** What is missing, the worst first. */
     val missing: StateFlow<List<MissingSetting>> =
         combine(sharing, readiness) { on, phone -> if (on) missingSettings(phone) else emptyList() }

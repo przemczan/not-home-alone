@@ -80,9 +80,9 @@ internal class IosPhoneSetup(
 
     override fun finishMakerChecklist() = Unit
 
-    override fun stepsOpenedOnFirstOpen(): Boolean = kept.boolForKey(STEPS_OPENED)
+    override fun stepsOpened(use: SetupUse): Boolean = kept.boolForKey(stepsOpenedKey(use))
 
-    override fun recordStepsOpenedOnFirstOpen() = kept.setBool(true, STEPS_OPENED)
+    override fun recordStepsOpened(use: SetupUse) = kept.setBool(true, stepsOpenedKey(use))
 
     // iOS opens no other page of Settings from an app; the words say where the switch is.
     override fun openLocationSettings() = openAppSettings()
@@ -100,9 +100,16 @@ internal class IosPhoneSetup(
 
     private companion object {
         const val ALWAYS_ASKED = "location.alwaysAsked"
-        const val STEPS_OPENED = "location.stepsOpened"
 
         val ANSWER_WAIT = 1.seconds
+
+        /** The one for sharing is older than the others, and keeps its name so the steps don't open again. */
+        fun stepsOpenedKey(use: SetupUse): String =
+            when (use) {
+                SetupUse.Sharing -> "location.stepsOpened"
+                SetupUse.OwnReminders -> "location.stepsOpenedForOwnReminders"
+                SetupUse.Connections -> "location.stepsOpenedForConnections"
+            }
     }
 }
 

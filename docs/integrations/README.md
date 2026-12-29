@@ -2,9 +2,9 @@
 
 How a family connects NotHomeAlone to its own assistant (MCP), Home Assistant,
 other services through webhooks and an AI provider, and decides what each may
-see and change. **Built** on the server, in the web app and in the mobile app, but for
-[places for connections](home-assistant.md#places-for-connections), which the server
-and the web app have so far (not released yet). [try-out.md](try-out.md) says what is still to be tried.
+see and change. **Built** on the server, in the web app and in the mobile app;
+[places for connections](home-assistant.md#places-for-connections) aren't released yet.
+[try-out.md](try-out.md) says what is still to be tried.
 
 The mobile app manages no connections: that stays on the web.
 
@@ -18,7 +18,7 @@ With nothing connected, NotHomeAlone stays as private as it is today.
 - [api.md](api.md): the tables, routes and live-update events.
 - [try-out.md](try-out.md): what was tried on a running server, what wasn't, and the steps to try it with real Claude.
 - [design/integrations.html](design/integrations.html): the screens for the web app and the Android app, in light and dark, English and Polish: Settings › Integrations, connecting an assistant, webhooks, the AI provider, "Just say it", home or away, how an item shows what it was made through, and the notifications, with their empty, loading, error and offline states. It ends with the new shared parts, the spec's eight product choices and what the design assumed where the spec is silent. **Built in the web app: Settings › Integrations for apps, assistants, webhooks and the AI provider, connecting an assistant, "Just say it", and how an item shows what it was made through. Built in the mobile app: "Just say it", how an item shows what it was made through, and the notifications.** The home or away screens were built and are gone, replaced by those below. One self-contained file that opens offline.
-- [design/places-for-connections.html](design/places-for-connections.html): **Approved. The server's and the web app's parts are built, not released yet; the mobile app's screens and the phone's sending for connections [come next](/tasks/23fed896-1b02-40f7-8bb5-783da871286f).** The screens of decision 0008 for the web app and the mobile app, in light and dark, English and Polish: what connections know, the offer, pausing and stopping, the tick on a place, webhooks to set up again, and the notifications. It starts with a working phone and the ten choices approved with it. They replace the home or away screens above.
+- [design/places-for-connections.html](design/places-for-connections.html): **Approved, and built on the server, in the web app and in the mobile app, not released yet.** The screens of decision 0008 for the web app and the mobile app, in light and dark, English and Polish: what connections know, the offer, pausing and stopping, the tick on a place, webhooks to set up again, and the notifications. It starts with a working phone and the ten choices approved with it. They replace the home or away screens above.
 
 ## Decisions
 
@@ -29,7 +29,7 @@ With nothing connected, NotHomeAlone stays as private as it is today.
 - [0005](decisions/0005-home-or-away.md): One place is Home; home, away or unknown, only for members who chose to share it. **Replaced by 0008**; the server no longer runs it.
 - [0006](decisions/0006-webhook-delivery.md): Webhooks carry ids, are written with the change, and are retried for about two days.
 - [0007](decisions/0007-ai-provider-and-just-say-it.md): One AI provider, off by default; only the sentence, the date, the time zone and the language are sent.
-- [0008](decisions/0008-places-for-connections.md): A Parent ticks places; connections learn which of them a member is at, even one who shares with nobody. Replaces 0005. **Built on the server and in the web app.**
+- [0008](decisions/0008-places-for-connections.md): A Parent ticks places; connections learn which of them a member is at, even one who shares with nobody. Replaces 0005. **Built.**
 
 ## Research
 

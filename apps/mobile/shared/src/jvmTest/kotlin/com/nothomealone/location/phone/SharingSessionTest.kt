@@ -420,7 +420,7 @@ class SharingSessionTest {
             val run = started(rig)
 
             assertFalse(run.isCompleted)
-            assertEquals(PhoneUse.OwnReminders, rig.session.use.value)
+            assertEquals(PhoneUse.Private(setOf(PrivatePurpose.OwnReminders)), rig.session.use.value)
             // The other 50 were taken while sharing, so they never go.
             assertEquals(1, rig.api.uploads.size)
             assertEquals(0, rig.queue.count())
@@ -436,11 +436,32 @@ class SharingSessionTest {
         }
 
     @Test
+    fun goesOnForConnectionsAloneOnceSharingAndOwnRemindersNeedNothing() =
+        runTest {
+            val rig = Rig(this)
+            rig.verdict = { SharingVerdict.Send(PhoneUse.Private(PrivatePurpose.entries.toSet())) }
+            val off = UploadLocationPositions200Response.Sharing.off
+            // A purpose this app doesn't know is ignored.
+            rig.api.upload = { stored(sharing = off, sendForOwnReminders = false, sendFor = listOf("connections", "later")) }
+            val run = started(rig)
+
+            deliver(rig)
+            after(LocationTuning.movingSendInterval)
+            assertEquals(1, rig.api.uploads.size)
+            assertEquals(PhoneUse.Private(setOf(PrivatePurpose.Connections)), rig.session.use.value)
+
+            rig.api.upload = { stored(sharing = off, sendForOwnReminders = false, sendFor = emptyList()) }
+            deliver(rig)
+            after(LocationTuning.movingSendInterval)
+            assertEquals(StopReason.SharingOff, run.await())
+        }
+
+    @Test
     fun aRunForOwnRemindersAloneSendsNothingQueuedBeforeIt() =
         runTest {
             val rig = Rig(this)
             rig.queue.add(rig.queued(3), LocationTuning.QUEUE_CAP)
-            rig.verdict = { SharingVerdict.Send(PhoneUse.OwnReminders) }
+            rig.verdict = { SharingVerdict.Send(PhoneUse.Private(setOf(PrivatePurpose.OwnReminders))) }
             val run = started(rig)
 
             assertEquals(emptyList(), rig.api.uploads)
@@ -452,7 +473,7 @@ class SharingSessionTest {
     fun checksAgainBeforeItSendsOnWhenAskedAndStopsWhenNothingNeedsIt() =
         runTest {
             val rig = Rig(this)
-            rig.verdict = { SharingVerdict.Send(PhoneUse.OwnReminders) }
+            rig.verdict = { SharingVerdict.Send(PhoneUse.Private(setOf(PrivatePurpose.OwnReminders))) }
             val run = started(rig)
 
             rig.verdict = { SharingVerdict.Send(PhoneUse.Sharing) }

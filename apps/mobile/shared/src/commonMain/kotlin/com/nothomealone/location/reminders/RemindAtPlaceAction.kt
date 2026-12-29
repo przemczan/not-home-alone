@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.location.LocationSetupRoute
 import com.nothomealone.location.data.RemindersRepository
-import com.nothomealone.location.phone.OwnReminderSending
+import com.nothomealone.location.phone.SendingWithoutSharing
 import com.nothomealone.modules.ItemActionSheetHost
 import com.nothomealone.modules.ItemActionSlot
 import com.nothomealone.modules.ModulePermission
@@ -32,7 +32,7 @@ import kotlin.time.Clock
 class RemindAtPlaceAction(
     private val repository: RemindersRepository,
     private val family: Flow<ReminderFamily>,
-    private val sending: OwnReminderSending,
+    private val sending: SendingWithoutSharing,
     private val clock: Clock,
 ) : ItemActionSlot {
     override val label: StringResource = Res.string.location_reminders_item_action

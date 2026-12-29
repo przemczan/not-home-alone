@@ -3,11 +3,9 @@
 What a family can connect, who allows it, what each connection may reach, how
 an item shows what it was made through, and what ends when. Each kind has its
 own page, linked below. **Built** on the server and in the web app. The mobile
-app has "Just say it", what an item was made through and the notifications;
-connections themselves are managed on the web only.
-[Places for connections](home-assistant.md#places-for-connections) are built on the
-server and in the web app, not released yet. Their screens in the
-[mobile app](/tasks/23fed896-1b02-40f7-8bb5-783da871286f) and the phone's sending for them come next.
+app has "Just say it", what an item was made through, the notifications and
+[places for connections](home-assistant.md#places-for-connections), which aren't
+released yet; connections themselves are managed on the web only.
 [try-out.md](try-out.md) says what was tried, and what wasn't yet: real Claude, a
 real Home Assistant and a real AI provider.
 
@@ -122,7 +120,7 @@ on 2026-12-26. The user hasn't confirmed them personally.
 8. "Just say it" sends no family names, so an unclear name is left for the
    member to pick.
 
-**Places for connections** made ten more, **built on the server and in the web app**. The CTO accepted them
+**Places for connections** made ten more, **built**. The CTO accepted them
 in the user's place (Auto mode) at the Gate of its
 [design](/tasks/b5c4d3dd-b929-4ea5-bca8-81ec1e870cb9) on 2026-12-29. They are
 numbered 1 to 10 in the [design](design/places-for-connections.html#approve):

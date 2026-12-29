@@ -36,6 +36,10 @@ class LocationSetupScreenTest {
         onASmallPhone(SetupPurpose.OwnRemindersOffer) { assertDisclosureInSight(above = "Not now") }
 
     @Test
+    fun theOfferForConnectionsShowsTheDisclosureBeforeAndroidAsks() =
+        onASmallPhone(SetupPurpose.ConnectionsOffer) { assertDisclosureInSight(above = "Not now") }
+
+    @Test
     fun anIphonesFirstStepShowsNoDisclosure() =
         onASmallPhone(words = iphoneSetupWords) {
             onNodeWithText("NotHomeAlone collects location data", substring = true).assertDoesNotExist()
@@ -68,6 +72,7 @@ class LocationSetupScreenTest {
                             childWithoutControl = childWithoutControl,
                             purpose = purpose,
                             words = words,
+                            connections = LocationStates.annaKnown,
                         ),
                     actions = LocationSetupActions(),
                 )

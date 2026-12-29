@@ -133,6 +133,15 @@ interface LocationRepository {
      */
     suspend fun deletePlace(placeId: String)
 
+    /**
+     * Ticks [placeId] for connections, or takes the tick off when not [mayKnow]; Parents only, others failing as
+     * [isForbidden]. Answers the place as the server keeps it now.
+     */
+    suspend fun setConnectionsMayKnow(
+        placeId: String,
+        mayKnow: Boolean,
+    ): Place
+
     /** Replaces the caller's alerts with [alerts], whole; answers them as the server keeps them now. */
     suspend fun setPlaceAlerts(alerts: List<PlaceAlert>): List<PlaceAlert>
 
@@ -174,6 +183,11 @@ object LocationQueries {
 
     /** The caller's own alerts for the places. */
     const val PLACE_ALERTS = "$ROOT/place-alerts"
+
+    /** Whether connections may know which places the caller is at, and a Child; [connectionsChoice] names one. */
+    const val CONNECTIONS_CHOICE = "$ROOT/connections-choice"
+
+    fun connectionsChoice(childId: String?): String = "$CONNECTIONS_CHOICE/${childId ?: "me"}"
 
     /** The caller's own reminders at a place, with their switch. */
     const val REMINDERS = "$ROOT/reminders"
@@ -238,6 +252,8 @@ class ApiLocationRepository(
     membersRepository: MembersRepository,
     private val session: StateFlow<SessionState>,
     private val tokenProvider: TokenProvider,
+    /** After a place was ticked for connections or unticked: the phone may have to start sending for them, or stop. */
+    private val onTicksChanged: () -> Unit = {},
 ) : LocationRepository {
     // Made once, so screens collecting them again share one load.
     private val memberLocations: Flow<LoadState<List<MemberLocation>>> =
@@ -322,7 +338,7 @@ class ApiLocationRepository(
                 .body()
                 .toSharingSettings()
         queryCache.put(LocationQueries.SHARING, settings)
-        reloadReminders()
+        reloadWhatDependsOnSharing()
         return settings
     }
 
@@ -337,24 +353,31 @@ class ApiLocationRepository(
                 .body()
                 .toTemporaryShare()
         queryCache.refresh(LocationQueries.SHARING)
-        reloadReminders()
+        reloadWhatDependsOnSharing()
         return share
     }
 
     override suspend fun endTemporaryShare(shareId: String) {
         signedInApi.api().deleteTemporaryShare(shareId)
         queryCache.refresh(LocationQueries.SHARING)
-        reloadReminders()
+        reloadWhatDependsOnSharing()
     }
 
-    /** Whether the member shares decides whether reminders about themselves can work, and no live event tells of it. */
-    private fun reloadReminders() = queryCache.invalidate(LocationQueries.REMINDERS)
+    /**
+     * Whether the member shares decides whether reminders about themselves can work and what connections are told, and
+     * no live event tells of it.
+     */
+    private fun reloadWhatDependsOnSharing() {
+        queryCache.invalidate(LocationQueries.REMINDERS)
+        queryCache.invalidate(LocationQueries.CONNECTIONS_CHOICE)
+    }
 
     // Their newest position goes too: a Parent deleting a Child's sees them leave the map's list.
     override suspend fun deleteHistory(memberId: String) {
         signedInApi.api().deleteLocationHistory(memberId)
         queryCache.invalidate(LocationQueries.history(memberId))
         queryCache.invalidate(LocationQueries.MEMBERS)
+        queryCache.invalidate(LocationQueries.CONNECTIONS_CHOICE)
     }
 
     override suspend fun setWatching(memberIds: List<String>) {
@@ -423,6 +446,17 @@ class ApiLocationRepository(
         queryCache.invalidate(LocationQueries.PLACE_ALERTS)
     }
 
+    override suspend fun setConnectionsMayKnow(
+        placeId: String,
+        mayKnow: Boolean,
+    ): Place {
+        val api = signedInApi.api()
+        val place = (if (mayKnow) api.tickPlaceForConnections(placeId) else api.untickPlaceForConnections(placeId)).body().toPlace()
+        placesChanged()
+        onTicksChanged()
+        return place
+    }
+
     // The answer is the list whole, so it shows without loading again.
     override suspend fun setPlaceAlerts(alerts: List<PlaceAlert>): List<PlaceAlert> {
         val saved =
@@ -461,6 +495,8 @@ class ApiLocationRepository(
     private fun placesChanged() {
         queryCache.invalidate(LocationQueries.PLACES)
         queryCache.invalidate(LocationQueries.MEMBERS)
+        // The place may be ticked, so what connections are told may differ.
+        queryCache.invalidate(LocationQueries.CONNECTIONS_CHOICE)
     }
 
     private fun signedIn(): SessionState.SignedIn = session.value as? SessionState.SignedIn ?: throw NotSignedInException()

@@ -3,6 +3,7 @@ package com.nothomealone.location
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -17,6 +18,7 @@ import com.nothomealone.location.map.FamilyMapRenderers
 import com.nothomealone.location.places.AddPlaceActions
 import com.nothomealone.location.places.AddPlaceUiState
 import com.nothomealone.location.places.AddressResults
+import com.nothomealone.location.places.ConnectionsTick
 import com.nothomealone.location.places.PlaceActions
 import com.nothomealone.location.places.PlaceContent
 import com.nothomealone.location.places.PlaceDetails
@@ -53,6 +55,7 @@ class PlacesScreenTest {
                         actions =
                             PlacesActions(
                                 onOpen = { events += "open $it" },
+                                onTick = { events += "tick $it" },
                                 search = AddPlaceActions(onPickOnMap = { events += "pick" }, onRetry = { events += "retry" }),
                             ),
                     )
@@ -101,6 +104,7 @@ class PlacesScreenTest {
                             PlaceFormActions(
                                 onBack = { events += "back" },
                                 onRetryMap = { events += "retry map" },
+                                onTickChange = { events += "ticked $it" },
                                 onSpotPicked = { events += "spot $it" },
                                 onSave = { events += "save" },
                             ),
@@ -137,6 +141,41 @@ class PlacesScreenTest {
             assertEquals(listOf("pick"), events)
             onNode(hasText("Pick it on the map")).assertDoesNotExist()
         }
+
+    @Test
+    fun onlyTickedPlacesHaveTheMark() =
+        runComposeUiTest {
+            showList(placesState(LocationStates.placesTicked(LocationStates.SCHOOL_ID)))
+
+            onNode(hasContentDescription("Connections may know") and hasText("School")).assertExists()
+            onAllNodes(hasContentDescription("Connections may know")).assertCountEquals(1)
+        }
+
+    @Test
+    fun aPlaceIsChosenForConnections() =
+        runComposeUiTest {
+            showList(placesState(LocationStates.placesTicked()).copy(noneTicked = true))
+            onNode(hasText("Choose a place for connections")).performClick()
+            waitFor(hasText("Which places may connections know about?"))
+            onNode(hasText("Home") and hasText("100 m around")).performClick()
+            waitForIdle()
+
+            assertEquals(listOf("tick p-home"), events)
+        }
+
+    @Test
+    fun theSwitchForConnectionsShowsOnlyWithATickToChange() {
+        runComposeUiTest {
+            showForm(editSchool.copy(tick = ConnectionsTick(ticked = true, saved = false)), name = "School")
+            onNode(hasText("Members who let connections know are told, and can say no.")).assertExists()
+            onNode(hasTestTag("location-place-form-connections")).performClick()
+            assertEquals(listOf("ticked false"), events)
+        }
+        runComposeUiTest {
+            showForm(editSchool, name = "School")
+            onNode(hasTestTag("location-place-form-connections")).assertDoesNotExist()
+        }
+    }
 
     @Test
     fun aSearchThatFailedIsTriedAgain() =

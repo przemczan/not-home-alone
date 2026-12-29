@@ -18,7 +18,6 @@ import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.SessionState
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.location_phone_notification_channel
-import com.nothomealone.resources.location_phone_notification_own_reminders
 import com.nothomealone.resources.location_phone_notification_title
 import com.nothomealone.resources.location_phone_notification_using
 import com.nothomealone.shared.R
@@ -39,11 +38,11 @@ import org.koin.core.component.get
 import org.koin.core.component.inject
 
 /**
- * The `location` foreground service, which runs while the member shares or their own reminders
+ * The `location` foreground service, which runs while the member shares, or their own reminders or connections
  * need it (docs/location/android.md#the-location-service): one [SharingSession] a run, which takes the fixes, queues them and sends them, and says when to stop.
  *
- * - **Its notification** says what the location is used for: with whom the member shares, or only their own
- *   reminders. It is in a low-importance channel of its own: silent, no badge, ongoing, and a tap opens the app.
+ * - **Its notification** says what the location is used for: with whom the member shares, or their own reminders
+ *   and connections, which nobody in the family sees. It is in a low-importance channel of its own: silent, no badge, ongoing, and a tap opens the app.
  *   Until the server says what for, it says only that the location is used.
  * - **After a boot or a kill** the process is new and the kept session not read yet, so it reads it first;
  *   [SharingSession] waits while the session is starting and ends once nobody is signed in.
@@ -150,10 +149,10 @@ class LocationService :
                 showViewers()
             }
 
-            PhoneUse.OwnReminders -> {
+            is PhoneUse.Private -> {
                 showNotification(
                     getString(Res.string.location_phone_notification_using),
-                    getString(Res.string.location_phone_notification_own_reminders),
+                    getString(privateUseText(use.purposes)),
                 )
             }
         }

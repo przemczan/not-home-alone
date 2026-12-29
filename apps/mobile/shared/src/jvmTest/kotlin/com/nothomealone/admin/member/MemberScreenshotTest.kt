@@ -1,5 +1,6 @@
 package com.nothomealone.admin.member
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -11,6 +12,11 @@ import com.nothomealone.admin.IssuedLinkShown
 import com.nothomealone.admin.members.MembersStates
 import com.nothomealone.clickOnUiThread
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.LocationStates
+import com.nothomealone.location.connections.ChildConnectionsRows
+import com.nothomealone.location.connections.ConnectionsChoiceUiState
+import com.nothomealone.location.data.ConnectionsChoice
+import com.nothomealone.location.data.UnknownBecause
 import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -31,6 +37,8 @@ class MemberScreenshotTest {
     private class Scene(
         val uiState: MemberUiState,
         vararg val tapped: String,
+        /** What a module lets a Parent set for the Child, as Location's. */
+        val childSettings: (@Composable () -> Unit)? = null,
     )
 
     private val ola = MemberStates.olasPage()
@@ -39,10 +47,22 @@ class MemberScreenshotTest {
     private val offline = IOException("offline")
     private val password = OneTimePasswordForm(password = "zielony-rower-42")
 
+    private fun connections(choice: ConnectionsChoice) = ConnectionsChoiceUiState(LoadState.Content(choice, LocationStates.LOADED_AT))
+
     private val scenes =
         mapOf(
             "14.4-member" to Scene(ola),
             "14.4-member-text-200" to Scene(ola),
+            "14.4-member-connections" to
+                Scene(ola, childSettings = { ChildConnectionsRows(connections(LocationStates.annaKnown), "Ola") }),
+            "14.4-member-connections-unknown" to
+                Scene(
+                    ola,
+                    childSettings = {
+                        val unknown = LocationStates.annaKnown.copy(unknownBecause = UnknownBecause.NoRecentPosition)
+                        ChildConnectionsRows(connections(unknown), "Ola")
+                    },
+                ),
             "14.4-member-parent" to Scene(tomek),
             "14.4-member-loading" to Scene(MemberUiState(viewer = MembersStates.annaViewer)),
             "14.4-member-load-error" to Scene(MemberUiState(viewer = MembersStates.annaViewer, member = LoadState.Error(offline))),
@@ -103,6 +123,7 @@ class MemberScreenshotTest {
                         MemberActions(onMessage = {}, onShowOnMap = {}),
                         rememberSnackbarHostState(),
                         clock = MembersStates.clock,
+                        childSettings = scene.childSettings,
                     )
                 }
             }

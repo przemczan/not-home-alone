@@ -48,6 +48,7 @@ import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_map_pin_off
 import com.nothomealone.resources.ic_maximize
 import com.nothomealone.resources.ic_pencil
+import com.nothomealone.resources.ic_plug
 import com.nothomealone.resources.ic_refresh_cw
 import com.nothomealone.resources.ic_trash_2
 import com.nothomealone.resources.location_phone_family_map_only_map
@@ -70,6 +71,9 @@ import com.nothomealone.resources.location_places_alerts_on
 import com.nothomealone.resources.location_places_alerts_save_failed
 import com.nothomealone.resources.location_places_card_paused
 import com.nothomealone.resources.location_places_card_tell_me_when
+import com.nothomealone.resources.location_places_connections_added_not_ticked
+import com.nothomealone.resources.location_places_connections_badge
+import com.nothomealone.resources.location_places_connections_switch
 import com.nothomealone.resources.location_places_delete_failed
 import com.nothomealone.resources.location_places_delete_forbidden
 import com.nothomealone.resources.location_places_delete_title
@@ -96,6 +100,7 @@ import com.nothomealone.ui.components.DockGettingRow
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockTryAgainRow
 import com.nothomealone.ui.components.LeadTile
+import com.nothomealone.ui.components.NoteRow
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.PanelText
 import com.nothomealone.ui.components.PanelTitle
@@ -130,6 +135,7 @@ import org.koin.core.parameter.parametersOf
 fun PlaceScreen(
     placeId: String,
     added: Boolean,
+    notTicked: Boolean,
     navigator: ShellNavigator,
     viewModel: PlaceViewModel = koinViewModel(key = "location-place-$placeId") { parametersOf(placeId) },
     renderers: FamilyMapRenderers = koinInject(),
@@ -146,7 +152,13 @@ fun PlaceScreen(
     LaunchedEffect(place?.name) {
         if (!added || saidAdded || place == null) return@LaunchedEffect
         saidAdded = true
-        snackbar.show(getString(Res.string.location_places_added, place.name))
+        snackbar.show(
+            if (notTicked) {
+                getString(Res.string.location_places_connections_added_not_ticked)
+            } else {
+                getString(Res.string.location_places_added, place.name)
+            },
+        )
     }
     LaunchedEffect(viewModel) {
         viewModel.notices.collect { notice ->
@@ -378,7 +390,7 @@ private fun optionsPanel(
 ): DockPanel {
     val place = details.place
     return DockPanel(key = "place-options", title = place.name, onClose = onClose) {
-        PanelTitle(place.name, supporting = aroundText(details.place.radiusMeters))
+        PanelTitle(place.name, supporting = placeText(place))
         if (details.mayEdit) {
             OptionRow(
                 text = stringResource(Res.string.location_phone_places_open_in_maps),
@@ -402,6 +414,17 @@ private fun optionsPanel(
                 destructive = true,
             )
         }
+    }
+}
+
+/** "150 m around", and that connections may know about it when a Parent ticked it. */
+@Composable
+private fun placeText(place: Place): String {
+    val around = aroundText(place.radiusMeters)
+    return if (place.connectionsMayKnow == true) {
+        around + LINE_SEPARATOR + stringResource(Res.string.location_places_connections_badge)
+    } else {
+        around
     }
 }
 
@@ -434,7 +457,13 @@ private fun alertsPanel(
                 modifier = Modifier.testTag("location-place-line"),
             )
         },
-        open = { TellMeWhen(alerts, details.place.name, actions) },
+        open = {
+            // Not in the folded line, which has no room for it whole.
+            if (details.place.connectionsMayKnow == true) {
+                NoteRow(stringResource(Res.string.location_places_connections_switch), Res.drawable.ic_plug)
+            }
+            TellMeWhen(alerts, details.place.name, actions)
+        },
     )
 }
 

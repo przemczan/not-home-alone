@@ -113,10 +113,9 @@ screen, so it has no slot yet.
 A Child's page can hold what a Parent sets for them in a module without naming
 it. `ModuleEntry.childSettings` is a `ChildSettingsSlot`
 (`modules/ChildSettingsSlot.kt`): `needs`, and `settingsOf(childId, name)`,
-which gives the rows and how to load them again. Location filled it with
-whether connections may know when the Child is home, until
-[integrations 0008](../../integrations/decisions/0008-places-for-connections.md)
-ended that; no module fills it until its new choice comes to the app. The shell's
+which gives the rows and how to load them again. Location fills it with
+whether connections may know which places the Child is at
+([integrations 0008](../../integrations/decisions/0008-places-for-connections.md#the-choice)). The shell's
 `ChildSettingsRouter` (`shell/childsettings/ChildSettings.kt`) gives the page
 the first one open to the Parent.
 

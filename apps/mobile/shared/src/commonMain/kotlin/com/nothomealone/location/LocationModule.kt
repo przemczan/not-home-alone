@@ -10,8 +10,12 @@ import com.nothomealone.di.AppScope
 import com.nothomealone.links.AppLink
 import com.nothomealone.live.LiveProtocol
 import com.nothomealone.location.checkin.CheckInViewModel
+import com.nothomealone.location.connections.ChildConnections
+import com.nothomealone.location.connections.ConnectionsChoiceViewModel
+import com.nothomealone.location.data.ApiConnectionsChoiceRepository
 import com.nothomealone.location.data.ApiLocationRepository
 import com.nothomealone.location.data.ApiRemindersRepository
+import com.nothomealone.location.data.ConnectionsChoiceRepository
 import com.nothomealone.location.data.LocationQueries
 import com.nothomealone.location.data.LocationRepository
 import com.nothomealone.location.data.MapWatching
@@ -31,6 +35,7 @@ import com.nothomealone.location.reminders.reminderFamily
 import com.nothomealone.location.setup.LocationSetupViewModel
 import com.nothomealone.location.setup.OwnRemindersSwitchedOn
 import com.nothomealone.location.setup.SetupPurpose
+import com.nothomealone.location.setup.SetupUse
 import com.nothomealone.location.setup.SharingMayStopViewModel
 import com.nothomealone.location.setup.SharingSwitchedOn
 import com.nothomealone.location.setup.StepsBeforeOwnReminders
@@ -46,6 +51,7 @@ import com.nothomealone.location.ui.today.CheckInTodayAdding
 import com.nothomealone.location.ui.today.LocationTodaySection
 import com.nothomealone.location.ui.today.LocationTodayViewModel
 import com.nothomealone.members.MembersRepository
+import com.nothomealone.modules.ChildSettingsSlot
 import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ItemActionSlot
 import com.nothomealone.modules.MemberMapSlot
@@ -64,8 +70,12 @@ import com.nothomealone.resources.location_name
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.time.deviceTimeZone
 import com.nothomealone.time.nowEachMinute
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.koin.compose.koinInject
 import org.koin.core.module.Module
@@ -134,6 +144,9 @@ class LocationModuleEntry(
             }
         }
 
+    /** Whether connections may know which places a Child without control is at. */
+    override val childSettings: ChildSettingsSlot = ChildConnections
+
     override val invalidations: Map<String, Set<String>> =
         mapOf(LocationEvents.POSITION_CHANGED to setOf(LocationQueries.MEMBERS, LocationQueries.HISTORY)) +
             listOf(LocationEvents.MEMBER_SHOWN, LocationEvents.MEMBER_HIDDEN).associateWith {
@@ -144,12 +157,15 @@ class LocationModuleEntry(
                     LocationQueries.PLACES,
                     LocationQueries.PLACE_ALERTS,
                     LocationQueries.MEMBERS,
+                    LocationQueries.CONNECTIONS_CHOICE,
                     LocationQueries.REMINDERS,
                 )
             } +
             mapOf(
                 LocationEvents.MAP_CHANGED to setOf(LocationQueries.MAP),
                 LocationEvents.REMINDERS_CHANGED to setOf(LocationQueries.REMINDERS),
+                // A Parent's change, a connection added and control passing are each told in a notification.
+                LiveProtocol.NOTIFICATIONS_CHANGED to setOf(LocationQueries.CONNECTIONS_CHOICE),
                 LiveProtocol.MODULE_SWITCHED to setOf(LocationQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(LocationQueries.ROOT),
             )
@@ -187,8 +203,15 @@ val locationModule: Module =
     module {
         single { RemindAtPlaceAction(repository = get(), family = reminderFamilyFrom(this), sending = get(), clock = get()) }
         single { LocationModuleEntry(get()) } bind ModuleEntry::class
-        single<LocationRepository> { ApiLocationRepository(get(), get(), get(), get<AuthRepository>().session, get()) }
-        single<RemindersRepository> { ApiRemindersRepository(get(), get(), get<LocationSharingStarter>()::remindersChanged) }
+        single<LocationRepository> {
+            ApiLocationRepository(get(), get(), get(), get<AuthRepository>().session, get()) {
+                get<LocationSharingStarter>().privateUseChanged()
+            }
+        }
+        single<ConnectionsChoiceRepository> {
+            ApiConnectionsChoiceRepository(get(), get(), get<LocationSharingStarter>()::privateUseChanged)
+        }
+        single<RemindersRepository> { ApiRemindersRepository(get(), get(), get<LocationSharingStarter>()::privateUseChanged) }
         // Sends in the app's scope, so the empty list a closing map sends still goes.
         single { MapWatching(get(), get<AppScope>()) }
         // Your own dot follows the phone's own position, read here and never sent (design 1.5).
@@ -202,7 +225,15 @@ val locationModule: Module =
             )
         }
         viewModel { LocationTodayViewModel(get(), get()) }
-        // The member's own choice, or with an id a Child's.
+        // What connections know: the caller's own choice, or with a Child's id a Parent's for them.
+        viewModel { params ->
+            val childId = params.getOrNull<String>()
+            ConnectionsChoiceViewModel(
+                repository = get(),
+                childId = childId,
+                onRefused = { if (childId == null) get<LocationRepository>().refreshSharing() },
+            )
+        }
         // Check in, from the map or Today: posting to the family chat too is offered only with edit on it.
         viewModel {
             CheckInViewModel(
@@ -222,6 +253,7 @@ val locationModule: Module =
             PlacesViewModel(
                 repository = get(),
                 membersRepository = get(),
+                connections = get(),
                 session = get<AuthRepository>().session,
                 permission = get<EnabledModules>().permissionOnceKnown(ModuleKeys.LOCATION),
             )
@@ -241,8 +273,10 @@ val locationModule: Module =
             PlaceFormViewModel(
                 placeId = params.getOrNull<String>(),
                 repository = get(),
+                connections = get(),
                 session = get<AuthRepository>().session,
                 from = params.getOrNull<NewPlaceFrom>() ?: NewPlaceFrom(),
+                startsTicked = params.getOrNull<Boolean>() ?: false,
             )
         }
         viewModel {
@@ -274,17 +308,29 @@ val locationModule: Module =
             SharingSwitchedOff { pausedUntil -> starter.switchedOff(pausedUntil) }
         }
         // The same once the member's own reminders may use their location, which starts sending for them alone.
-        single<OwnRemindersSwitchedOn> { StepsBeforeOwnReminders(get(), get<LocationSharingStarter>()::startForOwnReminders) }
-        // The steps, by the route's purpose. Own reminders never forget a pause, as only the sharing switch ends one.
+        single<OwnRemindersSwitchedOn> { StepsBeforeOwnReminders(get(), get<LocationSharingStarter>()::startForPrivateUse) }
+        // The steps, by the route's purpose. Only those for sharing end a pause, as only its switch does.
         viewModel { params ->
             val purpose = params.get<SetupPurpose>()
             val starter = get<LocationSharingStarter>()
             LocationSetupViewModel(
                 phone = get(),
                 purpose = purpose,
-                startSending = if (purpose == SetupPurpose.Sharing) starter::switchedOn else starter::startForOwnReminders,
-                useOwnLocation = { get<RemindersRepository>().useOwnLocation(true) },
+                startSending = if (purpose == SetupPurpose.Sharing) starter::switchedOn else starter::startForPrivateUse,
+                saveYes = {
+                    if (purpose.use == SetupUse.Connections) {
+                        get<ConnectionsChoiceRepository>().setMayKnow(true)
+                    } else {
+                        get<RemindersRepository>().useOwnLocation(true)
+                    }
+                },
                 childWithoutControl = childWithoutControl(get<AuthRepository>().session, get<LocationRepository>().sharing),
+                connections =
+                    if (purpose.use == SetupUse.Connections) {
+                        get<ConnectionsChoiceRepository>().choice().map { (it as? LoadState.Content)?.data }
+                    } else {
+                        flowOf(null)
+                    },
             )
         }
         // "Sharing may stop" names what is missing only while this phone should share.
@@ -304,6 +350,7 @@ val locationModule: Module =
                     combine(childWithoutControl(session, get<LocationRepository>().sharing), phoneShouldShareFrom(this)) { child, shares ->
                         child && shares
                     },
+                sendsForConnections = sendsForConnectionsFrom(this),
             )
         }
     }
@@ -317,6 +364,24 @@ private fun reminderFamilyFrom(scope: Scope): Flow<ReminderFamily> =
             session = get<AuthRepository>().session,
             permission = get<EnabledModules>().permissionOnceKnown(ModuleKeys.LOCATION),
         )
+    }
+
+/** Whether the member's yes to connections covers this phone sending without sharing: only with edit, and on no shared device. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun sendsForConnectionsFrom(scope: Scope): Flow<Boolean> =
+    with(scope) {
+        combine(
+            get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
+            get<PushRegistrar>().state,
+        ) { permission, push -> permission == ModulePermission.Edit && push != PushState.SharedDevice }
+            .distinctUntilChanged()
+            .flatMapLatest { maySend ->
+                if (maySend) {
+                    get<ConnectionsChoiceRepository>().choice().map { (it as? LoadState.Content)?.data?.goesOnWithoutSharing == true }
+                } else {
+                    flowOf(false)
+                }
+            }
     }
 
 private fun phoneShouldShareFrom(scope: Scope): Flow<Boolean> =

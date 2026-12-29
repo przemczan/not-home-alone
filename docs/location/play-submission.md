@@ -7,19 +7,12 @@ the policy notes in
 [android-background-location.md](research/android-background-location.md#google-plays-background-location-policy).
 The `fdroid` build needs none of this.
 
-> **Yours to do, before a release that has [reminders at a place](reminders.md):**
+> **Yours to do, before a release that has [reminders at a place](reminders.md) or
+> [places for connections](../integrations/home-assistant.md#places-for-connections):**
 > fill in both declarations in Play Console as below, record the video and link
 > it there, and publish the privacy policy's changes. Nothing in the repository
 > or its release does this. Declarations sent with older texts don't name every
 > use of location, so send them again.
-
-> **When the app sends for [places for connections](../integrations/decisions/0008-places-for-connections.md):** only the server's
-> part is built, and the texts here are from before it, so the release with it must
-> change them. Its [mobile app Task](/tasks/23fed896-1b02-40f7-8bb5-783da871286f) updates
-> the persistent notification's words, "learns only home or away" under Data safety
-> and in the disclosure table, and what the video needs switched off. The disclosure's
-> own words already cover it. The privacy policy has
-> [a Task of its own](/tasks/718d47f5-a12f-4f7e-8911-7d9fbee333b1).
 
 Steps marked **(you)** are the user's, as maintainer, in Play Console unless they
 say otherwise. Do them after the one-time setup in
@@ -29,11 +22,11 @@ say otherwise. Do them after the one-time setup in
 
 | Play asks for | Where it is |
 | --- | --- |
-| A prominent in-app disclosure, shown before the first location request | The first of the permission steps, "Share your location" or "For your own reminders", and again on the "With the app closed" step ([below](#the-disclosure-screen)) |
+| A prominent in-app disclosure, shown before the first location request | The first of the permission steps, "Share your location", "For your own reminders" or "What connections know", and again on the "With the app closed" step ([below](#the-disclosure-screen)) |
 | The privacy policy, live, mentioning location | [notnullsoft.pl/nothomealone/privacy-policy/](https://notnullsoft.pl/nothomealone/privacy-policy/), with a "Location" section and the location permissions. It doesn't name own reminders yet ([below](#the-privacy-policy-you)) |
 | The privacy policy inside the app | About › Privacy policy, in the app's language (English or Polish) |
 | The store listing saying the app uses location in the background | The Location bullet in `apps/mobile/fastlane/metadata/android/{en-US,pl-PL}/full_description.txt`, sent with Publish to Play's **listing** |
-| A persistent notification while location is taken | The location service's notification, "Sharing your location with …", or "Used for your own reminders. Nobody else sees it." while nobody sees the member, in the low-importance "Location sharing" channel |
+| A persistent notification while location is taken | The location service's notification, "Sharing your location with …", or, while nobody in the family sees the member, what it is used for: "Used for your own reminders. Nobody else sees it.", "Used to tell connections which places you're at. Nobody in the family sees it.", or "Used for your own reminders and to tell connections which places you're at. Nobody in the family sees it.", in the low-importance "Location sharing" channel |
 | The permissions in the manifest | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_BACKGROUND_LOCATION`, `FOREGROUND_SERVICE_LOCATION`, and the service with `foregroundServiceType="location"`, in `apps/mobile/androidApp/src/main/AndroidManifest.xml` |
 
 ## Before you submit (you)
@@ -108,13 +101,14 @@ button. When Play Console shows the form, answer:
 - **Data safety:** under **Location**, both **Approximate** and **Precise**:
   collected, not shared (it goes to the family's own server, and on to the
   members the user chose, at their own direction; a service the family connects
-  learns only home or away, and only once that is allowed in the app, where it
+  learns only which of the places a Parent ticked for it the member is at, never a
+  position, and only once that is allowed in the app, where it
   is off to start), optional, for **App
   functionality**, encrypted in transit, and the user can ask for it to be
   deleted (Location › Your history › options › Delete my history). Own reminders
-  change none of these answers: their positions go to the same server, no other
-  member sees them, and deleting the history or turning the switch off deletes
-  them.
+  and sending for connections change none of these answers: their positions go to
+  the same server, no other member sees them, and deleting the history or turning
+  the switch off deletes them.
 - **Content rating:** answer yes to "shares the user's physical location with
   other users".
 - **Target audience:** 18 and over, and no to "could appeal to children".
@@ -127,7 +121,8 @@ button. When Play Console shows the form, answer:
 The first of the permission steps
 ([android.md](android.md#permissions-in-steps)) opens with the disclosure, above
 the button that brings up Android's first location prompt: "Share your location",
-also for a Child without control, and "For your own reminders". The second step,
+also for a Child without control, "For your own reminders", and "What connections
+know". The second step,
 "With the app closed", shows it again before Android's background request, as a
 member who already allowed location while using the app starts there. Play
 rejected 0.8.0 for showing it on the second step only.
@@ -140,11 +135,11 @@ Checked against Play's requirements:
 
 | Play's requirement | The screen |
 | --- | --- |
-| Shown in the app's normal use, before the runtime request | It opens when the member switches sharing on, or takes the offer to use their location for their own reminders, before Android's first location prompt. It shows again before the background prompt (Android 10) or settings page (Android 11 and newer) |
+| Shown in the app's normal use, before the runtime request | It opens when the member switches sharing on, or takes the offer to use their location for their own reminders or for connections, before Android's first location prompt. It shows again before the background prompt (Android 10) or settings page (Android 11 and newer) |
 | Not only in the privacy policy or the terms | At the top of the step, above everything else it says, in the main text colour |
 | Uses the word "location" | "NotHomeAlone collects location data to enable …" |
 | And "background", "when the app is closed", "always in use" or "when the app is not in use" | "… even when the app is closed or not in use." |
-| Lists every feature that uses background location | Own reminders at a place, the family map, place alerts, "locate now", and telling connected services, such as Home Assistant and webhooks, when a member is at a family place. Today they learn only home or away. Check-ins are taken in the foreground, by a tap. |
+| Lists every feature that uses background location | Own reminders at a place, the family map, place alerts, "locate now", and telling connected services, such as Home Assistant and webhooks, when a member is at a family place, one a Parent ticked for them. Check-ins are taken in the foreground, by a tap. |
 | Follows Google's pattern | "[This app] collects location data to enable [feature] … even when the app is closed or not in use." |
 | The member may decline | "Not now" on the first step, where a Child without control has Back and Android's own "Don't allow". "No thanks" on the second, where "Without it" says what declining costs |
 
@@ -166,7 +161,9 @@ The live policy is on notnullsoft.pl, outside this repository, in
 [English](https://notnullsoft.pl/nothomealone/privacy-policy/) and
 [Polish](https://notnullsoft.pl/pl/nothomealone/privacy-policy/). It says that
 the app takes a position only while the member shares, which own reminders make
-untrue. Publish these changes, with a new date at the top, before the release.
+untrue. Publish these changes, with a new date at the top, before the release. What
+it says about connections changes in
+[a Task of its own](/tasks/718d47f5-a12f-4f7e-8911-7d9fbee333b1).
 
 **In short,** after the point about sharing your location:
 
@@ -258,7 +255,8 @@ Before recording, so only the two location steps come up:
   allowed. On a real phone, use one whose maker has no checklist of its own,
   such as a Pixel.
 - Stop sharing, but keep the second member chosen under who sees you.
-- Turn "Use my location for my own reminders" off.
+- Turn "Use my location for my own reminders" and "Connections may know which places
+  I'm at" off.
 - Sign in as the second member on another emulator or in the web app, with the
   family map open, and record that screen for the last shot.
 

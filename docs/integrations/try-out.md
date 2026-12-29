@@ -107,9 +107,8 @@ with `--notify --create-task`.
       `shopping-list.item-added: read`. This also shows that live updates pass
       your proxy.
 - [ ] With your home ticked for connections and your yes given, leave home and come
-      back while it runs (`--duration 60m`): it prints both. Until the
-      [phone sends for connections](/tasks/23fed896-1b02-40f7-8bb5-783da871286f),
-      share your location with someone, so that your phone sends it.
+      back while it runs (`--duration 60m`): it prints both. Share
+      with nobody meanwhile, so that your phone sends only for connections.
 
 ### 4. A webhook
 

@@ -21,12 +21,13 @@ import com.nothomealone.location.LocationSetupRoute
 import com.nothomealone.location.checkin.CheckInActions
 import com.nothomealone.location.checkin.CheckInNotices
 import com.nothomealone.location.checkin.CheckInViewModel
+import com.nothomealone.location.connections.ConnectionsActions
+import com.nothomealone.location.connections.ConnectionsChoiceViewModel
 import com.nothomealone.location.map.FamilyMapRenderers
 import com.nothomealone.location.map.FamilyMapSpec
 import com.nothomealone.location.map.LatLng
 import com.nothomealone.location.places.LINE_SEPARATOR
 import com.nothomealone.location.reminders.RemindersNotices
-import com.nothomealone.location.reminders.RemindersUiState
 import com.nothomealone.location.reminders.RemindersViewModel
 import com.nothomealone.location.setup.MissingSetting
 import com.nothomealone.location.setup.SharingMayStopViewModel
@@ -64,7 +65,6 @@ import com.nothomealone.resources.location_phone_family_map_show_where_iam
 import com.nothomealone.resources.location_phone_may_stop_location_off_hint
 import com.nothomealone.resources.location_phone_may_stop_location_off_title
 import com.nothomealone.resources.location_phone_may_stop_title
-import com.nothomealone.resources.location_phone_reminders_used_status
 import com.nothomealone.resources.location_states_paused_until
 import com.nothomealone.resources.location_your_location_nobody_sees
 import com.nothomealone.shell.LocalSignedInMember
@@ -106,6 +106,7 @@ fun LocationMapScreen(
     sharingViewModel: LocationSharingViewModel = koinViewModel(key = "location-sharing"),
     mayStopViewModel: SharingMayStopViewModel = koinViewModel(key = "location-may-stop"),
     remindersViewModel: RemindersViewModel = koinViewModel(key = "location-map-reminders"),
+    connectionsViewModel: ConnectionsChoiceViewModel = koinViewModel(key = "location-connections"),
     clock: Clock = koinInject(),
     renderers: FamilyMapRenderers = koinInject(),
 ) {
@@ -115,6 +116,8 @@ fun LocationMapScreen(
     val missing by mayStopViewModel.missing.collectAsStateWithLifecycle()
     val locationOff by mayStopViewModel.locationOff.collectAsStateWithLifecycle()
     val reminders by remindersViewModel.uiState.collectAsStateWithLifecycle()
+    val locationAllowed by mayStopViewModel.locationAllowed.collectAsStateWithLifecycle()
+    val connections by connectionsViewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = rememberSnackbarHostState()
     val scope = rememberCoroutineScope()
     val panels = rememberMapPanels(initial = if (yourLocationOpen) MapPanel.YourLocation else null)
@@ -127,6 +130,9 @@ fun LocationMapScreen(
         mayStopViewModel.recheck()
         onPauseOrDispose {}
     }
+    // What connections are told now is read again each minute while it shows.
+    val showsWhatIsTold = panels.open == MapPanel.ConnectionsKnow
+    LaunchedEffect(showsWhatIsTold, now) { if (showsWhatIsTold) connectionsViewModel.readAgain() }
     LocationMapContent(
         uiState = uiState,
         map = map,
@@ -139,6 +145,8 @@ fun LocationMapScreen(
                 locationOff,
                 reminders,
                 mayStopViewModel.words,
+                connections,
+                locationAllowed,
             ),
         canSetUpMap = actsAsAdmin(LocalSignedInMember.current),
         now = now,
@@ -170,9 +178,18 @@ fun LocationMapScreen(
                         onUseOwnLocation = remindersViewModel::onUseOwnLocation,
                     ),
                 checkIn = CheckInActions(checkInViewModel),
+                connections =
+                    ConnectionsActions(
+                        onRetry = { scope.launch { connectionsViewModel.refresh() } },
+                        onChange = connectionsViewModel::onChange,
+                        onOffer = { navigator.push(LocationSetupRoute(connections = true, offer = true)) },
+                        onOpenSteps = { navigator.push(LocationSetupRoute(connections = true)) },
+                        onOpenLocationSettings = { mayStopViewModel.onFix(MissingSetting.LocationOff, openSteps = {}) },
+                    ),
             ),
     )
-    SharingNotices(navigator, panels, snackbar, sharingViewModel, stillUsedForReminders = reminders.sendsFor > 0)
+    SharingNotices(navigator, panels, snackbar, sharingViewModel, stillUsedFor(reminders, connections))
+    ConnectionsNotices(connections, panels, snackbar, connectionsViewModel)
     RemindersNotices(navigator, remindersViewModel, snackbar)
     CheckInNotices(checkInViewModel, snackbar, onSent = { if (panels.open == MapPanel.CheckIn) panels.close() })
 }
@@ -204,6 +221,7 @@ internal class LocationMapActions(
     val onFix: (MissingSetting) -> Unit = {},
     val sharing: LocationSharingActions = LocationSharingActions(),
     val checkIn: CheckInActions = CheckInActions(),
+    val connections: ConnectionsActions = ConnectionsActions(),
 )
 
 /**
@@ -256,6 +274,7 @@ internal fun LocationMapContent(
                         placeCount = uiState.places.size,
                         timeZone = timeZone,
                         actions = actions,
+                        offline = offlineStatus != null,
                         onShowEveryone = camera::showEveryone,
                         onOnlyMap = { view = PanelView.OnlyMap },
                     ),
@@ -463,12 +482,12 @@ private fun mapStatus(
         }
 
         yourSharing.stopped -> {
-            ScreenStatus(notShownText(stringResource(Res.string.location_phone_family_map_not_sharing), panelsUiState.reminders))
+            ScreenStatus(notShownText(stringResource(Res.string.location_phone_family_map_not_sharing), panelsUiState))
         }
 
         pausedUntil != null -> {
             val paused = stringResource(Res.string.location_states_paused_until, untilText(pausedUntil, now, timeZone))
-            ScreenStatus(notShownText(paused, panelsUiState.reminders))
+            ScreenStatus(notShownText(paused, panelsUiState))
         }
 
         yourSharing.childWithoutControl -> {
@@ -486,12 +505,15 @@ private fun mapStatus(
     }
 }
 
-/** [state], paused or not sharing, with that the phone still sends for the member's own reminders while it does. */
+/** [state], paused or not sharing, with what the phone still sends for while it does. */
 @Composable
 private fun notShownText(
     state: String,
-    reminders: RemindersUiState,
-): String = if (reminders.sendsFor > 0) state + LINE_SEPARATOR + stringResource(Res.string.location_phone_reminders_used_status) else state
+    panelsUiState: MapPanelsUiState,
+): String {
+    val stillUsed = stillUsedFor(panelsUiState.reminders, panelsUiState.connections) ?: return state
+    return state + LINE_SEPARATOR + stringResource(stillUsed.status)
+}
 
 /** "9 of 12 on the map". */
 @Composable

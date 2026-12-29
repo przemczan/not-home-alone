@@ -23,6 +23,6 @@ internal fun failureText(cause: Exception): StringResource {
     }
 }
 
-private const val SHARED_DEVICE_PROBLEM = "/problems/shared-device"
+internal const val SHARED_DEVICE_PROBLEM = "/problems/shared-device"
 private const val MEMBER_NOT_ALLOWED_PROBLEM = "/problems/location-member-not-allowed"
-private const val CHILD_WITHOUT_CONTROL_PROBLEM = "/problems/child-without-control"
+internal const val CHILD_WITHOUT_CONTROL_PROBLEM = "/problems/child-without-control"

@@ -234,6 +234,7 @@ class LocationScreenshotTest {
                     childWithoutControl = childWithoutControl,
                     purpose = purpose,
                     words = words,
+                    connections = LocationStates.annaKnown,
                 ),
             actions = LocationSetupActions(),
         )
@@ -322,6 +323,9 @@ class LocationScreenshotTest {
             "location-reminders-offer" to setup(SetupStep.Location, purpose = SetupPurpose.OwnRemindersOffer),
             "location-reminders-offer-text-200" to
                 setup(SetupStep.Location, purpose = SetupPurpose.OwnRemindersOffer, fontScale = 2f),
+            "location-connections-offer" to setup(SetupStep.Location, purpose = SetupPurpose.ConnectionsOffer),
+            "location-connections-offer-text-200" to
+                setup(SetupStep.Location, purpose = SetupPurpose.ConnectionsOffer, fontScale = 2f),
             "location-setup-background" to setup(SetupStep.Background),
             "location-setup-background-text-200" to setup(SetupStep.Background, fontScale = 2f),
             "location-setup-location-iphone" to setup(SetupStep.Location, words = iphoneSetupWords),

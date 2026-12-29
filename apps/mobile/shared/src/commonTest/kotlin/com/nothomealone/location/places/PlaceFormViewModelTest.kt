@@ -6,9 +6,11 @@ import com.nothomealone.auth.SessionState
 import com.nothomealone.auth.SignedInMember
 import com.nothomealone.auth.testServer
 import com.nothomealone.data.cache.LoadState
+import com.nothomealone.location.FakeConnectionsChoiceRepository
 import com.nothomealone.location.FakeLocationRepository
 import com.nothomealone.location.LocationStates
 import com.nothomealone.location.data.AddressKind
+import com.nothomealone.location.data.ConnectionsChoice
 import com.nothomealone.location.data.PlaceDraft
 import com.nothomealone.location.data.PlaceIcon
 import com.nothomealone.location.map.LatLng
@@ -55,9 +57,11 @@ class PlaceFormViewModelTest {
         repository: FakeLocationRepository = FakeLocationRepository(),
         from: NewPlaceFrom = NewPlaceFrom(),
         me: SignedInMember = LocationStates.annaSignedIn,
+        startsTicked: Boolean = false,
+        choice: ConnectionsChoice? = null,
     ): Form {
         val session = MutableStateFlow<SessionState>(SessionState.SignedIn(testServer, me, Family("Nowakowie")))
-        val model = PlaceFormViewModel(placeId, repository, session, from)
+        val model = PlaceFormViewModel(placeId, repository, FakeConnectionsChoiceRepository(choice), session, from, startsTicked)
         val notices = mutableListOf<PlaceFormNotice>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.notices.collect { notices += it } }
@@ -243,5 +247,77 @@ class PlaceFormViewModelTest {
 
             assertEquals(LoadState.Content(null, LocationStates.LOADED_AT), form.state.place)
             assertFalse(form.state.ready)
+        }
+
+    private fun FakeLocationRepository.saves() = calls.map { it.substringBefore(" Place") }
+
+    /** So members who let connections know aren't also told that the place moved. */
+    @Test
+    fun anUntickGoesBeforeTheOtherChangesAndATickAfterThem() =
+        runTest {
+            val home = LocationStates.HOME_ID
+            val unticking = form(home, FakeLocationRepository(places = LocationStates.placesTicked(home)))
+            unticking.model.onSpotPicked(pin)
+            assertEquals(TickNews.Moved, unticking.state.tickNews)
+            unticking.model.onTickChange(false)
+            assertEquals(TickNews.Unticked, unticking.state.tickNews)
+            unticking.model.save()
+            assertEquals(listOf("setConnectionsMayKnow p-home false", "changePlace p-home"), unticking.repository.saves())
+
+            // Chosen for connections, so the switch starts on.
+            val ticking = form(home, FakeLocationRepository(places = LocationStates.placesTicked()), startsTicked = true)
+            assertEquals(TickNews.Ticked, ticking.state.tickNews)
+            ticking.model.save()
+            assertEquals(listOf("changePlace p-home", "setConnectionsMayKnow p-home true"), ticking.repository.saves())
+            assertEquals(listOf<PlaceFormNotice>(PlaceFormNotice.Saved(home)), ticking.notices)
+        }
+
+    /** An edited place's form stays to try again; a new place is added by then, so it opens and says so. */
+    @Test
+    fun aTickThatCouldntBeSavedSaysSo() =
+        runTest {
+            val repository = FakeLocationRepository(places = LocationStates.placesTicked())
+            repository.tickFailure = IllegalStateException("offline")
+            val edited = form(LocationStates.HOME_ID, repository)
+            edited.model.onRadiusStep(larger = true)
+            edited.model.onTickChange(true)
+            edited.model.save()
+            assertEquals(listOf<PlaceFormNotice>(PlaceFormNotice.TickFailed), edited.notices)
+            assertFalse(edited.state.saving)
+            edited.model.onTickChange(false)
+            assertFalse(edited.state.hasChanges("Home"))
+
+            val new = form(repository = repository)
+            new.model.name.setTextAndPlaceCursorAtEnd("Lipowa 12")
+            new.model.onSpotPicked(pin)
+            new.model.onTickChange(true)
+            new.model.save()
+            assertEquals(listOf<PlaceFormNotice>(PlaceFormNotice.Saved("p1", notTicked = true)), new.notices)
+        }
+
+    @Test
+    fun anUntickThatCouldntBeSavedChangesNothingElse() =
+        runTest {
+            val repository = FakeLocationRepository(places = LocationStates.placesTicked(LocationStates.HOME_ID))
+            repository.tickFailure = IllegalStateException("offline")
+            val form = form(LocationStates.HOME_ID, repository)
+            form.model.onTickChange(false)
+            form.model.save()
+
+            assertEquals(listOf<PlaceFormNotice>(PlaceFormNotice.TickFailed), form.notices)
+            assertFalse(repository.calls.any { it.startsWith("changePlace") })
+        }
+
+    /** A family's first place can't show that the server knows ticks, but the choice about them does. */
+    @Test
+    fun theTickIsForParentsOnAServerThatKnowsIt() =
+        runTest {
+            val knows = FakeLocationRepository(places = LocationStates.placesTicked())
+            val noPlaceYet = FakeLocationRepository(places = emptyList())
+
+            assertEquals(ConnectionsTick(ticked = false), form(repository = knows).state.tick)
+            assertEquals(ConnectionsTick(ticked = false), form(repository = noPlaceYet, choice = LocationStates.annaKnown).state.tick)
+            assertNull(form(repository = knows, me = LocationStates.olaSignedIn).state.tick)
+            assertNull(form().state.tick)
         }
 }
