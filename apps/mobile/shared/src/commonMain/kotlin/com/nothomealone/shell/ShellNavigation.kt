@@ -100,13 +100,26 @@ internal class ShellNavigation(
 
     /**
      * Opens [route] over the screen shown, unless that screen is it already, as after a second quick tap. The same screen
-     * with other arguments, such as another chat, does open, which `launchSingleTop` would replace instead.
+     * with other arguments, such as another chat, does open, which `launchSingleTop` would replace instead. The root of
+     * the tab shown, such as Rewards from a link inside it, goes back to it: a second one over it would be taken for the
+     * root when the tab is left.
      */
     override fun push(route: Any) {
+        if (isShownTabRoot(route)) {
+            backTo(route)
+            return
+        }
         if (pushedRoutes[navController.currentBackStackEntry?.id] == route) return
         navController.navigate(route)
         notePushed(route)
     }
+
+    private fun isShownTabRoot(route: Any): Boolean =
+        modules.any { it.rootRoute == route } &&
+            screens()
+                .firstOrNull()
+                ?.destination
+                ?.hasRoute(route::class) == true
 
     private fun notePushed(route: Any) {
         navController.currentBackStackEntry?.let { pushedRoutes[it.id] = route }
@@ -128,17 +141,10 @@ internal class ShellNavigation(
         }
     }
 
-    /**
-     * A module with a tab opens at it, afresh for one that [ModuleEntry.opensAfresh]; one without, reached from another
-     * module's screens, has its root pushed.
-     */
+    /** A module opens at its tab, afresh for one that [ModuleEntry.opensAfresh]. */
     override fun openModule(moduleKey: String) {
         val module = modules.firstOrNull { it.key == moduleKey } ?: return
-        when {
-            module.tab == null -> push(module.rootRoute)
-            module.opensAfresh -> openTabAfresh(module.rootRoute)
-            else -> selectTab(module.rootRoute)
-        }
+        if (module.opensAfresh) openTabAfresh(module.rootRoute) else selectTab(module.rootRoute)
     }
 
     /**
@@ -197,22 +203,12 @@ internal class ShellNavigation(
             }
 
             is LinkTarget.ModuleRoot -> {
-                showModuleRoot(target.moduleKey)
+                showRoot(rootOf(target.moduleKey) ?: TodayRoute)
             }
 
             LinkTarget.Today, is LinkTarget.SwitchedOff, is LinkTarget.Web -> {
                 showOverRoot(TodayRoute, NotificationsRoute)
             }
-        }
-    }
-
-    /** Shows the module of [moduleKey] at its tab root, or its root alone over Today for a module with no tab. */
-    private fun showModuleRoot(moduleKey: String) {
-        val module = modules.firstOrNull { it.key == moduleKey }
-        when {
-            module == null -> showRoot(TodayRoute)
-            module.tab == null -> showOverRoot(TodayRoute, module.rootRoute)
-            else -> showRoot(module.rootRoute)
         }
     }
 
@@ -232,13 +228,13 @@ internal class ShellNavigation(
         push(route)
     }
 
-    /** The tab root of the module of [moduleKey]; null for a module with no tab, whose screens go over Today. */
-    private fun rootOf(moduleKey: String): Any? = modules.firstOrNull { it.key == moduleKey && it.tab != null }?.rootRoute
+    /** The tab root of the module of [moduleKey]; null for one the app doesn't know. */
+    private fun rootOf(moduleKey: String): Any? = modules.firstOrNull { it.key == moduleKey }?.rootRoute
 
     /** Titled with the module's name. */
     @Composable
     private fun SwitchedOffModuleScreen(moduleKey: String) {
-        val label = modules.firstOrNull { it.key == moduleKey }?.name
+        val label = modules.firstOrNull { it.key == moduleKey }?.tab?.label
         SwitchedOffScreen(
             module = label?.let { stringResource(it) } ?: moduleKey,
             onGoToToday = { selectTab(TodayRoute) },

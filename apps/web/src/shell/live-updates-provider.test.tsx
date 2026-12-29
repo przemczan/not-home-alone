@@ -179,6 +179,7 @@ describe("liveEventTypes", () => {
       "permissions-changed",
       "notifications-changed",
       "members-changed",
+      "bar-changed",
       "fixture-notes.note-added",
       "notes.note-changed",
     ]);

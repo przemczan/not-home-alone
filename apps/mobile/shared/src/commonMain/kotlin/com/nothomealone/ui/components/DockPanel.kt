@@ -81,8 +81,12 @@ class DockPanel(
     val discard: DiscardWords? = null,
     /** A long form's or list's panel, as high as the screen allows whatever its content. */
     val fullHeight: Boolean = false,
-    /** The panel stands on the tabs, as More does: the screen's row is away while it is open. */
+    /** The panel stands on the tabs, as More does: the screen's row is away while it is open, and the tabs stay under a [row] of its own. */
     val standsOnTabs: Boolean = false,
+    /** Whether a swipe down closes it, for which it has a handle; not where tiles are dragged. */
+    val swipeCloses: Boolean = true,
+    /** The tiles dragged in the panel and between it and the tabs. */
+    val swap: SwapTiles? = null,
     /** Opens over the dock's field while the member types in it: the keyboard and the focus stay. */
     val keepsTyping: Boolean = false,
     /** Shows something only once, such as a link: nothing but the wide button of its own [row] closes it. */
@@ -92,6 +96,8 @@ class DockPanel(
     /** What the panel shows. It scrolls when it is taller than the screen allows. */
     val content: @Composable ColumnScope.() -> Unit,
 )
+
+private val DockPanel.closesBySwipe: Boolean get() = swipeCloses && !locked
 
 /** The question before a form's changes go: the act in the [title], what goes in its [text], and its two answers. */
 class DiscardWords(
@@ -202,7 +208,7 @@ internal class DockPanelLayer(
 
     /** Moves the panel with the finger, down for a positive [pixels], and says how much of it that took. */
     fun drag(pixels: Float): Float {
-        if (open?.locked != false || height <= 0f) return 0f
+        if (open?.closesBySwipe != true || height <= 0f) return 0f
         val before = state.openShare
         val after = (before - pixels / height).coerceIn(0f, 1f)
         if (after == before) return 0f
@@ -290,7 +296,7 @@ internal fun DockPanelContent(
                     ),
             contentAlignment = Alignment.Center,
         ) {
-            if (!panel.locked) {
+            if (panel.closesBySwipe) {
                 Box(
                     modifier =
                         Modifier

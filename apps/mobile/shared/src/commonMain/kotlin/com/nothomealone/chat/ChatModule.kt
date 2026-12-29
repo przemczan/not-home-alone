@@ -40,7 +40,6 @@ import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
 import com.nothomealone.modules.ModuleTab
-import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_name
@@ -84,7 +83,7 @@ class ChatModuleEntry(
 ) : ModuleEntry {
     override val key: String = ModuleKeys.CHAT
 
-    override val tab: ModuleTab = ModuleTab(Res.string.chat_name, Res.drawable.ic_message_circle, TabPlace.Bar, order = 3)
+    override val tab: ModuleTab = ModuleTab(Res.string.chat_name, Res.drawable.ic_message_circle, order = 3)
 
     override val rootRoute: Any = ConversationsRoute
 

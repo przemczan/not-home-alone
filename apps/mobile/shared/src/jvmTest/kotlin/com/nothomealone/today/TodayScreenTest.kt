@@ -32,6 +32,7 @@ import com.nothomealone.modules.SuggestedChoice
 import com.nothomealone.modules.SuggestedThing
 import com.nothomealone.modules.Suggestion
 import com.nothomealone.modules.SuggestionSlot
+import com.nothomealone.modules.TestModules
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.modules.TodaySection
 import com.nothomealone.modules.TodaySectionContent
@@ -470,7 +471,7 @@ class TodayScreenTest {
         override val todaySection: TodaySection? = null,
         override val todayAdding: TodayAdding? = null,
     ) : ModuleEntry {
-        override val tab: ModuleTab? = null
+        override val tab: ModuleTab = TestModules.tasks.tab
         override val rootRoute: Any = key
 
         override fun NavGraphBuilder.graph(navigator: ShellNavigator) = Unit

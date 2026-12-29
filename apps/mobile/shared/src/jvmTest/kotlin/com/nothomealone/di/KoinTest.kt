@@ -47,6 +47,8 @@ class KoinTest {
                     StateFlow::class,
                     Random::class,
                     Function1::class,
+                    // MemberBar's saving of the picks, a suspending lambda with an argument.
+                    Function2::class,
                     // Chat's TypingStore runs in the AppScope's scope; ConversationsViewModel is told whether
                     // the member may start conversations, and SendToViewModel whether they may send, from the
                     // modules' permissions.

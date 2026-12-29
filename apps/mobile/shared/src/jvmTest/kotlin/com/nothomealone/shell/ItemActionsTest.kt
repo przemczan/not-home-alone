@@ -11,6 +11,7 @@ import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
 import com.nothomealone.modules.ModuleTab
+import com.nothomealone.modules.TestModules
 import com.nothomealone.modules.moduleAccessByKey
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_send_to_chat_action
@@ -129,7 +130,7 @@ class ItemActionsTest {
         override val key: String,
         override val itemAction: ItemActionSlot?,
     ) : ModuleEntry {
-        override val tab: ModuleTab? = null
+        override val tab: ModuleTab = TestModules.tasks.tab
         override val rootRoute: Any = key
 
         override fun NavGraphBuilder.graph(navigator: ShellNavigator) = Unit

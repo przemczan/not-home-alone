@@ -4,6 +4,7 @@ import type { NotificationsPlatform } from "../notifications/notifications-platf
 import type { FileStorage } from "../storage/file-storage.ts";
 import { UploadRecords } from "../storage/uploads/upload-records.ts";
 import { runModulesAfterCommit } from "./after-commit.ts";
+import type { MemberBars } from "./member-bars.ts";
 import type { DataRemoved } from "./module-definition.ts";
 import type { ModulePermissions } from "./module-permissions.ts";
 import type { ModuleRegistry } from "./module-registry.ts";
@@ -22,6 +23,7 @@ export interface MemberRemovalDependencies {
   readonly db: Db;
   readonly files: FileStorage;
   readonly permissions: Pick<ModulePermissions, "deleteForMember" | "forget">;
+  readonly bars: Pick<MemberBars, "deleteForMember">;
   readonly notifications: Pick<NotificationsPlatform, "deleteMemberData">;
   readonly logger: Logger;
 }
@@ -29,8 +31,8 @@ export interface MemberRemovalDependencies {
 /**
  * Removes a member's data the platform and the modules keep
  * (docs/modules/decisions/0012-removed-member-handler.md): calls every module's member-removed
- * handler, switched off or not, and deletes the member's permissions, uploads (with the files of
- * finished ones no module claimed) and notifications, all in the removal's open transaction. Once
+ * handler, switched off or not, and deletes the member's permissions, bar, uploads (with the files
+ * of finished ones no module claimed) and notifications, all in the removal's open transaction. Once
  * it commits, each module's `afterCommit` runs, then the files go from disk.
  */
 export class MemberRemoval {
@@ -38,6 +40,7 @@ export class MemberRemoval {
   readonly #db: Db;
   readonly #files: FileStorage;
   readonly #permissions: Pick<ModulePermissions, "deleteForMember" | "forget">;
+  readonly #bars: Pick<MemberBars, "deleteForMember">;
   readonly #notifications: Pick<NotificationsPlatform, "deleteMemberData">;
   readonly #logger: Logger;
 
@@ -46,6 +49,7 @@ export class MemberRemoval {
     this.#db = dependencies.db;
     this.#files = dependencies.files;
     this.#permissions = dependencies.permissions;
+    this.#bars = dependencies.bars;
     this.#notifications = dependencies.notifications;
     this.#logger = dependencies.logger;
   }
@@ -57,6 +61,7 @@ export class MemberRemoval {
       .map((module) => module.memberRemoved({ tx: this.#db, familyId, memberId }));
     const filesToRemove = removed.flatMap((dataRemoved) => dataRemoved.filesToRemove);
     this.#permissions.deleteForMember(memberId);
+    this.#bars.deleteForMember(this.#db, familyId, memberId);
     this.#notifications.deleteMemberData(this.#db, familyId, memberId);
     const { incomingToDiscard, unclaimedFileIds } = new UploadRecords(
       this.#db,

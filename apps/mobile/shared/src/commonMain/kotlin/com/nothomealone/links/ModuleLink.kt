@@ -28,7 +28,7 @@ data class LinkedModule(
 val LocalLinkedModules = staticCompositionLocalOf<Map<String, LinkedModule>> { emptyMap() }
 
 fun linkedModulesOf(entries: List<ModuleEntry>): Map<String, LinkedModule> =
-    entries.associate { it.key to LinkedModule(name = it.name, icon = it.tab?.icon) }
+    entries.associate { it.key to LinkedModule(name = it.tab.label, icon = it.tab.icon) }
 
 /** The module's name in the member's language, the key itself for a module the app doesn't know. */
 @Composable

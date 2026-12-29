@@ -4364,7 +4364,7 @@
   <string name="location_phone_history_to_now">%1$s to now</string>
   <string name="location_phone_iphone_always">Always</string>
   <string name="location_phone_iphone_choose_body">Your iPhone asks you next, or opens its settings for the app, under Location.</string>
-  <string name="location_phone_iphone_disclosure">NotHomeAlone collects location data to enable your own reminders at a place, the family map and place alerts even when the app is closed or not in use.</string>
+  <string name="location_phone_iphone_disclosure">NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and telling connected services when you're at a family place, even when the app is closed or not in use.</string>
   <string name="location_phone_iphone_in_sight_body">Your iPhone shows an arrow at the top of the screen while it reads your location.</string>
   <string name="location_phone_iphone_keep_open_body">Your iPhone may not start it again by itself. If you did, open it once.</string>
   <string name="location_phone_iphone_keep_open_title">Don't swipe the app away</string>
@@ -4482,7 +4482,7 @@
   <string name="location_phone_setup_background_allow_all_the_time">Allow all the time</string>
   <string name="location_phone_setup_background_choose_body">It's on the next screen, which Android shows.</string>
   <string name="location_phone_setup_background_choose_title">Choose “%1$s”</string>
-  <string name="location_phone_setup_background_disclosure">NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and “locate now” even when the app is closed or not in use.</string>
+  <string name="location_phone_setup_background_disclosure">NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts, “locate now” and telling connected services when you're at a family place, even when the app is closed or not in use.</string>
   <string name="location_phone_setup_background_title">With the app closed</string>
   <string name="location_phone_setup_background_without_body">Sharing stops when your phone restarts or Android closes the app, and “locate now” needs a tap on this phone.</string>
   <string name="location_phone_setup_background_without_title">Without it</string>
@@ -5154,6 +5154,7 @@
   <string name="mobile_catalogue_sections_setting_rows">Settings and one line to type</string>
   <string name="mobile_catalogue_sections_snackbar">Snackbar</string>
   <string name="mobile_catalogue_sections_spinner">Spinner</string>
+  <string name="mobile_catalogue_sections_swap_tiles">Tiles to swap</string>
   <string name="mobile_catalogue_sections_switch">Switch</string>
   <string name="mobile_catalogue_sections_time_wheel">Time wheel</string>
   <string name="mobile_catalogue_sections_vote">Vote</string>
@@ -5163,6 +5164,12 @@
   <string name="mobile_catalogue_snackbar_done">“Take the bins out” is done.</string>
   <string name="mobile_catalogue_snackbar_saved">Quiet hours saved</string>
   <string name="mobile_catalogue_snackbar_undo">Undo</string>
+  <string name="mobile_catalogue_swap_tiles_can_move">Can move</string>
+  <string name="mobile_catalogue_swap_tiles_can_swap">Can swap</string>
+  <string name="mobile_catalogue_swap_tiles_cannot_swap">Can't swap</string>
+  <string name="mobile_catalogue_swap_tiles_kept">Place kept</string>
+  <string name="mobile_catalogue_swap_tiles_picked">Picked</string>
+  <string name="mobile_catalogue_swap_tiles_stays">Stays</string>
   <string name="mobile_catalogue_switch_dark_theme">Dark theme</string>
   <string name="mobile_catalogue_switch_location">Share my location</string>
   <string name="mobile_catalogue_switch_mobile_data">Sync over mobile data</string>
@@ -5347,6 +5354,28 @@
   <string name="mobile_push_types_tasks_sent_back">Tasks sent back</string>
   <string name="mobile_push_types_tasks_to_approve">Waiting for your approval</string>
   <string name="mobile_push_types_who_is_home">Who is home</string>
+  <string name="mobile_shell_bar_and">%1$s and %2$s</string>
+  <string name="mobile_shell_bar_current">In your bar: %1$s</string>
+  <string name="mobile_shell_bar_done">Done</string>
+  <string name="mobile_shell_bar_edit">Edit bar</string>
+  <string name="mobile_shell_bar_hint">Drag a module onto another to swap them. Or tap one, then the other.</string>
+  <string name="mobile_shell_bar_in_more">%1$s, in More</string>
+  <plurals name="mobile_shell_bar_kept">
+    <item quantity="one">The dashed place is kept for %1$s, which isn't available now. It comes back by itself, unless you change the place.</item>
+    <item quantity="other">The dashed places are kept for %1$s, which aren't available now. They come back by themselves, unless you change the places.</item>
+  </plurals>
+  <string name="mobile_shell_bar_kept_place">%1$s, place %2$s of %3$s in the bar, kept for %4$s</string>
+  <string name="mobile_shell_bar_now_in_more">%1$s is in More</string>
+  <string name="mobile_shell_bar_now_in_place">%1$s is in place %2$s of %3$s</string>
+  <string name="mobile_shell_bar_offline">You're offline. Your changes stay here until you're back.</string>
+  <string name="mobile_shell_bar_only_order">All your modules are in the bar, so you can only change their order.</string>
+  <string name="mobile_shell_bar_picked">%1$s is picked. Tap what it should swap with.</string>
+  <string name="mobile_shell_bar_place">%1$s, place %2$s of %3$s in the bar</string>
+  <string name="mobile_shell_bar_save_failed">Couldn't save your bar. Try again</string>
+  <string name="mobile_shell_bar_saved">Your bar is saved</string>
+  <string name="mobile_shell_bar_stays">%1$s, stays in its place</string>
+  <string name="mobile_shell_bar_swap_with">Swap with %1$s</string>
+  <string name="mobile_shell_bar_use_default">Use the default bar</string>
   <string name="mobile_shell_more_nothing_new">Nothing new</string>
   <string name="mobile_shell_more_profile">Profile and sign-out</string>
   <string name="mobile_shell_more_profile_in_family">%1$s · profile and sign-out</string>

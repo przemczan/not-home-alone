@@ -13,6 +13,7 @@ import { MEMBER_ID, tickEntry } from "./api/offline/testing.ts";
 import { problem, renderApp, signedInAs, signedOut, stubApi, type ApiRoutes } from "./test-app.tsx";
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
 });
@@ -468,7 +469,6 @@ describe("the set-up page", () => {
     expect(clicked).toHaveBeenCalledOnce();
     const text = await createObjectURL.mock.calls[0]?.[0].text();
     expect(text).toContain(recoveryCodes.join("\n"));
-    clicked.mockRestore();
   });
 
   it("says when the authenticator app's code is wrong, and stays on its step", async () => {

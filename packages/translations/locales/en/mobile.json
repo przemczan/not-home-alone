@@ -169,7 +169,16 @@
       "dateGrid": "Dates",
       "vote": "Vote",
       "settingRows": "Settings and one line to type",
-      "madeThrough": "Made through a connection"
+      "madeThrough": "Made through a connection",
+      "swapTiles": "Tiles to swap"
+    },
+    "swapTiles": {
+      "canMove": "Can move",
+      "stays": "Stays",
+      "kept": "Place kept",
+      "picked": "Picked",
+      "canSwap": "Can swap",
+      "cannotSwap": "Can't swap"
     },
     "theme": {
       "label": "Theme",
@@ -367,6 +376,28 @@
       "nothingNew": "Nothing new",
       "waiting_one": "{{count}} new",
       "waiting_other": "{{count}} new"
+    },
+    "bar": {
+      "edit": "Edit bar",
+      "hint": "Drag a module onto another to swap them. Or tap one, then the other.",
+      "onlyOrder": "All your modules are in the bar, so you can only change their order.",
+      "picked": "{{module}} is picked. Tap what it should swap with.",
+      "offline": "You're offline. Your changes stay here until you're back.",
+      "kept_one": "The dashed place is kept for {{modules}}, which isn't available now. It comes back by itself, unless you change the place.",
+      "kept_other": "The dashed places are kept for {{modules}}, which aren't available now. They come back by themselves, unless you change the places.",
+      "current": "In your bar: {{modules}}",
+      "and": "{{rest}} and {{last}}",
+      "useDefault": "Use the default bar",
+      "done": "Done",
+      "saved": "Your bar is saved",
+      "saveFailed": "Couldn't save your bar. Try again",
+      "place": "{{module}}, place {{place}} of {{places}} in the bar",
+      "keptPlace": "{{module}}, place {{place}} of {{places}} in the bar, kept for {{kept}}",
+      "inMore": "{{module}}, in More",
+      "stays": "{{label}}, stays in its place",
+      "swapWith": "Swap with {{module}}",
+      "nowInPlace": "{{module}} is in place {{place}} of {{places}}",
+      "nowInMore": "{{module}} is in More"
     }
   },
   "dates": {

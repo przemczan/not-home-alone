@@ -14,6 +14,7 @@ import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
 import com.nothomealone.modules.ModuleTab
+import com.nothomealone.modules.TestModules
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_send_to_chat_action
 import com.nothomealone.resources.ic_send
@@ -69,7 +70,7 @@ private class OfferingEntry(
     override val key: String,
     override val itemAction: ItemActionSlot,
 ) : ModuleEntry {
-    override val tab: ModuleTab? = null
+    override val tab: ModuleTab = TestModules.chat.tab
     override val rootRoute: Any = key
 
     override fun NavGraphBuilder.graph(navigator: ShellNavigator) = Unit

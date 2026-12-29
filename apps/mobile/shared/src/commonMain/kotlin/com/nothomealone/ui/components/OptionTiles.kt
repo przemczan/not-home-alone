@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -49,6 +50,10 @@ class OptionTile(
     val selected: Boolean? = null,
     /** What is new there; none for 0. */
     val count: Int = 0,
+    /** How it looks in an edit mode where tiles are swapped, which shows no count; null outside one. */
+    val swap: SwapPlace? = null,
+    /** For the whole tile, such as [swapCell]. */
+    val modifier: Modifier = Modifier,
     val onClick: () -> Unit,
 )
 
@@ -68,7 +73,10 @@ fun OptionTiles(
             else -> tiles.size
         }.coerceAtLeast(1)
     val height = if (columns < MAX_IN_ONE_ROW) NhaSpacing.optionTileHeightTall else NhaSpacing.optionTileHeight
-    TileGrid(tiles, columns, modifier) { tile, tileModifier -> Tile(tile, height, tileModifier) }
+    TileGrid(tiles, columns, modifier) { tile, tileModifier ->
+        val whole = tileModifier.then(tile.modifier)
+        if (tile.swap == null) Tile(tile, height, whole) else SwappedTile(tile, tile.swap, height, whole)
+    }
 }
 
 /** [tiles] in rows of [columns], each as wide as the others and as tall as the tallest of its row. */
@@ -132,15 +140,34 @@ private fun Tile(
                 .semantics { if (tile.selected != null) selected = on },
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(
-                modifier = Modifier.padding(horizontal = NhaSpacing.space1, vertical = NhaSpacing.space2),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5),
-            ) {
-                Icon(icon = tile.icon, contentDescription = null, tint = content)
-                Text(text = tile.label, style = NhaTheme.typography.label, color = content, textAlign = TextAlign.Center)
-            }
+            TileFace(tile.label, tile.icon, content)
             if (tile.count > 0) Count(tile.count, Modifier.align(Alignment.TopEnd).padding(NhaSpacing.space1Point5))
         }
+    }
+}
+
+@Composable
+private fun SwappedTile(
+    tile: OptionTile,
+    place: SwapPlace,
+    height: Dp,
+    modifier: Modifier,
+) = SwapPlaceBox(place, tile.onClick, SwapPlaceSize.Tile, modifier.fillMaxHeight().heightIn(min = height)) { color ->
+    TileFace(place.face?.label ?: tile.label, place.face?.icon ?: tile.icon, color)
+}
+
+@Composable
+private fun TileFace(
+    label: String,
+    icon: DrawableResource,
+    color: Color,
+) {
+    Column(
+        modifier = Modifier.padding(horizontal = NhaSpacing.space1, vertical = NhaSpacing.space2),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(NhaSpacing.space1Point5),
+    ) {
+        Icon(icon = icon, contentDescription = null, tint = color)
+        Text(text = label, style = NhaTheme.typography.label, color = color, textAlign = TextAlign.Center)
     }
 }

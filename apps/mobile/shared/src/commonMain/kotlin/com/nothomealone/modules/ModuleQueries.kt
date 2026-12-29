@@ -7,4 +7,7 @@ package com.nothomealone.modules
 object ModuleQueries {
     /** The modules that are on for the member, with their permission, which the shell shows. */
     const val ENABLED = "modules"
+
+    /** The modules the member picked for their bar. */
+    const val BAR = "bar"
 }

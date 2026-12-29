@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class LocationSetupScreenTest {
     @Test
-    fun sharingShowsTheDisclosureBeforeAndroidAsks() = onASmallPhone { assertDisclosureInSight(above = "Continue") }
+    fun sharingShowsTheDisclosureBeforeAndroidAsks() = onASmallPhone { assertDisclosureInSight(above = "Not now") }
 
     @Test
     fun aChildWithoutControlSeesTheDisclosureBeforeAndroidAsks() =
@@ -29,11 +29,11 @@ class LocationSetupScreenTest {
 
     @Test
     fun ownRemindersShowTheDisclosureBeforeAndroidAsks() =
-        onASmallPhone(SetupPurpose.OwnReminders) { assertDisclosureInSight(above = "Continue") }
+        onASmallPhone(SetupPurpose.OwnReminders) { assertDisclosureInSight(above = "Not now") }
 
     @Test
     fun theOfferForOwnRemindersShowsTheDisclosureBeforeAndroidAsks() =
-        onASmallPhone(SetupPurpose.OwnRemindersOffer) { assertDisclosureInSight(above = "Use my location") }
+        onASmallPhone(SetupPurpose.OwnRemindersOffer) { assertDisclosureInSight(above = "Not now") }
 
     @Test
     fun anIphonesFirstStepShowsNoDisclosure() =
@@ -41,7 +41,7 @@ class LocationSetupScreenTest {
             onNodeWithText("NotHomeAlone collects location data", substring = true).assertDoesNotExist()
         }
 
-    /** The whole disclosure is in view without scrolling, clear of the dock whose button is [above]. */
+    /** The whole disclosure is in view without scrolling, clear of the dock whose top button is [above]. */
     private fun DesktopComposeUiTest.assertDisclosureInSight(above: String) {
         val disclosure = onNodeWithText(DISCLOSURE).getUnclippedBoundsInRoot()
         val button = onNodeWithText(above).getUnclippedBoundsInRoot()
@@ -79,7 +79,7 @@ class LocationSetupScreenTest {
     private companion object {
         /** Google Play's words (docs/location/play-submission.md#the-disclosure-screen). */
         const val DISCLOSURE =
-            "NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and " +
-                "“locate now” even when the app is closed or not in use."
+            "NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts, " +
+                "“locate now” and telling connected services when you're at a family place, even when the app is closed or not in use."
     }
 }

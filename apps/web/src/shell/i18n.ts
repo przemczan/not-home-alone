@@ -3,7 +3,8 @@ import { createInstance } from "i18next";
 import { useLayoutEffect } from "react";
 import { initReactI18next } from "react-i18next";
 
-const fallbackLanguage = "pl" satisfies Language;
+/** The language the app starts in, until it knows the member's or the instance's. */
+export const fallbackLanguage = "pl" satisfies Language;
 
 export const i18n = createInstance();
 

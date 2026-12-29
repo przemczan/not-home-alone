@@ -55,6 +55,7 @@ describe("writeArchive", () => {
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     await rm(root, { recursive: true, force: true });
   });
 
@@ -244,7 +245,6 @@ describe("writeArchive", () => {
       expect.objectContaining({ archive: archive.name }),
       "Older archives could not be removed",
     );
-    warn.mockRestore();
   });
 });
 

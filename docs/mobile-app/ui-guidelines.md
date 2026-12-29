@@ -2,13 +2,15 @@
 
 The rules every new or changed screen of the mobile app follows, so that a
 person who knows one screen knows them all. [design/new-design.html](design/new-design.html)
-draws them on a working phone, and
+draws them on a working phone,
+[design/edit-bar.html](design/edit-bar.html) draws editing the bar, and
 [0027](decisions/0027-one-dock-on-every-screen.md),
 [0028](decisions/0028-the-dock-in-editors-steps-and-settings.md),
 [0029](decisions/0029-panels-and-the-map-hold-still.md),
 [0030](decisions/0030-votes-and-controls-inside-a-row.md),
-[0032](decisions/0032-outside-calendars-are-outlined.md) and
-[0037](decisions/0037-the-look-and-habits-of-ios.md) say why.
+[0032](decisions/0032-outside-calendars-are-outlined.md),
+[0037](decisions/0037-the-look-and-habits-of-ios.md) and
+[0042](decisions/0042-each-member-picks-their-bar.md) say why.
 
 - **Must** and **never** are rules. To break one, change it here and in a new
   ADR first, then on every screen it touches.
@@ -44,6 +46,7 @@ draws them on a working phone, and
 | Settings, saved as you change | Dots, or none | Field: "Find a setting"             | None                                       |
 | A question before deleting    | Cross         | Red wide button naming the act      | None                                       |
 | Picking rows to delete        | Cross         | Red wide button: "Delete 3 items"   | None                                       |
+| Editing the bar               | Cross         | Orange wide button: Done            | None                                       |
 
 - **A place with nothing in it is left out**, and the middle takes its room.
 - **Under an open panel only the cross stays**, or the panel's own wide button
@@ -66,10 +69,15 @@ draws them on a working phone, and
   Child's task, has no cross beside it.
 - **A list with nothing to add and no main action**, such as the category order,
   keeps the field to find in it.
-- **Tabs** show under the dock's row on main screens only: Today, Shopping,
-  Calendar, Chat, and the first screen of everything in More. Pushed screens
-  don't have them. Until people can pick their own tabs, a new module goes
-  into More.
+- **Tabs** show under the dock's row on main screens only: Today, and the first
+  screen of every module, Members and Settings. Pushed screens don't have them.
+- **The bar** is Today, three modules the member picks, and More
+  ([0042](decisions/0042-each-member-picks-their-bar.md)). Any module can be in
+  it, so each has a main screen, a label that fits a tab in Polish, an icon and
+  a place in the app's order. A new module goes last in that order, so it starts
+  in More and moves nobody's bar.
+- **While the bar is edited**, it stays under the panel's own row, as the
+  places to drag to. Nowhere else does an open panel have both.
 - **One next step** may float just above the dock, such as "Jump to a
   category" or "128 new". A snackbar takes the same place, so only one shows at a time.
 - The end of every list must scroll clear of the dock and the next step.
@@ -86,6 +94,7 @@ draws them on a working phone, and
 | Change                     | The wide button: Edit where you read first, Save where it opens ready to change          |
 | Finish something to do     | The wide button: "Mark as done", or "Approve". Edit is then the first option             |
 | Put in order               | Drag the handle at the row's end, or tap the row for Move up and Move down               |
+| Swap tiles                 | Drag one onto the other, or tap one and then the other                                   |
 | Delete                     | Last in the options, in red                                                              |
 | Close                      | Back, swipe down, tap outside, or the cross                                              |
 
@@ -96,7 +105,18 @@ draws them on a working phone, and
   ends, a tap anywhere on a row picks it. The rows have no circle, swipe or
   options, and no section is folded, so nothing is picked out of sight. A row
   that can't be picked is quiet and says why.
-- Every swipe and hold must have a tap that does the same.
+- **Tiles are dragged in an edit mode only**, which a visible action starts.
+  Holding a tile is a shortcut to it. For now that is "Edit bar" in More.
+  - In the mode a tile opens nothing, counts and dots are away, and what isn't
+    part of it leaves the panel.
+  - Every drop is a swap. What it would swap with shows it before the finger
+    lets go. Dropped anywhere else, the tile goes back.
+  - A tile lifts as soon as the finger moves. Where the tiles scroll, it lifts
+    after a hold. The lifted tile shows above the finger.
+  - The panel has no handle, and swiping down doesn't close it. Back lets go of
+    a picked tile first.
+  - Nothing is saved before Done.
+- Every swipe, hold and drag must have a tap that does the same.
 - A control inside a row, such as a poll's option, has its own tap. Holding it
   still opens the row's options.
 - An item that holds its own list opens as a pushed screen: a list, a chat, a
@@ -231,6 +251,18 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
   spinner or progress bar.
 - **The selected tab** is marked by its orange icon alone, with nothing behind
   it. Its label is in `foreground`, the others in `mutedForeground`.
+- **Tiles and places in an edit mode** keep their icon and label, and a small
+  icon in the top right corner says what they do:
+
+  | The tile         | Looks                                                     | Corner              |
+  | ---------------- | --------------------------------------------------------- | ------------------- |
+  | Can move         | `fill` with a 1.5 dp `input` outline                      | `grip-vertical`     |
+  | Stays            | No fill or outline, in `subtleForeground`                 | `lock`              |
+  | Kept for another | A 2 dp dashed `input` outline, and a note that names it   | `grip-vertical`     |
+  | Picked           | `primary`, as a selected tile                             | `x`                 |
+  | Can be swapped   | A 2 dp `primary` outline, 3 dp under a lifted tile        | `arrow-left-right`  |
+  | Can't be swapped | `fill` with no outline, in `subtleForeground`             | None                |
+
 - **Member colours** show filled only on people and what belongs to them. The
   same eight colours, outlined, mark an outside calendar and its events. A
   colour picker shows them filled, whatever the colour is for.
@@ -285,7 +317,12 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
   faces at a header's end go, so the title has the room, and the title and
   the status line may take two lines. An avatar's initials
   keep their size, and an emoji to react with grows only to fit its button.
+  While the bar is edited no tab is active, so a line under the title names
+  its modules.
 - Every icon button has a spoken label. Colour is never the only sign.
+- **What can be dragged** says its place, such as "Shopping, place 1 of 3 in the
+  bar", and has its moves in the screen reader's actions menu. A pick and a
+  swap are said at once, and the focus stays with what was picked.
 
 ## 11. On an iPhone
 
@@ -333,5 +370,6 @@ on: what differs is behind a shared part.
 - [ ] Member colours are filled for people and outlined for outside calendars.
 - [ ] It was checked in light and dark, at 360 dp and at 200% text size.
 - [ ] Back closes one layer at a time.
+- [ ] What a drag, a swipe or a hold does can also be done with taps and with a screen reader.
 - [ ] It keeps to section 11, with no text that names the wrong phone.
 - [ ] No raw values, no component of its own, no text outside translations.

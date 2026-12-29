@@ -13793,6 +13793,194 @@
         }
       }
     },
+    "/api/v1/account/bar": {
+      "get": {
+        "operationId": "getOwnBar",
+        "description": "Answers the modules the caller picked for their bar in the mobile app, or null while they never chose.",
+        "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "What the member picked for the mobile app's bar, between Today and More.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "modules": {
+                      "anyOf": [
+                        {
+                          "minItems": 1,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                            "description": "The module's key, in kebab-case, such as `shopping-list`."
+                          }
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The keys of the modules the member picked, each once, in the bar's order; a picked module stays here while it is switched off or not open to the member. Null for a member who never chose, or went back to the default bar."
+                    }
+                  },
+                  "required": ["modules"],
+                  "additionalProperties": false,
+                  "description": "What the member picked for the mobile app's bar, between Today and More."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setOwnBar",
+        "description": "Saves the modules the caller picked for their bar and their order; answers the bar now. Null clears the picks, so the caller counts as never having chosen. A module that is switched off or not open to the caller is saved too. A key no module has, or one of a module only admins have, is `module-not-found`; no module, more than three or the same one twice is `validation-failed`. A change sends the caller's devices a `bar-changed` live event.",
+        "x-access": "member",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "What the member picked for the mobile app's bar, between Today and More.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "modules": {
+                    "anyOf": [
+                      {
+                        "minItems": 1,
+                        "maxItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                          "description": "The module's key, in kebab-case, such as `shopping-list`."
+                        }
+                      },
+                      { "type": "null" }
+                    ],
+                    "description": "The keys of the modules the member picked, each once, in the bar's order; a picked module stays here while it is switched off or not open to the member. Null for a member who never chose, or went back to the default bar."
+                  }
+                },
+                "required": ["modules"],
+                "additionalProperties": false,
+                "description": "What the member picked for the mobile app's bar, between Today and More."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the member picked for the mobile app's bar, between Today and More.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "modules": {
+                      "anyOf": [
+                        {
+                          "minItems": 1,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                            "description": "The module's key, in kebab-case, such as `shopping-list`."
+                          }
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "The keys of the modules the member picked, each once, in the bar's order; a picked module stays here while it is switched off or not open to the member. Null for a member who never chose, or went back to the default bar."
+                    }
+                  },
+                  "required": ["modules"],
+                  "additionalProperties": false,
+                  "description": "What the member picked for the mobile app's bar, between Today and More."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/settings/files": {
       "get": {
         "operationId": "getFileSettings",

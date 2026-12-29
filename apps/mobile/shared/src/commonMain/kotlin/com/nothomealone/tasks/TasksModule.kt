@@ -12,7 +12,6 @@ import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.NotificationSettingsSection
 import com.nothomealone.modules.SuggestionSlot
-import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.modules.TodaySection
 import com.nothomealone.resources.Res
@@ -80,13 +79,7 @@ class TasksModuleEntry(
 ) : ModuleEntry {
     override val key: String = ModuleKeys.TASKS
 
-    override val tab: ModuleTab =
-        ModuleTab(
-            Res.string.tasks_name,
-            Res.drawable.ic_square_check,
-            TabPlace.More,
-            order = 1,
-        )
+    override val tab: ModuleTab = ModuleTab(Res.string.tasks_name, Res.drawable.ic_square_check, order = 4)
 
     override val rootRoute: Any = TasksRoute
 

@@ -8,6 +8,7 @@ import com.nothomealone.modules.ModulePermission
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.NewEventRequest
 import com.nothomealone.modules.NewEventSlot
+import com.nothomealone.modules.TestModules
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.calendar_form_make_event
 import com.nothomealone.resources.ic_calendar_plus
@@ -54,7 +55,7 @@ class NewEventTest {
         override val key: String,
         override val newEvent: NewEventSlot?,
     ) : ModuleEntry {
-        override val tab: ModuleTab? = null
+        override val tab: ModuleTab = TestModules.tasks.tab
         override val rootRoute: Any = key
 
         override fun NavGraphBuilder.graph(navigator: ShellNavigator) = Unit

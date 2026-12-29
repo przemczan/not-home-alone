@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,6 +27,7 @@ import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.nothomealone.admin.MembersRoute
 import com.nothomealone.auth.AuthRepository
+import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
 import com.nothomealone.chat.SendToRoute
 import com.nothomealone.chat.share.ShareInbox
@@ -42,12 +45,15 @@ import com.nothomealone.notifications.push.NotificationAsk
 import com.nothomealone.notifications.push.NotificationAskSlot
 import com.nothomealone.notifications.push.NotificationTaps
 import com.nothomealone.platform.BrowserLauncher
+import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.common_nav_more
 import com.nothomealone.resources.common_nav_today
 import com.nothomealone.resources.common_nav_unread
 import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_layout_grid
+import com.nothomealone.resources.mobile_shell_bar_save_failed
+import com.nothomealone.resources.mobile_shell_bar_saved
 import com.nothomealone.shell.confirm.ConfirmItsYouHost
 import com.nothomealone.today.TodayRoute
 import com.nothomealone.ui.catalogue.ComponentCatalogue
@@ -56,10 +62,14 @@ import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The signed-in shell (docs/mobile-app/decisions/0013): every main screen over
@@ -74,6 +84,7 @@ internal fun SignedInShell(
     debugTools: Boolean,
     authRepository: AuthRepository = koinInject(),
     enabledModules: EnabledModules = koinInject(),
+    memberBar: MemberBar = koinInject(),
     unreadNotificationCount: UnreadNotificationCount = koinInject(),
     modulesOnBackStack: ModulesOnBackStack = koinInject(),
     browserLauncher: BrowserLauncher = koinInject(),
@@ -82,6 +93,7 @@ internal fun SignedInShell(
     notificationTaps: NotificationTaps = koinInject(),
     notificationsRepository: NotificationsRepository = koinInject(),
     notificationAsk: NotificationAsk = koinInject(),
+    networkMonitor: NetworkMonitor = koinInject(),
 ) {
     val session by authRepository.session.collectAsStateWithLifecycle()
     val signedIn = session as? SessionState.SignedIn ?: return
@@ -106,22 +118,34 @@ internal fun SignedInShell(
     val onTabRoot = screens.size == 1
     val onToday = root?.destination?.hasRoute<TodayRoute>() == true
 
-    val enabled by enabledModules.entries.collectAsStateWithLifecycle(enabledModules.currentEntries)
-    val tabs = shellTabs(enabled, hasSettings = settings != null)
+    val shownBar = memberBar.modules.collectAsStateWithLifecycle(memberBar.current)
+    val bar by shownBar
+    val openModules = enabledModules.entriesOf(bar?.open.orEmpty())
+    val tabs = shellTabs(openModules, bar?.picked, hasSettings = settings != null)
     val unread by unreadNotificationCount.count.collectAsStateWithLifecycle(0)
     val newestNotification by notificationsRepository.newestUnread.collectAsStateWithLifecycle(null)
     val scope = rememberCoroutineScope()
     var moreOpen by rememberSaveable { mutableStateOf(false) }
+    val network by networkMonitor.network.collectAsStateWithLifecycle()
+    val online = network != null
+    val barEditor = rememberBarEditor(memberBar, shownBar)
+    LaunchedEffect(barEditor, openModules.map { it.key }) { barEditor.follow(openModules) }
+    val messages = remember { MutableSharedFlow<String>() }
+
+    fun closeMore() {
+        moreOpen = false
+        barEditor.close()
+    }
 
     TrackModulesOnBackStack(navigation, modulesOnBackStack)
-    ShowPendingShare(navigation, shareInbox, onOpen = { moreOpen = false })
+    ShowPendingShare(navigation, shareInbox, onOpen = ::closeMore)
     ShowTappedNotification(
         navigation = navigation,
         taps = notificationTaps,
         repository = notificationsRepository,
         modulesKnown = enabledKeys.value !is LoadState.Loading,
         scope = scope,
-        onOpen = { moreOpen = false },
+        onOpen = ::closeMore,
     )
     // Back on a tab root goes to Today, which asks for a second Back before it leaves the app.
     NavigationEventHandler(
@@ -135,42 +159,84 @@ internal fun SignedInShell(
         onPauseOrDispose {}
     }
 
+    val editedBar = if (moreOpen) editedBar(barEditor, enabledModules.registered) else null
+    val editBar =
+        if (tabs.canEditBar) {
+            BarEditStart(enabled = online, drag = barEditor.drag, onStart = { barEditor.start(openModules, bar?.picked) })
+        } else {
+            null
+        }
+    val barSaved = stringResource(Res.string.mobile_shell_bar_saved)
+    val barSaveFailed = stringResource(Res.string.mobile_shell_bar_save_failed)
+
+    fun saveBar() {
+        scope.launch {
+            val ended = barEditor.done() ?: return@launch
+            if (ended != BarSave.Failed) closeMore()
+            when (ended) {
+                BarSave.Saved -> messages.emit(barSaved)
+                BarSave.Failed -> messages.emit(barSaveFailed)
+                BarSave.Unneeded -> Unit
+            }
+        }
+    }
+
     val mainTabs =
         MainTabs(
             tabs =
-                dockTabs(
-                    tabs = tabs,
-                    root = root,
-                    unreadNotifications = unread,
-                    settings = settings,
-                    onSelect = {
-                        moreOpen = false
-                        navigation.selectTab(it)
-                    },
-                    onToggleMore = { moreOpen = !moreOpen },
-                ),
-            more =
-                if (moreOpen) {
-                    morePanel(
-                        session = signedIn,
-                        unreadNotifications = unread,
-                        newestNotification = newestNotification,
-                        modules = tabs.more + enabled.filter { it.tab == null },
-                        settings = settings,
-                        actions =
-                            MorePanelActions(
-                                onOpenProfile = profile?.let { { navigation.push(it.route) } },
-                                onOpenNotifications = navigation::openNotifications,
-                                onOpenModule = navigation::openModule,
-                                onOpenMembers = navigation::openMembers,
-                                onOpenSettings = settings?.let { navigation::openSettings },
-                                onOpenComponentCatalogue = if (debugTools) ({ navigation.push(ComponentCatalogue) }) else null,
-                            ),
-                        onClose = { moreOpen = false },
-                    )
+                if (editedBar != null) {
+                    editedTabs(editedBar)
                 } else {
-                    null
+                    dockTabs(
+                        tabs = tabs,
+                        root = root,
+                        unreadNotifications = unread,
+                        settings = settings,
+                        editBar = editBar.takeIf { moreOpen },
+                        onSelect = {
+                            moreOpen = false
+                            navigation.selectTab(it)
+                        },
+                        onToggleMore = { moreOpen = !moreOpen },
+                    )
                 },
+            more =
+                when {
+                    !moreOpen -> {
+                        null
+                    }
+
+                    editedBar != null -> {
+                        barEditorPanel(
+                            bar = editedBar,
+                            hasMembers = signedIn.member.role == MemberRole.Parent,
+                            online = online,
+                            onDone = ::saveBar,
+                        )
+                    }
+
+                    else -> {
+                        morePanel(
+                            session = signedIn,
+                            unreadNotifications = unread,
+                            newestNotification = newestNotification,
+                            modules = tabs.more,
+                            settings = settings,
+                            editBar = editBar,
+                            actions =
+                                MorePanelActions(
+                                    onOpenProfile = profile?.let { { navigation.push(it.route) } },
+                                    onOpenNotifications = navigation::openNotifications,
+                                    onOpenModule = navigation::openModule,
+                                    onOpenMembers = navigation::openMembers,
+                                    onOpenSettings = settings?.let { navigation::openSettings },
+                                    onOpenComponentCatalogue = if (debugTools) ({ navigation.push(ComponentCatalogue) }) else null,
+                                ),
+                            onClose = { moreOpen = false },
+                        )
+                    }
+                },
+            messages = messages,
         )
     val linkedModules = remember(enabledModules) { linkedModulesOf(enabledModules.registered) }
     CompositionLocalProvider(
@@ -201,6 +267,21 @@ internal fun SignedInShell(
     // Over every screen and sheet: a write waiting for a recent sign-in asks here, wherever it was made.
     ConfirmItsYouHost()
 }
+
+/** The editor of the bar, whose save ends once [shownBar] is the saved one, so the old one doesn't show between the two. */
+@Composable
+private fun rememberBarEditor(
+    memberBar: MemberBar,
+    shownBar: State<BarModules?>,
+): BarEditor =
+    remember(memberBar, shownBar) {
+        BarEditor(
+            save = { picks ->
+                memberBar.save(picks)
+                withTimeoutOrNull(SAVED_BAR_SHOWS_WITHIN) { snapshotFlow { shownBar.value?.picked }.first { it == picks } }
+            },
+        )
+    }
 
 /** Keeps [modulesOnBackStack] to the modules of every tab's back stack, each as it was last shown. */
 @Composable
@@ -273,13 +354,17 @@ private fun ShowTappedNotification(
     }
 }
 
-/** Today, the modules with a tab and More, which is active while Settings, Members or a More module's root is the tab shown. */
+/**
+ * Today, the modules in the bar and More, which is active while Settings, Members or a More module's root is the tab
+ * shown. While More is open, holding a module's tab is an [editBar] too.
+ */
 @Composable
 private fun dockTabs(
     tabs: ShellTabs,
     root: NavBackStackEntry?,
     unreadNotifications: Int,
     settings: AccountScreenEntry?,
+    editBar: BarEditStart?,
     onSelect: (Any) -> Unit,
     onToggleMore: () -> Unit,
 ): List<DockTab> {
@@ -292,14 +377,14 @@ private fun dockTabs(
             onClick = { onSelect(TodayRoute) },
         )
     val modules =
-        tabs.bar.mapNotNull { module ->
-            val tab = module.tab ?: return@mapNotNull null
+        tabs.bar.map { module ->
             key(module.key) {
                 DockTab(
-                    label = stringResource(tab.label),
-                    icon = tab.icon,
+                    label = stringResource(module.tab.label),
+                    icon = module.tab.icon,
                     selected = isRoot(module),
                     count = countOf(module.unreadCount),
+                    modifier = editBar?.held(module.key, inBar = true) ?: Modifier,
                     onClick = { onSelect(module.rootRoute) },
                 )
             }
@@ -326,3 +411,6 @@ internal fun countOf(count: Flow<Int>?): Int {
     val flow = remember(count) { count ?: flowOf(0) }
     return flow.collectAsStateWithLifecycle(0).value
 }
+
+/** Not worth a longer wait: the bar follows anyway, a moment after the editor closes. */
+private val SAVED_BAR_SHOWS_WITHIN = 1.seconds

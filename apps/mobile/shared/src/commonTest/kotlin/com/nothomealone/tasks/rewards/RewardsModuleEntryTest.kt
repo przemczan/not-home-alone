@@ -7,7 +7,6 @@ import com.nothomealone.resources.rewards_name
 import com.nothomealone.tasks.rewards.data.RewardsQueries
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class RewardsModuleEntryTest {
     private val entry = RewardsModuleEntry()
@@ -42,11 +41,10 @@ class RewardsModuleEntryTest {
     }
 
     @Test
-    fun itHasNoTabAndIsNamedRewards() {
-        assertNull(entry.tab)
+    fun itsTabIsNamedRewards() {
         assertEquals(RewardsRoute, entry.rootRoute)
         assertEquals("/rewards", entry.webPath)
-        assertEquals(Res.string.rewards_name, entry.name)
+        assertEquals(Res.string.rewards_name, entry.tab.label)
     }
 
     /** What Tasks' own entry maps the status change to, without its Koin-built dependencies. */

@@ -122,7 +122,7 @@ internal val LocalDockClose = compositionLocalOf<(() -> Unit)?> { null }
  * - [row] is its one row of three places: a [DockFieldRow], a [DockWritingRow], a [DockMessageRow], a [DockButtonRow] or a
  *   [DockTryAgainRow].
  * - [tabs], on main screens only, show under the row. They hide while typing and while the panel has a
- *   row of its own.
+ *   row of its own, unless it stands on them.
  * - [panel] opens upwards from the row: options, details, a form or a question. The row's left place is a
  *   cross while it is open, and a [DockFieldRow] shows nothing else, unless the panel [DockPanel.keepsTyping]. Setting it
  *   to null closes it. What it takes the place of goes and comes back gradually with it ([DockTrade]).
@@ -196,11 +196,14 @@ fun Dock(
     var tabsWereThere by remember { mutableStateOf(false) }
     // Typing that ends with its panel, as what the field found closes, brings the tabs back as the panel sinks.
     val tabsComeBack = remember(closing) { closing && !tabsWereThere }
-    val tabsGiveWay = shown != null && (panelRow != null || tabsComeBack)
+    // A question about the panel's changes has the dock to itself, also where the panel stands on the tabs.
+    val rowTakesTabs = panelRow != null && (layer.asking || shown?.standsOnTabs != true)
+    val tabsGiveWay = shown != null && (rowTakesTabs || tabsComeBack)
+    val swap = panel?.swap
     val room = remember { DockRoom() }
     val rests = resting != null && shown == null
     // Typing in a panel with a row of its own doesn't hide them at once: they are on their way out already, or back in.
-    val hiddenByTyping = typing && !(panelRow != null && tabsWereThere)
+    val hiddenByTyping = typing && !(rowTakesTabs && tabsWereThere)
     val tabsFit = tabs.isNotEmpty() && !hiddenByTyping && resting?.view != PanelView.OnlyMap
     // Tabs that were away as a panel opened, as the member was typing, wait until it closes.
     val showTabs = tabsFit && !(tabsGiveWay && (covered || (!closing && !tabsWereThere)))
@@ -228,7 +231,8 @@ fun Dock(
                         with(room) { Modifier.weight(1f, fill = false).atMostHalf(rests && !typing) }
                             .restingHeight(state, atRest = shown == null)
                             .windowInsetsPadding(DockInsets.only(WindowInsetsSides.Bottom))
-                            .padding(bottom = NhaSpacing.space2),
+                            .padding(bottom = NhaSpacing.space2)
+                            .then(swap?.let { Modifier.swapArea(it) } ?: Modifier),
                 ) {
                     DockSurface(open = shown != null || (rests && resting.view != PanelView.OnlyMap)) {
                         if (resting != null && !(shown != null && covered)) {
@@ -297,6 +301,7 @@ fun Dock(
                             DockTabs(tabs, with(trade) { Modifier.tabs(tabsGiveWay).usable(!tabsGiveWay || closing) })
                         }
                     }
+                    if (swap != null) LiftedTile(swap)
                 }
             }
         }

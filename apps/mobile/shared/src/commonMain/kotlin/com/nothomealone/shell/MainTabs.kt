@@ -13,11 +13,16 @@ import com.nothomealone.ui.components.DockState
 import com.nothomealone.ui.components.DockTab
 import com.nothomealone.ui.components.RestingPanel
 import com.nothomealone.ui.components.SnackbarHostState
+import com.nothomealone.ui.components.rememberSnackbarHostState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 
-/** What the shell puts in the dock of every main screen: the [tabs], and [more], More's panel while it is open. */
+/** What the shell puts in the dock of every main screen: the [tabs], and [more], the panel of More while it is open. */
 class MainTabs(
     val tabs: List<DockTab>,
     val more: DockPanel?,
+    /** What the shell has to say, such as that the bar is saved, in the snackbar of the main screen that shows. */
+    val messages: Flow<String>,
 )
 
 val LocalMainTabs = compositionLocalOf<MainTabs> { error("A main screen's dock is drawn inside the shell only") }
@@ -39,6 +44,8 @@ fun MainScreenDock(
     val main = LocalMainTabs.current
     val ownPanel by rememberUpdatedState(panel)
     LaunchedEffect(main.more != null) { if (main.more != null) ownPanel?.onClose() }
+    val snackbarOrOwn = snackbar ?: rememberSnackbarHostState()
+    LaunchedEffect(main.messages, snackbarOrOwn) { main.messages.collectLatest { snackbarOrOwn.show(it) } }
     Dock(
         state = state,
         modifier = modifier,
@@ -46,7 +53,7 @@ fun MainScreenDock(
         resting = resting,
         tabs = main.tabs,
         nextStep = nextStep,
-        snackbar = snackbar,
+        snackbar = snackbarOrOwn,
         row = row,
     )
 }

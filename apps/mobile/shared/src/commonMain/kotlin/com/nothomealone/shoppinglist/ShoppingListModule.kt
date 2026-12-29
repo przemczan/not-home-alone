@@ -10,7 +10,6 @@ import com.nothomealone.modules.ModuleEntry
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.SuggestionSlot
-import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.modules.TodaySection
 import com.nothomealone.resources.Res
@@ -58,7 +57,7 @@ object ShoppingListEvents {
 object ShoppingListModuleEntry : ModuleEntry {
     override val key: String = ModuleKeys.SHOPPING_LIST
 
-    override val tab: ModuleTab = ModuleTab(Res.string.mobile_shell_tabs_shopping, Res.drawable.ic_shopping_cart, TabPlace.Bar, order = 1)
+    override val tab: ModuleTab = ModuleTab(Res.string.mobile_shell_tabs_shopping, Res.drawable.ic_shopping_cart, order = 1)
 
     override val rootRoute: Any = ShoppingListsRoute
 

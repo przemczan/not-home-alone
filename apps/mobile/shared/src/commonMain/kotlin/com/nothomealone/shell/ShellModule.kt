@@ -1,6 +1,8 @@
 package com.nothomealone.shell
 
+import com.nothomealone.api.models.SetOwnBarRequest
 import com.nothomealone.auth.AuthRepository
+import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.data.api.SignedInApi
 import com.nothomealone.justsayit.ApiJustSayItRepository
 import com.nothomealone.justsayit.JustSayItRepository
@@ -23,7 +25,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 /**
- * What the signed-in shell reads: the enabled modules, Profile and Settings, the unread notifications' count, the item actions',
+ * What the signed-in shell reads: the enabled modules, the member's bar, Profile and Settings, the unread notifications' count, the item actions',
  * place pickers' and persons' screens' routing, and Confirm it's you.
  */
 val shellModule: Module =
@@ -43,6 +45,32 @@ val shellModule: Module =
                 },
             )
         }
+        single {
+            val scope = this
+            MemberBar(
+                queryCache = get(),
+                enabledModules = get(),
+                deviceSettings = get(),
+                session = get<AuthRepository>().session,
+                fetchPicked = {
+                    scope
+                        .get<SignedInApi>()
+                        .api()
+                        .getOwnBar()
+                        .body()
+                        .modules
+                        ?.filterNotNull()
+                },
+                savePicked = { picks ->
+                    scope
+                        .get<SignedInApi>()
+                        .api()
+                        .setOwnBar(SetOwnBarRequest(picks))
+                        .body()
+                        .modules
+                },
+            )
+        } bind SignOutCleaner::class
         single { ItemActionRouter(get(), get()) }
         single { PlacePickerRouter(get()) }
         single { NewEventRouter(get()) }

@@ -8,6 +8,8 @@ export default defineConfig({
   test: {
     projects: [
       "apps/*",
+      "apps/server/vitest.isolated.config.ts",
+      "apps/web/vitest.isolated.config.ts",
       "apps/web/pwa",
       "packages/*",
       "tools/*",

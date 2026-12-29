@@ -45,16 +45,74 @@ export const silentLogger = pino({ level: "silent" });
 /** The headers the web app sends with a data-changing request, from the default origin. */
 export const apiHeaders = { origin: "http://localhost:8470", "x-nha-request": "1" } as const;
 
-/** An in-memory database with every migration applied. */
+/** What the migrations leave in an empty database. */
+interface MigratedContent {
+  /** The statements that create its tables and indexes, in the order they were created. */
+  readonly schema: string;
+  /** The tables the migrations wrote rows to, such as `schema_migrations`. */
+  readonly filledTables: readonly {
+    /** The statement that inserts one row, with a placeholder for each column. */
+    readonly insertRow: string;
+    readonly rows: readonly (readonly unknown[])[];
+  }[];
+}
+
+let migratedContent: MigratedContent | undefined;
+
+/**
+ * A new in-memory database with every migration applied. The migrations run once per worker;
+ * each database is then created from what they left, which is much quicker than running them again.
+ */
 export function migratedDatabase(): Database {
+  migratedContent ??= runMigrations();
+  const { schema, filledTables } = migratedContent;
   const database = openDatabase(IN_MEMORY);
-  migrate(database, {
-    migrationsFolder,
-    backupsFolder: "/nonexistent",
-    snapshotWorkFolder: "/nonexistent",
-    logger: silentLogger,
-  });
+  const { sqlite } = database;
+  sqlite.transaction(() => {
+    // Rows may point at a table filled after theirs.
+    sqlite.pragma("defer_foreign_keys = ON");
+    sqlite.exec(schema);
+    for (const { insertRow, rows } of filledTables) {
+      const statement = sqlite.prepare(insertRow);
+      for (const row of rows) statement.run(...row);
+    }
+  })();
   return database;
+}
+
+function runMigrations(): MigratedContent {
+  const database = openDatabase(IN_MEMORY);
+  const { sqlite } = database;
+  try {
+    migrate(database, {
+      migrationsFolder,
+      backupsFolder: "/nonexistent",
+      snapshotWorkFolder: "/nonexistent",
+      logger: silentLogger,
+    });
+    // The indexes SQLite makes itself, for a primary key or a unique column, have no statement.
+    const created = sqlite
+      .prepare<[], { type: string; name: string; sql: string }>(
+        "SELECT type, name, sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY rowid",
+      )
+      .all();
+    return {
+      schema: created.map(({ sql }) => `${sql};`).join("\n"),
+      filledTables: created
+        .filter(({ type }) => type === "table")
+        .map(({ name }) => {
+          const allRows = sqlite.prepare<[], unknown[]>(`SELECT * FROM "${name}"`).raw();
+          const placeholders = allRows.columns().map(() => "?");
+          return {
+            insertRow: `INSERT INTO "${name}" VALUES (${placeholders.join(", ")})`,
+            rows: allRows.all(),
+          };
+        })
+        .filter(({ rows }) => rows.length > 0),
+    };
+  } finally {
+    sqlite.close();
+  }
 }
 
 export interface TestFileStorage {

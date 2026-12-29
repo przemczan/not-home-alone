@@ -715,7 +715,7 @@ S['task-menu'] = () => sheet(tasksBase(), { only: true, tray: `${trayTitle('Take
 S['private-menu'] = () => sheet(privateBase(), { only: true, tray: `${trayTitle('Christmas presents', 'Only you see it')}${tiles([['shopping-basket', 'Shop'], ['pencil', 'Rename'], ['pin', 'Pin'], ['history', 'History']])}${remindAct('form:private')}${act('users', 'Share with the family')}${act('list-ordered', 'Category order')}${act('archive', 'Archive')}${act('trash-2', 'Delete the list', { red: true })}` });
 
 /* The offer and the permission steps */
-const PLAY = 'NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts and “locate now” even when the app is closed or not in use.';
+const PLAY = 'NotHomeAlone collects location data to enable your own reminders at a place, the family map, place alerts, “locate now” and telling connected services when you\'re at a family place, even when the app is closed or not in use.';
 const OFFER_ROWS = [['eye-off', 'Nobody else sees it', 'Not on the map, in history or in anyone’s alerts.'], ['map-pin', 'Only your newest position', 'It’s kept on your family’s server, with no history. Backups keep it until newer ones replace them.'], ['battery-medium', 'Only while it’s needed', 'Your phone sends it only while a reminder about you is set.'], ['bell', 'Always in sight', 'A notification shows while your location is used.']];
 const offerRows = OFFER_ROWS.map(([icon, title, text]) => setupRow(icon, title, text)).join('');
 const STEPS = [

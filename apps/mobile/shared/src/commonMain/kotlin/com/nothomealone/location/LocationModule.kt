@@ -57,7 +57,6 @@ import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
 import com.nothomealone.modules.ModuleTab
 import com.nothomealone.modules.PlacePickerSlot
-import com.nothomealone.modules.TabPlace
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.modules.TodaySection
 import com.nothomealone.notifications.push.PushRegistrar
@@ -90,7 +89,7 @@ object LocationEvents {
 }
 
 /**
- * Location in the shell (design 1): its More row, its screens, who is where and Check in on Today, the picker of the
+ * Location in the shell (design 1): its tab, its screens, who is where and Check in on Today, the picker of the
  * family's places it offers other modules' forms, "Remind me at a place" on their items, and what each live event loads again, as the web's
  * location-surface.tsx maps them. A member's event is about one member, whose position or whose state shown to the
  * caller changed: the map's list and every history, as the app's invalidations are by event type. A place's event
@@ -105,7 +104,7 @@ class LocationModuleEntry(
 ) : ModuleEntry {
     override val key: String = ModuleKeys.LOCATION
 
-    override val tab: ModuleTab = ModuleTab(Res.string.location_name, Res.drawable.ic_map_pin, TabPlace.More, order = 3)
+    override val tab: ModuleTab = ModuleTab(Res.string.location_name, Res.drawable.ic_map_pin, order = 7)
 
     override val rootRoute: Any = LocationRoute
 

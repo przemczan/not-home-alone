@@ -117,6 +117,12 @@ class LiveProtocolTest {
     }
 
     @Test
+    fun barChangedInvalidatesTheMembersPicks() {
+        assertEquals(Invalidation.Keys(setOf(ModuleQueries.BAR)), protocol.receive(event(type = "bar-changed")))
+        assertTrue("bar-changed" in LiveProtocol.platformEvents)
+    }
+
+    @Test
     fun aModuleSwitchedInvalidatesTheModulesItsDataTheNotificationsAndJustSayIt() {
         val switched = event(type = "module-switched", sequence = 11, fields = mapOf("moduleKey" to ModuleKeys.SHOPPING_LIST))
         val changed = event(type = "permissions-changed", sequence = 12, fields = mapOf("moduleKey" to ModuleKeys.SHOPPING_LIST))

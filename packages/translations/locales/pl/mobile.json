@@ -169,7 +169,16 @@
       "dateGrid": "Daty",
       "vote": "Głosowanie",
       "settingRows": "Ustawienia i pole na jeden wiersz",
-      "madeThrough": "Dodane lub zmienione przez połączenie"
+      "madeThrough": "Dodane lub zmienione przez połączenie",
+      "swapTiles": "Kafelki do zamiany"
+    },
+    "swapTiles": {
+      "canMove": "Do ruszenia",
+      "stays": "Zostaje",
+      "kept": "Czeka",
+      "picked": "Wybrany",
+      "canSwap": "Do zamiany",
+      "cannotSwap": "Bez zamiany"
     },
     "theme": {
       "label": "Motyw",
@@ -375,6 +384,30 @@
       "waiting_few": "{{count}} nowe",
       "waiting_many": "{{count}} nowych",
       "waiting_other": "{{count}} nowego"
+    },
+    "bar": {
+      "edit": "Edytuj pasek",
+      "hint": "Przeciągnij jeden moduł na drugi, żeby je zamienić. Albo dotknij obu po kolei.",
+      "onlyOrder": "Wszystkie Twoje moduły są na pasku, więc możesz zmienić tylko ich kolejność.",
+      "picked": "Wybrano: {{module}}. Dotknij modułu, z którym ma się zamienić.",
+      "offline": "Jesteś offline. Zmiany zostaną tutaj do powrotu połączenia.",
+      "kept_one": "Miejsce z przerywaną ramką czeka na moduł {{modules}}, teraz niedostępny. Wróci sam, chyba że zmienisz to miejsce.",
+      "kept_few": "Miejsca z przerywaną ramką czekają na moduły {{modules}}, teraz niedostępne. Wrócą same, chyba że zmienisz te miejsca.",
+      "kept_many": "Miejsca z przerywaną ramką czekają na moduły {{modules}}, teraz niedostępne. Wrócą same, chyba że zmienisz te miejsca.",
+      "kept_other": "Miejsca z przerywaną ramką czekają na moduły {{modules}}, teraz niedostępne. Wrócą same, chyba że zmienisz te miejsca.",
+      "current": "Na pasku: {{modules}}",
+      "and": "{{rest}} i {{last}}",
+      "useDefault": "Przywróć domyślny pasek",
+      "done": "Gotowe",
+      "saved": "Pasek zapisany",
+      "saveFailed": "Nie udało się zapisać paska. Spróbuj ponownie",
+      "place": "{{module}}, miejsce {{place}} z {{places}} na pasku",
+      "keptPlace": "{{module}}, miejsce {{place}} z {{places}} na pasku, czeka na moduł {{kept}}",
+      "inMore": "{{module}}, w panelu Więcej",
+      "stays": "{{label}}, nie zmienia miejsca",
+      "swapWith": "Zamień z: {{module}}",
+      "nowInPlace": "{{module}}: miejsce {{place}} z {{places}}",
+      "nowInMore": "{{module}}: w panelu Więcej"
     }
   },
   "dates": {

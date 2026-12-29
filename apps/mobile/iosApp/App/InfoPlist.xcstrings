@@ -41,13 +41,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "NotHomeAlone sends this phone's location to your family's server also while the app is closed, so the family members you share with see where you are, and for your own reminders at a place."
+            "value": "NotHomeAlone sends this phone's location to your family's server also while the app is closed, so the family members you share with see where you are, for your own reminders at a place, and to tell connected services when you're at a family place."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "NotHomeAlone wysyła lokalizację tego telefonu na serwer twojej rodziny także przy zamkniętej aplikacji, żeby osoby, którym ją udostępniasz, widziały, gdzie jesteś, oraz na potrzeby twoich przypomnień w miejscu."
+            "value": "NotHomeAlone wysyła lokalizację tego telefonu na serwer twojej rodziny także przy zamkniętej aplikacji, żeby osoby, którym ją udostępniasz, widziały, gdzie jesteś, na potrzeby twoich przypomnień w miejscu oraz żeby informować połączone usługi, kiedy jesteś w miejscu rodziny."
           }
         }
       }

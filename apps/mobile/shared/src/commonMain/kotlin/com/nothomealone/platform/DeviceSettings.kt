@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.first
 
 /**
  * The phone's own settings, in a plain DataStore: nothing here is secret (docs/mobile-app/decisions/0006).
- * The server's address survives signing out; the signed-in profile doesn't.
+ * The server's address survives signing out; the signed-in profile and bar don't.
  */
 class DeviceSettings(
     private val dataStore: DataStore<Preferences>,
@@ -23,6 +23,11 @@ class DeviceSettings(
 
     suspend fun setSignedInProfile(json: String?) = set(SIGNED_IN_PROFILE, json)
 
+    /** The signed-in member's bar as JSON, so the app opens with it, offline too. */
+    suspend fun memberBar(): String? = dataStore.data.first()[MEMBER_BAR]
+
+    suspend fun setMemberBar(json: String?) = set(MEMBER_BAR, json)
+
     private suspend fun set(
         key: Preferences.Key<String>,
         value: String?,
@@ -33,5 +38,6 @@ class DeviceSettings(
     private companion object {
         val SERVER_HOST = stringPreferencesKey("server_host")
         val SIGNED_IN_PROFILE = stringPreferencesKey("signed_in_profile")
+        val MEMBER_BAR = stringPreferencesKey("member_bar")
     }
 }

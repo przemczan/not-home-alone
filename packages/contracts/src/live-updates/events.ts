@@ -108,12 +108,19 @@ export const notificationsChangedEvent = defineLiveEvent("notifications-changed"
  */
 export const membersChangedEvent = defineLiveEvent("members-changed", {});
 
+/**
+ * The member's bar in the mobile app changed: they picked other modules, or went back to the
+ * default. It reaches only them, so their other devices load it again.
+ */
+export const barChangedEvent = defineLiveEvent("bar-changed", {});
+
 /** The platform's own event types, which belong to no module. */
 export const platformLiveEvents = [
   moduleSwitchedEvent,
   permissionsChangedEvent,
   notificationsChangedEvent,
   membersChangedEvent,
+  barChangedEvent,
 ] as const;
 
 export type PlatformLiveEvent = z.infer<(typeof platformLiveEvents)[number]["schema"]>;

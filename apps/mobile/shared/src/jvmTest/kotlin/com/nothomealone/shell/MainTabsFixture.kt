@@ -7,6 +7,7 @@ import com.nothomealone.resources.ic_layout_grid
 import com.nothomealone.resources.ic_message_circle
 import com.nothomealone.resources.ic_shopping_cart
 import com.nothomealone.ui.components.DockTab
+import kotlinx.coroutines.flow.emptyFlow
 
 /** The shell's tabs with every module on, [selected] being the one the screen is under, and [unreadChats] on Chat. */
 internal fun mainTabs(
@@ -23,7 +24,8 @@ internal fun mainTabs(
                 DockTab("More", Res.drawable.ic_layout_grid, selected = selected == "More") {},
             ),
         more = null,
+        messages = emptyFlow(),
     )
 
 /** No tabs, for tests that only ask what the screen itself does. */
-internal val noMainTabs = MainTabs(emptyList(), more = null)
+internal val noMainTabs = MainTabs(emptyList(), more = null, messages = emptyFlow())

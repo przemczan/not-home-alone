@@ -19,6 +19,7 @@ import type { Logger } from "../logger.ts";
 import { NotificationStore } from "../notifications/notification-store.ts";
 import type { FileStorage } from "../storage/file-storage.ts";
 import { UploadRecords } from "../storage/uploads/upload-records.ts";
+import { MemberBars } from "./member-bars.ts";
 import { MemberRemoval, type MemberDataRemoval } from "./member-removal.ts";
 import type { MemberRemovedContext, ModuleDefinition } from "./module-definition.ts";
 import { ModulePermissions, type PermissionHolder } from "./module-permissions.ts";
@@ -42,6 +43,7 @@ interface Setup {
   readonly familyId: string;
   readonly storage: TestFileStorage;
   readonly permissions: ModulePermissions;
+  readonly bars: MemberBars;
   readonly uploads: UploadRecords;
   /** Each handler's call, as `<module>:<familyId>:<memberId>`. */
   readonly calls: string[];
@@ -85,12 +87,19 @@ async function setup(): Promise<Setup> {
     clock,
     auditLog: new AuditLog({ db: database.db, familyId, clock }),
   });
+  const bars = new MemberBars({
+    db: database.db,
+    familyId,
+    clock,
+    publishChanged: () => undefined,
+  });
   const notificationStore = new NotificationStore({ db: database.db, familyId });
   return {
     database,
     familyId,
     storage,
     permissions,
+    bars,
     uploads: new UploadRecords(database.db, familyId),
     calls,
     filesToRemove,
@@ -101,6 +110,7 @@ async function setup(): Promise<Setup> {
         db: database.db,
         files: options.files ?? storage.files,
         permissions,
+        bars,
         notifications: {
           deleteMemberData: (tx, memberFamilyId, memberId) => {
             notificationStore.deleteForMember(tx, memberFamilyId, memberId);
@@ -202,6 +212,8 @@ describe("MemberRemoval", () => {
     addUpload(context, otherChild.memberId, othersIncoming);
     addNotification(context, child.memberId);
     addNotification(context, otherChild.memberId);
+    context.bars.pick(child.memberId, [FIXTURE_MODULE_KEY]);
+    context.bars.pick(otherChild.memberId, [FIXTURE_MODULE_KEY]);
 
     const removed = removeCommitted(context.removal(), familyId, database);
 
@@ -213,6 +225,7 @@ describe("MemberRemoval", () => {
     expect(countFor(context, "member_module_permissions", child.memberId)).toBe(0);
     expect(countFor(context, "uploads", child.memberId)).toBe(0);
     expect(countFor(context, "notifications", child.memberId)).toBe(0);
+    expect(countFor(context, "member_bars", child.memberId)).toBe(0);
     expect(storage.files.getFile(familyId, note)).toBeUndefined();
     // Committed, but nothing has left the disk or the cache yet.
     expect(existsSync(join(storage.dataDir, "files", note))).toBe(true);
@@ -228,6 +241,7 @@ describe("MemberRemoval", () => {
     expect(countFor(context, "member_module_permissions", otherChild.memberId)).toBe(1);
     expect(countFor(context, "uploads", otherChild.memberId)).toBe(1);
     expect(countFor(context, "notifications", otherChild.memberId)).toBe(1);
+    expect(countFor(context, "member_bars", otherChild.memberId)).toBe(1);
     expect(await storage.files.incomingSize(othersIncoming)).toBe(0);
     expect(permissions.permissionFor(otherChild, FIXTURE_MODULE_KEY)).toBe("none");
   });
