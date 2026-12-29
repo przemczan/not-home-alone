@@ -4,7 +4,7 @@ An iPhone takes positions with Core Location's standard updates while it moves,
 and lets iOS suspend the app while it rests. A region around where it rests, and
 significant location changes, wake the app when the member leaves.
 
-- **Status:** agreed, 2026-12-27, in [Sharing this phone's location on iOS](/tasks/5b38601f-b716-45b2-b5c4-507a2e51170a).
+- **Status:** agreed, 2026-12-27, in [Sharing this phone's location on iOS](/tasks/5b38601f-b716-45b2-b5c4-507a2e51170a). [Amended](#amendment-2026-12-29-sending-for-connections) 2026-12-29.
 
 ## Context
 
@@ -78,6 +78,22 @@ position it takes at rest as `silentAtRest`, and after a marked one the wait is
 **"Locate now".** It can't reach an iPhone. Whoever asks is told, as today, that
 the position updates when the phone next sends. A phone that is sending anyway goes
 live when someone watches the map. The set-up steps tell the iPhone's owner this.
+
+## Amendment 2026-12-29: sending for connections
+
+**Decided, not built.** [Integrations 0008](../../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)
+lets an iPhone also send for what connections are told, while the member shares with
+nobody. It changes when the phone sends, not how it collects positions:
+
+- **The wake-ups** (significant changes, the region at rest and the record that they
+  are needed) stay on for as long as the server says to send for anything: sharing,
+  own reminders or connections.
+- **In a pause,** the app takes positions before its end only when the server says that
+  own reminders or connections need them.
+- **`silentAtRest`** counts for connections as well: after a marked position they are
+  told where the member is for up to 24 hours, not 2.
+- **Without Always,** the phone sends for this only while the app is open, as for
+  sharing.
 
 ## The proof
 

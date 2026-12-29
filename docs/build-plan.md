@@ -608,6 +608,12 @@ this part installed; its steps are in
 
 **Waits for:** 16.10, 16.11, 16.12, 16.13. **Size:** S. **Task:** [Integrations: guides, a memory check and a try-out with real Claude](/tasks/43393b78-c5d1-40ee-8467-20ff072f8870).
 
+### After part 16: places for connections
+
+Home or away (16.5, 16.12 and 16.13) is replaced by
+[integrations 0008](integrations/decisions/0008-places-for-connections.md), in the
+Initiative [Connections learn which family places a member is at](/work/initiatives/1eaea6b0-2a8b-491f-b514-bab0ec4bf9e6).
+
 ## Left for later
 
 These are not build parts. A later Initiative picks each one up:

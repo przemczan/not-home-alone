@@ -100,6 +100,25 @@ share with nobody.
   alone. The screens ask it for the offer and the switch
   ([reminders.md](reminders.md#on-an-iphone)).
 
+### For connections
+
+**Decided, not built**
+([integrations 0008](../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)). The phone sends for what
+connections are told as it does for own reminders, also while the member shares with
+nobody:
+
+- **Only while** the member allowed it without sharing, a place is ticked, and a
+  connection or webhook asks for it. The server works that out, and the phone
+  follows its `sendFor`.
+- **A pause or stop** ends the service for good only when neither own reminders nor
+  connections still need it. The queue is cleared as above.
+- **Its notification** says "Used to tell connections which places you're at. Nobody
+  in the family sees it.", and names own reminders too when both use it.
+- **The offer** takes the place of step 1 of the
+  [permissions](#permissions-in-steps), with the same disclosure.
+- **An app that can't send for this** goes on as before, and the member is told
+  "Update NotHomeAlone on your phone".
+
 ## Modes
 
 Starting values, not yet measured. They are measured on real phones and

@@ -55,6 +55,10 @@ happen at once, with Undo.
 - **The phone's ongoing notification** says "Used for your own reminders.
   Nobody else sees it." While sharing, it says with whom, as today.
 - **A Child without control** always shares, so has no switch.
+- **Beside connections, decided and not built:** the phone may also send for
+  [connections](../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it), with a switch of its own beside
+  this one. Neither switch turns the other on or off, and a position sent only for
+  connections makes no reminder come.
 
 ## When it comes
 

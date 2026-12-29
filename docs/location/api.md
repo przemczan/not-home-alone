@@ -169,6 +169,13 @@ unless the platform has them.
 A connection reads who is home at `GET /api/v1/integrations/home-or-away`
 ([integrations api](../integrations/api.md)), which answers with Location
 switched off too.
+
+**Decided, not built:** [places for connections](../integrations/decisions/0008-places-for-connections.md)
+replaces these routes, `isHome` with its two routes, and the four home events below.
+The upload's answer gains `sendFor`, and `sendForOwnReminders` keeps its meaning
+([when the phone sends](../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)).
+The new routes are in the [integrations api](../integrations/api.md#places-for-connections-not-built).
+
 **Reminders** ([reminders.md](reminders.md)), each member's own: another
 member's answers 404 `not-found`, as an unknown one does.
 

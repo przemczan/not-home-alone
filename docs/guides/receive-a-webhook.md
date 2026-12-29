@@ -26,6 +26,11 @@ Once the other side runs, open the webhook and press **Send a test**.
 **Don't lock up or set an alarm on "Everyone who shares it is out" alone.** It
 covers only members who chose to share it.
 
+**The events about who is home end with a coming release.** Two new ones, someone
+arriving at and leaving a place, come instead, and a webhook on the old ones must
+then be set up again
+([decision 0008](../integrations/decisions/0008-places-for-connections.md#how-home-or-away-ends-user)).
+
 ## 2. What arrives
 
 A `POST` with a small JSON body:

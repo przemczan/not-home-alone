@@ -24,7 +24,8 @@ sends to. There are four kinds:
 - No connection ever gets a member's position or route, reads an account or
   admin route, deletes anything, or posts in chat. The most one can learn is
   that a member is [home or away](home-assistant.md#home-or-away), and only if
-  that member chose it.
+  that member chose it. **Decided, not built:** it will be which of the
+  [places a Parent ticked](home-assistant.md#places-for-connections) a member is at.
 - **Chat, Documents and Location start off** for assistants and AI.
 
 ## Settings › Integrations
@@ -96,11 +97,12 @@ sessions apps; webhooks add their own section with their own parts.
 
 ## Product choices
 
-This spec made these choices where nothing was agreed with the user. All eight
-are built. The CTO accepted them in the user's place (Auto mode) at the design
+These choices were made where nothing was agreed with the user, who can still
+change any of them.
+
+**The first eight** are built. The CTO accepted them in the user's place (Auto mode) at the design
 Gate of the [screen design](/tasks/80dcc188-447c-4329-b7a2-f9bac1f43663)
-on 2026-12-26. The user hasn't confirmed them personally, and can still change
-any of them.
+on 2026-12-26. The user hasn't confirmed them personally.
 
 1. An admin must allow assistants first, and picks which modules they may use.
 2. A Child can't connect an assistant, and uses "Just say it" only if an admin
@@ -112,9 +114,31 @@ any of them.
 5. Outside calendars are a tick of their own for an assistant, off to start.
 6. An integration session reads Calendar, Shopping list and Tasks only.
 7. Home or away needs the member to share their location with someone in the
-   family; choosing it alone doesn't make the phone send positions.
+   family; choosing it alone doesn't make the phone send positions. This ends with
+   [0008](decisions/0008-places-for-connections.md), as the user decided on
+   2026-12-28.
 8. "Just say it" sends no family names, so an unclear name is left for the
    member to pick.
+
+**Places for connections** made ten more, **not built yet**. The CTO accepted them
+in the user's place (Auto mode) at the Gate of its
+[design](/tasks/b5c4d3dd-b929-4ea5-bca8-81ec1e870cb9) on 2026-12-29. They are
+numbered 1 to 10 in the [design](design/places-for-connections.html#approve):
+
+9. A yes from before covers only what the member shares. Those who don't share are
+   asked once, by a notification.
+10. A Parent's yes for a Child covers only what the Child shares with their parents,
+    and never starts the Child's phone.
+11. Members are told about a new tick, not asked. It counts at once.
+12. One switch covers all connections, webhooks and ticked places.
+13. The whole family sees which places are ticked. Only a Parent changes it.
+14. Each place has its own answer: at, not at or unknown.
+15. The old home or away answer says `unknown` for at least 12 months.
+16. App 0.11.0 loses the choice until it is updated. Until then it is on the web.
+17. After the upgrade admins are told once to update the integration and which
+    webhooks to set up again.
+18. The choice's screen is called "What connections know", in Polish "Co wiedzą
+    połączenia".
 
 ## Gaps in the platform
 

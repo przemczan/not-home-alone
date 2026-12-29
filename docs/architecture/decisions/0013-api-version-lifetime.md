@@ -25,6 +25,7 @@ adapters ([0004](0004-module-layers.md)).
   release date, and from then on the old version's responses carry it
   ([0014](0014-telling-old-apps-to-update.md)).
 - The web app ships with the server and always uses the newest version.
+- **One exception, decided by the user:** home or away, days old, is replaced at once in `v1` ([integrations 0008](../../integrations/decisions/0008-places-for-connections.md#how-home-or-away-ends-user)). It is no precedent.
 
 ## Reasons
 

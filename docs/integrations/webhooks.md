@@ -26,6 +26,11 @@ Integrations and on a page of each webhook.
 | A shopping item is added, bought | `shopping-list.item-added`, `-ticked` |
 | Someone gets home or leaves; everyone is out; the first one is back | the [home or away events](home-assistant.md#events) |
 
+- **Decided, not built:** the home or away row becomes two, "Someone arrives at a
+  place" (`location.member-arrived-at-place`) and "Someone leaves a place"
+  (`location.member-left-place`), for the places a Parent ticks. A webhook on the
+  old events stays, gets none of them, and is marked "Set up again"
+  ([0008](decisions/0008-places-for-connections.md#how-home-or-away-ends-user)).
 - Only events for everyone with view are sent, so nothing about a private item.
 - Home or away follows each [member's choice](home-assistant.md#who-chooses).
 - Notes, Chat, Documents and members' positions have no events here.

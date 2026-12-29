@@ -34,7 +34,8 @@ Each has `family_id`.
 - `tasks.owner_id` is nullable, with `owner_connection_id` beside it and a
   check that exactly one is set.
 - `location_places` gets a Home mark, at most one per family; Location keeps
-  each member's choice.
+  each member's choice. With [0008](decisions/0008-places-for-connections.md) the
+  mark becomes a tick that any number of places may have.
 
 ## Routes
 
@@ -69,6 +70,21 @@ it, and answers the suggestions. Its errors: `ai-provider-off`,
 **Home or away:** `GET`, `PUT /api/v1/location/home-or-away/me`, and
 `/:memberId` for a Parent and a Child without control.
 `PUT`, `DELETE /api/v1/location/places/:placeId/home` marks Home.
+
+### Places for connections, not built
+
+With [decision 0008](decisions/0008-places-for-connections.md), which holds the
+answers and what the old routes then answer:
+
+| Route or event | Replaces |
+|---|---|
+| `GET /api/v1/integrations/places`, with Know who is home | `GET /api/v1/integrations/home-or-away`, which stays and says `unknown` for everyone |
+| `GET`, `PUT /api/v1/location/connections/me` and `/:memberId` | `/api/v1/location/home-or-away/me` and `/:memberId` |
+| `PUT`, `DELETE /api/v1/location/places/:placeId/connections` | `/api/v1/location/places/:placeId/home` |
+| `PUT /api/v1/location/sending/phone` | `/api/v1/location/reminders/phone`, which stays for older apps |
+| `location.member-arrived-at-place`, `location.member-left-place` with `memberId` and `placeId` | the four home or away [events](#events-for-connections) |
+
+A webhook's answer gains `setUpAgain`, and its `events` may be empty.
 
 ### Assistant sign-in
 

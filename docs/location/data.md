@@ -81,6 +81,18 @@ sent only for them is never written to `location_positions`, `location_latest` o
 those shared tables: the map, alerts, reminders about someone else, and also
 Home Assistant's home-or-away.
 
+**This rule changes on purpose, decided and not built.** With
+[places for connections](../integrations/decisions/0008-places-for-connections.md#the-own-track), what connections are told becomes the
+own track's second reader, only for positions taken while the member allowed that.
+No family member ever sees it, a Parent or an admin included. Then too:
+
+- each use keeps its own record of the places the member is inside, so a position
+  sent for one use never reaches the other;
+- turning one use off deletes its record, and the newest position too unless the
+  other use may have it, so the reminders' switch alone no longer clears everything;
+- `location_places.is_home` becomes a tick that any number of places may have, and
+  `location_sharing` also keeps whether the choice covers sending without sharing.
+
 **Family settings,** set by admins: history days, the map area and the hosted
 map with its key ([maps.md](maps.md)).
 

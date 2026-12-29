@@ -117,6 +117,11 @@ To be called instead of keeping a socket open, use
 
 ## Who is home
 
+> **This ends with a coming release.** Connections will then learn which of the
+> places a Parent ticked each member is at, and the address below will answer
+> `unknown` for everyone. What a script then reads is in
+> [decision 0008](../integrations/decisions/0008-places-for-connections.md).
+
 **Know who is home** tells `home`, `away` or `unknown`, never where someone is.
 Three things are needed:
 

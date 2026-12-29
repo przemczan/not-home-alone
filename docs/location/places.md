@@ -34,6 +34,11 @@ From [0009](decisions/0009-places-and-alerts.md#decision):
   ([integrations](../integrations/home-assistant.md#home-or-away)). In the
   Android app a Parent marks it in the place's form, and the list of places
   suggests one with the home icon while none is marked.
+- **Places for connections, decided and not built:** the mark becomes a tick,
+  "Connections may know about this place", which a Parent puts on any number of
+  places in the place's form. The family sees which are ticked. Today's Home
+  becomes the first ticked place
+  ([the tick](../integrations/decisions/0008-places-for-connections.md#the-tick-on-a-place)).
 - **Checked on the server** from the positions phones send, in both builds;
   the phone runs no geofencing ([0003](decisions/0003-android-collection.md#decision)).
   A member is inside a place while their newest position is; arriving and

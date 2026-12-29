@@ -64,6 +64,9 @@ its own repository; this is the server's side. The sources are in
 
 ## Home or away
 
+> **Built, and about to be replaced.** From the release with
+> [places for connections](#places-for-connections), all of this section ends.
+
 A connection with **Know who is home** gets, for each member who chose to share
 it, `home`, `away` or `unknown`, and nothing else: no position, place name,
 time or reason.
@@ -117,6 +120,25 @@ it changes what is known about them.
 - Someone who doesn't share may still be home. The screen and the guide say not
   to lock up or set an alarm on this alone.
 
+## Places for connections
+
+**Decided, not built.** [Decision 0008](decisions/0008-places-for-connections.md)
+holds the contract and every rule. In short:
+
+- A Parent ticks any number of places. For each member who chose it, a connection
+  reads `at`, `not-at` or `unknown` for each ticked place, and never a position.
+- **The choice** also works for a member who shares with nobody: their phone then
+  sends for connections alone, and no family member sees it. A yes given to home
+  or away covers only what the member shares, until they allow more. Who chooses
+  for a Child stays [as it is](#who-chooses).
+- **Two events,** arriving at and leaving a ticked place, replace the four home or
+  away ones.
+- **"Everyone is out" and "First one home"** leave the server. The integration
+  works them out for the place picked in Home Assistant as home
+  ([how](decisions/0008-places-for-connections.md#everyone-out-and-first-one-home-user)).
+- **An integration not updated yet** shows members as unknown, never away
+  ([what else ends](decisions/0008-places-for-connections.md#how-home-or-away-ends-user)).
+
 ## Events
 
 Events carry ids only ([architecture 0018](../architecture/decisions/0018-webhooks-and-home-assistant-later.md)).
@@ -137,6 +159,7 @@ unreachable since answers 404.
 - A got-home or left-home event is sent only for a position at most 30 minutes
   old. An older one changes the state silently, so a phone that was offline
   doesn't open a door hours late. That holds for all four home or away events,
-  and for the ones missed before a reconnect too.
+  and for the ones missed before a reconnect too. The two events that
+  [replace them](#places-for-connections) keep the 30 minutes.
 - "An event starts" has no event of ours: Home Assistant's calendar has that
   trigger itself.

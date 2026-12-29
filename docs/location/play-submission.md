@@ -13,6 +13,13 @@ The `fdroid` build needs none of this.
 > or its release does this. Declarations sent with older texts don't name every
 > use of location, so send them again.
 
+> **When [places for connections](../integrations/decisions/0008-places-for-connections.md) is built:** the texts here describe what is
+> built today, so the release with it must change them. Its mobile app Task updates
+> the persistent notification's words, "learns only home or away" under Data safety
+> and in the disclosure table, and what the video needs switched off. The disclosure's
+> own words already cover it. The privacy policy has
+> [a Task of its own](/tasks/718d47f5-a12f-4f7e-8911-7d9fbee333b1).
+
 Steps marked **(you)** are the user's, as maintainer, in Play Console unless they
 say otherwise. Do them after the one-time setup in
 [releasing.md](../mobile-app/releasing.md#one-time-setup).

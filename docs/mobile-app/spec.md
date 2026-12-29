@@ -257,7 +257,9 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
   - **Location** (from More) → a person → a day's history; Places → a place
     → edit; adding a place, by a search in the dock or a pin. Your location, who
     sees you, home or away and the check-in open from the dock over the map
-    ([on the phone](../location/spec.md#on-the-phone)). Low batteries come
+    ([on the phone](../location/spec.md#on-the-phone)). Home or away becomes
+    "What connections know"
+    ([decided, not built](../integrations/home-assistant.md#places-for-connections)). Low batteries come
     first, then who is moving, then the newest position; a phone with an older
     app says nothing of moving, and nothing is shown for it
     ([location 0010](../location/decisions/0010-who-is-moving.md)). It differs
