@@ -10,6 +10,7 @@ import { i18n } from "./shell/i18n.ts";
 import type { WebSurface } from "./shell/surfaces.ts";
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   window.localStorage.clear();
@@ -353,7 +354,6 @@ describe("Today", () => {
     });
     const link = await within(cards).findByRole("link", { name: /^Counting\s*2 unread$/ });
     expect(link).toHaveAccessibleDescription("What it counts.");
-    vi.useRealTimers();
   });
 
   it("shows the modules' cards in the navigation's order, then the link cards of those without one", async () => {

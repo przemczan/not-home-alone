@@ -18,6 +18,9 @@ How to build and run the checks is in the [README](README.md#develop); the docs 
 - Prefer a small fixture and a sample of cases to an exhaustive scan or a large fixture, whenever
   the sample proves the same thing. Run one full check at most, where only the full check proves
   what the test is for.
+- The server's and the web app's test files share their worker's modules, globals and page, so leave
+  none of them changed: restore every stub, spy and faked timer. A file that can't, such as one that
+  calls `vi.mock`, goes in `isolatedTestFiles` in its app's `vitest.config.ts`, with the reason.
 - Fix a slow test by making it do less work, not by raising its timeout.
 
 ## When you change X, also update Y
