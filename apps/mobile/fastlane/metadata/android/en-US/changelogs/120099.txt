@@ -1,0 +1,4 @@
+New:
+• Edit the bar from More by dragging tiles, or with taps
+• Lay out the bar from each member's saved picks
+• Save each member's bar on the server and offer it to the app
