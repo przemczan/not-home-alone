@@ -1,16 +1,14 @@
 export {
-  everyoneOutEvent,
   locationEvents,
   mapChangedEvent,
-  memberGotHomeEvent,
+  memberArrivedAtPlaceEvent,
   memberHiddenEvent,
-  memberLeftHomeEvent,
+  memberLeftPlaceEvent,
   memberShownEvent,
   placeChangedEvent,
   placeDeletedEvent,
   positionChangedEvent,
   remindersChangedEvent,
-  someoneHomeEvent,
   type LocationLiveEvent,
 } from "./events.ts";
 export {
@@ -21,19 +19,19 @@ export {
   type CheckInText,
 } from "./check-ins.ts";
 export {
-  homeOrAwayChoiceSchema,
-  homeOrAwaySchema,
-  homeOrAwayStates,
-  homeOrAwayUnknownReasons,
-  locationHomeOrAwayRoutes,
-  setHomeOrAwayChoiceSchema,
-  whoIsHomeRoutes,
-  whoIsHomeSchema,
-  type HomeOrAway,
-  type HomeOrAwayChoice,
-  type HomeOrAwayUnknownReason,
-  type WhoIsHome,
-} from "./home-or-away.ts";
+  connectionsChoiceSchema,
+  connectionsUnknownReasons,
+  locationConnectionRoutes,
+  memberAtPlaceStates,
+  placesForConnectionsRoutes,
+  placesForConnectionsSchema,
+  setConnectionsChoiceSchema,
+  type ConnectionsChoice,
+  type ConnectionsUnknownReason,
+  type MemberAtPlaceState,
+  type PlacesForConnections,
+} from "./connection-places.ts";
+export { whoIsHomeRoutes, whoIsHomeSchema, type WhoIsHome } from "./home-or-away.ts";
 export {
   addPlaceSchema,
   changePlaceSchema,
@@ -158,6 +156,8 @@ export {
   positionModes,
   positionPlaceNameSchema,
   positionRefusals,
+  sendForSchema,
+  sendingPurposes,
   temporaryShareIdSchema,
   temporaryShareSchema,
   uploadedPositionSchema,
@@ -176,6 +176,7 @@ export {
   type PositionMode,
   type PositionPlaceName,
   type PositionRefusal,
+  type SendingPurpose,
   type TemporaryShare,
   type UploadedPosition,
   type UploadPositionsResult,

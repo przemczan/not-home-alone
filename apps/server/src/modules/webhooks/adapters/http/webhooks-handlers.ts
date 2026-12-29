@@ -90,6 +90,7 @@ function webhookBody(webhook: Webhook): WebhookBody {
     address: webhook.address,
     inHomeNetwork: webhook.inHomeNetwork,
     events: [...webhook.events],
+    setUpAgain: webhook.setUpAgain,
     madeBy: webhook.madeBy,
     createdAt: webhook.createdAt.toISOString(),
     state: stateOf(webhook),

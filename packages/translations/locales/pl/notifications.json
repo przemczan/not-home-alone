@@ -35,6 +35,14 @@
     "body_gone": "Webhook „{{name}}” został wyłączony: jego adres odpowiedział, że już nie istnieje. Otwórz Ustawienia › Integracje, aby go zmienić.",
     "body_failing": "Webhook „{{name}}” został wyłączony: od 5 dni nic nie dotarło pod jego adres. Otwórz Ustawienia › Integracje, aby włączyć go ponownie."
   },
+  "connections-need-update": {
+    "title": "Zaktualizuj NotHomeAlone w Home Assistant",
+    "body": "Połączenia wiedzą teraz o miejscach, nie tylko o domu. Do czasu aktualizacji pokazuje wszystkich jako „nieznane”."
+  },
+  "webhooks-to-set-up-again": {
+    "title": "Trzeba ponownie ustawić webhooki",
+    "body": "Wiedziały, kto jest w domu, a to się skończyło: {{names}}. Otwórz Ustawienia › Integracje, aby ponownie wybrać ich zdarzenia."
+  },
   "ai-provider-needs-admin": {
     "title": "Dostawca AI wymaga twojej uwagi",
     "body_address-not-allowed": "„Po prostu powiedz” przestało działać: jego adres prowadzi poza dozwolone miejsca. Otwórz Ustawienia › Integracje, aby to naprawić.",
@@ -118,6 +126,8 @@
     "backups-work-again": "Kopie zapasowe znów działają",
     "ai-provider-needs-admin": "Dostawca AI wymaga uwagi administratora",
     "webhook-switched-off": "Webhook wyłączony",
+    "connections-need-update": "Połączenie wymaga aktualizacji",
+    "webhooks-to-set-up-again": "Webhooki do ponownego ustawienia",
     "assistant-connected": "Połączony asystent",
     "connection-message": "Wiadomości od połączeń"
   },

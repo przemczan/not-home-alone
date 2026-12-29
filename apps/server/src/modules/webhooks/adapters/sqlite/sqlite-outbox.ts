@@ -93,8 +93,19 @@ export class SqliteOutbox implements Outbox {
       .limit(1)
       .get();
     if (row === undefined) return undefined;
-    const { eventType, ...event } = row.event;
-    return { ...row, event: { ...event, type: eventType } };
+    const { eventType, about, aboutPlaceId, ...event } = row.event;
+    const [memberId] = about;
+    return {
+      ...row,
+      event: {
+        ...event,
+        type: eventType,
+        about:
+          memberId === undefined || aboutPlaceId === null
+            ? null
+            : { memberId, placeId: aboutPlaceId },
+      },
+    };
   }
 
   nextTryAt(familyId: string, exceptWebhookIds: readonly string[]): Date | undefined {
@@ -192,10 +203,15 @@ export class SqliteOutbox implements Outbox {
       .run();
   }
 
-  #insert({ type, ...event }: OutboxEvent, rows: readonly DeliveryRow[]): void {
+  #insert({ type, about, ...event }: OutboxEvent, rows: readonly DeliveryRow[]): void {
     this.#db
       .insert(webhookOutbox)
-      .values({ ...event, eventType: type })
+      .values({
+        ...event,
+        eventType: type,
+        about: about === null ? [] : [about.memberId],
+        aboutPlaceId: about?.placeId ?? null,
+      })
       .run();
     this.#db
       .insert(deliveries)

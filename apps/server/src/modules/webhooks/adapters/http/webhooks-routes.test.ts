@@ -221,6 +221,26 @@ describe("a webhook", () => {
     expect(await webhookNow(family, admin)).toMatchObject({ state: "working" });
   });
 
+  it("is to be set up again until its events are saved, or an admin says it is fine", async () => {
+    const database = migratedDatabase();
+    const family = await familyWith(new Receiver(), { database });
+    const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });
+    const { webhook } = await makeWebhook(family, admin);
+    expect(webhook).toMatchObject({ setUpAgain: false });
+
+    // As the migration leaves one that was told of home or away alone.
+    for (const [change, setUpAgain, events] of [
+      [{ name: "Hall lights" }, true, []],
+      [{ setUpAgain: false }, false, []],
+      [{ events: ["someone-arrives-at-a-place"] }, false, ["someone-arrives-at-a-place"]],
+    ] as const) {
+      database.sqlite.exec("UPDATE webhooks SET set_up_again = 1, events = '[]'");
+      const changed = await call(family, admin, "PATCH", `/api/v1/webhooks/${webhook.id}`, change);
+      expect(changed.json()).toMatchObject({ setUpAgain, events });
+      expect(await webhookNow(family, admin)).toMatchObject({ setUpAgain, events });
+    }
+  });
+
   it("isn't made with an http address outside the home network", async () => {
     const family = await familyWith(new Receiver());
     const admin = await family.makeSignedInMember({ role: "parent", isAdmin: true });

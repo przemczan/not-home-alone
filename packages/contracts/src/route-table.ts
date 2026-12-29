@@ -35,7 +35,11 @@ import { memberPermissionsRoutes } from "./member-permissions.ts";
 import { modulesRoutes } from "./modules.ts";
 import { notesRoutes } from "./notes/routes.ts";
 import { locationCheckInRoutes } from "./location/check-ins.ts";
-import { locationHomeOrAwayRoutes, whoIsHomeRoutes } from "./location/home-or-away.ts";
+import {
+  locationConnectionRoutes,
+  placesForConnectionsRoutes,
+} from "./location/connection-places.ts";
+import { whoIsHomeRoutes } from "./location/home-or-away.ts";
 import { locationMapRoutes, locationSettingsRoutes } from "./location/maps.ts";
 import { locationPlaceRoutes } from "./location/places.ts";
 import { locationReminderRoutes } from "./location/reminders.ts";
@@ -83,6 +87,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(connectionsRoutes),
   ...Object.values(integrationSessionRoutes),
   ...Object.values(integrationSessionActionRoutes),
+  ...Object.values(placesForConnectionsRoutes),
   ...Object.values(whoIsHomeRoutes),
   ...Object.values(aiProviderRoutes),
   ...Object.values(justSayItRoutes),
@@ -109,7 +114,7 @@ export const routeTable: readonly RouteDefinition[] = [
   ...Object.values(locationReminderRoutes),
   ...Object.values(locationSearchRoutes),
   ...Object.values(locationCheckInRoutes),
-  ...Object.values(locationHomeOrAwayRoutes),
+  ...Object.values(locationConnectionRoutes),
   ...Object.values(documentsRoutes),
   ...Object.values(webhooksRoutes),
 ];

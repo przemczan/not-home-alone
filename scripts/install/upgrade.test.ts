@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -40,6 +40,13 @@ describe("an upgrade", () => {
   /** The release folders in /opt/nothomealone, dot-folders too. */
   const releases = () => readdirSync(join(sandbox.root, "opt/nothomealone")).toSorted();
 
+  /** Leaves an older release as an upgrade from it does, without running that upgrade. */
+  const putPrevious = (version: string) => {
+    const folder = join(sandbox.root, "opt/nothomealone");
+    cpSync(makeRelease(sandbox, { version }), join(folder, version), { recursive: true });
+    symlinkSync(version, join(folder, "previous"));
+  };
+
   it("keeps config.env and the secret key byte for byte", () => {
     firstInstall(sandbox);
     const config = readBytes(sandbox, "etc/nothomealone/config.env");
@@ -79,12 +86,13 @@ describe("an upgrade", () => {
 
   it("keeps only current and previous after three versions", () => {
     firstInstall(sandbox);
-    installVersion(sandbox, "2.0.0", ["--yes"]);
-    installVersion(sandbox, "3.0.0", ["--yes"]);
+    putPrevious("0.9.0");
 
-    expect(releases()).toEqual(["2.0.0", "3.0.0", "current", "previous"]);
-    expect(linkOf(sandbox, "opt/nothomealone/current")).toBe("3.0.0");
-    expect(linkOf(sandbox, "opt/nothomealone/previous")).toBe("2.0.0");
+    installVersion(sandbox, "2.0.0", ["--yes"]);
+
+    expect(releases()).toEqual(["1.0.0", "2.0.0", "current", "previous"]);
+    expect(linkOf(sandbox, "opt/nothomealone/current")).toBe("2.0.0");
+    expect(linkOf(sandbox, "opt/nothomealone/previous")).toBe("1.0.0");
   });
 
   it("removes a stale half-made copy", () => {
@@ -108,8 +116,8 @@ describe("an upgrade", () => {
   });
 
   it("rolls back by running the previous release's own installer, with no copy", () => {
-    firstInstall(sandbox);
-    installVersion(sandbox, "2.0.0", ["--yes"]);
+    installVersion(sandbox, "2.0.0");
+    putPrevious("1.0.0");
 
     const ran = runScript(
       sandbox,
@@ -127,7 +135,6 @@ describe("an upgrade", () => {
 
   it("fails the audit when a file of the release in place is group-writable", () => {
     firstInstall(sandbox);
-    installVersion(sandbox, "2.0.0", ["--yes"]);
     chmodSync(join(sandbox.root, "opt/nothomealone/1.0.0/server/dist/main.js"), 0o664);
 
     const ran = runScript(
@@ -237,9 +244,11 @@ describe("an upgrade", () => {
       expect(ran.stderr).not.toContain("[y/N]");
       expect(linkOf(sandbox, "opt/nothomealone/current")).toBe("1.0.0");
     });
+  });
 
+  describe("with a pre-release", () => {
     it("takes 1.0.0-rc.1 as older than 1.0.0", () => {
-      installVersion(sandbox, "1.0.0", ["--yes"]);
+      installVersion(sandbox, "1.0.0");
 
       const ran = install(sandbox, makeRelease(sandbox, { version: "1.0.0-rc.1" }), [], {
         tty: null,
@@ -250,7 +259,7 @@ describe("an upgrade", () => {
     });
 
     it("takes 1.0.0-beta.10 as newer than 1.0.0-beta.9, and doesn't ask", () => {
-      installVersion(sandbox, "1.0.0-beta.9", ["--yes"]);
+      installVersion(sandbox, "1.0.0-beta.9");
 
       const ran = install(sandbox, makeRelease(sandbox, { version: "1.0.0-beta.10" }), [], {
         tty: null,
@@ -261,7 +270,7 @@ describe("an upgrade", () => {
     });
 
     it("names the beta in the warning when going back from one, and still asks", () => {
-      installVersion(sandbox, "2.1.0-beta.1", ["--yes"]);
+      installVersion(sandbox, "2.1.0-beta.1");
 
       const ran = install(sandbox, makeRelease(sandbox, { version: "2.0.0" }), [], { tty: ["n"] });
 

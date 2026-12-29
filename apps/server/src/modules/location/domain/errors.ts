@@ -27,6 +27,13 @@ export class SharedDevice extends LocationError {
   }
 }
 
+/** A session on a shared device asked to let connections know which places the member is at. */
+export class ConnectionsChoiceFromSharedDevice extends LocationError {
+  constructor() {
+    super("Let connections know from a device of your own: a shared device can only turn it off.");
+  }
+}
+
 /** A session on a shared device asked to use the member's location for their own reminders. */
 export class OwnLocationFromSharedDevice extends LocationError {
   constructor() {
@@ -197,10 +204,10 @@ export class PlaceDeletionNotAllowed extends LocationError {
   }
 }
 
-/** Only a Parent marks which place is Home, as it changes what connections know of everyone. */
-export class HomeMarkNotAllowed extends LocationError {
+/** Only a Parent ticks a place for connections, as it changes what they know of everyone. */
+export class PlaceTickNotAllowed extends LocationError {
   constructor() {
-    super("Only a Parent marks which place is Home.");
+    super("Only a Parent chooses which places connections may know about.");
   }
 }
 

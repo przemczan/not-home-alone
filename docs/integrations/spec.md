@@ -3,8 +3,11 @@
 What a family can connect, who allows it, what each connection may reach, how
 an item shows what it was made through, and what ends when. Each kind has its
 own page, linked below. **Built** on the server and in the web app. The mobile
-app has "Just say it", the home or away choice, what an item was made through and
-the notifications; connections themselves are managed on the web only.
+app has "Just say it", what an item was made through and the notifications;
+connections themselves are managed on the web only.
+[Places for connections](home-assistant.md#places-for-connections) are built on the
+server only, and their screens in the [web app](/tasks/7a342dca-db93-4b33-b8a9-d3f5f28fdf6a)
+and the [mobile app](/tasks/23fed896-1b02-40f7-8bb5-783da871286f) come next.
 [try-out.md](try-out.md) says what was tried, and what wasn't yet: real Claude, a
 real Home Assistant and a real AI provider.
 
@@ -23,9 +26,8 @@ sends to. There are four kinds:
 - Everything is **off until the family turns it on**.
 - No connection ever gets a member's position or route, reads an account or
   admin route, deletes anything, or posts in chat. The most one can learn is
-  that a member is [home or away](home-assistant.md#home-or-away), and only if
-  that member chose it. **Decided, not built:** it will be which of the
-  [places a Parent ticked](home-assistant.md#places-for-connections) a member is at.
+  which of the [places a Parent ticked](home-assistant.md#places-for-connections) a
+  member is at, and only if that member chose it.
 - **Chat, Documents and Location start off** for assistants and AI.
 
 ## Settings › Integrations
@@ -57,8 +59,8 @@ sessions apps; webhooks add their own section with their own parts.
 | Make, change and end integration sessions, webhooks and the AI provider | no | no | yes |
 | End another member's assistant | no | no | yes |
 | Use "Just say it" | only if an admin allows Children | yes | yes |
-| Choose whether connections may know they are home | [with control of their location](home-assistant.md#who-chooses) | yes | yes |
-| Say which place is Home | no | yes | yes |
+| Choose whether connections may know which ticked places they are at | [with control of their location](home-assistant.md#who-chooses) | yes | yes |
+| Tick a place for connections | no | yes | only an admin who is a Parent |
 
 ## What an item was made through
 
@@ -87,7 +89,7 @@ sessions apps; webhooks add their own section with their own parts.
 | The member signs out of a device, or of all of them | Stays | — | — | — |
 | The member's permission on a module drops | Follows it at once | — | — | Follows it at once |
 | A module is switched off | Its actions are gone, and come back with it | Its routes answer as for a member, its events stop | Its waiting events are dropped | It isn't suggested |
-| The member who shared home or away is removed, or Location is switched off | — | They are gone, or everyone is unknown | No more events | — |
+| A member who lets connections know is removed, or Location is switched off | — | They are gone, or everyone is unknown everywhere | No more events | — |
 | Webhooks (the module) is switched off | — | — | Nothing is recorded or sent; what waits is dropped | — |
 
 - A ticked module a member loses and gets back works again, with no new sign-in.
@@ -110,17 +112,17 @@ on 2026-12-26. The user hasn't confirmed them personally.
 3. An assistant with Chat ticked reads General and family rooms, never direct
    messages or private rooms.
 4. An assistant with Location ticked finds the family's places by name, and
-   learns nobody's position nor whether they are home.
+   learns nobody's position nor which places they are at.
 5. Outside calendars are a tick of their own for an assistant, off to start.
 6. An integration session reads Calendar, Shopping list and Tasks only.
 7. Home or away needs the member to share their location with someone in the
-   family; choosing it alone doesn't make the phone send positions. This ends with
+   family; choosing it alone doesn't make the phone send positions. This ended with
    [0008](decisions/0008-places-for-connections.md), as the user decided on
    2026-12-28.
 8. "Just say it" sends no family names, so an unclear name is left for the
    member to pick.
 
-**Places for connections** made ten more, **not built yet**. The CTO accepted them
+**Places for connections** made ten more, **built on the server only**. The CTO accepted them
 in the user's place (Auto mode) at the Gate of its
 [design](/tasks/b5c4d3dd-b929-4ea5-bca8-81ec1e870cb9) on 2026-12-29. They are
 numbered 1 to 10 in the [design](design/places-for-connections.html#approve):
@@ -151,7 +153,7 @@ What the platform didn't cover before, and how the build closed each:
 | Search across modules | Built: every module an assistant can use answers `ModuleSearch`, which `find` calls | the `find` action |
 | Repeats of an add | Built: what an assistant adds is recognised as what an integration session sends is, in `handled_requests` | assistants |
 | Events recorded with the change | Built: a module publishes an event in its change's transaction, which keeps it for the webhooks and sends it live after the commit | [webhooks.md](webhooks.md#none-lost) |
-| Arrived and left as events, and which place is Home | Built: Location publishes them, and a Parent marks one place as Home | [home-assistant.md](home-assistant.md#home-or-away) |
+| Arrived and left as events, and which places connections may know | Built on the server: Location publishes them for the places a Parent ticks | [home-assistant.md](home-assistant.md#places-for-connections) |
 | Outgoing requests with a body | Built: `OutgoingRequests` sends to public addresses, or only to home ones when asked to | the AI provider, webhooks |
 | Admin routes in a module | Built: a module's route may ask for an admin | the Webhooks module |
 

@@ -207,6 +207,7 @@ describe("POST /api/v1/location/positions", () => {
       watched: false,
       sharing: "on",
       sendForOwnReminders: false,
+      sendFor: [],
     });
     expect(positionChangedAudiences(family, child)).toEqual([idsOf(parent, otherParent)]);
     expect((await memberOnMap(family, parent, child))?.latest).toEqual({
@@ -258,6 +259,7 @@ describe("POST /api/v1/location/positions", () => {
       watched: false,
       sharing: "on",
       sendForOwnReminders: false,
+      sendFor: [],
     });
 
     expect(positionChangedAudiences(family, child)).toEqual([]);
@@ -277,6 +279,7 @@ describe("POST /api/v1/location/positions", () => {
       watched: false,
       sharing: "off",
       sendForOwnReminders: false,
+      sendFor: [],
     });
 
     const anHourOn = new Date(NOW.getTime() + 60 * MINUTE_MS).toISOString();
@@ -286,6 +289,7 @@ describe("POST /api/v1/location/positions", () => {
       watched: false,
       sharing: "paused",
       sendForOwnReminders: false,
+      sendFor: [],
     });
 
     expect(positionChangedAudiences(family, parent)).toEqual([]);

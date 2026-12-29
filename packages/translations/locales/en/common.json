@@ -1030,7 +1030,7 @@
       "does": {
         "sendNotifications": "sends notifications",
         "createTasks": "creates tasks",
-        "knowWhoIsHome": "knows who is home"
+        "knowWhoIsHome": "knows which places members are at"
       },
       "used": "Used {{when}}",
       "neverUsed": "Never used",
@@ -1087,8 +1087,8 @@
         "createTasks": "Create tasks",
         "createTasksHint": "Shared ones, at most 50 a day.",
         "createTasksNeedsTasks": "Needs Tasks ticked above.",
-        "knowWhoIsHome": "Know who is home",
-        "knowWhoIsHomeHint": "Home, away or unknown, only for members who chose to share it. Never where they are.",
+        "knowWhoIsHome": "Know which places members are at",
+        "knowWhoIsHomeHint": "Only for places a Parent ticks and members who allow it. Never a position.",
         "make": "Make the token",
         "save": "Save changes",
         "saved": "{{name}} saved",

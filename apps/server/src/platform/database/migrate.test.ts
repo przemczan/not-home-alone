@@ -1775,6 +1775,81 @@ describe("migrate", () => {
       database.sqlite.close();
     });
 
+    it("ticks the Home there is for connections, starts no phone, and takes the home events off webhooks", async () => {
+      const before = "20261229103410_places_for_connections";
+      const previousRelease = join(root, "before-places-for-connections");
+      const previousMigrations: Record<string, string> = {};
+      for (const file of await readdir(migrationsFolder)) {
+        const tag = file.slice(0, -".sql".length);
+        if (!file.endsWith(".sql") || tag >= before) continue;
+        previousMigrations[tag] = await readFile(join(migrationsFolder, file), "utf8");
+      }
+      await writeMigrations(previousRelease, previousMigrations);
+      const database = openDatabase(paths.database);
+      migrate(database, fileOptions(previousRelease));
+      database.sqlite.exec(`
+        INSERT INTO families (id, created_at) VALUES ('family', 0);
+        INSERT INTO members (id, family_id, username, display_name, role, is_admin, created_at, colour)
+          VALUES ('said-yes', 'family', 'anna', 'Anna', 'parent', 1, 0, 'red'),
+                 ('said-no', 'family', 'ola', 'Ola', 'parent', 0, 0, 'teal');
+        INSERT INTO location_places (id, family_id, name, latitude, longitude, created_by, created_at, updated_at, is_home)
+          VALUES ('home', 'family', 'Home', 52, 21, 'said-yes', 0, 0, 1),
+                 ('school', 'family', 'School', 53, 21, 'said-yes', 0, 0, 0);
+        INSERT INTO location_sharing (family_id, member_id, connections_may_know_when_home)
+          VALUES ('family', 'said-yes', 1), ('family', 'said-no', 0);
+        INSERT INTO location_latest (id, family_id, member_id, recorded_at, received_at, latitude, longitude, accuracy_m, mode)
+          VALUES ('one', 'family', 'said-yes', 5, 5, 52, 21, 10, 'still'),
+                 ('two', 'family', 'said-no', 5, 5, 52, 21, 10, 'still');
+        INSERT INTO location_place_presence (family_id, member_id, place_id, since)
+          VALUES ('family', 'said-yes', 'home', 5), ('family', 'said-no', 'home', 5);
+        INSERT INTO webhooks (id, family_id, name, address, in_home_network, events, secret, made_by, created_at)
+          VALUES ('home-only', 'family', 'A', 'https://a.example', 0, '["everyone-is-out"]', x'00', 'said-yes', 0),
+                 ('mixed', 'family', 'B', 'https://b.example', 0, '["task-done","first-one-is-back","task-added"]', x'00', 'said-yes', 0),
+                 ('tasks', 'family', 'C', 'https://c.example', 0, '["task-done"]', x'00', 'said-yes', 0);
+        INSERT INTO webhook_outbox (id, family_id, event_type, module_key, body, about, happened_at)
+          VALUES ('old-event', 'family', 'location.everyone-out', 'location', '{}', '[]', 0),
+                 ('task-event', 'family', 'tasks.task-done', 'tasks', '{}', '[]', 0);
+        INSERT INTO webhook_deliveries (id, family_id, outbox_id, webhook_id, state, tries, next_try_at, created_at)
+          VALUES ('old', 'family', 'old-event', 'mixed', 'waiting', 0, 1, 0),
+                 ('task', 'family', 'task-event', 'mixed', 'waiting', 0, 1, 0);
+      `);
+
+      migrate(database, fileOptions(migrationsFolder));
+
+      const all = (query: string): unknown[] => database.sqlite.prepare(query).all();
+      expect(all("SELECT id FROM location_places WHERE connections_may_know = 1")).toEqual([
+        { id: "home" },
+      ]);
+      expect(
+        all(`SELECT member_id, connections_may_know_when_home AS may_know,
+               connections_without_sharing_since AS since, connections_without_sharing_to_ask AS to_ask
+             FROM location_sharing ORDER BY member_id`),
+      ).toEqual([
+        { member_id: "said-no", may_know: 0, since: null, to_ask: 0 },
+        { member_id: "said-yes", may_know: 1, since: null, to_ask: 1 },
+      ]);
+      // What connections are told carries over, of nobody who hadn't said yes.
+      expect(all("SELECT member_id, recorded_at FROM location_connection_latest")).toEqual([
+        { member_id: "said-yes", recorded_at: 5 },
+      ]);
+      expect(all("SELECT member_id, place_id FROM location_connection_place_presence")).toEqual([
+        { member_id: "said-yes", place_id: "home" },
+      ]);
+      expect(all("SELECT family_id FROM location_home_or_away_endings")).toEqual([
+        { family_id: "family" },
+      ]);
+      expect(all("SELECT id, events, set_up_again FROM webhooks ORDER BY id")).toEqual([
+        { id: "home-only", events: "[]", set_up_again: 1 },
+        { id: "mixed", events: '["task-done","task-added"]', set_up_again: 1 },
+        { id: "tasks", events: '["task-done"]', set_up_again: 0 },
+      ]);
+      expect(all("SELECT id, state FROM webhook_deliveries ORDER BY id")).toEqual([
+        { id: "old", state: "given-up" },
+        { id: "task", state: "waiting" },
+      ]);
+      database.sqlite.close();
+    });
+
     it("prepares the real database for the server", () => {
       const database = prepareDatabase(paths, { migrationsFolder, logger });
       expect(tables(database)).toContain("families");

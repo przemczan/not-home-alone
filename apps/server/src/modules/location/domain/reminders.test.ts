@@ -15,7 +15,7 @@ const shop: StoredPlace = {
   radiusM: 150,
   icon: "shopping",
   createdBy: "ola",
-  isHome: false,
+  connectionsMayKnow: false,
 };
 const market: StoredPlace = { ...shop, id: "market", name: "Market", latitude: 52.1 };
 const places = [shop, market];

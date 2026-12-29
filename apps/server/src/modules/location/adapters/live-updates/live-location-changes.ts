@@ -1,19 +1,17 @@
 import {
-  everyoneOutEvent,
   mapChangedEvent,
-  memberGotHomeEvent,
+  memberArrivedAtPlaceEvent,
   memberHiddenEvent,
-  memberLeftHomeEvent,
+  memberLeftPlaceEvent,
   memberShownEvent,
   placeChangedEvent,
   placeDeletedEvent,
   positionChangedEvent,
   remindersChangedEvent,
-  someoneHomeEvent,
   type LocationLiveEvent,
 } from "@nothomealone/contracts";
 import type { LiveEvents, PublishOptions } from "../../../../platform/live-updates/live-events.ts";
-import { homeEventEnd } from "../../domain/home-or-away.ts";
+import { connectionEventEnd } from "../../domain/connection-places.ts";
 import type { LocationChanges } from "../../ports/location-changes.ts";
 
 /** Only the viewer's own screens: what one member is shown of another is theirs alone. */
@@ -25,16 +23,18 @@ function onlyViewer(viewerId: string): PublishOptions {
 const everyoneWithView: PublishOptions = { audience: { kind: "module" } };
 
 /**
- * Only the connections that may know who is home, while each of the members lets them and the
+ * Only the connections that may know, while the member lets them, the place is ticked and the
  * position taken `at` is new enough.
  */
-function connectionsKnowing(about: readonly string[], at: Date): PublishOptions {
-  return { audience: { kind: "home-or-away", about, until: homeEventEnd(at) } };
+function connectionsKnowing(memberId: string, placeId: string, at: Date): PublishOptions {
+  return {
+    audience: { kind: "connections", memberId, placeId, until: connectionEventEnd(at) },
+  };
 }
 
 /**
- * Sends the changes to who sees whom, to places and to the map, to open screens, and who gets home
- * or leaves to connections, as the module's live events.
+ * Sends the changes to who sees whom, to places and to the map, to open screens, and who arrives
+ * at a ticked place or leaves it to connections, as the module's live events.
  */
 export class LiveLocationChanges implements LocationChanges {
   readonly #events: LiveEvents<LocationLiveEvent>;
@@ -76,28 +76,17 @@ export class LiveLocationChanges implements LocationChanges {
     this.#events.publish({ type: mapChangedEvent.type }, everyoneWithView);
   }
 
-  memberGotHome(memberId: string, at: Date): void {
+  memberArrivedAtPlace(memberId: string, placeId: string, at: Date): void {
     this.#events.publish(
-      { type: memberGotHomeEvent.type, memberId },
-      connectionsKnowing([memberId], at),
+      { type: memberArrivedAtPlaceEvent.type, memberId, placeId },
+      connectionsKnowing(memberId, placeId, at),
     );
   }
 
-  memberLeftHome(memberId: string, at: Date): void {
+  memberLeftPlace(memberId: string, placeId: string, at: Date): void {
     this.#events.publish(
-      { type: memberLeftHomeEvent.type, memberId },
-      connectionsKnowing([memberId], at),
-    );
-  }
-
-  everyoneOut(sharerIds: readonly string[], at: Date): void {
-    this.#events.publish({ type: everyoneOutEvent.type }, connectionsKnowing(sharerIds, at));
-  }
-
-  someoneHome(memberId: string, sharerIds: readonly string[], at: Date): void {
-    this.#events.publish(
-      { type: someoneHomeEvent.type, memberId },
-      connectionsKnowing(sharerIds, at),
+      { type: memberLeftPlaceEvent.type, memberId, placeId },
+      connectionsKnowing(memberId, placeId, at),
     );
   }
 }

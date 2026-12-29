@@ -194,10 +194,8 @@ The screens:
 - **Your location** opens from the dots or your own dot: pause for an hour,
   until 18:00 or 08:00, or until another time; who sees you; share for a while,
   which you can end for one person and keep for the others; whom check-ins go
-  to. "Home or away" is whether connections may know when you're home
-  ([integrations](../integrations/home-assistant.md#who-chooses)); an older
-  server doesn't show it. It becomes "What connections know"
-  ([decided, not built](../integrations/home-assistant.md#places-for-connections)). "Sharing may stop" says what to fix, and Fix opens
+  to. "What connections know" isn't there [yet](/tasks/23fed896-1b02-40f7-8bb5-783da871286f)
+  ([integrations](../integrations/home-assistant.md#who-chooses)). "Sharing may stop" says what to fix, and Fix opens
   the permission steps or the phone's settings.
 - **A person** shows where they are and how old that is, their battery, and the
   alerts for the place they are at. The wide button is Locate now, or a message
@@ -242,7 +240,7 @@ phone by push ([notifications 0008](../notifications/decisions/0008-mobile-app-p
 | `child-location-off` | every Parent with view or edit, for a Child without control | the Child's location went off and why, if known | [0002](decisions/0002-child-control-and-consent.md) |
 | `control-handed-over` | every other Parent | which Parent let which Child decide about their own location | [0002](decisions/0002-child-control-and-consent.md) |
 | `control-taken-back` | the Child and every other Parent | which Parent took the decision back | [0002](decisions/0002-child-control-and-consent.md) |
-| `home-or-away` | a Child whose choice a Parent changed; whoever decides for a Child once control passes, while the choice is on; the members who share it, but not whoever did it, when Home is marked, unmarked, moved or deleted; every member who shares it, when a connection gets "Know who is home" | what changed in what connections may know | [integrations 0005](../integrations/decisions/0005-home-or-away.md) |
+| `home-or-away` | a Child whose choice a Parent changed; whoever decides for a Child once control passes, while the choice is on; the members who chose it, but not whoever did it, when a place is ticked or unticked, or a ticked one is moved, resized or deleted; every member who chose it, when a connection gets "Know which places members are at" or a webhook one of the two place events; once, those who said yes before and don't share, asked whether it also holds then | what changed in what connections may know; opens `/location/sharing` | [integrations 0008](../integrations/decisions/0008-places-for-connections.md) |
 | `reminder` | the member who set it, alone | the reminder's text, then who arrived or left where, never the linked item's title; opens the reminder (`/location/reminders/<id>`) | [0011](decisions/0011-reminders-at-a-place.md) |
 
 - **2 hours without a new position** counts as a Child's location going off;
@@ -251,10 +249,9 @@ phone by push ([notifications 0008](../notifications/decisions/0008-mobile-app-p
   rests sends nothing until it moves and says so with its position, so after
   such a position the wait is 24 hours
   ([mobile 0038](../mobile-app/decisions/0038-sharing-this-phones-location-on-ios.md)).
-- **Decided, not built:** with
-  [places for connections](../integrations/decisions/0008-places-for-connections.md#the-tick-on-a-place),
-  `home-or-away` tells the members who chose it of a ticked place instead of Home,
-  and asks once those who said yes before and don't share.
+- **`home-or-away`** keeps the name it had before
+  [places for connections](../integrations/home-assistant.md#places-for-connections),
+  as each member's notification settings are stored by it.
 - **"Locate now" is not a notification type:** it is a push of its own,
   outside quiet hours and the switches, not in the in-app list and never
   e-mailed ([0007](decisions/0007-live-position-and-locate-now.md#decision)).
@@ -269,12 +266,13 @@ From [0008](decisions/0008-first-version-and-later.md#decision):
 - **Member:** whom they share with, pause, "Share my location for a while",
   alerts per place and person, default check-in recipients, and "Use my
   location for my own reminders" ([reminders.md](reminders.md#using-your-location)).
-- **On a Child's page, for Parents:** "Decides about their own location", and,
-  while the Child doesn't, whether connections may know when they are home. The
-  Android app has only the second.
-- **Decided, not built:** the member's choice about connections becomes a switch of
-  its own, which pausing or stopping sharing doesn't turn off
-  ([the choice](../integrations/decisions/0008-places-for-connections.md#the-choice)).
+- **On a Child's page, for Parents:** "Decides about their own location", on the web
+  only.
+- **What connections know:** the member's choice, or a Parent's for a Child without
+  control, with a switch of its own, which pausing or stopping sharing doesn't turn
+  off ([the choice](../integrations/decisions/0008-places-for-connections.md#the-choice)).
+  The server has it. The [web app](/tasks/7a342dca-db93-4b33-b8a9-d3f5f28fdf6a) and the
+  [mobile app](/tasks/23fed896-1b02-40f7-8bb5-783da871286f) don't show it yet.
 
 ## Later and never
 

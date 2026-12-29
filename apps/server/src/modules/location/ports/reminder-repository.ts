@@ -29,8 +29,8 @@ export interface ReminderRepository {
   ): readonly string[];
 }
 
-/** The own track's newest position. */
-export interface OwnPosition extends Point {
+/** A private track's newest position. */
+export interface TrackPosition extends Point {
   readonly memberId: string;
   readonly recordedAt: Date;
   readonly accuracyM: number;
@@ -38,13 +38,15 @@ export interface OwnPosition extends Point {
 }
 
 /**
- * Each member's own track, `location_own_latest` and `location_own_place_presence`: nothing but
- * the member's own reminders may read it (docs/location/decisions/0011-reminders-at-a-place.md).
+ * A track of each member that no family member ever reads: the own reminders' one
+ * (docs/location/decisions/0011-reminders-at-a-place.md), or the one connections are told from
+ * (docs/integrations/decisions/0008-places-for-connections.md#the-own-track). Neither reads the
+ * other's.
  */
-export interface OwnTrackRepository {
-  latestOf(familyId: string, memberId: string): OwnPosition | undefined;
-  listLatest(familyId: string): readonly OwnPosition[];
-  saveLatest(familyId: string, position: OwnPosition): void;
+export interface PrivateTrackRepository {
+  latestOf(familyId: string, memberId: string): TrackPosition | undefined;
+  listLatest(familyId: string): readonly TrackPosition[];
+  saveLatest(familyId: string, position: TrackPosition): void;
   /** The ids of the places the member is inside. */
   insideOf(familyId: string, memberId: string): ReadonlySet<string>;
   replaceInsideOf(familyId: string, memberId: string, placeIds: ReadonlySet<string>): void;
@@ -62,20 +64,29 @@ export interface OwnReminderConsentRepository {
   switchOff(familyId: string, memberId: string): void;
 }
 
-/** What one app session reported of sending for own reminders. */
+/** What one app session reported of sending for own reminders and for connections. */
 export interface ReminderPhone {
   readonly sessionId: string;
   readonly memberId: string;
   readonly canSend: boolean;
   /** Whether the server's last answer told it to send. */
   readonly toldToSend: boolean;
+  /** The same two for connections. */
+  readonly canSendForConnections: boolean;
+  readonly toldToSendForConnections: boolean;
 }
 
-/** The app sessions that know own reminders, `location_reminder_phones`. */
+/** What the server's answer told a phone to send for. */
+export interface ToldToSend {
+  readonly ownReminders: boolean;
+  readonly connections: boolean;
+}
+
+/** The app sessions that can send beside sharing, `location_reminder_phones`. */
 export interface ReminderPhoneRepository {
   list(familyId: string): readonly ReminderPhone[];
   save(familyId: string, phone: ReminderPhone): void;
   /** Records what the session was told; false when it reported nothing, or was told the same. */
-  told(familyId: string, sessionId: string, toSend: boolean): boolean;
+  told(familyId: string, sessionId: string, toSend: ToldToSend): boolean;
   delete(familyId: string, sessionIds: readonly string[]): void;
 }

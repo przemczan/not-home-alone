@@ -21,7 +21,6 @@ import androidx.compose.ui.text.intl.Locale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.language.LocalAppLanguage
-import com.nothomealone.location.LocationEditPlaceRoute
 import com.nothomealone.location.LocationNewPlaceRoute
 import com.nothomealone.location.LocationPlaceRoute
 import com.nothomealone.location.data.AddressResult
@@ -30,7 +29,6 @@ import com.nothomealone.location.ui.mapLanguageOf
 import com.nothomealone.location.ui.rememberOfflineStatus
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_map_pin
 import com.nothomealone.resources.ic_plus
 import com.nothomealone.resources.location_phone_places_add_typed
@@ -51,8 +49,6 @@ import com.nothomealone.resources.location_phone_places_not_loaded
 import com.nothomealone.resources.location_phone_places_other_places
 import com.nothomealone.resources.location_phone_places_someone_here
 import com.nothomealone.resources.location_places_empty_title
-import com.nothomealone.resources.location_places_home_badge
-import com.nothomealone.resources.location_places_home_which
 import com.nothomealone.resources.location_places_list_label
 import com.nothomealone.resources.location_places_no_alerts
 import com.nothomealone.resources.location_places_search_field
@@ -68,7 +64,6 @@ import com.nothomealone.ui.components.DesignSurface
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockFieldRow
-import com.nothomealone.ui.components.DockNextStep
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.DockTryAgainRow
 import com.nothomealone.ui.components.FindText
@@ -79,7 +74,6 @@ import com.nothomealone.ui.components.NoMatchText
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.RowArrow
-import com.nothomealone.ui.components.RowTag
 import com.nothomealone.ui.components.RowsSection
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenLoading
@@ -127,7 +121,6 @@ fun PlacesScreen(
                 onBack = navigator::back,
                 onRefresh = viewModel::refresh,
                 onOpen = { navigator.push(LocationPlaceRoute(it)) },
-                onChooseHome = { navigator.push(LocationEditPlaceRoute(it, asHome = true)) },
                 search =
                     AddPlaceActions(
                         onUseWhereIAm = {
@@ -147,8 +140,6 @@ internal class PlacesActions(
     /** Pull to refresh and "Try again". */
     val onRefresh: suspend () -> Unit = {},
     val onOpen: (placeId: String) -> Unit = {},
-    /** "Which place is Home?": the suggested place's form, ready to save as Home. */
-    val onChooseHome: (placeId: String) -> Unit = {},
     val search: AddPlaceActions = AddPlaceActions(),
 )
 
@@ -220,14 +211,6 @@ internal fun PlacesContent(
                         else -> {
                             null
                         }
-                    },
-                nextStep =
-                    uiState.suggestedHome?.let { place ->
-                        DockNextStep(
-                            stringResource(Res.string.location_places_home_which),
-                            Res.drawable.ic_house,
-                            onClick = { actions.onChooseHome(place.id) },
-                        )
                     },
             ) {
                 PlacesRow(
@@ -359,18 +342,15 @@ private fun PlaceListRow(
     supporting: String,
     onOpen: (placeId: String) -> Unit,
 ) {
-    val home = stringResource(Res.string.location_places_home_badge)
     ScreenRow(
         title = row.place.name,
         supporting = supporting,
-        value = home.takeIf { row.isHome && largeText },
         lead = { LeadTile(row.place.icon.drawable) },
         trailing = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space2),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (row.isHome && !largeText) RowTag(home, Res.drawable.ic_house)
                 if (row.hereNow.isEmpty()) RowArrow() else HereNowAvatars(row.hereNow)
             }
         },

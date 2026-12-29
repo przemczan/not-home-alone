@@ -19,9 +19,15 @@ import { useTranslation } from "react-i18next";
 import { useChangeWebhook, useCreateWebhook, type WebhookFields } from "../../../api/webhooks.ts";
 import { OfflineAlert } from "../../../shell/connections/connection-parts.tsx";
 import { useOnline } from "../../../shell/use-online.ts";
-import { formOf, webhookOf, type WebhookForm, type WebhookFormProblems } from "./webhook-form.ts";
+import {
+  changeOf,
+  formOf,
+  webhookOf,
+  type WebhookForm,
+  type WebhookFormProblems,
+} from "./webhook-form.ts";
 import { WebhookSecretDialog } from "./webhook-secret-dialog.tsx";
-import { eventGroups, isHomeOrAway, useWebhookErrorWords } from "./webhook-words.ts";
+import { eventGroups, isAboutPlaces, useWebhookErrorWords } from "./webhook-words.ts";
 
 /**
  * Makes a webhook: its name, its address and what it is told about. Its signing secret then takes
@@ -87,7 +93,7 @@ export function EditWebhookDialog({
       saving={change.isPending}
       error={change.error}
       onSave={(fields) => {
-        change.mutate(fields, {
+        change.mutate(changeOf(fields, webhook), {
           onSuccess: ({ name }) => {
             toast.show({ tone: "success", title: t("form.saved", { name }) });
             onClose();
@@ -128,7 +134,7 @@ function WebhookFormDialog({
   const [form, setForm] = useState(() => formOf(webhook));
   const [checked, setChecked] = useState(false);
 
-  const described = webhookOf(form);
+  const described = webhookOf(form, webhook);
   const problems: WebhookFormProblems =
     checked && described.fields === undefined ? described.problems : {};
 
@@ -206,9 +212,9 @@ function WebhookFormDialog({
           edit({ events });
         }}
       />
-      {form.events.some(isHomeOrAway) ? (
-        <Alert tone="warning" title={t("form.homeOrAwayTitle")}>
-          {t("form.homeOrAwayBody")}
+      {form.events.some(isAboutPlaces) ? (
+        <Alert tone="warning" title={t("form.placesTitle")}>
+          {t("form.placesBody")}
         </Alert>
       ) : null}
     </FormDialog>

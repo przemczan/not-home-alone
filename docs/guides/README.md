@@ -42,7 +42,7 @@ passkeys work only at that address.
 - [reach-it-with-tailscale.md](reach-it-with-tailscale.md): HTTPS without a domain, with `tailscale serve`.
 - [regain-access.md](regain-access.md): let a locked-out admin back in from the server's shell, with `reset-admin`.
 - [connect-claude.md](connect-claude.md): let Claude on the web, on the phone or on a computer read and add things as you.
-- [connect-home-assistant-or-a-script.md](connect-home-assistant-or-a-script.md): make a connection with a token, read and send with it, hear live events, and who is home.
+- [connect-home-assistant-or-a-script.md](connect-home-assistant-or-a-script.md): make a connection with a token, read and send with it, hear live events, and which places members are at.
 - [receive-a-webhook.md](receive-a-webhook.md): have the server call an address of yours, and check the signature.
 - [connect-an-ai-provider.md](connect-an-ai-provider.md): Claude, OpenAI or a model at home, for "Just say it".
 - [demo-mode.md](demo-mode.md): a separate demo server with `DEMO_MODE`, where an app store's reviewers sign in without a second factor.

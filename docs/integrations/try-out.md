@@ -27,7 +27,7 @@ get along with it.
 | Done when | Tried with a script | Left to try |
 |---|---|---|
 | **Assistant** | Registered itself, signed in with OAuth as a member, and used `add_event`, `add_task`, `add_shopping_items`, `add_note`, `find` and `list_tasks`. The task shows it was added through the assistant | [Real Claude](#2-real-claude) in all three places |
-| **Ready for Home Assistant** | `home-assistant-check` read events, lists and tasks, and followed 34 live events, 3 of them caught up after a lost connection. A notification and a task sent twice each came once, the task under the connection's name. Left home, everyone out, got home and someone home all arrived. Chat, a delete and an ability it lacks were refused | The integration in a real Home Assistant |
+| **Ready for Home Assistant** | `home-assistant-check` read events, lists and tasks, and followed 34 live events, 3 of them caught up after a lost connection. A notification and a task sent twice each came once, the task under the connection's name. Left home, everyone out, got home and someone home all arrived; these events have since [ended](home-assistant.md#home-or-away), and the two that replace them are still to be tried. Chat, a delete and an ability it lacks were refused | The integration in a real Home Assistant |
 | **Webhooks** | 30 events, with the server killed (`SIGKILL`) after 3 had arrived. All 30 had arrived once it was back, one of them twice, each with a good signature | [Your own receiver](#4-a-webhook) |
 | **AI provider** and **"Just say it"** | An OpenAI-compatible stand-in was connected and answered sentences | [A real provider](#5-just-say-it) |
 | **Control** | The list showed each connection as used. The assistant answered 401 as soon as it was ended | [Ending real Claude](#2-real-claude) |
@@ -106,8 +106,9 @@ with `--notify --create-task`.
 - [ ] Add a shopping item while it runs: it prints
       `shopping-list.item-added: read`. This also shows that live updates pass
       your proxy.
-- [ ] With Home chosen and your yes given, leave home and come back while it runs
-      (`--duration 60m`): it prints both.
+- [ ] With your home ticked for connections and your yes given, leave home and come
+      back while it runs (`--duration 60m`): it prints both. This waits for the
+      [web app's screens](/tasks/7a342dca-db93-4b33-b8a9-d3f5f28fdf6a).
 
 ### 4. A webhook
 

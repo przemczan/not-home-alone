@@ -152,39 +152,49 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ -n "$format" ]] || exec "$SHIM_REAL_STAT" "\${follow[@]}" "\${paths[@]}"
-owner_of() {
-  local path owner=root:root recursive entry_owner entry_path
-  path="$(realpath -s "$1")"
-  if [[ -f "$SHIM_STATE/owners" ]]; then
-    while read -r recursive entry_owner entry_path; do
-      if [[ "$path" == "$entry_path" || ( "$recursive" == R && "$path" == "$entry_path"/* ) ]]; then owner="$entry_owner"; fi
-    done < "$SHIM_STATE/owners"
-  fi
-  [[ "$owner" == *:* ]] || owner="$owner:$owner"
-  [[ "\${owner#*:}" != "" ]] || owner="\${owner%%:*}:\${owner%%:*}"
-  echo "$owner"
+# The installer's audit asks about every file of a release, so nothing here starts a process per path.
+ledger=()
+[[ -f "$SHIM_STATE/owners" ]] && mapfile -t ledger < "$SHIM_STATE/owners"
+IFS=';' read -ra pairs <<< "\${SHIM_DEVICES:-}"
+mapfile -t -d '' real_paths < <(realpath -szm -- "\${paths[@]}")
+find_owner() {
+  local entry recursive entry_owner entry_path owner=root:root
+  for entry in "\${ledger[@]}"; do
+    read -r recursive entry_owner entry_path <<< "$entry"
+    if [[ "$1" == "$entry_path" || ( "$recursive" == R && "$1" == "$entry_path"/* ) ]]; then owner="$entry_owner"; fi
+  done
+  user="\${owner%%:*}"; group="$user"
+  [[ "$owner" == *:?* ]] && group="\${owner#*:}"
 }
-device_of() {
-  local path best="" device=2049 pair prefix
-  path="$(realpath -s "$1")"
-  IFS=';' read -ra pairs <<< "\${SHIM_DEVICES:-}"
+find_device() {
+  local best="" pair prefix
+  device=2049
   for pair in "\${pairs[@]}"; do
     prefix="\${pair%%=*}"
-    if [[ ( "$path" == "$prefix" || "$path" == "$prefix"/* ) && \${#prefix} -gt \${#best} ]]; then best="$prefix"; device="\${pair#*=}"; fi
+    if [[ ( "$1" == "$prefix" || "$1" == "$prefix"/* ) && \${#prefix} -gt \${#best} ]]; then best="$prefix"; device="\${pair#*=}"; fi
   done
-  echo "$device"
 }
-id_of() { [[ "$1" == root ]] && echo 0 || echo 990; }
 status=0
-for path in "\${paths[@]}"; do
-  [[ -e "$path" || -L "$path" ]] || { echo "stat: cannot statx '$path': No such file or directory" >&2; status=1; continue; }
-  owner="$(owner_of "$path")"; user="\${owner%%:*}"; group="\${owner#*:}"
+batch=(); batch_answer=""
+print_batch() {
+  [[ \${#batch[@]} -eq 0 ]] && return
+  "$SHIM_REAL_STAT" "\${follow[@]}" -c "$batch_answer" -- "\${batch[@]}" || status=1
+  batch=()
+}
+for index in "\${!paths[@]}"; do
+  path="\${paths[index]}"
+  [[ -e "$path" || -L "$path" ]] || { print_batch; echo "stat: cannot statx '$path': No such file or directory" >&2; status=1; continue; }
+  find_owner "\${real_paths[index]}"; find_device "\${real_paths[index]}"
+  user_id=990; [[ "$user" == root ]] && user_id=0
+  group_id=990; [[ "$group" == root ]] && group_id=0
   answer="$format"
   answer="\${answer//%U/$user}"; answer="\${answer//%G/$group}"
-  answer="\${answer//%u/$(id_of "$user")}"; answer="\${answer//%g/$(id_of "$group")}"
-  answer="\${answer//%d/$(device_of "$path")}"
-  "$SHIM_REAL_STAT" "\${follow[@]}" -c "$answer" "$path" || status=1
+  answer="\${answer//%u/$user_id}"; answer="\${answer//%g/$group_id}"
+  answer="\${answer//%d/$device}"
+  [[ "$answer" == "$batch_answer" ]] || print_batch
+  batch_answer="$answer"; batch+=("$path")
 done
+print_batch
 exit "$status"`,
   userdel: "exit 0",
   groupdel: "exit 0",
@@ -224,8 +234,8 @@ esac
 exit 0`,
 };
 
-const DISPATCHER = `#!/usr/bin/env bash
-# Logs the call, then answers from the test's own answer, else the harness's default.
+// Every shim sources it, as `source dispatch <name> "$@"`.
+const DISPATCHER = `# Logs the call, then answers from the test's own answer, else the harness's default.
 set -uo pipefail
 name="$1"; shift
 { printf '%s' "$name"; printf ' %s' "$@"; printf '\\n'; } >> "$SHIM_LOG"
@@ -239,6 +249,11 @@ function realCommand(name: string): string {
     if (folder !== "" && existsSync(join(folder, name))) return join(folder, name);
   }
   throw new Error(`${name} isn't on PATH`);
+}
+
+/** A shim's script. It names bash itself and sources the dispatcher, as an install calls dozens. */
+function shimScript(shims: string, call: string): string {
+  return `#!${realCommand("bash")}\nsource "${join(shims, "dispatch")}" ${call} "$@"\n`;
 }
 
 export interface Sandbox {
@@ -273,16 +288,12 @@ export function newSandbox(options: SandboxOptions = {}): Sandbox {
   ]) {
     mkdirSync(folder, { recursive: true });
   }
-  writeFileSync(join(shims, "dispatch"), DISPATCHER, { mode: 0o755 });
+  writeFileSync(join(shims, "dispatch"), DISPATCHER);
   for (const [name, snippet] of Object.entries(defaultAnswers)) {
     writeFileSync(join(shims, "defaults", name), `${snippet}\n`);
   }
   for (const name of shimmedCommands) {
-    writeFileSync(
-      join(shims, "bin", name),
-      `#!/usr/bin/env bash\nexec "${join(shims, "dispatch")}" ${name} "$@"\n`,
-      { mode: 0o755 },
-    );
+    writeFileSync(join(shims, "bin", name), shimScript(shims, name), { mode: 0o755 });
   }
   writeFileSync(join(shims, "log"), "");
   if (options.osRelease !== null) {
@@ -307,6 +318,12 @@ export function shimLog(sandbox: Sandbox): string[] {
 /** Clears the shim log, such as between an install and the upgrade a test checks. */
 export function clearShimLog(sandbox: Sandbox): void {
   writeFileSync(join(sandbox.shims, "log"), "");
+}
+
+/** Writes a release's stub `node`, which logs and answers through the shims, making its folder. */
+export function writeStubNode(sandbox: Sandbox, path: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, shimScript(sandbox.shims, 'node "$0"'), { mode: 0o755 });
 }
 
 export interface FakeReleaseOptions {
@@ -370,12 +387,7 @@ export function makeRelease(sandbox: Sandbox, options: FakeReleaseOptions): stri
   if (existsSync(join(release, "deploy/bin/nothomealone"))) {
     chmodSync(join(release, "deploy/bin/nothomealone"), 0o755);
   }
-  mkdirSync(join(release, "node/bin"), { recursive: true });
-  writeFileSync(
-    join(release, "node/bin/node"),
-    `#!/usr/bin/env bash\nexec "${join(sandbox.shims, "dispatch")}" node "$0" "$@"\n`,
-    { mode: 0o755 },
-  );
+  writeStubNode(sandbox, join(release, "node/bin/node"));
   return release;
 }
 

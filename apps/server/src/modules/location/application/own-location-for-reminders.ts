@@ -5,14 +5,12 @@ import type { LocationChanges } from "../ports/location-changes.ts";
 import type { Members } from "../ports/members.ts";
 import type {
   OwnReminderConsentRepository,
-  ReminderPhoneRepository,
   ReminderRepository,
 } from "../ports/reminder-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
 import type { FamilySharing } from "./family-sharing.ts";
 import { memberOf } from "./own-sharing.ts";
-import type { OwnReminderSending } from "./own-reminder-sending.ts";
 import type { OwnTrack } from "./own-track.ts";
 
 /** The caller's switch, and why they can't turn it on in this session; null when they can. */
@@ -25,10 +23,8 @@ export interface OwnLocationDependencies {
   readonly members: Members;
   readonly sharing: FamilySharing;
   readonly consents: OwnReminderConsentRepository;
-  readonly phones: ReminderPhoneRepository;
   readonly reminders: Pick<ReminderRepository, "forgetOwnNotYetTold">;
   readonly ownTrack: OwnTrack;
-  readonly ownReminderSending: OwnReminderSending;
   readonly transactions: TransactionRunner;
   readonly changes: LocationChanges;
   readonly clock: Clock;
@@ -77,30 +73,5 @@ export class OwnLocationForReminders {
     });
     changes.remindersChanged(memberId);
     return now;
-  }
-
-  /**
-   * Records whether the session's phone can send for own reminders, and answers whether it is to
-   * send now. A shared device never sends, so nothing is kept of it.
-   */
-  reportPhone(actor: Actor, sessionId: string, canSend: boolean): boolean {
-    if (actor.sharedDevice) return false;
-    const { members, sharing, phones, ownReminderSending, transactions, changes } =
-      this.#dependencies;
-    const { familyId, memberId } = actor;
-    const { toSend, changed } = transactions.run(() => {
-      const { settings } = sharing.read(familyId).sharingOf(memberId);
-      const isNeeded =
-        ownReminderSending.since(familyId, memberOf(members, actor), settings) !== null;
-      const toldToSend = canSend && isNeeded;
-      const before = phones.list(familyId).find((phone) => phone.sessionId === sessionId);
-      phones.save(familyId, { sessionId, memberId, canSend, toldToSend });
-      return {
-        toSend: toldToSend,
-        changed: before?.canSend !== canSend || before.toldToSend !== toldToSend,
-      };
-    });
-    if (changed) changes.remindersChanged(memberId);
-    return toSend;
   }
 }

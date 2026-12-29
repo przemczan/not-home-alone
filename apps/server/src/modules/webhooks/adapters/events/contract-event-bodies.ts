@@ -1,9 +1,9 @@
 import {
   calendarRoutes,
+  placesForConnectionsRoutes,
   shoppingListRoutes,
   tasksRoutes,
   WEBHOOK_TEST_EVENT_TYPE,
-  whoIsHomeRoutes,
 } from "@nothomealone/contracts";
 import type { EventBodies, EventToTell } from "../../ports/event-bodies.ts";
 
@@ -14,7 +14,7 @@ const readPathByModule: Readonly<Record<string, string>> = {
   tasks: tasksRoutes.getTask.path,
   calendar: calendarRoutes.getCalendarEvent.path,
   "shopping-list": shoppingListRoutes.getShoppingList.path,
-  location: whoIsHomeRoutes.getWhoIsHome.path,
+  location: placesForConnectionsRoutes.getPlacesForConnections.path,
 };
 
 /** The bodies as docs/integrations/webhooks.md#the-request has them: ids only, never a title. */

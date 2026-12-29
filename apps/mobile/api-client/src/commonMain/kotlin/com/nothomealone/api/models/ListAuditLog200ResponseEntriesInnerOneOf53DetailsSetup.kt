@@ -61,7 +61,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf53DetailsSetup (
     /**
      * The events it is sent.
      *
-     * Values: taskMinusAdded,taskMinusDone,choreMinusApproval,calendarMinusEventMinusAdded,calendarMinusEventMinusChanged,calendarMinusEventMinusDeleted,shoppingMinusItemMinusAdded,shoppingMinusItemMinusBought,someoneMinusGetsMinusHomeMinusOrMinusLeaves,everyoneMinusIsMinusOut,firstMinusOneMinusIsMinusBack
+     * Values: taskMinusAdded,taskMinusDone,choreMinusApproval,calendarMinusEventMinusAdded,calendarMinusEventMinusChanged,calendarMinusEventMinusDeleted,shoppingMinusItemMinusAdded,shoppingMinusItemMinusBought,someoneMinusArrivesMinusAtMinusAMinusPlace,someoneMinusLeavesMinusAMinusPlace,someoneMinusGetsMinusHomeMinusOrMinusLeaves,everyoneMinusIsMinusOut,firstMinusOneMinusIsMinusBack
      */
     @Serializable
     enum class Events(val value: kotlin.String) {
@@ -73,6 +73,8 @@ data class ListAuditLog200ResponseEntriesInnerOneOf53DetailsSetup (
         @SerialName(value = "calendar-event-deleted") calendarMinusEventMinusDeleted("calendar-event-deleted"),
         @SerialName(value = "shopping-item-added") shoppingMinusItemMinusAdded("shopping-item-added"),
         @SerialName(value = "shopping-item-bought") shoppingMinusItemMinusBought("shopping-item-bought"),
+        @SerialName(value = "someone-arrives-at-a-place") someoneMinusArrivesMinusAtMinusAMinusPlace("someone-arrives-at-a-place"),
+        @SerialName(value = "someone-leaves-a-place") someoneMinusLeavesMinusAMinusPlace("someone-leaves-a-place"),
         @SerialName(value = "someone-gets-home-or-leaves") someoneMinusGetsMinusHomeMinusOrMinusLeaves("someone-gets-home-or-leaves"),
         @SerialName(value = "everyone-is-out") everyoneMinusIsMinusOut("everyone-is-out"),
         @SerialName(value = "first-one-is-back") firstMinusOneMinusIsMinusBack("first-one-is-back");

@@ -37,10 +37,8 @@ import com.nothomealone.location.ui.rememberMapLook
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_circle_dashed
-import com.nothomealone.resources.ic_house_plug
 import com.nothomealone.resources.ic_move
 import com.nothomealone.resources.ic_refresh_cw
-import com.nothomealone.resources.ic_triangle_alert
 import com.nothomealone.resources.location_map_failed_title
 import com.nothomealone.resources.location_phone_places_around_it
 import com.nothomealone.resources.location_phone_places_edit
@@ -53,11 +51,6 @@ import com.nothomealone.resources.location_places_form_icon
 import com.nothomealone.resources.location_places_form_name_required
 import com.nothomealone.resources.location_places_form_new_title
 import com.nothomealone.resources.location_places_form_save_failed
-import com.nothomealone.resources.location_places_home_replaces
-import com.nothomealone.resources.location_places_home_replaces_body
-import com.nothomealone.resources.location_places_home_save_failed
-import com.nothomealone.resources.location_places_home_switch
-import com.nothomealone.resources.location_places_home_switch_description
 import com.nothomealone.resources.location_places_search_pick_on_map_hint
 import com.nothomealone.resources.mobile_states_try_again
 import com.nothomealone.shell.ShellNavigator
@@ -66,7 +59,6 @@ import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.Dock
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.OptionRow
-import com.nothomealone.ui.components.OptionSwitchRow
 import com.nothomealone.ui.components.PanelError
 import com.nothomealone.ui.components.PanelLabel
 import com.nothomealone.ui.components.PanelNameField
@@ -75,7 +67,6 @@ import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenStatus
 import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.StepRow
-import com.nothomealone.ui.components.WarningRow
 import com.nothomealone.ui.components.discardPanel
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.components.restingForm
@@ -109,14 +100,10 @@ fun PlaceFormScreen(
             when (notice) {
                 is PlaceFormNotice.Saved -> {
                     if (placeId == null) {
-                        navigator.replace(LocationPlaceRoute(notice.placeId, added = true, homeNotSaved = notice.homeNotSaved))
+                        navigator.replace(LocationPlaceRoute(notice.placeId, added = true))
                     } else {
                         navigator.back()
                     }
-                }
-
-                PlaceFormNotice.HomeFailed -> {
-                    launch { snackbar.show(getString(Res.string.location_places_home_save_failed)) }
                 }
 
                 is PlaceFormNotice.Failed -> {
@@ -140,7 +127,6 @@ fun PlaceFormScreen(
                 // The list is often right behind, so it never opens over itself.
                 onOpenPlaces = { if (!navigator.backTo(LocationPlacesRoute)) navigator.replace(LocationPlacesRoute) },
                 onIconChange = viewModel::onIconChange,
-                onHomeChange = viewModel::onHomeChange,
                 onRadiusStep = viewModel::onRadiusStep,
                 onSpotPicked = viewModel::onSpotPicked,
                 onSave = viewModel::save,
@@ -159,7 +145,6 @@ internal class PlaceFormActions(
     /** The way on from an edited place that is gone. */
     val onOpenPlaces: () -> Unit = {},
     val onIconChange: (PlaceIcon) -> Unit = {},
-    val onHomeChange: (isHome: Boolean) -> Unit = {},
     val onRadiusStep: (larger: Boolean) -> Unit = {},
     val onSpotPicked: (LatLng) -> Unit = {},
     val onSave: () -> Unit = {},
@@ -366,7 +351,6 @@ private fun formPanel(
         if (uiState.checked && name.text.isBlank()) {
             PanelError(stringResource(Res.string.location_places_form_name_required))
         }
-        uiState.home?.let { HomeSwitch(it, actions.onHomeChange) }
         PanelLabel(stringResource(Res.string.location_places_form_icon))
         IconChips(uiState, actions.onIconChange)
         StepRow(
@@ -391,29 +375,6 @@ private fun formPanel(
                 onClick = onMovePin,
             )
         }
-    }
-}
-
-/** "The family lives here", which marks the place as Home once it is saved, and which place loses the mark. */
-@Composable
-private fun HomeSwitch(
-    home: HomeMark,
-    onChange: (isHome: Boolean) -> Unit,
-) {
-    OptionSwitchRow(
-        text = stringResource(Res.string.location_places_home_switch),
-        icon = Res.drawable.ic_house_plug,
-        checked = home.isHome,
-        onCheckedChange = onChange,
-        supporting = stringResource(Res.string.location_places_home_switch_description),
-        modifier = Modifier.testTag("location-place-form-home"),
-    )
-    home.replaces?.let { place ->
-        WarningRow(
-            title = stringResource(Res.string.location_places_home_replaces, place),
-            text = stringResource(Res.string.location_places_home_replaces_body),
-            icon = Res.drawable.ic_triangle_alert,
-        )
     }
 }
 

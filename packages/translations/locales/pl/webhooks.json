@@ -25,7 +25,7 @@
     "tasks": "Zadania",
     "calendar": "Kalendarz",
     "shopping": "Lista zakupów",
-    "homeOrAway": "W domu lub poza domem"
+    "places": "Miejsca"
   },
   "events": {
     "task-added": "Zadanie zostaje dodane",
@@ -36,17 +36,15 @@
     "calendar-event-deleted": "Wydarzenie zostaje usunięte",
     "shopping-item-added": "Pozycja zostaje dodana",
     "shopping-item-bought": "Pozycja jest kupiona",
-    "someone-gets-home-or-leaves": "Ktoś wraca do domu lub wychodzi",
-    "everyone-is-out": "Wszyscy, którzy to udostępniają, są poza domem",
-    "first-one-is-back": "Pierwsza osoba wraca"
+    "someone-arrives-at-a-place": "Ktoś przychodzi do miejsca",
+    "someone-leaves-a-place": "Ktoś wychodzi z miejsca"
   },
   "sent": {
     "test": "Test",
     "choreWaits": "Obowiązek czeka na akceptację",
     "choreApproved": "Obowiązek został zaakceptowany",
     "choreSentBack": "Obowiązek został odesłany",
-    "someoneGotHome": "Ktoś wraca do domu",
-    "someoneLeft": "Ktoś wychodzi z domu"
+    "homeOrAway": "W domu czy poza domem (zakończone)"
   },
   "form": {
     "newBody": "NotHomeAlone wywołuje ten adres, gdy stanie się jedna z tych rzeczy.",
@@ -65,8 +63,8 @@
     "events": "O czym jest powiadamiany",
     "eventsHint": "Dostaje rodzaj zdarzenia i identyfikator, nigdy tytuł ani treść. O prywatnych rzeczach nic nie jest wysyłane.",
     "eventsRequired": "Zaznacz co najmniej jedno.",
-    "homeOrAwayTitle": "Nie zamykaj domu tylko na tej podstawie",
-    "homeOrAwayBody": "Dotyczy tylko osób, które to udostępniają. Ktoś inny może być jeszcze w domu.",
+    "placesTitle": "Nie zamykaj domu tylko na tej podstawie",
+    "placesBody": "Dotyczy tylko zaznaczonych miejsc i osób, które na to pozwalają. Ktoś inny może tam nadal być.",
     "make": "Utwórz webhook",
     "save": "Zapisz zmiany",
     "saved": "Zapisano: {{name}}"
@@ -95,6 +93,7 @@
     "address": "Adres",
     "homeNetwork": "W sieci domowej",
     "toldAbout": "O czym",
+    "toldNothing": "O niczym, dopóki nie wybierzesz zdarzeń",
     "madeBy": "Utworzony przez",
     "madeByOn": "{{name}}, {{date}}",
     "test": "Wyślij test",
@@ -112,7 +111,7 @@
   "failing": {
     "title": "Nic nie dostarczono od {{since}}",
     "retries": "Każde zdarzenie jest wysyłane 8 razy przez około 2 dni.",
-    "retriesHomeOrAway": "Zdarzenie „w domu lub poza domem” jest wysyłane tylko przez 10 minut.",
+    "retriesPlaces": "Zdarzenie o przyjściu do miejsca lub wyjściu z niego jest wysyłane tylko przez 10 minut.",
     "after": "Po 5 dniach webhook wyłączy się sam, a administratorzy dostaną wiadomość."
   },
   "off": {

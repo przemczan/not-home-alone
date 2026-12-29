@@ -27,7 +27,6 @@ class LocationModuleEntryTest {
             LocationQueries.PLACES,
             LocationQueries.PLACE_ALERTS,
             LocationQueries.MEMBERS,
-            LocationQueries.HOME_OR_AWAY,
             LocationQueries.REMINDERS,
         )
 
@@ -47,7 +46,6 @@ class LocationModuleEntryTest {
                 "location.place-changed" to places,
                 "location.place-deleted" to places,
                 "location.map-changed" to setOf(LocationQueries.MAP),
-                LiveProtocol.NOTIFICATIONS_CHANGED to setOf(LocationQueries.HOME_OR_AWAY),
                 "location.reminders-changed" to setOf(LocationQueries.REMINDERS),
                 LiveProtocol.MODULE_SWITCHED to setOf(LocationQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(LocationQueries.ROOT),

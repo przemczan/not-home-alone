@@ -81,7 +81,7 @@ live when someone watches the map. The set-up steps tell the iPhone's owner this
 
 ## Amendment 2026-12-29: sending for connections
 
-**Decided, not built.** [Integrations 0008](../../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)
+**Built on the server, [not yet in the app](/tasks/23fed896-1b02-40f7-8bb5-783da871286f).** [Integrations 0008](../../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)
 lets an iPhone also send for what connections are told, while the member shares with
 nobody. It changes when the phone sends, not how it collects positions:
 

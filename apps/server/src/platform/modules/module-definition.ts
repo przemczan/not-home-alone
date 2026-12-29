@@ -5,7 +5,7 @@ import type {
   Permission,
   ResolvedLink,
   StoredLink,
-  WhoIsHome,
+  PlacesForConnections,
   WebhookEndReason,
 } from "@nothomealone/contracts";
 import type { Language } from "@nothomealone/translations";
@@ -264,18 +264,18 @@ export interface FamilyPosted {
 }
 
 /**
- * What connections, such as Home Assistant, may know of who is home, for the module that keeps the
- * members' choice (docs/integrations/home-assistant.md#home-or-away).
+ * What connections, such as Home Assistant, may know of the places members are at, for the module
+ * that keeps the members' choice and the places
+ * (docs/integrations/decisions/0008-places-for-connections.md).
  */
-export interface ModuleHomeOrAway {
+export interface ModuleConnectionPlaces {
   /**
-   * The member's choice now; false for a member who never chose, and an unknown or removed one. The
-   * module's events with the `home-or-away` audience reach a connection only while it holds for
-   * each member they tell of.
+   * Whether the member lets connections know and the place is ticked, both now. The module's events
+   * with the `connections` audience reach a connection only while it holds.
    */
-  mayKnowWhenHome(memberId: string): boolean;
-  /** The members who chose it and whether each is home; everyone `unknown` with the module off. */
-  whoIsHome(familyId: string): WhoIsHome;
+  mayKnowOf(memberId: string, placeId: string): boolean;
+  /** The ticked places and the members who chose it; everyone `unknown` with the module off. */
+  placesFor(familyId: string): PlacesForConnections;
   /**
    * Tells the members who chose it that one more connection may know. A failure is the caller's to
    * log.
@@ -283,10 +283,10 @@ export interface ModuleHomeOrAway {
   connectionMayKnow(familyId: string, connection: NamedConnection): Promise<void>;
 }
 
-/** The home or away choice as another module reads it; nobody chose it without the module that keeps it. */
-export interface ModuleHomeOrAwayChoice {
-  /** Whether connections may know when the member is home now. */
-  mayKnowWhenHome(memberId: string): boolean;
+/** The choice as another module reads it; nobody chose it without the module that keeps it. */
+export interface ModuleConnectionPlacesChoice {
+  /** Whether connections may know of the member at the place now. */
+  mayKnowOf(memberId: string, placeId: string): boolean;
   /** Tells the members who chose it that one more connection may know; never throws. */
   connectionMayKnow(connection: NamedConnection): void;
 }
@@ -300,8 +300,10 @@ export interface ModuleWebhooks {
   canChoose(eventType: string): boolean;
   /** Keeps the event, in the open transaction of its change, for each webhook that wants it. */
   record(event: LiveEventFields, audience: ModuleAudience): void;
-  /** The webhooks told of home or away now, by when they were made. */
+  /** The webhooks told who arrives at a place or leaves it, by when they were made. */
   thatMayKnowWhoIsHome(): readonly NamedConnection[];
+  /** The names of the webhooks an admin must choose events for again, by when they were made. */
+  toSetUpAgain(): readonly string[];
   /** Drops what waits from a module being switched off, in the transaction of the switch. */
   moduleSwitchedOff(moduleKey: string): void;
 }
@@ -318,6 +320,11 @@ export interface ModuleBackgroundWork {
 export interface ModuleAdminAlerts {
   /** A webhook was switched off by the server itself; never throws. */
   webhookSwitchedOff(webhook: { readonly name: string; readonly reason: WebhookEndReason }): void;
+  /**
+   * Home or away ended with the update (docs/integrations/decisions/0008-places-for-connections.md):
+   * which connections to update and which webhooks to set up again, each only if there are any.
+   */
+  homeOrAwayEnded(): Promise<void>;
 }
 
 /** A connection, as members are told of it. */
@@ -328,7 +335,7 @@ export interface NamedConnection {
 
 /** The family's connections, webhooks included, as a module reads them. */
 export interface ModuleConnections {
-  /** Those with the ability "Know who is home" now, by when they were made, then the webhooks. */
+  /** Those with the ability "Know which places members are at" now, by when they were made, then the webhooks. */
   thatMayKnowWhoIsHome(): readonly NamedConnection[];
 }
 
@@ -482,8 +489,8 @@ export interface ModuleDefinition {
   readonly linkTarget?: ModuleLinkTarget;
   /** Takes family posts from the other modules; at most one module fills it. */
   readonly familyPost?: ModuleFamilyPostTarget;
-  /** The members' choice that connections may know when they are home. */
-  readonly homeOrAway?: ModuleHomeOrAway;
+  /** What connections may know of the places members are at; at most one module fills it. */
+  readonly connectionPlaces?: ModuleConnectionPlaces;
   /** Takes tasks from connections; at most one module fills it. */
   readonly connectionTasks?: ModuleConnectionTasks;
   /** Sends the modules' events to other addresses; at most one module fills it. */
@@ -736,10 +743,10 @@ export interface ModulePlatform {
   readonly seals: ModuleSeals;
   /** Which connection each of a module's items was added and last changed through. */
   readonly madeThrough: ModuleMadeThrough;
-  /** Reads the family's connections, for the module that keeps the home or away choice. */
+  /** Reads the family's connections, for the module that keeps what they may know. */
   readonly connections: ModuleConnections;
-  /** The members' home or away choice, for a module that tells others of it. */
-  readonly homeOrAway: ModuleHomeOrAwayChoice;
+  /** What connections may know of members now, for a module that tells others of it. */
+  readonly connectionPlaces: ModuleConnectionPlacesChoice;
   /** Alerts the admins of what the module had to stop. */
   readonly adminAlerts: ModuleAdminAlerts;
   /** Reads the time zones a module's wall-clock dates are in. */

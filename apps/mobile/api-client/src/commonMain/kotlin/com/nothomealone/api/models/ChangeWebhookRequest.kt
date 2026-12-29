@@ -36,6 +36,7 @@ import kotlinx.serialization.encoding.*
  * @param inHomeNetwork Whether the address is in the home network, the only place it may then lead to.
  * @param events The events it is sent.
  * @param on Whether it is sent events.
+ * @param setUpAgain Says the webhook is fine as it is; giving `events` says so too.
  */
 @Serializable
 
@@ -54,14 +55,17 @@ data class ChangeWebhookRequest (
     @SerialName(value = "events") val events: kotlin.collections.List<ChangeWebhookRequest.Events>? = null,
 
     /* Whether it is sent events. */
-    @SerialName(value = "on") val on: kotlin.Boolean? = null
+    @SerialName(value = "on") val on: kotlin.Boolean? = null,
+
+    /* Says the webhook is fine as it is; giving `events` says so too. */
+    @SerialName(value = "setUpAgain") val setUpAgain: ChangeWebhookRequest.SetUpAgain? = null
 
 ) {
 
     /**
      * The events it is sent.
      *
-     * Values: taskMinusAdded,taskMinusDone,choreMinusApproval,calendarMinusEventMinusAdded,calendarMinusEventMinusChanged,calendarMinusEventMinusDeleted,shoppingMinusItemMinusAdded,shoppingMinusItemMinusBought,someoneMinusGetsMinusHomeMinusOrMinusLeaves,everyoneMinusIsMinusOut,firstMinusOneMinusIsMinusBack
+     * Values: taskMinusAdded,taskMinusDone,choreMinusApproval,calendarMinusEventMinusAdded,calendarMinusEventMinusChanged,calendarMinusEventMinusDeleted,shoppingMinusItemMinusAdded,shoppingMinusItemMinusBought,someoneMinusArrivesMinusAtMinusAMinusPlace,someoneMinusLeavesMinusAMinusPlace
      */
     @Serializable
     enum class Events(val value: kotlin.String) {
@@ -73,9 +77,18 @@ data class ChangeWebhookRequest (
         @SerialName(value = "calendar-event-deleted") calendarMinusEventMinusDeleted("calendar-event-deleted"),
         @SerialName(value = "shopping-item-added") shoppingMinusItemMinusAdded("shopping-item-added"),
         @SerialName(value = "shopping-item-bought") shoppingMinusItemMinusBought("shopping-item-bought"),
-        @SerialName(value = "someone-gets-home-or-leaves") someoneMinusGetsMinusHomeMinusOrMinusLeaves("someone-gets-home-or-leaves"),
-        @SerialName(value = "everyone-is-out") everyoneMinusIsMinusOut("everyone-is-out"),
-        @SerialName(value = "first-one-is-back") firstMinusOneMinusIsMinusBack("first-one-is-back");
+        @SerialName(value = "someone-arrives-at-a-place") someoneMinusArrivesMinusAtMinusAMinusPlace("someone-arrives-at-a-place"),
+        @SerialName(value = "someone-leaves-a-place") someoneMinusLeavesMinusAMinusPlace("someone-leaves-a-place");
+        override fun toString(): kotlin.String = value.toString()
+    }
+    /**
+     * Says the webhook is fine as it is; giving `events` says so too.
+     *
+     * Values: `false`
+     */
+    @Serializable
+    enum class SetUpAgain(val value: kotlin.Boolean) {
+        @SerialName(value = "false") `false`(false);
         override fun toString(): kotlin.String = value.toString()
     }
 

@@ -547,7 +547,8 @@ describe("the note screen", () => {
     expect(router.state.location.pathname).toBe(`/notes/${NOTE_ID}`);
     expect(title).toHaveValue("Holidays in June");
 
-    await user.click(screen.getByRole("link", { name: "All notes" }));
+    // The page's links are back in reach only once the dialog has closed.
+    await user.click(await screen.findByRole("link", { name: "All notes" }));
     await user.click(
       within(await screen.findByRole("dialog", { name: "Leave without saving?" })).getByRole(
         "button",

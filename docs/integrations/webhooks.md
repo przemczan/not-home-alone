@@ -24,15 +24,18 @@ Integrations and on a page of each webhook.
 | A chore waits for approval, is approved, is sent back | `tasks.task-waiting-for-approval`, `-approved`, `-sent-back` |
 | An event is added, changed, deleted | `calendar.event-created` and `-shown`, `-changed`, `-deleted` |
 | A shopping item is added, bought | `shopping-list.item-added`, `-ticked` |
-| Someone gets home or leaves; everyone is out; the first one is back | the [home or away events](home-assistant.md#events) |
+| Someone arrives at a place | `location.member-arrived-at-place` |
+| Someone leaves a place | `location.member-left-place` |
 
-- **Decided, not built:** the home or away row becomes two, "Someone arrives at a
-  place" (`location.member-arrived-at-place`) and "Someone leaves a place"
-  (`location.member-left-place`), for the places a Parent ticks. A webhook on the
-  old events stays, gets none of them, and is marked "Set up again"
-  ([0008](decisions/0008-places-for-connections.md#how-home-or-away-ends-user)).
+- **The two about places** tell only of the places a Parent ticked, and follow each
+  [member's choice](home-assistant.md#who-chooses).
+- **A webhook on the ended home or away events** stays and gets none of them. The
+  upgrade takes those choices off, so it may have no events left, and marks it with
+  `setUpAgain` until an admin saves its events or sends `{ "setUpAgain": false }`.
+  Admins are told once which ones
+  ([0008](decisions/0008-places-for-connections.md#how-home-or-away-ends-user)). The
+  web app's "Set up again" badge isn't [built yet](/tasks/7a342dca-db93-4b33-b8a9-d3f5f28fdf6a).
 - Only events for everyone with view are sent, so nothing about a private item.
-- Home or away follows each [member's choice](home-assistant.md#who-chooses).
 - Notes, Chat, Documents and members' positions have no events here.
 
 ## The request
@@ -64,9 +67,8 @@ webhook-signature: v1,K5oZ…
   than 5 minutes off. Each try has a new timestamp and the same id.
 - **What it tells:** ids only. A receiver that needs the title reads `read` with
   an [integration session](home-assistant.md)'s token. One that only needs to
-  know that something happened needs no token. A home or away event reads
-  `/api/v1/integrations/home-or-away`, and has `memberId` unless everyone is
-  out. A shopping item's `read` is its list. An event about a deleted item has
+  know that something happened needs no token. An event about a place has
+  `memberId` and `placeId`, and reads `/api/v1/integrations/places`. A shopping item's `read` is its list. An event about a deleted item has
   no `read`.
 - **Home Assistant's own webhook trigger** can receive these, but checks no
   signature and answers 200 even for an unknown address. The
@@ -98,8 +100,9 @@ webhook-signature: v1,K5oZ…
   1 minute, 5 minutes, 30 minutes, 2, 6, 12 and 24 hours, each a little varied:
   8 tries in about 45 hours. Then that event is given up. A `Retry-After` of up
   to a day is followed.
-- **Home or away events are given up after 10 minutes**, a restart included, as
-  a late "someone is home" does harm.
+- **Events about a place are given up after 10 minutes**, a restart included, as
+  a late "someone arrived" does harm. One still waiting is dropped once the member
+  turns the choice off or the place is unticked.
 - **410 Gone** switches the webhook off at once.
 - **Failing for 5 days** with nothing delivered switches it off, at the first
   try that fails after them. In both cases

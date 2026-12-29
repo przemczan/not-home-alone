@@ -35,12 +35,13 @@ import kotlinx.serialization.encoding.*
  * @param name The webhook's name.
  * @param address Where the events are sent.
  * @param inHomeNetwork Whether the address is in the home network, the only place it may then lead to.
- * @param events The events it is sent.
+ * @param events The events it is sent. Empty only when it was made for events that have ended, until an admin chooses others.
  * @param madeBy The admin who made it.
  * @param createdAt When it was made.
  * @param state Working, failing since `failingSince`, or switched off and sent nothing.
  * @param failingSince When it last signed in; null if never.
  * @param switchedOffBecause Why it is off: an admin switched it off, the address answered 410 Gone, or it failed for 5 days; null while it is on.
+ * @param setUpAgain Whether events it was sent have ended, until an admin saves its events or says it is fine; left out by an older server.
  */
 @Serializable
 
@@ -58,7 +59,7 @@ data class ListWebhooks200ResponseWebhooksInner (
     /* Whether the address is in the home network, the only place it may then lead to. */
     @SerialName(value = "inHomeNetwork") @Required val inHomeNetwork: kotlin.Boolean,
 
-    /* The events it is sent. */
+    /* The events it is sent. Empty only when it was made for events that have ended, until an admin chooses others. */
     @SerialName(value = "events") @Required val events: kotlin.collections.List<ListWebhooks200ResponseWebhooksInner.Events>,
 
     /* The admin who made it. */
@@ -74,14 +75,17 @@ data class ListWebhooks200ResponseWebhooksInner (
     @SerialName(value = "failingSince") @Required val failingSince: kotlin.time.Instant?,
 
     /* Why it is off: an admin switched it off, the address answered 410 Gone, or it failed for 5 days; null while it is on. */
-    @SerialName(value = "switchedOffBecause") @Required val switchedOffBecause: ListWebhooks200ResponseWebhooksInner.SwitchedOffBecause?
+    @SerialName(value = "switchedOffBecause") @Required val switchedOffBecause: ListWebhooks200ResponseWebhooksInner.SwitchedOffBecause?,
+
+    /* Whether events it was sent have ended, until an admin saves its events or says it is fine; left out by an older server. */
+    @SerialName(value = "setUpAgain") val setUpAgain: kotlin.Boolean? = null
 
 ) {
 
     /**
-     * The events it is sent.
+     * The events it is sent. Empty only when it was made for events that have ended, until an admin chooses others.
      *
-     * Values: taskMinusAdded,taskMinusDone,choreMinusApproval,calendarMinusEventMinusAdded,calendarMinusEventMinusChanged,calendarMinusEventMinusDeleted,shoppingMinusItemMinusAdded,shoppingMinusItemMinusBought,someoneMinusGetsMinusHomeMinusOrMinusLeaves,everyoneMinusIsMinusOut,firstMinusOneMinusIsMinusBack
+     * Values: taskMinusAdded,taskMinusDone,choreMinusApproval,calendarMinusEventMinusAdded,calendarMinusEventMinusChanged,calendarMinusEventMinusDeleted,shoppingMinusItemMinusAdded,shoppingMinusItemMinusBought,someoneMinusArrivesMinusAtMinusAMinusPlace,someoneMinusLeavesMinusAMinusPlace
      */
     @Serializable
     enum class Events(val value: kotlin.String) {
@@ -93,9 +97,8 @@ data class ListWebhooks200ResponseWebhooksInner (
         @SerialName(value = "calendar-event-deleted") calendarMinusEventMinusDeleted("calendar-event-deleted"),
         @SerialName(value = "shopping-item-added") shoppingMinusItemMinusAdded("shopping-item-added"),
         @SerialName(value = "shopping-item-bought") shoppingMinusItemMinusBought("shopping-item-bought"),
-        @SerialName(value = "someone-gets-home-or-leaves") someoneMinusGetsMinusHomeMinusOrMinusLeaves("someone-gets-home-or-leaves"),
-        @SerialName(value = "everyone-is-out") everyoneMinusIsMinusOut("everyone-is-out"),
-        @SerialName(value = "first-one-is-back") firstMinusOneMinusIsMinusBack("first-one-is-back");
+        @SerialName(value = "someone-arrives-at-a-place") someoneMinusArrivesMinusAtMinusAMinusPlace("someone-arrives-at-a-place"),
+        @SerialName(value = "someone-leaves-a-place") someoneMinusLeavesMinusAMinusPlace("someone-leaves-a-place");
         override fun toString(): kotlin.String = value.toString()
     }
     /**

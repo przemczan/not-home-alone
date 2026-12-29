@@ -23,7 +23,7 @@
     "tasks": "Tasks",
     "calendar": "Calendar",
     "shopping": "Shopping list",
-    "homeOrAway": "Home or away"
+    "places": "Places"
   },
   "events": {
     "task-added": "A task is added",
@@ -34,17 +34,15 @@
     "calendar-event-deleted": "An event is deleted",
     "shopping-item-added": "An item is added",
     "shopping-item-bought": "An item is bought",
-    "someone-gets-home-or-leaves": "Someone gets home or leaves",
-    "everyone-is-out": "Everyone who shares it is out",
-    "first-one-is-back": "The first one is back"
+    "someone-arrives-at-a-place": "Someone arrives at a place",
+    "someone-leaves-a-place": "Someone leaves a place"
   },
   "sent": {
     "test": "Test",
     "choreWaits": "A chore waits for approval",
     "choreApproved": "A chore is approved",
     "choreSentBack": "A chore is sent back",
-    "someoneGotHome": "Someone gets home",
-    "someoneLeft": "Someone leaves"
+    "homeOrAway": "Home or away, which has ended"
   },
   "form": {
     "newBody": "NotHomeAlone calls the address when one of these happens.",
@@ -63,8 +61,8 @@
     "events": "What it is told about",
     "eventsHint": "It gets the event's kind and an id, never a title or a text. Nothing about private items is sent.",
     "eventsRequired": "Tick at least one.",
-    "homeOrAwayTitle": "Don't lock up on this alone",
-    "homeOrAwayBody": "It covers only members who chose to share it. Someone else may still be home.",
+    "placesTitle": "Don't lock up on this alone",
+    "placesBody": "It covers only ticked places and members who allow it. Someone else may still be there.",
     "make": "Make the webhook",
     "save": "Save changes",
     "saved": "{{name}} saved"
@@ -93,6 +91,7 @@
     "address": "Address",
     "homeNetwork": "In the home network",
     "toldAbout": "Told about",
+    "toldNothing": "Nothing, until you choose its events",
     "madeBy": "Made by",
     "madeByOn": "{{name}}, {{date}}",
     "test": "Send a test",
@@ -110,7 +109,7 @@
   "failing": {
     "title": "Nothing delivered since {{since}}",
     "retries": "Each event is tried 8 times in about 2 days.",
-    "retriesHomeOrAway": "An event about home or away is tried for only 10 minutes.",
+    "retriesPlaces": "An event about arriving at a place or leaving one is tried for only 10 minutes.",
     "after": "After 5 days of this the webhook switches itself off and admins are told."
   },
   "off": {

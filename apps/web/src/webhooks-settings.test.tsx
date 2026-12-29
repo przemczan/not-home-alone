@@ -97,7 +97,7 @@ describe("Webhooks in Settings › Integrations", () => {
     await user.click(within(form).getByRole("checkbox", { name: /in my home network/ }));
     expect(within(form).queryByText(/This address is in a home network\./)).toBeNull();
 
-    await user.click(within(form).getByRole("checkbox", { name: "The first one is back" }));
+    await user.click(within(form).getByRole("checkbox", { name: "Someone arrives at a place" }));
     expect(within(form).getByText("Don't lock up on this alone")).toBeInTheDocument();
     await user.click(within(form).getByRole("checkbox", { name: "A task is done" }));
     expect(bodiesOf(calls, "POST")).toEqual([]);
@@ -112,7 +112,7 @@ describe("Webhooks in Settings › Integrations", () => {
         name: "Family dashboard",
         address: "http://192.168.1.30:8123/hook",
         inHomeNetwork: true,
-        events: ["task-done", "first-one-is-back"],
+        events: ["task-done", "someone-arrives-at-a-place"],
       },
     ]);
     await user.click(within(ready).getByRole("button", { name: "Done" }));
@@ -260,6 +260,26 @@ describe("A webhook's page", () => {
     await user.click(within(form).getByRole("button", { name: "Save changes" }));
     await waitFor(() => {
       expect(form).toHaveTextContent("This address isn't allowed.");
+    });
+  });
+
+  it("renames one the update left with no events, without choosing any", async () => {
+    const { calls, user } = open(
+      pagePath,
+      () => ({ webhooks: [{ ...dashboard, events: [], setUpAgain: true }] }),
+      { [`PATCH ${url}/w1`]: () => ({ ...dashboard, name: "Lights", events: [] }) },
+    );
+    expect(await screen.findByText("Nothing, until you choose its events")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    const form = await screen.findByRole("dialog", { name: "Edit Family dashboard" });
+    const name = within(form).getByRole("textbox", { name: "Name" });
+    await user.clear(name);
+    await user.type(name, "Lights");
+    await user.click(within(form).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => {
+      expect(bodiesOf(calls, "PATCH")).toEqual([
+        { name: "Lights", address: dashboard.address, inHomeNetwork: false },
+      ]);
     });
   });
 

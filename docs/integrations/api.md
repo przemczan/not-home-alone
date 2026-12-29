@@ -12,7 +12,8 @@ exact shapes in `packages/contracts`.
   outgoing requests. Each module brings its assistant actions in its
   definition.
 - **The Webhooks module:** webhooks, the outbox and delivery.
-- **Location:** Home, each member's choice, and home or away.
+- **Location:** the ticked places, each member's choice, and what connections are
+  told.
 
 ## Tables
 
@@ -27,15 +28,14 @@ Each has `family_id`.
 | `assistant_settings` | whether members may connect an assistant, and the modules offered |
 | `made_through` | module, item, the connection it was added through and the one it was last changed through |
 | `handled_requests` | repeats recognised: connection, key, result; deleted after a day |
-| `webhooks` | name, address, home-network tick, events, sealed secret, state |
-| `webhook_outbox`, `webhook_deliveries` | each event once; its tries per webhook, next try and result |
+| `webhooks` | name, address, home-network tick, events, sealed secret, state, whether it must be set up again |
+| `webhook_outbox`, `webhook_deliveries` | each event once, with the member and the place it tells of, if any; its tries per webhook, next try and result |
 | `ai_provider` | kind, address, home-network tick, sealed key, model, the form of request, what it may suggest, whether Children may use it |
 
 - `tasks.owner_id` is nullable, with `owner_connection_id` beside it and a
   check that exactly one is set.
-- `location_places` gets a Home mark, at most one per family; Location keeps
-  each member's choice. With [0008](decisions/0008-places-for-connections.md) the
-  mark becomes a tick that any number of places may have.
+- Location keeps the tick on a place, each member's choice and where they are for
+  connections ([location data](../location/data.md#tables)).
 
 ## Routes
 
@@ -55,7 +55,9 @@ Each has `family_id`.
 **A member's own:** `GET /api/v1/account/assistants`, and `PATCH` and `DELETE`
 on `/:connectionId`. **Webhooks**, for an admin: `/api/v1/webhooks`, with
 `/:webhookId`, `/:webhookId/secret`, `/:webhookId/test` and
-`/:webhookId/deliveries`.
+`/:webhookId/deliveries`. A webhook's answer has `setUpAgain`, and its `events` are
+empty only while that is true or once an admin said it is fine
+([webhooks.md](webhooks.md#events-to-choose)).
 
 `PUT /ai-provider` answers `ai-provider-not-tested` when it would turn on a
 connection no test has passed.
@@ -67,24 +69,18 @@ it, and answers the suggestions. Its errors: `ai-provider-off`,
 `ai-provider-changed`, `ai-provider-not-answering`, `ai-provider-needs-admin`,
 `ai-answer-not-usable`, and 429.
 
-**Home or away:** `GET`, `PUT /api/v1/location/home-or-away/me`, and
-`/:memberId` for a Parent and a Child without control.
-`PUT`, `DELETE /api/v1/location/places/:placeId/home` marks Home.
+**Places for connections** ([0008](decisions/0008-places-for-connections.md)):
 
-### Places for connections, not built
-
-With [decision 0008](decisions/0008-places-for-connections.md), which holds the
-answers and what the old routes then answer:
-
-| Route or event | Replaces |
+| Route | Does |
 |---|---|
-| `GET /api/v1/integrations/places`, with Know who is home | `GET /api/v1/integrations/home-or-away`, which stays and says `unknown` for everyone |
-| `GET`, `PUT /api/v1/location/connections/me` and `/:memberId` | `/api/v1/location/home-or-away/me` and `/:memberId` |
-| `PUT`, `DELETE /api/v1/location/places/:placeId/connections` | `/api/v1/location/places/:placeId/home` |
-| `PUT /api/v1/location/sending/phone` | `/api/v1/location/reminders/phone`, which stays for older apps |
-| `location.member-arrived-at-place`, `location.member-left-place` with `memberId` and `placeId` | the four home or away [events](#events-for-connections) |
+| `GET /api/v1/integrations/places` | What a connection with Know which places members are at reads |
+| `GET /api/v1/integrations/home-or-away` | What is left of [home or away](home-assistant.md#home-or-away): everyone `unknown` |
+| `GET`, `PUT /api/v1/location/connections/me` | A member's own choice |
+| `GET`, `PUT /api/v1/location/connections/:memberId` | The same for a Child without control, for a Parent |
+| `PUT`, `DELETE /api/v1/location/places/:placeId/connections` | Ticks and unticks a place, for a Parent |
+| `PUT /api/v1/location/sending/phone` | What the phone can send for, and is to send for now |
 
-A webhook's answer gains `setUpAgain`, and its `events` may be empty.
+The last four are Location's own ([location api](../location/api.md#routes)).
 
 ### Assistant sign-in
 
@@ -123,7 +119,8 @@ refuses it with 403 `connection-ability-needed`. These are open:
 | `GET /api/v1/tasks` (`all` and `completed`), `/tasks/:taskId` | Tasks view |
 | `POST /api/v1/integrations/tasks`: answers `taskId` | Create tasks, and Tasks view |
 | `POST /api/v1/integrations/notifications`: `memberIds` null for everyone | Send notifications |
-| `GET /api/v1/integrations/home-or-away`: members who share it, and `everyoneOut` | Know who is home |
+| `GET /api/v1/integrations/places`: the ticked places, and each member who chose it `at`, `not-at` or `unknown` for each | Know which places members are at |
+| `GET /api/v1/integrations/home-or-away`: ended, everyone `unknown` | Know which places members are at |
 | `/api/v1/events` | a token |
 
 An assistant's token opens none of them: only `/mcp`.
@@ -145,8 +142,7 @@ Beside the modules' [existing events](../live-updates/spec.md#what-is-live-in-ea
 | Event | Carries | Read it at |
 |---|---|---|
 | `tasks.task-waiting-for-approval`, `tasks.task-approved`, `tasks.task-sent-back` | `taskId` | `/api/v1/tasks/:taskId` |
-| `location.member-got-home`, `location.member-left-home`, `location.someone-home` | `memberId` | `/api/v1/integrations/home-or-away` |
-| `location.everyone-out` | — | the same |
+| `location.member-arrived-at-place`, `location.member-left-place` | `memberId`, `placeId` | `/api/v1/integrations/places` |
 
 - The task events go out beside `task-done` and `task-status-changed`, which
   stay as they are, to everyone with view.

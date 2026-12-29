@@ -568,6 +568,13 @@
       "when": 1798489688541,
       "tag": "20261228202808_member_bars",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "6",
+      "when": 1798540450811,
+      "tag": "20261229103410_places_for_connections",
+      "breakpoints": true
     }
   ]
 }

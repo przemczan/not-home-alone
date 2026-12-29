@@ -16,7 +16,7 @@ import type {
 } from "../ports/audit-recorder.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { ConnectionRepository } from "../ports/connection-repository.ts";
-import type { HomeOrAwayNotice } from "../ports/home-or-away-notice.ts";
+import type { ConnectionPlacesNotice } from "../ports/connection-places-notice.ts";
 import type { SessionEndedNotifier } from "../ports/session-ended-notifier.ts";
 import type { TokenGenerator } from "../ports/token-generator.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
@@ -33,8 +33,8 @@ export interface ConnectionsDependencies {
   readonly tokens: TokenGenerator;
   /** Told a connection's id when its token stops working, so its open sockets close. */
   readonly notifier: SessionEndedNotifier;
-  /** Told of a connection that gained "Know who is home". */
-  readonly homeOrAway: HomeOrAwayNotice;
+  /** Told of a connection that gained "Know which places members are at". */
+  readonly connectionPlaces: ConnectionPlacesNotice;
   readonly transactions: TransactionRunner;
   readonly clock: Clock;
   readonly audit: AuditRecorder;
@@ -141,7 +141,7 @@ export class ManageConnections {
   }
 
   #tellMayKnow({ familyId, id, name }: Connection): void {
-    this.#dependencies.homeOrAway.connectionMayKnow(familyId, { id, name });
+    this.#dependencies.connectionPlaces.connectionMayKnow(familyId, { id, name });
   }
 
   #changing<Result>(actor: Actor, change: () => Result): Result {

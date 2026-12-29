@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useState } from "react";
 import type * as React from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FolderPathInput,
   type FolderPathInputProps,
@@ -50,6 +50,10 @@ const input = () => screen.getByRole<HTMLInputElement>("combobox", { name: "Fold
 const optionNames = () => screen.queryAllByRole("option").map((option) => option.textContent);
 
 describe("FolderPathInput", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("lists the top folders once / is typed, and asks nothing before the field is used", async () => {
     const fetch = fakeServer();
     render(<Folder fetchSuggestions={fetch} />);
@@ -260,10 +264,20 @@ describe("FolderPathInput", () => {
   });
 
   it("waits for typing to pause before asking", async () => {
+    vi.useFakeTimers();
     const fetch = fakeServer();
     render(<Folder fetchSuggestions={fetch} debounceMs={50} />);
-    await userEvent.type(input(), "/srv/");
-    await screen.findByRole("option", { name: "backup/" });
-    expect(fetch.mock.calls.map(([path]) => path)).toEqual(["/srv/"]);
+    for (const typed of ["/", "/srv/", "/srv/nothomealone/"]) {
+      fireEvent.change(input(), { target: { value: typed } });
+      act(() => {
+        vi.advanceTimersByTime(49);
+      });
+    }
+    expect(fetch).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(fetch.mock.calls.map(([path]) => path)).toEqual(["/srv/nothomealone/"]);
   });
 });

@@ -76,18 +76,3 @@ test("an admin makes a webhook, tests it, switches it off and on, and ends it", 
     await receiver.close();
   }
 });
-
-test("a member lets connections know when they are home, which starts off", async ({ browser }) => {
-  const [parent] = await signedInFamily(browser, [{ role: "parent" }]);
-  await parent.goto("/location/sharing");
-
-  const choice = parent.getByRole("switch", {
-    name: "Połączenia mogą wiedzieć, kiedy jestem w domu",
-  });
-  await expect(choice).not.toBeChecked();
-  await choice.click();
-  await expect(parent.getByText("bo nikomu nie udostępniasz lokalizacji")).toBeVisible();
-
-  await parent.reload();
-  await expect(choice).toBeChecked();
-});

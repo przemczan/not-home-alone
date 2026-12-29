@@ -10,7 +10,8 @@
  * (`google`, `github`, …, `oidc`) into a plain string: the server may add kinds, and the generator's
  * multiplatform enums fail to decode a value they don't know (its `enumUnknownDefaultCase` option is
  * ignored by the `multiplatform` library), which would fail the whole answer; the app reads a kind it
- * doesn't know as a generic provider. And it drops an object schema's object `default`, which the
+ * doesn't know as a generic provider. It opens the purposes a phone sends its location for
+ * (`sendFor`) the same way, as an app ignores a purpose it doesn't know. And it drops an object schema's object `default`, which the
  * generator writes into Kotlin as JSON text that doesn't compile; the property then defaults to null,
  * which kotlinx.serialization leaves out of a request as it does any default.
  *
@@ -31,11 +32,15 @@ export interface FixCounts {
   readonly stringUnions: number;
   readonly longIntegers: number;
   readonly providerKinds: number;
+  readonly sendPurposes: number;
   readonly objectDefaults: number;
 }
 
 /** The values that mark an enum as the SSO provider kind, whatever kinds it holds besides. */
 const SSO_PROVIDER_KINDS = ["google", "github", "oidc"];
+
+/** The values that mark an enum as a location send purpose, whatever purposes it holds besides. */
+const SEND_PURPOSES = ["own-reminders", "connections"];
 
 const INT32_MIN = -(2 ** 31);
 const INT32_MAX = 2 ** 31 - 1;
@@ -83,13 +88,13 @@ function isStringUnion(schema: JsonObject): boolean {
   );
 }
 
-/** Whether the schema is the SSO provider kind: a string enum holding Google, GitHub and OIDC. */
-function isProviderKind(schema: JsonObject): boolean {
+/** Whether the schema is a string enum holding all of `members`. */
+function isStringEnumWith(schema: JsonObject, members: readonly string[]): boolean {
   const values = schema["enum"];
   return (
     schema["type"] === "string" &&
     Array.isArray(values) &&
-    SSO_PROVIDER_KINDS.every((kind) => values.includes(kind))
+    members.every((member) => values.includes(member))
   );
 }
 
@@ -138,9 +143,13 @@ function fixNode(node: JsonObject, counts: { -readonly [K in keyof FixCounts]: n
     delete node["default"];
     counts.objectDefaults++;
   }
-  if (isProviderKind(node)) {
+  if (isStringEnumWith(node, SSO_PROVIDER_KINDS)) {
     delete node["enum"];
     counts.providerKinds++;
+  }
+  if (isStringEnumWith(node, SEND_PURPOSES)) {
+    delete node["enum"];
+    counts.sendPurposes++;
   }
   const numbers = numberEnum(node);
   if (numbers === null) return;
@@ -175,6 +184,7 @@ export function fixOpenApiCounted(document: unknown): { document: unknown; count
     stringUnions: 0,
     longIntegers: 0,
     providerKinds: 0,
+    sendPurposes: 0,
     objectDefaults: 0,
   };
   // A JSON round trip is the deep copy, and what the walk may assume: nothing but JSON values.
@@ -197,7 +207,7 @@ function main(): void {
   mkdirSync(path.dirname(path.resolve(output)), { recursive: true });
   writeFileSync(output, `${JSON.stringify(document, null, 2)}\n`);
   console.log(
-    `Fixed ${counts.additionalProperties} additionalProperties, ${counts.defaults} defaults, ${counts.integerEnums} integer enums, ${counts.stringUnions} string unions, ${counts.longIntegers} 64-bit integers, ${counts.providerKinds} SSO provider kinds, ${counts.objectDefaults} object defaults.`,
+    `Fixed ${counts.additionalProperties} additionalProperties, ${counts.defaults} defaults, ${counts.integerEnums} integer enums, ${counts.stringUnions} string unions, ${counts.longIntegers} 64-bit integers, ${counts.providerKinds} SSO provider kinds, ${counts.sendPurposes} send purposes, ${counts.objectDefaults} object defaults.`,
   );
 }
 

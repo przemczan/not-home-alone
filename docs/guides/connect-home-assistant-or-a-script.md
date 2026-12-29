@@ -26,7 +26,7 @@ In **Settings › Integrations**, under **Home Assistant and other apps**:
 3. Choose **What else it may do**, all off to start:
    - **Send notifications**, at most 20 an hour and 100 a day;
    - **Create tasks**, at most 50 a day, with Tasks ticked above;
-   - **Know who is home** ([below](#who-is-home)).
+   - **Know which places members are at** ([below](#which-places-members-are-at)).
 4. Press **Make the token**.
 5. Copy the **address** and the **token** into the other app. You won't see the
    token again. Whoever has it can do what you allowed, so keep it as you keep a
@@ -115,32 +115,42 @@ restarted: read everything again.
 To be called instead of keeping a socket open, use
 [a webhook](receive-a-webhook.md).
 
-## Who is home
+## Which places members are at
 
-> **This ends with a coming release.** Connections will then learn which of the
-> places a Parent ticked each member is at, and the address below will answer
-> `unknown` for everyone. What a script then reads is in
-> [decision 0008](../integrations/decisions/0008-places-for-connections.md).
+**Know which places members are at** tells whether each member is at each place you ticked: `at`,
+`not-at` or `unknown`, never where else someone is. Three things are needed:
 
-**Know who is home** tells `home`, `away` or `unknown`, never where someone is.
-Three things are needed:
+1. **A ticked place.** A Parent ticks each place connections may know about. If you
+   had a Home before the update, it is ticked already.
+2. **Each member's yes.** It is off to start. For a Child who doesn't control their
+   own location, a Parent chooses.
+3. **A phone that sends its position.** Until the mobile app has its part, it does
+   that only while the member shares their location with someone in the family.
+   Otherwise they are `unknown`.
 
-1. **A Home.** A Parent opens **Location › Places** and presses **Use it as
-   Home**, or edits a place and turns on **The family lives here**. In the
-   Android app, **Which place is Home?** under **Places** does the same.
-2. **Each member's yes.** They turn on **Connections may know when I'm home** in
-   **Location › Sharing**. It is off to start. For a Child who doesn't control
-   their own location, a Parent chooses. In the Android app, it is in
-   **Location**, behind the three dots, under **Home or away**.
-3. **A phone that sends its position.** It does that only while the member shares
-   their location with someone in the family. Otherwise they are `unknown`.
+> **The screens for the first two aren't built yet.** They come to the web app first,
+> then to the mobile app.
 
-Read it at `/api/v1/integrations/home-or-away`. Read it again every 5 minutes, as
-no event tells of someone becoming `unknown`.
+```sh
+curl -H "Authorization: Bearer $TOKEN" "$ADDRESS/api/v1/integrations/places"
+```
 
-**Don't lock up or set an alarm on "everyone is out" alone.** It covers only the
-members who chose to share it. A guest, or someone who doesn't share, may still
-be home.
+```json
+{
+  "places": [{ "id": "p1", "name": "Home", "icon": "home" }],
+  "members": [{ "memberId": "m1", "places": [{ "placeId": "p1", "state": "at" }] }]
+}
+```
+
+- **Go by a place's `id`,** which stays when it is renamed or moved.
+- **Read it again every 5 minutes,** as no event tells of someone becoming `unknown`.
+- **Live events:** `location.member-arrived-at-place` and
+  `location.member-left-place`, each with a `memberId` and a `placeId`.
+- **`/api/v1/integrations/home-or-away` has ended.** It answers `unknown` for everyone,
+  so move a script that reads it to the address above.
+
+**Don't lock up or set an alarm because everyone listed is out.** It covers only the
+members who allow it. A guest, or someone else, may still be home.
 
 ## Check that all of it works
 

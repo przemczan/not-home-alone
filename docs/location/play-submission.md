@@ -13,8 +13,9 @@ The `fdroid` build needs none of this.
 > or its release does this. Declarations sent with older texts don't name every
 > use of location, so send them again.
 
-> **When [places for connections](../integrations/decisions/0008-places-for-connections.md) is built:** the texts here describe what is
-> built today, so the release with it must change them. Its mobile app Task updates
+> **When the app sends for [places for connections](../integrations/decisions/0008-places-for-connections.md):** only the server's
+> part is built, and the texts here are from before it, so the release with it must
+> change them. Its [mobile app Task](/tasks/23fed896-1b02-40f7-8bb5-783da871286f) updates
 > the persistent notification's words, "learns only home or away" under Data safety
 > and in the disclosure table, and what the video needs switched off. The disclosure's
 > own words already cover it. The privacy policy has

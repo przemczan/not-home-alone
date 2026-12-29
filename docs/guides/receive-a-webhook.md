@@ -23,13 +23,15 @@ In **Settings › Integrations**, under **Webhooks**, press **New webhook**:
 
 Once the other side runs, open the webhook and press **Send a test**.
 
-**Don't lock up or set an alarm on "Everyone who shares it is out" alone.** It
-covers only members who chose to share it.
+**Someone arrives at a place** and **Someone leaves a place** tell only of the places
+a Parent ticked for connections, and of the members who allow it. Each names a
+`memberId` and a `placeId`. Don't lock up or set an alarm on them alone: someone else
+may still be there.
 
-**The events about who is home end with a coming release.** Two new ones, someone
-arriving at and leaving a place, come instead, and a webhook on the old ones must
-then be set up again
-([decision 0008](../integrations/decisions/0008-places-for-connections.md#how-home-or-away-ends-user)).
+**The events about who is home have ended.** A webhook that had them gets none of
+them any more. Admins are told which ones: choose their events again, then change the
+other side to read the new ones
+([what ended](../integrations/decisions/0008-places-for-connections.md#how-home-or-away-ends-user)).
 
 ## 2. What arrives
 
@@ -119,8 +121,8 @@ ids it has seen when it restarts; keep them somewhere if a repeat would do harm.
 - **Answer within 10 seconds** with 200 or another 2xx, and do slow work after
   that. A redirect isn't followed.
 - **None is lost** when either side restarts. A call that fails is tried 8 times
-  in about 2 days. An event about home or away is tried for only 10 minutes, as a
-  late one would mislead.
+  in about 2 days. An event about arriving at a place or leaving one is tried for
+  only 10 minutes, as a late one would mislead.
 - **The same event can come twice**, and events can come out of order. Skip a
   `webhook-id` you have seen.
 - **After 5 days of failing** the webhook is switched off and admins are told.

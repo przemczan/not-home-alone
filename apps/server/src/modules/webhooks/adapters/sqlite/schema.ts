@@ -46,6 +46,8 @@ export const webhooks = sqliteTable(
     failingSince: integer("failing_since", { mode: "timestamp_ms" }),
     /** Null while it is on. */
     switchedOffBecause: text("switched_off_because", { enum: ["admin", "gone", "failing"] }),
+    /** Set by the upgrade that ended home or away for a webhook told of it, until an admin acts. */
+    setUpAgain: integer("set_up_again", { mode: "boolean" }).notNull().default(false),
   },
   (table) => [
     index("webhooks_family_idx").on(table.familyId, table.createdAt),
@@ -69,8 +71,10 @@ export const webhookOutbox = sqliteTable(
     moduleKey: text("module_key").notNull(),
     /** The request's body, ids only. */
     body: text("body").notNull(),
-    /** The members a home or away event tells of. */
+    /** The member an event for connections tells of; empty for any other event. */
     about: text("about", { mode: "json" }).$type<readonly string[]>().notNull(),
+    /** The place an event for connections tells of; null for any other event. */
+    aboutPlaceId: text("about_place_id"),
     happenedAt: integer("happened_at", { mode: "timestamp_ms" }).notNull(),
     giveUpAt: integer("give_up_at", { mode: "timestamp_ms" }),
   },

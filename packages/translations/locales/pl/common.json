@@ -1056,7 +1056,7 @@
       "does": {
         "sendNotifications": "wysyła powiadomienia",
         "createTasks": "tworzy zadania",
-        "knowWhoIsHome": "wie, kto jest w domu"
+        "knowWhoIsHome": "wie, w których miejscach są domownicy"
       },
       "used": "Użyto {{when}}",
       "neverUsed": "Jeszcze nieużywane",
@@ -1119,8 +1119,8 @@
         "createTasks": "Tworzyć zadania",
         "createTasksHint": "Wspólne, najwyżej 50 dziennie.",
         "createTasksNeedsTasks": "Wymaga zaznaczenia Zadań powyżej.",
-        "knowWhoIsHome": "Wiedzieć, kto jest w domu",
-        "knowWhoIsHomeHint": "W domu, poza domem lub nieznane, tylko dla osób, które same to wybrały. Nigdy, gdzie są.",
+        "knowWhoIsHome": "Wiedzieć, w których miejscach są domownicy",
+        "knowWhoIsHomeHint": "Tylko dla miejsc zaznaczonych przez rodzica i osób, które na to pozwalają. Nigdy położenie.",
         "make": "Utwórz token",
         "save": "Zapisz zmiany",
         "saved": "Zapisano: {{name}}",

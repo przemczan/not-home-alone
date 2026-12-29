@@ -17,7 +17,7 @@ const shop: StoredPlace = {
   radiusM: 150,
   icon: "shopping",
   createdBy: "ola",
-  isHome: false,
+  connectionsMayKnow: false,
 };
 const atTheShop: Pick<Reminder, "status" | "place"> = {
   status: "set",

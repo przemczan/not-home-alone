@@ -21,8 +21,8 @@ const DELAY_VARIATION = 0.1;
 /** The longest `Retry-After` followed. */
 const LONGEST_ASKED_DELAY_MS = DAY_MS;
 
-/** A late "someone is home" does harm. */
-const HOME_OR_AWAY_LIFETIME_MS = 10 * MINUTE_MS;
+/** A late "someone arrived" does harm. */
+const ABOUT_PLACE_LIFETIME_MS = 10 * MINUTE_MS;
 
 const FAILING_BEFORE_SWITCHED_OFF_MS = 5 * DAY_MS;
 
@@ -48,10 +48,10 @@ export function nextTryAfter(failed: FailedTry): Date | undefined {
   return failed.giveUpAt !== null && next > failed.giveUpAt ? undefined : next;
 }
 
-/** When a home or away event is given up: soon, and never past when it may still be told. */
-export function homeOrAwayGivenUpAt(happenedAt: Date, mayBeToldUntil: Date): Date {
+/** When an event about a member at a place is given up: soon, and never past when it may still be told. */
+export function aboutPlaceGivenUpAt(happenedAt: Date, mayBeToldUntil: Date): Date {
   return new Date(
-    Math.min(happenedAt.getTime() + HOME_OR_AWAY_LIFETIME_MS, mayBeToldUntil.getTime()),
+    Math.min(happenedAt.getTime() + ABOUT_PLACE_LIFETIME_MS, mayBeToldUntil.getTime()),
   );
 }
 

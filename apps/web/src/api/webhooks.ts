@@ -2,7 +2,6 @@ import { webhooksRoutes, type Webhook } from "@nothomealone/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { auditLogQueryKey } from "./audit-log.ts";
 import { callRoute } from "./client.ts";
-import { locationHomeOrAwayQueryKey } from "./location.ts";
 
 export const webhooksQueryKey = ["webhooks"] as const;
 const webhookListQueryKey = [...webhooksQueryKey, "list"] as const;
@@ -33,7 +32,7 @@ export function useWebhookDeliveries(webhookId: string) {
 }
 
 /**
- * Asks again for the webhooks with their deliveries, the audit log and who is told of home or away.
+ * Asks again for the webhooks with their deliveries, the audit log and who is told of places.
  * Never awaited: a secret just made shows at once, however long the lists take.
  */
 function useRefreshWebhooks() {
@@ -41,7 +40,6 @@ function useRefreshWebhooks() {
   return () => {
     void queryClient.invalidateQueries({ queryKey: webhooksQueryKey });
     void queryClient.invalidateQueries({ queryKey: auditLogQueryKey });
-    void queryClient.invalidateQueries({ queryKey: locationHomeOrAwayQueryKey });
   };
 }
 

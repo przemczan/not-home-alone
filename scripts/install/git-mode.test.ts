@@ -14,6 +14,7 @@ import {
   shimLog,
   type Sandbox,
   wrapperScript,
+  writeStubNode,
 } from "./harness.ts";
 import {
   exists,
@@ -177,12 +178,7 @@ describe("nothomealone update in git mode", () => {
       mkdirSync(join(at(path), ".."), { recursive: true });
       writeFileSync(at(path), text);
     }
-    mkdirSync(at("opt/nothomealone/current/node/bin"), { recursive: true });
-    writeFileSync(
-      at("opt/nothomealone/current/node/bin/node"),
-      `#!/usr/bin/env bash\nexec "${join(sandbox.shims, "dispatch")}" node "$0" "$@"\n`,
-      { mode: 0o755 },
-    );
+    writeStubNode(sandbox, at("opt/nothomealone/current/node/bin/node"));
     mkdirSync(at("run/nothomealone"), { recursive: true });
     mkdirSync(at("var/lib/nothomealone-update"), { recursive: true });
     writeFileSync(

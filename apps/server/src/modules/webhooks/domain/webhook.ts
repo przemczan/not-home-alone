@@ -14,18 +14,16 @@ export const eventTypesByChoice = {
   "calendar-event-deleted": ["calendar.event-deleted"],
   "shopping-item-added": ["shopping-list.item-added"],
   "shopping-item-bought": ["shopping-list.item-ticked"],
-  "someone-gets-home-or-leaves": ["location.member-got-home", "location.member-left-home"],
-  "everyone-is-out": ["location.everyone-out"],
-  "first-one-is-back": ["location.someone-home"],
+  "someone-arrives-at-a-place": ["location.member-arrived-at-place"],
+  "someone-leaves-a-place": ["location.member-left-place"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type EventChoice = keyof typeof eventTypesByChoice;
 
-/** The choices that tell who is home, which each member allows. */
-const homeOrAwayChoices: ReadonlySet<EventChoice> = new Set<EventChoice>([
-  "someone-gets-home-or-leaves",
-  "everyone-is-out",
-  "first-one-is-back",
+/** The choices that tell which ticked places members are at, which each member allows. */
+const placeChoices: ReadonlySet<EventChoice> = new Set<EventChoice>([
+  "someone-arrives-at-a-place",
+  "someone-leaves-a-place",
 ]);
 
 const choosableTypes: ReadonlySet<string> = new Set(Object.values(eventTypesByChoice).flat());
@@ -57,6 +55,8 @@ export interface Webhook {
   readonly failingSince: Date | null;
   /** Null while it is on. */
   readonly switchedOffBecause: SwitchedOffBecause | null;
+  /** Whether the upgrade that ended home or away took events off it, until an admin acts. */
+  readonly setUpAgain: boolean;
 }
 
 export function isOn(webhook: Pick<Webhook, "switchedOffBecause">): boolean {
@@ -76,9 +76,9 @@ export function wants(
   );
 }
 
-/** Whether the webhook is on and told of who is home. */
+/** Whether the webhook is on and told who arrives at a place or leaves it. */
 export function mayKnowWhoIsHome(webhook: Pick<Webhook, "switchedOffBecause" | "events">): boolean {
-  return isOn(webhook) && webhook.events.some((choice) => homeOrAwayChoices.has(choice));
+  return isOn(webhook) && webhook.events.some((choice) => placeChoices.has(choice));
 }
 
 /**

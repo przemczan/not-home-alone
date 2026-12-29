@@ -22,9 +22,8 @@ export const webhookEventChoices = [
   "calendar-event-deleted",
   "shopping-item-added",
   "shopping-item-bought",
-  "someone-gets-home-or-leaves",
-  "everyone-is-out",
-  "first-one-is-back",
+  "someone-arrives-at-a-place",
+  "someone-leaves-a-place",
 ] as const;
 export type WebhookEventChoice = (typeof webhookEventChoices)[number];
 
@@ -32,12 +31,18 @@ export const webhookEventChoiceSchema = z
   .enum(webhookEventChoices)
   .describe("Events an admin can choose for a webhook.");
 
-/** The choices that tell who is home, which each member allows (docs/integrations/home-assistant.md). */
-export const homeOrAwayWebhookEvents: readonly WebhookEventChoice[] = [
+/** The choices that tell which ticked places members are at, which each member allows. */
+export const placeWebhookEvents: readonly WebhookEventChoice[] = [
+  "someone-arrives-at-a-place",
+  "someone-leaves-a-place",
+];
+
+/** Choices no webhook can have any more, which old entries of the audit log still show. */
+export const endedWebhookEventChoices = [
   "someone-gets-home-or-leaves",
   "everyone-is-out",
   "first-one-is-back",
-];
+] as const;
 
 /** Why the server switched a webhook off by itself: 410 Gone, or failing for too long. */
 export const webhookEndReasons = ["gone", "failing"] as const;
@@ -64,6 +69,11 @@ export const webhookSchema = z
     id: webhookIdSchema,
     ...fields,
     name: z.string().describe("The webhook's name."),
+    events: z
+      .array(webhookEventChoiceSchema)
+      .describe(
+        "The events it is sent. Empty only when it was made for events that have ended, until an admin chooses others.",
+      ),
     address: z.string().describe("Where the events are sent."),
     madeBy: memberIdSchema.describe("The admin who made it."),
     createdAt: z.iso.datetime().describe("When it was made."),
@@ -79,6 +89,12 @@ export const webhookSchema = z
       .nullable()
       .describe(
         "Why it is off: an admin switched it off, the address answered 410 Gone, or it failed for 5 days; null while it is on.",
+      ),
+    setUpAgain: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether events it was sent have ended, until an admin saves its events or says it is fine; left out by an older server.",
       ),
   })
   .describe("A webhook; never its signing secret.");
@@ -184,6 +200,10 @@ export const webhooksRoutes = {
           inHomeNetwork: fields.inHomeNetwork.optional(),
           events: fields.events.optional(),
           on: z.boolean().optional().describe("Whether it is sent events."),
+          setUpAgain: z
+            .literal(false)
+            .optional()
+            .describe("Says the webhook is fine as it is; giving `events` says so too."),
         })
         .describe("What to change; what is left out stays."),
     },

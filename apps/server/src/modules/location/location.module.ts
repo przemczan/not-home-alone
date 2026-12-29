@@ -1,4 +1,9 @@
-import { LOCATION_MODULE_KEY, locationEvents, locationRoutes } from "@nothomealone/contracts";
+import {
+  LOCATION_MODULE_KEY,
+  locationEvents,
+  locationRoutes,
+  type PlacesForConnections as PlacesForConnectionsBody,
+} from "@nothomealone/contracts";
 import {
   noFilesToRemove,
   type ModuleDefinition,
@@ -24,9 +29,9 @@ import {
   ARRIVED,
   CHECK_IN,
   CHILD_LOCATION_OFF,
+  CONNECTIONS_NEWS,
   CONTROL_HANDED_OVER,
   CONTROL_TAKEN_BACK,
-  HOME_OR_AWAY,
   LEFT,
   PlatformLocationNotifications,
   REMINDER,
@@ -36,9 +41,10 @@ import {
   deleteLocationData,
   deleteRemovedMembersLocation,
 } from "./adapters/sqlite/location-data.ts";
+import { SqliteConnectionsChoiceRepository } from "./adapters/sqlite/sqlite-connections-choice-repository.ts";
+import { SqliteHomeOrAwayEndingRepository } from "./adapters/sqlite/sqlite-home-or-away-ending-repository.ts";
 import {
   SqliteFamilies,
-  SqliteHomeOrAwayChoiceRepository,
   SqliteLocationSettingsRepository,
   SqlitePhoneStateRepository,
 } from "./adapters/sqlite/sqlite-location-family-repositories.ts";
@@ -49,8 +55,12 @@ import {
 } from "./adapters/sqlite/sqlite-place-repositories.ts";
 import { SqlitePositionRepository } from "./adapters/sqlite/sqlite-position-repository.ts";
 import {
+  connectionTrackTables,
+  ownTrackTables,
+  SqlitePrivateTrackRepository,
+} from "./adapters/sqlite/sqlite-private-track-repository.ts";
+import {
   SqliteOwnReminderConsentRepository,
-  SqliteOwnTrackRepository,
   SqliteReminderPhoneRepository,
   SqliteReminderRepository,
 } from "./adapters/sqlite/sqlite-reminder-repositories.ts";
@@ -59,11 +69,13 @@ import { SqliteSharingSettingsRepository } from "./adapters/sqlite/sqlite-sharin
 import { SqliteTemporaryShareRepository } from "./adapters/sqlite/sqlite-temporary-share-repository.ts";
 import { SearchAddresses } from "./application/address-search.ts";
 import { ChangeLocationSharing } from "./application/change-location-sharing.ts";
+import { ConnectionSending } from "./application/connection-sending.ts";
+import { ConnectionTrack } from "./application/connection-track.ts";
+import { ConnectionsChoices } from "./application/connections-choice.ts";
 import { FamilySharing } from "./application/family-sharing.ts";
+import { FollowForConnections } from "./application/follow-for-connections.ts";
 import { FollowReminders } from "./application/follow-reminders.ts";
 import { GetLocationSharing } from "./application/get-location-sharing.ts";
-import { HomeEvents } from "./application/home-events.ts";
-import { HomeOrAwayChoices } from "./application/home-or-away-choice.ts";
 import { LOCATE_ASKS_PER_MEMBER, LocateMember } from "./application/locate-now.ts";
 import { LocationOffWatch } from "./application/location-off.ts";
 import { MarkLocationNoticeShown } from "./application/mark-location-notice-shown.ts";
@@ -77,15 +89,17 @@ import {
   DeletePlace,
   GetPlaceAlerts,
   ListPlaces,
-  MarkHome,
   SetPlaceAlerts,
+  TickPlaceForConnections,
 } from "./application/places.ts";
+import { PlacesForConnections } from "./application/places-for-connections.ts";
 import { PlacesLinkTarget, PlacesSearch } from "./application/places-links.ts";
 import { PurgeReminders } from "./application/purge-reminders.ts";
 import { ReminderViews } from "./application/reminder-views.ts";
 import { OwnReminders } from "./application/reminders.ts";
 import { GetLocationControl, SetLocationControl } from "./application/set-location-control.ts";
 import { SendCheckIn } from "./application/send-check-in.ts";
+import { SendingPhone } from "./application/sending-phone.ts";
 import { SetPhoneState, UploadPositions } from "./application/sharing-from-the-phone.ts";
 import { LocationSettings } from "./application/location-settings.ts";
 import { GetLocationMap, GetLocationTile } from "./application/the-map-source.ts";
@@ -97,8 +111,8 @@ import {
   PurgeHistory,
   SetLocationWatching,
 } from "./application/the-map.ts";
+import { TellHomeOrAwayEnded } from "./application/tell-home-or-away-ended.ts";
 import { Watching } from "./application/watching.ts";
-import { WhoIsHome } from "./application/who-is-home.ts";
 import {
   internetMapSources,
   sweepMapsFolder,
@@ -166,31 +180,46 @@ export function createLocationModule(
     presence: presences,
     positions,
   });
-  const homeOrAwayChoices = new SqliteHomeOrAwayChoiceRepository(platform.database.db);
-  const whoIsHome = new WhoIsHome({
-    sharing,
-    choices: homeOrAwayChoices,
-    positions,
-    phoneStates,
-    places,
-    presence: presences,
-    isOn: () => platform.modules.isOn(LOCATION_MODULE_KEY),
-    clock: platform.clock,
-  });
+  const connectionsChoiceRows = new SqliteConnectionsChoiceRepository(platform.database.db);
   const reminders = new SqliteReminderRepository(platform.database.db);
   const reminderConsents = new SqliteOwnReminderConsentRepository(platform.database.db);
   const reminderPhones = new SqliteReminderPhoneRepository(platform.database.db);
   const ownTrack = new OwnTrack({
-    track: new SqliteOwnTrackRepository(platform.database.db),
+    track: new SqlitePrivateTrackRepository(platform.database.db, ownTrackTables),
     places,
+  });
+  const connectionTrack = new ConnectionTrack({
+    track: new SqlitePrivateTrackRepository(platform.database.db, connectionTrackTables),
+    places,
+  });
+  const connectionSending = new ConnectionSending({
+    choices: connectionsChoiceRows,
+    places,
+    connections: platform.connections,
+  });
+  const followForConnections = new FollowForConnections({
+    choices: connectionsChoiceRows,
+    track: connectionTrack,
+  });
+  const placesForConnections = new PlacesForConnections({
+    sharing,
+    choices: connectionsChoiceRows,
+    track: connectionTrack,
+    phoneStates,
+    phones: reminderPhones,
+    appSessions: platform.appSessions,
+    places,
+    isOn: () => platform.modules.isOn(LOCATION_MODULE_KEY),
+    clock: platform.clock,
   });
   const placeServices = {
     members,
     places,
     alerts: placeAlerts,
-    choices: homeOrAwayChoices,
+    choices: connectionsChoiceRows,
     presence,
     ownTrack,
+    connectionTrack,
     reminders,
     transactions,
     changes,
@@ -220,17 +249,41 @@ export function createLocationModule(
     changes,
     notifications,
     presence,
-    homeEvents: new HomeEvents({ whoIsHome, phoneStates, clock: platform.clock }),
     ownTrack,
     followReminders: new FollowReminders({ reminders, places }),
     ownReminderSending,
+    connectionSending,
+    followForConnections,
     reminderPhones,
     reminders,
     clock: platform.clock,
   };
+  const sendingPhone = new SendingPhone({
+    members,
+    sharing,
+    phones: reminderPhones,
+    ownReminderSending,
+    connectionSending,
+    followForConnections,
+    transactions,
+    changes,
+    clock: platform.clock,
+  });
+  const tellHomeOrAwayEnded = new TellHomeOrAwayEnded({
+    families,
+    sharing,
+    choices: connectionsChoiceRows,
+    endings: new SqliteHomeOrAwayEndingRepository(platform.database.db),
+    notifications,
+    tellAdmins: () => platform.adminAlerts.homeOrAwayEnded(),
+    isOn: () => platform.modules.isOn(LOCATION_MODULE_KEY),
+    clock: platform.clock,
+  });
+  let telling = Promise.resolve();
   const linkedItems = new PlatformLinkedItems(platform.links);
   const reminderServices = {
     linkedItems,
+    sendingPhone,
     ownReminders: new OwnReminders({
       members,
       sharing,
@@ -257,10 +310,8 @@ export function createLocationModule(
       members,
       sharing,
       consents: reminderConsents,
-      phones: reminderPhones,
       reminders,
       ownTrack,
-      ownReminderSending,
       transactions,
       changes,
       clock: platform.clock,
@@ -353,7 +404,7 @@ export function createLocationModule(
       getLocationControl: new GetLocationControl({ members, sharing }),
       setLocationControl: new SetLocationControl({
         ...changing,
-        choices: homeOrAwayChoices,
+        choices: connectionsChoiceRows,
         notifications,
       }),
       uploadLocationPositions: new UploadPositions(fromThePhone),
@@ -391,6 +442,7 @@ export function createLocationModule(
         positions,
         locationOff,
         ownTrack,
+        connectionTrack,
         reminders,
         audit: new PlatformLocationAudit(platform.audit),
         transactions,
@@ -409,7 +461,7 @@ export function createLocationModule(
         addLocationPlace: new AddPlace(placeServices),
         changeLocationPlace: new ChangePlace(placeServices),
         deleteLocationPlace: new DeletePlace(placeServices),
-        markLocationHome: new MarkHome(placeServices),
+        tickPlaceForConnections: new TickPlaceForConnections(placeServices),
         getLocationPlaceAlerts: new GetPlaceAlerts(placeServices),
         setLocationPlaceAlerts: new SetPlaceAlerts(placeServices),
       },
@@ -430,15 +482,20 @@ export function createLocationModule(
         notifications,
         transactions,
       }),
-      homeOrAwayChoices: new HomeOrAwayChoices({
+      connectionsChoices: new ConnectionsChoices({
         members,
         sharing,
-        choices: homeOrAwayChoices,
-        whoIsHome,
+        choices: connectionsChoiceRows,
+        placesForConnections,
+        track: connectionTrack,
+        positions,
+        presence: presences,
         connections: platform.connections,
         notifications,
         transactions,
+        clock: platform.clock,
       }),
+      sendingPhone,
     }),
     // A hosted map's style, tiles, fonts and sprites load from its provider's origins
     // (docs/location/maps.md#a-hosted-map); the map file's from the instance alone.
@@ -474,25 +531,38 @@ export function createLocationModule(
       },
       // Each names the body of its news itself.
       {
-        name: HOME_OR_AWAY,
-        titleKey: "notifications.homeOrAway.title",
-        settingsLabelKey: "notifications.homeOrAway.settingsLabel",
+        name: CONNECTIONS_NEWS,
+        titleKey: "notifications.connections.title",
+        settingsLabelKey: "notifications.connections.settingsLabel",
         audience: "members",
       },
     ],
     todayCards: [{ key: "who-is-where", reads: [locationRoutes.listLocationMembers] }],
     search: new PlacesSearch(places),
     linkTarget: new PlacesLinkTarget(places),
-    homeOrAway: {
-      mayKnowWhenHome: (memberId) => {
+    connectionPlaces: {
+      mayKnowOf: (memberId, placeId) => {
         const familyId = families.familyOf(memberId);
-        return familyId !== undefined && homeOrAwayChoices.chosenBy(familyId).has(memberId);
+        return (
+          familyId !== undefined &&
+          connectionsChoiceRows.of(familyId, memberId).mayKnow &&
+          places.find(familyId, placeId)?.connectionsMayKnow === true
+        );
       },
-      whoIsHome: (familyId) => whoIsHome.execute(familyId),
+      placesFor: (familyId) => placesForConnectionsBody(placesForConnections.execute(familyId)),
       connectionMayKnow: (familyId, connection) =>
-        notifications.homeOrAway({ kind: "connection-may-know", connectionName: connection.name }, [
-          ...homeOrAwayChoices.chosenBy(familyId),
-        ]),
+        notifications.connectionsNews(
+          { kind: "connection-may-know", connectionName: connection.name },
+          [...connectionsChoiceRows.chosenBy(familyId)],
+        ),
+    },
+    backgroundWork: {
+      start: () => {
+        telling = tellHomeOrAwayEnded.execute().catch((error: unknown) => {
+          platform.logger.error({ err: error }, "The end of home or away couldn't be told");
+        });
+      },
+      stop: () => telling,
     },
     hourlyChores: [
       { name: "location history purge", run: () => purge.run() },
@@ -534,5 +604,15 @@ function notificationType(name: string, keyName: string): ModuleNotificationType
     bodyKey: `notifications.${keyName}.body`,
     settingsLabelKey: `notifications.${keyName}.settingsLabel`,
     audience: "members",
+  };
+}
+
+function placesForConnectionsBody({
+  places,
+  members,
+}: ReturnType<PlacesForConnections["execute"]>): PlacesForConnectionsBody {
+  return {
+    places: places.map(({ id, name, icon }) => ({ id, name, icon })),
+    members: members.map(({ memberId, places: at }) => ({ memberId, places: [...at] })),
   };
 }

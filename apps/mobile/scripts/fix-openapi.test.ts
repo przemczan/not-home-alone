@@ -142,6 +142,12 @@ describe("fixOpenApi", () => {
     expect(fixOpenApi(document)).toEqual(document);
   });
 
+  it("opens the location send purposes into plain strings", () => {
+    expect(
+      fixOpenApi({ items: { type: "string", enum: ["own-reminders", "connections"] } }),
+    ).toEqual({ items: { type: "string" } });
+  });
+
   it("drops an object schema's object default, anywhere", () => {
     expect(
       fixOpenApi({

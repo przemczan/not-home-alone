@@ -42,7 +42,7 @@ const abilityFields = {
   createTasks: z.boolean().describe("Whether it may create tasks, which also needs view on Tasks."),
   knowWhoIsHome: z
     .boolean()
-    .describe("Whether it may know which of the members who chose to share it are home."),
+    .describe("Whether it may know which ticked places the members who chose it are at."),
 };
 
 const connectionAbilitiesSchema = z

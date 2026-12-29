@@ -165,7 +165,7 @@ import { UpdateProfile } from "./application/update-profile.ts";
 import { UseLinkedEmail } from "./application/use-linked-email.ts";
 import { hasEnded, sessionLifetimesFromMinutes, type SessionLifetimes } from "./domain/session.ts";
 import type { AssistantConnectedNotice } from "./ports/assistant-connected-notice.ts";
-import type { HomeOrAwayNotice } from "./ports/home-or-away-notice.ts";
+import type { ConnectionPlacesNotice } from "./ports/connection-places-notice.ts";
 import type { AssistantModuleAccess } from "./ports/assistant-module-access.ts";
 import type { AuditRecorder } from "./ports/audit-recorder.ts";
 import type { AvatarProcessor } from "./ports/avatar-processor.ts";
@@ -295,10 +295,10 @@ export interface AccountsModuleDependencies {
     readonly connected: AssistantConnectedNotice;
   };
   /**
-   * Told of a connection that gained "Know who is home". Left out, as by the server commands, which
+   * Told of a connection that gained "Know which places members are at". Left out, as by the server commands, which
    * change no connection's reach, no one is told.
    */
-  readonly homeOrAway?: HomeOrAwayNotice;
+  readonly connectionPlaces?: ConnectionPlacesNotice;
 }
 
 /** The protocol of a composition that signs no one in with SSO. */
@@ -324,7 +324,7 @@ const unavailableClientMetadata: ClientMetadataSource = {
 const noConnectedNotice: AssistantConnectedNotice = { assistantConnected: () => undefined };
 
 /** The notice of a composition that changes no connection's reach. */
-const noHomeOrAwayNotice: HomeOrAwayNotice = { connectionMayKnow: () => undefined };
+const noConnectionPlacesNotice: ConnectionPlacesNotice = { connectionMayKnow: () => undefined };
 
 /** The mailer of a composition that sends no email. */
 const unsetInvitationMailer: InvitationMailer = {
@@ -372,7 +372,7 @@ export interface AccountsModule {
     familyId: string,
     connectionIds: readonly string[],
   ): ReadonlyMap<string, ThroughConnection>;
-  /** The connections with the ability "Know who is home" now. */
+  /** The connections with the ability "Know which places members are at" now. */
   connectionsThatMayKnowWhoIsHome(familyId: string): readonly NamedConnection[];
   /** The ids of the member's app sessions that haven't ended; none is ever on a shared device. */
   ownAppSessionIds(familyId: string, memberId: string): readonly string[];
@@ -806,7 +806,7 @@ export function createAccountsModule(dependencies: AccountsModuleDependencies): 
       connections,
       tokens,
       notifier,
-      homeOrAway: dependencies.homeOrAway ?? noHomeOrAwayNotice,
+      connectionPlaces: dependencies.connectionPlaces ?? noConnectionPlacesNotice,
       transactions,
       clock,
       audit,

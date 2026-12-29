@@ -10,10 +10,13 @@ import {
 import { afterEach, describe, expect, it } from "vitest";
 import type { SignedInTestMember } from "../../../../../test/support/members.ts";
 import {
-  SqliteOwnTrackRepository,
   SqliteReminderPhoneRepository,
   SqliteReminderRepository,
 } from "../sqlite/sqlite-reminder-repositories.ts";
+import {
+  ownTrackTables,
+  SqlitePrivateTrackRepository,
+} from "../sqlite/sqlite-private-track-repository.ts";
 import {
   AWAY,
   fix,
@@ -256,7 +259,7 @@ describe('the switch "Use my location for my own reminders"', () => {
       await answered<OwnLocationForReminders>(call(family, dad, calls.useOwnLocation(true))),
     ).toEqual({ on: true, blockedBy: null });
     await upload(family, [fix(family, SHOP)]);
-    const track = new SqliteOwnTrackRepository(family.database.db);
+    const track = new SqlitePrivateTrackRepository(family.database.db, ownTrackTables);
     expect(track.latestOf(familyId, dad.member.id)).toBeDefined();
 
     await answered(call(family, dad, calls.useOwnLocation(false)));

@@ -17,7 +17,6 @@ import com.nothomealone.api.models.GetLocationPlaceAlerts200Response
 import com.nothomealone.api.models.GetLocationPlaceAlerts200ResponseAlertsInner
 import com.nothomealone.api.models.GetLocationSharing200Response
 import com.nothomealone.api.models.GetLocationSharing200ResponseTemporarySharesInner
-import com.nothomealone.api.models.GetOwnHomeOrAway200Response
 import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInner
 import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLatest
 import com.nothomealone.api.models.ListLocationMembers200ResponseMembersInnerLatestPlaceName
@@ -172,13 +171,13 @@ internal fun SharingChange.toRequest(): ChangeLocationSharingRequest =
     )
 
 internal fun ListLocationPlaces200ResponsePlacesInner.toPlace(): Place =
-    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value), isHome)
+    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value))
 
 internal fun AddLocationPlace201Response.toPlace(): Place =
-    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value), isHome)
+    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value))
 
 internal fun ChangeLocationPlace200Response.toPlace(): Place =
-    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value), isHome)
+    Place(id, name, LatLng(latitude, longitude), radiusM.toInt(), createdBy, placeIconOf(icon.value))
 
 internal fun PlaceDraft.toAddRequest(): AddLocationPlaceRequest =
     AddLocationPlaceRequest(
@@ -252,29 +251,4 @@ internal fun GetLocationPlaceAlerts200ResponseAlertsInner.toPlaceAlert(): PlaceA
 internal fun List<PlaceAlert>.toAlertsRequest(): GetLocationPlaceAlerts200Response =
     GetLocationPlaceAlerts200Response(
         map { GetLocationPlaceAlerts200ResponseAlertsInner(it.placeId, it.memberId, it.onArrive, it.onLeave) },
-    )
-
-internal fun GetOwnHomeOrAway200Response.toHomeOrAwayChoice(): HomeOrAwayChoice =
-    HomeOrAwayChoice(
-        connectionsMayKnow = connectionsMayKnow,
-        parentDecides = decidedBy == GetOwnHomeOrAway200Response.DecidedBy.parent,
-        state =
-            when (state) {
-                GetOwnHomeOrAway200Response.State.home -> HomeOrAway.Home
-                GetOwnHomeOrAway200Response.State.away -> HomeOrAway.Away
-                GetOwnHomeOrAway200Response.State.unknown -> HomeOrAway.Unknown
-                null -> null
-            },
-        unknownBecause =
-            when (unknownBecause) {
-                GetOwnHomeOrAway200Response.UnknownBecause.notMinusSharing -> UnknownBecause.NotSharing
-                GetOwnHomeOrAway200Response.UnknownBecause.paused -> UnknownBecause.Paused
-                GetOwnHomeOrAway200Response.UnknownBecause.sharesMinusWithMinusNobody -> UnknownBecause.SharesWithNobody
-                GetOwnHomeOrAway200Response.UnknownBecause.noMinusHome -> UnknownBecause.NoHome
-                GetOwnHomeOrAway200Response.UnknownBecause.locationMinusOff -> UnknownBecause.LocationOff
-                GetOwnHomeOrAway200Response.UnknownBecause.noMinusRecentMinusPosition -> UnknownBecause.NoRecentPosition
-                GetOwnHomeOrAway200Response.UnknownBecause.positionMinusNotMinusPrecise -> UnknownBecause.PositionNotPrecise
-                null -> null
-            },
-        connections = connections.map { it.name },
     )

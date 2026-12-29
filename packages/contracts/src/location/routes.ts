@@ -185,6 +185,16 @@ export const uploadPositionsSchema = z
   })
   .describe("A batch of the phone's queue.");
 
+/** What a phone may send its location for beside sharing. */
+export const sendingPurposes = ["own-reminders", "connections"] as const;
+export type SendingPurpose = (typeof sendingPurposes)[number];
+
+export const sendForSchema = z
+  .array(z.enum(sendingPurposes))
+  .describe(
+    "What to send for now, whether the member shares or not. An app ignores a purpose it doesn't know.",
+  );
+
 export const uploadPositionsResultSchema = z
   .strictObject({
     refused: z
@@ -207,6 +217,7 @@ export const uploadPositionsResultSchema = z
       .describe(
         "Whether the phone goes on sending for the member's own reminders, whatever `sharing` says; left out by an older server. An app that doesn't know it goes by `sharing` alone.",
       ),
+    sendFor: sendForSchema.optional(),
   })
   .describe("What became of the upload.");
 export type UploadPositionsResult = z.infer<typeof uploadPositionsResultSchema>;

@@ -32,7 +32,7 @@ unless the platform has them.
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
-| `POST /api/v1/location/positions` | edit, app only | `{ positions: [{ id, recordedAt, latitude, longitude, accuracyM, mode, moving?, silentAtRest?, batteryPercent }] }`, 1–100, oldest first → 200 `{ refused: [{ id, reason }], watched, sharing, sendForOwnReminders }` |
+| `POST /api/v1/location/positions` | edit, app only | `{ positions: [{ id, recordedAt, latitude, longitude, accuracyM, mode, moving?, silentAtRest?, batteryPercent }] }`, 1–100, oldest first → 200 `{ refused: [{ id, reason }], watched, sharing, sendForOwnReminders, sendFor }` |
 | `PUT /api/v1/location/phone-state` | edit, app only | `{ state: "ok" \| "location-off" \| "permission-revoked" }` → 204 |
 
 - **Positions** ([0004](decisions/0004-sending-and-offline-queue.md#decision),
@@ -42,8 +42,8 @@ unless the platform has them.
   `longitude-out-of-range`, `too-old` (older than a history setting of 1 day
   or more, [data.md › History](data.md#history)) or `from-the-future` (more
   than 5 minutes ahead of the server's clock). A position taken while the
-  member neither shared nor sent for their own reminders is refused as
-  `not-sharing` (below). `moving` says whether
+  member neither shared nor sent for their own reminders or for connections is
+  refused as `not-sharing` (below). `moving` says whether
   the phone was moving, also in `live` mode; it is left out while the phone
   doesn't know, and by an older app
   ([0010](decisions/0010-who-is-moving.md#decision)). `silentAtRest` is true when
@@ -57,11 +57,16 @@ unless the platform has them.
 - **Each position is sorted by when it was taken,** not by the state at upload
   ([0011](decisions/0011-reminders-at-a-place.md#decision)). Taken while the
   member shared, it is stored and shown as ever, also when it is uploaded in a
-  later pause. Taken while they didn't, but sent for their own reminders, it
-  goes only to their [own track](data.md#tables), which nobody else sees.
+  later pause. Taken while they didn't, but sent for their own reminders or for
+  connections, it goes only to the [own track](data.md#tables) of what it was sent
+  for, which no family member sees.
 - **`sendForOwnReminders`** says whether the phone goes on sending for the
   member's own reminders, whatever `sharing` says. `sharing` keeps its meaning,
-  so an older app, which doesn't know the field, still stops on `off`.
+  so an older app, which doesn't know the field, still stops on `off`. It never
+  becomes true for connections.
+- **`sendFor`** lists everything to go on sending for beside sharing:
+  `own-reminders`, `connections`, both or neither. An app ignores one it doesn't
+  know ([when](../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)).
 - **Phone state** is what the phone sees of its own location, sent when it
   changes; for a Child without control, `location-off` and
   `permission-revoked` show on the map and notify the Parents
@@ -145,12 +150,12 @@ unless the platform has them.
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
-| `GET /api/v1/location/places` | view | → `{ places: [{ id, name, latitude, longitude, radiusM, icon, createdBy, isHome }] }` |
+| `GET /api/v1/location/places` | view | → `{ places: [{ id, name, latitude, longitude, radiusM, icon, createdBy, connectionsMayKnow }] }` |
 | `POST /api/v1/location/places` | edit | `{ name, latitude, longitude, radiusM, icon }` (50–1000, 150 when left out; `pin` when left out) → 201, the place |
 | `PATCH /api/v1/location/places/:placeId` | edit | any of the same → 200 |
 | `DELETE /api/v1/location/places/:placeId` | edit; creator, Parent or admin | → 204; others 403 `forbidden` |
-| `PUT /api/v1/location/places/:placeId/home` | edit, Parent | marks it as Home in place of any other → 200, the place; others 403 `forbidden` |
-| `DELETE /api/v1/location/places/:placeId/home` | edit, Parent | takes the mark off → 200, the place; others 403 `forbidden` |
+| `PUT /api/v1/location/places/:placeId/connections` | edit, Parent | ticks it, so connections may know who is there → 200, the place; others 403 `forbidden` |
+| `DELETE /api/v1/location/places/:placeId/connections` | edit, Parent | takes the tick off → 200, the place; others 403 `forbidden` |
 | `GET /api/v1/location/place-alerts` | view | → `{ alerts: [{ placeId, memberId, onArrive, onLeave }] }` |
 | `PUT /api/v1/location/place-alerts` | view | the whole list → 200 |
 | `GET /api/v1/location/search?q=&lang=` | edit | 3–100 characters → `{ source: map-file \| maptiler \| stadia \| null, results: [{ name, area, kind, latitude, longitude }] }`, at most 20; a hosted search unreachable is 502 `address-search-unavailable` ([maps.md](maps.md#address-search)) |
@@ -158,23 +163,30 @@ unless the platform has them.
 - An alert about a member who doesn't share with the caller now is kept but
   sends nothing ([0009](decisions/0009-places-and-alerts.md#decision)).
 
-**Home or away for connections** ([integrations](../integrations/home-assistant.md#home-or-away))
+**What connections know** ([integrations](../integrations/home-assistant.md#places-for-connections)),
+on the server only so far: the [web app](/tasks/7a342dca-db93-4b33-b8a9-d3f5f28fdf6a) and the
+[mobile app](/tasks/23fed896-1b02-40f7-8bb5-783da871286f) come next.
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
-| `GET /api/v1/location/home-or-away/me` | view | → `{ connectionsMayKnow, decidedBy: member \| parent, state, unknownBecause, connections: [{ id, name }] }`; `state` is what connections are told now, null while off |
-| `PUT /api/v1/location/home-or-away/me` | view | `{ connectionsMayKnow }` → 200, the same shape; 403 `child-without-control` |
-| `GET`, `PUT /api/v1/location/home-or-away/:memberId` | view, Parent | the same for a Child without control; any other caller or member is 403 `forbidden` |
+| `GET /api/v1/location/connections/me` | view | → `{ mayKnow, withoutSharing, decidedBy: member \| parent, connections: [{ id, name }], places: [{ id, name, icon }], told: [{ placeId, state }], unknownBecause }` |
+| `PUT /api/v1/location/connections/me` | view | `{ mayKnow }` → 200, the same shape; 403 `child-without-control`; a yes in a shared device's session 403 `shared-device` |
+| `GET`, `PUT /api/v1/location/connections/:memberId` | view, Parent | the same for a Child without control; any other caller or member is 403 `forbidden`, an unknown one 404 `not-found` |
+| `PUT /api/v1/location/sending/phone` | edit, app only | `{ canSendFor: ["own-reminders", "connections"] }` → 200 `{ sendFor }` |
 
-A connection reads who is home at `GET /api/v1/integrations/home-or-away`
-([integrations api](../integrations/api.md)), which answers with Location
-switched off too.
-
-**Decided, not built:** [places for connections](../integrations/decisions/0008-places-for-connections.md)
-replaces these routes, `isHome` with its two routes, and the four home events below.
-The upload's answer gains `sendFor`, and `sendForOwnReminders` keeps its meaning
-([when the phone sends](../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)).
-The new routes are in the [integrations api](../integrations/api.md#places-for-connections-not-built).
+- **`told`** is what connections are told now, `at`, `not-at` or `unknown` for each
+  ticked place, and null while the choice is off. `unknownBecause` says why every
+  place is `unknown`
+  ([the reasons](../integrations/decisions/0008-places-for-connections.md#the-choice)).
+- **`withoutSharing`** comes with a member's own yes. A Parent's yes for a Child never
+  sets it.
+- **The phone** reports what it can send for, at start and whenever a choice changes.
+  A purpose the server doesn't know is ignored. Older apps call
+  `/location/reminders/phone` (below), and count as too old for connections: only what
+  the member shares reaches one from them.
+- **A connection** reads `GET /api/v1/integrations/places`
+  ([integrations api](../integrations/api.md#routes)), which answers with Location
+  switched off too.
 
 **Reminders** ([reminders.md](reminders.md)), each member's own: another
 member's answers 404 `not-found`, as an unknown one does.
@@ -234,9 +246,8 @@ member's answers 404 `not-found`, as an unknown one does.
 | `location.place-changed` | `placeId` | everyone with view | places are shared items, live as other modules' ([live-updates 0002](../live-updates/decisions/0002-live-changes-per-module.md)) |
 | `location.place-deleted` | `placeId` | everyone with view | the same |
 | `location.map-changed` | none | everyone with view | an admin changed the map's source, or a map file finished downloading; the apps refetch `GET /api/v1/location/map` and draw the map again ([location-fixes](design/location-fixes.html#a-source)) |
-| `location.member-got-home`, `location.member-left-home`, `location.someone-home` | `memberId` | connections with "Know who is home", while every member it tells of lets them; never a member | [integrations](../integrations/home-assistant.md#events) |
-| `location.everyone-out` | none | the same | [integrations](../integrations/home-assistant.md#events) |
-| `location.reminders-changed` | none | the reminders' owner alone | their reminders, their switch or what their phone can do changed, or one came; their reminders refetch ([reminders.md](reminders.md)) |
+| `location.member-arrived-at-place`, `location.member-left-place` | `memberId`, `placeId` | connections with "Know which places members are at", while the member lets them and the place is ticked; never a member | [integrations](../integrations/home-assistant.md#events) |
+| `location.reminders-changed` | none | the reminders' owner alone | their reminders, their switch, or what their phone can or is to send for changed, or one came; their reminders refetch ([reminders.md](reminders.md)) |
 
 - `position-changed` goes at most once per upload, when the member's newest
   position changed. A state change seen by a viewer ("Paused until …", location

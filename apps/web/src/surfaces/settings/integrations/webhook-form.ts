@@ -53,16 +53,21 @@ function addressProblem(address: string, inHomeNetwork: boolean): WebhookFormPro
   return protocol === "https:" ? undefined : "addressNeedsHome";
 }
 
-/** The webhook the form describes, or what stops it from being one. */
+/**
+ * The webhook the form describes, or what stops it from being one. It may be told about nothing
+ * only while `saved` is: the update that ended home or away left some webhooks so.
+ */
 export function webhookOf(
   form: WebhookForm,
+  saved?: Webhook,
 ):
   | { readonly fields: WebhookFields }
   | { readonly fields: undefined; readonly problems: WebhookFormProblems } {
   const name = form.name.trim();
   const address = form.address.trim();
   const problem = addressProblem(address, form.inHomeNetwork);
-  if (name !== "" && problem === undefined && form.events.length > 0) {
+  const eventsMissing = form.events.length === 0 && saved?.events.length !== 0;
+  if (name !== "" && problem === undefined && !eventsMissing) {
     return {
       fields: { name, address, inHomeNetwork: form.inHomeNetwork, events: [...form.events] },
     };
@@ -72,7 +77,19 @@ export function webhookOf(
     problems: {
       ...(name === "" ? { name: "nameRequired" } : {}),
       ...(problem === undefined ? {} : { address: problem }),
-      ...(form.events.length === 0 ? { events: "eventsRequired" } : {}),
+      ...(eventsMissing ? { events: "eventsRequired" } : {}),
     },
   };
+}
+
+/**
+ * What an edit asks to change. Events left as they were aren't sent, as saving them says that a
+ * webhook to set up again is set up
+ * (docs/integrations/decisions/0008-places-for-connections.md#how-home-or-away-ends-user).
+ */
+export function changeOf(fields: WebhookFields, saved: Webhook): Partial<WebhookFields> {
+  const { events, ...others } = fields;
+  const sameEvents =
+    events.length === saved.events.length && events.every((event) => saved.events.includes(event));
+  return sameEvents ? others : fields;
 }

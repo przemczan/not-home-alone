@@ -15,9 +15,10 @@ export interface ModuleSwitches {
   isOn(moduleKey: string): boolean;
 }
 
-/** The members' choice that others may know when they are home. */
-export interface HomeOrAwayChoice {
-  mayKnowWhenHome(memberId: string): boolean;
+/** What others may know of the places members are at. */
+export interface ConnectionPlacesChoice {
+  /** Whether the member lets them know and the place is ticked, both now. */
+  mayKnowOf(memberId: string, placeId: string): boolean;
   /** Tells the members who chose it that one more webhook may know; never throws. */
   connectionMayKnow(webhook: { readonly id: string; readonly name: string }): void;
 }

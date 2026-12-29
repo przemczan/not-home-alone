@@ -9,16 +9,7 @@ import {
   type Place,
   type PlaceIcon,
 } from "@nothomealone/contracts";
-import {
-  Alert,
-  Button,
-  EmptyState,
-  Icon,
-  Input,
-  RadioGroup,
-  Switch,
-  useToast,
-} from "@nothomealone/design-system";
+import { Alert, Button, EmptyState, Icon, Input, RadioGroup } from "@nothomealone/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,7 +17,6 @@ import {
   useAddLocationPlace,
   useChangeLocationPlace,
   useLocationPlaces,
-  useSetLocationHome,
 } from "../../api/location.ts";
 import { RouterButtonLink, RouterIconButtonLink } from "../../shell/router-button-link.tsx";
 import { FamilyMap } from "./family-map.tsx";
@@ -35,13 +25,7 @@ import { circleSpots, type MapCentre, type MapSpot } from "./map-view.ts";
 import { PlaceGlyph } from "./place-icons.tsx";
 import { placeHref, placesPath } from "./paths.ts";
 import { PlacePaneHeading, PlacesLayout, PlacesNotLoaded } from "./places-page.tsx";
-import {
-  mapPlacesOf,
-  placesSpots,
-  useCanEditLocation,
-  useMayMarkHome,
-  useRadiusText,
-} from "./places.ts";
+import { mapPlacesOf, placesSpots, useCanEditLocation, useRadiusText } from "./places.ts";
 
 /** The slider's step, in metres. */
 const RADIUS_STEP_M = 10;
@@ -83,38 +67,6 @@ function changesOf(place: Place, draft: PlaceDraft): ChangePlace | undefined {
   return Object.keys(changes).length === 0 ? undefined : changes;
 }
 
-/**
- * "The family lives here", for a Parent, which marks the place as Home on Save: it says which place
- * loses the mark, as only one has it.
- */
-function HomeSwitch({
-  isHome,
-  others,
-  onChange,
-}: {
-  readonly isHome: boolean;
-  readonly others: readonly Place[];
-  readonly onChange: (isHome: boolean) => void;
-}) {
-  const { t } = useTranslation("location");
-  const replaced = isHome ? others.find((other) => other.isHome === true) : undefined;
-  return (
-    <>
-      <Switch
-        label={t("places.home.switch")}
-        description={t("places.home.switchDescription")}
-        checked={isHome}
-        onChange={onChange}
-      />
-      {replaced === undefined ? null : (
-        <Alert tone="warning" title={t("places.home.replaces", { place: replaced.name })}>
-          {t("places.home.replacesBody")}
-        </Alert>
-      )}
-    </>
-  );
-}
-
 /** The pin in the map's middle, its point on the spot, which the map moves under. */
 function DropPin() {
   return (
@@ -141,7 +93,6 @@ function PlaceForm({
   saveLabel,
   saving,
   error,
-  homeError = null,
   onSave,
 }: {
   readonly title: string;
@@ -153,7 +104,6 @@ function PlaceForm({
     readonly radiusM: number;
     readonly icon: PlaceIcon;
     readonly pin?: MapCentre;
-    readonly isHome: boolean;
   };
   /** The family's other places, faint on the map. */
   readonly others: readonly Place[];
@@ -161,19 +111,13 @@ function PlaceForm({
   readonly saveLabel: string;
   readonly saving: boolean;
   readonly error: unknown;
-  /** Why the Home mark couldn't be saved, once the rest was. */
-  readonly homeError?: unknown;
-  /** `isHome` is undefined while the Parent leaves the mark as it is. */
-  readonly onSave: (draft: PlaceDraft, isHome: boolean | undefined) => void;
+  readonly onSave: (draft: PlaceDraft) => void;
 }) {
   const { t } = useTranslation("location");
   const radiusText = useRadiusText();
   const [name, setName] = useState(initial.name);
   const [radiusM, setRadiusM] = useState(initial.radiusM);
   const [icon, setIcon] = useState(initial.icon);
-  const mayMarkHome = useMayMarkHome();
-  // Undefined until switched, so a mark another Parent moves meanwhile isn't moved back.
-  const [isHome, setIsHome] = useState<boolean>();
   const [mapCentre, setMapCentre] = useState<MapCentre>();
   const centre = mapCentre ?? initial.pin;
   const [nameMissing, setNameMissing] = useState(false);
@@ -194,16 +138,13 @@ function PlaceForm({
       return;
     }
     if (centre === undefined) return;
-    onSave(
-      {
-        name: name.trim(),
-        latitude: rounded(centre.latitude),
-        longitude: rounded(centre.longitude),
-        radiusM,
-        icon,
-      },
-      isHome === initial.isHome ? undefined : isHome,
-    );
+    onSave({
+      name: name.trim(),
+      latitude: rounded(centre.latitude),
+      longitude: rounded(centre.longitude),
+      radiusM,
+      icon,
+    });
   }
 
   return (
@@ -276,12 +217,8 @@ function PlaceForm({
                 setIcon(placeIcons.find((key) => key === value) ?? PLACE_ICON_DEFAULT);
               }}
             />
-            {mayMarkHome ? (
-              <HomeSwitch isHome={isHome ?? initial.isHome} others={others} onChange={setIsHome} />
-            ) : null}
             <p className="m-0 type-body-sm text-muted-foreground">{t("places.form.pinHint")}</p>
             {error !== null && <Alert tone="danger">{t("places.form.saveFailed")}</Alert>}
-            {homeError !== null && <Alert tone="danger">{t("places.home.saveFailed")}</Alert>}
           </div>
           <div className="sticky bottom-0 mt-auto flex gap-2 border-0 border-t border-solid border-border bg-card p-4">
             <RouterButtonLink to={placesPath} href={backHref} variant="secondary">
@@ -360,8 +297,6 @@ function NewPlaceForm() {
   const places = useMemo(() => loaded ?? [], [loaded]);
   const { people } = useLocationPeople();
   const add = useAddLocationPlace();
-  const setHome = useSetLocationHome();
-  const toast = useToast();
 
   const members = (people?.sharing ?? []).filter(isOnMap).flatMap((person): MapSpot[] => {
     const latest = person.location.latest;
@@ -369,20 +304,12 @@ function NewPlaceForm() {
   });
   const frameSpots = members.length > 0 ? members : placesSpots(places);
 
-  async function save(draft: PlaceDraft, isHome: boolean | undefined) {
+  async function save(draft: PlaceDraft) {
     let place: Place;
     try {
       place = await add.mutateAsync(draft);
     } catch {
       return; // Said in the form, from `add.error`.
-    }
-    if (isHome === true) {
-      try {
-        await setHome.mutateAsync({ placeId: place.id, isHome });
-      } catch {
-        // The place is added, so saving the form again would add a second one.
-        toast.show({ tone: "danger", title: t("places.home.saveFailed") });
-      }
     }
     void navigate({ href: placeHref(place.id) });
   }
@@ -396,14 +323,13 @@ function NewPlaceForm() {
         name: "",
         radiusM: PLACE_RADIUS_DEFAULT_M,
         icon: PLACE_ICON_DEFAULT,
-        isHome: false,
       }}
       others={places}
       frameSpots={frameSpots.length > 0 ? frameSpots : undefined}
       saveLabel={t("places.form.save")}
-      saving={add.isPending || setHome.isPending}
+      saving={add.isPending}
       error={add.error}
-      onSave={(draft, isHome) => void save(draft, isHome)}
+      onSave={(draft) => void save(draft)}
     />
   );
 }
@@ -424,7 +350,6 @@ function EditPlaceForm({ placeId }: { readonly placeId: string }) {
   const navigate = useNavigate();
   const places = useLocationPlaces();
   const change = useChangeLocationPlace(placeId);
-  const setHome = useSetLocationHome();
   const place = places.data?.places.find((each) => each.id === placeId);
   const others = useMemo(
     () => places.data?.places.filter((other) => other.id !== placeId) ?? [],
@@ -436,15 +361,13 @@ function EditPlaceForm({ placeId }: { readonly placeId: string }) {
   }
   if (place === undefined) return <GonePlace />;
 
-  async function save(current: Place, draft: PlaceDraft, isHome: boolean | undefined) {
+  async function save(current: Place, draft: PlaceDraft) {
     change.reset();
-    setHome.reset();
     const changes = changesOf(current, draft);
     try {
       if (changes !== undefined) await change.mutateAsync(changes);
-      if (isHome !== undefined) await setHome.mutateAsync({ placeId, isHome });
     } catch {
-      return; // Said in the form; what was saved isn't sent again.
+      return; // Said in the form, from `change.error`.
     }
     void navigate({ href: placeHref(placeId) });
   }
@@ -459,15 +382,13 @@ function EditPlaceForm({ placeId }: { readonly placeId: string }) {
         radiusM: place.radiusM,
         icon: place.icon,
         pin: { latitude: place.latitude, longitude: place.longitude },
-        isHome: place.isHome === true,
       }}
       others={others}
       frameSpots={circleSpots(place)}
       saveLabel={t("places.form.saveChanges")}
-      saving={change.isPending || setHome.isPending}
+      saving={change.isPending}
       error={change.error}
-      homeError={setHome.error}
-      onSave={(draft, isHome) => void save(place, draft, isHome)}
+      onSave={(draft) => void save(place, draft)}
     />
   );
 }

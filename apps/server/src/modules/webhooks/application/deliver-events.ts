@@ -9,7 +9,7 @@ import type { Outbox, OutboxEvent, TryFailure, WaitingDelivery } from "../ports/
 import type {
   AdminAlerts,
   Clock,
-  HomeOrAwayChoice,
+  ConnectionPlacesChoice,
   ModuleSwitches,
   TransactionRunner,
 } from "../ports/surroundings.ts";
@@ -36,7 +36,7 @@ export interface DeliverEventsDependencies {
   readonly sender: WebhookSender;
   readonly transactions: TransactionRunner;
   readonly modules: ModuleSwitches;
-  readonly homeOrAway: Pick<HomeOrAwayChoice, "mayKnowWhenHome">;
+  readonly connectionPlaces: Pick<ConnectionPlacesChoice, "mayKnowOf">;
   readonly alerts: AdminAlerts;
   readonly clock: Clock;
   readonly logger: Logger;
@@ -192,12 +192,13 @@ export class DeliverEvents {
 
   /** Asked before every try, as each part may have changed since the event was kept. */
   #mayStillBeTold(webhook: Webhook, event: OutboxEvent, now: Date): boolean {
-    const { modules, homeOrAway } = this.#dependencies;
+    const { modules, connectionPlaces } = this.#dependencies;
     return (
       wants(webhook, event.type) &&
       modules.isOn(event.moduleKey) &&
       (event.giveUpAt === null || now <= event.giveUpAt) &&
-      event.about.every((memberId) => homeOrAway.mayKnowWhenHome(memberId))
+      (event.about === null ||
+        connectionPlaces.mayKnowOf(event.about.memberId, event.about.placeId))
     );
   }
 
@@ -271,7 +272,7 @@ export class DeliverEvents {
       familyId: webhook.familyId,
       ...bodies.ofTest(webhook.familyId, happenedAt),
       moduleKey,
-      about: [],
+      about: null,
       happenedAt,
       giveUpAt: null,
     };

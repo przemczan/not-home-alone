@@ -21,6 +21,7 @@ import {
   type ScriptRun,
   shimLog,
   wrapperScript,
+  writeStubNode,
 } from "./harness.ts";
 
 const SERVER_DIR = "/opt/nothomealone/current/server";
@@ -51,12 +52,7 @@ function installedHost(options: HostOptions = {}): Sandbox {
   const at = (path: string) => join(sandbox.root, path);
   mkdirSync(at(`${SERVER_DIR}/dist`), { recursive: true });
   writeFileSync(at(`${SERVER_DIR}/dist/cli.js`), "// stand-in\n");
-  mkdirSync(at("/opt/nothomealone/current/node/bin"), { recursive: true });
-  writeFileSync(
-    at(NODE),
-    `#!/usr/bin/env bash\nexec "${join(sandbox.shims, "dispatch")}" node "$0" "$@"\n`,
-    { mode: 0o755 },
-  );
+  writeStubNode(sandbox, at(NODE));
   mkdirSync(at(DATA_DIR), { recursive: true });
   if (options.credential ?? true) {
     mkdirSync(at("/etc/nothomealone/credentials"), { recursive: true });

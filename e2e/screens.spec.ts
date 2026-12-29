@@ -179,7 +179,7 @@ async function makeEverything(page: Page): Promise<Made> {
       address: "https://webhook.example/family",
       inHomeNetwork: false,
       // No test's family shares where it is, so nothing is ever sent.
-      events: ["someone-gets-home-or-leaves"],
+      events: ["someone-arrives-at-a-place"],
     },
   });
   expect(webhook.status(), "making a webhook").toBe(201);

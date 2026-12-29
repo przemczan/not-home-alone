@@ -9,18 +9,16 @@ import {
   calendarEvents,
   calendarRoutes,
   chatRoutes,
-  everyoneOutEvent,
   integrationSessionActionRoutes,
   integrationSessionRoutes,
-  memberGotHomeEvent,
-  memberLeftHomeEvent,
+  memberArrivedAtPlaceEvent,
+  memberLeftPlaceEvent,
+  placesForConnectionsRoutes,
   problemTypes,
   shoppingListEvents,
   shoppingListRoutes,
-  someoneHomeEvent,
   tasksEvents,
   tasksRoutes,
-  whoIsHomeRoutes,
   type LiveEvent,
 } from "@nothomealone/contracts";
 import { z } from "zod";
@@ -35,12 +33,7 @@ import {
 import { LiveSocket } from "./live-socket.ts";
 import { Recorder } from "./recorder.ts";
 
-const HOME_OR_AWAY_EVENTS = [
-  memberGotHomeEvent,
-  memberLeftHomeEvent,
-  everyoneOutEvent,
-  someoneHomeEvent,
-];
+const PLACE_EVENTS = [memberArrivedAtPlaceEvent, memberLeftPlaceEvent];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -53,8 +46,8 @@ const eventIdsSchema = z.object({
 
 /** Where what an event names is read, as docs/integrations/api.md#events-for-connections says. */
 function pathToRead(event: LiveEvent): string | undefined {
-  if (HOME_OR_AWAY_EVENTS.some(({ type }) => type === event.type)) {
-    return whoIsHomeRoutes.getWhoIsHome.path;
+  if (PLACE_EVENTS.some(({ type }) => type === event.type)) {
+    return placesForConnectionsRoutes.getPlacesForConnections.path;
   }
   const { eventId, listId, taskId } = eventIdsSchema.parse(event);
   if (eventId !== undefined) {
@@ -105,12 +98,12 @@ class HomeAssistantCheck {
     if (views.has("tasks")) await this.#check("Tasks", () => this.#readTasks());
     else this.#skip("Tasks", "the connection has no view on it");
 
-    const homeOrAway = whoIsHomeRoutes.getWhoIsHome;
-    if (abilities.knowWhoIsHome) await this.#check("Home or away", () => this.#readHomeOrAway());
+    const places = placesForConnectionsRoutes.getPlacesForConnections;
+    if (abilities.knowWhoIsHome) await this.#check("Places", () => this.#readPlaces());
     else {
       await this.#checkRefused(
-        "Home or away without the ability",
-        homeOrAway,
+        "Places without the ability",
+        places,
         problemTypes.connectionAbilityNeeded,
       );
     }
@@ -129,7 +122,7 @@ class HomeAssistantCheck {
       ...(views.has("calendar") ? calendarEvents : []),
       ...(views.has("shopping-list") ? shoppingListEvents : []),
       ...(views.has("tasks") ? tasksEvents : []),
-      ...(abilities.knowWhoIsHome ? HOME_OR_AWAY_EVENTS : []),
+      ...(abilities.knowWhoIsHome ? PLACE_EVENTS : []),
     ].map(({ type }) => type);
     await this.#check("Live events", () => this.#follow(eventTypes));
     return this.#failures;
@@ -170,14 +163,13 @@ class HomeAssistantCheck {
     return counted(tasks.length, "open task");
   }
 
-  async #readHomeOrAway(): Promise<string> {
-    const route = whoIsHomeRoutes.getWhoIsHome;
-    const { members, everyoneOut } = await this.#session.call({
+  async #readPlaces(): Promise<string> {
+    const route = placesForConnectionsRoutes.getPlacesForConnections;
+    const { places, members } = await this.#session.call({
       ...route,
       answer: route.responses[200],
     });
-    const out = everyoneOut ? "everyone who shares it is out" : "not everyone is out";
-    return `${counted(members.length, "member shares", "members share")} it; ${out}`;
+    return `${counted(places.length, "place")} ticked, ${counted(members.length, "member")} chose it`;
   }
 
   /**

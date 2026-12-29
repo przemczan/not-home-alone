@@ -4,7 +4,7 @@ A Parent marks one place as Home. Connections learn home, away or unknown for
 members who chose to share it, and nothing more. "Everyone is out" counts only
 them, and an unknown member keeps it from being true.
 
-- **Status:** replaced by [0008](0008-places-for-connections.md), 2026-12-29. Still what runs, until the release with 0008. Settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). **Built.** The points marked "product choice" were accepted by the CTO in the user's place, and the user can still change them ([list](../spec.md#product-choices)).
+- **Status:** replaced by [0008](0008-places-for-connections.md), 2026-12-29. The server no longer runs it. Settled, 2026-12-26, in [Integrations: spec, decisions and build plan](/tasks/ba5752f1-9a08-441e-8767-33df64de7fd7), on what the user agreed in the Initiative [Integrations](/work/initiatives/db4eaaee-3bcb-4dd7-aef0-283975a5d6a1). It was built, and the points marked "product choice" were accepted by the CTO in the user's place, and the user can still change them ([list](../spec.md#product-choices)).
 
 ## Context
 

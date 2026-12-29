@@ -73,8 +73,6 @@ import com.nothomealone.resources.location_places_card_tell_me_when
 import com.nothomealone.resources.location_places_delete_failed
 import com.nothomealone.resources.location_places_delete_forbidden
 import com.nothomealone.resources.location_places_delete_title
-import com.nothomealone.resources.location_places_home_badge
-import com.nothomealone.resources.location_places_home_save_failed
 import com.nothomealone.resources.location_places_no_alerts
 import com.nothomealone.resources.location_places_place_back
 import com.nothomealone.resources.location_places_place_gone_body
@@ -132,7 +130,6 @@ import org.koin.core.parameter.parametersOf
 fun PlaceScreen(
     placeId: String,
     added: Boolean,
-    homeNotSaved: Boolean,
     navigator: ShellNavigator,
     viewModel: PlaceViewModel = koinViewModel(key = "location-place-$placeId") { parametersOf(placeId) },
     renderers: FamilyMapRenderers = koinInject(),
@@ -149,13 +146,7 @@ fun PlaceScreen(
     LaunchedEffect(place?.name) {
         if (!added || saidAdded || place == null) return@LaunchedEffect
         saidAdded = true
-        snackbar.show(
-            if (homeNotSaved) {
-                getString(Res.string.location_places_home_save_failed)
-            } else {
-                getString(Res.string.location_places_added, place.name)
-            },
-        )
+        snackbar.show(getString(Res.string.location_places_added, place.name))
     }
     LaunchedEffect(viewModel) {
         viewModel.notices.collect { notice ->
@@ -387,7 +378,7 @@ private fun optionsPanel(
 ): DockPanel {
     val place = details.place
     return DockPanel(key = "place-options", title = place.name, onClose = onClose) {
-        PanelTitle(place.name, supporting = placeText(details))
+        PanelTitle(place.name, supporting = aroundText(details.place.radiusMeters))
         if (details.mayEdit) {
             OptionRow(
                 text = stringResource(Res.string.location_phone_places_open_in_maps),
@@ -414,13 +405,6 @@ private fun optionsPanel(
     }
 }
 
-/** "150 m around", and that it is Home when it is. */
-@Composable
-private fun placeText(details: PlaceDetails): String {
-    val around = aroundText(details.place.radiusMeters)
-    return if (details.isHome) around + LINE_SEPARATOR + stringResource(Res.string.location_places_home_badge) else around
-}
-
 /** The member's own alerts for a place: folded, how many are on; open, whom they are about. */
 @Composable
 private fun alertsPanel(
@@ -444,7 +428,7 @@ private fun alertsPanel(
                         0 -> stringResource(Res.string.location_places_no_alerts)
                         else -> pluralStringResource(Res.plurals.location_places_alerts_on, on, on)
                     },
-                supporting = placeText(details),
+                supporting = aroundText(details.place.radiusMeters),
                 lead = { LeadTile(if (on == null || on == 0) Res.drawable.ic_bell else Res.drawable.ic_bell_ring) },
                 onClick = { onViewChange(PanelView.Open) },
                 modifier = Modifier.testTag("location-place-line"),

@@ -468,6 +468,8 @@ are in the `notifications` namespace, under the type's name.
 | `backups-work-again` | none | set by part 12 | part 12's backup run |
 | `ai-provider-needs-admin` | `context`: why calls fail, one of `aiProviderAdminReasons` | `/settings/integrations` | the first ["Just say it"](../integrations/ai-provider.md#when-it-fails) that fails so, until a call works again |
 | `webhook-switched-off` | `context`: `gone` or `failing`; `name`: the webhook's | `/settings/integrations` | a [webhook](../integrations/webhooks.md#retries-and-giving-up) that answered 410 Gone or failed for 5 days |
+| `connections-need-update` | none | `/settings/integrations` | the first start after the update that ended [home or away](../integrations/decisions/0008-places-for-connections.md#how-home-or-away-ends-user), while a connection may know who is home |
+| `webhooks-to-set-up-again` | `names`: the webhooks', joined with commas | `/settings/integrations` | the same start, when webhooks were told of home or away |
 
 The texts show numbers with `{{free, number}}`, so each language writes them
 its own way (`3,5` in Polish).

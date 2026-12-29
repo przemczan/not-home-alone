@@ -30,8 +30,13 @@ and its migrations run at start whether the module is on or off
   until, stopped, "Decides about their own location" for a Child, when the
   one-time notice was shown, the default check-in recipients, the newest
   state the phone reported (location off, permission revoked) with when, and
-  `connections_may_know_when_home`, off until chosen
-  ([integrations](../integrations/home-assistant.md#who-chooses)).
+  what connections may know
+  ([integrations](../integrations/home-assistant.md#who-chooses)):
+  `connections_may_know_when_home`, the choice, off until chosen, under the name it
+  had as home or away; `connections_without_sharing_since`, from when it covers
+  sending without sharing, null while it doesn't; and
+  `connections_without_sharing_to_ask`, set by the upgrade for a yes from before,
+  until the member was asked once.
 - `location_sharing_choices`: (`member_id`, `viewer_id`) for each member a
   Parent, or a Child with control, chose to share with, and each other Child a
   Child without control chose.
@@ -53,8 +58,9 @@ and its migrations run at start whether the module is on or off
 - `location_places`: `id`, `family_id`, `name`, `latitude`, `longitude`,
   `radius_m` (an integer, 50–1000, 150 by default), `icon` (one of the eight
   in [places.md](places.md), `pin` by default), `created_by`,
-  `created_at`, `updated_at`, and `is_home`, which a unique index allows on one
-  place of a family at most.
+  `created_at`, `updated_at`, and `connections_may_know`, a Parent's tick, on any
+  number of places. `is_home` is no longer read: it stays so that the server before
+  can start again after a rollback.
 - `location_place_alerts`: (`member_id` who is told, `place_id`,
   `subject_member_id` they are told about, `on_arrive`, `on_leave`).
 - `location_place_presence`: (`member_id`, `place_id`, `since`), the places a
@@ -69,29 +75,33 @@ and its migrations run at start whether the module is on or off
   late) and `deleted_at`, while it can still be restored.
 - `location_own_latest` and `location_own_place_presence`, the **own track**:
   the member's newest position, with `silent_at_rest` as above, and the places they are inside by it, with no
-  history. Every accepted position of theirs feeds it, shared or not.
+  history. Every shared position feeds it, and those sent for own reminders.
 - `location_own_reminder_consents`: since when "Use my location for my own
   reminders" is on; no row while it is off.
 - `location_reminder_phones`: per app session, whether that phone can send for
-  own reminders, and whether it was last told to.
+  own reminders and for connections, and whether it was last told to, each on its
+  own.
 
-**Nothing but the member's own reminders may read the own track.** A position
-sent only for them is never written to `location_positions`, `location_latest` or
-`location_place_presence`. Whatever else needs to know where a member is reads
-those shared tables: the map, alerts, reminders about someone else, and also
-Home Assistant's home-or-away.
+**What connections are told**
+([integrations 0008](../integrations/decisions/0008-places-for-connections.md#the-own-track)):
 
-**This rule changes on purpose, decided and not built.** With
-[places for connections](../integrations/decisions/0008-places-for-connections.md#the-own-track), what connections are told becomes the
-own track's second reader, only for positions taken while the member allowed that.
-No family member ever sees it, a Parent or an admin included. Then too:
+- `location_connection_latest` and `location_connection_place_presence`, the own
+  track's second part: the newest position of a member who lets connections know, and
+  the places they are inside by it, ticked or not. Only ticked ones are told. Shared
+  positions feed it, and those sent for connections.
+- `location_home_or_away_endings`: a row for each family whose admins are still to be
+  told, once, that home or away ended.
 
-- each use keeps its own record of the places the member is inside, so a position
-  sent for one use never reaches the other;
-- turning one use off deletes its record, and the newest position too unless the
-  other use may have it, so the reminders' switch alone no longer clears everything;
-- `location_places.is_home` becomes a tick that any number of places may have, and
-  `location_sharing` also keeps whether the choice covers sending without sharing.
+**Two things may read the own track:** the member's own reminders, and what
+connections are told, each only for positions taken while the member allowed that
+use. No family member ever sees it, a Parent or an admin included.
+
+- **Each use has its own two tables,** so a position sent only for reminders never
+  reaches a connection, and one sent only for connections makes no reminder come.
+- A position sent only for either is never written to `location_positions`,
+  `location_latest` or `location_place_presence`. Whatever else needs to know where a
+  member is reads those shared tables: the map, alerts and reminders about someone
+  else.
 
 **Family settings,** set by admins: history days, the map area and the hosted
 map with its key ([maps.md](maps.md)).
@@ -117,8 +127,10 @@ From [0006](decisions/0006-storage-and-retention.md#decision):
 
 ## Reminders
 
-- **The own track** goes when the member turns the switch off and whenever their
-  history is deleted, by them or by a Parent.
+- **The own track's part for reminders** goes when the member turns the switch off.
+  **Its part for connections** goes when they turn that choice off, and when nothing
+  allows it any more, such as in a pause without a yes to sending without sharing.
+  Both go whenever their history is deleted, by them or by a Parent.
 - **The hourly chore** deletes one-time reminders that came over 30 days ago,
   those deleted over a day ago, and the phones whose session ended. It runs
   while the module is switched off too.
@@ -146,7 +158,8 @@ position is personal, never a shared item kept under their name
 created are shared items: they stay, under the name marked removed.
 
 It also deletes the reminders the member set and those about them, their own
-track, their consent and what their phones reported.
+track, what connections are told of them included, their consent and what their
+phones reported.
 
 ## A switched-off module
 

@@ -13,6 +13,7 @@ import { moduleRoute, type ModuleRoute } from "../../../../platform/modules/inde
 import type { OwnLocationForReminders } from "../../application/own-location-for-reminders.ts";
 import type { ReminderOwner, ReminderView } from "../../application/reminder-views.ts";
 import type { OwnReminders, ReminderChange, ReminderChoice } from "../../application/reminders.ts";
+import type { SendingPhone } from "../../application/sending-phone.ts";
 import type { NotWorking } from "../../domain/reminder-working.ts";
 import type { PlatformLinkedItems } from "../links/platform-linked-items.ts";
 import { actorOf, sessionIdOf } from "./callers.ts";
@@ -22,12 +23,13 @@ import { answeringProblems } from "./problems.ts";
 export interface ReminderServices {
   readonly ownReminders: OwnReminders;
   readonly ownLocation: OwnLocationForReminders;
+  readonly sendingPhone: SendingPhone;
   readonly linkedItems: PlatformLinkedItems;
 }
 
 /** The caller's own reminders at a place, and the switch and phone they need. */
 export function reminderRouteHandlers(services: ReminderServices): ModuleRoute[] {
-  const { ownReminders, ownLocation, linkedItems } = services;
+  const { ownReminders, ownLocation, sendingPhone, linkedItems } = services;
   /** A linked item is looked up on every read, as its owner sees it then. */
   const bodyFor = (owner: ReminderOwner, view: ReminderView): ReminderBody => {
     const { link } = view.reminder;
@@ -88,11 +90,11 @@ export function reminderRouteHandlers(services: ReminderServices): ModuleRoute[]
       answeringProblems(() => ({
         status: 200,
         body: {
-          sendForOwnReminders: ownLocation.reportPhone(
-            actorOf(context),
-            sessionIdOf(context),
-            body.canSend,
-          ),
+          // Only an app too old to know connections calls this.
+          sendForOwnReminders: sendingPhone.report(actorOf(context), sessionIdOf(context), {
+            ownReminders: body.canSend,
+            connections: false,
+          }).ownReminders,
         },
       })),
     ),

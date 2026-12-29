@@ -58,10 +58,11 @@ From [0003](decisions/0003-permission-filter.md):
 - An integration session gets only events for everyone with view, in the
   modules it may view, and no platform event
   ([integrations](../integrations/home-assistant.md#events)).
-- An event of who gets home or leaves has an audience of its own: integration
-  sessions with "Know who is home", never a member. It names every member it
-  tells something of, and is left out, at replay too, once one of them no longer
-  lets connections know or its position is over 30 minutes old.
+- An event of who arrives at a place or leaves it has an audience of its own:
+  integration sessions with "Know which places members are at", never a member. It names the member
+  and the place, and is left out, at replay too, once the member no longer lets
+  connections know, the place is no longer ticked for them or its position is over
+  30 minutes old.
 - Gaining or losing sight of an item sends that member an item-shown or
   item-hidden event, named by the module; the client refetches, or drops the
   item from its screens and offline copy.

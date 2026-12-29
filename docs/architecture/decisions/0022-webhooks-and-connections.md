@@ -24,7 +24,8 @@ repository of its own. This adds what it left open, and what assistants need.
 - **The signature** is HMAC in the Standard Webhooks form, and the body adds the
   path to read the item at
   ([integrations 0006](../../integrations/decisions/0006-webhook-delivery.md)).
-- **New event types** for a chore's approval and for home or away
+- **New event types** for a chore's approval and for home or away, since
+  [replaced](../../integrations/decisions/0008-places-for-connections.md)
   ([list](../../integrations/api.md#events-for-connections)). They are additive,
   so they stay in `v1`.
 - **Admin routes in a module:** a module's route may ask for an admin, beside

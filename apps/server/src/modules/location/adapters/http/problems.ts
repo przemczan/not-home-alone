@@ -4,9 +4,9 @@ import {
   AddressSearchUnavailable,
   CheckInChatRefused,
   ChildWithoutControl,
+  ConnectionsChoiceFromSharedDevice,
   ControlNotAllowed,
   HistoryDeletionNotAllowed,
-  HomeMarkNotAllowed,
   InvalidHistoryRange,
   InvalidMapArea,
   InvalidPlaceAlerts,
@@ -28,6 +28,7 @@ import {
   OwnReminderNeedsEdit,
   PlaceDeletionNotAllowed,
   PlaceNotFound,
+  PlaceTickNotAllowed,
   ReminderLinkNotAvailable,
   ReminderNotFound,
   ReminderPersonNotAllowed,
@@ -58,13 +59,13 @@ export function problemOf(error: unknown): unknown {
   if (error instanceof ChildWithoutControl) {
     return new HttpProblem(403, problemTypes.childWithoutControl, { detail: error.message });
   }
-  if (error instanceof SharedDevice) {
+  if (error instanceof SharedDevice || error instanceof ConnectionsChoiceFromSharedDevice) {
     return new HttpProblem(403, problemTypes.sharedDevice, { detail: error.message });
   }
   if (
     error instanceof ControlNotAllowed ||
     error instanceof HistoryDeletionNotAllowed ||
-    error instanceof HomeMarkNotAllowed ||
+    error instanceof PlaceTickNotAllowed ||
     error instanceof LocationAdminOnly ||
     error instanceof PlaceDeletionNotAllowed
   ) {

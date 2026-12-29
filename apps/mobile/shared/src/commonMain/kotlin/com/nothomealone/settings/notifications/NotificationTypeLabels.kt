@@ -121,6 +121,8 @@ private val looks: Map<String, NotificationTypeLook> =
         "free-space-low" to NotificationTypeLook(Res.drawable.ic_hard_drive),
         "ai-provider-needs-admin" to NotificationTypeLook(Res.drawable.ic_cpu),
         "webhook-switched-off" to NotificationTypeLook(Res.drawable.ic_webhook),
+        "connections-need-update" to NotificationTypeLook(Res.drawable.ic_plug),
+        "webhooks-to-set-up-again" to NotificationTypeLook(Res.drawable.ic_webhook),
         "assistant-connected" to NotificationTypeLook(Res.drawable.ic_bot),
         "connection-message" to
             NotificationTypeLook(Res.drawable.ic_plug, hint = Res.string.mobile_push_types_connection_messages_hint),

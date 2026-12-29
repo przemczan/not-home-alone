@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 function add(id: string, moduleKey = "tasks"): void {
-  const event = { id, familyId, type: id, moduleKey, body: "{}", about: [], giveUpAt: null };
+  const event = { id, familyId, type: id, moduleKey, body: "{}", about: null, giveUpAt: null };
   outbox.add({ ...event, happenedAt: clock.now() }, [WEBHOOK]);
   clock.advance({ minutes: 1 });
 }

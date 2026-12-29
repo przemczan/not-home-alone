@@ -33,7 +33,7 @@ import kotlinx.serialization.encoding.*
  *
  * @param sendNotifications Whether it may send notifications to members.
  * @param createTasks Whether it may create tasks, which also needs view on Tasks.
- * @param knowWhoIsHome Whether it may know which of the members who chose to share it are home.
+ * @param knowWhoIsHome Whether it may know which ticked places the members who chose it are at.
  */
 @Serializable
 
@@ -45,7 +45,7 @@ data class CreateIntegrationSessionRequestAbilities (
     /* Whether it may create tasks, which also needs view on Tasks. */
     @SerialName(value = "createTasks") val createTasks: kotlin.Boolean? = null,
 
-    /* Whether it may know which of the members who chose to share it are home. */
+    /* Whether it may know which ticked places the members who chose it are at. */
     @SerialName(value = "knowWhoIsHome") val knowWhoIsHome: kotlin.Boolean? = null
 
 ) {

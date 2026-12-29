@@ -30,19 +30,19 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * Who is home, of the members who chose to share it.
+ * The answer home or away ended with: everyone is `unknown`.
  *
- * @param members Only the members who chose to share it.
- * @param everyoneOut Whether at least one member shares it and every one of them is `away`. Someone who doesn't share it may still be home.
+ * @param members Only the members who let connections know.
+ * @param everyoneOut Always false.
  */
 @Serializable
 
 data class GetWhoIsHome200Response (
 
-    /* Only the members who chose to share it. */
+    /* Only the members who let connections know. */
     @SerialName(value = "members") @Required val members: kotlin.collections.List<GetWhoIsHome200ResponseMembersInner>,
 
-    /* Whether at least one member shares it and every one of them is `away`. Someone who doesn't share it may still be home. */
+    /* Always false. */
     @SerialName(value = "everyoneOut") @Required val everyoneOut: kotlin.Boolean
 
 ) {

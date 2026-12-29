@@ -41,7 +41,7 @@ import { isNew, WebhookDeliveries } from "./webhook-deliveries.tsx";
 import { EditWebhookDialog } from "./webhook-dialog.tsx";
 import { ModuleOffAlert, WebhookStateBadge } from "./webhook-parts.tsx";
 import { WebhookSecretDialog } from "./webhook-secret-dialog.tsx";
-import { isHomeOrAway, useCause, useWebhookErrorWords } from "./webhook-words.ts";
+import { isAboutPlaces, useCause, useWebhookErrorWords } from "./webhook-words.ts";
 
 const integrationsPath = "/settings/integrations";
 
@@ -243,8 +243,8 @@ function StateAlert({
     <Alert tone="warning" title={t("failing.title", { since: formatSince(failingSince) })}>
       {[
         ...(cause === undefined ? [] : [cause]),
-        ...(events.every(isHomeOrAway) ? [] : [t("failing.retries")]),
-        ...(events.some(isHomeOrAway) ? [t("failing.retriesHomeOrAway")] : []),
+        ...(events.length > 0 && events.every(isAboutPlaces) ? [] : [t("failing.retries")]),
+        ...(events.some(isAboutPlaces) ? [t("failing.retriesPlaces")] : []),
         t("failing.after"),
       ].join(" ")}
     </Alert>
@@ -279,13 +279,16 @@ function AboutCard({ webhook }: { readonly webhook: Webhook }) {
           },
           {
             label: t("page.toldAbout"),
-            value: (
-              <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-                {webhook.events.map((event) => (
-                  <li key={event}>{t(`events.${event}`)}</li>
-                ))}
-              </ul>
-            ),
+            value:
+              webhook.events.length === 0 ? (
+                t("page.toldNothing")
+              ) : (
+                <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                  {webhook.events.map((event) => (
+                    <li key={event}>{t(`events.${event}`)}</li>
+                  ))}
+                </ul>
+              ),
           },
           {
             label: t("page.madeBy"),

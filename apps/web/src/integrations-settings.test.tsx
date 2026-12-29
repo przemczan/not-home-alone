@@ -127,7 +127,9 @@ describe("Settings › Integrations", () => {
 
     await user.type(within(form).getByRole("textbox", { name: "Name" }), " Home Assistant ");
     await user.click(within(form).getByRole("switch", { name: "Create tasks" }));
-    await user.click(within(form).getByRole("switch", { name: "Know who is home" }));
+    await user.click(
+      within(form).getByRole("switch", { name: "Know which places members are at" }),
+    );
     // Without Tasks it can't create them, whatever was chosen before.
     await user.click(within(form).getByRole("checkbox", { name: "Tasks" }));
     expect(within(form).getByRole("switch", { name: "Create tasks" })).toBeDisabled();

@@ -27,13 +27,13 @@ const FINISHED_KEPT_MS = 7 * DAY_MS;
  * with its change so a restart loses none (docs/integrations/webhooks.md).
  */
 export function createWebhooksModule(platform: ModulePlatform): ModuleDefinition {
-  const { database, clock, transactions, modules, homeOrAway } = platform;
+  const { database, clock, transactions, modules, connectionPlaces } = platform;
   const webhooks = new SqliteWebhookRepository(database.db);
   const outbox = new SqliteOutbox(database.db);
   const bodies = new ContractEventBodies();
   const secrets = new SealedWebhookSecrets(platform.seals.of(WEBHOOKS_MODULE_KEY));
   const familyId = (): string => instanceFamilyId(database.db);
-  const shared = { webhooks, outbox, transactions, homeOrAway, clock };
+  const shared = { webhooks, outbox, transactions, connectionPlaces, clock };
 
   const manageWebhooks = new ManageWebhooks({
     ...shared,
@@ -79,12 +79,19 @@ export function createWebhooksModule(platform: ModulePlatform): ModuleDefinition
           type,
           moduleKey,
           ids,
-          homeOrAway: audience.kind === "home-or-away" ? audience : null,
+          atPlace: audience.kind === "connections" ? audience : null,
         });
       },
       thatMayKnowWhoIsHome: () =>
         modules.isOn(WEBHOOKS_MODULE_KEY)
           ? manageWebhooks.thatMayKnowWhoIsHome(familyId()).map(({ id, name }) => ({ id, name }))
+          : [],
+      toSetUpAgain: () =>
+        modules.isOn(WEBHOOKS_MODULE_KEY)
+          ? webhooks
+              .list(familyId())
+              .filter((webhook) => webhook.setUpAgain)
+              .map(({ name }) => name)
           : [],
       moduleSwitchedOff: (moduleKey) => {
         recordEvents.drop({ moduleKey });

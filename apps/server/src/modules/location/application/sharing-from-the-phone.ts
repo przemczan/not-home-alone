@@ -26,12 +26,14 @@ import type { ReminderPhoneRepository, ReminderRepository } from "../ports/remin
 import type { SharingPeriodRepository } from "../ports/sharing-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
+import type { ConnectionSending } from "./connection-sending.ts";
 import type { FamilySharing } from "./family-sharing.ts";
-import { publishHomeNews, type HomeEvents } from "./home-events.ts";
+import type { FollowForConnections } from "./follow-for-connections.ts";
 import type { FollowReminders } from "./follow-reminders.ts";
 import { isWatchedForLocationOff, parentsWhoSee, type LocationOffWatch } from "./location-off.ts";
 import type { OwnReminderSending } from "./own-reminder-sending.ts";
 import { memberOf } from "./own-sharing.ts";
+import type { SendingFor } from "./sending-phone.ts";
 import type { OwnTrack } from "./own-track.ts";
 import { transitionsOf, type PlaceAlertToTell, type PlacePresence } from "./place-presence.ts";
 import type { Watching } from "./watching.ts";
@@ -44,8 +46,8 @@ export interface UploadResult {
   /** Whether an open map that may see the member shows them. */
   readonly watched: boolean;
   readonly sharing: OwnSharingState;
-  /** Whether the phone goes on sending for the member's own reminders, whether they share or not. */
-  readonly sendForOwnReminders: boolean;
+  /** What the phone goes on sending for, whether the member shares or not. */
+  readonly sendFor: SendingFor;
 }
 
 export interface SharingFromThePhoneDependencies {
@@ -61,10 +63,11 @@ export interface SharingFromThePhoneDependencies {
   readonly changes: LocationChanges;
   readonly notifications: LocationNotifications;
   readonly presence: PlacePresence;
-  readonly homeEvents: HomeEvents;
   readonly ownTrack: OwnTrack;
   readonly followReminders: FollowReminders;
   readonly ownReminderSending: OwnReminderSending;
+  readonly connectionSending: ConnectionSending;
+  readonly followForConnections: FollowForConnections;
   readonly reminderPhones: ReminderPhoneRepository;
   readonly reminders: Pick<ReminderRepository, "listSetAbout">;
   readonly clock: Clock;
@@ -76,13 +79,13 @@ export interface SharingFromThePhoneDependencies {
  *
  * - Taken while the member shared: stored, also when it comes during a later pause. The newest
  *   updates the member's newest position, and those newer than it are checked against the family's
- *   places for the alerts (location 0009) and, while the member shares now, for what connections
- *   hear of who is home (docs/integrations/home-assistant.md#events).
- * - Taken for the member's own reminders alone: only their own track reads it, so nobody else, a
- *   connection included, can ever learn of it.
- * - Neither: refused as `not-sharing`.
+ *   places for the alerts (location 0009).
+ * - Taken only for the member's own reminders or for connections: it reaches the private track of
+ *   what it was taken for and nothing else, so no family member can ever learn of it.
+ * - None of them: refused as `not-sharing`.
  *
- * Every accepted position feeds the own track. The reminders that come are marked used and told in
+ * A shared position feeds both private tracks: the own reminders', and, for a member who lets
+ * connections know, theirs (integrations 0008). The reminders that come are marked used and told in
  * the transaction. The live events are published in it too, and sent once it commits.
  */
 export class UploadPositions {
@@ -99,6 +102,7 @@ export class UploadPositions {
   ): Promise<UploadResult> {
     const { positions, sharing, transactions, changes, watching, clock } = this.#dependencies;
     const { presence, ownTrack, ownReminderSending, notifications } = this.#dependencies;
+    const { connectionSending, followForConnections } = this.#dependencies;
     const now = clock.now();
     const { familyId, memberId } = actor;
     const outcome = transactions.run(() => {
@@ -113,10 +117,16 @@ export class UploadPositions {
       const sharedWith = this.#dependencies.periods.listWithAnyoneBetween(
         familyId,
         memberId,
-        latest !== undefined && latest.recordedAt < from ? latest.recordedAt : from,
+        earliestOf(from, latest?.recordedAt, followForConnections.latestAt(familyId, memberId)),
         to,
       );
-      // A shared device never sends for the member's own reminders.
+      const connectionsSince = connectionSending.since(familyId, member, memberSharing.settings);
+      // What a phone that can't send for connections sends, such as an older app's for reminders,
+      // isn't theirs.
+      const phoneConnectionsSince = this.#canSendForConnections(familyId, sessionId)
+        ? connectionsSince
+        : null;
+      // A shared device sends for sharing alone.
       const ownSince = actor.sharedDevice
         ? null
         : ownReminderSending.since(familyId, member, memberSharing.settings);
@@ -125,15 +135,24 @@ export class UploadPositions {
       const refused: { id: string; reason: PositionRefusal }[] = [];
       const shared: Position[] = [];
       const ownOnly: Position[] = [];
+      const forConnections: Position[] = [];
       for (const position of uploaded) {
         const { id, recordedAt } = position;
         const wasShared = sharedWith.some((interval) => covers(interval, recordedAt));
         const isForOwn = ownSince !== null && ownSince <= recordedAt;
+        const isForConnections =
+          phoneConnectionsSince !== null && phoneConnectionsSince <= recordedAt;
         const reason =
           refusalOf(position, now, historyDays) ??
-          (wasShared || isForOwn ? null : ("not-sharing" as const));
-        if (reason !== null) refused.push({ id, reason });
-        else (wasShared ? shared : ownOnly).push({ ...position, memberId, receivedAt: now });
+          (wasShared || isForOwn || isForConnections ? null : ("not-sharing" as const));
+        if (reason !== null) {
+          refused.push({ id, reason });
+          continue;
+        }
+        const taken: Position = { ...position, memberId, receivedAt: now };
+        if (wasShared || isForConnections) forConnections.push(taken);
+        if (wasShared) shared.push(taken);
+        else if (isForOwn) ownOnly.push(taken);
       }
 
       // With no history kept, only the newest position is.
@@ -141,11 +160,10 @@ export class UploadPositions {
       const newest = newestOf(shared);
       const changed =
         newest !== undefined && (latest === undefined || newest.recordedAt > latest.recordedAt);
-      const sharedFixes = takenAfter(shared, latest);
       const sharedSteps = presence.follow(
         familyId,
         memberId,
-        sharedFixes,
+        takenAfter(shared, latest),
         latest?.recordedAt ?? null,
       );
       const transitions = transitionsOf(sharedSteps);
@@ -159,38 +177,36 @@ export class UploadPositions {
           now,
         );
       }
-      // Only from the shared track, and read once the newest position is stored, as whether everyone
-      // is out depends on it. A late position never tells of a member who is paused now.
-      const homeNews =
-        state === "on"
-          ? this.#dependencies.homeEvents.newsOf(
-              familyId,
-              memberId,
-              transitions,
-              sharedFixes,
-              latest,
-            )
-          : null;
+      const toldToConnections = followForConnections.follow(
+        familyId,
+        memberId,
+        forConnections,
+        sharedWith,
+        { sharing: state, sendingSince: connectionsSince },
+        now,
+      );
       const ownSteps = ownTrack.follow(familyId, memberId, [...shared, ...ownOnly]);
       const reminders = this.#dependencies.followReminders.follow(
         { familyId, member, ownSteps, sharedSteps, viewerIds, sharedWith },
         now,
       );
       // Read again: the last reminder about themselves may just have come.
-      const sendForOwnReminders =
-        ownSince !== null &&
-        ownReminderSending.since(familyId, member, memberSharing.settings) !== null;
-      const phoneToldAnew = this.#dependencies.reminderPhones.told(
-        familyId,
-        sessionId,
-        sendForOwnReminders,
-      );
+      const sendFor: SendingFor = {
+        ownReminders:
+          ownSince !== null &&
+          ownReminderSending.since(familyId, member, memberSharing.settings) !== null,
+        connections: phoneConnectionsSince !== null,
+      };
+      const phoneToldAnew = this.#dependencies.reminderPhones.told(familyId, sessionId, sendFor);
       const reminderOwnerIds = new Set([
         ...reminders.map((notice) => notice.ownerId),
         ...(phoneToldAnew ? [memberId] : []),
       ]);
       if (changed) changes.positionChanged(viewerIds, memberId);
-      if (homeNews !== null) publishHomeNews(changes, homeNews);
+      for (const { kind, placeId, at } of toldToConnections) {
+        if (kind === "arrived") changes.memberArrivedAtPlace(memberId, placeId, at);
+        else changes.memberLeftPlace(memberId, placeId, at);
+      }
       for (const ownerId of reminderOwnerIds) changes.remindersChanged(ownerId);
       return {
         refused,
@@ -198,7 +214,7 @@ export class UploadPositions {
         viewerIds,
         member,
         alerts: presence.alertsOf(familyId, memberId, transitions, viewerIds),
-        sendForOwnReminders,
+        sendFor,
         // Last, as a check-in's: one throwing rolls the upload back with the reminders marked used.
         remindersTold: reminders.map((notice) => notifications.reminderCame(notice)),
       };
@@ -209,8 +225,15 @@ export class UploadPositions {
       refused: outcome.refused,
       watched: watching.isWatched(familyId, memberId, outcome.viewerIds, now),
       sharing: outcome.state,
-      sendForOwnReminders: outcome.sendForOwnReminders,
+      sendFor: outcome.sendFor,
     };
+  }
+
+  /** Whether the session's phone reported that it can; a shared device's never does. */
+  #canSendForConnections(familyId: string, sessionId: string): boolean {
+    return this.#dependencies.reminderPhones
+      .list(familyId)
+      .some((phone) => phone.sessionId === sessionId && phone.canSendForConnections);
   }
 
   async #tell(memberName: string, alerts: readonly PlaceAlertToTell[]): Promise<void> {
@@ -236,6 +259,13 @@ function timeOf(
     from: new Date(Math.min(now.getTime(), ...times)),
     to: new Date(Math.max(now.getTime(), ...times) + 1),
   };
+}
+
+function earliestOf(first: Date, ...others: readonly (Date | undefined)[]): Date {
+  return others.reduce<Date>(
+    (earliest, each) => (each !== undefined && each < earliest ? each : earliest),
+    first,
+  );
 }
 
 /** The positions taken after the member's previous newest, oldest first. */

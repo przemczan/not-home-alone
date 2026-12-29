@@ -1,6 +1,6 @@
 import {
-  homeOrAwayWebhookEvents,
   MAX_WEBHOOKS,
+  placeWebhookEvents,
   problemTypes,
   type Webhook,
   type WebhookDelivery,
@@ -20,17 +20,17 @@ export const eventGroups = [
   },
   { key: "shopping", events: ["shopping-item-added", "shopping-item-bought"] },
   {
-    key: "homeOrAway",
-    events: ["someone-gets-home-or-leaves", "everyone-is-out", "first-one-is-back"],
+    key: "places",
+    events: ["someone-arrives-at-a-place", "someone-leaves-a-place"],
   },
 ] as const satisfies readonly {
   readonly key: string;
   readonly events: readonly WebhookEventChoice[];
 }[];
 
-/** Whether an event tells who is home, which each member allows. */
-export function isHomeOrAway(event: WebhookEventChoice): boolean {
-  return homeOrAwayWebhookEvents.includes(event);
+/** Whether an event tells which ticked places members are at, which each member allows. */
+export function isAboutPlaces(event: WebhookEventChoice): boolean {
+  return placeWebhookEvents.includes(event);
 }
 
 /** The words of each event type a webhook is sent (docs/integrations/webhooks.md#events-to-choose). */
@@ -48,10 +48,13 @@ const sentEventKeys: Readonly<Record<string, string>> = {
   "calendar.event-deleted": "events.calendar-event-deleted",
   "shopping-list.item-added": "events.shopping-item-added",
   "shopping-list.item-ticked": "events.shopping-item-bought",
-  "location.member-got-home": "sent.someoneGotHome",
-  "location.member-left-home": "sent.someoneLeft",
-  "location.everyone-out": "events.everyone-is-out",
-  "location.someone-home": "events.first-one-is-back",
+  // Sent until home or away ended; the server keeps deliveries for 7 days.
+  "location.member-got-home": "sent.homeOrAway",
+  "location.member-left-home": "sent.homeOrAway",
+  "location.everyone-out": "sent.homeOrAway",
+  "location.someone-home": "sent.homeOrAway",
+  "location.member-arrived-at-place": "events.someone-arrives-at-a-place",
+  "location.member-left-place": "events.someone-leaves-a-place",
 };
 
 /** The `webhooks` key of an event type's words, or undefined for one this app doesn't know. */

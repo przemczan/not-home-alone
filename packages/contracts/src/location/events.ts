@@ -45,25 +45,19 @@ export const placeDeletedEvent = defineLiveEvent("location.place-deleted", {
 export const mapChangedEvent = defineLiveEvent("location.map-changed", {});
 
 /**
- * A member who lets connections know when they are home got home. Only connections with "Know who is
- * home" hear it and the three below, never a member
- * (docs/integrations/home-assistant.md#home-or-away).
+ * A member who lets connections know arrived at a place a Parent ticked for them. Only connections
+ * with the ability `knowWhoIsHome` hear it and the one below, never a member
+ * (docs/integrations/decisions/0008-places-for-connections.md#events).
  */
-export const memberGotHomeEvent = defineLiveEvent("location.member-got-home", {
+export const memberArrivedAtPlaceEvent = defineLiveEvent("location.member-arrived-at-place", {
   memberId: locationMemberIdSchema,
+  placeId: placeIdSchema,
 });
 
-/** A member who lets connections know when they are home left home. */
-export const memberLeftHomeEvent = defineLiveEvent("location.member-left-home", {
+/** A member who lets connections know left a ticked place. */
+export const memberLeftPlaceEvent = defineLiveEvent("location.member-left-place", {
   memberId: locationMemberIdSchema,
-});
-
-/** Someone left, and now every member who lets connections know is away. */
-export const everyoneOutEvent = defineLiveEvent("location.everyone-out", {});
-
-/** The first one is back after every member who lets connections know was away. */
-export const someoneHomeEvent = defineLiveEvent("location.someone-home", {
-  memberId: locationMemberIdSchema,
+  placeId: placeIdSchema,
 });
 
 /**
@@ -80,10 +74,8 @@ export const locationEvents = [
   placeChangedEvent,
   placeDeletedEvent,
   mapChangedEvent,
-  memberGotHomeEvent,
-  memberLeftHomeEvent,
-  everyoneOutEvent,
-  someoneHomeEvent,
+  memberArrivedAtPlaceEvent,
+  memberLeftPlaceEvent,
   remindersChangedEvent,
 ] as const;
 

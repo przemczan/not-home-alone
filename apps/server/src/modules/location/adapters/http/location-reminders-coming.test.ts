@@ -1,6 +1,9 @@
 import type { LocationMember } from "@nothomealone/contracts";
 import { afterEach, describe, expect, it } from "vitest";
-import { SqliteOwnTrackRepository } from "../sqlite/sqlite-reminder-repositories.ts";
+import {
+  ownTrackTables,
+  SqlitePrivateTrackRepository,
+} from "../sqlite/sqlite-private-track-repository.ts";
 import {
   AWAY,
   fix,
@@ -35,6 +38,7 @@ describe("reminders at a place, as the phone's positions come", () => {
       watched: false,
       sharing: "off",
       sendForOwnReminders: true,
+      sendFor: ["own-reminders"],
     });
     pass(family, 5);
 
@@ -256,7 +260,7 @@ describe("reminders at a place, as the phone's positions come", () => {
     useOwnLocation(family, dad);
     setReminder(family, dad, dad);
     await upload(family, [fix(family, SHOP)]);
-    const track = new SqliteOwnTrackRepository(family.database.db);
+    const track = new SqlitePrivateTrackRepository(family.database.db, ownTrackTables);
     expect(track.insideOf(familyId, dad.member.id).size).toBe(1);
 
     await expectStatus(

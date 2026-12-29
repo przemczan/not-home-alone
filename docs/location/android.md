@@ -102,8 +102,8 @@ share with nobody.
 
 ### For connections
 
-**Decided, not built**
-([integrations 0008](../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)). The phone sends for what
+**The server's part is built, the app's [isn't yet](/tasks/23fed896-1b02-40f7-8bb5-783da871286f)**
+([integrations 0008](../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)). The phone will send for what
 connections are told as it does for own reminders, also while the member shares with
 nobody:
 

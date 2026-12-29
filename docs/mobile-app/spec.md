@@ -256,10 +256,10 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     ([0042](decisions/0042-each-member-picks-their-bar.md)).
   - **Location** (from More) → a person → a day's history; Places → a place
     → edit; adding a place, by a search in the dock or a pin. Your location, who
-    sees you, home or away and the check-in open from the dock over the map
-    ([on the phone](../location/spec.md#on-the-phone)). Home or away becomes
-    "What connections know"
-    ([decided, not built](../integrations/home-assistant.md#places-for-connections)). Low batteries come
+    sees you and the check-in open from the dock over the map
+    ([on the phone](../location/spec.md#on-the-phone)). "What connections know"
+    ([integrations](../integrations/home-assistant.md#places-for-connections)) isn't
+    in the app [yet](/tasks/23fed896-1b02-40f7-8bb5-783da871286f). Low batteries come
     first, then who is moving, then the newest position; a phone with an older
     app says nothing of moving, and nothing is shown for it
     ([location 0010](../location/decisions/0010-who-is-moving.md)). It differs
@@ -308,8 +308,8 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     an invitation, or an account the Parent creates. A new link shows once, in
     a panel only its button closes. The member's own row opens Profile.
   - **A member's page** is one list: profile, permissions, sign-in and
-    access, each only with what the viewer may do. A Child's has a module's own
-    settings for them too, such as Location's home or away, through
+    access, each only with what the viewer may do. A Child's can have a module's own
+    settings for them too, through
     `ModuleEntry.childSettings`
     ([modules 0019](../modules/decisions/0019-slots-offered-through-the-shell-and-the-platform.md)). A `/members/<id>` link opens
     it too. Changing a permission, the admin role or disabling the account is

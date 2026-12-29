@@ -38,6 +38,7 @@ import type { SharingPeriodRepository } from "../ports/sharing-repository.ts";
 import type { ReminderRepository } from "../ports/reminder-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
+import type { ConnectionTrack } from "./connection-track.ts";
 import type { FamilySharing } from "./family-sharing.ts";
 import { isWatchedForLocationOff, type LocationOffWatch } from "./location-off.ts";
 import { memberOf } from "./own-sharing.ts";
@@ -244,7 +245,7 @@ export class SetLocationWatching {
 }
 
 /**
- * Deletes all of a member's positions, the newest and their own track's included (docs/location/data.md#who-deletes-history):
+ * Deletes all of a member's positions, the newest and those only for reminders or connections included (docs/location/data.md#who-deletes-history):
  * the member themselves, or a Parent for a Child without control, which the audit log records.
  */
 export class DeleteLocationHistory {
@@ -253,6 +254,7 @@ export class DeleteLocationHistory {
   readonly #positions: PositionRepository;
   readonly #locationOff: LocationOffWatch;
   readonly #ownTrack: OwnTrack;
+  readonly #connectionTrack: ConnectionTrack;
   readonly #reminders: Pick<ReminderRepository, "forgetNotYetToldOf">;
   readonly #audit: LocationAudit;
   readonly #transactions: TransactionRunner;
@@ -265,6 +267,7 @@ export class DeleteLocationHistory {
     readonly positions: PositionRepository;
     readonly locationOff: LocationOffWatch;
     readonly ownTrack: OwnTrack;
+    readonly connectionTrack: ConnectionTrack;
     readonly reminders: Pick<ReminderRepository, "forgetNotYetToldOf">;
     readonly audit: LocationAudit;
     readonly transactions: TransactionRunner;
@@ -276,6 +279,7 @@ export class DeleteLocationHistory {
     this.#positions = dependencies.positions;
     this.#locationOff = dependencies.locationOff;
     this.#ownTrack = dependencies.ownTrack;
+    this.#connectionTrack = dependencies.connectionTrack;
     this.#reminders = dependencies.reminders;
     this.#audit = dependencies.audit;
     this.#transactions = dependencies.transactions;
@@ -301,6 +305,7 @@ export class DeleteLocationHistory {
       if (!own && !byParent) throw new HistoryDeletionNotAllowed();
       this.#positions.deleteAllOf(actor.familyId, memberId);
       this.#ownTrack.clear(actor.familyId, memberId);
+      this.#connectionTrack.clear(actor.familyId, memberId);
       this.#reminders.forgetNotYetToldOf(actor.familyId, memberId);
       this.#locationOff.forget(memberId);
       if (byParent) {

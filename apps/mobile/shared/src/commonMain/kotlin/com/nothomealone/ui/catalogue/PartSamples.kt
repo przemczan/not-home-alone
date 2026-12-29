@@ -32,6 +32,7 @@ import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_circle_alert
 import com.nothomealone.resources.ic_circle_dashed
 import com.nothomealone.resources.ic_clock
+import com.nothomealone.resources.ic_eye_off
 import com.nothomealone.resources.ic_file_image
 import com.nothomealone.resources.ic_file_text
 import com.nothomealone.resources.ic_file_video_camera
@@ -50,7 +51,6 @@ import com.nothomealone.resources.ic_shopping_cart
 import com.nothomealone.resources.ic_sun
 import com.nothomealone.resources.ic_trash_2
 import com.nothomealone.resources.ic_users
-import com.nothomealone.resources.location_home_or_away_now_away
 import com.nothomealone.resources.location_phone_places_around_it
 import com.nothomealone.resources.location_phone_setup_background_disclosure
 import com.nothomealone.resources.location_phone_setup_background_without_body
@@ -58,13 +58,13 @@ import com.nothomealone.resources.location_phone_setup_background_without_title
 import com.nothomealone.resources.location_phone_setup_battery_lead
 import com.nothomealone.resources.location_places_alerts_arrives
 import com.nothomealone.resources.location_places_alerts_leaves
-import com.nothomealone.resources.location_places_home_badge
 import com.nothomealone.resources.location_places_icons_home
 import com.nothomealone.resources.location_places_metres
 import com.nothomealone.resources.location_states_battery
 import com.nothomealone.resources.location_states_battery_percent
 import com.nothomealone.resources.location_today_family
 import com.nothomealone.resources.location_today_open_map
+import com.nothomealone.resources.location_your_location_nobody_sees
 import com.nothomealone.resources.mobile_catalogue_avatar_anna
 import com.nothomealone.resources.mobile_catalogue_avatar_jan
 import com.nothomealone.resources.mobile_catalogue_avatar_tomek
@@ -326,7 +326,7 @@ internal fun ScreenRowSamples() {
         ScreenRow(
             title = stringResource(Res.string.location_places_icons_home),
             lead = { LeadTile(Res.drawable.ic_house) },
-            trailing = { RowTag(stringResource(Res.string.location_places_home_badge), Res.drawable.ic_house) },
+            trailing = { RowTag(stringResource(Res.string.location_places_icons_home), Res.drawable.ic_house) },
             onClick = {},
         )
         ScreenRow(
@@ -336,7 +336,7 @@ internal fun ScreenRowSamples() {
             wrap = true,
         )
         CalloutRow(title = ola, text = message) { Avatar(name = ola, color = colors.members.violet) }
-        NoteRow(stringResource(Res.string.location_home_or_away_now_away), Res.drawable.ic_house)
+        NoteRow(stringResource(Res.string.location_your_location_nobody_sees), Res.drawable.ic_eye_off)
         QuoteRow(message, changeLabel = stringResource(Res.string.mobile_just_say_it_change_said), onChange = {})
         SuggestionRow(
             kind = stringResource(Res.string.common_just_say_it_kinds_shopping_item),

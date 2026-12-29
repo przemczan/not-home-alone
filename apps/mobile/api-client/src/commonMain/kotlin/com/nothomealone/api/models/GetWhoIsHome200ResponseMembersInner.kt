@@ -29,10 +29,10 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A member who chose to share it.
+ * A member who lets connections know.
  *
  * @param memberId A member's id.
- * @param state Whether a member is home: `home`, `away` or `unknown`, and nothing else.
+ * @param state Always `unknown`.
  */
 @Serializable
 
@@ -41,13 +41,13 @@ data class GetWhoIsHome200ResponseMembersInner (
     /* A member's id. */
     @SerialName(value = "memberId") @Required val memberId: kotlin.String,
 
-    /* Whether a member is home: `home`, `away` or `unknown`, and nothing else. */
+    /* Always `unknown`. */
     @SerialName(value = "state") @Required val state: GetWhoIsHome200ResponseMembersInner.State
 
 ) {
 
     /**
-     * Whether a member is home: `home`, `away` or `unknown`, and nothing else.
+     * Always `unknown`.
      *
      * Values: home,away,unknown
      */

@@ -1,6 +1,12 @@
 /** Why nothing answered a try. */
 export type TryFailure = "address-not-allowed" | "unreachable" | "timed-out" | "secret-unreadable";
 
+/** Which member at which place an event tells of. */
+export interface MemberAtPlace {
+  readonly memberId: string;
+  readonly placeId: string;
+}
+
 /** An event kept for the webhooks that want it, whose id receivers tell a repeat by. */
 export interface OutboxEvent {
   readonly id: string;
@@ -10,8 +16,8 @@ export interface OutboxEvent {
   readonly moduleKey: string;
   /** The request's body, the same at every try. */
   readonly body: string;
-  /** The members it tells the home or away of; empty for any other event. */
-  readonly about: readonly string[];
+  /** The member and the place it tells of; null for any event that isn't for connections. */
+  readonly about: MemberAtPlace | null;
   readonly happenedAt: Date;
   /** Past it the event is no longer worth telling; null for no limit. */
   readonly giveUpAt: Date | null;

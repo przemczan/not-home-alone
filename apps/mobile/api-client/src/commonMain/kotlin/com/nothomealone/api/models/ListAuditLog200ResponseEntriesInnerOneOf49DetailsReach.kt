@@ -36,7 +36,7 @@ import kotlinx.serialization.encoding.*
  * @param modules Its permission on each module it may be given.
  * @param sendNotifications Whether it may send notifications.
  * @param createTasks Whether it may create tasks.
- * @param knowWhoIsHome Whether it may know who is home.
+ * @param knowWhoIsHome Whether it may know which ticked places members are at.
  * @param outsideCalendars Whether an assistant also reads outside calendars; only for an assistant.
  */
 @Serializable
@@ -55,7 +55,7 @@ data class ListAuditLog200ResponseEntriesInnerOneOf49DetailsReach (
     /* Whether it may create tasks. */
     @SerialName(value = "createTasks") @Required val createTasks: kotlin.Boolean,
 
-    /* Whether it may know who is home. */
+    /* Whether it may know which ticked places members are at. */
     @SerialName(value = "knowWhoIsHome") @Required val knowWhoIsHome: kotlin.Boolean,
 
     /* Whether an assistant also reads outside calendars; only for an assistant. */

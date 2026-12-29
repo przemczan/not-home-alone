@@ -115,7 +115,7 @@ private fun NotificationLead(
 
 /**
  * Who [notification] is from. It carries their name only, so they are the one of [members] called that; nobody when
- * it names no one, or when two share the name. What connections may know of who is home is about them, not who said so.
+ * it names no one, or when two share the name. What connections may know is about them, not who said so.
  */
 internal fun actorOf(
     notification: Notification,
@@ -148,7 +148,7 @@ internal fun notificationIcon(
     }
 
 private val Notification.isHomeOrAway: Boolean
-    get() = namespace == ModuleKeys.LOCATION && titleKey == HOME_OR_AWAY_TITLE
+    get() = namespace == ModuleKeys.LOCATION && titleKey in CONNECTIONS_TITLES
 
 private fun isGivenByConnection(
     notification: Notification,
@@ -163,10 +163,10 @@ private fun platformIconOf(titleKey: String): DrawableResource =
         "admin-reset" -> Res.drawable.ic_shield
         "free-space-low" -> Res.drawable.ic_hard_drive
         "backup-failed", "backups-work-again" -> Res.drawable.ic_database_backup
-        "connection-message" -> Res.drawable.ic_plug
+        "connection-message", "connections-need-update" -> Res.drawable.ic_plug
         "assistant-connected" -> Res.drawable.ic_bot
         "ai-provider-needs-admin" -> Res.drawable.ic_cpu
-        "webhook-switched-off" -> Res.drawable.ic_webhook
+        "webhook-switched-off", "webhooks-to-set-up-again" -> Res.drawable.ic_webhook
         else -> Res.drawable.ic_bell
     }
 
@@ -245,5 +245,7 @@ internal fun shortWeekday(day: DayOfWeek): StringResource =
 private const val WEEK = 7
 private const val TITLE_LINES = 2
 private const val GIVER_NAME = "giverName"
-private const val HOME_OR_AWAY_TITLE = "notifications.homeOrAway.title"
+
+/** What connections learn: "home or away" on notifications sent before family places. */
+private val CONNECTIONS_TITLES = setOf("notifications.connections.title", "notifications.homeOrAway.title")
 private const val BIRTHDAY_TITLE = "notifications.birthdayReminder.title"

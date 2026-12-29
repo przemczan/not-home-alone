@@ -1,8 +1,6 @@
 import type { Place, PlaceAlert } from "@nothomealone/contracts";
 import {
-  Alert,
   Badge,
-  Button,
   EmptyState,
   ErrorState,
   Icon,
@@ -12,25 +10,14 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  useLocationPlaceAlerts,
-  useLocationPlaces,
-  useSetLocationHome,
-} from "../../api/location.ts";
+import { useLocationPlaceAlerts, useLocationPlaces } from "../../api/location.ts";
 import { RouterButtonLink } from "../../shell/router-button-link.tsx";
 import { FamilyMap } from "./family-map.tsx";
 import { LocationHeader } from "./location-header.tsx";
 import { LocationSplit } from "./map-page.tsx";
 import { PlaceGlyph } from "./place-icons.tsx";
 import { newPlacePath, placeHref, placesPath } from "./paths.ts";
-import {
-  alertsOn,
-  mapPlacesOf,
-  placesSpots,
-  useCanEditLocation,
-  useMayMarkHome,
-  useRadiusText,
-} from "./places.ts";
+import { alertsOn, mapPlacesOf, placesSpots, useCanEditLocation, useRadiusText } from "./places.ts";
 
 /** The Location page around a places pane and its map, under the Location tabs. */
 export function PlacesLayout({
@@ -80,50 +67,8 @@ export function PlacePaneHeading({
   );
 }
 
-/** Says the place is the family's Home, as a Parent marked it. */
-export function HomeBadge() {
-  const { t } = useTranslation("location");
-  return <Badge icon={<Icon name="house" size={14} />}>{t("places.home.badge")}</Badge>;
-}
-
 /**
- * "Which place is Home?", for a Parent while none is marked, suggesting the first place with the
- * home icon: the icon alone never counts (docs/integrations/home-assistant.md#home-or-away).
- */
-function HomeSuggestion({ places }: { readonly places: readonly Place[] }) {
-  const { t } = useTranslation("location");
-  const mayMarkHome = useMayMarkHome();
-  const setHome = useSetLocationHome();
-  const suggested = places.find((place) => place.icon === "home");
-  if (!mayMarkHome || suggested === undefined || places.some((place) => place.isHome === true)) {
-    return null;
-  }
-  return (
-    <div className="flex flex-col gap-2 px-4 pb-4">
-      <Alert
-        live={false}
-        title={t("places.home.which")}
-        action={
-          <Button
-            variant="secondary"
-            loading={setHome.isPending}
-            onClick={() => {
-              setHome.mutate({ placeId: suggested.id, isHome: true });
-            }}
-          >
-            {t("places.home.use")}
-          </Button>
-        }
-      >
-        {t("places.home.suggestion", { place: suggested.name })}
-      </Alert>
-      {setHome.isError ? <Alert tone="danger">{t("places.home.useFailed")}</Alert> : null}
-    </div>
-  );
-}
-
-/**
- * A place's row: its name, its radius, whether it is Home and how many of the caller's alerts are on
+ * A place's row: its name, its radius and how many of the caller's alerts are on
  * for it.
  */
 function PlaceRow({
@@ -153,7 +98,6 @@ function PlaceRow({
             {count === 0 ? t("places.noAlerts") : t("places.alertsOn", { count })}
           </span>
         </span>
-        {place.isHome === true ? <HomeBadge /> : null}
         <Icon name="chevron-right" size={20} className="flex-none text-subtle-foreground" />
       </Link>
     </li>
@@ -227,7 +171,6 @@ export function PlacesPage() {
   } else {
     content = (
       <>
-        <HomeSuggestion places={places.data.places} />
         <ul aria-label={t("places.listLabel")} className="m-0 list-none p-0">
           {places.data.places.map((place) => (
             <PlaceRow key={place.id} place={place} alerts={alerts.data?.alerts ?? []} />

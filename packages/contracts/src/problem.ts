@@ -323,7 +323,7 @@ export const problemTypes = {
    */
   notForConnections: "/problems/not-for-connections",
   /**
-   * The route needs an ability an admin hasn't given the connection, such as "Know who is home"
+   * The route needs an ability an admin hasn't given the connection, such as "Know which places members are at"
    * (docs/integrations/api.md#which-routes-a-connection-may-call). Answered with 403.
    */
   connectionAbilityNeeded: "/problems/connection-ability-needed",

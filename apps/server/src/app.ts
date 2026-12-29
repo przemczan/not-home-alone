@@ -16,6 +16,7 @@ import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod
 import { accountMembers } from "./account-members.ts";
 import { accountRecipients } from "./account-recipients.ts";
 import { deliveredAdminResetAlert } from "./admin-reset-alert.ts";
+import { sendHomeOrAwayEndedAlerts } from "./home-or-away-ended-alerts.ts";
 import { sendWebhookSwitchedOffAlert } from "./webhook-switched-off-alert.ts";
 import { deliveredAssistantConnectedNotice } from "./assistant-connected-notice.ts";
 import {
@@ -147,7 +148,7 @@ import {
   MemberRemoval,
   MemberTimeZonesChange,
   type ModuleFactory,
-  type ModuleHomeOrAway,
+  type ModuleConnectionPlaces,
   type ModulePlatform,
   type NamedConnection,
 } from "./platform/modules/index.ts";
@@ -356,16 +357,16 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
   const outgoingRequests =
     deps.outgoingRequests ?? new PinnedOutgoingRequests({ resolver: systemHostResolver });
   const transactions = new Transactions(deps.db.sqlite);
-  // At most one module keeps the members' home or away choice; asked only once serving.
-  const homeOrAway = (): ModuleHomeOrAway | undefined =>
-    modules.registry.all().find((module) => module.homeOrAway)?.homeOrAway;
+  // At most one module keeps what connections may know of members; asked only once serving.
+  const connectionPlaces = (): ModuleConnectionPlaces | undefined =>
+    modules.registry.all().find((module) => module.connectionPlaces)?.connectionPlaces;
   const connectionMayKnow = (connection: NamedConnection): void => {
-    homeOrAway()
+    connectionPlaces()
       ?.connectionMayKnow(deps.familyId, connection)
       .catch((error: unknown) => {
         deps.logger.error(
           { err: error, connectionId: connection.id },
-          "The notice that a connection may know who is home couldn't be sent",
+          "The notice that a connection may know which places members are at couldn't be sent",
         );
       });
   };
@@ -423,14 +424,19 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
         ...(modules.registry.webhooks()?.thatMayKnowWhoIsHome() ?? []),
       ],
     },
-    homeOrAway: {
-      mayKnowWhenHome: (memberId) => homeOrAway()?.mayKnowWhenHome(memberId) ?? false,
+    connectionPlaces: {
+      mayKnowOf: (memberId, placeId) => connectionPlaces()?.mayKnowOf(memberId, placeId) ?? false,
       connectionMayKnow,
     },
     adminAlerts: {
       webhookSwitchedOff: (webhook) => {
         void sendWebhookSwitchedOffAlert(startedNotifications().delivery, deps.logger, webhook);
       },
+      homeOrAwayEnded: () =>
+        sendHomeOrAwayEndedAlerts(startedNotifications().delivery, {
+          mayAnyConnectionKnow: accounts.connectionsThatMayKnowWhoIsHome(deps.familyId).length > 0,
+          webhooksToSetUpAgain: modules.registry.webhooks()?.toSetUpAgain() ?? [],
+        }),
     },
     // Accounts are built below; a module asks only once serving.
     appSessions: { liveOf: (memberId) => accounts.ownAppSessionIds(deps.familyId, memberId) },
@@ -593,7 +599,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       outgoingFetch,
       connected: deliveredAssistantConnectedNotice(notifications.delivery, deps.logger),
     },
-    homeOrAway: {
+    connectionPlaces: {
       connectionMayKnow: (_familyId, connection) => {
         connectionMayKnow(connection);
       },
@@ -784,8 +790,8 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
     sessionEnded,
     modules: {
       ...moduleAccess,
-      mayKnowWhenHome: (moduleKey, memberId) =>
-        modules.registry.get(moduleKey)?.homeOrAway?.mayKnowWhenHome(memberId) ?? false,
+      mayKnowOf: (moduleKey, memberId, placeId) =>
+        modules.registry.get(moduleKey)?.connectionPlaces?.mayKnowOf(memberId, placeId) ?? false,
     },
     eventTypes: modules.registry
       .all()
@@ -831,7 +837,7 @@ export async function buildApp(config: Config, deps: AppDependencies): Promise<F
       ...accounts.handlers,
       ...modules.handlers,
       ...createMemberBarHandlers({ bars: memberBars, registry: modules.registry }),
-      ...createWhoIsHomeHandlers(homeOrAway()),
+      ...createWhoIsHomeHandlers(connectionPlaces()),
       ...createConnectionActionHandlers({
         transactions,
         clock,

@@ -11,7 +11,7 @@ sends positions to the family's server, and nobody else ever sees them.
   included. **Built** on the server, in the web app and in
   the Android app. Amended by
   [integrations 0008](../../integrations/decisions/0008-places-for-connections.md#the-own-track),
-  2026-12-29, not built: connections become a second reader of the own track, by a
+  2026-12-29, built on the server only: connections become a second reader of the own track, by a
   consent of their own. No family member ever sees it, as here.
 
 ## Context

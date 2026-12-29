@@ -2,16 +2,13 @@ import { and, eq, inArray, isNotNull, isNull, lt, ne, or, type SQL } from "drizz
 import type { Db } from "../../../../platform/database/open.ts";
 import type { Reminder, ReminderPlace, ReminderProgress } from "../../domain/reminders.ts";
 import type {
-  OwnPosition,
   OwnReminderConsentRepository,
-  OwnTrackRepository,
   ReminderPhone,
   ReminderPhoneRepository,
   ReminderRepository,
+  ToldToSend,
 } from "../../ports/reminder-repository.ts";
 import {
-  locationOwnLatest,
-  locationOwnPlacePresence,
   locationOwnReminderConsents,
   locationReminderPhones,
   locationReminders,
@@ -203,109 +200,6 @@ function placeOf(row: typeof locationReminders.$inferSelect): ReminderPlace {
   throw new Error(`Reminder ${row.id} has no place.`);
 }
 
-export class SqliteOwnTrackRepository implements OwnTrackRepository {
-  readonly #db: Db;
-
-  constructor(db: Db) {
-    this.#db = db;
-  }
-
-  latestOf(familyId: string, memberId: string): OwnPosition | undefined {
-    return this.#select(familyId, eq(locationOwnLatest.memberId, memberId))[0];
-  }
-
-  listLatest(familyId: string): readonly OwnPosition[] {
-    return this.#select(familyId);
-  }
-
-  saveLatest(familyId: string, position: OwnPosition): void {
-    const { memberId, ...values } = position;
-    this.#db
-      .insert(locationOwnLatest)
-      .values({ familyId, memberId, ...values })
-      .onConflictDoUpdate({
-        target: [locationOwnLatest.familyId, locationOwnLatest.memberId],
-        set: values,
-      })
-      .run();
-  }
-
-  insideOf(familyId: string, memberId: string): ReadonlySet<string> {
-    const rows = this.#inside(familyId, eq(locationOwnPlacePresence.memberId, memberId));
-    return new Set(rows.map((row) => row.placeId));
-  }
-
-  replaceInsideOf(familyId: string, memberId: string, placeIds: ReadonlySet<string>): void {
-    this.#replaceInside(
-      familyId,
-      eq(locationOwnPlacePresence.memberId, memberId),
-      [...placeIds].map((placeId) => ({ memberId, placeId })),
-    );
-  }
-
-  membersInside(familyId: string, placeId: string): ReadonlySet<string> {
-    const rows = this.#inside(familyId, eq(locationOwnPlacePresence.placeId, placeId));
-    return new Set(rows.map((row) => row.memberId));
-  }
-
-  replaceMembersInside(familyId: string, placeId: string, memberIds: ReadonlySet<string>): void {
-    this.#replaceInside(
-      familyId,
-      eq(locationOwnPlacePresence.placeId, placeId),
-      [...memberIds].map((memberId) => ({ memberId, placeId })),
-    );
-  }
-
-  clear(familyId: string, memberId: string): void {
-    this.replaceInsideOf(familyId, memberId, new Set());
-    this.#db
-      .delete(locationOwnLatest)
-      .where(
-        and(eq(locationOwnLatest.familyId, familyId), eq(locationOwnLatest.memberId, memberId)),
-      )
-      .run();
-  }
-
-  #select(familyId: string, which?: SQL): readonly OwnPosition[] {
-    return this.#db
-      .select({
-        memberId: locationOwnLatest.memberId,
-        recordedAt: locationOwnLatest.recordedAt,
-        latitude: locationOwnLatest.latitude,
-        longitude: locationOwnLatest.longitude,
-        accuracyM: locationOwnLatest.accuracyM,
-        silentAtRest: locationOwnLatest.silentAtRest,
-      })
-      .from(locationOwnLatest)
-      .where(and(eq(locationOwnLatest.familyId, familyId), which))
-      .all();
-  }
-
-  #inside(familyId: string, which: SQL) {
-    return this.#db
-      .select()
-      .from(locationOwnPlacePresence)
-      .where(and(eq(locationOwnPlacePresence.familyId, familyId), which))
-      .all();
-  }
-
-  #replaceInside(
-    familyId: string,
-    which: SQL,
-    rows: readonly { readonly memberId: string; readonly placeId: string }[],
-  ): void {
-    this.#db
-      .delete(locationOwnPlacePresence)
-      .where(and(eq(locationOwnPlacePresence.familyId, familyId), which))
-      .run();
-    if (rows.length === 0) return;
-    this.#db
-      .insert(locationOwnPlacePresence)
-      .values(rows.map((row) => ({ familyId, ...row })))
-      .run();
-  }
-}
-
 export class SqliteOwnReminderConsentRepository implements OwnReminderConsentRepository {
   readonly #db: Db;
 
@@ -357,6 +251,8 @@ export class SqliteReminderPhoneRepository implements ReminderPhoneRepository {
         memberId: locationReminderPhones.memberId,
         canSend: locationReminderPhones.canSend,
         toldToSend: locationReminderPhones.toldToSend,
+        canSendForConnections: locationReminderPhones.canSendForConnections,
+        toldToSendForConnections: locationReminderPhones.toldToSendForConnections,
       })
       .from(locationReminderPhones)
       .where(eq(locationReminderPhones.familyId, familyId))
@@ -375,15 +271,21 @@ export class SqliteReminderPhoneRepository implements ReminderPhoneRepository {
       .run();
   }
 
-  told(familyId: string, sessionId: string, toSend: boolean): boolean {
+  told(familyId: string, sessionId: string, toSend: ToldToSend): boolean {
     const { changes } = this.#db
       .update(locationReminderPhones)
-      .set({ toldToSend: toSend })
+      .set({
+        toldToSend: toSend.ownReminders,
+        toldToSendForConnections: toSend.connections,
+      })
       .where(
         and(
           eq(locationReminderPhones.familyId, familyId),
           eq(locationReminderPhones.sessionId, sessionId),
-          ne(locationReminderPhones.toldToSend, toSend),
+          or(
+            ne(locationReminderPhones.toldToSend, toSend.ownReminders),
+            ne(locationReminderPhones.toldToSendForConnections, toSend.connections),
+          ),
         ),
       )
       .run();

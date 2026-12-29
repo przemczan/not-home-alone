@@ -73,11 +73,11 @@ export const placeSchema = z
     createdBy: locationMemberIdSchema.describe(
       "The member who added it; a removed member's id stays, shown as removed.",
     ),
-    isHome: z
+    connectionsMayKnow: z
       .boolean()
       .optional()
       .describe(
-        "Whether a Parent marked it as the family's Home, at most one place; left out by an older server.",
+        "Whether a Parent ticked it, so connections may know who is there; left out by an older server.",
       ),
   })
   .describe("One of the family's places, which everyone with view or edit sees.");

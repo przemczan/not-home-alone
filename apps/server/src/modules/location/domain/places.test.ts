@@ -17,7 +17,7 @@ const home: StoredPlace = {
   radiusM: 150,
   icon: "home",
   createdBy: "kid",
-  isHome: false,
+  connectionsMayKnow: false,
 };
 const school: StoredPlace = { ...home, id: "school", name: "school", createdBy: "mum" };
 const training: StoredPlace = { ...home, id: "training", name: "Training", createdBy: "mum" };

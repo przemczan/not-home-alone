@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { homeOrAwayGivenUpAt } from "../domain/retries.ts";
+import { aboutPlaceGivenUpAt } from "../domain/retries.ts";
 import { wants } from "../domain/webhook.ts";
 import type { EventBodies } from "../ports/event-bodies.ts";
-import type { Outbox, WaitingScope } from "../ports/outbox.ts";
+import type { MemberAtPlace, Outbox, WaitingScope } from "../ports/outbox.ts";
 import type { Clock, ModuleSwitches, TransactionRunner } from "../ports/surroundings.ts";
 import type { WebhookRepository } from "../ports/webhook-repository.ts";
 
@@ -14,8 +14,8 @@ export interface PublishedEvent {
   readonly type: string;
   readonly moduleKey: string;
   readonly ids: Readonly<Record<string, unknown>>;
-  /** Whose home or away it tells and until when it may; null for any other event. */
-  readonly homeOrAway: { readonly about: readonly string[]; readonly until: Date } | null;
+  /** Which member at which place it tells of, and until when it may; null for any other event. */
+  readonly atPlace: (MemberAtPlace & { readonly until: Date }) | null;
 }
 
 export interface RecordEventsDependencies {
@@ -41,7 +41,7 @@ export class RecordEvents {
   }
 
   /** Keeps the event for each webhook that wants it, and nothing when none does. */
-  record({ type, moduleKey, ids, homeOrAway }: PublishedEvent): void {
+  record({ type, moduleKey, ids, atPlace }: PublishedEvent): void {
     const { webhooks, outbox, bodies, transactions, modules, clock } = this.#dependencies;
     if (!modules.isOn(this.#dependencies.moduleKey)) return;
     const familyId = this.#dependencies.familyId();
@@ -56,9 +56,9 @@ export class RecordEvents {
         type,
         moduleKey,
         body: bodies.of({ familyId, type, happenedAt, ids }),
-        about: homeOrAway?.about ?? [],
+        about: atPlace === null ? null : { memberId: atPlace.memberId, placeId: atPlace.placeId },
         happenedAt,
-        giveUpAt: homeOrAway === null ? null : homeOrAwayGivenUpAt(happenedAt, homeOrAway.until),
+        giveUpAt: atPlace === null ? null : aboutPlaceGivenUpAt(happenedAt, atPlace.until),
       },
       wanting.map(({ id }) => id),
     );

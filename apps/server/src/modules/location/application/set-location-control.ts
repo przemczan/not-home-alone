@@ -5,7 +5,7 @@ import {
   type SharingSettings,
 } from "../domain/who-sees-whom.ts";
 import type { Clock } from "../ports/clock.ts";
-import type { HomeOrAwayChoiceRepository } from "../ports/home-or-away-choice-repository.ts";
+import type { ConnectionsChoiceRepository } from "../ports/connections-choice-repository.ts";
 import type { LocationChanges } from "../ports/location-changes.ts";
 import type { ControlChange, LocationNotifications } from "../ports/location-notifications.ts";
 import type { Members, NamedLocationMember } from "../ports/members.ts";
@@ -23,7 +23,7 @@ export class SetLocationControl {
   readonly #members: Members;
   readonly #settings: SharingSettingsRepository;
   readonly #sharing: FamilySharing;
-  readonly #choices: HomeOrAwayChoiceRepository;
+  readonly #choices: ConnectionsChoiceRepository;
   readonly #transactions: TransactionRunner;
   readonly #changes: LocationChanges;
   readonly #notifications: LocationNotifications;
@@ -33,7 +33,7 @@ export class SetLocationControl {
     readonly members: Members;
     readonly settings: SharingSettingsRepository;
     readonly sharing: FamilySharing;
-    readonly choices: HomeOrAwayChoiceRepository;
+    readonly choices: ConnectionsChoiceRepository;
     readonly transactions: TransactionRunner;
     readonly changes: LocationChanges;
     readonly notifications: LocationNotifications;
@@ -66,6 +66,7 @@ export class SetLocationControl {
           actor.familyId,
           decidesOwnLocation ? handedOver(child, settings, family) : takenBack(settings, family),
         );
+        if (!decidesOwnLocation) this.#endSendingWithoutSharing(actor.familyId, childId);
         return true;
       }),
     );
@@ -77,9 +78,16 @@ export class SetLocationControl {
     await this.#tellWhoDecidesNow(actor.familyId, change, decidesOwnLocation);
   }
 
+  /** A Child without control always shares, so their own yes to sending without it ends here. */
+  #endSendingWithoutSharing(familyId: string, childId: string): void {
+    const { mayKnow, withoutSharingSince } = this.#choices.of(familyId, childId);
+    if (withoutSharingSince === null) return;
+    this.#choices.save(familyId, childId, { mayKnow, withoutSharingSince: null });
+  }
+
   /**
    * What connections may know of the Child stays as it was, so whoever decides about it now is told
-   * while they may know (docs/integrations/home-assistant.md#who-chooses).
+   * while they may know (docs/integrations/decisions/0008-places-for-connections.md#the-choice).
    */
   async #tellWhoDecidesNow(
     familyId: string,
@@ -88,9 +96,9 @@ export class SetLocationControl {
   ): Promise<void> {
     if (!this.#choices.chosenBy(familyId).has(childId)) return;
     if (decidesOwnLocation) {
-      await this.#notifications.homeOrAway({ kind: "child-decides", parentName }, [childId]);
+      await this.#notifications.connectionsNews({ kind: "child-decides", parentName }, [childId]);
     } else {
-      await this.#notifications.homeOrAway({ kind: "parents-decide", childName }, [
+      await this.#notifications.connectionsNews({ kind: "parents-decide", childName }, [
         parentId,
         ...otherParentIds,
       ]);

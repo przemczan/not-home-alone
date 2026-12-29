@@ -55,7 +55,7 @@ beforeEach(() => {
     },
     transactions: new Transactions(database.sqlite),
     modules: { isOn: () => true },
-    homeOrAway: { mayKnowWhenHome: (memberId) => membersWhoChoseIt.has(memberId) },
+    connectionPlaces: { mayKnowOf: (memberId) => membersWhoChoseIt.has(memberId) },
     alerts: { webhookSwitchedOff: (alert) => alerts.push({ ...alert }) },
     clock,
     logger: silentLogger,
@@ -78,12 +78,13 @@ function addWebhook(changes: Partial<Webhook> = {}): void {
     name: "Workshop",
     address: "https://receiver.example/hook",
     inHomeNetwork: false,
-    events: ["task-added", "someone-gets-home-or-leaves"],
+    events: ["task-added", "someone-arrives-at-a-place"],
     secrets: { current: Buffer.from(NEW_SECRET), previous: null },
     madeBy: "admin",
     createdAt: clock.now(),
     failingSince: null,
     switchedOffBecause: null,
+    setUpAgain: false,
     ...changes,
   });
 }
@@ -96,7 +97,7 @@ function addEvent(id: string, changes: Partial<OutboxEvent> = {}): void {
       type: "tasks.task-created",
       moduleKey: "tasks",
       body: "{}",
-      about: [],
+      about: null,
       happenedAt: clock.now(),
       giveUpAt: null,
       ...changes,
@@ -111,12 +112,12 @@ function addressChangedTo(address: string): void {
   webhooks.save({ ...webhook, address });
 }
 
-/** An event that Anna got home, given up 10 minutes later. */
-function addAnnaGotHome(id: string): void {
+/** An event that Anna arrived at school, given up 10 minutes later. */
+function addAnnaArrived(id: string): void {
   addEvent(id, {
-    type: "location.member-got-home",
+    type: "location.member-arrived-at-place",
     moduleKey: "location",
-    about: ["anna"],
+    about: { memberId: "anna", placeId: "school" },
     giveUpAt: new Date(clock.now().getTime() + 10 * 60 * 1000),
   });
 }
@@ -163,17 +164,17 @@ it("keeps an event for the new address when the old one answers 410 Gone meanwhi
   expect(alerts).toEqual([]);
 });
 
-it("never sends who is home once the member no longer allows it, or 10 minutes late", async () => {
+it("never sends who arrived once the member no longer allows it, or 10 minutes late", async () => {
   addWebhook();
-  addAnnaGotHome("allowed");
+  addAnnaArrived("allowed");
   delivery.wake();
   await vi.waitFor(() => {
     expect(states()).toEqual(["delivered"]);
   });
 
-  addAnnaGotHome("late");
+  addAnnaArrived("late");
   clock.advance({ minutes: 11 });
-  addAnnaGotHome("no longer allowed");
+  addAnnaArrived("no longer allowed");
   membersWhoChoseIt.clear();
   delivery.wake();
 

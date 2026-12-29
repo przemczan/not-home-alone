@@ -51,23 +51,26 @@ export interface CheckInNotice {
 }
 
 /**
- * News of what connections may know of who is home (docs/integrations/home-assistant.md), for the
- * members it concerns: the names their bodies give, by the news.
+ * News of what connections may know of the places a member is at
+ * (docs/integrations/decisions/0008-places-for-connections.md), for the members it concerns: the
+ * names their bodies give, by the news.
  */
-export type HomeOrAwayNews =
+export type ConnectionsNews =
   /** A Parent set the choice of the Child told. */
   | { readonly kind: "turned-on" | "turned-off"; readonly parentName: string }
   /** The Child told decides about it from now on. */
   | { readonly kind: "child-decides"; readonly parentName: string }
   /** The Parents told decide about the Child's from now on. */
   | { readonly kind: "parents-decide"; readonly childName: string }
-  /** What Home is changed, and so what is known of those told. */
+  /** What became of a ticked place, and so what is known of those told. */
   | {
-      readonly kind: "home-marked" | "home-unmarked" | "home-moved" | "home-deleted";
+      readonly kind: "place-ticked" | "place-unticked" | "place-moved" | "place-deleted";
       readonly memberName: string;
       readonly placeName: string;
     }
-  | { readonly kind: "connection-may-know"; readonly connectionName: string };
+  | { readonly kind: "connection-may-know"; readonly connectionName: string }
+  /** The yes of those told is from before it could cover sending without sharing. */
+  | { readonly kind: "ask-without-sharing" };
 
 /** The module's notifications (docs/location/spec.md#notifications). */
 export interface LocationNotifications {
@@ -88,7 +91,7 @@ export interface LocationNotifications {
    */
   checkIn(notice: CheckInNotice): Promise<void>;
   /** Tells the recipients the news of what connections may know of them, or of their Child. */
-  homeOrAway(news: HomeOrAwayNews, recipientIds: readonly string[]): Promise<void>;
+  connectionsNews(news: ConnectionsNews, recipientIds: readonly string[]): Promise<void>;
   /**
    * Tells the owner that their reminder comes. As a check-in's, it is called inside the transaction
    * that detects the arrival, so the reminder is marked used and told, or neither.

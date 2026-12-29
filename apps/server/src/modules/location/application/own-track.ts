@@ -1,20 +1,21 @@
-import { PRESENCE_MAX_ACCURACY_M, staysInside } from "../domain/place-presence.ts";
+import { PRESENCE_MAX_ACCURACY_M } from "../domain/place-presence.ts";
 import type { Place } from "../domain/place-names.ts";
 import type { LastHeard, Position } from "../domain/positions.ts";
 import { followTrack, type TrackStep } from "../domain/reminders.ts";
 import type { PlaceRepository } from "../ports/place-repository.ts";
-import type { OwnTrackRepository } from "../ports/reminder-repository.ts";
+import type { PrivateTrackRepository } from "../ports/reminder-repository.ts";
+import { saveOnTrack, settleOnTrack } from "./private-track.ts";
 
 /**
  * Keeps each member's own track, which only their own reminders read (location 0011), inside the
  * caller's transaction: their newest position, shared or not, and the places they are inside by it.
  */
 export class OwnTrack {
-  readonly #track: OwnTrackRepository;
+  readonly #track: PrivateTrackRepository;
   readonly #places: PlaceRepository;
 
   constructor(dependencies: {
-    readonly track: OwnTrackRepository;
+    readonly track: PrivateTrackRepository;
     readonly places: PlaceRepository;
   }) {
     this.#track = dependencies.track;
@@ -36,27 +37,13 @@ export class OwnTrack {
       fixes,
       this.#places.list(familyId),
     );
-    const { recordedAt, latitude, longitude, accuracyM, silentAtRest } = newest;
-    this.#track.saveLatest(familyId, {
-      memberId,
-      recordedAt,
-      latitude,
-      longitude,
-      accuracyM,
-      silentAtRest,
-    });
-    this.#track.replaceInsideOf(familyId, memberId, inside);
+    saveOnTrack(this.#track, familyId, newest, inside);
     return steps;
   }
 
   /** Sets who is inside a place just added, moved or resized, which is no arrival or leave. */
   settle(familyId: string, place: Place): void {
-    const before = this.#track.membersInside(familyId, place.id);
-    const inside = this.#track
-      .listLatest(familyId)
-      .filter((latest) => staysInside(before.has(latest.memberId), latest, place))
-      .map((latest) => latest.memberId);
-    this.#track.replaceMembersInside(familyId, place.id, new Set(inside));
+    settleOnTrack(this.#track, familyId, place);
   }
 
   /** When the member's phone was last heard from, shared or not; for the member alone. */

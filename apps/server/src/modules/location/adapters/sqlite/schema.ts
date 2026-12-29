@@ -111,6 +111,19 @@ export const locationSharing = sqliteTable(
     connectionsMayKnowWhenHome: integer("connections_may_know_when_home", { mode: "boolean" })
       .notNull()
       .default(false),
+    /**
+     * Since when their phone may send for connections without sharing: no position taken before it,
+     * while they didn't share, is used. Null while not allowed, as for every choice made before 0008.
+     */
+    connectionsWithoutSharingSince: integer("connections_without_sharing_since", {
+      mode: "timestamp_ms",
+    }),
+    /** Set by the upgrade to 0008 for each choice made before it, until the member was asked once. */
+    connectionsWithoutSharingToAsk: integer("connections_without_sharing_to_ask", {
+      mode: "boolean",
+    })
+      .notNull()
+      .default(false),
   },
   (table) => [primaryKey({ columns: [table.familyId, table.memberId] })],
 );
@@ -207,8 +220,13 @@ export const locationPlaces = sqliteTable(
       .references(() => membersTable.id),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
-    /** Marked by a Parent as the family's Home; at most one place of a family is. */
+    // Home until server 1.30, which no code reads any more; kept with its index so that the server
+    // before it still starts after a rollback (integrations 0008).
     isHome: integer("is_home", { mode: "boolean" }).notNull().default(false),
+    /** Ticked by a Parent: connections may know who is at it (integrations 0008). */
+    connectionsMayKnow: integer("connections_may_know", { mode: "boolean" })
+      .notNull()
+      .default(false),
   },
   (table) => [
     uniqueIndex("location_places_family_home_idx")
@@ -360,6 +378,55 @@ export const locationOwnPlacePresence = sqliteTable(
   (table) => [primaryKey({ columns: [table.familyId, table.memberId, table.placeId] })],
 );
 
+/**
+ * What connections are told of each member who chose it comes from these two tables alone
+ * (docs/integrations/decisions/0008-places-for-connections.md#the-own-track): their newest position
+ * taken while they allowed that. No family member ever reads it. Apart from the reminders' tables,
+ * so neither use reads what was allowed for the other.
+ */
+export const locationConnectionLatest = sqliteTable(
+  "location_connection_latest",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    recordedAt: integer("recorded_at", { mode: "timestamp_ms" }).notNull(),
+    latitude: real("latitude").notNull(),
+    longitude: real("longitude").notNull(),
+    accuracyM: real("accuracy_m").notNull(),
+    /** As in `location_latest`. */
+    silentAtRest: integer("silent_at_rest", { mode: "boolean" }),
+  },
+  (table) => [primaryKey({ columns: [table.familyId, table.memberId] })],
+);
+
+/** The places each member is inside by that position, ticked or not; only ticked ones are told. */
+export const locationConnectionPlacePresence = sqliteTable(
+  "location_connection_place_presence",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    placeId: text("place_id")
+      .notNull()
+      .references(() => locationPlaces.id),
+  },
+  (table) => [primaryKey({ columns: [table.familyId, table.memberId, table.placeId] })],
+);
+
+/** The families whose admins are still to be told, once, that home or away ended (0008). */
+export const locationHomeOrAwayEndings = sqliteTable("location_home_or_away_endings", {
+  familyId: text("family_id")
+    .primaryKey()
+    .references(() => families.id),
+});
+
 /** The members with "Use my location for my own reminders" on; no row while it is off. */
 export const locationOwnReminderConsents = sqliteTable(
   "location_own_reminder_consents",
@@ -394,6 +461,13 @@ export const locationReminderPhones = sqliteTable(
     canSend: integer("can_send", { mode: "boolean" }).notNull(),
     /** Whether the server's last answer told the phone to send for own reminders. */
     toldToSend: integer("told_to_send", { mode: "boolean" }).notNull(),
+    /** The same two for connections; false for an app that doesn't know that purpose. */
+    canSendForConnections: integer("can_send_for_connections", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    toldToSendForConnections: integer("told_to_send_for_connections", { mode: "boolean" })
+      .notNull()
+      .default(false),
   },
   (table) => [
     primaryKey({ columns: [table.familyId, table.sessionId] }),

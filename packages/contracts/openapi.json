@@ -23490,7 +23490,7 @@
                                       },
                                       "knowWhoIsHome": {
                                         "type": "boolean",
-                                        "description": "Whether it may know who is home."
+                                        "description": "Whether it may know which ticked places members are at."
                                       },
                                       "outsideCalendars": {
                                         "description": "Whether an assistant also reads outside calendars; only for an assistant.",
@@ -23631,7 +23631,7 @@
                                       },
                                       "knowWhoIsHome": {
                                         "type": "boolean",
-                                        "description": "Whether it may know who is home."
+                                        "description": "Whether it may know which ticked places members are at."
                                       },
                                       "outsideCalendars": {
                                         "description": "Whether an assistant also reads outside calendars; only for an assistant.",
@@ -23687,7 +23687,7 @@
                                       },
                                       "knowWhoIsHome": {
                                         "type": "boolean",
-                                        "description": "Whether it may know who is home."
+                                        "description": "Whether it may know which ticked places members are at."
                                       },
                                       "outsideCalendars": {
                                         "description": "Whether an assistant also reads outside calendars; only for an assistant.",
@@ -23982,11 +23982,12 @@
                                             "calendar-event-deleted",
                                             "shopping-item-added",
                                             "shopping-item-bought",
+                                            "someone-arrives-at-a-place",
+                                            "someone-leaves-a-place",
                                             "someone-gets-home-or-leaves",
                                             "everyone-is-out",
                                             "first-one-is-back"
-                                          ],
-                                          "description": "Events an admin can choose for a webhook."
+                                          ]
                                         },
                                         "description": "The events it is sent."
                                       },
@@ -24113,11 +24114,12 @@
                                             "calendar-event-deleted",
                                             "shopping-item-added",
                                             "shopping-item-bought",
+                                            "someone-arrives-at-a-place",
+                                            "someone-leaves-a-place",
                                             "someone-gets-home-or-leaves",
                                             "everyone-is-out",
                                             "first-one-is-back"
-                                          ],
-                                          "description": "Events an admin can choose for a webhook."
+                                          ]
                                         },
                                         "description": "The events it is sent."
                                       },
@@ -24164,11 +24166,12 @@
                                             "calendar-event-deleted",
                                             "shopping-item-added",
                                             "shopping-item-bought",
+                                            "someone-arrives-at-a-place",
+                                            "someone-leaves-a-place",
                                             "someone-gets-home-or-leaves",
                                             "everyone-is-out",
                                             "first-one-is-back"
-                                          ],
-                                          "description": "Events an admin can choose for a webhook."
+                                          ]
                                         },
                                         "description": "The events it is sent."
                                       },
@@ -29411,7 +29414,7 @@
                                       },
                                       "knowWhoIsHome": {
                                         "type": "boolean",
-                                        "description": "Whether it may know who is home."
+                                        "description": "Whether it may know which ticked places members are at."
                                       },
                                       "outsideCalendars": {
                                         "description": "Whether an assistant also reads outside calendars; only for an assistant.",
@@ -29552,7 +29555,7 @@
                                       },
                                       "knowWhoIsHome": {
                                         "type": "boolean",
-                                        "description": "Whether it may know who is home."
+                                        "description": "Whether it may know which ticked places members are at."
                                       },
                                       "outsideCalendars": {
                                         "description": "Whether an assistant also reads outside calendars; only for an assistant.",
@@ -29608,7 +29611,7 @@
                                       },
                                       "knowWhoIsHome": {
                                         "type": "boolean",
-                                        "description": "Whether it may know who is home."
+                                        "description": "Whether it may know which ticked places members are at."
                                       },
                                       "outsideCalendars": {
                                         "description": "Whether an assistant also reads outside calendars; only for an assistant.",
@@ -29903,11 +29906,12 @@
                                             "calendar-event-deleted",
                                             "shopping-item-added",
                                             "shopping-item-bought",
+                                            "someone-arrives-at-a-place",
+                                            "someone-leaves-a-place",
                                             "someone-gets-home-or-leaves",
                                             "everyone-is-out",
                                             "first-one-is-back"
-                                          ],
-                                          "description": "Events an admin can choose for a webhook."
+                                          ]
                                         },
                                         "description": "The events it is sent."
                                       },
@@ -30034,11 +30038,12 @@
                                             "calendar-event-deleted",
                                             "shopping-item-added",
                                             "shopping-item-bought",
+                                            "someone-arrives-at-a-place",
+                                            "someone-leaves-a-place",
                                             "someone-gets-home-or-leaves",
                                             "everyone-is-out",
                                             "first-one-is-back"
-                                          ],
-                                          "description": "Events an admin can choose for a webhook."
+                                          ]
                                         },
                                         "description": "The events it is sent."
                                       },
@@ -30085,11 +30090,12 @@
                                             "calendar-event-deleted",
                                             "shopping-item-added",
                                             "shopping-item-bought",
+                                            "someone-arrives-at-a-place",
+                                            "someone-leaves-a-place",
                                             "someone-gets-home-or-leaves",
                                             "everyone-is-out",
                                             "first-one-is-back"
-                                          ],
-                                          "description": "Events an admin can choose for a webhook."
+                                          ]
                                         },
                                         "description": "The events it is sent."
                                       },
@@ -30452,7 +30458,7 @@
                               },
                               "knowWhoIsHome": {
                                 "type": "boolean",
-                                "description": "Whether it may know which of the members who chose to share it are home."
+                                "description": "Whether it may know which ticked places the members who chose it are at."
                               }
                             },
                             "required": ["sendNotifications", "createTasks", "knowWhoIsHome"],
@@ -30580,7 +30586,7 @@
                       },
                       "knowWhoIsHome": {
                         "type": "boolean",
-                        "description": "Whether it may know which of the members who chose to share it are home."
+                        "description": "Whether it may know which ticked places the members who chose it are at."
                       }
                     },
                     "additionalProperties": false
@@ -30681,7 +30687,7 @@
                             },
                             "knowWhoIsHome": {
                               "type": "boolean",
-                              "description": "Whether it may know which of the members who chose to share it are home."
+                              "description": "Whether it may know which ticked places the members who chose it are at."
                             }
                           },
                           "required": ["sendNotifications", "createTasks", "knowWhoIsHome"],
@@ -30822,7 +30828,7 @@
                       },
                       "knowWhoIsHome": {
                         "type": "boolean",
-                        "description": "Whether it may know which of the members who chose to share it are home."
+                        "description": "Whether it may know which ticked places the members who chose it are at."
                       }
                     },
                     "additionalProperties": false
@@ -30919,7 +30925,7 @@
                         },
                         "knowWhoIsHome": {
                           "type": "boolean",
-                          "description": "Whether it may know which of the members who chose to share it are home."
+                          "description": "Whether it may know which ticked places the members who chose it are at."
                         }
                       },
                       "required": ["sendNotifications", "createTasks", "knowWhoIsHome"],
@@ -31146,7 +31152,7 @@
                             },
                             "knowWhoIsHome": {
                               "type": "boolean",
-                              "description": "Whether it may know which of the members who chose to share it are home."
+                              "description": "Whether it may know which ticked places the members who chose it are at."
                             }
                           },
                           "required": ["sendNotifications", "createTasks", "knowWhoIsHome"],
@@ -31281,7 +31287,7 @@
                         },
                         "knowWhoIsHome": {
                           "type": "boolean",
-                          "description": "Whether it may know which of the members who chose to share it are home."
+                          "description": "Whether it may know which ticked places the members who chose it are at."
                         }
                       },
                       "required": ["sendNotifications", "createTasks", "knowWhoIsHome"],
@@ -31822,15 +31828,152 @@
         }
       }
     },
-    "/api/v1/integrations/home-or-away": {
+    "/api/v1/integrations/places": {
       "get": {
-        "operationId": "getWhoIsHome",
-        "description": "Tells a connection with \"Know who is home\" whether each member who chose to share it is home; without the ability it is `connection-ability-needed`. A member who hasn't chosen it isn't in the answer, by name or as a count. With Location switched off, everyone is `unknown`.",
+        "operationId": "getPlacesForConnections",
+        "description": "Tells a connection that may know which of the ticked places each member who chose it is at; without the ability it is `connection-ability-needed`. A place that isn't ticked, or a member who hasn't chosen it, isn't in the answer, by name or as a count. With Location switched off, everyone is `unknown` everywhere.",
         "x-access": "connection",
         "security": [{ "bearer": [] }],
         "responses": {
           "200": {
-            "description": "Who is home, of the members who chose to share it.",
+            "description": "The ticked places, and which of them each member who chose it is at.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A place's id."
+                          },
+                          "name": { "type": "string", "description": "The place's name." },
+                          "icon": {
+                            "type": "string",
+                            "enum": [
+                              "pin",
+                              "home",
+                              "family-home",
+                              "school",
+                              "work",
+                              "sport",
+                              "swimming",
+                              "shopping"
+                            ],
+                            "description": "The place's icon on the map and in the lists, one of eight."
+                          }
+                        },
+                        "required": ["id", "name", "icon"],
+                        "additionalProperties": false,
+                        "description": "A place a Parent ticked for connections."
+                      },
+                      "description": "The ticked places only, by name."
+                    },
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A member's id."
+                          },
+                          "places": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "placeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "description": "A place's id."
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": ["at", "not-at", "unknown"],
+                                  "description": "Whether the member is there: `at`, `not-at` or `unknown`, and nothing else."
+                                }
+                              },
+                              "required": ["placeId", "state"],
+                              "additionalProperties": false,
+                              "description": "One ticked place, and whether the member is there."
+                            },
+                            "description": "Every ticked place, none left out."
+                          }
+                        },
+                        "required": ["memberId", "places"],
+                        "additionalProperties": false,
+                        "description": "A member who lets connections know."
+                      },
+                      "description": "Only the members who let connections know."
+                    }
+                  },
+                  "required": ["places", "members"],
+                  "additionalProperties": false,
+                  "description": "The ticked places, and which of them each member who chose it is at."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/home-or-away": {
+      "get": {
+        "operationId": "getWhoIsHome",
+        "description": "Ended: read `/api/v1/integrations/places` instead. For an integration that isn't updated yet it still answers a connection that may know, with every member who chose it `unknown` and `everyoneOut` false; without the ability it is `connection-ability-needed`.",
+        "x-access": "connection",
+        "security": [{ "bearer": [] }],
+        "responses": {
+          "200": {
+            "description": "The answer home or away ended with: everyone is `unknown`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -31850,23 +31993,20 @@
                           "state": {
                             "type": "string",
                             "enum": ["home", "away", "unknown"],
-                            "description": "Whether a member is home: `home`, `away` or `unknown`, and nothing else."
+                            "description": "Always `unknown`."
                           }
                         },
                         "required": ["memberId", "state"],
                         "additionalProperties": false,
-                        "description": "A member who chose to share it."
+                        "description": "A member who lets connections know."
                       },
-                      "description": "Only the members who chose to share it."
+                      "description": "Only the members who let connections know."
                     },
-                    "everyoneOut": {
-                      "type": "boolean",
-                      "description": "Whether at least one member shares it and every one of them is `away`. Someone who doesn't share it may still be home."
-                    }
+                    "everyoneOut": { "type": "boolean", "description": "Always false." }
                   },
                   "required": ["members", "everyoneOut"],
                   "additionalProperties": false,
-                  "description": "Who is home, of the members who chose to share it."
+                  "description": "The answer home or away ended with: everyone is `unknown`."
                 }
               }
             }
@@ -72154,6 +72294,11 @@
                     "sendForOwnReminders": {
                       "description": "Whether the phone goes on sending for the member's own reminders, whatever `sharing` says; left out by an older server. An app that doesn't know it goes by `sharing` alone.",
                       "type": "boolean"
+                    },
+                    "sendFor": {
+                      "type": "array",
+                      "items": { "type": "string", "enum": ["own-reminders", "connections"] },
+                      "description": "What to send for now, whether the member shares or not. An app ignores a purpose it doesn't know."
                     }
                   },
                   "required": ["refused", "watched", "sharing"],
@@ -74475,8 +74620,8 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                             "description": "The member who added it; a removed member's id stays, shown as removed."
                           },
-                          "isHome": {
-                            "description": "Whether a Parent marked it as the family's Home, at most one place; left out by an older server.",
+                          "connectionsMayKnow": {
+                            "description": "Whether a Parent ticked it, so connections may know who is there; left out by an older server.",
                             "type": "boolean"
                           }
                         },
@@ -74651,8 +74796,8 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The member who added it; a removed member's id stays, shown as removed."
                     },
-                    "isHome": {
-                      "description": "Whether a Parent marked it as the family's Home, at most one place; left out by an older server.",
+                    "connectionsMayKnow": {
+                      "description": "Whether a Parent ticked it, so connections may know who is there; left out by an older server.",
                       "type": "boolean"
                     }
                   },
@@ -74835,8 +74980,8 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The member who added it; a removed member's id stays, shown as removed."
                     },
-                    "isHome": {
-                      "description": "Whether a Parent marked it as the family's Home, at most one place; left out by an older server.",
+                    "connectionsMayKnow": {
+                      "description": "Whether a Parent ticked it, so connections may know who is there; left out by an older server.",
                       "type": "boolean"
                     }
                   },
@@ -77455,58 +77600,33 @@
         }
       }
     },
-    "/api/v1/location/home-or-away/me": {
+    "/api/v1/location/connections/me": {
       "get": {
-        "operationId": "getOwnHomeOrAway",
-        "description": "Gives the caller's choice whether connections may know when they are home, what is told now, and which connections there are. A Child without control reads it too.",
+        "operationId": "getOwnConnectionsChoice",
+        "description": "Gives the caller's choice whether connections may know which ticked places they are at, and what is told now. A Child without control reads it too.",
         "x-module": "location",
         "x-access": "view",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
         "responses": {
           "200": {
-            "description": "A member's choice \"Connections may know when I'm home\".",
+            "description": "A member's choice whether connections may know which ticked places they are at.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "connectionsMayKnow": {
+                    "mayKnow": {
                       "type": "boolean",
-                      "description": "Whether connections may know when the member is home; false until chosen."
+                      "description": "Whether connections may know which ticked places the member is at."
+                    },
+                    "withoutSharing": {
+                      "type": "boolean",
+                      "description": "Whether the member's phone may send for it while they don't share."
                     },
                     "decidedBy": {
                       "type": "string",
                       "enum": ["member", "parent"],
                       "description": "Who chooses: the member, or a Parent for a Child without control."
-                    },
-                    "state": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": ["home", "away", "unknown"],
-                          "description": "Whether a member is home: `home`, `away` or `unknown`, and nothing else."
-                        },
-                        { "type": "null" }
-                      ],
-                      "description": "What connections are told now; null while off."
-                    },
-                    "unknownBecause": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": [
-                            "not-sharing",
-                            "paused",
-                            "shares-with-nobody",
-                            "no-home",
-                            "location-off",
-                            "no-recent-position",
-                            "position-not-precise"
-                          ]
-                        },
-                        { "type": "null" }
-                      ],
-                      "description": "Why they are told `unknown`; null for any other state. Connections never get it."
                     },
                     "connections": {
                       "type": "array",
@@ -77520,18 +77640,100 @@
                         "additionalProperties": false,
                         "description": "A connection."
                       },
-                      "description": "The connections that may know who is home now."
+                      "description": "The connections and webhooks that ask for it now."
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A place's id."
+                          },
+                          "name": { "type": "string", "description": "The place's name." },
+                          "icon": {
+                            "type": "string",
+                            "enum": [
+                              "pin",
+                              "home",
+                              "family-home",
+                              "school",
+                              "work",
+                              "sport",
+                              "swimming",
+                              "shopping"
+                            ],
+                            "description": "The place's icon on the map and in the lists, one of eight."
+                          }
+                        },
+                        "required": ["id", "name", "icon"],
+                        "additionalProperties": false,
+                        "description": "A place a Parent ticked for connections."
+                      },
+                      "description": "The ticked places, by name."
+                    },
+                    "told": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "placeId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "A place's id."
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": ["at", "not-at", "unknown"],
+                                "description": "Whether the member is there: `at`, `not-at` or `unknown`, and nothing else."
+                              }
+                            },
+                            "required": ["placeId", "state"],
+                            "additionalProperties": false,
+                            "description": "One ticked place, and whether the member is there."
+                          }
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "What connections are told now; null while the choice is off."
+                    },
+                    "unknownBecause": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "no-place-ticked",
+                            "view-only",
+                            "not-sharing",
+                            "no-app",
+                            "app-too-old",
+                            "waiting-for-phone",
+                            "location-off",
+                            "no-recent-position"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why every place is `unknown`. Null otherwise; a place that is `unknown` then is one the position isn't precise enough for."
                     }
                   },
                   "required": [
-                    "connectionsMayKnow",
+                    "mayKnow",
+                    "withoutSharing",
                     "decidedBy",
-                    "state",
-                    "unknownBecause",
-                    "connections"
+                    "connections",
+                    "places",
+                    "told",
+                    "unknownBecause"
                   ],
                   "additionalProperties": false,
-                  "description": "A member's choice \"Connections may know when I'm home\"."
+                  "description": "A member's choice whether connections may know which ticked places they are at."
                 }
               }
             }
@@ -77577,8 +77779,8 @@
         }
       },
       "put": {
-        "operationId": "setOwnHomeOrAway",
-        "description": "Sets the caller's choice. Turning it off works at once: connections no longer get the caller in any answer or event. A Child without control is `child-without-control`: a Parent chooses.",
+        "operationId": "setOwnConnectionsChoice",
+        "description": "Sets the caller's choice. A yes also lets their phone send for it without sharing; a no works at once. A Child without control is `child-without-control`, and a yes from a session signed in as a shared device is `shared-device`.",
         "x-module": "location",
         "x-access": "view",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -77590,12 +77792,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "connectionsMayKnow": {
+                  "mayKnow": {
                     "type": "boolean",
-                    "description": "Whether connections may know when the member is home."
+                    "description": "Whether connections may know. A member's own yes also lets their phone send for it without sharing."
                   }
                 },
-                "required": ["connectionsMayKnow"],
+                "required": ["mayKnow"],
                 "additionalProperties": false,
                 "description": "The choice to set."
               }
@@ -77604,49 +77806,24 @@
         },
         "responses": {
           "200": {
-            "description": "A member's choice \"Connections may know when I'm home\".",
+            "description": "A member's choice whether connections may know which ticked places they are at.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "connectionsMayKnow": {
+                    "mayKnow": {
                       "type": "boolean",
-                      "description": "Whether connections may know when the member is home; false until chosen."
+                      "description": "Whether connections may know which ticked places the member is at."
+                    },
+                    "withoutSharing": {
+                      "type": "boolean",
+                      "description": "Whether the member's phone may send for it while they don't share."
                     },
                     "decidedBy": {
                       "type": "string",
                       "enum": ["member", "parent"],
                       "description": "Who chooses: the member, or a Parent for a Child without control."
-                    },
-                    "state": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": ["home", "away", "unknown"],
-                          "description": "Whether a member is home: `home`, `away` or `unknown`, and nothing else."
-                        },
-                        { "type": "null" }
-                      ],
-                      "description": "What connections are told now; null while off."
-                    },
-                    "unknownBecause": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": [
-                            "not-sharing",
-                            "paused",
-                            "shares-with-nobody",
-                            "no-home",
-                            "location-off",
-                            "no-recent-position",
-                            "position-not-precise"
-                          ]
-                        },
-                        { "type": "null" }
-                      ],
-                      "description": "Why they are told `unknown`; null for any other state. Connections never get it."
                     },
                     "connections": {
                       "type": "array",
@@ -77660,18 +77837,100 @@
                         "additionalProperties": false,
                         "description": "A connection."
                       },
-                      "description": "The connections that may know who is home now."
+                      "description": "The connections and webhooks that ask for it now."
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A place's id."
+                          },
+                          "name": { "type": "string", "description": "The place's name." },
+                          "icon": {
+                            "type": "string",
+                            "enum": [
+                              "pin",
+                              "home",
+                              "family-home",
+                              "school",
+                              "work",
+                              "sport",
+                              "swimming",
+                              "shopping"
+                            ],
+                            "description": "The place's icon on the map and in the lists, one of eight."
+                          }
+                        },
+                        "required": ["id", "name", "icon"],
+                        "additionalProperties": false,
+                        "description": "A place a Parent ticked for connections."
+                      },
+                      "description": "The ticked places, by name."
+                    },
+                    "told": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "placeId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "A place's id."
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": ["at", "not-at", "unknown"],
+                                "description": "Whether the member is there: `at`, `not-at` or `unknown`, and nothing else."
+                              }
+                            },
+                            "required": ["placeId", "state"],
+                            "additionalProperties": false,
+                            "description": "One ticked place, and whether the member is there."
+                          }
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "What connections are told now; null while the choice is off."
+                    },
+                    "unknownBecause": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "no-place-ticked",
+                            "view-only",
+                            "not-sharing",
+                            "no-app",
+                            "app-too-old",
+                            "waiting-for-phone",
+                            "location-off",
+                            "no-recent-position"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why every place is `unknown`. Null otherwise; a place that is `unknown` then is one the position isn't precise enough for."
                     }
                   },
                   "required": [
-                    "connectionsMayKnow",
+                    "mayKnow",
+                    "withoutSharing",
                     "decidedBy",
-                    "state",
-                    "unknownBecause",
-                    "connections"
+                    "connections",
+                    "places",
+                    "told",
+                    "unknownBecause"
                   ],
                   "additionalProperties": false,
-                  "description": "A member's choice \"Connections may know when I'm home\"."
+                  "description": "A member's choice whether connections may know which ticked places they are at."
                 }
               }
             }
@@ -77717,9 +77976,9 @@
         }
       }
     },
-    "/api/v1/location/home-or-away/{memberId}": {
+    "/api/v1/location/connections/{memberId}": {
       "get": {
-        "operationId": "getHomeOrAwayOf",
+        "operationId": "getConnectionsChoiceOf",
         "description": "Gives the choice of a Child without control, for a Parent. Any other caller or member is `forbidden`; an unknown or removed member is `not-found`.",
         "x-module": "location",
         "x-access": "view",
@@ -77740,49 +77999,24 @@
         ],
         "responses": {
           "200": {
-            "description": "A member's choice \"Connections may know when I'm home\".",
+            "description": "A member's choice whether connections may know which ticked places they are at.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "connectionsMayKnow": {
+                    "mayKnow": {
                       "type": "boolean",
-                      "description": "Whether connections may know when the member is home; false until chosen."
+                      "description": "Whether connections may know which ticked places the member is at."
+                    },
+                    "withoutSharing": {
+                      "type": "boolean",
+                      "description": "Whether the member's phone may send for it while they don't share."
                     },
                     "decidedBy": {
                       "type": "string",
                       "enum": ["member", "parent"],
                       "description": "Who chooses: the member, or a Parent for a Child without control."
-                    },
-                    "state": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": ["home", "away", "unknown"],
-                          "description": "Whether a member is home: `home`, `away` or `unknown`, and nothing else."
-                        },
-                        { "type": "null" }
-                      ],
-                      "description": "What connections are told now; null while off."
-                    },
-                    "unknownBecause": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": [
-                            "not-sharing",
-                            "paused",
-                            "shares-with-nobody",
-                            "no-home",
-                            "location-off",
-                            "no-recent-position",
-                            "position-not-precise"
-                          ]
-                        },
-                        { "type": "null" }
-                      ],
-                      "description": "Why they are told `unknown`; null for any other state. Connections never get it."
                     },
                     "connections": {
                       "type": "array",
@@ -77796,18 +78030,100 @@
                         "additionalProperties": false,
                         "description": "A connection."
                       },
-                      "description": "The connections that may know who is home now."
+                      "description": "The connections and webhooks that ask for it now."
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A place's id."
+                          },
+                          "name": { "type": "string", "description": "The place's name." },
+                          "icon": {
+                            "type": "string",
+                            "enum": [
+                              "pin",
+                              "home",
+                              "family-home",
+                              "school",
+                              "work",
+                              "sport",
+                              "swimming",
+                              "shopping"
+                            ],
+                            "description": "The place's icon on the map and in the lists, one of eight."
+                          }
+                        },
+                        "required": ["id", "name", "icon"],
+                        "additionalProperties": false,
+                        "description": "A place a Parent ticked for connections."
+                      },
+                      "description": "The ticked places, by name."
+                    },
+                    "told": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "placeId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "A place's id."
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": ["at", "not-at", "unknown"],
+                                "description": "Whether the member is there: `at`, `not-at` or `unknown`, and nothing else."
+                              }
+                            },
+                            "required": ["placeId", "state"],
+                            "additionalProperties": false,
+                            "description": "One ticked place, and whether the member is there."
+                          }
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "What connections are told now; null while the choice is off."
+                    },
+                    "unknownBecause": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "no-place-ticked",
+                            "view-only",
+                            "not-sharing",
+                            "no-app",
+                            "app-too-old",
+                            "waiting-for-phone",
+                            "location-off",
+                            "no-recent-position"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why every place is `unknown`. Null otherwise; a place that is `unknown` then is one the position isn't precise enough for."
                     }
                   },
                   "required": [
-                    "connectionsMayKnow",
+                    "mayKnow",
+                    "withoutSharing",
                     "decidedBy",
-                    "state",
-                    "unknownBecause",
-                    "connections"
+                    "connections",
+                    "places",
+                    "told",
+                    "unknownBecause"
                   ],
                   "additionalProperties": false,
-                  "description": "A member's choice \"Connections may know when I'm home\"."
+                  "description": "A member's choice whether connections may know which ticked places they are at."
                 }
               }
             }
@@ -77853,8 +78169,8 @@
         }
       },
       "put": {
-        "operationId": "setHomeOrAwayOf",
-        "description": "Sets the choice of a Child without control, for a Parent; the Child is told when it changes. Any other caller or member is `forbidden`; an unknown or removed member is `not-found`.",
+        "operationId": "setConnectionsChoiceOf",
+        "description": "Sets the choice of a Child without control, for a Parent; the Child is told when it changes. It never covers sending without sharing. Any other caller or member is `forbidden`; an unknown or removed member is `not-found`.",
         "x-module": "location",
         "x-access": "view",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -77880,12 +78196,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "connectionsMayKnow": {
+                  "mayKnow": {
                     "type": "boolean",
-                    "description": "Whether connections may know when the member is home."
+                    "description": "Whether connections may know. A member's own yes also lets their phone send for it without sharing."
                   }
                 },
-                "required": ["connectionsMayKnow"],
+                "required": ["mayKnow"],
                 "additionalProperties": false,
                 "description": "The choice to set."
               }
@@ -77894,49 +78210,24 @@
         },
         "responses": {
           "200": {
-            "description": "A member's choice \"Connections may know when I'm home\".",
+            "description": "A member's choice whether connections may know which ticked places they are at.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "connectionsMayKnow": {
+                    "mayKnow": {
                       "type": "boolean",
-                      "description": "Whether connections may know when the member is home; false until chosen."
+                      "description": "Whether connections may know which ticked places the member is at."
+                    },
+                    "withoutSharing": {
+                      "type": "boolean",
+                      "description": "Whether the member's phone may send for it while they don't share."
                     },
                     "decidedBy": {
                       "type": "string",
                       "enum": ["member", "parent"],
                       "description": "Who chooses: the member, or a Parent for a Child without control."
-                    },
-                    "state": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": ["home", "away", "unknown"],
-                          "description": "Whether a member is home: `home`, `away` or `unknown`, and nothing else."
-                        },
-                        { "type": "null" }
-                      ],
-                      "description": "What connections are told now; null while off."
-                    },
-                    "unknownBecause": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": [
-                            "not-sharing",
-                            "paused",
-                            "shares-with-nobody",
-                            "no-home",
-                            "location-off",
-                            "no-recent-position",
-                            "position-not-precise"
-                          ]
-                        },
-                        { "type": "null" }
-                      ],
-                      "description": "Why they are told `unknown`; null for any other state. Connections never get it."
                     },
                     "connections": {
                       "type": "array",
@@ -77950,18 +78241,100 @@
                         "additionalProperties": false,
                         "description": "A connection."
                       },
-                      "description": "The connections that may know who is home now."
+                      "description": "The connections and webhooks that ask for it now."
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "A place's id."
+                          },
+                          "name": { "type": "string", "description": "The place's name." },
+                          "icon": {
+                            "type": "string",
+                            "enum": [
+                              "pin",
+                              "home",
+                              "family-home",
+                              "school",
+                              "work",
+                              "sport",
+                              "swimming",
+                              "shopping"
+                            ],
+                            "description": "The place's icon on the map and in the lists, one of eight."
+                          }
+                        },
+                        "required": ["id", "name", "icon"],
+                        "additionalProperties": false,
+                        "description": "A place a Parent ticked for connections."
+                      },
+                      "description": "The ticked places, by name."
+                    },
+                    "told": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "placeId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "A place's id."
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": ["at", "not-at", "unknown"],
+                                "description": "Whether the member is there: `at`, `not-at` or `unknown`, and nothing else."
+                              }
+                            },
+                            "required": ["placeId", "state"],
+                            "additionalProperties": false,
+                            "description": "One ticked place, and whether the member is there."
+                          }
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "What connections are told now; null while the choice is off."
+                    },
+                    "unknownBecause": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "no-place-ticked",
+                            "view-only",
+                            "not-sharing",
+                            "no-app",
+                            "app-too-old",
+                            "waiting-for-phone",
+                            "location-off",
+                            "no-recent-position"
+                          ]
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Why every place is `unknown`. Null otherwise; a place that is `unknown` then is one the position isn't precise enough for."
                     }
                   },
                   "required": [
-                    "connectionsMayKnow",
+                    "mayKnow",
+                    "withoutSharing",
                     "decidedBy",
-                    "state",
-                    "unknownBecause",
-                    "connections"
+                    "connections",
+                    "places",
+                    "told",
+                    "unknownBecause"
                   ],
                   "additionalProperties": false,
-                  "description": "A member's choice \"Connections may know when I'm home\"."
+                  "description": "A member's choice whether connections may know which ticked places they are at."
                 }
               }
             }
@@ -78007,10 +78380,10 @@
         }
       }
     },
-    "/api/v1/location/places/{placeId}/home": {
+    "/api/v1/location/places/{placeId}/connections": {
       "put": {
-        "operationId": "markLocationHome",
-        "description": "Marks the place as the family's Home, in place of any other; Parents only, anyone else is `forbidden`. The members who let connections know when they are home are told. An unknown place is `not-found`.",
+        "operationId": "tickPlaceForConnections",
+        "description": "Lets connections know who is at the place; Parents only, anyone else is `forbidden`. The members who let connections know are told. An unknown place is `not-found`.",
         "x-module": "location",
         "x-access": "edit",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -78077,8 +78450,8 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The member who added it; a removed member's id stays, shown as removed."
                     },
-                    "isHome": {
-                      "description": "Whether a Parent marked it as the family's Home, at most one place; left out by an older server.",
+                    "connectionsMayKnow": {
+                      "description": "Whether a Parent ticked it, so connections may know who is there; left out by an older server.",
                       "type": "boolean"
                     }
                   },
@@ -78138,8 +78511,8 @@
         }
       },
       "delete": {
-        "operationId": "unmarkLocationHome",
-        "description": "Takes the Home mark off the place, so everyone is `unknown` to connections; Parents only, anyone else is `forbidden`. A place that isn't Home stays as it is. An unknown place is `not-found`.",
+        "operationId": "untickPlaceForConnections",
+        "description": "Connections no longer learn of the place at all; Parents only, anyone else is `forbidden`. The members who let connections know are told. An unknown place is `not-found`.",
         "x-module": "location",
         "x-access": "edit",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -78206,8 +78579,8 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "description": "The member who added it; a removed member's id stays, shown as removed."
                     },
-                    "isHome": {
-                      "description": "Whether a Parent marked it as the family's Home, at most one place; left out by an older server.",
+                    "connectionsMayKnow": {
+                      "description": "Whether a Parent ticked it, so connections may know who is there; left out by an older server.",
                       "type": "boolean"
                     }
                   },
@@ -78222,6 +78595,102 @@
                   ],
                   "additionalProperties": false,
                   "description": "The place as it is now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/sending/phone": {
+      "put": {
+        "operationId": "setSendingPhone",
+        "description": "Reports what this phone can send its location for beside sharing, and asks what to send for now; only the mobile app calls it, at start and whenever a choice changes. It replaces `/location/reminders/phone`, which older apps call.",
+        "x-module": "location",
+        "x-access": "edit",
+        "x-app-only": true,
+        "security": [{ "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "What the phone can do.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "canSendFor": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40,
+                      "description": "A purpose, such as `connections`."
+                    },
+                    "description": "What the app on this phone can send for; one the server doesn't know is ignored."
+                  }
+                },
+                "required": ["canSendFor"],
+                "additionalProperties": false,
+                "description": "What the phone can do."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the phone is to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sendFor": {
+                      "type": "array",
+                      "items": { "type": "string", "enum": ["own-reminders", "connections"] },
+                      "description": "What to send for now, whether the member shares or not. An app ignores a purpose it doesn't know."
+                    }
+                  },
+                  "required": ["sendFor"],
+                  "additionalProperties": false,
+                  "description": "What the phone is to do."
                 }
               }
             }
@@ -82451,7 +82920,6 @@
                             "description": "Whether the address is in the home network, the only place it may then lead to."
                           },
                           "events": {
-                            "minItems": 1,
                             "type": "array",
                             "items": {
                               "type": "string",
@@ -82464,13 +82932,12 @@
                                 "calendar-event-deleted",
                                 "shopping-item-added",
                                 "shopping-item-bought",
-                                "someone-gets-home-or-leaves",
-                                "everyone-is-out",
-                                "first-one-is-back"
+                                "someone-arrives-at-a-place",
+                                "someone-leaves-a-place"
                               ],
                               "description": "Events an admin can choose for a webhook."
                             },
-                            "description": "The events it is sent."
+                            "description": "The events it is sent. Empty only when it was made for events that have ended, until an admin chooses others."
                           },
                           "madeBy": {
                             "type": "string",
@@ -82506,6 +82973,10 @@
                               { "type": "null" }
                             ],
                             "description": "Why it is off: an admin switched it off, the address answered 410 Gone, or it failed for 5 days; null while it is on."
+                          },
+                          "setUpAgain": {
+                            "description": "Whether events it was sent have ended, until an admin saves its events or says it is fine; left out by an older server.",
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -82618,9 +83089,8 @@
                         "calendar-event-deleted",
                         "shopping-item-added",
                         "shopping-item-bought",
-                        "someone-gets-home-or-leaves",
-                        "everyone-is-out",
-                        "first-one-is-back"
+                        "someone-arrives-at-a-place",
+                        "someone-leaves-a-place"
                       ],
                       "description": "Events an admin can choose for a webhook."
                     },
@@ -82656,7 +83126,6 @@
                           "description": "Whether the address is in the home network, the only place it may then lead to."
                         },
                         "events": {
-                          "minItems": 1,
                           "type": "array",
                           "items": {
                             "type": "string",
@@ -82669,13 +83138,12 @@
                               "calendar-event-deleted",
                               "shopping-item-added",
                               "shopping-item-bought",
-                              "someone-gets-home-or-leaves",
-                              "everyone-is-out",
-                              "first-one-is-back"
+                              "someone-arrives-at-a-place",
+                              "someone-leaves-a-place"
                             ],
                             "description": "Events an admin can choose for a webhook."
                           },
-                          "description": "The events it is sent."
+                          "description": "The events it is sent. Empty only when it was made for events that have ended, until an admin chooses others."
                         },
                         "madeBy": {
                           "type": "string",
@@ -82711,6 +83179,10 @@
                             { "type": "null" }
                           ],
                           "description": "Why it is off: an admin switched it off, the address answered 410 Gone, or it failed for 5 days; null while it is on."
+                        },
+                        "setUpAgain": {
+                          "description": "Whether events it was sent have ended, until an admin saves its events or says it is fine; left out by an older server.",
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -82836,15 +83308,19 @@
                         "calendar-event-deleted",
                         "shopping-item-added",
                         "shopping-item-bought",
-                        "someone-gets-home-or-leaves",
-                        "everyone-is-out",
-                        "first-one-is-back"
+                        "someone-arrives-at-a-place",
+                        "someone-leaves-a-place"
                       ],
                       "description": "Events an admin can choose for a webhook."
                     },
                     "description": "The events it is sent."
                   },
-                  "on": { "description": "Whether it is sent events.", "type": "boolean" }
+                  "on": { "description": "Whether it is sent events.", "type": "boolean" },
+                  "setUpAgain": {
+                    "description": "Says the webhook is fine as it is; giving `events` says so too.",
+                    "type": "boolean",
+                    "const": false
+                  }
                 },
                 "additionalProperties": false,
                 "description": "What to change; what is left out stays."
@@ -82868,7 +83344,6 @@
                       "description": "Whether the address is in the home network, the only place it may then lead to."
                     },
                     "events": {
-                      "minItems": 1,
                       "type": "array",
                       "items": {
                         "type": "string",
@@ -82881,13 +83356,12 @@
                           "calendar-event-deleted",
                           "shopping-item-added",
                           "shopping-item-bought",
-                          "someone-gets-home-or-leaves",
-                          "everyone-is-out",
-                          "first-one-is-back"
+                          "someone-arrives-at-a-place",
+                          "someone-leaves-a-place"
                         ],
                         "description": "Events an admin can choose for a webhook."
                       },
-                      "description": "The events it is sent."
+                      "description": "The events it is sent. Empty only when it was made for events that have ended, until an admin chooses others."
                     },
                     "madeBy": {
                       "type": "string",
@@ -82923,6 +83397,10 @@
                         { "type": "null" }
                       ],
                       "description": "Why it is off: an admin switched it off, the address answered 410 Gone, or it failed for 5 days; null while it is on."
+                    },
+                    "setUpAgain": {
+                      "description": "Whether events it was sent have ended, until an admin saves its events or says it is fine; left out by an older server.",
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -83081,7 +83559,6 @@
                           "description": "Whether the address is in the home network, the only place it may then lead to."
                         },
                         "events": {
-                          "minItems": 1,
                           "type": "array",
                           "items": {
                             "type": "string",
@@ -83094,13 +83571,12 @@
                               "calendar-event-deleted",
                               "shopping-item-added",
                               "shopping-item-bought",
-                              "someone-gets-home-or-leaves",
-                              "everyone-is-out",
-                              "first-one-is-back"
+                              "someone-arrives-at-a-place",
+                              "someone-leaves-a-place"
                             ],
                             "description": "Events an admin can choose for a webhook."
                           },
-                          "description": "The events it is sent."
+                          "description": "The events it is sent. Empty only when it was made for events that have ended, until an admin chooses others."
                         },
                         "madeBy": {
                           "type": "string",
@@ -83136,6 +83612,10 @@
                             { "type": "null" }
                           ],
                           "description": "Why it is off: an admin switched it off, the address answered 410 Gone, or it failed for 5 days; null while it is on."
+                        },
+                        "setUpAgain": {
+                          "description": "Whether events it was sent have ended, until an admin saves its events or says it is fine; left out by an older server.",
+                          "type": "boolean"
                         }
                       },
                       "required": [

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { HomeMarkNotAllowed, PlaceDeletionNotAllowed, PlaceNotFound } from "../domain/errors.ts";
+import { PlaceDeletionNotAllowed, PlaceNotFound, PlaceTickNotAllowed } from "../domain/errors.ts";
 import {
   alertsToStore,
   byName,
@@ -14,13 +14,14 @@ import {
 } from "../domain/places.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { LocationChanges } from "../ports/location-changes.ts";
-import type { HomeOrAwayChoiceRepository } from "../ports/home-or-away-choice-repository.ts";
-import type { HomeOrAwayNews, LocationNotifications } from "../ports/location-notifications.ts";
+import type { ConnectionsChoiceRepository } from "../ports/connections-choice-repository.ts";
+import type { ConnectionsNews, LocationNotifications } from "../ports/location-notifications.ts";
 import type { Members } from "../ports/members.ts";
 import type { PlaceAlertRepository, PlaceRepository } from "../ports/place-repository.ts";
 import type { ReminderRepository } from "../ports/reminder-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
+import type { ConnectionTrack } from "./connection-track.ts";
 import { allowedViewerIds, memberOf } from "./own-sharing.ts";
 import type { OwnTrack } from "./own-track.ts";
 import type { PlacePresence } from "./place-presence.ts";
@@ -30,9 +31,10 @@ export interface PlacesDependencies {
   readonly members: Members;
   readonly places: PlaceRepository;
   readonly alerts: PlaceAlertRepository;
-  readonly choices: HomeOrAwayChoiceRepository;
+  readonly choices: Pick<ConnectionsChoiceRepository, "chosenBy">;
   readonly presence: PlacePresence;
   readonly ownTrack: OwnTrack;
+  readonly connectionTrack: ConnectionTrack;
   readonly reminders: Pick<ReminderRepository, "forgetNotYetToldAt">;
   readonly transactions: TransactionRunner;
   readonly changes: LocationChanges;
@@ -83,7 +85,7 @@ export class AddPlace {
       radiusM: request.radiusM,
       icon: request.icon,
       createdBy: actor.memberId,
-      isHome: false,
+      connectionsMayKnow: false,
     };
     transactions.run(() => {
       places.add(actor.familyId, place, clock.now());
@@ -96,7 +98,7 @@ export class AddPlace {
 
 /**
  * Renames a place, moves its pin, changes its radius or its icon. Who is inside it follows at once,
- * without alerts; when Home moves, the members who let connections know when they are home are told.
+ * without alerts; when a ticked place moves, the members who let connections know are told.
  */
 export class ChangePlace {
   readonly #dependencies: PlacesDependencies;
@@ -118,24 +120,25 @@ export class ChangePlace {
       return { changed: after, moved: edgeMoved };
     });
     changes.placeChanged(changed.id);
-    if (changed.isHome && moved) {
-      await tellOfHome(this.#dependencies, actor, "home-moved", changed);
+    if (changed.connectionsMayKnow && moved) {
+      await tellOfTickedPlace(this.#dependencies, actor, "place-moved", changed);
     }
     return changed;
   }
 }
 
 /**
- * Sets who is inside a place just added, moved or resized, on both tracks: nobody arrived or left,
+ * Sets who is inside a place just added, moved or resized, on every track: nobody arrived or left,
  * so no alert goes and no reminder comes.
  */
 function settle(
-  { presence, ownTrack, reminders }: PlacesDependencies,
+  { presence, ownTrack, connectionTrack, reminders }: PlacesDependencies,
   familyId: string,
   place: StoredPlace,
 ): void {
   presence.settle(familyId, place);
   ownTrack.settle(familyId, place);
+  connectionTrack.settle(familyId, place);
   reminders.forgetNotYetToldAt(familyId, place.id);
 }
 
@@ -162,65 +165,57 @@ export class DeletePlace {
     });
     changes.placeDeleted(placeId);
     notifications.placeDeleted(placeId);
-    if (deleted.isHome) await tellOfHome(this.#dependencies, actor, "home-deleted", deleted);
+    if (deleted.connectionsMayKnow) {
+      await tellOfTickedPlace(this.#dependencies, actor, "place-deleted", deleted);
+    }
   }
 }
 
 /**
- * Marks which place is the family's Home, at most one, by which connections know who is home
- * (docs/integrations/home-assistant.md#home-or-away). For a Parent alone; the members who let
- * connections know when they are home are told, and connections hear no event.
+ * Ticks the places connections may know about
+ * (docs/integrations/decisions/0008-places-for-connections.md#the-tick-on-a-place). For a Parent
+ * alone; the members who let connections know are told, and connections hear no event.
  */
-export class MarkHome {
+export class TickPlaceForConnections {
   readonly #dependencies: PlacesDependencies;
 
   constructor(dependencies: PlacesDependencies) {
     this.#dependencies = dependencies;
   }
 
-  /** Throws `HomeMarkNotAllowed` for a caller who isn't a Parent, `PlaceNotFound` for no place. */
-  async mark(actor: Actor, placeId: string): Promise<StoredPlace> {
-    return this.#set(actor, placeId, true);
-  }
-
-  /** Throws as `mark` does. A place that isn't Home stays as it is. */
-  async unmark(actor: Actor, placeId: string): Promise<StoredPlace> {
-    return this.#set(actor, placeId, false);
-  }
-
-  async #set(actor: Actor, placeId: string, isHome: boolean): Promise<StoredPlace> {
+  /** Throws `PlaceTickNotAllowed` for a caller who isn't a Parent, `PlaceNotFound` for no place. */
+  async execute(actor: Actor, placeId: string, connectionsMayKnow: boolean): Promise<StoredPlace> {
     const { members, places, transactions, changes, clock } = this.#dependencies;
-    if (memberOf(members, actor).role !== "parent") throw new HomeMarkNotAllowed();
-    const { place, before } = transactions.run(() => {
-      const family = places.list(actor.familyId);
-      const found = family.find((each) => each.id === placeId);
-      if (found === undefined) throw new PlaceNotFound();
-      if (found.isHome !== isHome) {
-        places.setHome(actor.familyId, isHome ? placeId : null, clock.now());
+    if (memberOf(members, actor).role !== "parent") throw new PlaceTickNotAllowed();
+    const before = transactions.run(() => {
+      const place = places.find(actor.familyId, placeId);
+      if (place === undefined) throw new PlaceNotFound();
+      if (place.connectionsMayKnow !== connectionsMayKnow) {
+        places.setConnectionsMayKnow(actor.familyId, placeId, connectionsMayKnow, clock.now());
       }
-      return { place: found, before: family.find((each) => each.isHome) };
+      return place;
     });
-    if (place.isHome === isHome) return place;
-    const after = { ...place, isHome };
-    if (before !== undefined && before.id !== placeId) changes.placeChanged(before.id);
+    if (before.connectionsMayKnow === connectionsMayKnow) return before;
+    const after = { ...before, connectionsMayKnow };
     changes.placeChanged(placeId);
-    await tellOfHome(this.#dependencies, actor, isHome ? "home-marked" : "home-unmarked", after);
+    const kind = connectionsMayKnow ? "place-ticked" : "place-unticked";
+    await tellOfTickedPlace(this.#dependencies, actor, kind, after);
     return after;
   }
 }
 
-/** Tells the members connections know of, but not whoever did it, what became of Home. */
-async function tellOfHome(
+/** Tells the members who let connections know, but not whoever did it, what became of the place. */
+async function tellOfTickedPlace(
   { members, choices, notifications }: PlacesDependencies,
   actor: Actor,
-  kind: Extract<HomeOrAwayNews, { readonly placeName: string }>["kind"],
+  kind: Extract<ConnectionsNews, { readonly placeName: string }>["kind"],
   place: StoredPlace,
 ): Promise<void> {
   const recipientIds = [...choices.chosenBy(actor.familyId)].filter(
     (memberId) => memberId !== actor.memberId,
   );
   const memberName = memberOf(members, actor).displayName;
-  await notifications.homeOrAway({ kind, memberName, placeName: place.name }, recipientIds);
+  await notifications.connectionsNews({ kind, memberName, placeName: place.name }, recipientIds);
 }
 
 /** The caller's own arrive and leave alerts. */

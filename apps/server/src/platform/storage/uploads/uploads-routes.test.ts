@@ -652,7 +652,9 @@ interface MemoryUsageSample {
 /**
  * Samples the process's memory, each time after a full garbage collection: each socket read is
  * a fresh buffer, and V8 lets about 64 MB of them pile up before it collects them, so collecting
- * first measures what the server holds, not what it threw away.
+ * first measures what the server holds, not what it threw away. It collects twice, as V8 frees
+ * the buffers on another thread after a collection, late when the CPU is busy, and the next
+ * collection waits for that.
  *
  * A full collection stops the event loop the server shares, and on a busy shared CPU, such as a
  * CI runner's, it takes far longer than the 25 ms between samples. Sampling on a fixed timer
@@ -668,6 +670,7 @@ class MemorySampler {
   /** Takes one sample and answers how long it took, in milliseconds. */
   sample(): number {
     const startedAt = performance.now();
+    this.#collectGarbage();
     this.#collectGarbage();
     const { arrayBuffers, rss } = process.memoryUsage();
     this.samples.push({ arrayBuffers, rss });

@@ -9,7 +9,7 @@ import {
   type Webhook,
 } from "../domain/webhook.ts";
 import type { ListedDelivery, Outbox } from "../ports/outbox.ts";
-import type { Clock, HomeOrAwayChoice, TransactionRunner } from "../ports/surroundings.ts";
+import type { Clock, ConnectionPlacesChoice, TransactionRunner } from "../ports/surroundings.ts";
 import type { AskingAdmin, WebhookAudit } from "../ports/webhook-audit.ts";
 import type { WebhookRepository } from "../ports/webhook-repository.ts";
 import type { WebhookSecrets } from "../ports/webhook-secrets.ts";
@@ -29,7 +29,11 @@ export interface WebhookSetup {
 /** What to change; what is left out stays. */
 export type WebhookChange = {
   readonly [Field in keyof WebhookSetup]?: WebhookSetup[Field] | undefined;
-} & { readonly on?: boolean | undefined };
+} & {
+  readonly on?: boolean | undefined;
+  /** Says a webhook the upgrade marked is fine as it is. */
+  readonly setUpAgain?: false | undefined;
+};
 
 export interface WebhookWithSecret {
   readonly webhook: Webhook;
@@ -43,7 +47,7 @@ export interface ManageWebhooksDependencies {
   readonly secrets: WebhookSecrets;
   readonly audit: WebhookAudit;
   readonly transactions: TransactionRunner;
-  readonly homeOrAway: Pick<HomeOrAwayChoice, "connectionMayKnow">;
+  readonly connectionPlaces: Pick<ConnectionPlacesChoice, "connectionMayKnow">;
   readonly clock: Clock;
   readonly mostWebhooks: number;
 }
@@ -79,6 +83,7 @@ export class ManageWebhooks {
         createdAt: clock.now(),
         failingSince: null,
         switchedOffBecause: null,
+        setUpAgain: false,
       };
       webhooks.add(webhook);
       audit.made(admin, webhook);
@@ -93,13 +98,14 @@ export class ManageWebhooks {
     return transactions.run(() => {
       const before = this.#get(admin.familyId, webhookId);
       const after = changed(before, change);
-      if (isSameSetup(before, after)) return before;
+      if (isSameSetup(before, after) && before.setUpAgain === after.setUpAgain) return before;
       assertAddressAllowed(after);
       webhooks.save(after);
       if (isOn(before) && !isOn(after)) {
         outbox.giveUpWaiting(admin.familyId, { webhookId }, clock.now());
       }
-      audit.changed(admin, before, after);
+      // Saying it is fine as it is changes nothing the audit log keeps.
+      if (!isSameSetup(before, after)) audit.changed(admin, before, after);
       if (mayKnowWhoIsHome(after) && !mayKnowWhoIsHome(before)) this.#tellItMayKnow(after);
       return after;
     });
@@ -136,7 +142,7 @@ export class ManageWebhooks {
     return this.#dependencies.outbox.latest(familyId, webhookId, MOST_LISTED_DELIVERIES);
   }
 
-  /** The webhooks told of who is home now. */
+  /** The webhooks told who arrives at a place or leaves it now. */
   thatMayKnowWhoIsHome(familyId: string): readonly Webhook[] {
     return this.list(familyId).filter(mayKnowWhoIsHome);
   }
@@ -148,9 +154,9 @@ export class ManageWebhooks {
   }
 
   #tellItMayKnow({ id, name }: Webhook): void {
-    const { transactions, homeOrAway } = this.#dependencies;
+    const { transactions, connectionPlaces } = this.#dependencies;
     transactions.afterCommit(() => {
-      homeOrAway.connectionMayKnow({ id, name });
+      connectionPlaces.connectionMayKnow({ id, name });
     });
   }
 }
@@ -165,6 +171,8 @@ function changed(webhook: Webhook, change: WebhookChange): Webhook {
     address,
     inHomeNetwork: change.inHomeNetwork ?? webhook.inHomeNetwork,
     events: change.events === undefined ? webhook.events : uniqueEvents(change.events),
+    setUpAgain:
+      webhook.setUpAgain && change.events === undefined && change.setUpAgain === undefined,
     failingSince: isFreshStart ? null : webhook.failingSince,
     // One the server switched off stays off for the server's reason.
     switchedOffBecause: on ? null : (webhook.switchedOffBecause ?? "admin"),

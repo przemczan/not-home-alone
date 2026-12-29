@@ -7,7 +7,7 @@ import { defineRoute } from "./route.ts";
 import { secondFactorKinds, secondFactorMethods } from "./sign-in-methods.ts";
 import { ssoProviderKinds } from "./sso-link.ts";
 import { devOrReleaseVersionSchema, updateRunReasons } from "./updates.ts";
-import { webhookEventChoiceSchema } from "./webhooks.ts";
+import { endedWebhookEventChoices, webhookEventChoices } from "./webhooks.ts";
 
 /**
  * The security audit log (docs/accounts-and-access/decisions/0015-audit-log.md): security events
@@ -321,7 +321,7 @@ const connectionReachSchema = z
       .describe("Its permission on each module it may be given."),
     sendNotifications: z.boolean().describe("Whether it may send notifications."),
     createTasks: z.boolean().describe("Whether it may create tasks."),
-    knowWhoIsHome: z.boolean().describe("Whether it may know who is home."),
+    knowWhoIsHome: z.boolean().describe("Whether it may know which ticked places members are at."),
     outsideCalendars: z
       .boolean()
       .optional()
@@ -341,7 +341,9 @@ const webhookSetupSchema = z
       .string()
       .describe("Where its address leads, such as `https://example.com`, never the path."),
     inHomeNetwork: z.boolean().describe("Whether the address is in the home network."),
-    events: z.array(webhookEventChoiceSchema).describe("The events it is sent."),
+    events: z
+      .array(z.enum([...webhookEventChoices, ...endedWebhookEventChoices]))
+      .describe("The events it is sent."),
     on: z.boolean().describe("Whether it is sent events."),
   })
   .describe("How the webhook is set up.");

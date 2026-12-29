@@ -1,6 +1,9 @@
 import { and, eq, or } from "drizzle-orm";
 import type { Db } from "../../../../platform/database/open.ts";
 import {
+  locationConnectionLatest,
+  locationConnectionPlacePresence,
+  locationHomeOrAwayEndings,
   locationLatest,
   locationOwnLatest,
   locationOwnPlacePresence,
@@ -21,8 +24,8 @@ import {
 /**
  * Deletes a removed member's positions, newest position, sharing rows, choices, temporary shares
  * and sharing periods (as sharer and as viewer), the alerts they chose and the alerts about them,
- * their place presence, their reminders and those about them, and their own track with its consent
- * and phones, through `db`, the platform's open transaction. They are also taken out
+ * their place presence, their reminders and those about them, their own track with its consent and
+ * phones, and what connections are told of them, through `db`, the platform's open transaction. They are also taken out
  * of the other members' choices, temporary shares (a share left with no viewer is deleted) and
  * default check-in recipients. The places they created stay: a place is a shared item
  * (docs/location/data.md#a-removed-member).
@@ -97,6 +100,22 @@ export function deleteRemovedMembersLocation(db: Db, familyId: string, memberId:
   db.delete(locationOwnLatest)
     .where(and(eq(locationOwnLatest.familyId, familyId), eq(locationOwnLatest.memberId, memberId)))
     .run();
+  db.delete(locationConnectionPlacePresence)
+    .where(
+      and(
+        eq(locationConnectionPlacePresence.familyId, familyId),
+        eq(locationConnectionPlacePresence.memberId, memberId),
+      ),
+    )
+    .run();
+  db.delete(locationConnectionLatest)
+    .where(
+      and(
+        eq(locationConnectionLatest.familyId, familyId),
+        eq(locationConnectionLatest.memberId, memberId),
+      ),
+    )
+    .run();
   db.delete(locationOwnReminderConsents)
     .where(
       and(
@@ -159,6 +178,13 @@ export function deleteLocationData(db: Db, familyId: string): void {
   db.delete(locationReminders).where(eq(locationReminders.familyId, familyId)).run();
   db.delete(locationOwnPlacePresence).where(eq(locationOwnPlacePresence.familyId, familyId)).run();
   db.delete(locationOwnLatest).where(eq(locationOwnLatest.familyId, familyId)).run();
+  db.delete(locationConnectionPlacePresence)
+    .where(eq(locationConnectionPlacePresence.familyId, familyId))
+    .run();
+  db.delete(locationConnectionLatest).where(eq(locationConnectionLatest.familyId, familyId)).run();
+  db.delete(locationHomeOrAwayEndings)
+    .where(eq(locationHomeOrAwayEndings.familyId, familyId))
+    .run();
   db.delete(locationOwnReminderConsents)
     .where(eq(locationOwnReminderConsents.familyId, familyId))
     .run();
