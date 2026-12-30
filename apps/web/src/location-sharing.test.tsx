@@ -1,15 +1,16 @@
 import {
   changeLocationSharingSchema,
+  changeLocationSwitchSchema,
   createTemporaryShareSchema,
-  ownLocationForRemindersSchema,
+  ownLocationChangedEvent,
   problemTypes,
   setConnectionsChoiceSchema,
   type ConnectionsChoice,
   type LocationSharing,
   type Member,
-  type OwnLocationForReminders,
   type Permission,
   type Reminder,
+  type ReminderNotWorkingReason,
 } from "@nothomealone/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -27,6 +28,7 @@ const JAN = "3e9c7041-5f6d-4e8f-9021-3c4d5e6f7081";
 const OLA = "4fad8152-6071-4f90-a132-4d5e6f708192";
 const SHARE_ID = "50be9263-7182-4a01-b243-5e6f708192a3";
 const SHARING = "/api/v1/location/sharing";
+const SWITCH = "/api/v1/location/switch";
 const CONNECTIONS = "/api/v1/location/connections/me";
 const HOME = "61cfa374-8293-4b12-8354-6f708192a3b4";
 const ALLOTMENT = "72d0b485-93a4-4c23-9465-708192a3b4c5";
@@ -62,16 +64,29 @@ const sharing = (overrides: Partial<LocationSharing> = {}): LocationSharing => (
   temporaryShares: [],
   checkInRecipients: [TOMEK],
   noticeShown: true,
+  location: "on",
   historyDays: 7,
   // Everyone has access; the server leaves out the caller, which the page does too.
   membersWithAccess: members.map(({ id }) => id),
   ...overrides,
 });
 
+const off = (overrides: Partial<LocationSharing> = {}) =>
+  sharing({ stopped: true, location: "off", ...overrides });
+
+/** Paused for two hours from now. */
+const paused = (overrides: Partial<LocationSharing> = {}) =>
+  sharing({
+    pausedUntil: new Date(Date.now() + 2 * HOUR_MS).toISOString(),
+    location: "paused",
+    ...overrides,
+  });
+
 /** The member's choice, off as it starts, with Home ticked and Home Assistant asking. */
 const connections = (overrides: Partial<ConnectionsChoice> = {}): ConnectionsChoice => ({
   mayKnow: false,
   withoutSharing: false,
+  whileNobodySees: false,
   decidedBy: "member",
   connections: [{ id: SHARE_ID, name: "Home Assistant" }],
   places: [{ id: HOME, name: "Home", icon: "home" }],
@@ -85,6 +100,7 @@ const allowed = (overrides: Partial<ConnectionsChoice> = {}): ConnectionsChoice 
   connections({
     mayKnow: true,
     withoutSharing: true,
+    whileNobodySees: true,
     told: [{ placeId: HOME, state: "at" }],
     ...overrides,
   });
@@ -104,23 +120,43 @@ const jan = {
   isAdmin: false,
 } as const;
 
+/** A reminder about Anna, which needs her location. */
+const batteries = (reason?: ReminderNotWorkingReason): Reminder => ({
+  id: SHARE_ID,
+  text: "Buy batteries",
+  memberId: ANNA,
+  when: "arrive",
+  place: { kind: "any", icon: "shopping" },
+  repeat: "once",
+  link: null,
+  group: reason === undefined ? "set" : "not-working",
+  setAt: "2026-12-12T10:00:00.000Z",
+  lastCameAt: null,
+  notWorking: reason === undefined ? null : { reason },
+});
+
 /**
- * The server: the member's sharing, kept as each PUT and temporary share leaves it, on top of the
- * platform's routes.
+ * The server: the member's sharing, kept as each change and temporary share leaves it, on top of
+ * the platform's routes.
  */
 function locationApi(
   initial: LocationSharing,
   {
     session = signedInAs(),
     permission = "edit",
+    reminders = [],
+    choice = connections({ connections: [] }),
     routes = {},
   }: {
     readonly session?: ReturnType<typeof signedInAs>;
     readonly permission?: Permission;
+    readonly reminders?: readonly Reminder[];
+    readonly choice?: ConnectionsChoice;
     readonly routes?: ApiRoutes;
   } = {},
 ) {
   let current = initial;
+  let currentChoice = choice;
   return stubApi({
     "GET /api/v1/session": () => session,
     "GET /api/v1/modules": () => ({
@@ -128,7 +164,36 @@ function locationApi(
     }),
     "GET /api/v1/members": () => ({ members }),
     [`GET ${SHARING}`]: () => current,
-    [`GET ${CONNECTIONS}`]: () => connections(),
+    [`GET ${CONNECTIONS}`]: () => currentChoice,
+    [`PUT ${CONNECTIONS}`]: (call) => {
+      const { mayKnow } = setConnectionsChoiceSchema.parse(call.body);
+      currentChoice = mayKnow ? allowed() : connections();
+      return currentChoice;
+    },
+    "GET /api/v1/location/reminders": () => ({
+      reminders,
+      ownLocation: { on: true, blockedBy: null },
+    }),
+    [`PUT ${SWITCH}`]: (call) => {
+      const change = changeLocationSwitchSchema.parse(call.body);
+      current = {
+        ...current,
+        location: change.to,
+        stopped: change.to === "off",
+        pausedUntil: change.to === "paused" ? change.until : null,
+      };
+      if (change.to === "on") {
+        current = {
+          ...current,
+          shareWith: change.shareWith,
+          temporaryShares: current.temporaryShares.filter(({ id }) =>
+            change.temporaryShareIds.includes(id),
+          ),
+        };
+        if (change.mayKnow === true) currentChoice = allowed();
+      }
+      return current;
+    },
     [`PUT ${SHARING}`]: (call) => {
       current = { ...current, ...changeLocationSharingSchema.parse(call.body) };
       return current;
@@ -148,8 +213,8 @@ function locationApi(
   });
 }
 
-function puts(calls: ReturnType<typeof stubApi>) {
-  return calls.filter((call) => call.method === "PUT" && call.path === SHARING).map((c) => c.body);
+function puts(calls: ReturnType<typeof stubApi>, path = SHARING) {
+  return calls.filter((call) => call.method === "PUT" && call.path === path).map((c) => c.body);
 }
 
 function notifications() {
@@ -164,123 +229,58 @@ function openSharing() {
   return renderApp("/location/sharing", [locationSurface]);
 }
 
-const ownSwitchSchema = ownLocationForRemindersSchema.pick({ on: true });
+type User = ReturnType<typeof openSharing>["user"];
 
-/** The member's own reminders: one about themselves, set, and their switch. */
-function ownReminders(ownLocation: OwnLocationForReminders): ApiRoutes {
-  const batteries: Reminder = {
-    id: SHARE_ID,
-    text: "Buy batteries",
-    memberId: ANNA,
-    when: "arrive",
-    place: { kind: "any", icon: "shopping" },
-    repeat: "once",
-    link: null,
-    group: "set",
-    setAt: "2026-12-12T10:00:00.000Z",
-    lastCameAt: null,
-    notWorking: null,
-  };
-  let current = ownLocation;
-  return {
-    "GET /api/v1/location/reminders": () => ({ reminders: [batteries], ownLocation: current }),
-    "PUT /api/v1/location/reminders/own-location": (call) => {
-      current = { ...current, ...ownSwitchSchema.parse(call.body) };
-      return current;
-    },
-  };
+/** Picks a state on the switch, once the page is there. */
+async function pickState(user: User, name: "On" | "Paused" | "Off") {
+  await user.click(await screen.findByRole("radio", { name }));
 }
 
-const OWN_SWITCH = "Use my location for my own reminders";
+async function dialogNamed(name: string) {
+  return within(await screen.findByRole("dialog", { name }));
+}
 
-describe("the member's own reminders on the Sharing tab", () => {
-  it("says that pausing and stopping don't stop them", async () => {
-    locationApi(sharing(), { routes: ownReminders({ on: true, blockedBy: null }) });
+async function dialogGone() {
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+}
+
+const IS_ON = { name: "Your location is on" };
+const INTEGRATIONS = { name: "Share with integrations" };
+
+/** Asks to share with Jan until stopped, while location is off or paused. */
+async function shareWithJan(user: User) {
+  await user.click(await screen.findByRole("button", { name: "Share my location for a while" }));
+  const share = await dialogNamed("Share my location for a while");
+  await user.click(share.getByRole("button", { name: "Jan" }));
+  await user.click(share.getByRole("radio", { name: "Until I stop" }));
+  await user.click(share.getByRole("button", { name: "Share with Jan" }));
+  return dialogNamed("Turn on location to share it?");
+}
+
+const failed = () => problem("/problems/internal-error", 500);
+
+describe("the location switch", () => {
+  it("says who sees the member and what else uses it, and saves whom they pick at once", async () => {
+    const calls = locationApi(sharing(), { reminders: [batteries()] });
     const { user } = openSharing();
 
-    expect(await screen.findByRole("switch", { name: OWN_SWITCH })).toBeChecked();
-    await user.click(screen.getByRole("button", { name: "Pause" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Pause sharing" }));
-    expect(dialog.getByRole("switch", { name: OWN_SWITCH })).toBeChecked();
+    expect(await screen.findByRole("heading", IS_ON)).toBeVisible();
     expect(
-      dialog.getByText("Your phone still sends for 1 reminder. Nobody else sees it."),
-    ).toBeVisible();
-    await user.click(dialog.getByRole("button", { name: "Cancel" }));
-
-    await user.click(screen.getByRole("button", { name: "Stop sharing" }));
-    expect(
-      await notifications().findByText(
-        'Tomek and Ewa see "Not sharing". Still used for your own reminders.',
+      screen.getByText(
+        "Tomek and Ewa see you. Also used for 1 reminder. Your phone sends it. This browser never does.",
       ),
-    ).toBeVisible();
-    expect(
-      await screen.findByText(
-        'Tomek and Ewa see "Not sharing". Your phone still sends for 1 of your own reminders, and nobody else sees it.',
-      ),
-    ).toBeVisible();
-  });
-
-  it("switches the member's location for them off, and the phone then takes none", async () => {
-    locationApi(sharing({ stopped: true }), {
-      routes: ownReminders({ on: true, blockedBy: null }),
-    });
-    const { user } = openSharing();
-    await user.click(await screen.findByRole("switch", { name: OWN_SWITCH }));
-    expect(await screen.findByText(/Your phone takes no positions\.$/)).toBeVisible();
-    expect(screen.getByRole("switch", { name: OWN_SWITCH })).not.toBeChecked();
-  });
-
-  it("has no switch on a shared device", async () => {
-    const calls = locationApi(sharing(), {
-      routes: ownReminders({ on: false, blockedBy: "shared-device" }),
-    });
-    openSharing();
-    await screen.findByRole("heading", { name: "You're sharing with Tomek and Ewa" });
-    await waitFor(() => {
-      expect(calls.some((call) => call.path === "/api/v1/location/reminders")).toBe(true);
-    });
-    expect(screen.queryByRole("switch", { name: OWN_SWITCH })).toBeNull();
-  });
-
-  it("still says on a shared device that the phone goes on sending", async () => {
-    locationApi(sharing(), { routes: ownReminders({ on: true, blockedBy: "shared-device" }) });
-    const { user } = openSharing();
-    await user.click(await screen.findByRole("button", { name: "Pause" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Pause sharing" }));
-    expect(
-      await dialog.findByText("Your phone still sends for 1 reminder. Nobody else sees it."),
-    ).toBeVisible();
-    expect(dialog.queryByRole("switch")).toBeNull();
-    await user.click(dialog.getByRole("button", { name: "Cancel" }));
-
-    await user.click(screen.getByRole("button", { name: "Stop sharing" }));
-    expect(await screen.findByText(/Your phone still sends for 1 of your own/)).toBeVisible();
-  });
-});
-
-describe("the Sharing tab", () => {
-  it("says whom a Parent shares with, and lets them choose who sees them", async () => {
-    const calls = locationApi(sharing());
-    const { user } = openSharing();
-
-    expect(
-      await screen.findByRole("heading", { name: "You're sharing with Tomek and Ewa" }),
-    ).toBeVisible();
-    expect(
-      screen.getByText("Your phone sends your location. This browser never does."),
     ).toBeVisible();
     const whoSees = card("Who sees you");
     expect(whoSees.queryByRole("switch", { name: "Anna" })).toBeNull();
     expect(whoSees.getByRole("switch", { name: "Tomek" })).toBeChecked();
-    expect(whoSees.getByRole("switch", { name: "Ewa" })).toBeChecked();
-    expect(whoSees.getByRole("switch", { name: "Jan" })).not.toBeChecked();
-    expect(whoSees.getAllByText("Child")).toHaveLength(2);
+    // Nothing connected asks for it.
+    expect(whoSees.queryByRole("switch", INTEGRATIONS)).toBeNull();
 
     await user.click(whoSees.getByRole("switch", { name: "Jan" }));
 
-    await waitFor(() => {
-      expect(card("Who sees you").getByRole("switch", { name: "Jan" })).toBeChecked();
-    });
+    expect(await screen.findByText(/^Tomek, Ewa, and Jan see you\./)).toBeVisible();
     expect(puts(calls)).toEqual([
       {
         shareWith: [TOMEK, EWA, JAN],
@@ -289,134 +289,122 @@ describe("the Sharing tab", () => {
         checkInRecipients: [TOMEK],
       },
     ]);
-    expect(
-      screen.getByRole("heading", { name: "You're sharing with Tomek, Ewa, and Jan" }),
-    ).toBeVisible();
   });
 
-  it("says a member shares with nobody, with nothing to pause", async () => {
-    locationApi(sharing({ shareWith: [] }));
+  it("says when no phone of the member's sends it yet", async () => {
+    locationApi(sharing(), { reminders: [batteries("waiting-for-phone")] });
     openSharing();
 
-    expect(
-      await screen.findByRole("heading", { name: "You're not sharing with anyone" }),
-    ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Stop sharing" })).toBeNull();
+    expect(await screen.findByText("Your phone doesn't send it yet")).toBeVisible();
+    expect(screen.getByText("Tomek and Ewa may see you.")).toBeVisible();
   });
 
-  it("says until when sharing is paused, and resumes it early", async () => {
-    const until = new Date(Date.now() + 2 * HOUR_MS);
-    const time = new Intl.DateTimeFormat("en", { timeStyle: "short" }).format(until);
-    const calls = locationApi(sharing({ pausedUntil: until.toISOString() }));
+  it("turns on only once it is said who will see the member", async () => {
+    const calls = locationApi(off(), { reminders: [batteries("own-location-not-used")] });
     const { user } = openSharing();
 
-    // Two hours on may be tomorrow, said with its day; the time is in it either way.
-    const heading = await screen.findByRole("heading", { name: /^Paused until / });
-    expect(heading).toHaveTextContent(time);
-    expect(
-      screen.getByText(/Tomek and Ewa see "Paused until .*"\. Sharing starts again/),
-    ).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Your location is off" })).toBeVisible();
+    expect(screen.getByText("1 reminder waits")).toBeVisible();
+    // A pause ends by turning on, which would ask nobody who sees them.
+    expect(screen.queryByRole("radio", { name: "Paused" })).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Resume sharing" }));
+    await pickState(user, "On");
+    let dialog = await dialogNamed("Turn on location?");
+    expect(dialog.getByRole("radio", { name: /^Tomek and Ewa/ })).toBeChecked();
+    await user.click(dialog.getByRole("button", { name: "Not now" }));
+    await dialogGone();
+    expect(puts(calls, SWITCH)).toEqual([]);
 
-    expect(
-      await screen.findByRole("heading", { name: "You're sharing with Tomek and Ewa" }),
-    ).toBeVisible();
-    expect(puts(calls)).toEqual([
-      { shareWith: [TOMEK, EWA], pausedUntil: null, stopped: false, checkInRecipients: [TOMEK] },
+    await pickState(user, "On");
+    dialog = await dialogNamed("Turn on location?");
+    await user.click(dialog.getByRole("radio", { name: /^Nobody/ }));
+    await user.click(dialog.getByRole("button", { name: "Turn on" }));
+
+    expect(await screen.findByText(/^Nobody sees you\. Used for 1 reminder\./)).toBeVisible();
+    expect(puts(calls, SWITCH)).toEqual([{ to: "on", shareWith: [], temporaryShareIds: [] }]);
+  });
+
+  it("asks before a person picked while off sees the member, beside those chosen earlier", async () => {
+    const calls = locationApi(off());
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("switch", { name: "Jan" }));
+    const dialog = await dialogNamed("Turn on location?");
+    expect(dialog.getByRole("radio", { name: /^Jan, Tomek, and Ewa/ })).toBeChecked();
+    await user.click(dialog.getByRole("radio", { name: "Only Jan" }));
+    await user.click(dialog.getByRole("button", { name: "Turn on" }));
+
+    expect(await screen.findByRole("heading", IS_ON)).toBeVisible();
+    expect(puts(calls, SWITCH)).toEqual([{ to: "on", shareWith: [JAN], temporaryShareIds: [] }]);
+    expect(puts(calls)).toEqual([]);
+  });
+
+  it("lets the member choose the people one by one", async () => {
+    const calls = locationApi(off());
+    const { user } = openSharing();
+
+    await pickState(user, "On");
+    const dialog = await dialogNamed("Turn on location?");
+    await user.click(dialog.getByRole("button", { name: "Choose people" }));
+    const people = within(dialog.getByRole("group", { name: "Who will see you" }));
+    await user.click(people.getByRole("button", { name: "Tomek" }));
+    await user.click(people.getByRole("button", { name: "Ola" }));
+    await user.click(dialog.getByRole("button", { name: "Turn on" }));
+
+    await dialogGone();
+    expect(puts(calls, SWITCH)).toEqual([
+      { to: "on", shareWith: [EWA, OLA], temporaryShareIds: [] },
     ]);
   });
 
-  it("keeps whom a member chose while stopped, and shares again", async () => {
-    const calls = locationApi(sharing({ stopped: true }));
+  it("turns on for a share for a while alone, before which nothing is saved", async () => {
+    const calls = locationApi(off());
     const { user } = openSharing();
 
-    expect(await screen.findByRole("heading", { name: "You're not sharing" })).toBeVisible();
-    expect(
-      await screen.findByText('Tomek and Ewa see "Not sharing". Your phone takes no positions.'),
-    ).toBeVisible();
-    const whoSees = card("Who sees you when you share");
-    expect(whoSees.getByText("Kept as you set it.")).toBeVisible();
-    expect(whoSees.getByRole("switch", { name: "Tomek" })).toBeChecked();
-    expect(whoSees.getByRole("switch", { name: "Tomek" })).toBeDisabled();
+    const dialog = await shareWithJan(user);
+    expect(dialog.getByRole("radio", { name: "Only Jan, until you stop" })).toBeChecked();
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+    await user.click(dialog.getByRole("button", { name: "Turn on" }));
 
-    await user.click(screen.getByRole("button", { name: "Share again" }));
-
-    expect(
-      await screen.findByRole("heading", { name: "You're sharing with Tomek and Ewa" }),
-    ).toBeVisible();
-    expect(puts(calls)).toEqual([
-      { shareWith: [TOMEK, EWA], pausedUntil: null, stopped: false, checkInRecipients: [TOMEK] },
+    expect(await screen.findByText(/^Jan sees you\./)).toBeVisible();
+    expect(puts(calls, SWITCH)).toEqual([
+      { to: "on", shareWith: [], temporaryShareIds: [SHARE_ID] },
     ]);
   });
 
-  it("stops sharing at once, and Undo shares again", async () => {
-    const calls = locationApi(sharing());
-    const { user } = openSharing();
-
-    await user.click(await screen.findByRole("button", { name: "Stop sharing" }));
-
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(await notifications().findByText("You stopped sharing")).toBeVisible();
-    expect(notifications().getByText('Tomek and Ewa see "Not sharing".')).toBeVisible();
-    expect(await screen.findByRole("heading", { name: "You're not sharing" })).toBeVisible();
-
-    await user.click(notifications().getByRole("button", { name: "Undo" }));
-
-    expect(
-      await screen.findByRole("heading", { name: "You're sharing with Tomek and Ewa" }),
-    ).toBeVisible();
-    expect(puts(calls)).toEqual([
-      { shareWith: [TOMEK, EWA], pausedUntil: null, stopped: true, checkInRecipients: [TOMEK] },
-      { shareWith: [TOMEK, EWA], pausedUntil: null, stopped: false, checkInRecipients: [TOMEK] },
-    ]);
-  });
-
-  it("keeps a change made after stopping when Undo shares again", async () => {
-    const calls = locationApi(sharing());
-    const { user } = openSharing();
-
-    await user.click(await screen.findByRole("button", { name: "Stop sharing" }));
-    expect(await screen.findByRole("heading", { name: "You're not sharing" })).toBeVisible();
-    await user.click(
-      within(screen.getByRole("group", { name: "Check-ins" })).getByRole("button", { name: "Ewa" }),
-    );
-    await waitFor(() => {
-      expect(puts(calls)).toHaveLength(2);
+  it("deletes the new share again when location couldn't be turned on", async () => {
+    const calls = locationApi(off(), {
+      routes: { [`PUT ${SWITCH}`]: () => problem(problemTypes.sharedDevice, 403) },
     });
-    await user.click(notifications().getByRole("button", { name: "Undo" }));
-
-    expect(
-      await screen.findByRole("heading", { name: "You're sharing with Tomek and Ewa" }),
-    ).toBeVisible();
-    expect(puts(calls).at(-1)).toEqual({
-      shareWith: [TOMEK, EWA],
-      pausedUntil: null,
-      stopped: false,
-      checkInRecipients: [TOMEK, EWA],
-    });
-  });
-
-  it("pauses for an hour", async () => {
-    const calls = locationApi(sharing());
     const { user } = openSharing();
 
-    await user.click(await screen.findByRole("button", { name: "Pause" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Pause sharing" }));
+    const dialog = await shareWithJan(user);
+    await user.click(dialog.getByRole("button", { name: "Turn on" }));
+
     expect(
-      dialog.getByText(
-        'Tomek and Ewa see "Paused until …" instead of where you are. Place alerts about you stop until then.',
-      ),
+      await dialog.findByText(/signed in as a shared device, so it can't turn your location on/),
     ).toBeVisible();
+    expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(1);
+  });
+
+  it("pauses for an hour, saying what stops until then", async () => {
+    const calls = locationApi(sharing(), { reminders: [batteries()], choice: allowed() });
+    const { user } = openSharing();
+
+    await pickState(user, "Paused");
+    const dialog = await dialogNamed("Pause location");
+    expect(dialog.getByText(/^Tomek and Ewa see "Paused until .*"$/)).toBeVisible();
+    expect(dialog.getByText("1 reminder about you doesn't come")).toBeVisible();
+    expect(dialog.getByText('Integrations are told "unknown"')).toBeVisible();
     expect(dialog.getByRole("radio", { name: /For 1 hour/ })).toBeChecked();
     const before = Date.now();
     await user.click(dialog.getByRole("button", { name: /^Pause until / }));
 
     expect(await screen.findByRole("heading", { name: /^Paused until / })).toBeVisible();
-    expect(screen.queryByRole("dialog")).toBeNull();
-    const body = changeLocationSharingSchema.parse(puts(calls)[0]);
-    const until = new Date(body.pausedUntil ?? "").getTime();
+    await dialogGone();
+    expect(screen.getByText("1 reminder and integrations wait")).toBeVisible();
+    const change = changeLocationSwitchSchema.parse(puts(calls, SWITCH)[0]);
+    const until = change.to === "paused" ? new Date(change.until).getTime() : 0;
     expect(until).toBeGreaterThanOrEqual(before + HOUR_MS - 5_000);
     expect(until).toBeLessThanOrEqual(Date.now() + HOUR_MS);
   });
@@ -425,8 +413,8 @@ describe("the Sharing tab", () => {
     const calls = locationApi(sharing());
     const { user } = openSharing();
 
-    await user.click(await screen.findByRole("button", { name: "Pause" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Pause sharing" }));
+    await pickState(user, "Paused");
+    const dialog = await dialogNamed("Pause location");
     await user.click(dialog.getByRole("radio", { name: "Until a time" }));
     const time = dialog.getByLabelText("Time");
     await user.clear(time);
@@ -438,16 +426,265 @@ describe("the Sharing tab", () => {
     expect(confirm).toHaveTextContent(sixThirty);
     await user.click(confirm);
 
-    await waitFor(() => {
-      expect(puts(calls)).toHaveLength(1);
-    });
-    const body = changeLocationSharingSchema.parse(puts(calls)[0]);
-    const until = new Date(body.pausedUntil ?? "");
+    await dialogGone();
+    const change = changeLocationSwitchSchema.parse(puts(calls, SWITCH)[0]);
+    const until = new Date(change.to === "paused" ? change.until : 0);
     expect([until.getHours(), until.getMinutes()]).toEqual([18, 30]);
     expect(until.getTime()).toBeGreaterThan(Date.now());
     expect(until.getTime()).toBeLessThanOrEqual(Date.now() + 24 * HOUR_MS);
   });
 
+  it("saves a person picked in a pause without asking, and offers to turn on now", async () => {
+    const calls = locationApi(paused());
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("switch", { name: "Jan" }));
+    await waitFor(() => {
+      expect(puts(calls)).toMatchObject([{ shareWith: [TOMEK, EWA, JAN], stopped: false }]);
+    });
+    expect(puts(calls)).not.toMatchObject([{ pausedUntil: null }]);
+
+    await user.click(screen.getByRole("button", { name: "Turn on now" }));
+    const dialog = await dialogNamed("Turn on location?");
+    expect(dialog.getByRole("radio", { name: /^Tomek, Ewa, and Jan/ })).toBeChecked();
+  });
+
+  it("turns off at once when only people stop seeing the member, and Undo puts all back", async () => {
+    const share = { id: SHARE_ID, memberIds: [OLA], from: new Date().toISOString(), until: null };
+    const calls = locationApi(sharing({ temporaryShares: [share] }));
+    const { user } = openSharing();
+
+    await pickState(user, "Off");
+    expect(await notifications().findByText("Location is off")).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      await screen.findByText('Tomek, Ewa, and Ola see "Not sharing". Your phone sends nothing.'),
+    ).toBeVisible();
+
+    await user.click(notifications().getByRole("button", { name: "Undo" }));
+
+    expect(await screen.findByRole("heading", IS_ON)).toBeVisible();
+    expect(puts(calls, SWITCH)).toEqual([
+      { to: "off" },
+      { to: "on", shareWith: [TOMEK, EWA], temporaryShareIds: [SHARE_ID] },
+    ]);
+  });
+
+  it("says first what else turning off stops, and Undo brings the pause back", async () => {
+    const before = paused();
+    const calls = locationApi(before, { reminders: [batteries("own-location-not-used")] });
+    const { user } = openSharing();
+
+    await pickState(user, "Off");
+    const dialog = await dialogNamed("Turn off location?");
+    expect(dialog.getByText('Tomek and Ewa see "Not sharing"')).toBeVisible();
+    expect(dialog.getByText("1 reminder about you doesn't come")).toBeVisible();
+    expect(puts(calls, SWITCH)).toEqual([]);
+    await user.click(dialog.getByRole("button", { name: "Turn off" }));
+    await user.click(await notifications().findByRole("button", { name: "Undo" }));
+
+    expect(await screen.findByRole("heading", { name: /^Paused until / })).toBeVisible();
+    expect(puts(calls, SWITCH)).toEqual([
+      { to: "off" },
+      { to: "paused", until: before.pausedUntil },
+    ]);
+  });
+
+  it("leads from what stops to the people, to hide from the family only", async () => {
+    locationApi(sharing(), { reminders: [batteries()] });
+    const { user } = openSharing();
+
+    await pickState(user, "Off");
+    const dialog = await dialogNamed("Turn off location?");
+    await user.click(dialog.getByRole("button", { name: "Who sees you" }));
+
+    await dialogGone();
+    await waitFor(() => {
+      expect(document.activeElement).toContainElement(screen.getByRole("switch", { name: "Ewa" }));
+    });
+  });
+
+  it("says what still uses it once the last person is turned off", async () => {
+    locationApi(sharing({ shareWith: [TOMEK] }), { reminders: [batteries()] });
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("switch", { name: "Tomek" }));
+
+    expect(await notifications().findByText("Nobody sees you now")).toBeVisible();
+    expect(notifications().getByText("Used for 1 reminder.")).toBeVisible();
+  });
+
+  it("shows the switch also when what uses the location can't be read", async () => {
+    locationApi(sharing(), {
+      routes: { "GET /api/v1/location/reminders": failed, [`GET ${CONNECTIONS}`]: failed },
+    });
+    openSharing();
+
+    expect(await screen.findByText("Couldn't load what integrations may know.")).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Off" })).toBeVisible();
+  });
+
+  it("reads the member's location again on its live event", () => {
+    const queries = locationSurface.liveQueries?.[ownLocationChangedEvent.type]?.({
+      type: ownLocationChangedEvent.type,
+      occurredAt: "2026-12-12T10:00:00.000Z",
+    });
+    expect(queries).toEqual(
+      expect.arrayContaining([
+        ["location", "sharing"],
+        ["location", "members"],
+        ["location", "connections"],
+      ]),
+    );
+  });
+});
+
+describe("Share with integrations", () => {
+  it("saves at once while on, then says what they're told", async () => {
+    const calls = locationApi(sharing(), { choice: connections() });
+    const { user } = openSharing();
+
+    const row = await screen.findByRole("switch", INTEGRATIONS);
+    expect(row).toHaveAccessibleDescription(
+      "They learn only whether you're at this place: Home. Never your position on the map. Connected: Home Assistant.",
+    );
+    await user.click(row);
+
+    expect(await screen.findByText("at Home")).toBeVisible();
+    expect(row).toBeChecked();
+    await user.click(row);
+    await waitFor(() => {
+      expect(row).not.toBeChecked();
+    });
+    expect(puts(calls, CONNECTIONS)).toEqual([{ mayKnow: true }, { mayKnow: false }]);
+  });
+
+  it("says once that the member's phone sends nothing, under the switch", async () => {
+    locationApi(sharing(), {
+      reminders: [batteries("waiting-for-phone")],
+      choice: allowed({ told: null, unknownBecause: "no-recent-position" }),
+    });
+    openSharing();
+
+    expect(await screen.findByRole("switch", INTEGRATIONS)).toBeChecked();
+    expect(await screen.findByText("Your phone doesn't send it yet")).toBeVisible();
+    expect(screen.queryByText("No news from your phone for a while")).toBeNull();
+  });
+
+  it("turns location on with it while off, picking nobody first", async () => {
+    const calls = locationApi(off(), { choice: connections() });
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("switch", INTEGRATIONS));
+    const dialog = await dialogNamed("Turn on location for integrations?");
+    expect(dialog.getByRole("radio", { name: /^Nobody/ })).toBeChecked();
+    await user.click(dialog.getByRole("button", { name: "Turn on" }));
+
+    expect(await screen.findByText(/^Nobody sees you\. Used for integrations\./)).toBeVisible();
+    expect(puts(calls, SWITCH)).toEqual([
+      { to: "on", shareWith: [], temporaryShareIds: [], mayKnow: true },
+    ]);
+    expect(puts(calls, CONNECTIONS)).toEqual([]);
+  });
+
+  it("says why a shared device can't allow it", async () => {
+    locationApi(sharing(), {
+      choice: connections(),
+      routes: { [`PUT ${CONNECTIONS}`]: () => problem(problemTypes.sharedDevice, 403) },
+    });
+    const { user } = openSharing();
+
+    await user.click(await screen.findByRole("switch", INTEGRATIONS));
+
+    expect(await screen.findByText(/so it can only turn this off/)).toBeVisible();
+  });
+
+  it("offers to stretch an older yes to when nobody sees the member", async () => {
+    const calls = locationApi(sharing({ shareWith: [] }), {
+      choice: allowed({
+        withoutSharing: false,
+        whileNobodySees: false,
+        told: [{ placeId: HOME, state: "unknown" }],
+        unknownBecause: "not-sharing",
+      }),
+    });
+    const { user } = openSharing();
+
+    expect(await screen.findByText(/^Allowed only while someone sees you\. Nobody/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Allow it also when nobody sees you" }));
+
+    expect(await screen.findByText("at Home")).toBeVisible();
+    expect(screen.queryByText(/^Allowed only while someone sees you/)).toBeNull();
+    expect(puts(calls, CONNECTIONS)).toEqual([{ mayKnow: true }]);
+  });
+
+  it("promises nothing for integrations by an older yes once nobody sees the member", async () => {
+    locationApi(off(), {
+      choice: allowed({ withoutSharing: false, whileNobodySees: false, told: null }),
+    });
+    const { user } = openSharing();
+
+    await pickState(user, "On");
+    const dialog = await dialogNamed("Turn on location?");
+    expect(dialog.getByText("Integrations start again too.")).toBeVisible();
+    await user.click(dialog.getByRole("radio", { name: /^Nobody/ }));
+
+    expect(dialog.queryByText("Integrations start again too.")).toBeNull();
+    expect(dialog.getByText('Reminders still work. Integrations are told "unknown"')).toBeVisible();
+    await user.click(dialog.getByRole("button", { name: "Turn on" }));
+
+    // Turning people off to hide from the family only would stop integrations too.
+    await dialogGone();
+    await user.click(await screen.findByRole("switch", { name: "Tomek" }));
+    await screen.findByText(/^Tomek sees you\. Also used for integrations/);
+    await pickState(user, "Off");
+    const turnOff = await dialogNamed("Turn off location?");
+    expect(turnOff.getByText('Integrations are told "unknown"')).toBeVisible();
+    expect(turnOff.queryByText("Only hide from the family?")).toBeNull();
+  });
+
+  it("names a place that can't be told, and claims nothing of the others", async () => {
+    locationApi(sharing(), {
+      choice: allowed({
+        places: [
+          { id: ALLOTMENT, name: "Allotment", icon: "home" },
+          { id: HOME, name: "Home", icon: "home" },
+        ],
+        told: [
+          { placeId: ALLOTMENT, state: "unknown" },
+          { placeId: HOME, state: "not-at" },
+        ],
+      }),
+    });
+    openSharing();
+
+    expect(await screen.findByText(/^For Allotment they're told "unknown"/)).toBeVisible();
+    expect(screen.getByText("at none of the others")).toBeVisible();
+  });
+
+  it("shows a Child their Parent's choice, which they can't change", async () => {
+    locationApi(sharing({ shareWith: [], decidesOwnLocation: false }), {
+      session: signedInAs(ola),
+      choice: allowed({
+        decidedBy: "parent",
+        withoutSharing: false,
+        whileNobodySees: false,
+        places: [],
+        told: [],
+        unknownBecause: "no-place-ticked",
+      }),
+    });
+    openSharing();
+
+    const row = await screen.findByRole("switch", { name: "Shared with integrations" });
+    expect(row).toBeDisabled();
+    expect(row).toHaveAccessibleDescription(/A Parent can choose them in Places\./);
+    expect(screen.queryByRole("link", { name: "Choose places" })).toBeNull();
+    expect(screen.getByText("A parent decides this for you.")).toBeVisible();
+  });
+});
+
+describe("Your location", () => {
   it("shares for a while with members not seeing the member yet, and ends it", async () => {
     const calls = locationApi(sharing());
     const { user } = openSharing();
@@ -598,22 +835,19 @@ describe("the Sharing tab", () => {
     expect(screen.getByRole("switch", { name: "Jan" })).not.toBeChecked();
   });
 
-  it("tells a Child without control that they share with their parents", async () => {
+  it("tells a Child without control that their location is always on", async () => {
     const calls = locationApi(sharing({ shareWith: [], decidesOwnLocation: false }), {
       session: signedInAs(ola),
     });
     const { user } = openSharing();
 
     expect(
-      await screen.findByRole("heading", { name: "You share with your parents" }),
+      await screen.findByRole("heading", { name: "Your location is always on" }),
     ).toBeVisible();
     expect(
-      screen.getByText(
-        "Anna, Tomek, and Ewa see where you are. A parent decides this for you, so you can't pause or stop it here. Your phone sends your location.",
-      ),
+      screen.getByText("Anna, Tomek, and Ewa see you. A parent decides this for you."),
     ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Stop sharing" })).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByRole("region", { name: "Share for a while" })).toBeNull();
     const children = card("Other children");
     expect(
@@ -636,16 +870,13 @@ describe("the Sharing tab", () => {
     });
     openSharing();
 
-    expect(
-      await screen.findByRole("heading", { name: "You're sharing with Anna and Ola" }),
-    ).toBeVisible();
-    expect(screen.getByText(/You decide about your location\./)).toBeVisible();
+    expect(await screen.findByText(/^Anna and Ola see you\./)).toBeVisible();
     expect(
       screen.getByText(
         'When you pause or stop, your parents see "Paused until …" or "Not sharing", never nothing.',
       ),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Pause" })).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Paused" })).toBeVisible();
     expect(card("Who sees you").getAllByRole("switch")).toHaveLength(4);
   });
 
@@ -656,179 +887,9 @@ describe("the Sharing tab", () => {
     expect(
       await screen.findByRole("heading", { name: "You see the map without sharing" }),
     ).toBeVisible();
+    expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByRole("region", { name: "Who sees you" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Check-ins" })).toBeNull();
     expect(screen.getByRole("button", { name: "Delete my history" })).toBeVisible();
-  });
-});
-
-describe("what connections know, on the Sharing tab", () => {
-  const MAY_KNOW = { name: "Connections may know which places I'm at" };
-
-  it("turns on only once the offer is allowed, then says what they're told", async () => {
-    let choice = connections();
-    const calls = locationApi(sharing(), {
-      routes: {
-        [`GET ${CONNECTIONS}`]: () => choice,
-        [`PUT ${CONNECTIONS}`]: (call) => {
-          const { mayKnow } = setConnectionsChoiceSchema.parse(call.body);
-          choice = mayKnow ? allowed() : connections();
-          return choice;
-        },
-      },
-    });
-    const { user } = openSharing();
-    const saved = () => calls.filter((call) => call.method === "PUT").map((call) => call.body);
-
-    const mayKnow = await screen.findByRole("switch", MAY_KNOW);
-    expect(mayKnow).toHaveAccessibleDescription(
-      "They learn whether you're at this place: Home. Never where else you are, since when or why. Asking for it: Home Assistant.",
-    );
-    await user.click(mayKnow);
-    const offer = within(
-      await screen.findByRole("dialog", { name: "Let connections know which places you're at?" }),
-    );
-    expect(offer.getByText("Also when you're not sharing")).toBeVisible();
-    expect(saved()).toEqual([]);
-    await user.click(offer.getByRole("button", { name: "Allow" }));
-
-    expect(await screen.findByText("at Home")).toBeVisible();
-    expect(mayKnow).toBeChecked();
-    await user.click(mayKnow);
-    await waitFor(() => {
-      expect(mayKnow).not.toBeChecked();
-    });
-    expect(saved()).toEqual([{ mayKnow: true }, { mayKnow: false }]);
-  });
-
-  it("says in the offer why a shared device can't allow it", async () => {
-    locationApi(sharing(), {
-      routes: { [`PUT ${CONNECTIONS}`]: () => problem(problemTypes.sharedDevice, 403) },
-    });
-    const { user } = openSharing();
-
-    await user.click(await screen.findByRole("switch", MAY_KNOW));
-    await user.click(await screen.findByRole("button", { name: "Allow" }));
-
-    expect(await screen.findByText(/so it can only turn this off/)).toBeVisible();
-  });
-
-  it("goes on when sharing is paused or stopped, with its switch in the pause", async () => {
-    locationApi(sharing(), { routes: { [`GET ${CONNECTIONS}`]: () => allowed() } });
-    const { user } = openSharing();
-
-    await screen.findByText("at Home");
-    await user.click(screen.getByRole("button", { name: "Pause" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Pause sharing" }));
-    expect(dialog.getByRole("switch", MAY_KNOW)).toHaveAccessibleDescription(
-      /your phone still sends for it when it can/,
-    );
-    await user.click(dialog.getByRole("button", { name: "Cancel" }));
-    await user.click(screen.getByRole("button", { name: "Stop sharing" }));
-
-    expect(
-      await notifications().findByText(/Connections may still know which places you're at\.$/),
-    ).toBeVisible();
-    expect(
-      screen.getByText(
-        'Tomek and Ewa see "Not sharing". Your phone still sends for connections, and nobody in the family sees it.',
-      ),
-    ).toBeVisible();
-  });
-
-  it("doesn't claim in the pause that the phone sends while nothing asks for it", async () => {
-    locationApi(sharing(), {
-      routes: { [`GET ${CONNECTIONS}`]: () => allowed({ connections: [] }) },
-    });
-    const { user } = openSharing();
-
-    await user.click(await screen.findByRole("button", { name: "Pause" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Pause sharing" }));
-    expect(await dialog.findByRole("switch", MAY_KNOW)).toHaveAccessibleDescription(
-      "Nothing asks for it now, so your phone sends nothing for it.",
-    );
-  });
-
-  it("leaves opening the app out of the offer when the phone already sends", async () => {
-    locationApi(sharing(), {
-      routes: { [`GET ${CONNECTIONS}`]: () => allowed({ withoutSharing: false }) },
-    });
-    const { user } = openSharing();
-
-    await user.click(await screen.findByRole("button", { name: "Allow it then too" }));
-    const offer = within(await screen.findByRole("dialog"));
-    expect(offer.getByText("Also when you're not sharing")).toBeVisible();
-    expect(offer.queryByText(/open NotHomeAlone on your phone once/)).toBeNull();
-  });
-
-  it("offers a member who said yes before to allow it while not sharing", async () => {
-    locationApi(sharing({ stopped: true }), {
-      routes: {
-        [`GET ${CONNECTIONS}`]: () =>
-          allowed({
-            withoutSharing: false,
-            told: [{ placeId: HOME, state: "unknown" }],
-            unknownBecause: "not-sharing",
-          }),
-        [`PUT ${CONNECTIONS}`]: () => allowed(),
-      },
-    });
-    const { user } = openSharing();
-
-    expect(await screen.findByText(/You said yes to connections knowing/)).toBeVisible();
-    expect(screen.getByText(/Your phone takes no positions\.$/)).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Allow" }));
-    const offer = within(await screen.findByRole("dialog"));
-    expect(offer.getByText(/open NotHomeAlone on your phone once/)).toBeVisible();
-    await user.click(offer.getByRole("button", { name: "Allow" }));
-
-    expect(await screen.findByText(/also while your sharing is paused or off\.$/)).toBeVisible();
-    expect(screen.queryByText(/You said yes to connections knowing/)).toBeNull();
-  });
-
-  it("names a place that can't be told, and claims nothing of the others", async () => {
-    locationApi(sharing(), {
-      routes: {
-        [`GET ${CONNECTIONS}`]: () =>
-          allowed({
-            places: [
-              { id: ALLOTMENT, name: "Allotment", icon: "home" },
-              { id: HOME, name: "Home", icon: "home" },
-            ],
-            told: [
-              { placeId: ALLOTMENT, state: "unknown" },
-              { placeId: HOME, state: "not-at" },
-            ],
-          }),
-      },
-    });
-    openSharing();
-
-    expect(await screen.findByText(/^For Allotment they're told "unknown"/)).toBeVisible();
-    expect(screen.getByText("at none of the others")).toBeVisible();
-  });
-
-  it("says that a Parent can choose the places to a member who can't", async () => {
-    locationApi(sharing(), {
-      session: signedInAs(ola),
-      routes: {
-        [`GET ${CONNECTIONS}`]: () =>
-          allowed({
-            decidedBy: "parent",
-            withoutSharing: false,
-            places: [],
-            told: [],
-            unknownBecause: "no-place-ticked",
-          }),
-      },
-    });
-    openSharing();
-
-    expect(await screen.findByText(/A Parent can choose the places\.$/)).toBeVisible();
-    expect(screen.queryByRole("link", { name: "Choose places" })).toBeNull();
-    expect(screen.getByRole("switch", MAY_KNOW)).toBeDisabled();
-    expect(
-      screen.getByText("A parent decides this for you. You're told when it changes."),
-    ).toBeVisible();
   });
 });

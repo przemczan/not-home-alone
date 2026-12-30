@@ -4260,6 +4260,170 @@
   <string name="location_locate_no_phone">%1$s's phone can't be asked now. The position updates when it next sends.</string>
   <string name="location_locate_push_title">%1$s asked where you are</string>
   <string name="location_locate_too_soon">You asked a moment ago. Try again in a minute.</string>
+  <plurals name="location_location_switch_also_used_both">
+    <item quantity="one">Also used for %1$d reminder and integrations.</item>
+    <item quantity="other">Also used for %1$d reminders and integrations.</item>
+  </plurals>
+  <string name="location_location_switch_also_used_integrations">Also used for integrations.</string>
+  <plurals name="location_location_switch_also_used_reminders">
+    <item quantity="one">Also used for %1$d reminder.</item>
+    <item quantity="other">Also used for %1$d reminders.</item>
+  </plurals>
+  <string name="location_location_switch_always_on">Your location is always on</string>
+  <plurals name="location_location_switch_child_body">
+    <item quantity="one">%1$s sees you. A parent decides this for you.</item>
+    <item quantity="other">%1$s see you. A parent decides this for you.</item>
+  </plurals>
+  <string name="location_location_switch_integrations_allow_too">Allow it also when nobody sees you</string>
+  <string name="location_location_switch_integrations_app_too_old">They're told "unknown". The app on it is too old to send your location for integrations.</string>
+  <string name="location_location_switch_integrations_child_decided">A parent decides this for you.</string>
+  <string name="location_location_switch_integrations_child_label">Shared with integrations</string>
+  <string name="location_location_switch_integrations_choose_places">Choose places</string>
+  <string name="location_location_switch_integrations_connected">Connected: %1$s.</string>
+  <string name="location_location_switch_integrations_label">Share with integrations</string>
+  <string name="location_location_switch_integrations_learn_no_place">They learn only whether you're at places a Parent ticks. None is ticked yet, so they learn nothing.</string>
+  <string name="location_location_switch_integrations_learn_place">They learn only whether you're at this place: %1$s. Never your position on the map.</string>
+  <string name="location_location_switch_integrations_learn_places">They learn only whether you're at one of these places: %1$s. Never your position on the map.</string>
+  <string name="location_location_switch_integrations_load_failed">Couldn't load what integrations may know.</string>
+  <string name="location_location_switch_integrations_older_yes">Allowed only while someone sees you. When nobody does, they're told "unknown".</string>
+  <string name="location_location_switch_integrations_older_yes_now">Allowed only while someone sees you. Nobody does now, so they're told "unknown".</string>
+  <string name="location_location_switch_integrations_parent_chooses">A Parent can choose them in Places.</string>
+  <string name="location_location_switch_integrations_tick_places">Tick the places integrations may know.</string>
+  <string name="location_location_switch_integrations_told">Told: %1$s.</string>
+  <string name="location_location_switch_last_person_off">Nobody sees you now</string>
+  <string name="location_location_switch_may_see_you">%1$s may see you.</string>
+  <string name="location_location_switch_no_phone_body">Open NotHomeAlone on your phone once. It explains and then asks to use your location.</string>
+  <string name="location_location_switch_no_phone_title">Your phone doesn't send it yet</string>
+  <string name="location_location_switch_nobody_sees">Nobody sees you.</string>
+  <string name="location_location_switch_nothing_needs_it">Nothing needs it now, so your phone sends nothing.</string>
+  <string name="location_location_switch_of_child_label">Share %1$s's places with integrations</string>
+  <string name="location_location_switch_of_child_learn_no_place">They learn only whether %1$s is at places a Parent ticks. None is ticked yet, so they learn nothing.</string>
+  <string name="location_location_switch_of_child_learn_place">They learn only whether %1$s is at this place: %2$s.</string>
+  <string name="location_location_switch_of_child_learn_places">They learn only whether %1$s is at one of these places: %2$s.</string>
+  <string name="location_location_switch_of_child_load_failed">Couldn't load what integrations may know about %1$s.</string>
+  <string name="location_location_switch_of_child_sees_it">%1$s sees this choice and is told when you change it.</string>
+  <string name="location_location_switch_off">Your location is off</string>
+  <plurals name="location_location_switch_off_body">
+    <item quantity="one">%1$s sees "Not sharing". Your phone sends nothing.</item>
+    <item quantity="other">%1$s see "Not sharing". Your phone sends nothing.</item>
+  </plurals>
+  <string name="location_location_switch_off_body_nobody">Turn it on for the family map, reminders at a place and integrations. You choose which.</string>
+  <string name="location_location_switch_on">Your location is on</string>
+  <string name="location_location_switch_pause_body">It turns on again by itself.</string>
+  <string name="location_location_switch_pause_confirm">Pause until %1$s</string>
+  <string name="location_location_switch_pause_title">Pause location</string>
+  <plurals name="location_location_switch_paused_body">
+    <item quantity="one">%1$s sees "Paused until %2$s". It turns on again by itself then.</item>
+    <item quantity="other">%1$s see "Paused until %2$s". It turns on again by itself then.</item>
+  </plurals>
+  <string name="location_location_switch_paused_body_nobody">It turns on again by itself then. Nobody sees you after that either.</string>
+  <string name="location_location_switch_paused_until">Paused until %1$s</string>
+  <string name="location_location_switch_phone_sends">Your phone sends it. This browser never does.</string>
+  <string name="location_location_switch_reminder_form_not_working_off">Turn your location on and the reminder works again. You can choose that nobody sees you.</string>
+  <string name="location_location_switch_reminder_form_not_working_paused">The reminder works again by itself after the pause.</string>
+  <string name="location_location_switch_reminder_form_off">Set it, and choose next whether to turn location on.</string>
+  <string name="location_location_switch_reminder_form_paused">The reminder works after that.</string>
+  <plurals name="location_location_switch_see_you">
+    <item quantity="one">%1$s sees you.</item>
+    <item quantity="other">%1$s see you.</item>
+  </plurals>
+  <string name="location_location_switch_shared_device">This browser is signed in as a shared device, so it can't turn your location on. Do it on your own phone or browser.</string>
+  <string name="location_location_switch_stops_integrations">Integrations are told "unknown"</string>
+  <string name="location_location_switch_stops_integrations_body">"Everyone is out" can't come true meanwhile, as nobody knows where you are.</string>
+  <string name="location_location_switch_stops_only_hide">Only hide from the family?</string>
+  <string name="location_location_switch_stops_only_hide_body">Turn people off under "Who sees you". The rest goes on.</string>
+  <string name="location_location_switch_stops_people_body">And no alerts about you.</string>
+  <plurals name="location_location_switch_stops_people_off">
+    <item quantity="one">%1$s sees "Not sharing"</item>
+    <item quantity="other">%1$s see "Not sharing"</item>
+  </plurals>
+  <plurals name="location_location_switch_stops_people_paused">
+    <item quantity="one">%1$s sees "Paused until %2$s"</item>
+    <item quantity="other">%1$s see "Paused until %2$s"</item>
+  </plurals>
+  <plurals name="location_location_switch_stops_reminders">
+    <item quantity="one">%1$d reminder about you doesn't come</item>
+    <item quantity="other">%1$d reminders about you don't come</item>
+  </plurals>
+  <plurals name="location_location_switch_stops_reminders_off">
+    <item quantity="one">It stays set, and waits until you turn it on.</item>
+    <item quantity="other">They stay set, and wait until you turn it on.</item>
+  </plurals>
+  <plurals name="location_location_switch_stops_reminders_paused">
+    <item quantity="one">It works again after the pause.</item>
+    <item quantity="other">They work again after the pause.</item>
+  </plurals>
+  <string name="location_location_switch_stops_until_then">Until then</string>
+  <string name="location_location_switch_stops_what_stops">What stops</string>
+  <string name="location_location_switch_turn_off_body">Until you turn it on again.</string>
+  <string name="location_location_switch_turn_off_cancel">Cancel</string>
+  <string name="location_location_switch_turn_off_confirm">Turn off</string>
+  <string name="location_location_switch_turn_off_done">Location is off</string>
+  <string name="location_location_switch_turn_off_title">Turn off location?</string>
+  <string name="location_location_switch_turn_on_choose_people">Choose people</string>
+  <string name="location_location_switch_turn_on_chosen_before">You chose them before</string>
+  <string name="location_location_switch_turn_on_close">Close</string>
+  <string name="location_location_switch_turn_on_confirm">Turn on</string>
+  <string name="location_location_switch_turn_on_confirm_now">Turn on now</string>
+  <string name="location_location_switch_turn_on_ends_pause">Turning on ends the pause for everyone.</string>
+  <string name="location_location_switch_turn_on_nobody">Nobody</string>
+  <string name="location_location_switch_turn_on_nobody_body">Reminders and integrations still work</string>
+  <string name="location_location_switch_turn_on_nobody_ends_shares">Sharing for a while with %1$s ends too</string>
+  <plurals name="location_location_switch_turn_on_nobody_not_added">
+    <item quantity="one">%1$s isn't added</item>
+    <item quantity="other">%1$s aren't added</item>
+  </plurals>
+  <string name="location_location_switch_turn_on_nobody_older_yes">Reminders still work. Integrations are told "unknown"</string>
+  <string name="location_location_switch_turn_on_not_now">Not now</string>
+  <string name="location_location_switch_turn_on_now">%1$s now</string>
+  <string name="location_location_switch_turn_on_only">Only %1$s</string>
+  <string name="location_location_switch_turn_on_only_until">Only %1$s, until %2$s</string>
+  <string name="location_location_switch_turn_on_only_until_stopped">Only %1$s, until you stop</string>
+  <string name="location_location_switch_turn_on_open_phone">Then open NotHomeAlone on your phone once. It explains how it uses location, and asks before it sends anything.</string>
+  <string name="location_location_switch_turn_on_others_before">The others you chose before</string>
+  <string name="location_location_switch_turn_on_paused">It's paused until %1$s.</string>
+  <plurals name="location_location_switch_turn_on_person">
+    <item quantity="one">%1$s sees you only while it's on.</item>
+    <item quantity="other">%1$s see you only while it's on.</item>
+  </plurals>
+  <string name="location_location_switch_turn_on_reminder">"%1$s" is set. It's about you, so it comes only while location is on.</string>
+  <string name="location_location_switch_turn_on_reminder_paused">"%1$s" is set and works after the pause. Turn on to have it work now.</string>
+  <plurals name="location_location_switch_turn_on_start_again_both">
+    <item quantity="one">Your reminder and integrations start again too.</item>
+    <item quantity="other">Your %1$d reminders and integrations start again too.</item>
+  </plurals>
+  <string name="location_location_switch_turn_on_start_again_integrations">Integrations start again too.</string>
+  <plurals name="location_location_switch_turn_on_start_again_reminders">
+    <item quantity="one">Your reminder starts again too.</item>
+    <item quantity="other">Your %1$d reminders start again too.</item>
+  </plurals>
+  <string name="location_location_switch_turn_on_title">Turn on location?</string>
+  <string name="location_location_switch_turn_on_title_integrations">Turn on location for integrations?</string>
+  <string name="location_location_switch_turn_on_title_share">Turn on location to share it?</string>
+  <string name="location_location_switch_turn_on_until">%1$s until %2$s</string>
+  <string name="location_location_switch_turn_on_until_stopped">%1$s until you stop</string>
+  <string name="location_location_switch_turn_on_who_will_see">Who will see you</string>
+  <plurals name="location_location_switch_used_both">
+    <item quantity="one">Used for %1$d reminder and integrations.</item>
+    <item quantity="other">Used for %1$d reminders and integrations.</item>
+  </plurals>
+  <string name="location_location_switch_used_integrations">Used for integrations.</string>
+  <plurals name="location_location_switch_used_reminders">
+    <item quantity="one">Used for %1$d reminder.</item>
+    <item quantity="other">Used for %1$d reminders.</item>
+  </plurals>
+  <string name="location_location_switch_waiting_after_off">It all starts again when you turn it on.</string>
+  <string name="location_location_switch_waiting_after_pause">It all starts again when the pause ends.</string>
+  <plurals name="location_location_switch_waiting_both">
+    <item quantity="one">%1$d reminder and integrations wait</item>
+    <item quantity="other">%1$d reminders and integrations wait</item>
+  </plurals>
+  <string name="location_location_switch_waiting_integrations">Integrations wait</string>
+  <plurals name="location_location_switch_waiting_reminders">
+    <item quantity="one">%1$d reminder waits</item>
+    <item quantity="other">%1$d reminders wait</item>
+  </plurals>
+  <string name="location_location_switch_while_paused">What you choose here starts then.</string>
   <string name="location_map_card_accuracy">Accuracy</string>
   <string name="location_map_card_accuracy_note">Accuracy is how far the real spot may be from the marker.</string>
   <string name="location_map_card_accurate_to">Accurate to %1$s m</string>

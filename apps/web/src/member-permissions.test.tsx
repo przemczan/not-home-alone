@@ -314,10 +314,10 @@ function toasts() {
 }
 
 describe("a Child's location, on their Permissions tab", () => {
-  it("lets a Parent choose what connections know, only while the Child doesn't decide", async () => {
+  it("lets a Parent choose what integrations know, only while the Child doesn't decide", async () => {
     const calls = locationApi({ decides: true });
     const { user } = renderApp(permissionsTab(ola), [location]);
-    const mayKnow = { name: "Connections may know which places Ola is at" };
+    const mayKnow = { name: "Share Ola's places with integrations" };
 
     const row = await moduleRow("Location");
     const control = await row.findByRole("switch", { name: "Decides about their own location" });
@@ -326,7 +326,7 @@ describe("a Child's location, on their Permissions tab", () => {
     await user.click(control);
     const choice = await row.findByRole("switch", mayKnow);
     expect(choice).toHaveAccessibleDescription(
-      "Home Assistant learns whether Ola is at this place: School. Only from what Ola shares with you. Ola sees this choice and is told when you change it.",
+      "They learn only whether Ola is at this place: School. Ola sees this choice and is told when you change it.",
     );
     await user.click(choice);
     expect(await row.findByText("at School")).toBeVisible();

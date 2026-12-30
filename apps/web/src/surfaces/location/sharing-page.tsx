@@ -1,83 +1,67 @@
-import {
-  LOCATION_MODULE_KEY,
-  type ChangeLocationSharing,
-  type LocationSharing,
-  type Member,
-  type Role,
-  type TemporaryShare,
+import type {
+  ChangeLocationSharing,
+  ChangeLocationSwitch,
+  LocationSharing,
+  LocationState,
+  TemporaryShare,
 } from "@nothomealone/contracts";
 import {
   Alert,
   Button,
   Card,
-  cn,
   ErrorState,
   Icon,
   LoadingState,
   PageLayout,
   Switch,
   useToast,
-  type IconName,
 } from "@nothomealone/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  locationConnectionsQueryKey,
-  locationRemindersQueryKey,
   locationSharingQueryKey,
-  MAX_TIMER_MS,
   useChangeLocationSharing,
+  useChangeLocationSwitch,
   useDeleteTemporaryShare,
+  useLocationReminders,
   useLocationSharing,
   useOwnConnectionsChoice,
 } from "../../api/location.ts";
 import { useMembers } from "../../api/members.ts";
-import { useModules } from "../../api/modules.ts";
 import { useSession } from "../../api/session.ts";
+import { ChoiceNote } from "../../shell/connections/connections-told.tsx";
 import { DeleteLocationHistoryDialog } from "../../shell/delete-location-history-dialog.tsx";
-import { ConnectionsCard } from "./connections-card.tsx";
-import {
-  mayKnowWithoutSharing,
-  sendsForConnections,
-  type SendsForConnections,
-} from "./connections-choice.ts";
+import { IntegrationsRow } from "./integrations-row.tsx";
 import { LocationHeader } from "./location-header.tsx";
-import { OwnLocationSwitch, useOwnLocation, type OwnLocation } from "./own-location.tsx";
-import { PauseGoesOn } from "./pause-goes-on.tsx";
+import { useOwnLocation, usesKey, type OwnLocation } from "./location-switch.ts";
+import { useCanEditLocation } from "./places.ts";
 import {
   MemberAvatar,
   MemberChip,
-  PauseDialog,
   sharingErrorText,
   TemporaryShareDialog,
+  toggled,
 } from "./sharing-dialogs.tsx";
 import { useFormatUntil, useNameList } from "./sharing-time.ts";
-import { useClock } from "./use-clock.ts";
-
-/** The member reading the page, as the page needs them. */
-interface Viewer {
-  readonly id: string;
-  readonly role: Role;
-}
+import { StateCard, ViewOnlyCard } from "./state-card.tsx";
+import { PauseDialog, TurnOffDialog } from "./stop-dialogs.tsx";
+import { TurnOnDialog, type TurnOnFor } from "./turn-on-dialog.tsx";
 
 /**
- * The Sharing tab (docs/location/spec.md#who-sees-whom): whom the member shares with, a pause or
- * a stop, what connections know of them, "Share my location for a while", whom their check-ins go to,
- * and their history. A Child without control shares with every Parent and
- * chooses only about the other Children. The web app never sends a position; it sets the same choices
- * the Android app does.
+ * "Your location" (docs/location/spec.md#who-sees-whom): the switch, what it is used for, who sees
+ * the member and whether integrations do, "Share my location for a while", whom their check-ins go
+ * to, and their history. A Child without control has no switch and chooses only about the other
+ * Children. The web app never sends a position; it sets the same choices the mobile app does.
  */
 export function SharingPage() {
   const { t } = useTranslation("location");
-  const session = useSession();
-  const modules = useModules();
+  const canEdit = useCanEditLocation();
   const members = useMembers();
   const sharing = useLocationSharing();
-  const viewer = session.data?.signedIn === true ? session.data.member : undefined;
-  const permission = modules.data?.modules.find(
-    (module) => module.key === LOCATION_MODULE_KEY,
-  )?.permission;
+  const reminders = useLocationReminders();
+  const choice = useOwnConnectionsChoice();
+  const ownLocation = useOwnLocation();
 
   let content;
   if (sharing.isError || members.isError) {
@@ -92,17 +76,12 @@ export function SharingPage() {
         }}
       />
     );
-  } else if (!sharing.isSuccess || !members.isSuccess || viewer === undefined) {
+    // What uses the location is known before it can be stopped. A failed read counts as fetched, and
+    // stays so while the page, once shown, reads it again.
+  } else if (ownLocation === undefined || !reminders.isFetched || !choice.isFetched) {
     content = <LoadingState label={t("sharing.loading")} />;
   } else {
-    content = (
-      <SharingSettings
-        viewer={viewer}
-        sharing={sharing.data}
-        members={members.data.members}
-        canEdit={permission === "edit"}
-      />
-    );
+    content = <YourLocation ownLocation={ownLocation} canEdit={canEdit} />;
   }
 
   return (
@@ -113,110 +92,64 @@ export function SharingPage() {
   );
 }
 
-/**
- * Renders again when the member's pause or one of their temporary shares ends, and reads the
- * settings again then, as the server drops what ended.
- */
-function useNow(sharing: LocationSharing): Date {
-  const queryClient = useQueryClient();
-  const [now, setNow] = useState(() => new Date());
-  const ends = [
-    sharing.pausedUntil,
-    ...sharing.temporaryShares.map((share) => share.until),
-  ].flatMap((end) => (end === null ? [] : [new Date(end).getTime()]));
-  const next = Math.min(...ends.filter((end) => end > now.getTime()));
-  useEffect(() => {
-    if (!Number.isFinite(next)) return undefined;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    // A timer capped short of the end sets the next itself: `next` is unchanged, so this effect
-    // wouldn't run again.
-    const wait = () => {
-      const left = next - Date.now();
-      timer = setTimeout(
-        left > MAX_TIMER_MS
-          ? wait
-          : () => {
-              setNow(new Date());
-              void queryClient.invalidateQueries({ queryKey: locationSharingQueryKey });
-              void queryClient.invalidateQueries({ queryKey: locationRemindersQueryKey });
-              void queryClient.invalidateQueries({ queryKey: locationConnectionsQueryKey });
-            },
-        Math.min(left, MAX_TIMER_MS),
-      );
-    };
-    wait();
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [next, queryClient]);
-  return now;
-}
+type OpenDialog =
+  | { readonly kind: "pause" | "off" | "temporary" | "delete-history" }
+  | { readonly kind: "turn-on"; readonly turnOnFor: TurnOnFor };
 
-/** The list with the member added, or taken out if it held them. */
-function toggle(list: readonly string[], memberId: string): string[] {
-  return list.includes(memberId) ? list.filter((id) => id !== memberId) : [...list, memberId];
-}
-
-function SharingSettings({
-  viewer,
-  sharing,
-  members,
+function YourLocation({
+  ownLocation,
   canEdit,
 }: {
-  readonly viewer: Viewer;
-  readonly sharing: LocationSharing;
-  readonly members: readonly Member[];
+  readonly ownLocation: OwnLocation;
   readonly canEdit: boolean;
 }) {
   const { t } = useTranslation("location");
   const toast = useToast();
   const queryClient = useQueryClient();
-  const nameList = useNameList();
-  const now = useNow(sharing);
+  const session = useSession();
   const change = useChangeLocationSharing();
+  const changeSwitch = useChangeLocationSwitch();
   const deleteShare = useDeleteTemporaryShare();
-  const ownLocation = useOwnLocation();
-  const connectionsChoice = useOwnConnectionsChoice().data;
-  const [dialog, setDialog] = useState<"pause" | "temporary" | "delete-history" | undefined>();
+  const [dialog, setDialog] = useState<OpenDialog | undefined>();
+  const [goToPeople, setGoToPeople] = useState(false);
+  const peopleRef = useRef<HTMLDivElement>(null);
+  const { sharing, state, withoutControl, others, seeingIds, temporaryShares, now, namesOf } =
+    ownLocation;
+  const isChild = session.data?.signedIn === true && session.data.member.role === "child";
 
-  // A Child decides only once a Parent let them; for anyone else the server leaves it out.
-  const withoutControl = viewer.role === "child" && sharing.decidesOwnLocation !== true;
-  // Only members with view or edit on Location may be named: the server refuses the others.
-  const withAccess = new Set(sharing.membersWithAccess);
-  const others = members.filter(
-    (member) => member.id !== viewer.id && member.state !== "removed" && withAccess.has(member.id),
-  );
-  const byId = new Map(members.map((member) => [member.id, member]));
-  const namesOf = (ids: readonly string[]) =>
-    ids.flatMap((id) => {
-      const member = byId.get(id);
-      return member === undefined ? [] : [member.displayName];
+  useEffect(() => {
+    if (!goToPeople) return undefined;
+    // After the closed dialog has given the focus back.
+    const timer = setTimeout(() => {
+      peopleRef.current?.focus();
+      setGoToPeople(false);
     });
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [goToPeople]);
 
-  const pausedUntil =
-    !sharing.stopped && sharing.pausedUntil !== null && new Date(sharing.pausedUntil) > now
-      ? sharing.pausedUntil
-      : null;
-  const temporaryShares = sharing.temporaryShares.filter(
-    (share) => share.until === null || new Date(share.until) > now,
-  );
-  // Whoever sees the member now, by choice or for a while: told of a pause or a stop.
-  const seeingIds = [
-    ...new Set([...sharing.shareWith, ...temporaryShares.flatMap((share) => share.memberIds)]),
-  ];
+  const close = () => {
+    setDialog(undefined);
+  };
+  const showPeople = () => {
+    close();
+    setGoToPeople(true);
+  };
+  const askToTurnOn = (turnOnFor: TurnOnFor) => {
+    setDialog({ kind: "turn-on", turnOnFor });
+  };
 
-  /**
-   * The settings now, whole, with the change made: the server takes them only whole. They are read
-   * when the change is made rather than at this render, as an Undo comes seconds after its toast.
-   */
-  function changeSharing(patch: Partial<ChangeLocationSharing>): Promise<LocationSharing> {
+  /** Saves whom the member chose, on top of the settings now, as the server takes them only whole. */
+  function changePeople(
+    patch: Partial<Pick<ChangeLocationSharing, "shareWith" | "checkInRecipients">>,
+  ): Promise<LocationSharing> {
     const current = queryClient.getQueryData<LocationSharing>(locationSharingQueryKey) ?? sharing;
-    // A Child without control has no pause or stop to keep.
-    const currentWithoutControl = viewer.role === "child" && current.decidesOwnLocation !== true;
     return change.mutateAsync({
       shareWith: [...current.shareWith],
-      pausedUntil: currentWithoutControl || current.stopped ? null : current.pausedUntil,
-      stopped: currentWithoutControl ? false : current.stopped,
+      // A Child without control has no pause or stop to keep.
+      pausedUntil: withoutControl || current.stopped ? null : current.pausedUntil,
+      stopped: withoutControl ? false : current.stopped,
       checkInRecipients: [...current.checkInRecipients],
       ...patch,
     });
@@ -226,46 +159,55 @@ function SharingSettings({
     toast.show({ tone: "danger", title: sharingErrorText(error, t) });
   }
 
-  function stop() {
-    const before = { pausedUntil };
-    const told = namesOf(seeingIds);
-    const goesOn = [
-      ...((ownLocation?.sendsFor ?? 0) > 0 ? [t("reminders.ownLocation.stillUsed")] : []),
-      ...(mayKnowWithoutSharing(connectionsChoice) ? [t("connectionsKnow.stillKnow")] : []),
-    ];
-    changeSharing({ stopped: true, pausedUntil: null }).then(
-      () => showStopped(before, told, goesOn),
+  function togglePerson(memberId: string) {
+    const turnsOn = !sharing.shareWith.includes(memberId);
+    if (turnsOn && state === "off") {
+      askToTurnOn({ kind: "person", memberId });
+      return;
+    }
+    const lastOne =
+      state === "on" && !turnsOn && seeingIds.length === 1 && seeingIds[0] === memberId;
+    changePeople({ shareWith: toggled(sharing.shareWith, memberId) }).then(
+      () => (lastOne ? showLastPersonOff() : undefined),
       showError,
     );
   }
 
-  /** "You stopped sharing", with an Undo that puts back the sharing as it was before. */
-  function showStopped(
-    before: { readonly pausedUntil: string | null },
-    told: readonly string[],
-    goesOn: readonly string[],
-  ) {
-    const lines = [
-      ...(told.length === 0
-        ? []
-        : [t("sharing.stoppedToastBody", { names: nameList(told), count: told.length })]),
-      ...goesOn,
-    ];
+  /** "Nobody sees you now", with what the phone still sends for, if anything. */
+  function showLastPersonOff() {
+    const uses = ownLocation.usesWhen(false);
+    const key = usesKey(uses);
+    toast.show({
+      tone: "success",
+      title: t("locationSwitch.lastPersonOff"),
+      description:
+        key === undefined
+          ? t("locationSwitch.nothingNeedsIt")
+          : t(`locationSwitch.used.${key}`, { count: uses.reminders }),
+    });
+  }
+
+  /** Turns location off, with an Undo that puts back exactly what was. */
+  async function turnOff() {
+    const before: ChangeLocationSwitch = {
+      to: "on",
+      shareWith: [...sharing.shareWith],
+      temporaryShareIds: temporaryShares.map((share) => share.id),
+    };
+    const { pausedUntil } = ownLocation;
+    await changeSwitch.mutateAsync({ to: "off" });
     const id = toast.show({
       tone: "success",
-      title: t("sharing.stoppedToast"),
-      ...(lines.length === 0 ? {} : { description: lines.join(" ") }),
+      title: t("locationSwitch.turnOff.done"),
       action: (
         <Button
           variant="ghost"
           onClick={() => {
             toast.dismiss(id);
-            // Back to how it was: sharing, or paused until the same moment if that is still ahead.
-            const pause =
-              before.pausedUntil !== null && new Date(before.pausedUntil) > new Date()
-                ? before.pausedUntil
-                : null;
-            changeSharing({ stopped: false, pausedUntil: pause }).catch(showError);
+            const stillPaused = pausedUntil !== null && new Date(pausedUntil) > new Date();
+            changeSwitch
+              .mutateAsync(stillPaused ? { to: "paused", until: pausedUntil } : before)
+              .catch(showError);
           }}
         >
           {t("sharing.undo")}
@@ -274,93 +216,79 @@ function SharingSettings({
     });
   }
 
+  function changeState(next: LocationState) {
+    if (next === "on") askToTurnOn({ kind: "switch" });
+    else if (next === "paused") setDialog({ kind: "pause" });
+    else if (usesKey(ownLocation.uses) !== undefined) setDialog({ kind: "off" });
+    // Only who sees the member stops, which Undo brings back.
+    else turnOff().catch(showError);
+  }
+
   const busy = change.isPending;
   const candidates = withoutControl ? others.filter((member) => member.role === "child") : others;
-  // Those already seeing the member aren't offered a temporary share: a Child's Parents always see them.
-  const alreadySeeing = new Set([
-    ...seeingIds,
-    ...(withoutControl ? others.filter((member) => member.role === "parent").map((m) => m.id) : []),
-  ]);
+  // Paused or off, nobody sees the member now, so anyone may be picked.
+  const alreadySeeing = state === "on" ? seeingIds : [];
 
   const left = (
     <>
-      <StatusCard
-        viewer={viewer}
-        sharing={sharing}
-        members={others}
-        canEdit={canEdit}
-        withoutControl={withoutControl}
-        pausedUntil={pausedUntil}
-        sharesWithAnyone={seeingIds.length > 0}
-        ownLocation={ownLocation}
-        forConnections={sendsForConnections(connectionsChoice)}
-        busy={busy}
-        onPause={() => {
-          setDialog("pause");
-        }}
-        onResume={() => {
-          changeSharing({ pausedUntil: null }).catch(showError);
-        }}
-        onStop={stop}
-        onShareAgain={() => {
-          changeSharing({ stopped: false }).catch(showError);
-        }}
-      />
-      {canEdit && !withoutControl && viewer.role === "child" ? (
+      {canEdit ? <StateCard ownLocation={ownLocation} onChange={changeState} /> : <ViewOnlyCard />}
+      {canEdit && !withoutControl && isChild ? (
         <Alert tone="info">{t("sharing.status.controlInfo")}</Alert>
       ) : null}
-      <ConnectionsCard viewerRole={viewer.role} />
-      {ownLocation?.maySwitch !== true ? null : (
-        <Card title={t("reminders.ownLocation.title")}>
-          <OwnLocationSwitch
-            ownLocation={ownLocation}
-            description={t("reminders.ownLocation.description")}
-          />
-        </Card>
-      )}
       {canEdit ? (
-        <Card
-          title={
-            withoutControl
-              ? t("sharing.whoSees.otherChildren")
-              : sharing.stopped
-                ? t("sharing.whoSees.titleStopped")
-                : t("sharing.whoSees.title")
-          }
-          subtitle={
-            withoutControl
-              ? t("sharing.whoSees.otherChildrenDescription")
-              : sharing.stopped
-                ? t("sharing.whoSees.descriptionStopped")
+        <div ref={peopleRef} tabIndex={-1} className="min-w-0">
+          <Card
+            title={withoutControl ? t("sharing.whoSees.otherChildren") : t("yourLocation.whoSees")}
+            subtitle={
+              withoutControl
+                ? t("sharing.whoSees.otherChildrenDescription")
                 : t("sharing.whoSees.description")
-          }
-        >
-          {candidates.length === 0 ? (
-            <p className="m-0 type-body-sm text-muted-foreground">
-              {withoutControl ? t("sharing.whoSees.noOtherChildren") : t("sharing.whoSees.nobody")}
-            </p>
-          ) : (
-            <ul className="m-0 flex list-none flex-col p-0">
-              {candidates.map((member) => (
-                <li key={member.id} className="flex min-w-0 items-center gap-3">
-                  <MemberAvatar member={member} size="md" />
-                  <Switch
-                    className="min-w-0 flex-1"
-                    label={member.displayName}
-                    description={t(`roles.${member.role}`, { ns: "accounts" })}
-                    checked={sharing.shareWith.includes(member.id)}
-                    disabled={busy || (sharing.stopped && !withoutControl)}
-                    onChange={() => {
-                      changeSharing({ shareWith: toggle(sharing.shareWith, member.id) }).catch(
-                        showError,
-                      );
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+            }
+          >
+            <div className="flex min-w-0 flex-col gap-3">
+              {ownLocation.pausedUntil === null ? null : (
+                <WhilePausedNote
+                  ownLocation={ownLocation}
+                  pausedUntil={ownLocation.pausedUntil}
+                  onTurnOn={() => {
+                    askToTurnOn({ kind: "switch" });
+                  }}
+                />
+              )}
+              {candidates.length === 0 ? (
+                <p className="m-0 type-body-sm text-muted-foreground">
+                  {withoutControl
+                    ? t("sharing.whoSees.noOtherChildren")
+                    : t("sharing.whoSees.nobody")}
+                </p>
+              ) : (
+                <ul className="m-0 flex list-none flex-col p-0">
+                  {candidates.map((member) => (
+                    <li key={member.id} className="flex min-w-0 items-center gap-3">
+                      <MemberAvatar member={member} size="md" />
+                      <Switch
+                        className="min-w-0 flex-1"
+                        label={member.displayName}
+                        description={t(`roles.${member.role}`, { ns: "accounts" })}
+                        checked={sharing.shareWith.includes(member.id)}
+                        disabled={busy}
+                        onChange={() => {
+                          togglePerson(member.id);
+                        }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <IntegrationsRow
+                ownLocation={ownLocation}
+                onTurnOn={() => {
+                  askToTurnOn({ kind: "integrations" });
+                }}
+              />
+            </div>
+          </Card>
+        </div>
       ) : null}
     </>
   );
@@ -377,7 +305,7 @@ function SharingSettings({
             deleteShare.mutateAsync(shareId).catch(showError);
           }}
           onOpen={() => {
-            setDialog("temporary");
+            setDialog({ kind: "temporary" });
           }}
         />
       ) : null}
@@ -398,8 +326,8 @@ function SharingSettings({
                   selected={sharing.checkInRecipients.includes(member.id)}
                   disabled={busy}
                   onToggle={() => {
-                    changeSharing({
-                      checkInRecipients: toggle(sharing.checkInRecipients, member.id),
+                    changePeople({
+                      checkInRecipients: toggled(sharing.checkInRecipients, member.id),
                     }).catch(showError);
                   }}
                 />
@@ -421,7 +349,7 @@ function SharingSettings({
           className="border-destructive"
           iconLeft={<Icon name="trash-2" size={14} />}
           onClick={() => {
-            setDialog("delete-history");
+            setDialog({ kind: "delete-history" });
           }}
         >
           {t("sharing.history.delete")}
@@ -430,33 +358,50 @@ function SharingSettings({
     </>
   );
 
-  const close = () => {
-    setDialog(undefined);
-  };
   return (
     <>
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4">{left}</div>
         <div className="flex min-w-0 flex-col gap-4">{right}</div>
       </div>
-      {dialog === "pause" ? (
+      {dialog?.kind === "turn-on" ? (
+        <TurnOnDialog ownLocation={ownLocation} turnOnFor={dialog.turnOnFor} onClose={close} />
+      ) : null}
+      {dialog?.kind === "pause" ? (
         <PauseDialog
-          viewerNames={namesOf(seeingIds)}
-          goesOn={<PauseGoesOn ownLocation={ownLocation} viewerRole={viewer.role} />}
-          onPause={(until) => changeSharing({ pausedUntil: until.toISOString() })}
+          ownLocation={ownLocation}
+          onPause={(until) =>
+            changeSwitch.mutateAsync({ to: "paused", until: until.toISOString() })
+          }
+          onShowPeople={showPeople}
           onClose={close}
         />
       ) : null}
-      {dialog === "temporary" ? (
+      {dialog?.kind === "off" ? (
+        <TurnOffDialog
+          ownLocation={ownLocation}
+          onTurnOff={turnOff}
+          onShowPeople={showPeople}
+          onClose={close}
+        />
+      ) : null}
+      {dialog?.kind === "temporary" ? (
         <TemporaryShareDialog
-          candidates={others.filter((member) => !alreadySeeing.has(member.id))}
-          seeingNames={namesOf([...alreadySeeing])}
+          candidates={others.filter((member) => !alreadySeeing.includes(member.id))}
+          seeingNames={namesOf(alreadySeeing)}
+          onTurnOnFirst={
+            state === "on"
+              ? undefined
+              : (share) => {
+                  askToTurnOn({ kind: "share", share });
+                }
+          }
           onClose={close}
         />
       ) : null}
-      {dialog === "delete-history" ? (
+      {dialog?.kind === "delete-history" ? (
         <DeleteLocationHistoryDialog
-          memberId={viewer.id}
+          memberId={ownLocation.viewerId}
           title={t("sharing.deleteDialog.title")}
           body={t("sharing.deleteDialog.body")}
           onClose={close}
@@ -469,178 +414,30 @@ function SharingSettings({
   );
 }
 
-/** The state icon of the status card, in its tone. */
-function StateIcon({ name, tone }: { readonly name: IconName; readonly tone: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn("grid size-10 flex-none place-items-center rounded-full", tone)}
-    >
-      <Icon name={name} size={20} />
-    </span>
-  );
-}
-
-/**
- * Whether the member shares now, and with whom, with the way to pause, resume, stop or share
- * again: a Child without control is told that a parent decides, with no buttons.
- */
-function StatusCard({
-  viewer,
-  sharing,
-  members,
-  canEdit,
-  withoutControl,
-  pausedUntil,
-  sharesWithAnyone,
+/** What is chosen in a pause starts after it, or now by turning on. */
+function WhilePausedNote({
   ownLocation,
-  forConnections,
-  busy,
-  onPause,
-  onResume,
-  onStop,
-  onShareAgain,
+  pausedUntil,
+  onTurnOn,
 }: {
-  readonly viewer: Viewer;
-  readonly sharing: LocationSharing;
-  readonly members: readonly Member[];
-  readonly canEdit: boolean;
-  readonly withoutControl: boolean;
-  readonly pausedUntil: string | null;
-  readonly sharesWithAnyone: boolean;
-  readonly ownLocation: OwnLocation | undefined;
-  readonly forConnections: SendsForConnections;
-  readonly busy: boolean;
-  readonly onPause: () => void;
-  readonly onResume: () => void;
-  readonly onStop: () => void;
-  readonly onShareAgain: () => void;
+  readonly ownLocation: OwnLocation;
+  readonly pausedUntil: string;
+  readonly onTurnOn: () => void;
 }) {
   const { t } = useTranslation("location");
-  const nameList = useNameList();
-  const formatUntil = useFormatUntil(useClock());
-  const chosen = members
-    .filter((member) => sharing.shareWith.includes(member.id))
-    .map((member) => member.displayName);
-  const names = { names: nameList(chosen), count: chosen.length };
-
-  // Not sharing, the phone may still send for the member's own reminders or for connections: said
-  // wherever it is so.
-  const sendsFor = ownLocation?.sendsFor ?? 0;
-  const stillSends = [
-    ...(sendsFor > 0 ? [t("reminders.ownLocation.stillSends", { count: sendsFor })] : []),
-    ...(forConnections === "sends" ? [t("connectionsKnow.stillSends")] : []),
-  ];
-
-  let icon: IconName;
-  let tone: string;
-  let title: string;
-  let body: string;
-  let actions = null;
-  if (!canEdit) {
-    icon = "eye-off";
-    tone = "bg-neutral-subtle text-neutral-foreground";
-    title = t("sharing.status.viewOnly");
-    body = t("sharing.status.viewOnlyBody");
-  } else if (withoutControl) {
-    const parents = members
-      .filter((member) => member.role === "parent")
-      .map((member) => member.displayName);
-    icon = "users";
-    tone = "bg-brand-subtle text-brand-subtle-foreground";
-    title = t("sharing.status.withParents");
-    body =
-      parents.length === 0
-        ? t("sharing.status.withParentsBodyNobody")
-        : t("sharing.status.withParentsBody", { names: nameList(parents), count: parents.length });
-  } else if (sharing.stopped) {
-    icon = "eye-off";
-    tone = "bg-neutral-subtle text-neutral-foreground";
-    title = t("sharing.status.stopped");
-    // "Takes no positions" only when nothing else uses the phone, for certain.
-    if (sendsFor > 0 || forConnections !== "sends-nothing") {
-      body = [
-        ...(chosen.length === 0 ? [] : [t("sharing.stoppedToastBody", names)]),
-        ...stillSends,
-      ].join(" ");
-    } else {
-      body =
-        chosen.length === 0
-          ? t("sharing.status.stoppedBodyNobody")
-          : t("sharing.status.stoppedBody", names);
-    }
-    actions = (
-      <Button iconLeft={<Icon name="play" size={14} />} loading={busy} onClick={onShareAgain}>
-        {t("sharing.shareAgain")}
-      </Button>
-    );
-  } else if (pausedUntil !== null) {
-    const time = formatUntil(pausedUntil);
-    icon = "circle-pause";
-    tone = "bg-warning-subtle text-warning-foreground";
-    title = t("sharing.status.paused", { time });
-    body = [
-      chosen.length === 0
-        ? t("sharing.status.pausedBodyNobody")
-        : t("sharing.status.pausedBody", { ...names, time }),
-      ...stillSends,
-    ].join(" ");
-    actions = (
-      <>
-        <Button iconLeft={<Icon name="play" size={14} />} loading={busy} onClick={onResume}>
-          {t("sharing.resume")}
-        </Button>
-        <Button variant="ghost" className="text-muted-foreground" disabled={busy} onClick={onStop}>
-          {t("sharing.stop")}
-        </Button>
-      </>
-    );
-  } else {
-    icon = "share-2";
-    tone = "bg-success-subtle text-success-foreground";
-    title =
-      chosen.length === 0
-        ? t("sharing.status.sharingWithNobody")
-        : t("sharing.status.sharingWith", { names: nameList(chosen) });
-    const youDecide = viewer.role === "child" ? [t("sharing.status.youDecide")] : [];
-    body = (
-      !sharesWithAnyone && forConnections === "sends"
-        ? [...youDecide, ...stillSends]
-        : [
-            ...(chosen.length === 0 ? [t("sharing.status.sharingWithNobodyBody")] : []),
-            ...youDecide,
-            t("sharing.webHelper"),
-          ]
-    ).join(" ");
-    // Pausing or stopping sharing with nobody changes nothing anyone sees.
-    actions = sharesWithAnyone ? (
-      <>
-        <Button
-          variant="secondary"
-          iconLeft={<Icon name="pause" size={14} />}
-          disabled={busy}
-          onClick={onPause}
-        >
-          {t("sharing.pause")}
-        </Button>
-        <Button variant="ghost" className="text-muted-foreground" disabled={busy} onClick={onStop}>
-          {t("sharing.stop")}
-        </Button>
-      </>
-    ) : null;
-  }
-
+  const formatUntil = useFormatUntil(ownLocation.now);
   return (
-    <Card>
-      <div className="flex min-w-0 items-start gap-3">
-        <StateIcon name={icon} tone={tone} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 className="m-0 type-body font-semibold text-foreground wrap-anywhere">{title}</h2>
-          {body === "" ? null : <p className="m-0 type-body-sm text-muted-foreground">{body}</p>}
-          {actions === null ? null : <div className="mt-2 flex flex-wrap gap-2">{actions}</div>}
-        </div>
-      </div>
-    </Card>
+    <ChoiceNote
+      icon="circle-pause"
+      title={t("locationSwitch.pausedUntil", { time: formatUntil(pausedUntil) })}
+      action={
+        <Button variant="secondary" onClick={onTurnOn}>
+          {t("locationSwitch.turnOn.confirmNow")}
+        </Button>
+      }
+    >
+      {t("locationSwitch.whilePaused")}
+    </ChoiceNote>
   );
 }
 

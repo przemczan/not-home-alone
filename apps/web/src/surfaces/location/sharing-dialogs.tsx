@@ -1,15 +1,14 @@
-import { problemTypes, type Member } from "@nothomealone/contracts";
+import { problemTypes, type CreateTemporaryShare, type Member } from "@nothomealone/contracts";
 import {
   Alert,
   Avatar,
   FormDialog,
   Icon,
   Input,
-  RadioGroup,
   SegmentedControl,
   Tag,
 } from "@nothomealone/design-system";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useCreateTemporaryShare } from "../../api/location.ts";
@@ -19,7 +18,6 @@ import {
   HOUR_MS,
   nextTimeOfDay,
   TIME_OF_DAY_PATTERN,
-  useFormatUntil,
   useNameList,
 } from "./sharing-time.ts";
 
@@ -88,124 +86,9 @@ export function MemberChip({
   );
 }
 
-type PauseLength = "hour" | "time";
-
-function isPauseLength(value: string): value is PauseLength {
-  return value === "hour" || value === "time";
-}
-
-/**
- * Pauses the member's sharing for an hour or until a time they set; it starts again by itself
- * then. Rendered only while open.
- */
-export function PauseDialog({
-  viewerNames,
-  goesOn,
-  onPause,
-  onClose,
-}: {
-  /** Who sees the member now, told they will see "Paused until …". */
-  readonly viewerNames: readonly string[];
-  /** What pausing leaves as it is, with the switches for it. */
-  readonly goesOn: ReactNode;
-  /** Pauses until the moment; the dialog closes once it resolves and shows a rejection. */
-  readonly onPause: (until: Date) => Promise<unknown>;
-  readonly onClose: () => void;
-}) {
-  const { t } = useTranslation("location");
-  const nameList = useNameList();
-  // The moment the dialog opened, which its labels count from.
-  const [now] = useState(() => new Date());
-  const formatUntil = useFormatUntil(now);
-  const [length, setLength] = useState<PauseLength>("hour");
-  const [time, setTime] = useState(() => defaultTimeOfDay(now));
-  const [checked, setChecked] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<unknown>(undefined);
-
-  const timeValid = TIME_OF_DAY_PATTERN.test(time);
-  const untilFrom = (from: Date): Date | undefined =>
-    length === "hour"
-      ? new Date(from.getTime() + HOUR_MS)
-      : timeValid
-        ? nextTimeOfDay(time, from)
-        : undefined;
-  const until = untilFrom(now);
-
-  function submit() {
-    setChecked(true);
-    // Counted from now, not from when the dialog opened: a time that passed meanwhile is tomorrow's.
-    const pauseUntil = untilFrom(new Date());
-    if (pauseUntil === undefined) return;
-    setPending(true);
-    setError(undefined);
-    onPause(pauseUntil).then(onClose, (failure: unknown) => {
-      setPending(false);
-      setError(failure);
-    });
-  }
-
-  return (
-    <FormDialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      title={t("sharing.pauseDialog.title")}
-      description={
-        viewerNames.length === 0
-          ? t("sharing.pauseDialog.descriptionNobody")
-          : t("sharing.pauseDialog.description", {
-              names: nameList(viewerNames),
-              count: viewerNames.length,
-            })
-      }
-      primary={{
-        label:
-          until === undefined
-            ? t("sharing.pause")
-            : t("sharing.pauseDialog.confirm", { time: formatUntil(until) }),
-        loading: pending,
-      }}
-      cancelLabel={t("sharing.pauseDialog.cancel")}
-      closeLabel={t("sharing.pauseDialog.close")}
-      error={error === undefined ? null : <Alert tone="danger">{sharingErrorText(error, t)}</Alert>}
-      onSubmit={submit}
-    >
-      <RadioGroup
-        variant="card"
-        label={t("sharing.pauseDialog.length")}
-        value={length}
-        onChange={(picked) => {
-          if (isPauseLength(picked)) setLength(picked);
-        }}
-        options={[
-          {
-            value: "hour",
-            label: t("sharing.pauseDialog.hour"),
-            description: t("sharing.pauseDialog.hourUntil", {
-              time: formatUntil(new Date(now.getTime() + HOUR_MS)),
-            }),
-          },
-          { value: "time", label: t("sharing.pauseDialog.untilTime") },
-        ]}
-      />
-      {length === "time" ? (
-        <Input
-          type="time"
-          label={t("sharing.pauseDialog.time")}
-          value={time}
-          className="w-field-xs"
-          iconLeft={<Icon name="clock" size={16} />}
-          onChange={(event) => {
-            setTime(event.target.value);
-          }}
-          error={checked && !timeValid ? t("sharing.pauseDialog.invalidTime") : undefined}
-        />
-      ) : null}
-      {goesOn}
-    </FormDialog>
-  );
+/** The ids with this one added, or taken out if they held it. */
+export function toggled(ids: readonly string[], id: string): string[] {
+  return ids.includes(id) ? ids.filter((each) => each !== id) : [...ids, id];
 }
 
 type ShareLength = "hour" | "time" | "stop";
@@ -221,12 +104,15 @@ function isShareLength(value: string): value is ShareLength {
 export function TemporaryShareDialog({
   candidates,
   seeingNames,
+  onTurnOnFirst,
   onClose,
 }: {
   /** The members who may be picked: those not seeing the member already. */
   readonly candidates: readonly Member[];
   /** Who sees the member already, so isn't offered. */
   readonly seeingNames: readonly string[];
+  /** Takes the share instead of starting it, while location has to be turned on first. */
+  readonly onTurnOnFirst?: ((share: CreateTemporaryShare) => void) | undefined;
   readonly onClose: () => void;
 }) {
   const { t } = useTranslation("location");
@@ -245,9 +131,7 @@ export function TemporaryShareDialog({
   const timeValid = TIME_OF_DAY_PATTERN.test(time);
 
   function toggle(memberId: string) {
-    setPicked((current) =>
-      current.includes(memberId) ? current.filter((id) => id !== memberId) : [...current, memberId],
-    );
+    setPicked((current) => toggled(current, memberId));
   }
 
   function submit() {
@@ -260,8 +144,13 @@ export function TemporaryShareDialog({
     else if (length === "stop") until = null;
     else if (timeValid) until = nextTimeOfDay(time, submitted).toISOString();
     else return;
+    const share = { memberIds: pickedMembers.map((member) => member.id), until };
+    if (onTurnOnFirst !== undefined) {
+      onTurnOnFirst(share);
+      return;
+    }
     // mutateAsync: the sharing refetched on success may not unmount this, but a closed dialog would.
-    create.mutateAsync({ memberIds: pickedMembers.map((member) => member.id), until }).then(
+    create.mutateAsync(share).then(
       onClose,
       // The dialog shows the failure.
       () => undefined,

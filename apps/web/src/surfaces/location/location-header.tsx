@@ -7,7 +7,7 @@ import { actsAsAdmin } from "../../shell/acts-as-admin.ts";
 import { RouterIconButtonLink } from "../../shell/router-button-link.tsx";
 import { locationSettingsPath, mapPath, placesPath, remindersPath, sharingPath } from "./paths.ts";
 
-/** The Location tabs: the family map, its places, and the member's own reminders and sharing. */
+/** The Location tabs: the family map, its places, the member's own reminders and "Your location". */
 export type LocationTab = "map" | "places" | "reminders" | "sharing";
 
 /**
@@ -51,7 +51,7 @@ export function LocationHeader({
           { value: "map", href: mapPath, label: t("tabs.map") },
           { value: "places", href: placesPath, label: t("tabs.places") },
           { value: "reminders", href: remindersPath, label: t("tabs.reminders") },
-          { value: "sharing", href: sharingPath, label: t("tabs.sharing") },
+          { value: "sharing", href: sharingPath, label: t("yourLocation.title") },
         ]}
         renderLink={({ href, children, ...rest }) => (
           <Link to={href} activeOptions={{ exact: true }} {...rest}>

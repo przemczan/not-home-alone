@@ -7,8 +7,8 @@
 in [0011](decisions/0011-reminders-at-a-place.md).
 
 The one location switch of [0012](decisions/0012-one-location-switch.md) is **built on the
-server**. Its screens in the web app and the mobile app are not built yet: they are in
-[With one location switch](#with-one-location-switch).
+server and in the web app**, in [With one location switch](#with-one-location-switch). Its
+screens in the mobile app are not built yet.
 
 A member's own reminders for when they, or someone who shares with them,
 arrive at or leave one of the family's places.
@@ -29,7 +29,7 @@ arrive at or leave one of the family's places.
 
 ## Where it is found
 
-- **Web:** a Reminders tab in Location, between Places and Sharing.
+- **Web:** a Reminders tab in Location, between Places and Your location.
 - **Android:** "Reminders" in the map's options, under "Places and alerts". It
   opens a screen of its own. `/location/reminders/<id>`, as from a reminder's
   notification, opens that one.
@@ -45,7 +45,8 @@ happen at once, with Undo.
 
 ## Using your location
 
-The server goes by the member's one switch: On, Paused or Off. The apps still show the
+The server goes by the member's one switch: On, Paused or Off. The web app is as in
+[With one location switch](#with-one-location-switch). The mobile app still shows the
 switch from before it, "Use my location for my own reminders"
 ([what it does now](api.md#with-one-location-switch)).
 
@@ -59,7 +60,7 @@ switch from before it, "Use my location for my own reminders"
   kept ([data.md](data.md#tables)).
 - **Paused and Off stop it.** The pause and stop screens still say that it goes on,
   until they are updated, and hold the old switch. That is also in the list's options
-  on Android, in Your location, and on the web's Sharing page.
+  on Android and in Your location.
 - **The phone's ongoing notification** says "Used for your own reminders.
   Nobody else sees it." While connections use it too, it names both, and while
   sharing, it says with whom.
@@ -117,9 +118,9 @@ or where they were.
 
 ## With one location switch
 
-**Built on the server, not yet in the web app and the mobile app**
-([0012](decisions/0012-one-location-switch.md)). Once their screens are built, this
-replaces [Using your location](#using-your-location):
+**Built on the server and in the web app, not yet in the mobile app**
+([0012](decisions/0012-one-location-switch.md)). It replaces
+[Using your location](#using-your-location):
 
 - **Setting a reminder about yourself is enough.** The switch "Use my location for my own
   reminders" goes. The phone sends for reminders while location is On and one about

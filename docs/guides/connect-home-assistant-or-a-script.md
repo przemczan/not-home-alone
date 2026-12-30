@@ -120,18 +120,19 @@ To be called instead of keeping a socket open, use
 **Know which places members are at** tells whether each member is at each place you ticked: `at`,
 `not-at` or `unknown`, never where else someone is. Three things are needed:
 
-1. **A ticked place.** A Parent turns on **Connections may know about this place** in
-   the place's form, in the web app or the mobile app. If you had a Home before the
-   update, it is ticked already.
-2. **Each member's yes.** It is off to start. Each member turns it on under **What
-   connections know** in Location: on the web under Sharing, in the mobile app under
-   Your location. For a Child who doesn't control their own location, a Parent
-   chooses on the Child's page.
-3. **A phone that sends its position.** After a yes, open the mobile app once and
-   allow what it asks for. The phone then sends for connections even while the member
-   shares with nobody. An older app does that only while they share; otherwise they
-   are `unknown`. A yes from before the update covers only what they share, until they
-   allow more.
+1. **A ticked place.** A Parent turns on **Integrations may know about this place** in the
+   place's form, in the web app or the mobile app. If you had a Home before the update, it
+   is ticked already.
+2. **Each member's yes.** It is off to start. In Location, under **Your location**, each
+   member turns on **Share with integrations**, the last option under **Who sees you**. In
+   the mobile app it is **What connections know**, also under Your location. For a Child
+   who doesn't control their own location, a Parent chooses on the Child's page.
+3. **Location turned on, and a phone that sends its position.** The yes works only while
+   the member's location is **On**. While it is Paused or Off, they are `unknown` at every
+   place. After a yes, open the mobile app once and allow what it asks for. The phone then
+   sends for connections even while nobody sees the member. An older app does that only
+   while someone sees them; otherwise they are `unknown`. A yes from before the update
+   covers only those times too, until they allow more.
 
 ```sh
 curl -H "Authorization: Bearer $TOKEN" "$ADDRESS/api/v1/integrations/places"

@@ -138,11 +138,11 @@ function LocationControlRows({
 }
 
 /**
- * "Connections may know which places Ola is at", which a Parent chooses while the Child doesn't
- * decide, with what they are told now.
+ * "Share Ola's places with integrations", with what they are told now: a Parent chooses it while the
+ * Child doesn't decide, and only while something connected asks for it.
  */
 function ChildConnections({ child }: { readonly child: Member }) {
-  const { t, i18n } = useTranslation("location");
+  const { t } = useTranslation("location");
   const placeNames = usePlaceNames();
   const online = useOnline();
   const choice = useChildConnectionsChoice(child.id);
@@ -162,33 +162,25 @@ function ChildConnections({ child }: { readonly child: Member }) {
           </Button>
         }
       >
-        {t("connectionsKnow.child.loadFailed", { name })}
+        {t("locationSwitch.ofChild.loadFailed", { name })}
       </Alert>
     ) : null;
   }
 
   const { mayKnow, connections, places } = choice.data;
-  const list = new Intl.ListFormat(i18n.language, { type: "conjunction" });
-  const learned = {
-    name,
-    names: list.format(connections.map((connection) => connection.name)),
-    count: connections.length,
-    places: placeNames(places.map((place) => place.name)),
-  };
+  // A choice made before is kept while nothing asks for it.
+  if (connections.length === 0) return null;
+  const learned = { name, places: placeNames(places.map((place) => place.name)) };
   let learn: string;
-  if (connections.length === 0) {
-    learn = mayKnow
-      ? t("connectionsKnow.child.nobodyAsks")
-      : t("connectionsKnow.child.nobodyAsksOff", { name });
-  } else if (places.length === 0) learn = t("connectionsKnow.child.learnNoPlace", learned);
-  else if (places.length === 1) learn = t("connectionsKnow.child.learnPlace", learned);
-  else learn = t("connectionsKnow.child.learnPlaces", learned);
+  if (places.length === 0) learn = t("locationSwitch.ofChild.learnNoPlace", learned);
+  else if (places.length === 1) learn = t("locationSwitch.ofChild.learnPlace", learned);
+  else learn = t("locationSwitch.ofChild.learnPlaces", learned);
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <Switch
-        label={t("connectionsKnow.child.title", { name })}
-        description={`${learn} ${t("connectionsKnow.child.seesIt", { name })}`}
+        label={t("locationSwitch.ofChild.label", { name })}
+        description={`${learn} ${t("locationSwitch.ofChild.seesIt", { name })}`}
         checked={mayKnow}
         disabled={setChoice.isPending || !online}
         onChange={(next) => {
@@ -200,9 +192,7 @@ function ChildConnections({ child }: { readonly child: Member }) {
           {mayKnow ? t("connectionsKnow.stillOn") : t("connectionsKnow.stillOff")}
         </Alert>
       ) : null}
-      {mayKnow && connections.length > 0 && !choice.isError ? (
-        <ChildToldNow choice={choice.data} name={name} />
-      ) : null}
+      {mayKnow && !choice.isError ? <ChildToldNow choice={choice.data} name={name} /> : null}
     </div>
   );
 }
@@ -219,12 +209,9 @@ function ChildToldNow({
   switch (choice.unknownBecause) {
     case null:
       return <ConnectionsToldNow choice={choice} />;
+    // The description says it already.
     case "no-place-ticked":
-      return (
-        <ChoiceNote icon="map-pin" title={t("connectionsKnow.unknown.noPlace.title")}>
-          {t("connectionsKnow.child.unknown.noPlace")}
-        </ChoiceNote>
-      );
+      return null;
     case "view-only":
       return (
         <ChoiceNote icon="eye" title={t("connectionsKnow.child.unknown.viewOnlyTitle", { name })}>

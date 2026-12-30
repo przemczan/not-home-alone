@@ -10,6 +10,7 @@ import {
   type AddReminder,
   type ChangeLocationSettings,
   type ChangeLocationSharing,
+  type ChangeLocationSwitch,
   type ChangePlace,
   type ChangeReminder,
   type ConnectionsChoice,
@@ -147,6 +148,21 @@ export function useChangeLocationSharing() {
     onSuccess: (sharing: LocationSharing) => {
       queryClient.setQueryData<LocationSharing>(locationSharingQueryKey, sharing);
       // Whether the member shares decides whether reminders about themselves can work.
+      void queryClient.invalidateQueries({ queryKey: locationRemindersQueryKey });
+      void queryClient.invalidateQueries({ queryKey: locationConnectionsQueryKey });
+    },
+  });
+}
+
+/** Turns the caller's location on for exactly what is named, pauses it or turns it off. */
+export function useChangeLocationSwitch() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (change: ChangeLocationSwitch) =>
+      callRoute(locationRoutes.changeLocationSwitch, { body: change }),
+    onSuccess: (sharing: LocationSharing) => {
+      queryClient.setQueryData<LocationSharing>(locationSharingQueryKey, sharing);
+      void queryClient.invalidateQueries({ queryKey: locationMembersQueryKey });
       void queryClient.invalidateQueries({ queryKey: locationRemindersQueryKey });
       void queryClient.invalidateQueries({ queryKey: locationConnectionsQueryKey });
     },
@@ -586,21 +602,5 @@ export function useSetLocationReminderAgain() {
     mutationFn: (reminderId: string) =>
       callRoute(locationReminderRoutes.setLocationReminderAgain, { params: { reminderId } }),
     onSuccess: changed,
-  });
-}
-
-/** Switches "Use my location for my own reminders" on or off. */
-export function useSetOwnLocationForReminders() {
-  const queryClient = useQueryClient();
-  const changed = useRemindersChanged();
-  return useMutation({
-    mutationFn: (on: boolean) =>
-      callRoute(locationReminderRoutes.setOwnLocationForReminders, { body: { on } }),
-    onSuccess: (ownLocation) => {
-      queryClient.setQueryData<ReminderList>(locationRemindersQueryKey, (old) =>
-        old === undefined ? old : { ...old, ownLocation },
-      );
-      return changed();
-    },
   });
 }

@@ -3,6 +3,7 @@ import {
   mapChangedEvent,
   memberHiddenEvent,
   memberShownEvent,
+  ownLocationChangedEvent,
   placeChangedEvent,
   placeDeletedEvent,
   positionChangedEvent,
@@ -20,6 +21,7 @@ import {
   locationPlaceAlertsQueryKey,
   locationPlacesQueryKey,
   locationRemindersQueryKey,
+  locationSharingQueryKey,
 } from "../../api/location.ts";
 import type { WebSurface } from "../../shell/surfaces.ts";
 import { HistoryPage } from "./history-page.tsx";
@@ -76,6 +78,13 @@ const placeQueries = (): readonly QueryKey[] => [
   locationRemindersQueryKey,
   locationMembersQueryKey,
   locationConnectionsQueryKey,
+];
+
+/** The member's own location settings changed on any of their devices. */
+const ownLocationQueries = (): readonly QueryKey[] => [
+  locationSharingQueryKey,
+  locationConnectionsQueryKey,
+  locationMembersQueryKey,
 ];
 
 /**
@@ -188,5 +197,6 @@ export const locationSurface: WebSurface = {
     [placeDeletedEvent.type]: placeQueries,
     [mapChangedEvent.type]: mapQueries,
     [remindersChangedEvent.type]: () => [locationRemindersQueryKey],
+    [ownLocationChangedEvent.type]: ownLocationQueries,
   },
 };

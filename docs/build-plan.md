@@ -621,7 +621,7 @@ and app 0.13.0 on 2026-12-29. The old choice is gone from both apps.
 **Outcome:** On, Paused or Off decides every use of a member's location. People, own
 reminders and integrations are chosen under it.
 
-**Part A is built, B to E are not.** Decided in
+**Parts A and B are built, C to E are not.** Decided in
 [location 0012](location/decisions/0012-one-location-switch.md), with its
 [design](location/design/one-switch.html). On 2026-12-30 the user confirmed the design's 14
 numbered choices, and the rule added later for "Share for a while" in app 0.13.0. Each part below

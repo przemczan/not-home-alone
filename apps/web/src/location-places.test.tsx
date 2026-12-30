@@ -244,7 +244,7 @@ describe("the Places tab", () => {
     const names = within(tabs.closest("nav")!)
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(names).toEqual(["Map", "Places", "Reminders", "Sharing"]);
+    expect(names).toEqual(["Map", "Places", "Reminders", "Your location"]);
 
     await user.click(tabs);
     expect(await screen.findByRole("list", { name: "The family's places" })).toBeVisible();

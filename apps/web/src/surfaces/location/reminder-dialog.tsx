@@ -23,7 +23,6 @@ import {
   SegmentedControl,
   SelectMenu,
   useToast,
-  type IconName,
   type SelectMenuOption,
 } from "@nothomealone/design-system";
 import type { TFunction } from "i18next";
@@ -36,7 +35,6 @@ import {
   useLocationPlaces,
   useLocationReminders,
   useSetLocationReminderAgain,
-  useSetOwnLocationForReminders,
 } from "../../api/location.ts";
 import { useMembers } from "../../api/members.ts";
 import { useSession } from "../../api/session.ts";
@@ -47,11 +45,14 @@ import { RouterButtonLink } from "../../shell/router-button-link.tsx";
 import type { ItemActionDialogProps } from "../../shell/surfaces.ts";
 import { useOnline } from "../../shell/use-online.ts";
 import { useLocationPeople, type LocationPerson } from "./location-people.ts";
+import { useOwnLocation } from "./location-switch.ts";
 import { isStale } from "./member-location.tsx";
 import { newPlacePath } from "./paths.ts";
 import { useCanEditLocation } from "./places.ts";
 import { useReminderWords } from "./reminder-words.ts";
 import { MemberChip, sharingErrorText, type MemberLook } from "./sharing-dialogs.tsx";
+import { useFormatUntil } from "./sharing-time.ts";
+import { TurnOnDialog } from "./turn-on-dialog.tsx";
 import { useClock } from "./use-clock.ts";
 
 /** An item a new reminder starts from, by "Remind me at a place" in the item's menu. */
@@ -154,42 +155,10 @@ function Labelled({
   );
 }
 
-const offerFacts = [
-  { key: "nobody", icon: "eye-off" },
-  { key: "newest", icon: "map-pin" },
-  { key: "needed", icon: "battery-medium" },
-  { key: "inSight", icon: "bell" },
-] as const satisfies readonly { key: string; icon: IconName }[];
-
-/** What the phone sends for own reminders and who sees it, before the member agrees to it. */
-function OfferFacts() {
-  const { t } = useTranslation("location");
-  return (
-    <>
-      <ul className="m-0 flex list-none flex-col gap-4 p-0">
-        {offerFacts.map(({ key, icon }) => (
-          <li key={key} className="flex items-start gap-3">
-            <span className="grid size-10 flex-none place-items-center rounded-full bg-info-subtle text-info-foreground">
-              <Icon name={icon} size={20} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">{t(`reminders.offer.${key}.title`)}</span>
-              <span className="block type-body-sm text-muted-foreground">
-                {t(`reminders.offer.${key}.body`)}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <Alert tone="info">{t("reminders.offer.then")}</Alert>
-    </>
-  );
-}
-
 /**
  * A reminder's form (docs/location/reminders.md): a new one, one started from another module's
- * item, or one to change, with why it can't work now at its top. Saved while the member's location
- * isn't used for their own reminders, it goes on to offer that. Rendered only while open.
+ * item, or one to change, with why it can't work now at its top. One about the member,
+ * saved while their location is off, goes on to offer turning it on. Rendered only while open.
  */
 export function ReminderDialog({
   reminder,
@@ -209,6 +178,7 @@ export function ReminderDialog({
   const online = useOnline();
   const now = useClock();
   const formatRecent = useFormatRecent(now);
+  const formatUntil = useFormatUntil(now);
   const canEdit = useCanEditLocation();
   const session = useSession();
   const members = useMembers();
@@ -218,7 +188,7 @@ export function ReminderDialog({
   const add = useAddLocationReminder();
   const change = useChangeLocationReminder();
   const setAgain = useSetLocationReminderAgain();
-  const setOwnLocation = useSetOwnLocationForReminders();
+  const ownLocation = useOwnLocation();
   const whenId = useId();
   const repeatId = useId();
 
@@ -239,11 +209,14 @@ export function ReminderDialog({
   const [checked, setChecked] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
-  const [offering, setOffering] = useState(false);
+  /** The saved reminder's text while location is offered for it, and whether the form is done. */
+  const [turningOn, setTurningOn] = useState<
+    { readonly text: string; readonly finishes: boolean } | undefined
+  >();
 
   const isYou = memberId !== undefined && memberId === me?.id;
   const came = reminder?.group === "came";
-  const mayUseOwnLocation = reminders.data?.ownLocation.blockedBy === null;
+  const mayTurnOn = ownLocation !== undefined && reminders.data?.ownLocation.blockedBy === null;
 
   const others = [...(people?.sharing ?? []), ...(people?.notOnMap ?? [])];
   const candidates: Candidate[] = others.map((person) => ({
@@ -314,6 +287,34 @@ export function ReminderDialog({
     );
   }
 
+  /** That a reminder about the member waits, while their location is off or paused. */
+  function locationNotice() {
+    if (!isYou || !mayTurnOn || ownLocation.state === "on") return null;
+    return ownLocation.pausedUntil === null ? (
+      <Alert live={false} title={t("locationSwitch.off")}>
+        {t("locationSwitch.reminderForm.off")}
+      </Alert>
+    ) : (
+      <Alert
+        live={false}
+        title={t("locationSwitch.pausedUntil", { time: formatUntil(ownLocation.pausedUntil) })}
+        action={
+          <Button
+            variant="secondary"
+            disabled={!online || pending}
+            onClick={() => {
+              submit(true);
+            }}
+          >
+            {t("locationSwitch.turnOn.confirmNow")}
+          </Button>
+        }
+      >
+        {t("locationSwitch.reminderForm.paused")}
+      </Alert>
+    );
+  }
+
   function hint(): string {
     if (!canEdit && reminder === undefined && !nobodyToChoose) return t("reminders.form.viewOnly");
     if (!isYou && chosenName !== undefined)
@@ -360,60 +361,48 @@ export function ReminderDialog({
     }
   }
 
-  /** Closes the form, or goes on to offer the member's location when the reminder needs it. */
-  function showSaved(saved: Reminder) {
+  /** Closes the form, or goes on to offer turning location on when the reminder needs it. */
+  function showSaved(saved: Reminder, turnOnNow: boolean) {
     setPending(false);
     // One that already said so offers it at the form's top, so saving it doesn't ask again.
-    const offers =
+    const waits =
       saved.notWorking?.reason === "own-location-not-used" &&
-      reminder?.notWorking?.reason !== "own-location-not-used" &&
-      mayUseOwnLocation;
-    if (offers) setOffering(true);
-    else finish();
+      reminder?.notWorking?.reason !== "own-location-not-used";
+    if (mayTurnOn && (turnOnNow || (waits && ownLocation.state === "off"))) {
+      setTurningOn({ text: saved.text, finishes: true });
+    } else {
+      finish();
+    }
   }
 
-  function submit() {
+  function submit(turnOnNow = false) {
     setChecked(true);
     if (textMissing || personMissing || memberId === undefined || placeMissing) return;
     setPending(true);
     setError(undefined);
-    save(memberId, place).then(showSaved, (failure: unknown) => {
-      setPending(false);
-      setError(failure);
-    });
-  }
-
-  function switchOwnLocationOn(then: () => void) {
-    setError(undefined);
-    setOwnLocation.mutateAsync(true).then(then, setError);
+    save(memberId, place).then(
+      (saved) => showSaved(saved, turnOnNow),
+      (failure: unknown) => {
+        setPending(false);
+        setError(failure);
+      },
+    );
   }
 
   const errorAlert =
     error === undefined ? null : <Alert tone="danger">{reminderErrorText(error, t)}</Alert>;
 
-  if (offering) {
+  if (turningOn !== undefined && ownLocation !== undefined) {
     return (
-      <FormDialog
-        open
-        onOpenChange={(open) => {
-          if (!open) finish();
+      <TurnOnDialog
+        ownLocation={ownLocation}
+        turnOnFor={{ kind: "reminder", text: turningOn.text }}
+        onClose={() => {
+          if (turningOn.finishes) finish();
+          // The reminder read again then says what is still missing, if anything.
+          else setTurningOn(undefined);
         }}
-        title={t("reminders.offer.title")}
-        description={t("reminders.offer.description")}
-        primary={{
-          label: t("reminders.offer.use"),
-          loading: setOwnLocation.isPending,
-          disabled: !online,
-        }}
-        cancelLabel={t("reminders.offer.notNow")}
-        closeLabel={t("reminders.form.close")}
-        error={errorAlert}
-        onSubmit={() => {
-          switchOwnLocationOn(finish);
-        }}
-      >
-        <OfferFacts />
-      </FormDialog>
+      />
     );
   }
 
@@ -486,7 +475,9 @@ export function ReminderDialog({
         )
       }
       error={errorAlert}
-      onSubmit={submit}
+      onSubmit={() => {
+        submit();
+      }}
     >
       {online ? null : (
         <Alert tone="info" live>
@@ -498,17 +489,15 @@ export function ReminderDialog({
           tone="warning"
           title={notWorking.title}
           action={
-            reminder?.notWorking?.reason === "own-location-not-used" && mayUseOwnLocation ? (
+            reminder?.notWorking?.reason === "own-location-not-used" && mayTurnOn ? (
               <Button
                 variant="secondary"
-                loading={setOwnLocation.isPending}
                 disabled={!online}
                 onClick={() => {
-                  // The reminder read again then says what is still missing, if anything.
-                  switchOwnLocationOn(() => undefined);
+                  setTurningOn({ text: reminder.text, finishes: false });
                 }}
               >
-                {t("reminders.offer.use")}
+                {t("locationSwitch.turnOn.confirmNow")}
               </Button>
             ) : undefined
           }
@@ -628,6 +617,7 @@ export function ReminderDialog({
         ) : null}
       </div>
       {alreadyThere()}
+      {notWorking === undefined ? locationNotice() : null}
       <Labelled id={repeatId} label={t("reminders.form.howOften")}>
         <SegmentedControl
           aria-labelledby={repeatId}

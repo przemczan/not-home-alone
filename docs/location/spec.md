@@ -13,8 +13,8 @@ the API, the maps and the Android app are in the topic files it links.
 - [android.md](android.md): collecting, the location service, its modes, permissions, the offline queue and "locate now" on the phone.
 
 > This file says what is **built today**. The one location switch of
-> [0012](decisions/0012-one-location-switch.md) is **built on the server**. Its screens in
-> the web app and the mobile app are **not built yet**, and are only in
+> [0012](decisions/0012-one-location-switch.md) is **built on the server and in the web
+> app**. Its screens in the mobile app are **not built yet**. What it changes is in
 > [One switch for every use](#one-switch-for-every-use).
 
 ## Goal
@@ -271,22 +271,22 @@ From [0008](decisions/0008-first-version-and-later.md#decision):
   ([data.md](data.md#history)); the map area and the hosted map
   ([maps.md](maps.md)).
 - **Member:** whom they share with, pause, "Share my location for a while",
-  alerts per place and person, default check-in recipients, and "Use my
-  location for my own reminders" ([reminders.md](reminders.md#using-your-location)).
+  alerts per place and person, default check-in recipients, and, in the mobile app until
+  it has the one switch, "Use my location for my own reminders"
+  ([reminders.md](reminders.md#using-your-location)).
 - **On a Child's page, for Parents:** "Decides about their own location", on the web
   only.
-- **What connections know:** the member's choice, or a Parent's for a Child without
-  control, with a switch of its own. Pausing or turning location off keeps the choice,
-  and connections are told `unknown` meanwhile
+- **"Share with integrations"**, in the mobile app still "What connections know": the
+  member's choice, or a Parent's for a Child without control, with a switch of its own.
+  Pausing or turning location off keeps the choice, and connections are told `unknown` meanwhile
   ([the choice](../integrations/decisions/0008-places-for-connections.md#the-choice)).
   A Parent finds the Child's on the Child's page. Released in server 1.31.0 and app 0.13.0.
 
 ## One switch for every use
 
 **Built on the server** ([api.md](api.md#with-one-location-switch),
-[data.md](data.md#with-one-location-switch)), **not yet in the web app and the mobile app**
-([0012](decisions/0012-one-location-switch.md), [design](design/one-switch.html)). Once
-their screens are built:
+[data.md](data.md#with-one-location-switch)) **and in the web app, not yet in the mobile app**
+([0012](decisions/0012-one-location-switch.md), [design](design/one-switch.html)):
 
 - **On, Paused or Off** decides whether the app may use the member's location at all.
   People, own reminders and integrations are chosen under it, and Paused and Off stop
@@ -300,7 +300,9 @@ their screens are built:
   Off or Paused, offers to turn location on first. Only a reminder is saved before the
   offer.
 - **A new member starts Off.** A Child without control has no switch, as today.
-- **On the web** the Sharing tab is called "Your location".
+- **On the web** the Sharing tab is called "Your location". While location is Off, its
+  switch shows only On and Off
+  ([why](decisions/0012-one-location-switch.md#turning-on)).
 
 What each state allows is in
 [0012's table](decisions/0012-one-location-switch.md#what-each-state-allows), and what

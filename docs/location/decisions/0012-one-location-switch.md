@@ -4,7 +4,7 @@ On, Paused or Off says whether the app may use a member's location at all. What
 it is used for is chosen under it: who sees them, their own reminders at a place,
 and integrations. Paused and Off stop all of them.
 
-- **Status:** accepted, 2026-12-30, in [One location switch: On, Paused or Off decides every use of a member's location](/tasks/8c043cdd-e6e8-40f6-b9b1-ced9c375cbc4), with its [design](../design/one-switch.html). **Built on the server**, not yet in the web and mobile apps: the [build plan](../../build-plan.md#after-part-16-one-switch-for-a-members-location) has its parts. The points marked "user" were agreed with the user. The others are the 14 choices [under "To approve"](../design/one-switch.html#approve) in the design. The user answered the design Gate, and on 2026-12-30 confirmed all 14 and the rule added later for "Share for a while" in app 0.13.0.
+- **Status:** accepted, 2026-12-30, in [One location switch: On, Paused or Off decides every use of a member's location](/tasks/8c043cdd-e6e8-40f6-b9b1-ced9c375cbc4), with its [design](../design/one-switch.html). **Built on the server and in the web app**, not yet in the mobile app: the [build plan](../../build-plan.md#after-part-16-one-switch-for-a-members-location) has its parts. The points marked "user" were agreed with the user. The others are the 14 choices [under "To approve"](../design/one-switch.html#approve) in the design. The user answered the design Gate, and on 2026-12-30 confirmed all 14 and the rule added later for "Share for a while" in app 0.13.0.
 - **Replaces** parts of [0011](0011-reminders-at-a-place.md#what-0012-replaces), [integrations 0008](../../integrations/decisions/0008-places-for-connections.md#what-location-0012-replaces) and [mobile app 0038](../../mobile-app/decisions/0038-sharing-this-phones-location-on-ios.md#what-location-0012-replaces). Each says which.
 
 ## Context
@@ -80,6 +80,9 @@ and integrations. Paused and Off stop all of them.
 - **Undo, right after turning Off,** puts everything back without asking, within its
   6 seconds. It is the one exception, as nothing changed in between.
 - It can't be turned on in a session signed in as a shared device.
+- **The web app doesn't offer a pause while Off.** A pause ends by turning on, so
+  the people chosen earlier would see the member again without a screen having named them. Its
+  switch shows only On and Off then, though the design draws all three.
 
 ### Choosing a use while Off or Paused
 

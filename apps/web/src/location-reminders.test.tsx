@@ -144,7 +144,6 @@ function remindersApi(
       added.push(entry);
       return Response.json(entry, { status: 201 });
     },
-    [`PUT ${REMINDERS}/own-location`]: () => ({ on: true, blockedBy: null }),
     ...byId,
     ...routes,
   });
@@ -257,6 +256,25 @@ describe("the Reminders list", () => {
   });
 });
 
+/** The routes of a member whose location is off or paused, with Jan chosen earlier. */
+const ownLocationIs = (location: "off" | "paused"): ApiRoutes => {
+  const answer = {
+    shareWith: [JAN],
+    pausedUntil: location === "paused" ? "2099-01-01T10:00:00.000Z" : null,
+    stopped: location === "off",
+    location,
+    temporaryShares: [],
+    checkInRecipients: [],
+    noticeShown: true,
+    historyDays: 7,
+    membersWithAccess: [ANNA, JAN],
+  };
+  return {
+    "GET /api/v1/location/sharing": () => answer,
+    "PUT /api/v1/location/switch": () => ({ ...answer, location: "on", stopped: false }),
+  };
+};
+
 /** Opens the form from the empty list, once it is there: its button isn't the one shown before. */
 async function openNew(user: ReturnType<typeof open>["user"]) {
   await screen.findByText("Be reminded by a place");
@@ -311,24 +329,39 @@ describe("a new reminder", () => {
     ]);
   });
 
-  it("offers to use the member's location once saved, when it isn't", async () => {
-    const calls = remindersApi([], {
-      ownLocation: { on: false, blockedBy: null },
-      whenAdded: { group: "not-working", notWorking: { reason: "own-location-not-used" } },
-    });
+  const waitsForLocation = {
+    ownLocation: { on: false, blockedBy: null },
+    whenAdded: { group: "not-working", notWorking: { reason: "own-location-not-used" } },
+  } as const;
+
+  it("offers to turn location on once saved while it is off, with nobody seeing the member", async () => {
+    const calls = remindersApi([], { ...waitsForLocation, routes: ownLocationIs("off") });
     const { user } = open();
     await setOwnReminder(user);
 
-    const offer = await dialogNamed("Use your location for your own reminders?");
-    await user.click(offer.getByRole("button", { name: "Use my location" }));
+    const offer = await dialogNamed("Turn on location?");
+    expect(offer.getByText(/^"Water the plants" is set\./)).toBeVisible();
+    expect(offer.getByRole("radio", { name: /^Nobody/ })).toBeChecked();
+    await user.click(offer.getByRole("button", { name: "Turn on" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
-    expect(sent(calls).at(-1)).toEqual({
-      method: "PUT",
-      path: "/own-location",
-      body: { on: true },
+    expect(calls.findLast((call) => call.method === "PUT")).toMatchObject({
+      path: "/api/v1/location/switch",
+      body: { to: "on", shareWith: [], temporaryShareIds: [] },
     });
+  });
+
+  it("only sets the reminder in a pause, as it works after it", async () => {
+    const calls = remindersApi([], { ...waitsForLocation, routes: ownLocationIs("paused") });
+    const { user } = open();
+    await setOwnReminder(user);
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(calls.some((call) => call.method === "POST")).toBe(true);
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
   });
 
   it("offers nothing on a shared device", async () => {

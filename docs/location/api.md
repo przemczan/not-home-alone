@@ -7,8 +7,8 @@ Errors are `application/problem+json`; the problem types named here are new
 unless the platform has them.
 
 The one location switch of [0012](decisions/0012-one-location-switch.md) is **built on the
-server**, in [With one location switch](#with-one-location-switch). The web app and the
-mobile app don't use it yet.
+server**, in [With one location switch](#with-one-location-switch). The web app uses it, the
+mobile app not yet.
 
 ## Who may call
 
@@ -247,7 +247,7 @@ member's answers 404 `not-found`, as an unknown one does.
 
 ## With one location switch
 
-**Built on the server.** The web app and the mobile app don't use it yet.
+**Built on the server.** The web app uses it, the mobile app not yet.
 [0012 › The API](decisions/0012-one-location-switch.md#the-api) has the reasons, and
 [Older apps and other sides](decisions/0012-one-location-switch.md#older-apps-and-other-sides)
 what app 0.13.0 does. Additions only.

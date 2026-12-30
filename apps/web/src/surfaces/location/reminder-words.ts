@@ -89,6 +89,16 @@ export function useReminderWords({ me, places, members }: ReminderContext) {
               : t("reminders.reasons.place-deleted.title"),
           body: t("reminders.reasons.no-place-of-the-kind.body"),
         };
+      case "own-location-not-used":
+        return pausedUntil === undefined
+          ? {
+              title: t("locationSwitch.off"),
+              body: t("locationSwitch.reminderForm.notWorkingOff"),
+            }
+          : {
+              title: t("locationSwitch.pausedUntil", { time: formatUntil(pausedUntil) }),
+              body: t("locationSwitch.reminderForm.notWorkingPaused"),
+            };
       default:
         return {
           title: t(`reminders.reasons.${reason}.title`),
