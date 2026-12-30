@@ -113,8 +113,9 @@ It runs, in order:
 - `pnpm mobile:screenshots`: the Android app's screenshot tests record their
   reference images in `apps/mobile/shared/screenshots/`.
 - `pnpm screenshots:store`: the store screenshots in
-  `apps/mobile/fastlane/metadata/android/en-US/images/phoneScreenshots/`, made
-  from those references (`scripts/screenshots/store.ts`).
+  `apps/mobile/fastlane/metadata/android/en-US/images/phoneScreenshots/`, drawn
+  from the app's screens at full resolution
+  ([Store listing](apps/mobile/fastlane/README.md#where-the-images-come-from)).
 - `pnpm build`, then `pnpm screenshots:web`: a fresh server filled with a demo
   family, whose web pages are saved in `docs/screenshots/web/`
   (`scripts/screenshots/web.spec.ts`). It uses the end-to-end tests' port, so

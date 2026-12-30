@@ -343,18 +343,25 @@ afterEvaluate {
     }
 }
 
+val STORE_SCREENSHOTS = "com.nothomealone.store.StoreScreenshotTest"
+
+/** Emoji are drawn with the font fontconfig falls back to: only the pinned ones of src/jvmTest/fonts, never the machine's. */
+fun Test.usePinnedFonts() {
+    val fonts = file("src/jvmTest/fonts")
+    inputs.dir(fonts).withPropertyName("fonts").withPathSensitivity(PathSensitivity.RELATIVE)
+    environment("FONTCONFIG_FILE", fonts.resolve("fonts.conf").absolutePath)
+}
+
 // NotificationTypeLabelsTest reads the server's notification type declarations and the translations, and
 // PushPayloadContractTest the push payload's contract, so a change to any of them runs the tests again.
-tasks.named<Test>("jvmTest") {
+val jvmTest = tasks.named<Test>("jvmTest") {
+    // Writes the store's screenshots, and only when asked to: writeStoreScreenshots.
+    filter.excludeTestsMatching(STORE_SCREENSHOTS)
     // Skia's native memory grows with each screenshot test, past the heap, until the test JVM ends: a fresh JVM
     // every 100 classes keeps it within the run environment's memory.
     maxHeapSize = "512m"
     forkEvery = 100
-    // The screenshot tests draw emoji with the font fontconfig falls back to: only the pinned fonts of
-    // src/jvmTest/fonts are found, never the machine's, so every machine draws the same pixels.
-    val fonts = file("src/jvmTest/fonts")
-    inputs.dir(fonts).withPropertyName("fonts").withPathSensitivity(PathSensitivity.RELATIVE)
-    environment("FONTCONFIG_FILE", fonts.resolve("fonts.conf").absolutePath)
+    usePinnedFonts()
     val repository = file("../../..")
     inputs
         .file(repository.resolve("packages/contracts/src/notifications/push-payload.ts"))
@@ -373,4 +380,18 @@ tasks.named<Test>("jvmTest") {
         .dir(repository.resolve("packages/update-helper/src/release/fixtures/signed-release"))
         .withPropertyName("signedReleaseFixture")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+// What `pnpm screenshots:store` runs. It writes files the repository keeps, so it runs whenever asked, and never from the
+// build cache.
+tasks.register<Test>("writeStoreScreenshots") {
+    group = "documentation"
+    description = "Writes the store's screenshots in fastlane/metadata/android/en-US/images/phoneScreenshots."
+    // The files themselves, not jvmTest mapped to them, which would run every test first.
+    testClassesDirs = jvmTest.get().testClassesDirs
+    classpath = jvmTest.get().classpath
+    filter.includeTestsMatching(STORE_SCREENSHOTS)
+    usePinnedFonts()
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
 }

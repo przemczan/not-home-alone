@@ -21,28 +21,33 @@ import coil3.request.SuccessResult
 /**
  * Coil for the tests, as no server answers them: an image under [ChatStates.FILES] is a made-up photo,
  * the same for a file's thumbnail and display copy, and any other request goes on as Coil's own would.
- * [install] makes it the app's image loader, as App.kt does with the real one.
+ * [install] makes it the app's image loader, as App.kt does with the real one, its photos [install]'s scale times
+ * their size, for a picture of a screen with more pixels to a dp.
  */
 object TestImages {
     // Replacing the app's loader is what a test may do and the app mustn't.
     @OptIn(DelicateCoilApi::class)
-    fun install() {
-        SingletonImageLoader.setUnsafe { context -> ImageLoader.Builder(context).components { add(fixtureFiles) }.build() }
+    fun install(scale: Int = 1) {
+        SingletonImageLoader.setUnsafe { context -> ImageLoader.Builder(context).components { add(fixtureFiles(scale)) }.build() }
     }
 
-    private val fixtureFiles =
+    private fun fixtureFiles(scale: Int) =
         Interceptor { chain ->
             val url = chain.request.data as? String
             if (url == null || !url.startsWith(ChatStates.FILES)) return@Interceptor chain.proceed()
             val fileId = url.removePrefix("${ChatStates.FILES}/").substringBefore('/')
-            SuccessResult(image = photoOf(fileId).asSkiaBitmap().asImage(), request = chain.request, dataSource = DataSource.MEMORY)
+            SuccessResult(image = photoOf(fileId, scale).asSkiaBitmap().asImage(), request = chain.request, dataSource = DataSource.MEMORY)
         }
 
-    /** One of a few landscapes by the file's id, each 400 × 300, a thumbnail's size. */
-    private fun photoOf(fileId: String): ImageBitmap {
+    /** One of a few landscapes by the file's id, each 400 × 300, a thumbnail's size, times [scale]. */
+    private fun photoOf(
+        fileId: String,
+        scale: Int,
+    ): ImageBitmap {
         val scene = scenes[fileId.hashCode().mod(scenes.size)]
-        val bitmap = ImageBitmap(WIDTH, HEIGHT)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(WIDTH.toFloat(), HEIGHT.toFloat())) {
+        val bitmap = ImageBitmap(WIDTH * scale, HEIGHT * scale)
+        val canvas = Canvas(bitmap).apply { scale(scale.toFloat(), scale.toFloat()) }
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, Size(WIDTH.toFloat(), HEIGHT.toFloat())) {
             drawRect(Brush.verticalGradient(scene.sky, endY = HEIGHT * HORIZON))
             drawCircle(scene.sun, radius = 34f, center = Offset(scene.sunX * WIDTH, 80f))
             drawRect(scene.ground, topLeft = Offset(0f, HEIGHT * HORIZON), size = Size(WIDTH.toFloat(), HEIGHT * (1 - HORIZON)))

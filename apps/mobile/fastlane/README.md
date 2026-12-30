@@ -33,13 +33,14 @@ both languages have a changelog for the current `versionCode`.
 
 - The icon and the feature graphic are drawn from the brand files in
   `packages/design-system/src/brand/` (`app-icon.svg`, `logo-full-light.svg`).
-- The screenshots are the light Roborazzi references in
-  `apps/mobile/shared/screenshots/screens/` (360 x 780). Play wants the long
-  side to be at most twice the short side, and 780 / 360 is more. Each image is
-  padded left and right to 390 x 780 by repeating its edge pixels, then scaled
-  up three times to 1170 x 2340 with a Lanczos kernel. `pnpm screenshots:store`
-  (`scripts/screenshots/store.ts`, which names the screens and their order)
-  writes them; run it after `pnpm mobile:screenshots` and commit the result.
+- `pnpm screenshots:store` draws the screenshots straight from the app's screens
+  and replaces the images in the folder; commit them. Each is drawn at full
+  resolution, on a phone of 390 x 780 dp at three pixels to a dp, so 1170 x 2340
+  without alpha: Play wants the long side to be at most twice the short side.
+  `StoreScreenshotTest` in `apps/mobile/shared/src/jvmTest/` (package `store`)
+  names the screens and their order. They show the screenshot tests' made-up
+  family, and the family map a made-up town (`MadeUpTown`), so no real person,
+  place or map data is on them.
 
 ## Changelogs
 

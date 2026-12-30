@@ -277,24 +277,7 @@ class ShellScreenshotTest {
                     val koin = startTheApp(scene, mode)
                     try {
                         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-                            setContent {
-                                // As under a finger: a computer's keyboard mode would draw the focus ring on a swapped tile.
-                                CompositionLocalProvider(LocalInputModeManager provides TouchMode) {
-                                    WithFontScale(scene.fontScale) { App() }
-                                }
-                            }
-                            waitFor(hasText(if (scene.fontScale > 1f) "Good morning" else "Good morning, Anna") and isHeading())
-                            waitFor(scene.shown)
-                            if (UNREAD_COUNT !in scene.answers) {
-                                // The dot on More and the row on Today, once the notifications have loaded.
-                                waitFor(hasContentDescription("unread", substring = true))
-                                waitFor(hasText("Jan mentioned you"))
-                            }
-                            // Each section loads on its own.
-                            if (TASKS !in scene.answers) waitFor(hasText("Take the bins out"))
-                            if (LOCATIONS !in scene.answers && ModuleKeys.LOCATION in scene.modulesOn) waitFor(hasText("Family"))
-                            scene.act(this, koin)
-                            waitForIdle()
+                            show(scene, koin)
                             // A sheet is a popup, a root of its own over the shell's: the last root shows both.
                             onAllNodes(isRoot()).onLast().captureRoboImage(path)
                         }
@@ -311,6 +294,45 @@ class ShellScreenshotTest {
             java.util.TimeZone.setDefault(systemTimeZone)
         }
         assertTrue(failures.isEmpty(), "These screenshots differ from the recorded ones:\n${failures.joinToString("\n")}")
+    }
+
+    /** Hands [onPhone] what shows the app on Today, for the store's screenshot of it. */
+    internal fun showToday(
+        mode: ThemeMode,
+        onPhone: (show: ComposeUiTest.() -> Unit) -> Unit,
+    ) {
+        val today = Scene()
+        val koin = startTheApp(today, mode)
+        try {
+            onPhone { show(today, koin) }
+        } finally {
+            stopKoin()
+        }
+    }
+
+    /** Shows the app started as [scene] says, until all of it has loaded. */
+    private fun ComposeUiTest.show(
+        scene: Scene,
+        koin: Koin,
+    ) {
+        setContent {
+            // As under a finger: a computer's keyboard mode would draw the focus ring on a swapped tile.
+            CompositionLocalProvider(LocalInputModeManager provides TouchMode) {
+                WithFontScale(scene.fontScale) { App() }
+            }
+        }
+        waitFor(hasText(if (scene.fontScale > 1f) "Good morning" else "Good morning, Anna") and isHeading())
+        waitFor(scene.shown)
+        if (UNREAD_COUNT !in scene.answers) {
+            // The dot on More and the row on Today, once the notifications have loaded.
+            waitFor(hasContentDescription("unread", substring = true))
+            waitFor(hasText("Jan mentioned you"))
+        }
+        // Each section loads on its own.
+        if (TASKS !in scene.answers) waitFor(hasText("Take the bins out"))
+        if (LOCATIONS !in scene.answers && ModuleKeys.LOCATION in scene.modulesOn) waitFor(hasText("Family"))
+        scene.act(this, koin)
+        waitForIdle()
     }
 
     private fun startTheApp(
