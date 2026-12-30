@@ -949,7 +949,12 @@
       "using": "Twoja lokalizacja jest używana",
       "ownReminders": "Tylko do twoich przypomnień. Nikt inny jej nie widzi.",
       "connections": "Służy do informowania połączeń, w których miejscach jesteś. Nikt z rodziny jej nie widzi.",
-      "ownRemindersAndConnections": "Służy do twoich przypomnień i do informowania połączeń, w których miejscach jesteś. Nikt z rodziny jej nie widzi."
+      "ownRemindersAndConnections": "Służy do twoich przypomnień i do informowania połączeń, w których miejscach jesteś. Nikt z rodziny jej nie widzi.",
+      "integrations": "Służy do informowania integracji, w których miejscach jesteś. Nikt z rodziny jej nie widzi.",
+      "ownRemindersAndIntegrations": "Służy do twoich przypomnień i do informowania integracji, w których miejscach jesteś. Nikt z rodziny jej nie widzi.",
+      "peopleAndOwnReminders": "Widzą ją: {{names}}. Służy też do twoich przypomnień.",
+      "peopleAndIntegrations": "Widzą ją: {{names}}. Służy też do informowania integracji, w których miejscach jesteś.",
+      "peopleOwnRemindersAndIntegrations": "Widzą ją: {{names}}. Służy też do twoich przypomnień i do informowania integracji, w których miejscach jesteś."
     },
     "map": {
       "setUpOnWeb": "Wybierz obszar mapy w ustawieniach Lokalizacji, w przeglądarce.",
@@ -1093,9 +1098,14 @@
         "notNeededBody": "Połączenia działają tak samo bez tego."
       }
     },
+    "checkIn": {
+      "sharedDevice": "Ten telefon jest zalogowany jako urządzenie współdzielone, więc nie może włączyć twojej lokalizacji. Zamelduj się z własnego telefonu."
+    },
     "mayStop": {
       "title": "Udostępnianie może się zatrzymać",
       "body": "Udostępniasz lokalizację, ale ten telefon może przestać ją wysyłać.",
+      "everyUseTitle": "Lokalizacja może przestać działać",
+      "everyUseBody": "Twoja lokalizacja jest włączona, ale ten telefon może przestać ją wysyłać.",
       "fix": "Napraw",
       "locationPermission": {
         "title": "Dostęp do lokalizacji",
@@ -1207,6 +1217,10 @@
       "notWorking_few": "{{count}} teraz nie działają",
       "notWorking_many": "{{count}} teraz nie działa",
       "notWorking_other": "{{count}} teraz nie działa",
+      "waitForLocation_one": "{{count}} czeka na twoją lokalizację",
+      "waitForLocation_few": "{{count}} czekają na twoją lokalizację",
+      "waitForLocation_many": "{{count}} czeka na twoją lokalizację",
+      "waitForLocation_other": "{{count}} czeka na twoją lokalizację",
       "findOrAdd": "Znajdź lub dodaj przypomnienie",
       "whatToRemember": "O czym pamiętać",
       "addTyped": "Dodaj „{{text}}”",
@@ -1241,7 +1255,7 @@
       "inUseStatus": "lokalizacja w użyciu",
       "stoppedStillKnown": "Rodzina cię nie widzi. Połączenia znają twoje miejsca.",
       "stoppedStillInUse": "Rodzina cię nie widzi. Twoja lokalizacja jest nadal używana.",
-      "chooseAPlace": "Wybierz miejsce dla połączeń"
+      "chooseAPlace": "Wybierz miejsce dla integracji"
     },
     "iphone": {
       "noticeBody": "{{names}}, czyli Twoi rodzice, widzą na rodzinnej mapie, gdzie jesteś. Gdy iPhone odczytuje lokalizację, pokazuje strzałkę u góry ekranu.",
@@ -1259,6 +1273,49 @@
       "locateTitle": "„Zlokalizuj teraz” nie działa na iPhonie",
       "locateBody": "Rodzina widzi, gdzie telefon był, gdy ostatnio wysłał pozycję. Wysyła ją, gdy się przemieszczasz i gdy otwierasz aplikację.",
       "locationOffHint": "Włącz usługi lokalizacji w Ustawieniach, w sekcji Prywatność i ochrona"
+    },
+    "turnOn": {
+      "titleCheckIn": "Włączyć lokalizację, aby się zameldować?",
+      "confirmCheckIn": "Włącz i zamelduj się",
+      "checkIn_one": "{{names}} dowie się, gdzie teraz jesteś. Potem lokalizacja pozostanie włączona.",
+      "checkIn_few": "{{names}} dowiedzą się, gdzie teraz jesteś. Potem lokalizacja pozostanie włączona.",
+      "checkIn_many": "{{names}} dowiedzą się, gdzie teraz jesteś. Potem lokalizacja pozostanie włączona.",
+      "checkIn_other": "{{names}} dowiedzą się, gdzie teraz jesteś. Potem lokalizacja pozostanie włączona.",
+      "reminderSet": "Ustawione. Przyjdzie tylko przy włączonej lokalizacji.",
+      "asksNextTitle": "Potem zapyta telefon",
+      "asksNextBody": "Wybierz „Podczas używania aplikacji”.",
+      "asksNextBodyIphone": "Wybierz „Pozwalaj, gdy używam aplikacji”.",
+      "withoutBody": "Po zamknięciu aplikacji lokalizacja przestaje działać, a przypomnienia nie przychodzą.",
+      "withoutBodyIphone": "Lokalizacja działa tylko, gdy aplikacja jest otwarta na ekranie, i tylko wtedy przychodzą przypomnienia.",
+      "batteryLead": "Aby oszczędzać baterię, Android zamyka aplikacje, których według niego nie używasz. Dzięki tym przełącznikom lokalizacja działa dalej.",
+      "notNeededBody": "Bez tego lokalizacja działa tak samo."
+    },
+    "yourLocation": {
+      "onNobody": "Lokalizacja włączona · nikt cię nie widzi",
+      "pausedUntil": "Twoja lokalizacja jest wstrzymana do {{time}}",
+      "thenSeeYou_one": "Potem {{names}} znów cię zobaczy.",
+      "thenSeeYou_few": "Potem {{names}} znów cię zobaczą.",
+      "thenSeeYou_many": "Potem {{names}} znów cię zobaczą.",
+      "thenSeeYou_other": "Potem {{names}} znów cię zobaczą.",
+      "off": "Nic jej nie używa i nikt cię nie widzi",
+      "notSending": "Ten telefon nie wysyła twojej lokalizacji",
+      "notAllowedTitle": "Ten telefon nie pozwala aplikacji używać twojej lokalizacji",
+      "notAllowedBody": "Dlatego nic jeszcze nie działa, choć jest włączona.",
+      "allow": "Zezwól",
+      "allowOnThisPhone": "Zezwól na lokalizację w telefonie",
+      "choosingAsks": "Gdy kogoś wybierzesz, zapytamy o jej włączenie.",
+      "stillSends": {
+        "reminders_one": "Telefon nadal wysyła lokalizację do {{count}} przypomnienia.",
+        "reminders_few": "Telefon nadal wysyła lokalizację do {{count}} przypomnień.",
+        "reminders_many": "Telefon nadal wysyła lokalizację do {{count}} przypomnień.",
+        "reminders_other": "Telefon nadal wysyła lokalizację do {{count}} przypomnienia.",
+        "integrations": "Telefon nadal wysyła lokalizację dla integracji.",
+        "both_one": "Telefon nadal wysyła lokalizację do {{count}} przypomnienia i dla integracji.",
+        "both_few": "Telefon nadal wysyła lokalizację do {{count}} przypomnień i dla integracji.",
+        "both_many": "Telefon nadal wysyła lokalizację do {{count}} przypomnień i dla integracji.",
+        "both_other": "Telefon nadal wysyła lokalizację do {{count}} przypomnienia i dla integracji."
+      },
+      "outsideFamily": "Poza rodziną"
     }
   },
   "places": {

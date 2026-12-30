@@ -46,7 +46,10 @@ sealed interface ReminderPlace {
 
 data class ReminderNotWorking(
     val reason: ReminderProblem,
-    /** For [ReminderProblem.PersonPaused]: until when, as the map says. */
+    /**
+     * For [ReminderProblem.PersonPaused]: until when, as the map says. For [ReminderProblem.OwnLocationNotUsed]: until when
+     * the member's location is paused; null while it is off.
+     */
     val pausedUntil: Instant?,
 )
 

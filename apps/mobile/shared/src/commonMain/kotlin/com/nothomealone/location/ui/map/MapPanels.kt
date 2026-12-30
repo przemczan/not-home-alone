@@ -27,16 +27,21 @@ import com.nothomealone.location.setup.androidSetupWords
 import com.nothomealone.location.setup.mayStopPanel
 import com.nothomealone.location.sharing.LocationSharingUiState
 import com.nothomealone.location.sharing.LocationSharingViewModel
+import com.nothomealone.location.sharing.OwnSwitch
 import com.nothomealone.location.sharing.SharingNotice
 import com.nothomealone.location.sharing.YourConnections
 import com.nothomealone.location.sharing.YourLocationLinks
 import com.nothomealone.location.sharing.checkInsGoToPanel
 import com.nothomealone.location.sharing.failureText
+import com.nothomealone.location.sharing.ownSwitchOf
 import com.nothomealone.location.sharing.pausePanel
 import com.nothomealone.location.sharing.shareForAWhilePanel
+import com.nothomealone.location.sharing.turnOffPanel
 import com.nothomealone.location.sharing.whoSeesPanel
 import com.nothomealone.location.sharing.yourLocationPanel
+import com.nothomealone.location.turnon.TurnOnFor
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.location_location_switch_turn_off_done
 import com.nothomealone.resources.location_sharing_undo
 import com.nothomealone.resources.location_your_location_off_snackbar
 import com.nothomealone.shell.ShellNavigator
@@ -50,7 +55,7 @@ import org.jetbrains.compose.resources.getString
 import org.koin.compose.koinInject
 
 /** What opens from the family map's dock, over the family. */
-internal enum class MapPanel { YourLocation, WhoSeesYou, ConnectionsKnow, ShareForAWhile, Pause, CheckInsGoTo, MayStop, CheckIn }
+internal enum class MapPanel { YourLocation, WhoSeesYou, ConnectionsKnow, ShareForAWhile, Pause, TurnOff, CheckInsGoTo, MayStop, CheckIn }
 
 /** The map's open panel, with those it was opened from, which Back returns to. */
 @Stable
@@ -112,6 +117,7 @@ internal fun openPanel(
     val sharing = (uiState.sharing.sharing as? LoadState.Content)?.data
     val busy = uiState.sharing.busy
     val change = actions.sharing
+    val switch = uiState.ownSwitch
 
     val connections =
         YourConnections(
@@ -132,6 +138,9 @@ internal fun openPanel(
         val path = panels.path + panel
         return { panels.show(path) }
     }
+
+    // "Who sees you" takes the place of the panel that leads to it, so Back doesn't return to a pause or an Off not made.
+    val whoSeesInstead = (panels.path.dropLast(1) + MapPanel.WhoSeesYou).let { path -> { panels.show(path) } }
     return when (panels.open) {
         null -> {
             null
@@ -140,6 +149,7 @@ internal fun openPanel(
         MapPanel.YourLocation -> {
             yourLocationPanel(
                 uiState = uiState.sharing,
+                switch = switch,
                 placeCount = placeCount,
                 reminders = uiState.reminders,
                 connections = connections,
@@ -151,6 +161,8 @@ internal fun openPanel(
                         onConnectionsKnow = over(MapPanel.ConnectionsKnow),
                         onShareForAWhile = over(MapPanel.ShareForAWhile),
                         onPause = over(MapPanel.Pause),
+                        onTurnOff = over(MapPanel.TurnOff),
+                        onAllowLocation = actions.onAllowLocation,
                         onCheckInsGoTo = over(MapPanel.CheckInsGoTo),
                         onHistory = actions.onOpenHistory,
                         onPlaces = actions.onOpenPlaces,
@@ -166,10 +178,13 @@ internal fun openPanel(
             sharing?.let {
                 whoSeesPanel(
                     sharing = it,
+                    switch = switch,
+                    connections = connections,
                     busy = busy,
                     timeZone = timeZone,
                     actions = change,
                     onShareForAWhile = over(MapPanel.ShareForAWhile),
+                    onOpenPlaces = actions.onOpenPlaces,
                     onClose = panels::back,
                 )
             }
@@ -193,14 +208,24 @@ internal fun openPanel(
             sharing?.let {
                 pausePanel(
                     sharing = it,
+                    switch = switch,
                     reminders = uiState.reminders,
                     connections = connections,
                     busy = busy,
                     timeZone = timeZone,
                     onPause = change.onPause,
                     onUseOwnLocation = change.onUseOwnLocation,
+                    onWhoSeesYou = whoSeesInstead,
                     onClose = panels::back,
                 )
+            }
+        }
+
+        MapPanel.TurnOff -> {
+            if (sharing == null || switch == null) {
+                null
+            } else {
+                turnOffPanel(sharing, switch, busy, change.onTurnOff, onWhoSeesYou = whoSeesInstead, onClose = panels::back)
             }
         }
 
@@ -212,7 +237,14 @@ internal fun openPanel(
             if (uiState.missing.isEmpty()) {
                 null
             } else {
-                mayStopPanel(uiState.missing, uiState.backgroundOption, uiState.setupWords, onFix = actions.onFix, onClose = panels::back)
+                mayStopPanel(
+                    missing = uiState.missing,
+                    backgroundOption = uiState.backgroundOption,
+                    words = uiState.setupWords,
+                    everyUse = switch != null,
+                    onFix = actions.onFix,
+                    onClose = panels::back,
+                )
             }
         }
 
@@ -225,7 +257,7 @@ internal fun openPanel(
 /** What the map's panels draw from. */
 internal data class MapPanelsUiState(
     val sharing: LocationSharingUiState = LocationSharingUiState(),
-    /** What the phone lacks for sharing in the background, the worst first; none while nothing is, or while the member doesn't share. */
+    /** What the phone lacks for sending in the background, the worst first; none while nothing is, or while it has nothing to send for. */
     val missing: List<MissingSetting> = emptyList(),
     /** How Android names "Allow all the time"; null where it doesn't say. */
     val backgroundOption: String? = null,
@@ -240,14 +272,18 @@ internal data class MapPanelsUiState(
     val connections: ConnectionsChoiceUiState = ConnectionsChoiceUiState(),
     /** Location is granted to the app on this phone. */
     val locationAllowed: Boolean = true,
-)
+) {
+    /** The one location switch, for a member who has it. */
+    val ownSwitch: OwnSwitch? =
+        (sharing.sharing as? LoadState.Content)?.data?.let { ownSwitchOf(it, reminders, connections, locationAllowed) }
+}
 
 /**
  * What the member's own sharing says once, followed for as long as the map shows, whether a panel is open or not: Undo
  * on "Location off" and a change still saving as its panel closes answer once it is gone. It closes the panel whose
  * change is saved, and the rest goes on [snackbar]. Once the server accepts that the member's sharing goes on,
  * [switchedOn] starts it from here, where its steps may push. "Location off" also says when the phone is
- * [stillUsedFor] something. Coming back to the app loads the settings again.
+ * [stillUsedFor] something, and has no Undo where the member may not turn it on again ([mayUndoStop]). Coming back to the app loads the settings again.
  */
 @Composable
 internal fun SharingNotices(
@@ -256,14 +292,25 @@ internal fun SharingNotices(
     snackbar: SnackbarHostState,
     viewModel: LocationSharingViewModel,
     stillUsedFor: StillUsedFor? = null,
+    mayUndoStop: Boolean = true,
+    onAskToTurnOn: (TurnOnFor) -> Unit = {},
     switchedOn: SharingSwitchedOn = koinInject(),
 ) {
     val stillUsed by rememberUpdatedState(stillUsedFor)
+    val mayUndo by rememberUpdatedState(mayUndoStop)
     LaunchedEffect(viewModel, panels, snackbar) {
         viewModel.notices.collect { notice ->
             when (notice) {
                 SharingNotice.SwitchedOn -> {
-                    switchedOn.switchedOn(navigator)
+                    switchedOn.switchedOn(navigator, everyUse = false)
+                }
+
+                SharingNotice.SomeoneSeesAgain -> {
+                    switchedOn.switchedOn(navigator, everyUse = true)
+                }
+
+                is SharingNotice.AskToTurnOn -> {
+                    onAskToTurnOn(notice.turnOnFor)
                 }
 
                 SharingNotice.Paused -> {
@@ -279,12 +326,18 @@ internal fun SharingNotices(
                 }
 
                 is SharingNotice.Stopped -> {
-                    val off = stillUsed?.stopped ?: Res.string.location_your_location_off_snackbar
+                    if (panels.open == MapPanel.TurnOff) panels.close()
+                    val off =
+                        if (viewModel.hasSwitch) {
+                            Res.string.location_location_switch_turn_off_done
+                        } else {
+                            stillUsed?.stopped ?: Res.string.location_your_location_off_snackbar
+                        }
                     launch {
                         val said =
                             snackbar.show(
                                 getString(off),
-                                getString(Res.string.location_sharing_undo),
+                                if (mayUndo) getString(Res.string.location_sharing_undo) else null,
                             )
                         if (said == SnackbarResult.ActionPerformed) viewModel.onUndoStop(notice.pausedBefore)
                     }
@@ -302,6 +355,9 @@ internal fun SharingNotices(
 /** The panels that show the member's choice about connections, and why a change of it couldn't be saved. */
 private val connectionsPanels = setOf(MapPanel.YourLocation, MapPanel.ConnectionsKnow, MapPanel.Pause)
 
+/** The same with the one location switch. */
+private val integrationsPanels = setOf(MapPanel.WhoSeesYou)
+
 /**
  * Says on [snackbar] that a change of the choice couldn't be saved, when the panel it was made in is gone, and lets a
  * panel that said it forget it as it closes. Coming back to the app loads the choice again.
@@ -312,13 +368,15 @@ internal fun ConnectionsNotices(
     panels: MapPanels,
     snackbar: SnackbarHostState,
     viewModel: ConnectionsChoiceViewModel,
+    hasSwitch: Boolean,
 ) {
     val open = panels.open
+    val shownIn = if (hasSwitch) integrationsPanels else connectionsPanels
     LaunchedEffect(viewModel, open) { viewModel.onClosed() }
     LaunchedEffect(viewModel, uiState.failure) {
         val failure = uiState.failure
         val choice = uiState.known
-        if (failure == null || choice == null || panels.open in connectionsPanels) return@LaunchedEffect
+        if (failure == null || choice == null || panels.open in shownIn) return@LaunchedEffect
         snackbar.show(getString(saveFailureText(failure, choice)))
         viewModel.onClosed()
     }

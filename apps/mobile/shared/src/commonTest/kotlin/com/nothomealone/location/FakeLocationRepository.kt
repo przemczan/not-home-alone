@@ -5,6 +5,8 @@ import com.nothomealone.location.data.AddressSearchOutcome
 import com.nothomealone.location.data.AddressSearchSource
 import com.nothomealone.location.data.CheckIn
 import com.nothomealone.location.data.LocationRepository
+import com.nothomealone.location.data.LocationSwitch
+import com.nothomealone.location.data.LocationSwitchChange
 import com.nothomealone.location.data.MapLook
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.PathPoint
@@ -105,6 +107,37 @@ class FakeLocationRepository(
         calls += "changeSharing $change"
         failure?.let { throw it }
         val settings = currentSharing().with(change)
+        sharingState.value = LoadState.Content(settings, LocationStates.LOADED_AT)
+        return settings
+    }
+
+    /** What moving the location switch throws while set, apart from [failure]. */
+    var switchFailure: Exception? = null
+
+    override suspend fun changeSwitch(change: LocationSwitchChange): SharingSettings {
+        calls += "changeSwitch $change"
+        (switchFailure ?: failure)?.let { throw it }
+        val before = currentSharing()
+        val settings =
+            when (change) {
+                is LocationSwitchChange.On -> {
+                    before.copy(
+                        location = LocationSwitch.On,
+                        stopped = false,
+                        pausedUntil = null,
+                        shareWith = change.shareWith,
+                        temporaryShares = before.temporaryShares.filter { it.id in change.temporaryShareIds },
+                    )
+                }
+
+                is LocationSwitchChange.Paused -> {
+                    before.copy(location = LocationSwitch.Paused, stopped = false, pausedUntil = change.until)
+                }
+
+                LocationSwitchChange.Off -> {
+                    before.copy(location = LocationSwitch.Off, stopped = true, pausedUntil = null)
+                }
+            }
         sharingState.value = LoadState.Content(settings, LocationStates.LOADED_AT)
         return settings
     }

@@ -109,6 +109,7 @@ internal class IosPhoneSetup(
                 SetupUse.Sharing -> "location.stepsOpened"
                 SetupUse.OwnReminders -> "location.stepsOpenedForOwnReminders"
                 SetupUse.Connections -> "location.stepsOpenedForConnections"
+                SetupUse.EveryUse -> "location.stepsOpenedForEveryUse"
             }
     }
 }

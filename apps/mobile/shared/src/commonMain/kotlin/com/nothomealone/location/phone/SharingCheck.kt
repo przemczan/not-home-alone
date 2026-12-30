@@ -4,7 +4,7 @@ import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.notifications.push.PushApi
 import kotlinx.coroutines.CancellationException
 
-/** What the phone sends the member's location for while nobody in the family sees it; [wire] is the server's name for it. */
+/** What the phone sends the member's location for beside sharing it with the family; [wire] is the server's name for it. */
 enum class PrivatePurpose(
     val wire: String,
 ) {
@@ -23,13 +23,31 @@ enum class PrivatePurpose(
 
 /** What the phone sends the member's location for. */
 sealed interface PhoneUse {
-    /** The member shares: those they chose see it. */
-    data object Sharing : PhoneUse
+    /** The member shares: those they chose see it, and [also] use it, which only a server with the one switch says. */
+    data class Sharing(
+        val also: Set<PrivatePurpose> = emptySet(),
+    ) : PhoneUse
 
     /** Only [purposes], never none, use it: nobody in the family sees it. */
     data class Private(
         val purposes: Set<PrivatePurpose>,
+        /** Whether the server has the one location switch, whose texts say "integrations". */
+        val oneSwitch: Boolean = false,
     ) : PhoneUse
+
+    companion object {
+        /** What the phone sends for as the server says; null when nothing needs the location. */
+        fun of(
+            sharing: OwnSharing,
+            sendFor: Set<PrivatePurpose>,
+            oneSwitch: Boolean,
+        ): PhoneUse? =
+            when {
+                sharing == OwnSharing.On -> Sharing(also = if (oneSwitch) sendFor else emptySet())
+                sendFor.isNotEmpty() -> Private(sendFor, oneSwitch)
+                else -> null
+            }
+    }
 }
 
 /** What the [SharingCheck] says the phone does now. */
@@ -46,7 +64,8 @@ sealed interface SharingVerdict {
 /**
  * Whether this phone may send now, and what for (docs/location/android.md#the-location-service): never in a
  * session signed in as a shared device (accounts 0007), and only while the member shares, or their own reminders or
- * connections need it.
+ * connections need it. On a server with the one location switch nothing does while it is paused or off
+ * (docs/location/decisions/0012-one-location-switch.md).
  */
 fun interface SharingCheck {
     /** Fails as a load does, such as offline. */
@@ -80,9 +99,9 @@ class ServerSharingCheck(
         val loaded = status.load()
         pauseEnd.pausedUntil(loaded.pausedUntil)
         val purposes = reportPhone(whileSharing = loaded.sharing == OwnSharing.On)
+        val use = PhoneUse.of(loaded.sharing, purposes, loaded.oneSwitch)
         return when {
-            loaded.sharing == OwnSharing.On -> SharingVerdict.Send(PhoneUse.Sharing)
-            purposes.isNotEmpty() -> SharingVerdict.Send(PhoneUse.Private(purposes))
+            use != null -> SharingVerdict.Send(use)
             loaded.sharing == OwnSharing.Paused -> SharingVerdict.Stop(StopReason.SharingPaused)
             else -> SharingVerdict.Stop(StopReason.SharingOff)
         }

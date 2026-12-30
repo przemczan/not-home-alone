@@ -10,11 +10,13 @@ import com.nothomealone.location.FakeLocationRepository
 import com.nothomealone.location.LocationStates
 import com.nothomealone.location.data.CheckIn
 import com.nothomealone.location.data.CheckInText
+import com.nothomealone.location.data.LocationSwitch
 import com.nothomealone.location.data.SharingSettings
 import com.nothomealone.location.phone.LocationAccuracy
 import com.nothomealone.location.phone.LocationFix
 import com.nothomealone.location.phone.LocationSource
 import com.nothomealone.location.phone.ModeRequest
+import com.nothomealone.location.turnon.TurnOnFor
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.ModulePermission
@@ -40,6 +42,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -98,17 +101,26 @@ class CheckInViewModelTest {
         chat: ModulePermission? = ModulePermission.Edit,
         position: LocationFix? = fix,
         open: Boolean = true,
+        mayTurnOn: Boolean = true,
     ): Sheet {
         val repository = FakeLocationRepository(sharing = sharing)
         val session = MutableStateFlow<SessionState>(SessionState.SignedIn(testServer, LocationStates.annaSignedIn, Family("Nowakowie")))
         val source = FakeSource(position)
-        val model = CheckInViewModel(repository, members, session, flowOf(location), flowOf(chat), source)
+        val model = CheckInViewModel(repository, members, session, flowOf(location), flowOf(chat), flowOf(mayTurnOn), source, clock)
         val notices = mutableListOf<CheckInNotice>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.notices.collect { notices += it } }
         if (open) model.onOpen()
         return Sheet(model, repository, source, notices)
     }
+
+    private val clock =
+        object : Clock {
+            override fun now() = LocationStates.NOW
+        }
+
+    private fun SharingSettings.switched(location: LocationSwitch?) =
+        copy(location = location, stopped = location == LocationSwitch.Off || location == null)
 
     private fun problem(
         type: String,
@@ -190,6 +202,70 @@ class CheckInViewModelTest {
 
             assertEquals(listOf(CheckIn(CheckInText.Home, listOf("m3", "m2"), fix, postToChat = true)), sheet.repository.checkIns)
             assertEquals(listOf<CheckInNotice>(CheckInNotice.Sent), sheet.notices)
+        }
+
+    @Test
+    fun whileOffItAsksAndSendsFromWhereThePhoneIsOnceLocationIsOn() =
+        runTest {
+            val sheet = sheet(sharing = LocationStates.annasSharing.switched(LocationSwitch.Off), position = null)
+            sheet.model.onText(CheckInText.Home)
+
+            sheet.model.onSend()
+            // Today opens the check-in again as it comes back from the step that asked.
+            sheet.model.onOpen()
+
+            assertEquals(listOf<CheckInNotice>(CheckInNotice.AskToTurnOn(TurnOnFor.CheckIn(listOf("m3", "m4")))), sheet.notices)
+            sheet.repository.sharingState.value =
+                LoadState.Content(LocationStates.annasSharing.switched(LocationSwitch.On), LocationStates.LOADED_AT)
+            sheet.source.answer = fix
+            // On, but the phone's own prompt still shows over the step.
+            assertTrue(sheet.repository.checkIns.isEmpty())
+
+            assertTrue(sheet.model.onBackInView())
+
+            assertEquals(listOf(CheckIn(CheckInText.Home, listOf("m3", "m4"), fix, postToChat = false)), sheet.repository.checkIns)
+            assertEquals(CheckInNotice.Sent, sheet.notices.last())
+        }
+
+    @Test
+    fun notNowSendsNothingThenOrLaterAndKeepsTheForm() =
+        runTest {
+            val sheet = sheet(sharing = LocationStates.annasSharing.switched(LocationSwitch.Off))
+            sheet.model.onText(CheckInText.Home)
+            sheet.model.onRecipient("m4", picked = false)
+            sheet.model.onSend()
+
+            sheet.model.onBackInView()
+            sheet.repository.sharingState.value =
+                LoadState.Content(LocationStates.annasSharing.switched(LocationSwitch.On), LocationStates.LOADED_AT)
+
+            assertFalse(sheet.model.onBackInView())
+            assertTrue(sheet.repository.checkIns.isEmpty())
+            assertEquals(CheckInText.Home, sheet.state.text)
+            assertEquals(listOf("m3"), sheet.state.picked)
+            assertTrue(sheet.state.canSend)
+        }
+
+    @Test
+    fun aServerOlderThanTheSwitchGetsItAtOnceAlsoWhileStopped() =
+        runTest {
+            val sheet = sheet(sharing = LocationStates.annasSharing.switched(null))
+
+            sheet.model.onSend()
+
+            assertEquals(1, sheet.repository.checkIns.size)
+        }
+
+    @Test
+    fun aSharedDeviceSendsNothingWhileOff() =
+        runTest {
+            val sheet = sheet(sharing = LocationStates.annasSharing.switched(LocationSwitch.Off), mayTurnOn = false)
+
+            sheet.model.onSend()
+
+            assertFalse(sheet.state.canSend)
+            assertTrue(sheet.notices.isEmpty())
+            assertTrue(sheet.repository.checkIns.isEmpty())
         }
 
     @Test

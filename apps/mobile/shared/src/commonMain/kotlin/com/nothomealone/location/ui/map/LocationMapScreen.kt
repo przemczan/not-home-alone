@@ -18,6 +18,7 @@ import com.nothomealone.location.LocationNewPlaceRoute
 import com.nothomealone.location.LocationPlacesRoute
 import com.nothomealone.location.LocationRemindersRoute
 import com.nothomealone.location.LocationSetupRoute
+import com.nothomealone.location.LocationTurnOnRoute
 import com.nothomealone.location.checkin.CheckInActions
 import com.nothomealone.location.checkin.CheckInNotices
 import com.nothomealone.location.checkin.CheckInViewModel
@@ -31,10 +32,14 @@ import com.nothomealone.location.reminders.RemindersNotices
 import com.nothomealone.location.reminders.RemindersViewModel
 import com.nothomealone.location.setup.MissingSetting
 import com.nothomealone.location.setup.SharingMayStopViewModel
+import com.nothomealone.location.setup.mayStopTitle
 import com.nothomealone.location.sharing.LocationSharingActions
 import com.nothomealone.location.sharing.LocationSharingViewModel
+import com.nothomealone.location.sharing.OwnSwitch
 import com.nothomealone.location.sharing.YourLocationMode
 import com.nothomealone.location.sharing.YourSharing
+import com.nothomealone.location.turnon.TurnOnFor
+import com.nothomealone.location.turnon.TurnOnViewModel
 import com.nothomealone.location.ui.FamilyMapArea
 import com.nothomealone.location.ui.FamilyMapAreaState
 import com.nothomealone.location.ui.FamilyMapDockRow
@@ -52,6 +57,7 @@ import com.nothomealone.resources.ic_play
 import com.nothomealone.resources.ic_triangle_alert
 import com.nothomealone.resources.location_check_in_offline
 import com.nothomealone.resources.location_check_in_open
+import com.nothomealone.resources.location_location_switch_off
 import com.nothomealone.resources.location_map_controls_show_everyone
 import com.nothomealone.resources.location_map_empty_share
 import com.nothomealone.resources.location_name
@@ -64,7 +70,11 @@ import com.nothomealone.resources.location_phone_family_map_sharing_with
 import com.nothomealone.resources.location_phone_family_map_show_where_iam
 import com.nothomealone.resources.location_phone_may_stop_location_off_hint
 import com.nothomealone.resources.location_phone_may_stop_location_off_title
-import com.nothomealone.resources.location_phone_may_stop_title
+import com.nothomealone.resources.location_phone_reminders_turn_on_location
+import com.nothomealone.resources.location_phone_your_location_allow_on_this_phone
+import com.nothomealone.resources.location_phone_your_location_not_sending
+import com.nothomealone.resources.location_phone_your_location_on_nobody
+import com.nothomealone.resources.location_phone_your_location_paused_until
 import com.nothomealone.resources.location_states_paused_until
 import com.nothomealone.resources.location_your_location_nobody_sees
 import com.nothomealone.shell.LocalSignedInMember
@@ -75,6 +85,7 @@ import com.nothomealone.time.nowEachMinute
 import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockButtonRow
 import com.nothomealone.ui.components.DockNextStep
+import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.PanelView
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenStatus
@@ -107,6 +118,7 @@ fun LocationMapScreen(
     mayStopViewModel: SharingMayStopViewModel = koinViewModel(key = "location-may-stop"),
     remindersViewModel: RemindersViewModel = koinViewModel(key = "location-map-reminders"),
     connectionsViewModel: ConnectionsChoiceViewModel = koinViewModel(key = "location-connections"),
+    turnOnViewModel: TurnOnViewModel = koinViewModel(key = "location-turn-on"),
     clock: Clock = koinInject(),
     renderers: FamilyMapRenderers = koinInject(),
 ) {
@@ -133,21 +145,25 @@ fun LocationMapScreen(
     // What connections are told now is read again each minute while it shows.
     val showsWhatIsTold = panels.open == MapPanel.ConnectionsKnow
     LaunchedEffect(showsWhatIsTold, now) { if (showsWhatIsTold) connectionsViewModel.readAgain() }
+    val turnOn = mapTurnOn(navigator, panels, sharing, turnOnViewModel)
+    val panelsUiState =
+        MapPanelsUiState(
+            sharing,
+            missing,
+            mayStopViewModel.backgroundOption,
+            checkIn,
+            locationOff,
+            reminders,
+            mayStopViewModel.words,
+            connections,
+            locationAllowed,
+        )
+    val switch = panelsUiState.ownSwitch
     LocationMapContent(
         uiState = uiState,
         map = map,
-        panelsUiState =
-            MapPanelsUiState(
-                sharing,
-                missing,
-                mayStopViewModel.backgroundOption,
-                checkIn,
-                locationOff,
-                reminders,
-                mayStopViewModel.words,
-                connections,
-                locationAllowed,
-            ),
+        panelsUiState = panelsUiState,
+        turnOnPanel = turnOn.panel,
         canSetUpMap = actsAsAdmin(LocalSignedInMember.current),
         now = now,
         renderers = renderers,
@@ -164,7 +180,10 @@ fun LocationMapScreen(
                 onOpenReminders = { navigator.push(LocationRemindersRoute) },
                 onCheckIn = checkInViewModel::onOpen.takeIf { checkIn.canCheckIn == true },
                 onNewPlaceAt = { at -> navigator.push(LocationNewPlaceRoute(latitude = at.latitude, longitude = at.longitude)) },
-                onFix = { setting -> mayStopViewModel.onFix(setting, openSteps = { navigator.push(LocationSetupRoute()) }) },
+                onFix = { setting ->
+                    mayStopViewModel.onFix(setting, openSteps = { navigator.push(LocationSetupRoute(everyUse = switch != null)) })
+                },
+                onAllowLocation = { navigator.push(LocationTurnOnRoute(TurnOnFor.Switch)) },
                 sharing =
                     LocationSharingActions(
                         onRetry = { scope.launch { sharingViewModel.refresh() } },
@@ -175,6 +194,7 @@ fun LocationMapScreen(
                         onTurnOff = sharingViewModel::onStop,
                         onShareForAWhile = sharingViewModel::onShareForAWhile,
                         onStopSharingForAWhile = sharingViewModel::onStopSharingForAWhile,
+                        onAskToTurnOn = turnOn.ask,
                         onUseOwnLocation = remindersViewModel::onUseOwnLocation,
                     ),
                 checkIn = CheckInActions(checkInViewModel),
@@ -188,10 +208,26 @@ fun LocationMapScreen(
                     ),
             ),
     )
-    SharingNotices(navigator, panels, snackbar, sharingViewModel, stillUsedFor(reminders, connections))
-    ConnectionsNotices(connections, panels, snackbar, connectionsViewModel)
+    SharingNotices(
+        navigator,
+        panels,
+        snackbar,
+        sharingViewModel,
+        stillUsedFor = stillUsedFor(reminders, connections),
+        mayUndoStop = switch?.mayTurnOn != false,
+        onAskToTurnOn = turnOn.ask,
+    )
+    ConnectionsNotices(connections, panels, snackbar, connectionsViewModel, hasSwitch = switch != null)
     RemindersNotices(navigator, remindersViewModel, snackbar)
-    CheckInNotices(checkInViewModel, snackbar, onSent = { if (panels.open == MapPanel.CheckIn) panels.close() })
+    CheckInNotices(
+        viewModel = checkInViewModel,
+        snackbar = snackbar,
+        onSent = { if (panels.open == MapPanel.CheckIn) panels.close() },
+        onAskToTurnOn = turnOn.ask,
+        askingToTurnOn = turnOn.panel != null,
+        // The step that asked took the map away, and a check-in's panel isn't kept meanwhile.
+        onBack = { panels.show(MapPanel.CheckIn) },
+    )
 }
 
 /** Keeps the members a map draws live for as long as it is in view. */
@@ -219,6 +255,8 @@ internal class LocationMapActions(
     val onNewPlaceAt: (LatLng) -> Unit = {},
     /** Fix on what the phone lacks for sharing in the background. */
     val onFix: (MissingSetting) -> Unit = {},
+    /** The step that lets the app use this phone's location, which is on for the member already. */
+    val onAllowLocation: () -> Unit = {},
     val sharing: LocationSharingActions = LocationSharingActions(),
     val checkIn: CheckInActions = CheckInActions(),
     val connections: ConnectionsActions = ConnectionsActions(),
@@ -232,7 +270,8 @@ internal class LocationMapActions(
  * The header says whether the member shares, that it may stop, and that the phone's location is off, with the way to turn
  * it on as the next step. The wide button is Check in, or the way back to
  * sharing while it is paused or off; for someone who may only look it is Show everyone. While the map or the list
- * couldn't load it is Try again. The options, the member's own sharing and the check-in open from the dock as [panels].
+ * couldn't load it is Try again. The options, the member's own sharing and the check-in open from the dock as [panels],
+ * with [turnOnPanel] in their place while it asks.
  */
 @Composable
 internal fun LocationMapContent(
@@ -247,6 +286,7 @@ internal fun LocationMapContent(
     initialView: PanelView = PanelView.Folded,
     snackbar: SnackbarHostState = rememberSnackbarHostState(),
     panels: MapPanels = rememberMapPanels(),
+    turnOnPanel: DockPanel? = null,
     /** Takes the status line while the phone is offline ([rememberOfflineStatus]). */
     offlineStatus: ScreenStatus? = null,
 ) {
@@ -256,6 +296,7 @@ internal fun LocationMapContent(
     val camera = remember { FamilyCamera() }
     val yourSpot = rememberLastKnown(uiState.yourDot?.position)
     val area = rememberFamilyMapAreaState()
+    val switch = panelsUiState.ownSwitch
     val panel = familyPanel(uiState.members, view, onViewChange = { view = it }, now, timeZone, onOpen = actions.onOpenMember)
     val youId = uiState.you?.member?.id
     // Once all is fixed there is nothing to come back to.
@@ -265,19 +306,21 @@ internal fun LocationMapContent(
         status = offlineStatus ?: mapStatus(uiState, yourSharing, panelsUiState, now, timeZone),
         fullScreen = true,
         dock = { dock ->
+            // Also behind the question, so what was picked in it is still there after "Not now".
+            val mapsPanel =
+                openPanel(
+                    panels = panels,
+                    uiState = panelsUiState,
+                    placeCount = uiState.places.size,
+                    timeZone = timeZone,
+                    actions = actions,
+                    offline = offlineStatus != null,
+                    onShowEveryone = camera::showEveryone,
+                    onOnlyMap = { view = PanelView.OnlyMap },
+                )
             MainScreenDock(
                 state = dock,
-                panel =
-                    openPanel(
-                        panels = panels,
-                        uiState = panelsUiState,
-                        placeCount = uiState.places.size,
-                        timeZone = timeZone,
-                        actions = actions,
-                        offline = offlineStatus != null,
-                        onShowEveryone = camera::showEveryone,
-                        onOnlyMap = { view = PanelView.OnlyMap },
-                    ),
+                panel = turnOnPanel ?: mapsPanel,
                 resting = panel,
                 nextStep =
                     when {
@@ -286,6 +329,14 @@ internal fun LocationMapContent(
                                 stringResource(Res.string.location_phone_may_stop_location_off_hint),
                                 Res.drawable.ic_map_pin_off,
                                 onClick = { actions.onFix(MissingSetting.LocationOff) },
+                            )
+                        }
+
+                        switch?.notAllowed == true -> {
+                            DockNextStep(
+                                stringResource(Res.string.location_phone_your_location_allow_on_this_phone),
+                                Res.drawable.ic_map_pin,
+                                onClick = actions.onAllowLocation,
                             )
                         }
 
@@ -317,6 +368,7 @@ internal fun LocationMapContent(
                     area = area,
                     canSetUpMap = canSetUpMap,
                     yourSharing = yourSharing,
+                    switch = switch,
                     mainActionKnown = mainActionKnown(panelsUiState, actions),
                     camera = camera,
                     actions = actions,
@@ -376,6 +428,7 @@ private fun MapRow(
     area: FamilyMapAreaState,
     canSetUpMap: Boolean,
     yourSharing: YourSharing?,
+    switch: OwnSwitch?,
     /** Whether the member shares and may check in is known; until then the row is a greyed Check in. */
     mainActionKnown: Boolean,
     camera: FamilyCamera,
@@ -414,6 +467,15 @@ private fun MapRow(
     val waits = offline && onCheckIn != null && mode != YourLocationMode.Paused && mode != YourLocationMode.Off
     val (text, icon, onClick) =
         when {
+            switch != null && switch.mode != YourLocationMode.On && switch.mayTurnOn -> {
+                Triple(Res.string.location_phone_reminders_turn_on_location, Res.drawable.ic_map_pin, actions.sharing.onTurnOn)
+            }
+
+            // A shared device can't turn it on, and checking in needs it.
+            switch != null && switch.mode != YourLocationMode.On -> {
+                Triple(Res.string.location_map_controls_show_everyone, Res.drawable.ic_maximize, camera::showEveryone)
+            }
+
             mode == YourLocationMode.Paused -> {
                 Triple(Res.string.location_phone_family_map_share_again, Res.drawable.ic_play, actions.sharing.onTurnOn)
             }
@@ -460,13 +522,18 @@ private fun mapStatus(
 ): ScreenStatus? {
     val members = uiState.members
     val pausedUntil = yourSharing?.pausedUntil
+    val switch = panelsUiState.ownSwitch
     return when {
         panelsUiState.locationOff -> {
             ScreenStatus(stringResource(Res.string.location_phone_may_stop_location_off_title), StatusDot.Warning)
         }
 
+        switch?.notAllowed == true -> {
+            ScreenStatus(stringResource(Res.string.location_phone_your_location_not_sending), StatusDot.Warning)
+        }
+
         panelsUiState.missing.isNotEmpty() -> {
-            ScreenStatus(stringResource(Res.string.location_phone_may_stop_title), StatusDot.Warning)
+            ScreenStatus(stringResource(mayStopTitle(everyUse = switch != null)), StatusDot.Warning)
         }
 
         members is LoadState.Error -> {
@@ -479,6 +546,18 @@ private fun mapStatus(
 
         yourSharing == null || !yourSharing.canEdit -> {
             (members as? LoadState.Content)?.data?.takeUnless { it.isEmpty }?.let { ScreenStatus(onMapText(it)) }
+        }
+
+        switch?.mode == YourLocationMode.Off -> {
+            ScreenStatus(stringResource(Res.string.location_location_switch_off))
+        }
+
+        switch != null && pausedUntil != null -> {
+            ScreenStatus(stringResource(Res.string.location_phone_your_location_paused_until, untilText(pausedUntil, now, timeZone)))
+        }
+
+        switch?.onWithNobody == true -> {
+            ScreenStatus(stringResource(Res.string.location_phone_your_location_on_nobody))
         }
 
         yourSharing.stopped -> {

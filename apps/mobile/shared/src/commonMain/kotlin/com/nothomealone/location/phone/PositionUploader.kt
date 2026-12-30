@@ -20,6 +20,8 @@ sealed interface UploadAnswer {
         val sharing: OwnSharing,
         /** What the phone goes on for beside sharing, whatever [sharing] says. */
         val sendFor: Set<PrivatePurpose> = emptySet(),
+        /** Whether the server has the one switch over every use of the location. */
+        val oneSwitch: Boolean = false,
     ) : UploadAnswer
 
     /** 422: the request as a whole can't be taken, so the batch is dropped and can't block the queue. */
@@ -72,6 +74,7 @@ class PositionUploader(
                         UploadLocationPositions200Response.Sharing.off -> OwnSharing.Off
                     },
                 sendFor = answer.privatePurposes(),
+                oneSwitch = answer.location != null,
             )
         } catch (cancelled: CancellationException) {
             throw cancelled

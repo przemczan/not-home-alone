@@ -315,6 +315,16 @@ struct AppRobot {
         // Once: the sheet closes now, and looking at a button in a closing sheet can fail the test.
         goOn.tap()
         try find("Shopping")
+        try leaveLocationStepIfAsked()
+    }
+
+    /// The first open on an install asks for the phone's location by itself while the member's location is on.
+    private func leaveLocationStepIfAsked() throws {
+        let notNow = elements("label == %@", "Not now").firstMatch
+        guard notNow.waitForExistence(timeout: 10) else { return }
+        keepScreenshot("location-asked-at-first-open")
+        try tap("Not now")
+        try find("Shopping")
     }
 
     /// Picks the photos test-in-simulator.sh added, told from the Simulator's own by their month, in the system's

@@ -216,7 +216,7 @@ class PlacesScreenshotTest {
             "location-places-ticked-text-200" to list(ticked, fontScale = 2f),
             "location-places-none-ticked" to list(noneTicked),
             "location-places-choose-for-connections" to
-                list(noneTicked) { onNode(hasText("Choose a place for connections")).performClick() },
+                list(noneTicked) { onNode(hasText("Choose a place for integrations")).performClick() },
             "location-places-empty" to list(placesState(emptyList())),
             "location-places-loading" to list(PlacesUiState(), act = { mainClock.advanceTimeBy(400) }),
             "location-places-error" to list(PlacesUiState(offline)),

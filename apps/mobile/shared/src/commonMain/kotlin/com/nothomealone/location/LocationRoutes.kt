@@ -12,11 +12,13 @@ import com.nothomealone.location.places.PlacesScreen
 import com.nothomealone.location.reminders.RemindersScreen
 import com.nothomealone.location.setup.LocationSetupScreen
 import com.nothomealone.location.setup.SetupPurpose
+import com.nothomealone.location.turnon.TurnOnFor
 import com.nothomealone.location.ui.history.LocationHistoryScreen
 import com.nothomealone.location.ui.map.LocationMapScreen
 import com.nothomealone.location.ui.map.LocationMemberScreen
 import com.nothomealone.shell.ShellNavigator
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 /** Location's root, opened from More: the family map. */
 @Serializable
@@ -97,21 +99,37 @@ data class LocationReminderRoute(
 /**
  * The permission set-up: the steps that let the phone send its location in the background, pushed when sharing goes on,
  * or for the member's [ownReminders] or [connections] once those may use it. With [offer] it asks first whether they may.
+ * With [everyUse], from a server with the one location switch, it is for all that the switch turns on.
  */
 @Serializable
 data class LocationSetupRoute(
     val ownReminders: Boolean = false,
     val offer: Boolean = false,
     val connections: Boolean = false,
+    val everyUse: Boolean = false,
 ) {
     val purpose: SetupPurpose
         get() =
             when {
+                everyUse -> SetupPurpose.EveryUse
                 connections -> if (offer) SetupPurpose.ConnectionsOffer else SetupPurpose.Connections
                 offer -> SetupPurpose.OwnRemindersOffer
                 ownReminders -> SetupPurpose.OwnReminders
                 else -> SetupPurpose.Sharing
             }
+}
+
+/**
+ * Turning location on: the permission set-up with the question who will see the member in its first step. [asked] is what
+ * it is turned on for, as text, since a route holds no nested types.
+ */
+@Serializable
+data class LocationTurnOnRoute(
+    private val asked: String,
+) {
+    constructor(turnOnFor: TurnOnFor) : this(Json.encodeToString(turnOnFor))
+
+    val turnOnFor: TurnOnFor get() = Json.decodeFromString(asked)
 }
 
 /**
@@ -134,6 +152,13 @@ fun NavGraphBuilder.locationGraph(navigator: ShellNavigator) {
     composable<LocationSharingRoute> { LocationMapScreen(navigator = navigator, yourLocationOpen = true) }
     composable<LocationSetupRoute> { entry ->
         LocationSetupScreen(navigator = navigator, purpose = entry.toRoute<LocationSetupRoute>().purpose)
+    }
+    composable<LocationTurnOnRoute> { entry ->
+        LocationSetupScreen(
+            navigator = navigator,
+            purpose = SetupPurpose.TurnOn,
+            turnOnFor = entry.toRoute<LocationTurnOnRoute>().turnOnFor,
+        )
     }
     composable<LocationPlaceRoute> { entry ->
         val route = entry.toRoute<LocationPlaceRoute>()

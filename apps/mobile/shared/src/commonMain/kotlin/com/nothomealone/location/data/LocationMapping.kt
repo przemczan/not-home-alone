@@ -8,6 +8,10 @@ import com.nothomealone.api.models.ChangeLocationPlaceRequest
 import com.nothomealone.api.models.ChangeLocationSharing200Response
 import com.nothomealone.api.models.ChangeLocationSharing200ResponseTemporarySharesInner
 import com.nothomealone.api.models.ChangeLocationSharingRequest
+import com.nothomealone.api.models.ChangeLocationSwitchRequest
+import com.nothomealone.api.models.ChangeLocationSwitchRequestOneOf
+import com.nothomealone.api.models.ChangeLocationSwitchRequestOneOf1
+import com.nothomealone.api.models.ChangeLocationSwitchRequestOneOf2
 import com.nothomealone.api.models.CreateTemporaryShare201Response
 import com.nothomealone.api.models.GetLocationHistory200ResponsePositionsInner
 import com.nothomealone.api.models.GetLocationMap200Response
@@ -139,7 +143,15 @@ internal fun GetLocationSharing200Response.toSharingSettings(): SharingSettings 
         historyDays = historyDays,
         decidesOwnLocation = decidesOwnLocation,
         membersWithAccess = membersWithAccess.toSet(),
+        location = location?.toLocationSwitch(),
     )
+
+private fun GetLocationSharing200Response.Location.toLocationSwitch(): LocationSwitch =
+    when (this) {
+        GetLocationSharing200Response.Location.on -> LocationSwitch.On
+        GetLocationSharing200Response.Location.paused -> LocationSwitch.Paused
+        GetLocationSharing200Response.Location.off -> LocationSwitch.Off
+    }
 
 private fun GetLocationSharing200ResponseTemporarySharesInner.toTemporaryShare(): TemporaryShare =
     TemporaryShare(id, memberIds, from, until)
@@ -155,7 +167,15 @@ internal fun ChangeLocationSharing200Response.toSharingSettings(): SharingSettin
         historyDays = historyDays,
         decidesOwnLocation = decidesOwnLocation,
         membersWithAccess = membersWithAccess.toSet(),
+        location = location?.toLocationSwitch(),
     )
+
+private fun ChangeLocationSharing200Response.Location.toLocationSwitch(): LocationSwitch =
+    when (this) {
+        ChangeLocationSharing200Response.Location.on -> LocationSwitch.On
+        ChangeLocationSharing200Response.Location.paused -> LocationSwitch.Paused
+        ChangeLocationSharing200Response.Location.off -> LocationSwitch.Off
+    }
 
 private fun ChangeLocationSharing200ResponseTemporarySharesInner.toTemporaryShare(): TemporaryShare =
     TemporaryShare(id, memberIds, from, until)
@@ -168,6 +188,28 @@ internal fun SharingChange.toRequest(): ChangeLocationSharingRequest =
         pausedUntil = pausedUntil,
         stopped = stopped,
         checkInRecipients = checkInRecipients,
+    )
+
+internal fun LocationSwitchChange.toRequest(): ChangeLocationSwitchRequest =
+    ChangeLocationSwitchRequest(
+        when (this) {
+            is LocationSwitchChange.On -> {
+                ChangeLocationSwitchRequestOneOf(
+                    to = ChangeLocationSwitchRequestOneOf.To.on,
+                    shareWith = shareWith,
+                    temporaryShareIds = temporaryShareIds,
+                    mayKnow = integrationsMayKnow,
+                )
+            }
+
+            is LocationSwitchChange.Paused -> {
+                ChangeLocationSwitchRequestOneOf1(ChangeLocationSwitchRequestOneOf1.To.paused, until)
+            }
+
+            LocationSwitchChange.Off -> {
+                ChangeLocationSwitchRequestOneOf2(ChangeLocationSwitchRequestOneOf2.To.off)
+            }
+        },
     )
 
 internal fun ListLocationPlaces200ResponsePlacesInner.toPlace(): Place =

@@ -9,6 +9,7 @@ import com.nothomealone.comments.CommentsSource
 import com.nothomealone.documents.data.FamilyDocument
 import com.nothomealone.documents.ui.form.DocumentFormRequest
 import com.nothomealone.location.setup.SetupPurpose
+import com.nothomealone.location.turnon.TurnOnModels
 import com.nothomealone.notes.NewNoteRoute
 import com.nothomealone.notes.data.NotesPlace
 import com.nothomealone.platform.AppInfo
@@ -74,6 +75,8 @@ class KoinTest {
                     FamilyDocument::class,
                     // What the location set-up is for, a parameter from its route.
                     SetupPurpose::class,
+                    // What turning location on reads about the member, made inside each definition that asks.
+                    TurnOnModels::class,
                     // A points history's route, a parameter.
                     PointsHistoryRoute::class,
                     // App updates' cache folder, made inside its definition from the platform's cache, and the

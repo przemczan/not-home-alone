@@ -89,7 +89,7 @@ internal fun offerLearnText(choice: ConnectionsChoice): String =
     )
 
 @Composable
-private fun placesText(
+internal fun placesText(
     choice: ConnectionsChoice,
     none: StringResource,
     one: StringResource,

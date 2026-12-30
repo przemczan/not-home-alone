@@ -6,6 +6,16 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.members.MembersRepository
+import com.nothomealone.resources.Res
+import com.nothomealone.resources.location_phone_notification_connections
+import com.nothomealone.resources.location_phone_notification_integrations
+import com.nothomealone.resources.location_phone_notification_own_reminders
+import com.nothomealone.resources.location_phone_notification_own_reminders_and_connections
+import com.nothomealone.resources.location_phone_notification_own_reminders_and_integrations
+import com.nothomealone.resources.location_phone_notification_people_and_integrations
+import com.nothomealone.resources.location_phone_notification_people_and_own_reminders
+import com.nothomealone.resources.location_phone_notification_people_own_reminders_and_integrations
+import com.nothomealone.resources.location_phone_notification_text
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -110,5 +120,28 @@ class SharingStatusTest {
         assertEquals("Anna", joinNames(listOf("Anna"), and))
         assertEquals("Anna and Tomek", joinNames(listOf("Anna", "Tomek"), and))
         assertEquals("Anna, Tomek and Ewa", joinNames(listOf("Anna", "Tomek", "Ewa"), and))
+    }
+
+    @Test
+    fun theNotificationSaysEachMixOfUses() {
+        val reminders = setOf(PrivatePurpose.OwnReminders)
+        val connections = setOf(PrivatePurpose.Connections)
+        val both = reminders + connections
+
+        assertEquals(Res.string.location_phone_notification_text, sharedUseText(PhoneUse.Sharing()))
+        assertEquals(Res.string.location_phone_notification_people_and_own_reminders, sharedUseText(PhoneUse.Sharing(reminders)))
+        assertEquals(Res.string.location_phone_notification_people_and_integrations, sharedUseText(PhoneUse.Sharing(connections)))
+        assertEquals(Res.string.location_phone_notification_people_own_reminders_and_integrations, sharedUseText(PhoneUse.Sharing(both)))
+
+        fun alone(
+            purposes: Set<PrivatePurpose>,
+            oneSwitch: Boolean = true,
+        ) = privateUseText(PhoneUse.Private(purposes, oneSwitch))
+        assertEquals(Res.string.location_phone_notification_own_reminders, alone(reminders))
+        assertEquals(Res.string.location_phone_notification_integrations, alone(connections))
+        assertEquals(Res.string.location_phone_notification_own_reminders_and_integrations, alone(both))
+        // An older server's app says "connections" as before.
+        assertEquals(Res.string.location_phone_notification_connections, alone(connections, oneSwitch = false))
+        assertEquals(Res.string.location_phone_notification_own_reminders_and_connections, alone(both, oneSwitch = false))
     }
 }

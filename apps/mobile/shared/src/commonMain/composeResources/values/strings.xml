@@ -4575,7 +4575,8 @@
     <item quantity="other">%1$s reminders about yourself have stopped. Your location is off, and that now stops everything that uses it. Turn it on to have them back. You can choose that nobody sees you.</item>
   </plurals>
   <string name="location_notifications_your_location_title">Your location</string>
-  <string name="location_phone_connections_choose_aplace">Choose a place for connections</string>
+  <string name="location_phone_check_in_shared_device">This phone is signed in as a shared device, so it can't turn your location on. Check in from your own phone.</string>
+  <string name="location_phone_connections_choose_aplace">Choose a place for integrations</string>
   <string name="location_phone_connections_in_use_status">location in use</string>
   <string name="location_phone_connections_shared_device">This phone is signed in as a shared device, so it can only turn this off. Allow it on your own phone.</string>
   <string name="location_phone_connections_still_sends">Your phone still sends for this. Nobody in the family sees it.</string>
@@ -4663,6 +4664,8 @@
   <string name="location_phone_may_stop_battery_saver_hint">It stops location while the screen is off</string>
   <string name="location_phone_may_stop_battery_saver_title">Battery Saver is on</string>
   <string name="location_phone_may_stop_body">You're sharing your location, but this phone may stop sending it.</string>
+  <string name="location_phone_may_stop_every_use_body">Your location is on, but this phone may stop sending it.</string>
+  <string name="location_phone_may_stop_every_use_title">Location may stop</string>
   <string name="location_phone_may_stop_fix">Fix</string>
   <string name="location_phone_may_stop_location_off_hint">Turn on Location</string>
   <string name="location_phone_may_stop_location_off_title">Location is off</string>
@@ -4678,8 +4681,13 @@
   <string name="location_phone_notice_title">You're sharing your location</string>
   <string name="location_phone_notification_channel">Location sharing</string>
   <string name="location_phone_notification_connections">Used to tell connections which places you're at. Nobody in the family sees it.</string>
+  <string name="location_phone_notification_integrations">Used to tell integrations which places you're at. Nobody in the family sees it.</string>
   <string name="location_phone_notification_own_reminders">Used for your own reminders. Nobody else sees it.</string>
   <string name="location_phone_notification_own_reminders_and_connections">Used for your own reminders and to tell connections which places you're at. Nobody in the family sees it.</string>
+  <string name="location_phone_notification_own_reminders_and_integrations">Used for your own reminders and to tell integrations which places you're at. Nobody in the family sees it.</string>
+  <string name="location_phone_notification_people_and_integrations">With %1$s. Also used to tell integrations which places you're at.</string>
+  <string name="location_phone_notification_people_and_own_reminders">With %1$s. Also used for your own reminders.</string>
+  <string name="location_phone_notification_people_own_reminders_and_integrations">With %1$s. Also used for your own reminders and to tell integrations which places you're at.</string>
   <string name="location_phone_notification_text">Sharing your location with %1$s</string>
   <string name="location_phone_notification_title">Sharing your location</string>
   <string name="location_phone_notification_using">Using your location</string>
@@ -4749,6 +4757,10 @@
   <string name="location_phone_reminders_turn_on_location">Turn on location</string>
   <string name="location_phone_reminders_use_place">Use this place</string>
   <string name="location_phone_reminders_used_status">used for your reminders</string>
+  <plurals name="location_phone_reminders_wait_for_location">
+    <item quantity="one">%1$d waits for your location</item>
+    <item quantity="other">%1$d wait for your location</item>
+  </plurals>
   <string name="location_phone_reminders_what_to_remember">What to remember</string>
   <string name="location_phone_setup_activity_lead">Your phone checks where it is less often while you're still, which saves battery. Android tells the app when you start moving.</string>
   <string name="location_phone_setup_activity_not_needed_body">Sharing works the same without it.</string>
@@ -4829,9 +4841,46 @@
   <string name="location_phone_sharing_shared_device">This phone is signed in as a shared device, so it can't switch sharing on or add anyone.</string>
   <string name="location_phone_sharing_who_sees_where">On the map, in your history and in place alerts</string>
   <string name="location_phone_sharing_with_someone_off">With someone who's off</string>
+  <string name="location_phone_turn_on_asks_next_body">Choose “While using the app”.</string>
+  <string name="location_phone_turn_on_asks_next_body_iphone">Choose “Allow While Using App”.</string>
+  <string name="location_phone_turn_on_asks_next_title">Your phone asks next</string>
+  <string name="location_phone_turn_on_battery_lead">To save battery, Android closes apps it thinks you don't use. These switches keep your location on.</string>
+  <plurals name="location_phone_turn_on_check_in">
+    <item quantity="one">%1$s gets where you are now. Location then stays on.</item>
+    <item quantity="other">%1$s get where you are now. Location then stays on.</item>
+  </plurals>
+  <string name="location_phone_turn_on_confirm_check_in">Turn on and check in</string>
+  <string name="location_phone_turn_on_not_needed_body">Location works the same without it.</string>
+  <string name="location_phone_turn_on_reminder_set">It's set. It comes only while location is on.</string>
+  <string name="location_phone_turn_on_title_check_in">Turn on location to check in?</string>
+  <string name="location_phone_turn_on_without_body">Location stops when you close the app, and reminders don't come.</string>
+  <string name="location_phone_turn_on_without_body_iphone">Your location is used only while the app is open on the screen, and reminders come only then.</string>
   <string name="location_phone_you_dot">You</string>
   <string name="location_phone_you_dot_not_sharing">You, not sharing</string>
   <string name="location_phone_you_dot_paused">You, paused</string>
+  <string name="location_phone_your_location_allow">Allow</string>
+  <string name="location_phone_your_location_allow_on_this_phone">Allow location on this phone</string>
+  <string name="location_phone_your_location_choosing_asks">Choosing someone asks you to turn it on.</string>
+  <string name="location_phone_your_location_not_allowed_body">So nothing works yet, though it's on.</string>
+  <string name="location_phone_your_location_not_allowed_title">This phone doesn't let the app use your location</string>
+  <string name="location_phone_your_location_not_sending">This phone doesn't send your location</string>
+  <string name="location_phone_your_location_off">Nothing uses it, and nobody sees you</string>
+  <string name="location_phone_your_location_on_nobody">Location on · nobody sees you</string>
+  <string name="location_phone_your_location_outside_family">Outside the family</string>
+  <string name="location_phone_your_location_paused_until">Your location is paused until %1$s</string>
+  <plurals name="location_phone_your_location_still_sends_both">
+    <item quantity="one">Your phone still sends for %1$d reminder and integrations.</item>
+    <item quantity="other">Your phone still sends for %1$d reminders and integrations.</item>
+  </plurals>
+  <string name="location_phone_your_location_still_sends_integrations">Your phone still sends for integrations.</string>
+  <plurals name="location_phone_your_location_still_sends_reminders">
+    <item quantity="one">Your phone still sends for %1$d reminder.</item>
+    <item quantity="other">Your phone still sends for %1$d reminders.</item>
+  </plurals>
+  <plurals name="location_phone_your_location_then_see_you">
+    <item quantity="one">Then %1$s sees you again.</item>
+    <item quantity="other">Then %1$s see you again.</item>
+  </plurals>
   <string name="location_place_picker_empty">No family places yet. Add one in Location.</string>
   <string name="location_place_picker_family">One of your family's places</string>
   <string name="location_place_picker_load_failed">Couldn't load the places.</string>

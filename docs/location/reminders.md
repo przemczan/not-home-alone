@@ -7,8 +7,8 @@
 in [0011](decisions/0011-reminders-at-a-place.md).
 
 The one location switch of [0012](decisions/0012-one-location-switch.md) is **built on the
-server and in the web app**, in [With one location switch](#with-one-location-switch). Its
-screens in the mobile app are not built yet.
+server, in the web app and in the mobile app**, in
+[With one location switch](#with-one-location-switch).
 
 A member's own reminders for when they, or someone who shares with them,
 arrive at or leave one of the family's places.
@@ -45,10 +45,10 @@ happen at once, with Undo.
 
 ## Using your location
 
-The server goes by the member's one switch: On, Paused or Off. The web app is as in
-[With one location switch](#with-one-location-switch). The mobile app still shows the
-switch from before it, "Use my location for my own reminders"
-([what it does now](api.md#with-one-location-switch)).
+The server goes by the member's one switch: On, Paused or Off. The web app and the mobile app
+are as in [With one location switch](#with-one-location-switch). App 0.13.0 and older, and the
+app with a server from before the switch, show the switch "Use my location for my own
+reminders" ([what it does with a newer server](api.md#with-one-location-switch)), as follows.
 
 - **While you share,** a reminder about yourself uses the positions sent anyway.
 - **While you don't,** the app offers "Use my location for my own reminders"
@@ -58,9 +58,9 @@ switch from before it, "Use my location for my own reminders"
 - **The phone sends for this only while** location is On and a reminder about
   yourself is set. Nobody else sees those positions, and only the newest is
   kept ([data.md](data.md#tables)).
-- **Paused and Off stop it.** The pause and stop screens still say that it goes on,
-  until they are updated, and hold the old switch. That is also in the list's options
-  on Android and in Your location.
+- **Paused and Off stop it.** The pause and stop screens of app 0.13.0 and older still say
+  that it goes on, and hold the old switch. That is also in the list's options on Android and
+  in Your location.
 - **The phone's ongoing notification** says "Used for your own reminders.
   Nobody else sees it." While connections use it too, it names both, and while
   sharing, it says with whom.
@@ -118,12 +118,12 @@ or where they were.
 
 ## With one location switch
 
-**Built on the server and in the web app, not yet in the mobile app**
+**Built on the server, in the web app and in the mobile app**
 ([0012](decisions/0012-one-location-switch.md)). It replaces
 [Using your location](#using-your-location):
 
 - **Setting a reminder about yourself is enough.** The switch "Use my location for my own
-  reminders" goes. The phone sends for reminders while location is On and one about
+  reminders" is gone. The phone sends for reminders while location is On and one about
   yourself is set, also when nobody sees you.
 - **Paused and Off stop them.** The panels say how many. After a pause they work again by
   themselves.
@@ -139,9 +139,8 @@ Reminders about someone else don't change.
 
 ## On an iPhone
 
-An iPhone sends its location for own reminders as Android does, with the same
-offer and switch. How it collects positions, and what that means for how soon a
-reminder comes, is in
+An iPhone sends its location for own reminders as Android does, with the same offer. How it
+collects positions, and what that means for how soon a reminder comes, is in
 [mobile app 0038](../mobile-app/decisions/0038-sharing-this-phones-location-on-ios.md).
 
 `SendingWithoutSharing` (`location/phone/SharingCheck.kt`) is the one place that

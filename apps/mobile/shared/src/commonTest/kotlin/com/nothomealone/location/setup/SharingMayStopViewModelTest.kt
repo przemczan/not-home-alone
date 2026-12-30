@@ -6,9 +6,11 @@ import com.nothomealone.auth.SignedInMember
 import com.nothomealone.auth.testServer
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.LocationStates
+import com.nothomealone.location.data.LocationSwitch
 import com.nothomealone.location.data.SharingSettings
 import com.nothomealone.location.phone.FakePhoneLocationMonitor
 import com.nothomealone.location.phone.PhoneLocationState
+import com.nothomealone.location.sharing.YourSharing
 import com.nothomealone.modules.ModulePermission
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -118,20 +120,44 @@ class SharingMayStopViewModelTest {
             assertFalse(childWithoutControl(flowOf(anna), flowOf(LoadState.Content(LocationStates.annasSharing, NOW))).first())
         }
 
+    @Test
+    fun withTheSwitchThePhoneSendsForAnyUseButOnlyWhileItIsOn() =
+        runTest {
+            assertTrue(sendsForAnyUse(LocationSwitch.On, seen = true, otherUses = false))
+            assertTrue(sendsForAnyUse(LocationSwitch.On, seen = false, otherUses = true))
+            assertFalse(sendsForAnyUse(LocationSwitch.On, seen = false, otherUses = false))
+            assertFalse(sendsForAnyUse(LocationSwitch.Off, seen = true, otherUses = true))
+            // A server older than the switch.
+            assertFalse(sendsForAnyUse(null, seen = true, otherUses = true))
+        }
+
+    private suspend fun sendsForAnyUse(
+        location: LocationSwitch?,
+        seen: Boolean,
+        otherUses: Boolean,
+    ): Boolean {
+        val settings =
+            (if (seen) LocationStates.annasSharing else LocationStates.nobodyChosen)
+                .copy(location = location, stopped = location == LocationSwitch.Off)
+        val others = LocationStates.family.filter { it.id != LocationStates.anna.id }
+        val annas = YourSharing(LocationStates.annaSignedIn, settings, others, canEdit = true, NOW)
+        return phoneShouldSendForAnyUse(flowOf(annas), flowOf(otherUses)).first()
+    }
+
     private suspend fun shouldShare(
         settings: SharingSettings = LocationStates.annasSharing,
         permission: ModulePermission = ModulePermission.Edit,
         sharedDevice: Boolean = false,
         session: SessionState = anna,
     ): Boolean =
-        phoneShouldShare(
+        sharingFromThisPhone(
             settings = flowOf(LoadState.Content(settings, NOW)),
             members = flowOf(LoadState.Content(LocationStates.family, NOW)),
             session = flowOf(session),
             permission = flowOf(permission),
             sharedDevice = flowOf(sharedDevice),
             now = flowOf(NOW),
-        ).first()
+        ).first()?.on == true
 
     private fun signedIn(member: SignedInMember) = SessionState.SignedIn(testServer, member, Family("Nowakowie"))
 

@@ -2,6 +2,7 @@ package com.nothomealone.location.reminders
 
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.LocationStates
+import com.nothomealone.location.data.LocationSwitch
 import com.nothomealone.location.data.OwnLocationForReminders
 import com.nothomealone.location.data.Reminder
 import com.nothomealone.location.data.ReminderChanges
@@ -13,6 +14,8 @@ import com.nothomealone.location.data.ReminderNotWorking
 import com.nothomealone.location.data.ReminderPlace
 import com.nothomealone.location.data.ReminderRepeat
 import com.nothomealone.location.data.RemindersRepository
+import com.nothomealone.location.data.SharingSettings
+import com.nothomealone.location.sharing.YourSharing
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Buy milk, Anna's own, when she arrives at Home. */
@@ -31,6 +34,20 @@ val buyMilk =
         notWorking = null,
     )
 
+/** Anna's own location by [settings]; as they are, from a server older than the one location switch. */
+fun annasLocation(settings: SharingSettings = LocationStates.annasSharing): YourSharing =
+    YourSharing(
+        me = LocationStates.annaSignedIn,
+        settings = settings,
+        others = LocationStates.family.filter { it.id != LocationStates.anna.id },
+        canEdit = true,
+        now = LocationStates.NOW,
+    )
+
+/** Anna's one location switch, off and paused until 18:00. */
+val annaOff = annasLocation(LocationStates.annasSharing.copy(location = LocationSwitch.Off, stopped = true))
+val annaPaused = annasLocation(LocationStates.annasPause.copy(location = LocationSwitch.Paused))
+
 /** Anna's phone sends her location for [buyMilk]. */
 val sendingForOwnReminders =
     RemindersUiState(
@@ -39,7 +56,7 @@ val sendingForOwnReminders =
                 ReminderList(listOf(buyMilk), OwnLocationForReminders(on = true, blockedBy = null)),
                 LocationStates.LOADED_AT,
             ),
-        family = ReminderFamily(meId = LocationStates.anna.id, canEdit = true),
+        family = ReminderFamily(meId = LocationStates.anna.id, canEdit = true, yourLocation = annasLocation()),
         canSend = true,
     )
 

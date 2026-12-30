@@ -155,7 +155,7 @@ class PlacesScreenTest {
     fun aPlaceIsChosenForConnections() =
         runComposeUiTest {
             showList(placesState(LocationStates.placesTicked()).copy(noneTicked = true))
-            onNode(hasText("Choose a place for connections")).performClick()
+            onNode(hasText("Choose a place for integrations")).performClick()
             waitFor(hasText("Which places may integrations know about?"))
             onNode(hasText("Home") and hasText("100 m around")).performClick()
             waitForIdle()

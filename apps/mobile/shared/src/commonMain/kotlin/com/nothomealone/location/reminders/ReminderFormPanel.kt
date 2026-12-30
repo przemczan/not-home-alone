@@ -17,12 +17,22 @@ import com.nothomealone.location.data.ReminderPlace
 import com.nothomealone.location.data.ReminderRepeat
 import com.nothomealone.location.places.drawable
 import com.nothomealone.location.sharing.MemberAvatar
+import com.nothomealone.location.sharing.QuietCallout
+import com.nothomealone.location.sharing.YourLocationMode
+import com.nothomealone.location.ui.untilText
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_bell_plus
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_info
+import com.nothomealone.resources.ic_map_pin
+import com.nothomealone.resources.ic_pause
 import com.nothomealone.resources.ic_plus
 import com.nothomealone.resources.ic_rotate_ccw
+import com.nothomealone.resources.location_location_switch_off
+import com.nothomealone.resources.location_location_switch_paused_until
+import com.nothomealone.resources.location_location_switch_reminder_form_off
+import com.nothomealone.resources.location_location_switch_reminder_form_paused
+import com.nothomealone.resources.location_location_switch_turn_on_confirm_now
 import com.nothomealone.resources.location_notifications_arrived_body
 import com.nothomealone.resources.location_phone_places_not_loaded
 import com.nothomealone.resources.location_phone_reminders_any_of_kind
@@ -64,6 +74,7 @@ import com.nothomealone.resources.location_reminders_nobody_body
 import com.nothomealone.resources.location_reminders_nobody_title
 import com.nothomealone.resources.location_reminders_repeats_every_time
 import com.nothomealone.resources.location_reminders_repeats_once
+import com.nothomealone.time.deviceTimeZone
 import com.nothomealone.ui.components.ActiveFilterChip
 import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.CalloutRow
@@ -83,6 +94,7 @@ import com.nothomealone.ui.components.PartLoading
 import com.nothomealone.ui.components.PickRow
 import com.nothomealone.ui.components.SegmentedControl
 import com.nothomealone.ui.components.ValueRow
+import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -91,7 +103,8 @@ import kotlin.time.Instant
 /**
  * The reminder's [form] in the dock's panel, for the reminders' screen and for "Remind me at a place": what to remember,
  * the linked item, who arrives or leaves, where, and how often. The place opens in a panel over it, which leads to a
- * new place with [onAddPlace], where there is a way to it. With changes it asks before it closes.
+ * new place with [onAddPlace], where there is a way to it. With changes it asks before it closes. A reminder about the
+ * member says that it waits for their [location] while that is off or paused; [onTurnOnNow] saves it first.
  */
 @Composable
 internal fun reminderFormPanel(
@@ -100,6 +113,9 @@ internal fun reminderFormPanel(
     now: Instant,
     onSave: () -> Unit,
     onClose: () -> Unit,
+    location: RemindersLocation? = null,
+    onTurnOnNow: () -> Unit = {},
+    timeZone: TimeZone = deviceTimeZone(),
     onAddPlace: (() -> Unit)? = null,
 ): DockPanel {
     if (form.pickingPlace) return reminderPlacePanel(form, family, onAddPlace)
@@ -138,6 +154,7 @@ internal fun reminderFormPanel(
         Moment(form, family)
         Where(form, family)
         AlreadyThere(form, family, now)
+        if (location != null && form.isAboutMe(family)) WaitsForLocation(form, location, now, timeZone, onTurnOnNow)
         HowOften(form)
         PanelHint(formHint(form, family))
         form.failure?.let { PanelError(stringResource(reminderFailureText(it))) }
@@ -273,6 +290,38 @@ private fun AlreadyThere(
             stringResource(Res.string.location_notifications_arrived_body, name, place),
             stringResource(Res.string.location_reminders_form_already_there_other, name),
         )
+    }
+}
+
+/** That it waits for the member's location: until the pause ends, or until the question that follows saving it. */
+@Composable
+private fun WaitsForLocation(
+    form: ReminderForm,
+    location: RemindersLocation,
+    now: Instant,
+    timeZone: TimeZone,
+    onTurnOnNow: () -> Unit,
+) {
+    val pausedUntil = location.pausedUntil
+    when {
+        pausedUntil != null -> {
+            QuietCallout(
+                title = stringResource(Res.string.location_location_switch_paused_until, untilText(pausedUntil, now, timeZone)),
+                text = stringResource(Res.string.location_location_switch_reminder_form_paused),
+                icon = Res.drawable.ic_pause,
+                action = if (location.mayTurnOn) stringResource(Res.string.location_location_switch_turn_on_confirm_now) else null,
+                onClick = if (location.mayTurnOn) onTurnOnNow else null,
+            )
+        }
+
+        // One that waits already isn't followed by the question again.
+        location.mode == YourLocationMode.Off && location.mayTurnOn && form.reminder?.waitsForOwnLocation != true -> {
+            QuietCallout(
+                title = stringResource(Res.string.location_location_switch_off),
+                text = stringResource(Res.string.location_location_switch_reminder_form_off),
+                icon = Res.drawable.ic_map_pin,
+            )
+        }
     }
 }
 

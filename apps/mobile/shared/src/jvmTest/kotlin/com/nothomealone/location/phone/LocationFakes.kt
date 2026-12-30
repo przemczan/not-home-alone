@@ -112,12 +112,14 @@ fun stored(
     sharing: UploadLocationPositions200Response.Sharing = UploadLocationPositions200Response.Sharing.on,
     sendForOwnReminders: Boolean? = null,
     sendFor: List<String>? = null,
+    location: UploadLocationPositions200Response.Location? = null,
 ) = UploadLocationPositions200Response(
     refused = emptyList(),
     watched = watched,
     sharing = sharing,
     sendForOwnReminders = sendForOwnReminders,
     sendFor = sendFor,
+    location = location,
 )
 
 fun sharingJson(
@@ -127,6 +129,7 @@ fun sharingJson(
     decidesOwnLocation: Boolean? = null,
     noticeShown: Boolean = false,
     temporaryShares: List<GetLocationSharing200ResponseTemporarySharesInner> = emptyList(),
+    location: GetLocationSharing200Response.Location? = null,
 ) = GetLocationSharing200Response(
     shareWith = shareWith,
     pausedUntil = pausedUntil,
@@ -137,6 +140,7 @@ fun sharingJson(
     historyDays = 7,
     decidesOwnLocation = decidesOwnLocation,
     membersWithAccess = emptyList(),
+    location = location,
 )
 
 /** A source whose fixes the test [deliver]s, to whichever request is collected now. */

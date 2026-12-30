@@ -12,17 +12,22 @@ import com.nothomealone.location.LocationStates
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersQueries
 import com.nothomealone.members.MembersRepository
-import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
-import io.ktor.client.request.HttpResponseData
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.time.Instant
 
 class ApiLocationRepositorySharingTest {
     private val queryCache = QueryCache()
@@ -76,14 +81,58 @@ class ApiLocationRepositorySharingTest {
             }
         }
 
+    /** The switch's answer shows without loading again; a server from before the switch tells none. */
+    @Test
+    fun theSwitchSendsWhereItGoesAndShowsTheServersAnswer() =
+        runTest {
+            val sent = mutableListOf<String>()
+            val members =
+                object : MembersRepository {
+                    override val members: Flow<LoadState<List<Member>>> = MutableStateFlow(LoadState.Loading)
+                }
+            val repository =
+                repository(members) { request ->
+                    val put = request.method == HttpMethod.Put
+                    val body = request.body.toByteArray().decodeToString()
+                    if (put) sent += "${request.url.encodedPath} ${body.filterNot(Char::isWhitespace)}"
+                    val location = if (put) """"location":"on",""" else ""
+                    respond("{$location$SETTINGS}", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+                }
+
+            repository.sharing.test {
+                assertEquals(LoadState.Loading, awaitItem())
+                assertNull(assertIs<LoadState.Content<SharingSettings>>(awaitItem()).data.location)
+
+                repository.changeSwitch(LocationSwitchChange.On(shareWith = listOf("m2"), temporaryShareIds = emptyList()))
+                assertEquals(LocationSwitch.On, assertIs<LoadState.Content<SharingSettings>>(awaitItem()).data.location)
+            }
+            repository.changeSwitch(LocationSwitchChange.Paused(Instant.parse("2026-12-30T10:41:00Z")))
+            repository.changeSwitch(LocationSwitchChange.Off)
+
+            assertEquals(
+                listOf(
+                    """/api/v1/location/switch {"to":"on","shareWith":["m2"],"temporaryShareIds":[]}""",
+                    """/api/v1/location/switch {"to":"paused","until":"2026-12-30T10:41:00Z"}""",
+                    """/api/v1/location/switch {"to":"off"}""",
+                ),
+                sent,
+            )
+        }
+
     private fun repository(
         members: MembersRepository,
-        answer: suspend MockRequestHandleScope.() -> HttpResponseData,
+        answer: MockRequestHandler,
     ) = ApiLocationRepository(
         queryCache = queryCache,
-        signedInApi = SignedInApi(testApiClient { answer() }, session),
+        signedInApi = SignedInApi(testApiClient(handler = answer), session),
         membersRepository = members,
         session = session,
         tokenProvider = { "token-1" },
     )
+
+    private companion object {
+        const val SETTINGS =
+            """"shareWith":["m2"],"pausedUntil":null,"stopped":false,"temporaryShares":[],"checkInRecipients":[],""" +
+                """"noticeShown":true,"historyDays":7,"membersWithAccess":["m2"]"""
+    }
 }

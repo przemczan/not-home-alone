@@ -853,7 +853,12 @@
       "using": "Using your location",
       "ownReminders": "Used for your own reminders. Nobody else sees it.",
       "connections": "Used to tell connections which places you're at. Nobody in the family sees it.",
-      "ownRemindersAndConnections": "Used for your own reminders and to tell connections which places you're at. Nobody in the family sees it."
+      "ownRemindersAndConnections": "Used for your own reminders and to tell connections which places you're at. Nobody in the family sees it.",
+      "integrations": "Used to tell integrations which places you're at. Nobody in the family sees it.",
+      "ownRemindersAndIntegrations": "Used for your own reminders and to tell integrations which places you're at. Nobody in the family sees it.",
+      "peopleAndOwnReminders": "With {{names}}. Also used for your own reminders.",
+      "peopleAndIntegrations": "With {{names}}. Also used to tell integrations which places you're at.",
+      "peopleOwnRemindersAndIntegrations": "With {{names}}. Also used for your own reminders and to tell integrations which places you're at."
     },
     "map": {
       "setUpOnWeb": "Pick the area it covers in the Location settings, on the web.",
@@ -991,9 +996,14 @@
         "notNeededBody": "Connections learn the same without it."
       }
     },
+    "checkIn": {
+      "sharedDevice": "This phone is signed in as a shared device, so it can't turn your location on. Check in from your own phone."
+    },
     "mayStop": {
       "title": "Sharing may stop",
       "body": "You're sharing your location, but this phone may stop sending it.",
+      "everyUseTitle": "Location may stop",
+      "everyUseBody": "Your location is on, but this phone may stop sending it.",
       "fix": "Fix",
       "locationPermission": {
         "title": "Location access",
@@ -1097,6 +1107,8 @@
       "set_other": "{{count}} set",
       "notWorking_one": "{{count}} not working now",
       "notWorking_other": "{{count}} not working now",
+      "waitForLocation_one": "{{count}} waits for your location",
+      "waitForLocation_other": "{{count}} wait for your location",
       "findOrAdd": "Find or add a reminder",
       "whatToRemember": "What to remember",
       "addTyped": "Add “{{text}}”",
@@ -1127,7 +1139,7 @@
       "inUseStatus": "location in use",
       "stoppedStillKnown": "Nobody in the family sees you. Connections still know your places.",
       "stoppedStillInUse": "Nobody in the family sees you. Your location is still in use.",
-      "chooseAPlace": "Choose a place for connections"
+      "chooseAPlace": "Choose a place for integrations"
     },
     "iphone": {
       "noticeBody": "{{names}}, your parents, can see where you are on the family map. While your iPhone reads its location, it shows an arrow at the top of the screen.",
@@ -1145,6 +1157,41 @@
       "locateTitle": "“Locate now” can't reach an iPhone",
       "locateBody": "Your family sees where you were when this phone last sent. It sends as you move and when you open the app.",
       "locationOffHint": "Turn on Location Services in Settings, under Privacy & Security"
+    },
+    "turnOn": {
+      "titleCheckIn": "Turn on location to check in?",
+      "confirmCheckIn": "Turn on and check in",
+      "checkIn_one": "{{names}} gets where you are now. Location then stays on.",
+      "checkIn_other": "{{names}} get where you are now. Location then stays on.",
+      "reminderSet": "It's set. It comes only while location is on.",
+      "asksNextTitle": "Your phone asks next",
+      "asksNextBody": "Choose “While using the app”.",
+      "asksNextBodyIphone": "Choose “Allow While Using App”.",
+      "withoutBody": "Location stops when you close the app, and reminders don't come.",
+      "withoutBodyIphone": "Your location is used only while the app is open on the screen, and reminders come only then.",
+      "batteryLead": "To save battery, Android closes apps it thinks you don't use. These switches keep your location on.",
+      "notNeededBody": "Location works the same without it."
+    },
+    "yourLocation": {
+      "onNobody": "Location on · nobody sees you",
+      "pausedUntil": "Your location is paused until {{time}}",
+      "thenSeeYou_one": "Then {{names}} sees you again.",
+      "thenSeeYou_other": "Then {{names}} see you again.",
+      "off": "Nothing uses it, and nobody sees you",
+      "notSending": "This phone doesn't send your location",
+      "notAllowedTitle": "This phone doesn't let the app use your location",
+      "notAllowedBody": "So nothing works yet, though it's on.",
+      "allow": "Allow",
+      "allowOnThisPhone": "Allow location on this phone",
+      "choosingAsks": "Choosing someone asks you to turn it on.",
+      "stillSends": {
+        "reminders_one": "Your phone still sends for {{count}} reminder.",
+        "reminders_other": "Your phone still sends for {{count}} reminders.",
+        "integrations": "Your phone still sends for integrations.",
+        "both_one": "Your phone still sends for {{count}} reminder and integrations.",
+        "both_other": "Your phone still sends for {{count}} reminders and integrations."
+      },
+      "outsideFamily": "Outside the family"
     }
   },
   "places": {

@@ -1,7 +1,14 @@
 package com.nothomealone.location.setup
 
 /** What the phone sends the member's location for, which the steps say in their words. */
-enum class SetupUse { Sharing, OwnReminders, Connections }
+enum class SetupUse {
+    Sharing,
+    OwnReminders,
+    Connections,
+
+    /** Everything the one location switch turns on, whatever that is now. */
+    EveryUse,
+}
 
 /** What the steps are opened for: a [use] the member already allowed, or with [offer] one they are asked about first. */
 enum class SetupPurpose(
@@ -15,6 +22,12 @@ enum class SetupPurpose(
     /** Telling connections which ticked places the member is at, also while they don't share. */
     Connections(SetupUse.Connections),
     ConnectionsOffer(SetupUse.Connections, offer = true),
+
+    /** Location is on already, by the one switch. */
+    EveryUse(SetupUse.EveryUse),
+
+    /** Turns the one switch on, for whom the member says. */
+    TurnOn(SetupUse.EveryUse, offer = true),
 }
 
 /** The steps of the permission set-up, in their order. */

@@ -621,15 +621,16 @@ and app 0.13.0 on 2026-12-29. The old choice is gone from both apps.
 **Outcome:** On, Paused or Off decides every use of a member's location. People, own
 reminders and integrations are chosen under it.
 
-**Parts A and B are built, C to E are not.** Decided in
+**Parts A, B and C are built, D and E are not.** Decided in
 [location 0012](location/decisions/0012-one-location-switch.md), with its
 [design](location/design/one-switch.html). On 2026-12-30 the user confirmed the design's 14
 numbered choices, and the rule added later for "Share for a while" in app 0.13.0. Each part below
 is one Task.
 
 **They reach users in one release.** With the new server alone, today's apps still say that
-reminders and connections go on in a pause, and the server stops them. So no release is made
-from `main` between A and the end of B and C.
+reminders and connections go on in a pause, and the server stops them. So no release was to be made
+from `main` between A and the end of B and C. All three are built now, so one release has
+them.
 
 **Running alongside each other:** after A, B and C can run at the same time. D and E can be
 written at any time. D is published with the release, E with it or after it.

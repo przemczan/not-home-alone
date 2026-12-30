@@ -7,7 +7,7 @@ internal fun GetOwnConnectionsChoice200Response.toConnectionsChoice(): Connectio
     val toldByPlace = told.orEmpty().associate { it.placeId to it.state.toToldOfPlace() }
     return ConnectionsChoice(
         mayKnow = mayKnow,
-        withoutSharing = withoutSharing,
+        withoutSharing = whileNobodySees ?: withoutSharing,
         parentDecides = decidedBy == GetOwnConnectionsChoice200Response.DecidedBy.parent,
         connections = connections.map { it.name },
         places = places.map { TickedPlace(it.name, toldByPlace[it.id]) },

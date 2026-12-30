@@ -10,6 +10,7 @@ import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.LocationStates.point
+import com.nothomealone.location.data.LocationSwitch
 import com.nothomealone.location.data.MemberOnMap
 import com.nothomealone.location.data.PathPoint
 import com.nothomealone.location.data.SharingSettings
@@ -29,6 +30,9 @@ import com.nothomealone.location.setup.SetupStep
 import com.nothomealone.location.setup.SetupWords
 import com.nothomealone.location.setup.androidSetupWords
 import com.nothomealone.location.setup.iphoneSetupWords
+import com.nothomealone.location.turnon.TurnOnFor
+import com.nothomealone.location.turnon.TurnOnQuestion
+import com.nothomealone.location.turnon.TurnOnUiState
 import com.nothomealone.location.ui.history.HistoryPanels
 import com.nothomealone.location.ui.history.LocationHistoryActions
 import com.nothomealone.location.ui.history.LocationHistoryContent
@@ -221,6 +225,7 @@ class LocationScreenshotTest {
         words: SetupWords = androidSetupWords,
         childWithoutControl: Boolean = false,
         fontScale: Float = 1f,
+        turnOnFor: TurnOnFor? = null,
     ) = Scene(fontScale = fontScale) {
         LocationSetupContent(
             uiState =
@@ -235,10 +240,19 @@ class LocationScreenshotTest {
                     purpose = purpose,
                     words = words,
                     connections = LocationStates.annaKnown,
+                    turnOn = turnOnFor?.let { TurnOnUiState(it, TurnOnQuestion(it, annasLocationOff, 1, LocationStates.annaKnown)) },
                 ),
             actions = LocationSetupActions(),
         )
     }
+
+    private val notAllowed = PhoneReadiness(location = false)
+
+    /** Anna's one location switch is off; Tomek, Jan and Ewa were chosen before. */
+    private val annasLocationOff =
+        (
+            sharingState(LocationStates.annasSharing.copy(location = LocationSwitch.Off, stopped = true)).sharing as LoadState.Content
+        ).data
 
     /** B.3: the family as on B.1, with Anna's own sharing [state] until 18:00 when paused, so her dot is grey. */
     private fun annaIs(state: SharingState) =
@@ -326,6 +340,20 @@ class LocationScreenshotTest {
             "location-connections-offer" to setup(SetupStep.Location, purpose = SetupPurpose.ConnectionsOffer),
             "location-connections-offer-text-200" to
                 setup(SetupStep.Location, purpose = SetupPurpose.ConnectionsOffer, fontScale = 2f),
+            "location-turn-on" to setup(SetupStep.Location, notAllowed, purpose = SetupPurpose.TurnOn, turnOnFor = TurnOnFor.Switch),
+            "location-turn-on-text-200" to
+                setup(SetupStep.Location, notAllowed, purpose = SetupPurpose.TurnOn, turnOnFor = TurnOnFor.Switch, fontScale = 2f),
+            "location-turn-on-reminder" to
+                setup(SetupStep.Location, notAllowed, purpose = SetupPurpose.TurnOn, turnOnFor = TurnOnFor.Reminder("Buy batteries")),
+            "location-turn-on-iphone" to
+                setup(
+                    SetupStep.Location,
+                    notAllowed,
+                    purpose = SetupPurpose.TurnOn,
+                    turnOnFor = TurnOnFor.Switch,
+                    words = iphoneSetupWords,
+                ),
+            "location-turn-on-background" to setup(SetupStep.Background, purpose = SetupPurpose.TurnOn),
             "location-setup-background" to setup(SetupStep.Background),
             "location-setup-background-text-200" to setup(SetupStep.Background, fontScale = 2f),
             "location-setup-location-iphone" to setup(SetupStep.Location, words = iphoneSetupWords),

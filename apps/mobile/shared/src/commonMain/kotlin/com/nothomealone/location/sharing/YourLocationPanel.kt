@@ -8,11 +8,13 @@ import com.nothomealone.location.connections.ConnectionsActions
 import com.nothomealone.location.connections.ConnectionsChoiceUiState
 import com.nothomealone.location.connections.ConnectionsGoingOnSwitch
 import com.nothomealone.location.connections.ConnectionsMeans
+import com.nothomealone.location.connections.IntegrationsDecidedByParent
 import com.nothomealone.location.connections.rememberConnectionsGoingOn
 import com.nothomealone.location.connections.saveFailureText
 import com.nothomealone.location.reminders.OwnLocationSwitch
 import com.nothomealone.location.reminders.RemindersUiState
 import com.nothomealone.location.reminders.stillSendsText
+import com.nothomealone.location.turnon.TurnOnFor
 import com.nothomealone.location.ui.untilText
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
@@ -79,6 +81,8 @@ internal class LocationSharingActions(
     val onTurnOff: () -> Unit = {},
     val onShareForAWhile: (memberIds: List<String>, ShareLength, LocalTime) -> Unit = { _, _, _ -> },
     val onStopSharingForAWhile: (memberId: String) -> Unit = {},
+    /** With the one location switch: this needs location on, so the member is asked to turn it on. */
+    val onAskToTurnOn: (TurnOnFor) -> Unit = {},
     /** The switch "Use my location for my own reminders". */
     val onUseOwnLocation: (Boolean) -> Unit = {},
 )
@@ -89,6 +93,10 @@ internal class YourLocationLinks(
     val onConnectionsKnow: () -> Unit,
     val onShareForAWhile: () -> Unit,
     val onPause: () -> Unit,
+    /** Off, where more stops with it than who sees the member. */
+    val onTurnOff: () -> Unit,
+    /** The steps that let the app use this phone's location. */
+    val onAllowLocation: () -> Unit,
     val onCheckInsGoTo: () -> Unit,
     val onHistory: (memberId: String) -> Unit,
     val onPlaces: () -> Unit,
@@ -108,11 +116,13 @@ internal class YourConnections(
  * The map's options, under the dock's dots: the member's own sharing, On, Paused or Off, who sees them and what
  * [connections] know, then their history, the family's [placeCount] places, their [reminders], whom their check-ins go to, and the map's own views. On and
  * Off are done at once and [onClose] the panel. A Child without control reads that a parent decides, and chooses here about the other Children; a
- * member with view only gets no control of what they don't share.
+ * member with view only gets no control of what they don't share. With the one location [switch] it is about every use of
+ * their location, and what integrations may know is chosen under "Who sees you".
  */
 @Composable
 internal fun yourLocationPanel(
     uiState: LocationSharingUiState,
+    switch: OwnSwitch?,
     placeCount: Int,
     reminders: RemindersUiState,
     connections: YourConnections,
@@ -125,10 +135,10 @@ internal fun yourLocationPanel(
     val sharing = (uiState.sharing as? LoadState.Content)?.data
     val failed = uiState.sharing is LoadState.Error
     return DockPanel(key = "your-location", title = title, onClose = onClose) {
-        PanelTitle(title, supporting = sharing?.let { stateText(it, timeZone) })
+        PanelTitle(title, supporting = sharing?.let { stateText(it, switch, timeZone) })
         when {
             sharing != null -> {
-                YourSharingControls(sharing, reminders, connections, uiState.busy, timeZone, actions, links)
+                YourSharingControls(sharing, switch, reminders, connections, uiState.busy, timeZone, actions, links)
             }
 
             failed -> {
@@ -183,12 +193,14 @@ internal fun yourLocationPanel(
 @Composable
 private fun stateText(
     sharing: YourSharing,
+    switch: OwnSwitch?,
     timeZone: TimeZone,
 ): String? {
     val pausedUntil = sharing.pausedUntil
     return when {
         !sharing.canEdit -> stringResource(Res.string.location_sharing_status_view_only)
         sharing.childWithoutControl -> stringResource(Res.string.location_your_location_parent_decides)
+        switch != null -> switchStateText(sharing, switch, timeZone)
         pausedUntil != null -> stringResource(Res.string.location_states_paused_until, untilText(pausedUntil, sharing.now, timeZone))
         else -> null
     }
@@ -197,6 +209,7 @@ private fun stateText(
 @Composable
 private fun YourSharingControls(
     sharing: YourSharing,
+    switch: OwnSwitch?,
     reminders: RemindersUiState,
     connections: YourConnections,
     busy: Boolean,
@@ -206,7 +219,7 @@ private fun YourSharingControls(
 ) {
     if (!sharing.canEdit) {
         PanelText(stringResource(Res.string.location_sharing_status_view_only_body))
-        ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
+        if (!sharing.hasSwitch) ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
         return
     }
     if (sharing.childWithoutControl) {
@@ -215,11 +228,22 @@ private fun YourSharingControls(
             PanelLabel(stringResource(Res.string.location_phone_sharing_choose_others))
             WhoSeesRows(sharing, busy, timeZone, actions)
         }
-        ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
+        // Null from a server older than the one switch.
+        if (sharing.settings.location != null) {
+            IntegrationsDecidedByParent(connections.uiState)
+        } else {
+            ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
+        }
+        return
+    }
+    if (switch != null) {
+        SwitchControls(sharing, switch, busy, actions, links)
+        WhoSeesYouRow(sharing, links)
+        if (switch.mayTurnOn) ShareForAWhileRow(closeThen(links.onShareForAWhile))
         return
     }
     val dock = LocalDockState.current
-    ModeControl(sharing, busy, onMode = { mode ->
+    ModeControl(sharing.mode, busy) { mode ->
         when {
             // Paused again picks another end for the pause.
             mode == YourLocationMode.Paused -> {
@@ -233,7 +257,7 @@ private fun YourSharingControls(
                 dock.closeThen(if (mode == YourLocationMode.On) actions.onTurnOn else actions.onTurnOff)
             }
         }
-    })
+    }
     // While sharing is on, the reminders use what is sent anyway.
     if (sharing.mode != YourLocationMode.On && reminders.offersOwnLocation) {
         OwnLocationSwitch(
@@ -246,6 +270,16 @@ private fun YourSharingControls(
     // So does what connections know; once it goes on without sharing, the switch that ends it is at hand.
     val goingOn = rememberConnectionsGoingOn(connections.uiState).takeIf { sharing.mode != YourLocationMode.On }
     if (goingOn != null) ConnectionsGoingOnSwitch(goingOn, connections.uiState, connections.means, connections.actions)
+    WhoSeesYouRow(sharing, links)
+    if (goingOn == null) ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
+    ShareForAWhileRow(closeThen(links.onShareForAWhile))
+}
+
+@Composable
+private fun WhoSeesYouRow(
+    sharing: YourSharing,
+    links: YourLocationLinks,
+) {
     // A Child a Parent lets decide is reminded what their Parents see, as the web's page says.
     if (sharing.childWithControl) PanelHint(stringResource(Res.string.location_phone_sharing_parents_see))
     val seeing = sharing.seeing
@@ -256,8 +290,6 @@ private fun YourSharingControls(
         trailing = if (seeing.isEmpty()) null else ({ MemberStack(seeing) }),
         onClick = closeThen(links.onWhoSeesYou),
     )
-    if (goingOn == null) ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
-    ShareForAWhileRow(closeThen(links.onShareForAWhile))
 }
 
 /** The way to "What connections know", where there is such a choice, with whether they may. */
@@ -284,9 +316,10 @@ private fun ConnectionsRow(
 }
 
 @Composable
-private fun ModeControl(
-    sharing: YourSharing,
+internal fun ModeControl(
+    selected: YourLocationMode,
     busy: Boolean,
+    modes: List<YourLocationMode> = YourLocationMode.entries,
     onMode: (YourLocationMode) -> Unit,
 ) {
     val labels =
@@ -296,8 +329,8 @@ private fun ModeControl(
             YourLocationMode.Off to stringResource(Res.string.location_your_location_mode_off),
         )
     SegmentedControl(
-        options = YourLocationMode.entries,
-        selected = sharing.mode,
+        options = modes,
+        selected = selected,
         onSelectedChange = onMode,
         optionLabel = { labels.getValue(it) },
         enabled = !busy,

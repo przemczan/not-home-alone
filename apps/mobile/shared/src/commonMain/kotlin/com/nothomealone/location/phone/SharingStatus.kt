@@ -12,8 +12,13 @@ import com.nothomealone.members.MembersRepository
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.location_phone_names_and
 import com.nothomealone.resources.location_phone_notification_connections
+import com.nothomealone.resources.location_phone_notification_integrations
 import com.nothomealone.resources.location_phone_notification_own_reminders
 import com.nothomealone.resources.location_phone_notification_own_reminders_and_connections
+import com.nothomealone.resources.location_phone_notification_own_reminders_and_integrations
+import com.nothomealone.resources.location_phone_notification_people_and_integrations
+import com.nothomealone.resources.location_phone_notification_people_and_own_reminders
+import com.nothomealone.resources.location_phone_notification_people_own_reminders_and_integrations
 import com.nothomealone.resources.location_phone_notification_text
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -35,6 +40,8 @@ data class OwnSharingStatus(
     /** A Child whom no Parent lets decide: shares with every Parent, can't pause or stop (location 0002). */
     val childWithoutControl: Boolean,
     val noticeShown: Boolean,
+    /** Whether the server has the one switch over every use of the location; not on an older one. */
+    val oneSwitch: Boolean = false,
 )
 
 /**
@@ -111,6 +118,7 @@ internal fun ownSharingStatus(
         viewers = viewers,
         childWithoutControl = childWithoutControl,
         noticeShown = sharing.noticeShown,
+        oneSwitch = sharing.location != null,
     )
 }
 
@@ -129,14 +137,44 @@ inline fun joinNames(
 suspend fun listNames(names: List<String>): String =
     joinNames(names) { rest, last -> getString(Res.string.location_phone_names_and, rest, last) }
 
-/** The service's notification's text: "Sharing your location with Anna, Tomek and Ewa". */
-suspend fun sharingNotificationText(viewers: List<Member>): String =
-    getString(Res.string.location_phone_notification_text, listNames(viewers.map { it.displayName }))
+/** The service's notification's text while [viewers] see the member: their names, and what [use] sends for beside them. */
+suspend fun sharingNotificationText(
+    viewers: List<Member>,
+    use: PhoneUse.Sharing,
+): String = getString(sharedUseText(use), listNames(viewers.map { it.displayName }))
 
-/** The service's notification's text while nobody in the family sees the location: what [purposes] use it for. */
-fun privateUseText(purposes: Set<PrivatePurpose>): StringResource =
+/** The text that takes the viewers' names, for what [use] sends for beside them. */
+internal fun sharedUseText(use: PhoneUse.Sharing): StringResource {
+    val reminders = PrivatePurpose.OwnReminders in use.also
+    val connections = PrivatePurpose.Connections in use.also
+    return when {
+        reminders && connections -> Res.string.location_phone_notification_people_own_reminders_and_integrations
+        reminders -> Res.string.location_phone_notification_people_and_own_reminders
+        connections -> Res.string.location_phone_notification_people_and_integrations
+        else -> Res.string.location_phone_notification_text
+    }
+}
+
+/** The service's notification's text while nobody in the family sees the location: what [use] sends it for. */
+fun privateUseText(use: PhoneUse.Private): StringResource =
     when {
-        PrivatePurpose.Connections !in purposes -> Res.string.location_phone_notification_own_reminders
-        PrivatePurpose.OwnReminders !in purposes -> Res.string.location_phone_notification_connections
-        else -> Res.string.location_phone_notification_own_reminders_and_connections
+        PrivatePurpose.Connections !in use.purposes -> {
+            Res.string.location_phone_notification_own_reminders
+        }
+
+        PrivatePurpose.OwnReminders !in use.purposes -> {
+            if (use.oneSwitch) {
+                Res.string.location_phone_notification_integrations
+            } else {
+                Res.string.location_phone_notification_connections
+            }
+        }
+
+        use.oneSwitch -> {
+            Res.string.location_phone_notification_own_reminders_and_integrations
+        }
+
+        else -> {
+            Res.string.location_phone_notification_own_reminders_and_connections
+        }
     }

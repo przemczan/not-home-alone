@@ -13,12 +13,20 @@ import com.nothomealone.location.checkin.CheckInRefusal
 import com.nothomealone.location.checkin.CheckInUiState
 import com.nothomealone.location.connections.ConnectionsChoiceUiState
 import com.nothomealone.location.data.ConnectionsChoice
+import com.nothomealone.location.data.LocationSwitch
+import com.nothomealone.location.data.SharingSettings
 import com.nothomealone.location.data.UnknownBecause
 import com.nothomealone.location.phone.LocationFix
 import com.nothomealone.location.reminders.RemindersUiState
 import com.nothomealone.location.reminders.sendingForOwnReminders
 import com.nothomealone.location.setup.MissingSetting
 import com.nothomealone.location.sharing.LocationSharingUiState
+import com.nothomealone.location.turnon.TurnOnActions
+import com.nothomealone.location.turnon.TurnOnFor
+import com.nothomealone.location.turnon.TurnOnPanelUiState
+import com.nothomealone.location.turnon.TurnOnQuestion
+import com.nothomealone.location.turnon.TurnOnUiState
+import com.nothomealone.location.turnon.turnOnPanel
 import com.nothomealone.location.ui.map.LocationMapActions
 import com.nothomealone.location.ui.map.LocationMapContent
 import com.nothomealone.location.ui.map.MapPanel
@@ -49,6 +57,8 @@ class YourLocationScreenshotTest {
         val reminders: RemindersUiState = RemindersUiState(),
         val connections: ConnectionsChoice? = null,
         val fontScale: Float = 1f,
+        val locationAllowed: Boolean = true,
+        val turnOnFor: TurnOnFor? = null,
         val act: ComposeUiTest.() -> Unit = {},
     )
 
@@ -68,6 +78,55 @@ class YourLocationScreenshotTest {
 
     /** Anna said yes before it covered sending without sharing. */
     private val earlierYes = LocationStates.annaKnown.copy(withoutSharing = false)
+
+    /** Anna's one location switch: on, on with nobody, paused and off. */
+    private val on = LocationStates.annasSharing.copy(location = LocationSwitch.On)
+    private val nobody = LocationStates.nobodyChosen.copy(location = LocationSwitch.On)
+    private val paused = LocationStates.annasPause.copy(location = LocationSwitch.Paused)
+    private val off = on.copy(location = LocationSwitch.Off, stopped = true)
+
+    /** [sharing] with a reminder and integrations using the location too. */
+    private fun used(
+        panel: MapPanel?,
+        sharing: SharingSettings,
+        locationAllowed: Boolean = true,
+        turnOnFor: TurnOnFor? = null,
+        fontScale: Float = 1f,
+        connections: ConnectionsChoice = LocationStates.annaKnown,
+    ) = Scene(
+        panel,
+        sharingState(sharing),
+        reminders = sendingForOwnReminders,
+        connections = connections,
+        locationAllowed = locationAllowed,
+        turnOnFor = turnOnFor,
+        fontScale = fontScale,
+    )
+
+    private val switchScenes: Map<String, Scene> =
+        mapOf(
+            "location-switch-on" to used(MapPanel.YourLocation, on),
+            "location-switch-nobody" to used(MapPanel.YourLocation, nobody),
+            "location-switch-paused" to used(MapPanel.YourLocation, paused),
+            "location-switch-off" to used(MapPanel.YourLocation, off),
+            "location-switch-off-text-200" to used(MapPanel.YourLocation, off, fontScale = 2f),
+            "location-switch-not-allowed" to used(MapPanel.YourLocation, on, locationAllowed = false),
+            "location-switch-map-off" to used(null, off),
+            "location-switch-map-not-allowed" to used(null, on, locationAllowed = false),
+            "location-switch-pause" to used(MapPanel.Pause, on),
+            "location-switch-turn-off" to used(MapPanel.TurnOff, on),
+            "location-switch-who-sees-you" to used(MapPanel.WhoSeesYou, on),
+            "location-switch-who-sees-you-nobody-older-yes" to used(MapPanel.WhoSeesYou, nobody, connections = earlierYes),
+            "location-switch-who-sees-you-paused" to used(MapPanel.WhoSeesYou, paused),
+            "location-switch-who-sees-you-off" to used(MapPanel.WhoSeesYou, off),
+            "location-switch-turn-on" to used(MapPanel.YourLocation, off, turnOnFor = TurnOnFor.Switch),
+            "location-switch-child-without-control" to
+                Scene(
+                    MapPanel.YourLocation,
+                    sharingState(LocationStates.olasSharing.copy(location = LocationSwitch.On), me = LocationStates.olaSignedIn),
+                    connections = LocationStates.annaKnown.copy(withoutSharing = false, parentDecides = true),
+                ),
+        )
 
     private val scenes: Map<String, Scene> =
         mapOf(
@@ -124,6 +183,11 @@ class YourLocationScreenshotTest {
                 ),
         )
 
+    private fun questionOf(
+        scene: Scene,
+        turnOnFor: TurnOnFor,
+    ) = TurnOnQuestion(turnOnFor, (scene.sharing.sharing as LoadState.Content).data, scene.reminders.needingLocation, scene.connections)
+
     @Composable
     private fun Draw(scene: Scene) {
         LocationMapContent(
@@ -137,6 +201,7 @@ class YourLocationScreenshotTest {
                     checkIn = scene.checkIn,
                     reminders = scene.reminders,
                     connections = ConnectionsChoiceUiState(LoadState.Content(scene.connections, LocationStates.LOADED_AT)),
+                    locationAllowed = scene.locationAllowed,
                 ),
             canSetUpMap = false,
             now = LocationStates.NOW,
@@ -144,13 +209,20 @@ class YourLocationScreenshotTest {
             actions = LocationMapActions(onCheckIn = {}),
             timeZone = TimeZone.UTC,
             panels = rememberMapPanels(scene.panel),
+            turnOnPanel =
+                scene.turnOnFor?.let {
+                    turnOnPanel(
+                        TurnOnPanelUiState(TurnOnUiState(it, questionOf(scene, it))),
+                        TurnOnActions(),
+                    )
+                },
         )
     }
 
     @Test
     fun yourLocationLooksAsRecorded() {
         val failures = mutableListOf<String>()
-        scenes.forEach { (key, scene) ->
+        (scenes + switchScenes).forEach { (key, scene) ->
             listOf(ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
                 val path = "screenshots/screens/$key-${mode.name.lowercase()}.png"
                 try {

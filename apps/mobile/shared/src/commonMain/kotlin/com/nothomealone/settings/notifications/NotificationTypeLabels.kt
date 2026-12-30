@@ -8,6 +8,7 @@ import com.nothomealone.resources.allStringResources
 import com.nothomealone.resources.ic_at_sign
 import com.nothomealone.resources.ic_ban
 import com.nothomealone.resources.ic_bell
+import com.nothomealone.resources.ic_bell_plus
 import com.nothomealone.resources.ic_bot
 import com.nothomealone.resources.ic_cake
 import com.nothomealone.resources.ic_calendar
@@ -33,6 +34,7 @@ import com.nothomealone.resources.ic_undo_2
 import com.nothomealone.resources.ic_user
 import com.nothomealone.resources.ic_users
 import com.nothomealone.resources.ic_webhook
+import com.nothomealone.resources.location_notifications_your_location_title
 import com.nothomealone.resources.mobile_push_types_arrivals
 import com.nothomealone.resources.mobile_push_types_birthdays
 import com.nothomealone.resources.mobile_push_types_check_ins
@@ -110,6 +112,8 @@ private val looks: Map<String, NotificationTypeLook> =
         "location.control-handed-over" to NotificationTypeLook(Res.drawable.ic_user, Res.string.mobile_push_types_control_handed_over),
         "location.control-taken-back" to NotificationTypeLook(Res.drawable.ic_users, Res.string.mobile_push_types_control_taken_back),
         "location.home-or-away" to NotificationTypeLook(Res.drawable.ic_plug, Res.string.mobile_push_types_connections_know),
+        "location.reminder" to NotificationTypeLook(Res.drawable.ic_bell_plus),
+        "location.your-location" to NotificationTypeLook(Res.drawable.ic_map_pin, Res.string.location_notifications_your_location_title),
         "rewards.reward-purchase-waiting" to NotificationTypeLook(Res.drawable.ic_trophy, Res.string.mobile_push_types_rewards_waiting),
         "rewards.purchase-given" to NotificationTypeLook(Res.drawable.ic_gift, Res.string.mobile_push_types_rewards_given),
         "rewards.purchase-turned-down" to NotificationTypeLook(Res.drawable.ic_ban, Res.string.mobile_push_types_rewards_turned_down),

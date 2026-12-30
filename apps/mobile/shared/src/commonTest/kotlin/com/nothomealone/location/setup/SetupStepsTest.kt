@@ -8,6 +8,7 @@ import com.nothomealone.location.LocationSetupRoute
 import com.nothomealone.location.LocationStates
 import com.nothomealone.shell.ShellNavigator
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -91,9 +92,9 @@ class SetupStepsTest {
         val phone = FakePhoneSetup(PhoneReadiness(background = false))
         val switchedOn = StepsBeforeSharing(phone) { started++ }
 
-        switchedOn.switchedOn(navigator)
+        switchedOn.switchedOn(navigator, everyUse = false)
         phone.readiness = PhoneReadiness()
-        switchedOn.switchedOn(navigator)
+        switchedOn.switchedOn(navigator, everyUse = false)
 
         assertEquals(listOf<Any>(LocationSetupRoute()), navigator.pushed)
         assertEquals(1, started)
@@ -105,7 +106,7 @@ class SetupStepsTest {
             val navigator = RecordingNavigator()
             val phone = FakePhoneSetup(PhoneReadiness(location = false))
             val shares = MutableStateFlow(false)
-            val steps = StepsOnFirstOpen(phone, flowOf(signedIn(LocationStates.olaSignedIn)), shares, flowOf(false))
+            val steps = StepsOnFirstOpen(phone, flowOf(signedIn(LocationStates.olaSignedIn)), shares, flowOf(false), flowOf(false))
 
             val run = launch { steps.run(navigator) }
             runCurrent()
@@ -122,7 +123,7 @@ class SetupStepsTest {
         runTest {
             val navigator = RecordingNavigator()
             val phone = FakePhoneSetup(PhoneReadiness(location = false))
-            val steps = StepsOnFirstOpen(phone, flowOf(signedIn(LocationStates.annaSignedIn)), flowOf(true), flowOf(false))
+            val steps = StepsOnFirstOpen(phone, flowOf(signedIn(LocationStates.annaSignedIn)), flowOf(true), flowOf(false), flowOf(false))
 
             val run = launch { steps.run(navigator) }
             runCurrent()
@@ -137,7 +138,8 @@ class SetupStepsTest {
         runTest {
             val navigator = RecordingNavigator()
             val phone = FakePhoneSetup(PhoneReadiness(location = false))
-            val steps = StepsOnFirstOpen(phone, flowOf(signedIn(LocationStates.annaSignedIn)), flowOf(false), flowOf(false, true))
+            val steps =
+                StepsOnFirstOpen(phone, flowOf(signedIn(LocationStates.annaSignedIn)), flowOf(false), flowOf(false, true), flowOf(false))
 
             steps.run(navigator)
             steps.run(navigator)
@@ -151,7 +153,7 @@ class SetupStepsTest {
             val navigator = RecordingNavigator()
             val phone = FakePhoneSetup(PhoneReadiness(location = false))
             val sends = MutableStateFlow(false)
-            val steps = StepsOnFirstOpen(phone, flowOf(signedIn(LocationStates.annaSignedIn)), flowOf(false), sends)
+            val steps = StepsOnFirstOpen(phone, flowOf(signedIn(LocationStates.annaSignedIn)), flowOf(false), sends, flowOf(false))
 
             val run = launch { steps.run(navigator) }
             runCurrent()
@@ -161,6 +163,44 @@ class SetupStepsTest {
 
             assertEquals(emptyList(), navigator.pushed)
         }
+
+    @Test
+    fun locationTurnedOnElsewhereOpensTheStepsOnceOnAPhoneThatDoesNotAllowIt() =
+        runTest {
+            val navigator = RecordingNavigator()
+            val phone = FakePhoneSetup(PhoneReadiness(location = false))
+            val sends = MutableStateFlow(false)
+            val steps = everyUseSteps(phone, sends)
+
+            val run = launch { steps.run(navigator) }
+            runCurrent()
+            assertEquals(emptyList(), navigator.pushed)
+            sends.value = true
+            run.join()
+            steps.run(navigator)
+
+            assertEquals(listOf<Any>(LocationSetupRoute(everyUse = true)), navigator.pushed)
+        }
+
+    @Test
+    fun locationTurnedOnHereOrAllowedAlreadyOpensNoSecondSteps() =
+        runTest {
+            val navigator = RecordingNavigator()
+            everyUseSteps(FakePhoneSetup(PhoneReadiness(batteryOptimised = true)), flowOf(true)).run(navigator)
+
+            val phone = FakePhoneSetup(PhoneReadiness(location = false))
+            val run = launch { everyUseSteps(phone, flowOf(true)).run(navigator) }
+            runCurrent()
+            phone.recordStepsOpened(SetupUse.EveryUse)
+            run.join()
+
+            assertEquals(emptyList(), navigator.pushed)
+        }
+
+    private fun everyUseSteps(
+        phone: PhoneSetup,
+        sends: Flow<Boolean>,
+    ) = StepsOnFirstOpen(phone, flowOf(signedIn(LocationStates.annaSignedIn)), flowOf(false), flowOf(false), sends)
 
     private fun signedIn(member: SignedInMember) = SessionState.SignedIn(testServer, member, Family("Nowakowie"))
 }

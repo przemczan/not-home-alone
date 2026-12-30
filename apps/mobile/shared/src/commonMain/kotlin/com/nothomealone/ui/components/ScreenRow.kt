@@ -311,6 +311,7 @@ internal fun RowArrow(opensWeb: Boolean = false) =
  * One of a long set to pick from, such as the lists: its [text] over a [supporting] line, with a check at its end
  * while [picked] (docs/mobile-app/ui-guidelines.md, section 4). An [icon] or a [lead], such as a member's avatar,
  * goes before the text. A short set is chips instead. One not [enabled] can't be picked now, as when enough are.
+ * With [wrap] its words are never cut, for a choice that must be read whole.
  */
 @Composable
 fun PickRow(
@@ -322,6 +323,7 @@ fun PickRow(
     icon: DrawableResource? = null,
     lead: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
+    wrap: Boolean = false,
 ) {
     RowBox(
         minHeight = if (supporting != null) NhaSpacing.space16 else NhaSpacing.space13,
@@ -337,7 +339,7 @@ fun PickRow(
         } else if (icon != null) {
             LeadSlot { Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.foreground) }
         }
-        RowWords(title = text, supporting = supporting, value = null, wrap = largeText)
+        RowWords(title = text, supporting = supporting, value = null, wrap = wrap || largeText)
         // The row says it is picked, so the check isn't read too.
         if (picked) Icon(icon = Res.drawable.ic_check, contentDescription = null, tint = NhaTheme.colors.foreground)
     }

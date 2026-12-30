@@ -11,6 +11,8 @@ import com.nothomealone.location.checkin.CheckInActions
 import com.nothomealone.location.checkin.CheckInNotices
 import com.nothomealone.location.checkin.CheckInViewModel
 import com.nothomealone.location.checkin.checkInPanel
+import com.nothomealone.location.turnon.TurnOnViewModel
+import com.nothomealone.location.turnon.turnOnSlot
 import com.nothomealone.modules.TodayAdding
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_map_pin_check
@@ -35,22 +37,34 @@ object CheckInTodayAdding : TodayAdding {
         navigator: ShellNavigator,
         snackbar: SnackbarHostState,
         onClosed: () -> Unit,
-    ): DockPanel? = todayCheckInPanel(snackbar, onClosed, koinViewModel())
+    ): DockPanel? = todayCheckInPanel(navigator, snackbar, onClosed, koinViewModel(), koinViewModel(key = "location-turn-on"))
 }
 
-/** The map's check-in panel, open from the start; [onClosed] once it closed with nothing on its way. */
+/**
+ * The map's check-in panel, open from the start, with the question to turn location on in its place while that is asked;
+ * [onClosed] once it closed with nothing on its way.
+ */
 @Composable
 internal fun todayCheckInPanel(
+    navigator: ShellNavigator,
     snackbar: SnackbarHostState,
     onClosed: () -> Unit,
     viewModel: CheckInViewModel,
+    turnOnViewModel: TurnOnViewModel,
 ): DockPanel? {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var closed by remember { mutableStateOf(false) }
     LaunchedEffect(viewModel) { viewModel.onOpen() }
     // Closed while it sends, it stays until the answer: "Check-in sent" would else wait for the next opening.
     LaunchedEffect(closed, uiState.sending) { if (closed && !uiState.sending) onClosed() }
-    CheckInNotices(viewModel, snackbar, onSent = { closed = true })
+    val turnOnPanel = turnOnSlot(navigator, turnOnViewModel)
+    CheckInNotices(
+        viewModel = viewModel,
+        snackbar = snackbar,
+        onSent = { closed = true },
+        onAskToTurnOn = turnOnViewModel::ask,
+        askingToTurnOn = turnOnPanel != null,
+    )
     if (closed) return null
-    return checkInPanel(uiState, remember(viewModel) { CheckInActions(viewModel) }, onClose = { closed = true })
+    return turnOnPanel ?: checkInPanel(uiState, remember(viewModel) { CheckInActions(viewModel) }, onClose = { closed = true })
 }

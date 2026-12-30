@@ -6,6 +6,7 @@ import com.nothomealone.location.data.LocationQueries
 import com.nothomealone.location.phone.SendingWithoutSharing
 import com.nothomealone.location.reminders.FakeRemindersRepository
 import com.nothomealone.location.reminders.RemindAtPlaceAction
+import com.nothomealone.location.setup.FakePhoneSetup
 import com.nothomealone.modules.ModuleAccess
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModulePermission
@@ -21,7 +22,13 @@ import kotlin.time.Clock
 class LocationModuleEntryTest {
     private val entry =
         LocationModuleEntry(
-            RemindAtPlaceAction(FakeRemindersRepository(), emptyFlow(), SendingWithoutSharing(canSend = true), Clock.System),
+            RemindAtPlaceAction(
+                FakeRemindersRepository(),
+                emptyFlow(),
+                SendingWithoutSharing(canSend = true),
+                FakePhoneSetup(),
+                Clock.System,
+            ),
         )
     private val mapAndHistory = setOf(LocationQueries.MEMBERS, LocationQueries.HISTORY)
     private val places =
@@ -50,6 +57,8 @@ class LocationModuleEntryTest {
                 "location.place-deleted" to places,
                 "location.map-changed" to setOf(LocationQueries.MAP),
                 "location.reminders-changed" to setOf(LocationQueries.REMINDERS),
+                "location.own-location-changed" to
+                    setOf(LocationQueries.SHARING, LocationQueries.CONNECTIONS_CHOICE, LocationQueries.MEMBERS),
                 LiveProtocol.NOTIFICATIONS_CHANGED to setOf(LocationQueries.CONNECTIONS_CHOICE),
                 LiveProtocol.MODULE_SWITCHED to setOf(LocationQueries.ROOT),
                 LiveProtocol.PERMISSIONS_CHANGED to setOf(LocationQueries.ROOT),
@@ -62,7 +71,7 @@ class LocationModuleEntryTest {
     fun itSubscribesToItsOwnEventsOnlyNotThePlatforms() {
         val events = entry.liveEvents
 
-        assertEquals(7, events.size)
+        assertEquals(8, events.size)
         assertTrue(events.all { it.startsWith("location.") })
         LiveProtocol.platformEvents.forEach { assertTrue(it !in events, it) }
     }

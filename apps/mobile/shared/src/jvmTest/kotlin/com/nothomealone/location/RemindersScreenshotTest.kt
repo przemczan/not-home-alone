@@ -27,8 +27,12 @@ import com.nothomealone.location.reminders.ReminderForm
 import com.nothomealone.location.reminders.RemindersActions
 import com.nothomealone.location.reminders.RemindersContent
 import com.nothomealone.location.reminders.RemindersUiState
+import com.nothomealone.location.reminders.annaOff
+import com.nothomealone.location.reminders.annaPaused
+import com.nothomealone.location.reminders.annasLocation
 import com.nothomealone.location.reminders.buyMilk
 import com.nothomealone.location.setup.PhoneReadiness
+import com.nothomealone.location.sharing.YourSharing
 import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.theme.ThemeMode
@@ -62,6 +66,7 @@ class RemindersScreenshotTest {
             places = LocationStates.places,
             onMap = LocationStates.atSchool,
             members = LocationStates.family,
+            yourLocation = annasLocation(),
         )
 
     private val batteries =
@@ -123,6 +128,22 @@ class RemindersScreenshotTest {
         waitForIdle()
     }
 
+    /** Anna's one location switch isn't on: her own reminders wait. */
+    private fun waiting(yourLocation: YourSharing): RemindersUiState {
+        val why = ReminderNotWorking(ReminderProblem.OwnLocationNotUsed, yourLocation.pausedUntil)
+        return state(
+            reminders =
+                listOf(
+                    batteries.copy(notWorking = why),
+                    buyMilk.copy(group = ReminderGroup.NotWorking, notWorking = why),
+                    reminders.first { it.id == "r5" },
+                ),
+            family = family.copy(yourLocation = yourLocation),
+        )
+    }
+
+    private fun aboutAnna() = ReminderForm(typed = "Buy batteries").apply { place = batteries.place }
+
     private val viewOnly = OwnLocationForReminders(on = false, blockedBy = OwnLocationBlock.ViewOnly)
 
     private val scenes: Map<String, Scene> =
@@ -149,6 +170,10 @@ class RemindersScreenshotTest {
             "location-reminder-form" to Scene(state(), form = { ReminderForm(reminder = reminders.first { it.id == "r4" }) }),
             "location-reminder-form-text-200" to
                 Scene(state(), form = { ReminderForm(reminder = reminders.first { it.id == "r5" }) }, fontScale = 2f),
+            "location-reminders-switch-off" to Scene(waiting(annaOff)),
+            "location-reminders-switch-paused" to Scene(waiting(annaPaused)),
+            "location-reminder-form-switch-off" to Scene(waiting(annaOff), form = ::aboutAnna),
+            "location-reminder-form-switch-paused" to Scene(waiting(annaPaused), form = ::aboutAnna),
             "location-reminder-form-place" to
                 Scene(state(), form = { ReminderForm(reminder = buyMilk).apply { pickingPlace = true } }),
         )

@@ -4847,7 +4847,8 @@
     <item quantity="other">%1$s przypomnienia o tobie przestało działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi.</item>
   </plurals>
   <string name="location_notifications_your_location_title">Twoja lokalizacja</string>
-  <string name="location_phone_connections_choose_aplace">Wybierz miejsce dla połączeń</string>
+  <string name="location_phone_check_in_shared_device">Ten telefon jest zalogowany jako urządzenie współdzielone, więc nie może włączyć twojej lokalizacji. Zamelduj się z własnego telefonu.</string>
+  <string name="location_phone_connections_choose_aplace">Wybierz miejsce dla integracji</string>
   <string name="location_phone_connections_in_use_status">lokalizacja w użyciu</string>
   <string name="location_phone_connections_shared_device">Ten telefon jest zalogowany jako urządzenie współdzielone, więc może to tylko wyłączyć. Zezwól na to we własnym telefonie.</string>
   <string name="location_phone_connections_still_sends">Telefon nadal wysyła do tego lokalizację. Nikt z rodziny jej nie widzi.</string>
@@ -4939,6 +4940,8 @@
   <string name="location_phone_may_stop_battery_saver_hint">Wyłącza lokalizację, gdy ekran jest wygaszony</string>
   <string name="location_phone_may_stop_battery_saver_title">Oszczędzanie baterii jest włączone</string>
   <string name="location_phone_may_stop_body">Udostępniasz lokalizację, ale ten telefon może przestać ją wysyłać.</string>
+  <string name="location_phone_may_stop_every_use_body">Twoja lokalizacja jest włączona, ale ten telefon może przestać ją wysyłać.</string>
+  <string name="location_phone_may_stop_every_use_title">Lokalizacja może przestać działać</string>
   <string name="location_phone_may_stop_fix">Napraw</string>
   <string name="location_phone_may_stop_location_off_hint">Włącz lokalizację</string>
   <string name="location_phone_may_stop_location_off_title">Lokalizacja jest wyłączona</string>
@@ -4954,8 +4957,13 @@
   <string name="location_phone_notice_title">Udostępniasz swoją lokalizację</string>
   <string name="location_phone_notification_channel">Udostępnianie lokalizacji</string>
   <string name="location_phone_notification_connections">Służy do informowania połączeń, w których miejscach jesteś. Nikt z rodziny jej nie widzi.</string>
+  <string name="location_phone_notification_integrations">Służy do informowania integracji, w których miejscach jesteś. Nikt z rodziny jej nie widzi.</string>
   <string name="location_phone_notification_own_reminders">Tylko do twoich przypomnień. Nikt inny jej nie widzi.</string>
   <string name="location_phone_notification_own_reminders_and_connections">Służy do twoich przypomnień i do informowania połączeń, w których miejscach jesteś. Nikt z rodziny jej nie widzi.</string>
+  <string name="location_phone_notification_own_reminders_and_integrations">Służy do twoich przypomnień i do informowania integracji, w których miejscach jesteś. Nikt z rodziny jej nie widzi.</string>
+  <string name="location_phone_notification_people_and_integrations">Widzą ją: %1$s. Służy też do informowania integracji, w których miejscach jesteś.</string>
+  <string name="location_phone_notification_people_and_own_reminders">Widzą ją: %1$s. Służy też do twoich przypomnień.</string>
+  <string name="location_phone_notification_people_own_reminders_and_integrations">Widzą ją: %1$s. Służy też do twoich przypomnień i do informowania integracji, w których miejscach jesteś.</string>
   <string name="location_phone_notification_text">Udostępniasz lokalizację: %1$s</string>
   <string name="location_phone_notification_title">Udostępniasz swoją lokalizację</string>
   <string name="location_phone_notification_using">Twoja lokalizacja jest używana</string>
@@ -5035,6 +5043,12 @@
   <string name="location_phone_reminders_turn_on_location">Włącz lokalizację</string>
   <string name="location_phone_reminders_use_place">Użyj tego miejsca</string>
   <string name="location_phone_reminders_used_status">używana do twoich przypomnień</string>
+  <plurals name="location_phone_reminders_wait_for_location">
+    <item quantity="one">%1$d czeka na twoją lokalizację</item>
+    <item quantity="few">%1$d czekają na twoją lokalizację</item>
+    <item quantity="many">%1$d czeka na twoją lokalizację</item>
+    <item quantity="other">%1$d czeka na twoją lokalizację</item>
+  </plurals>
   <string name="location_phone_reminders_what_to_remember">O czym pamiętać</string>
   <string name="location_phone_setup_activity_lead">Gdy się nie ruszasz, telefon rzadziej sprawdza, gdzie jest, i oszczędza baterię. Android daje aplikacji znać, gdy ruszasz.</string>
   <string name="location_phone_setup_activity_not_needed_body">Udostępnianie działa tak samo bez tego.</string>
@@ -5119,9 +5133,54 @@
   <string name="location_phone_sharing_shared_device">Ten telefon jest zalogowany jako urządzenie współdzielone, więc nie może włączyć udostępniania ani dodać nikogo nowego.</string>
   <string name="location_phone_sharing_who_sees_where">Na mapie, w Twojej historii i w powiadomieniach o miejscach</string>
   <string name="location_phone_sharing_with_someone_off">Komuś, kto teraz Cię nie widzi</string>
+  <string name="location_phone_turn_on_asks_next_body">Wybierz „Podczas używania aplikacji”.</string>
+  <string name="location_phone_turn_on_asks_next_body_iphone">Wybierz „Pozwalaj, gdy używam aplikacji”.</string>
+  <string name="location_phone_turn_on_asks_next_title">Potem zapyta telefon</string>
+  <string name="location_phone_turn_on_battery_lead">Aby oszczędzać baterię, Android zamyka aplikacje, których według niego nie używasz. Dzięki tym przełącznikom lokalizacja działa dalej.</string>
+  <plurals name="location_phone_turn_on_check_in">
+    <item quantity="one">%1$s dowie się, gdzie teraz jesteś. Potem lokalizacja pozostanie włączona.</item>
+    <item quantity="few">%1$s dowiedzą się, gdzie teraz jesteś. Potem lokalizacja pozostanie włączona.</item>
+    <item quantity="many">%1$s dowiedzą się, gdzie teraz jesteś. Potem lokalizacja pozostanie włączona.</item>
+    <item quantity="other">%1$s dowiedzą się, gdzie teraz jesteś. Potem lokalizacja pozostanie włączona.</item>
+  </plurals>
+  <string name="location_phone_turn_on_confirm_check_in">Włącz i zamelduj się</string>
+  <string name="location_phone_turn_on_not_needed_body">Bez tego lokalizacja działa tak samo.</string>
+  <string name="location_phone_turn_on_reminder_set">Ustawione. Przyjdzie tylko przy włączonej lokalizacji.</string>
+  <string name="location_phone_turn_on_title_check_in">Włączyć lokalizację, aby się zameldować?</string>
+  <string name="location_phone_turn_on_without_body">Po zamknięciu aplikacji lokalizacja przestaje działać, a przypomnienia nie przychodzą.</string>
+  <string name="location_phone_turn_on_without_body_iphone">Lokalizacja działa tylko, gdy aplikacja jest otwarta na ekranie, i tylko wtedy przychodzą przypomnienia.</string>
   <string name="location_phone_you_dot">Ty</string>
   <string name="location_phone_you_dot_not_sharing">Ty, nie udostępniasz</string>
   <string name="location_phone_you_dot_paused">Ty, wstrzymane</string>
+  <string name="location_phone_your_location_allow">Zezwól</string>
+  <string name="location_phone_your_location_allow_on_this_phone">Zezwól na lokalizację w telefonie</string>
+  <string name="location_phone_your_location_choosing_asks">Gdy kogoś wybierzesz, zapytamy o jej włączenie.</string>
+  <string name="location_phone_your_location_not_allowed_body">Dlatego nic jeszcze nie działa, choć jest włączona.</string>
+  <string name="location_phone_your_location_not_allowed_title">Ten telefon nie pozwala aplikacji używać twojej lokalizacji</string>
+  <string name="location_phone_your_location_not_sending">Ten telefon nie wysyła twojej lokalizacji</string>
+  <string name="location_phone_your_location_off">Nic jej nie używa i nikt cię nie widzi</string>
+  <string name="location_phone_your_location_on_nobody">Lokalizacja włączona · nikt cię nie widzi</string>
+  <string name="location_phone_your_location_outside_family">Poza rodziną</string>
+  <string name="location_phone_your_location_paused_until">Twoja lokalizacja jest wstrzymana do %1$s</string>
+  <plurals name="location_phone_your_location_still_sends_both">
+    <item quantity="one">Telefon nadal wysyła lokalizację do %1$d przypomnienia i dla integracji.</item>
+    <item quantity="few">Telefon nadal wysyła lokalizację do %1$d przypomnień i dla integracji.</item>
+    <item quantity="many">Telefon nadal wysyła lokalizację do %1$d przypomnień i dla integracji.</item>
+    <item quantity="other">Telefon nadal wysyła lokalizację do %1$d przypomnienia i dla integracji.</item>
+  </plurals>
+  <string name="location_phone_your_location_still_sends_integrations">Telefon nadal wysyła lokalizację dla integracji.</string>
+  <plurals name="location_phone_your_location_still_sends_reminders">
+    <item quantity="one">Telefon nadal wysyła lokalizację do %1$d przypomnienia.</item>
+    <item quantity="few">Telefon nadal wysyła lokalizację do %1$d przypomnień.</item>
+    <item quantity="many">Telefon nadal wysyła lokalizację do %1$d przypomnień.</item>
+    <item quantity="other">Telefon nadal wysyła lokalizację do %1$d przypomnienia.</item>
+  </plurals>
+  <plurals name="location_phone_your_location_then_see_you">
+    <item quantity="one">Potem %1$s znów cię zobaczy.</item>
+    <item quantity="few">Potem %1$s znów cię zobaczą.</item>
+    <item quantity="many">Potem %1$s znów cię zobaczą.</item>
+    <item quantity="other">Potem %1$s znów cię zobaczą.</item>
+  </plurals>
   <string name="location_place_picker_empty">Rodzina nie ma jeszcze miejsc. Dodaj je w Lokalizacji.</string>
   <string name="location_place_picker_family">Jedno z miejsc twojej rodziny</string>
   <string name="location_place_picker_load_failed">Nie udało się wczytać miejsc.</string>

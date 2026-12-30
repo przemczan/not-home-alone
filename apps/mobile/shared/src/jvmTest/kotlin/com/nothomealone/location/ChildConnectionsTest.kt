@@ -21,10 +21,13 @@ class ChildConnectionsTest {
 
     private fun loaded(choice: ConnectionsChoice?) = LoadState.Content(choice, LocationStates.LOADED_AT)
 
-    private fun ComposeUiTest.show(uiState: ConnectionsChoiceUiState) {
+    private fun ComposeUiTest.show(
+        uiState: ConnectionsChoiceUiState,
+        oneSwitch: Boolean = false,
+    ) {
         setContent {
             LocationHost {
-                ChildConnectionsRows(uiState, "Ola", onChange = { events += "change $it" }, onRetry = { events += "retry" })
+                ChildConnectionsRows(uiState, "Ola", oneSwitch, onChange = { events += "change $it" }, onRetry = { events += "retry" })
             }
         }
         waitForIdle()
@@ -41,6 +44,26 @@ class ChildConnectionsTest {
 
             assertEquals(listOf("change false"), events)
         }
+
+    @Test
+    fun withTheOneSwitchItSpeaksOfIntegrationsAndOnlyWhileOneAsks() {
+        runComposeUiTest {
+            show(ConnectionsChoiceUiState(loaded(LocationStates.annaKnown)), oneSwitch = true)
+
+            onNode(hasText("Share Ola's places with integrations")).assertExists()
+            onNode(
+                hasText("They learn only whether Ola is at one of these places: Home, School. Ola sees", substring = true),
+            ).assertExists()
+            onNode(hasTestTag("location-child-connections")).performClick()
+
+            assertEquals(listOf("change false"), events)
+        }
+        runComposeUiTest {
+            show(ConnectionsChoiceUiState(loaded(LocationStates.annaKnown.copy(connections = emptyList()))), oneSwitch = true)
+
+            onNode(hasTestTag("location-child-connections")).assertDoesNotExist()
+        }
+    }
 
     @Test
     fun aChangeThatCouldntBeSavedAndWhyItIsUnknownAreSaid() =

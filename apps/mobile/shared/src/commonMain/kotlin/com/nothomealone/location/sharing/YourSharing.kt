@@ -31,6 +31,13 @@ data class YourSharing(
     val childWithControl: Boolean
         get() = me.role == MemberRole.Child && settings.decidesOwnLocation == true
 
+    /**
+     * Whether the member has the one switch over every use of their location
+     * (docs/location/decisions/0012-one-location-switch.md): not on a server older than it, nor as a Child without control.
+     */
+    val hasSwitch: Boolean
+        get() = settings.location != null && !childWithoutControl
+
     val stopped: Boolean
         get() = !childWithoutControl && settings.stopped
 
@@ -60,9 +67,17 @@ data class YourSharing(
             return others.filter { it.id in ids }
         }
 
-    /** Who already sees the member, so isn't offered a temporary share: a Child's Parents always do. */
+    /**
+     * Who already sees the member, so isn't offered a temporary share: a Child's Parents always do. With the one switch
+     * paused or off nobody does, so anyone may be picked.
+     */
     val alreadySeeing: List<Member>
-        get() = if (childWithoutControl) (parents + seeing).distinct() else seeing
+        get() =
+            when {
+                childWithoutControl -> (parents + seeing).distinct()
+                hasSwitch && mode != YourLocationMode.On -> emptyList()
+                else -> seeing
+            }
 
     /** Whom "Share my location for a while" may add. */
     val shareForAWhileCandidates: List<Member>

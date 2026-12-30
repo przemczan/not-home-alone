@@ -84,6 +84,12 @@ interface LocationRepository {
     /** Replaces the member's sharing settings with [change]; answers them as the server keeps them now. */
     suspend fun changeSharing(change: SharingChange): SharingSettings
 
+    /**
+     * Moves the member's one location switch; answers their settings as the server keeps them now. Only for a server
+     * that tells [SharingSettings.location].
+     */
+    suspend fun changeSwitch(change: LocationSwitchChange): SharingSettings
+
     /** Lets [memberIds] see the member until [until], or until it is ended when null; [sharing] loads it in. */
     suspend fun shareForAWhile(
         memberIds: List<String>,
@@ -337,6 +343,20 @@ class ApiLocationRepository(
                 .changeLocationSharing(change.toRequest())
                 .body()
                 .toSharingSettings()
+        return changedTo(settings)
+    }
+
+    override suspend fun changeSwitch(change: LocationSwitchChange): SharingSettings {
+        val settings =
+            signedInApi
+                .api()
+                .changeLocationSwitch(change.toRequest())
+                .body()
+                .toSharingSettings()
+        return changedTo(settings)
+    }
+
+    private suspend fun changedTo(settings: SharingSettings): SharingSettings {
         queryCache.put(LocationQueries.SHARING, settings)
         reloadWhatDependsOnSharing()
         return settings
@@ -364,8 +384,8 @@ class ApiLocationRepository(
     }
 
     /**
-     * Whether the member shares decides whether reminders about themselves can work and what connections are told, and
-     * no live event tells of it.
+     * Whether the member shares decides whether reminders about themselves can work and what connections are told. An
+     * older server sends no live event that tells of it.
      */
     private fun reloadWhatDependsOnSharing() {
         queryCache.invalidate(LocationQueries.REMINDERS)

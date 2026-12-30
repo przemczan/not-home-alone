@@ -8,6 +8,7 @@ import com.nothomealone.location.data.ReminderNotWorking
 import com.nothomealone.location.data.ReminderPlace
 import com.nothomealone.location.data.ReminderProblem
 import com.nothomealone.location.phone.SendingWithoutSharing
+import com.nothomealone.location.setup.FakePhoneSetup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +27,7 @@ import kotlin.test.assertIs
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RemindersViewModelTest {
-    private val family = MutableStateFlow(ReminderFamily(meId = LocationStates.anna.id, canEdit = true))
+    private val family = MutableStateFlow(ReminderFamily(meId = LocationStates.anna.id, canEdit = true, yourLocation = annasLocation()))
     private val loaded = family.value.copy(places = LocationStates.places, onMap = LocationStates.sharing)
     private val came = buyMilk.copy(id = "r2", group = ReminderGroup.Came)
 
@@ -84,6 +85,7 @@ class RemindersViewModelTest {
                 FakeLocationRepository(),
                 this@RemindersViewModelTest.family,
                 SendingWithoutSharing(canSend = true),
+                FakePhoneSetup(),
             )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model

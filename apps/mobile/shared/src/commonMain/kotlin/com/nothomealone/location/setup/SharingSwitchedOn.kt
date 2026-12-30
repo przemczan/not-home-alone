@@ -9,7 +9,11 @@ import com.nothomealone.shell.ShellNavigator
  * the steps of the permission set-up first; [navigator] is where they push.
  */
 fun interface SharingSwitchedOn {
-    fun switchedOn(navigator: ShellNavigator)
+    /** With [everyUse], the member has the one location switch, and the steps are for all that uses their location. */
+    fun switchedOn(
+        navigator: ShellNavigator,
+        everyUse: Boolean,
+    )
 }
 
 /**
@@ -20,7 +24,10 @@ class StepsBeforeSharing(
     private val phone: PhoneSetup,
     private val startSharing: () -> Unit,
 ) : SharingSwitchedOn {
-    override fun switchedOn(navigator: ShellNavigator) {
-        if (dueSteps(phone.read()).isEmpty()) startSharing() else navigator.push(LocationSetupRoute())
+    override fun switchedOn(
+        navigator: ShellNavigator,
+        everyUse: Boolean,
+    ) {
+        if (dueSteps(phone.read()).isEmpty()) startSharing() else navigator.push(LocationSetupRoute(everyUse = everyUse))
     }
 }

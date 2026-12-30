@@ -46,11 +46,12 @@ struct LocationJourney {
     private func allowLocation() async throws {
         move(to: Stop.start)
         try openMap()
-        try robot.tap("See what to fix")
-        robot.keepScreenshot("location-may-stop")
-        try robot.tap(containing: "Location access")
+        try robot.tap("Allow location on this phone")
 
-        try robot.find("Share your location")
+        // The disclosure and who will see the member come before iOS's own question.
+        try robot.find("Turn on location")
+        try robot.find(containing: "NotHomeAlone collects location data")
+        try robot.find("Who will see you")
         robot.keepScreenshot("location-step-while-using")
         try robot.tap("Continue")
         try robot.answerSystem("Allow While Using App")
@@ -61,7 +62,7 @@ struct LocationJourney {
         try robot.answerSystem("Change to Always Allow")
 
         try robot.find(containing: family.mapMember)
-        try robot.expectGone(containing: "See what to fix")
+        try robot.expectGone(containing: "Allow location on this phone")
         robot.keepScreenshot("location-allowed")
         try await expectSeen(at: Stop.start, "The phone's first position")
     }
@@ -119,7 +120,7 @@ struct LocationJourney {
         try openMap()
         try robot.tap("More options")
         try robot.tap("Paused")
-        try robot.find("Pause sharing")
+        try robot.find("Pause location")
         robot.keepScreenshot("location-pause")
         try robot.tap(containing: "Pause until")
         try await server.waitUntil("The member is paused") { try await server.phoneLocation().state == "paused" }
@@ -127,11 +128,15 @@ struct LocationJourney {
         try await travel(from: Stop.afterRest, to: Stop.paused)
         robot.start()
         try openMap()
-        try robot.find(containing: "Paused until")
+        try robot.find(containing: "Your location is paused until")
         robot.keepScreenshot("location-paused")
 
         try robot.tap("More options")
         try robot.tap("On")
+        // The phone allows location by now, so the question comes without the disclosure.
+        try robot.find("Turn on location?")
+        robot.keepScreenshot("location-turn-on-again")
+        try robot.tap("Turn on")
         try await server.waitUntil("The member shares again") { try await server.phoneLocation().state == "sharing" }
         try await travel(from: Stop.paused, to: Stop.resumed)
         try await expectSeen(at: Stop.resumed, "A position once sharing goes on")

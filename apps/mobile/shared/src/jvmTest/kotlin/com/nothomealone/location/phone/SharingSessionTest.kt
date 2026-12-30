@@ -46,7 +46,7 @@ class SharingSessionTest {
         val liveRequests = LiveRequests(clock)
 
         /** What the [SharingCheck] answers, or throws; each call counted in [checks]. */
-        var verdict: () -> SharingVerdict = { SharingVerdict.Send(PhoneUse.Sharing) }
+        var verdict: () -> SharingVerdict = { SharingVerdict.Send(PhoneUse.Sharing()) }
         val recheck = SharingRecheck()
         var checks = 0
         private var ids = 0
@@ -400,7 +400,7 @@ class SharingSessionTest {
             val run = started(rig)
             assertEquals(emptyList(), rig.api.uploads)
 
-            rig.verdict = { SharingVerdict.Send(PhoneUse.Sharing) }
+            rig.verdict = { SharingVerdict.Send(PhoneUse.Sharing()) }
             after(8.seconds)
             assertEquals(listOf(listOf("q1")), rig.uploaded)
 
@@ -457,6 +457,44 @@ class SharingSessionTest {
         }
 
     @Test
+    fun aPauseSetElsewhereEndsARunForOwnRemindersOnceItsEndIsRead() =
+        runTest {
+            val rig = Rig(this)
+            rig.verdict = { SharingVerdict.Send(PhoneUse.Private(setOf(PrivatePurpose.OwnReminders), oneSwitch = true)) }
+            rig.api.upload = {
+                stored(
+                    sharing = UploadLocationPositions200Response.Sharing.paused,
+                    sendFor = emptyList(),
+                    location = UploadLocationPositions200Response.Location.paused,
+                )
+            }
+            val run = started(rig)
+            assertEquals(1, rig.checks)
+
+            deliver(rig)
+            after(LocationTuning.movingSendInterval)
+
+            assertEquals(StopReason.SharingPaused, run.await())
+            assertEquals(2, rig.checks)
+            assertEquals(0, rig.queue.count())
+        }
+
+    @Test
+    fun whatItSendsForBesideSharingFollowsTheAnswersOfAServerWithTheSwitch() =
+        runTest {
+            val on = UploadLocationPositions200Response.Location.on
+            for ((location, also) in listOf(on to setOf(PrivatePurpose.Connections), null to emptySet())) {
+                val rig = Rig(this)
+                rig.queue.add(rig.queued(1), LocationTuning.QUEUE_CAP)
+                rig.api.upload = { stored(sendFor = listOf("connections"), location = location) }
+                val run = started(rig)
+
+                assertEquals(PhoneUse.Sharing(also), rig.session.use.value)
+                run.cancel()
+            }
+        }
+
+    @Test
     fun aRunForOwnRemindersAloneSendsNothingQueuedBeforeIt() =
         runTest {
             val rig = Rig(this)
@@ -476,10 +514,10 @@ class SharingSessionTest {
             rig.verdict = { SharingVerdict.Send(PhoneUse.Private(setOf(PrivatePurpose.OwnReminders))) }
             val run = started(rig)
 
-            rig.verdict = { SharingVerdict.Send(PhoneUse.Sharing) }
+            rig.verdict = { SharingVerdict.Send(PhoneUse.Sharing()) }
             rig.recheck.ask()
             runCurrent()
-            assertEquals(PhoneUse.Sharing, rig.session.use.value)
+            assertEquals(PhoneUse.Sharing(), rig.session.use.value)
 
             deliver(rig)
             rig.verdict = { SharingVerdict.Stop(StopReason.SharingOff) }

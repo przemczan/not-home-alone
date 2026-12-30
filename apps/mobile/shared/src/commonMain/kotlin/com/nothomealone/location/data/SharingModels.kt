@@ -19,6 +19,11 @@ data class SharingSettings(
     val decidesOwnLocation: Boolean?,
     /** The other members with view or edit on Location: the only ones a list may add, as the server refuses the others. */
     val membersWithAccess: Set<String>,
+    /**
+     * The one switch over every use of the member's location (docs/location/decisions/0012-one-location-switch.md); null
+     * from a server older than it, where [stopped] and [pausedUntil] are about sharing with people only.
+     */
+    val location: LocationSwitch? = null,
 ) {
     /** These settings with [change] made, as the server keeps them once it accepts it. */
     fun with(change: SharingChange): SharingSettings =
@@ -28,6 +33,30 @@ data class SharingSettings(
             stopped = change.stopped,
             checkInRecipients = change.checkInRecipients,
         )
+}
+
+/** Whether the member's location may be used at all, for people, their own reminders and integrations alike. */
+enum class LocationSwitch { On, Paused, Off }
+
+/** Where the member's location switch goes, as `PUT /api/v1/location/switch` takes it. */
+sealed interface LocationSwitchChange {
+    /**
+     * On for exactly [shareWith], as the screen named them, empty for nobody. The temporary shares in [temporaryShareIds]
+     * go on and the member's others end.
+     */
+    data class On(
+        val shareWith: List<String>,
+        val temporaryShareIds: List<String>,
+        /** Whether integrations may know which ticked places the member is at; null leaves that choice as it is. */
+        val integrationsMayKnow: Boolean? = null,
+    ) : LocationSwitchChange
+
+    /** Every use waits until [until], when location is on again by itself. */
+    data class Paused(
+        val until: Instant,
+    ) : LocationSwitchChange
+
+    data object Off : LocationSwitchChange
 }
 
 /** "Share my location for a while": [memberIds] see the member from [from] until [until], or until it is ended when null. */

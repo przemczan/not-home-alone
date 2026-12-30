@@ -9,6 +9,7 @@ import com.nothomealone.platform.AppForeground
 import com.nothomealone.platform.NetworkMonitor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
@@ -37,7 +39,7 @@ import kotlin.time.Instant
  *
  * The app's root runs it with [run] (App.kt); a check that fails, such as offline, is tried again when the
  * connection comes back. Each return to the foreground checks again, as sharing may have been switched on on
- * another device, which tells this phone nothing; and once a pause the phone learnt of ends ([PauseEnd]), it
+ * another device; so does the live event that tells an open app of such a change; and once a pause the phone learnt of ends ([PauseEnd]), it
  * checks then. The sharing switch calls [switchedOn], and a pause or a stop on this phone [switchedOff]. The
  * member's own reminders call [privateUseChanged], and [startForPrivateUse] once Android lets the app.
  */
@@ -53,6 +55,8 @@ class LocationSharingStarter(
     private val pauseEnd: PauseEnd,
     private val queue: LocationQueueDao,
     private val recheck: SharingRecheck,
+    /** The live event that the member's own location settings changed, on any of their devices. */
+    private val ownLocationChanged: Flow<Unit>,
     private val clock: Clock,
 ) {
     /** Counts the checks asked for here, so each makes a new one. */
@@ -62,20 +66,23 @@ class LocationSharingStarter(
     suspend fun run() {
         val memberId = session.map { (it as? SessionState.SignedIn)?.member?.id }.distinctUntilChanged()
         val online = networkMonitor.network.map { it != null }.distinctUntilChanged()
-        // Counts the returns to the foreground after the first state, so each one makes a new check.
-        val returns =
-            foreground.inForeground
-                .drop(1)
-                .filter { it }
-                .runningFold(0) { count, _ -> count + 1 }
+        // Counts the returns to the foreground after the first state and the changes heard of, so each one makes a new check.
+        val prompts =
+            merge(
+                foreground.inForeground
+                    .drop(1)
+                    .filter { it }
+                    .map {},
+                ownLocationChanged,
+            ).runningFold(0) { count, _ -> count + 1 }
         combine(
             memberId,
             enabledModules.accessOf(ModuleKeys.LOCATION),
             online,
-            returns,
+            prompts,
             asked,
-        ) { member, access, isOnline, returned, asked ->
-            Check(member, access, isOnline, returned, asked)
+        ) { member, access, isOnline, prompted, asked ->
+            Check(member, access, isOnline, prompted, asked)
         }.distinctUntilChanged()
             .collectLatest { check ->
                 apply(check)
@@ -87,6 +94,15 @@ class LocationSharingStarter(
     fun switchedOn() {
         pauseEnd.forget()
         startOrCheckAgain()
+    }
+
+    /**
+     * The one location switch went on: no pause is left to wake from, and the service starts at once where the phone
+     * [phoneSends] for anything; else it finds out for itself, so its notification doesn't show for nothing.
+     */
+    fun turnedOn(phoneSends: Boolean) {
+        pauseEnd.forget()
+        if (phoneSends) startOrCheckAgain() else privateUseChanged()
     }
 
     /** What the phone sends for beside sharing changed, such as the member's own reminders: it may have to start, or stop. */
@@ -179,8 +195,8 @@ class LocationSharingStarter(
         val memberId: String?,
         val access: ModuleAccess?,
         val online: Boolean,
-        /** How many times the app came back to the foreground, so each return checks again. */
-        val returns: Int,
+        /** How many times the app came back to the foreground or heard of a change, so each one checks again. */
+        val prompts: Int,
         /** How many checks were asked for here. */
         val asked: Int,
     ) {

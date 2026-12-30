@@ -4,7 +4,7 @@ An iPhone takes positions with Core Location's standard updates while it moves,
 and lets iOS suspend the app while it rests. A region around where it rests, and
 significant location changes, wake the app when the member leaves.
 
-- **Status:** agreed, 2026-12-27, in [Sharing this phone's location on iOS](/tasks/5b38601f-b716-45b2-b5c4-507a2e51170a). [Amended](#amendment-2026-12-29-sending-for-connections) 2026-12-29. Partly replaced by [location 0012](../../location/decisions/0012-one-location-switch.md), 2026-12-30, which is decided and not built yet ([what it replaces](#what-location-0012-replaces)).
+- **Status:** agreed, 2026-12-27, in [Sharing this phone's location on iOS](/tasks/5b38601f-b716-45b2-b5c4-507a2e51170a). [Amended](#amendment-2026-12-29-sending-for-connections) 2026-12-29. Partly replaced by [location 0012](../../location/decisions/0012-one-location-switch.md), 2026-12-30, which is built ([what it replaces](#what-location-0012-replaces)).
 
 ## Context
 
@@ -98,7 +98,8 @@ nobody. It changes when the phone sends, not how it collects positions:
 ## What location 0012 replaces
 
 From the release with [location 0012](../../location/decisions/0012-one-location-switch.md),
-Paused and Off stop every use. Until then this decision holds as built.
+Paused and Off stop every use. In app 0.13.0 and older, and with a server from before it, this
+decision holds as written above.
 
 - **In a pause** the app takes no position before the end, for own reminders and
   connections neither. This replaces the last sentence of "A pause that ends with the app

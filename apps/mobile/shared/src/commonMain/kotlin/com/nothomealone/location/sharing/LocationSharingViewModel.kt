@@ -5,10 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.nothomealone.auth.SessionState
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.data.LocationRepository
+import com.nothomealone.location.data.LocationSwitchChange
 import com.nothomealone.location.data.SharingChange
-import com.nothomealone.location.data.SharingSettings
-import com.nothomealone.members.Member
-import com.nothomealone.members.MemberState
+import com.nothomealone.location.turnon.TurnOnFor
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.ModulePermission
 import com.nothomealone.time.nowEachMinute
@@ -35,6 +34,9 @@ import kotlin.time.Instant
  * change that turns the member's sharing on, [SharingNotice.SwitchedOn] says so, so the phone starts sending; one that
  * leaves it not on, a pause, a stop or nobody left to see them, goes to [switchedOff] at once, so the phone stops.
  * Times are on the phone's clock in [timeZone].
+ *
+ * With the one location switch ([YourSharing.hasSwitch]), nothing here turns location on: what needs it on only asks to,
+ * with [SharingNotice.AskToTurnOn], and saves nothing. Undo right after turning off is the one exception.
  */
 class LocationSharingViewModel(
     private val repository: LocationRepository,
@@ -44,6 +46,8 @@ class LocationSharingViewModel(
     permission: Flow<ModulePermission?>,
     private val clock: Clock,
     private val timeZone: TimeZone,
+    /** Undo turned location on again: the phone finds out whether it has something to send for. */
+    private val turnedOnAgain: () -> Unit = {},
     private val switchedOff: SharingSwitchedOff,
 ) : ViewModel() {
     private val local = MutableStateFlow(LocalState())
@@ -54,7 +58,7 @@ class LocationSharingViewModel(
 
     val uiState: StateFlow<LocationSharingUiState> =
         combine(
-            combine(repository.sharing, members.members, session, permission, ::Loaded),
+            combine(repository.sharing, members.members, session, permission, ::YourSharingSources),
             nowEachMinute(clock),
             local,
         ) { loaded, now, local ->
@@ -63,6 +67,9 @@ class LocationSharingViewModel(
                 busy = local.working,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), LocationSharingUiState())
+
+    /** The member has the one location switch. */
+    val hasSwitch: Boolean get() = shown?.hasSwitch == true
 
     private val shown: YourSharing?
         get() = (uiState.value.sharing as? LoadState.Content)?.data
@@ -74,7 +81,10 @@ class LocationSharingViewModel(
     fun onShareWith(
         memberId: String,
         on: Boolean,
-    ) = change { copy(shareWith = toggled(shareWith, memberId, on)) }
+    ) {
+        if (on && shown.isOff) return askToTurnOn(TurnOnFor.Person(memberId))
+        change { copy(shareWith = toggled(shareWith, memberId, on)) }
+    }
 
     /** Save on "Check-ins go to"; the panel closes once it is saved ([SharingNotice.CheckInRecipientsSaved]). */
     fun onCheckInRecipients(memberIds: List<String>) =
@@ -87,11 +97,14 @@ class LocationSharingViewModel(
     ) {
         // Counted from now, not from when the panel opened: a time that passed meanwhile is tomorrow's.
         val until = pauseEnd(length, time, clock.now(), timeZone)
-        change(done = SharingNotice.Paused) { copy(stopped = false, pausedUntil = until) }
+        change(done = SharingNotice.Paused, switchTo = LocationSwitchChange.Paused(until)) { copy(stopped = false, pausedUntil = until) }
     }
 
     /** On in Your location's control: a pause ends now, and sharing that was off goes on again. */
-    fun onTurnOn() = change { copy(stopped = false, pausedUntil = null) }
+    fun onTurnOn() {
+        if (hasSwitch) return askToTurnOn(TurnOnFor.Switch)
+        change { copy(stopped = false, pausedUntil = null) }
+    }
 
     /**
      * Off in Your location's control, at once without a confirm; its snackbar's Undo puts it back ([onUndoStop]). Off
@@ -100,11 +113,21 @@ class LocationSharingViewModel(
     fun onStop() {
         val before = shown ?: return
         if (before.stopped) return
-        change(done = SharingNotice.Stopped(pausedBefore = before.pausedUntil)) { copy(stopped = true, pausedUntil = null) }
+        change(done = SharingNotice.Stopped(pausedBefore = before.pausedUntil), switchTo = LocationSwitchChange.Off) {
+            copy(stopped = true, pausedUntil = null)
+        }
     }
 
     /** Undo on "Location off": sharing as before, or paused until the same moment if it is still ahead. */
-    fun onUndoStop(pausedBefore: Instant?) = change { copy(stopped = false, pausedUntil = pausedBefore?.takeIf { it > clock.now() }) }
+    fun onUndoStop(pausedBefore: Instant?) {
+        val sharing = shown ?: return
+        val pausedUntil = pausedBefore?.takeIf { it > clock.now() }
+        // Exactly whom it was on for: turning off changed neither the people nor the shares for a while.
+        val switchTo =
+            pausedUntil?.let(LocationSwitchChange::Paused)
+                ?: LocationSwitchChange.On(sharing.settings.shareWith, sharing.temporaryShares.map { it.id })
+        change(switchTo = switchTo) { copy(stopped = false, pausedUntil = pausedUntil) }
+    }
 
     /** "Share with …" on "Share for a while"; the panel closes once it is made ([SharingNotice.SharedForAWhile]). */
     fun onShareForAWhile(
@@ -115,24 +138,26 @@ class LocationSharingViewModel(
         val before = shown ?: return
         if (memberIds.isEmpty()) return
         val until = shareEnd(length, time, clock.now(), timeZone)
+        if (before.hasSwitch && before.mode != YourLocationMode.On) return askToTurnOn(TurnOnFor.Share(memberIds, until))
         run {
             val share = repository.shareForAWhile(memberIds, until)
             noticeChannel.send(SharingNotice.SharedForAWhile)
-            if (!before.on && before.with(share).on) noticeChannel.send(SharingNotice.SwitchedOn)
+            if (!before.on && before.with(share).on) noticeChannel.send(before.someoneSeesAgain)
         }
     }
 
     /**
      * The switch of someone who sees the member only for a while, turned off. A share is ended whole, so the others in
      * it get one of their own until the same end first, and never lose sight of the member. The last one to see the
-     * member switches sharing off.
+     * member switches sharing off. While the one switch is off, the others get none: a new share could turn location on
+     * ([location 0012](docs/location/decisions/0012-one-location-switch.md#older-apps-and-other-sides)).
      */
     fun onStopSharingForAWhile(memberId: String) {
         val before = shown ?: return
         run {
             before.temporaryShares.filter { memberId in it.memberIds }.forEach { share ->
                 val stay = before.others.map { it.id }.filter { it in share.memberIds && it != memberId }
-                if (stay.isNotEmpty()) repository.shareForAWhile(stay, share.until)
+                if (stay.isNotEmpty() && !before.isOff) repository.shareForAWhile(stay, share.until)
                 repository.endTemporaryShare(share.id)
             }
             if (before.on && !before.notForAWhile(memberId).on) switchedOff.switchedOff(pausedUntil = null)
@@ -141,10 +166,12 @@ class LocationSharingViewModel(
 
     /**
      * Saves the settings with [edit] made, shown at once while saving; [done] tells the map once it is saved. A
-     * change waits for none other, as each is the settings whole, read when it is made.
+     * change waits for none other, as each is the settings whole, read when it is made. One that moves the member's
+     * location between on, paused and off is saved as [switchTo] where there is the one switch.
      */
     private fun change(
         done: SharingNotice? = null,
+        switchTo: LocationSwitchChange? = null,
         edit: SharingChange.() -> SharingChange,
     ) {
         val before = shown ?: return
@@ -152,13 +179,23 @@ class LocationSharingViewModel(
         val change = before.changed(edit)
         local.update { it.copy(saving = change) }
         run(onEnd = { local.update { it.copy(saving = null) } }) {
-            repository.changeSharing(change)
+            val movesSwitch = switchTo != null && before.hasSwitch
+            if (movesSwitch) repository.changeSwitch(switchTo) else repository.changeSharing(change)
             done?.let { noticeChannel.send(it) }
             val after = before.with(change)
-            if (!before.on && after.on) noticeChannel.send(SharingNotice.SwitchedOn)
-            // Off from on, or a pause that is new or ends at another time: the phone stops, and wakes when it ends.
-            if (!after.on && (before.on || after.pausedUntil != before.pausedUntil)) switchedOff.switchedOff(after.pausedUntil)
+            when {
+                movesSwitch -> if (after.mode == YourLocationMode.On) turnedOnAgain() else switchedOff.switchedOff(after.pausedUntil)
+
+                !before.on && after.on -> noticeChannel.send(before.someoneSeesAgain)
+
+                // Off from on, or a pause that is new or ends at another time: the phone stops, and wakes when it ends.
+                !after.on && (before.on || after.pausedUntil != before.pausedUntil) -> switchedOff.switchedOff(after.pausedUntil)
+            }
         }
+    }
+
+    private fun askToTurnOn(turnOnFor: TurnOnFor) {
+        noticeChannel.trySend(SharingNotice.AskToTurnOn(turnOnFor))
     }
 
     /** Runs [work] while the controls wait; a failure is told as [SharingNotice.Failed]. */
@@ -187,52 +224,12 @@ class LocationSharingViewModel(
     }
 }
 
-/** What the panels draw from, once each is in. */
-private data class Loaded(
-    val settings: LoadState<SharingSettings>,
-    val members: LoadState<List<Member>>,
-    val session: SessionState,
-    val permission: ModulePermission?,
-) {
-    /**
-     * The member's sharing at [now], with [saving] shown as made; loading until the settings, the family and the
-     * session are in, and failing as the first of them that failed.
-     */
-    fun yourSharing(
-        now: Instant,
-        saving: SharingChange?,
-    ): LoadState<YourSharing> {
-        val me = (session as? SessionState.SignedIn)?.member
-        return when {
-            settings is LoadState.Error -> {
-                LoadState.Error(settings.cause)
-            }
+/** The one switch is off, so choosing someone asks to turn it on. */
+private val YourSharing?.isOff: Boolean get() = this != null && hasSwitch && mode == YourLocationMode.Off
 
-            members is LoadState.Error -> {
-                LoadState.Error(members.cause)
-            }
-
-            settings is LoadState.Content && members is LoadState.Content && me != null -> {
-                val yours =
-                    YourSharing(
-                        me = me,
-                        settings = settings.data,
-                        others =
-                            members.data.filter {
-                                it.id != me.id && it.state != MemberState.Removed && it.id in settings.data.membersWithAccess
-                            },
-                        canEdit = permission != ModulePermission.View,
-                        now = now,
-                    )
-                LoadState.Content(saving?.let(yours::with) ?: yours, settings.loadedAt, settings.staleError)
-            }
-
-            else -> {
-                LoadState.Loading
-            }
-        }
-    }
-}
+/** What tells that someone sees the member again, who nobody saw before. */
+private val YourSharing.someoneSeesAgain: SharingNotice
+    get() = if (hasSwitch) SharingNotice.SomeoneSeesAgain else SharingNotice.SwitchedOn
 
 private data class LocalState(
     /** A change of the settings on its way, shown as made. */
@@ -251,6 +248,17 @@ data class LocationSharingUiState(
 sealed interface SharingNotice {
     /** The server accepted a change that turned the member's sharing on: the phone starts sending. */
     data object SwitchedOn : SharingNotice
+
+    /**
+     * With the one switch, on already: someone sees the member whom nobody saw before, so the phone sends, after the
+     * steps it still needs for every use.
+     */
+    data object SomeoneSeesAgain : SharingNotice
+
+    /** With the one switch: this needs location on, so the member is asked to turn it on; nothing is saved yet. */
+    data class AskToTurnOn(
+        val turnOnFor: TurnOnFor,
+    ) : SharingNotice
 
     /** The pause is saved: its panel closes. */
     data object Paused : SharingNotice

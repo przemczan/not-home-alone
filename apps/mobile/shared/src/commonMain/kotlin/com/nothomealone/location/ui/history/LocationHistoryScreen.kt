@@ -37,6 +37,8 @@ import com.nothomealone.location.map.MapMarker
 import com.nothomealone.location.map.MapPath
 import com.nothomealone.location.map.MapPlace
 import com.nothomealone.location.sharing.failureText
+import com.nothomealone.location.turnon.TurnOnViewModel
+import com.nothomealone.location.turnon.turnOnSlot
 import com.nothomealone.location.ui.FamilyMapArea
 import com.nothomealone.location.ui.FamilyMapAreaState
 import com.nothomealone.location.ui.FamilyMapDockRow
@@ -165,6 +167,7 @@ fun LocationHistoryScreen(
     viewModel: LocationHistoryViewModel = koinViewModel(key = "location-history-$memberId") { parametersOf(memberId) },
     mapViewModel: LocationMapViewModel = koinViewModel(key = "location-history-map"),
     checkInViewModel: CheckInViewModel = koinViewModel(key = "location-history-check-in"),
+    turnOnViewModel: TurnOnViewModel = koinViewModel(key = "location-turn-on"),
     clock: Clock = koinInject(),
     renderers: FamilyMapRenderers = koinInject(),
 ) {
@@ -184,7 +187,15 @@ fun LocationHistoryScreen(
             }
         }
     }
-    CheckInNotices(checkInViewModel, snackbar, onSent = { panels.checkInOpen = false })
+    val turnOnPanel = turnOnSlot(navigator, turnOnViewModel)
+    CheckInNotices(
+        viewModel = checkInViewModel,
+        snackbar = snackbar,
+        onSent = { panels.checkInOpen = false },
+        onAskToTurnOn = turnOnViewModel::ask,
+        askingToTurnOn = turnOnPanel != null,
+        onBack = { panels.checkInOpen = true },
+    )
     LocationHistoryContent(
         memberId = memberId,
         uiState = uiState,
@@ -194,6 +205,7 @@ fun LocationHistoryScreen(
         renderers = renderers,
         checkIn = checkIn,
         panels = panels,
+        turnOnPanel = turnOnPanel,
         offlineStatus = rememberOfflineStatus(uiState.positions),
         actions =
             LocationHistoryActions(
@@ -267,6 +279,8 @@ internal fun LocationHistoryContent(
     initialView: PanelView = PanelView.Folded,
     checkIn: CheckInUiState = CheckInUiState(),
     panels: HistoryPanels = remember { HistoryPanels() },
+    /** The question to turn location on, in place of any other panel while it is asked. */
+    turnOnPanel: DockPanel? = null,
     snackbar: SnackbarHostState = rememberSnackbarHostState(),
     /** Takes the status line while the phone is offline ([rememberOfflineStatus]). */
     offlineStatus: ScreenStatus? = null,
@@ -290,7 +304,7 @@ internal fun LocationHistoryContent(
         dock = { dock ->
             Dock(
                 state = dock,
-                panel = openPanel(title, uiState, checkIn, panels, actions, onOnlyMap = { view = PanelView.OnlyMap }),
+                panel = turnOnPanel ?: openPanel(title, uiState, checkIn, panels, actions, onOnlyMap = { view = PanelView.OnlyMap }),
                 resting =
                     daysPanel(
                         title = title,

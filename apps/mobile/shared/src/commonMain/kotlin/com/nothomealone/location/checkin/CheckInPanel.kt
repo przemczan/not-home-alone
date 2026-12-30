@@ -6,11 +6,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.data.CheckInText
 import com.nothomealone.location.sharing.MemberChip
+import com.nothomealone.location.turnon.TurnOnFor
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_send
@@ -34,6 +37,7 @@ import com.nothomealone.resources.location_check_in_texts_on_my_way
 import com.nothomealone.resources.location_check_in_title
 import com.nothomealone.resources.location_check_in_to
 import com.nothomealone.resources.location_check_in_waiting_for_position
+import com.nothomealone.resources.location_phone_check_in_shared_device
 import com.nothomealone.ui.components.ChipGroup
 import com.nothomealone.ui.components.ChoiceChip
 import com.nothomealone.ui.components.DockButtonRow
@@ -89,7 +93,7 @@ internal fun checkInPanel(
             )
         },
     ) {
-        PanelTitle(title, supporting = positionText(uiState.position))
+        PanelTitle(title, supporting = positionText(uiState))
         CheckInFields(uiState, actions)
     }
 }
@@ -99,14 +103,19 @@ internal fun checkInPanel(
 private fun sendText(uiState: CheckInUiState): String =
     stringResource(Res.string.location_check_in_send, stringResource(textLabel(uiState.text)))
 
-/** "Sent with where you are now", while the phone finds it "Finding your position", or that it isn't known. */
+/**
+ * "Sent with where you are now", while the phone finds it "Finding your position", or that it isn't known. While location
+ * is off the position is found after Send, or on a shared device not at all, which it says.
+ */
 @Composable
-private fun positionText(position: CheckInPosition): String =
+private fun positionText(uiState: CheckInUiState): String =
     stringResource(
-        when (position) {
-            CheckInPosition.Finding -> Res.string.location_check_in_waiting_for_position
-            is CheckInPosition.Found -> Res.string.location_check_in_sent_with_position
-            CheckInPosition.NotFound -> Res.string.location_check_in_no_position
+        when {
+            uiState.locationOff && !uiState.mayTurnOn -> Res.string.location_phone_check_in_shared_device
+            uiState.locationOff && !uiState.sending -> Res.string.location_check_in_sent_with_position
+            uiState.position == CheckInPosition.Finding -> Res.string.location_check_in_waiting_for_position
+            uiState.position == CheckInPosition.NotFound -> Res.string.location_check_in_no_position
+            else -> Res.string.location_check_in_sent_with_position
         },
     )
 
@@ -169,25 +178,43 @@ private fun Recipients(
     }
 }
 
-/** Once the check-in went, calls [onSent] and [snackbar] says so, also when the panel is closed by then. */
+/**
+ * Once the check-in went, calls [onSent] and [snackbar] says so, also when the panel is closed by then. With location off
+ * it is asked to turn on ([onAskToTurnOn]); once the screen is in view again and nothing is [askingToTurnOn] over it, the
+ * check-in that waited goes or is forgotten, and [onBack] shows it again.
+ */
 @Composable
 internal fun CheckInNotices(
     viewModel: CheckInViewModel,
     snackbar: SnackbarHostState,
     onSent: () -> Unit,
+    onAskToTurnOn: (TurnOnFor) -> Unit,
+    askingToTurnOn: Boolean,
+    onBack: () -> Unit = {},
 ) {
     val sent by rememberUpdatedState(onSent)
+    val askToTurnOn by rememberUpdatedState(onAskToTurnOn)
+    val back by rememberUpdatedState(onBack)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     // The screen's, as Today takes the check-in away once it closed, while the snackbar still shows.
     val screenScope = LocalLifecycleOwner.current.lifecycleScope
     LaunchedEffect(viewModel, snackbar) {
         viewModel.notices.collect { notice ->
             when (notice) {
+                is CheckInNotice.AskToTurnOn -> {
+                    askToTurnOn(notice.turnOnFor)
+                }
+
                 CheckInNotice.Sent -> {
                     sent()
                     screenScope.launch { snackbar.show(getString(Res.string.location_check_in_sent)) }
                 }
             }
         }
+    }
+    LaunchedEffect(viewModel, lifecycle, askingToTurnOn) {
+        if (askingToTurnOn) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { if (viewModel.onBackInView()) back() }
     }
 }
 

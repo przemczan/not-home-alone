@@ -41,8 +41,8 @@ import org.koin.core.component.inject
  * The `location` foreground service, which runs while the member shares, or their own reminders or connections
  * need it (docs/location/android.md#the-location-service): one [SharingSession] a run, which takes the fixes, queues them and sends them, and says when to stop.
  *
- * - **Its notification** says what the location is used for: with whom the member shares, or their own reminders
- *   and connections, which nobody in the family sees. It is in a low-importance channel of its own: silent, no badge, ongoing, and a tap opens the app.
+ * - **Its notification** says what the location is used for: with whom the member shares, their own reminders
+ *   and connections, and when nobody in the family sees it. It is in a low-importance channel of its own: silent, no badge, ongoing, and a tap opens the app.
  *   Until the server says what for, it says only that the location is used.
  * - **After a boot or a kill** the process is new and the kept session not read yet, so it reads it first;
  *   [SharingSession] waits while the session is starting and ends once nobody is signed in.
@@ -144,21 +144,21 @@ class LocationService :
 
     private suspend fun showUse(use: PhoneUse) =
         when (use) {
-            PhoneUse.Sharing -> {
+            is PhoneUse.Sharing -> {
                 showNotification(getString(Res.string.location_phone_notification_title), text = null)
-                showViewers()
+                showViewers(use)
             }
 
             is PhoneUse.Private -> {
                 showNotification(
                     getString(Res.string.location_phone_notification_using),
-                    getString(privateUseText(use.purposes)),
+                    getString(privateUseText(use)),
                 )
             }
         }
 
-    /** Names the viewers in the notification once they load; offline it keeps the title alone. */
-    private suspend fun showViewers() {
+    /** Names the viewers in the notification once they load, and what else [use] is for; offline it keeps the title alone. */
+    private suspend fun showViewers(use: PhoneUse.Sharing) {
         val viewers =
             try {
                 status.load().viewers
@@ -168,7 +168,7 @@ class LocationService :
                 return
             }
         if (viewers.isEmpty()) return
-        showNotification(getString(Res.string.location_phone_notification_title), sharingNotificationText(viewers))
+        showNotification(getString(Res.string.location_phone_notification_title), sharingNotificationText(viewers, use))
     }
 
     private fun showNotification(
@@ -195,6 +195,8 @@ class LocationService :
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
+            // Opened out, a text longer than its one line is read whole.
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setOngoing(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)

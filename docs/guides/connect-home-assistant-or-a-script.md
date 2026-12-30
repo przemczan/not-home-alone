@@ -124,8 +124,9 @@ To be called instead of keeping a socket open, use
    place's form, in the web app or the mobile app. If you had a Home before the update, it
    is ticked already.
 2. **Each member's yes.** It is off to start. In Location, under **Your location**, each
-   member turns on **Share with integrations**, the last option under **Who sees you**. In
-   the mobile app it is **What connections know**, also under Your location. For a Child
+   member turns on **Share with integrations**, the last option under **Who sees you**. The
+   mobile app has it in the same place; in app 0.13.0 and older it is **What connections
+   know**, also under Your location. For a Child
    who doesn't control their own location, a Parent chooses on the Child's page.
 3. **Location turned on, and a phone that sends its position.** The yes works only while
    the member's location is **On**. While it is Paused or Off, they are `unknown` at every

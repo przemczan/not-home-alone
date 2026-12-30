@@ -14,9 +14,12 @@ import com.nothomealone.location.reminders.OwnLocationSwitch
 import com.nothomealone.location.reminders.RemindersUiState
 import com.nothomealone.location.reminders.stillSendsText
 import com.nothomealone.location.ui.untilText
+import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_pause
 import com.nothomealone.resources.ic_timer
+import com.nothomealone.resources.location_location_switch_pause_body
+import com.nothomealone.resources.location_location_switch_pause_title
 import com.nothomealone.resources.location_phone_sharing_another_time
 import com.nothomealone.resources.location_phone_sharing_pause_text
 import com.nothomealone.resources.location_phone_sharing_pause_text_nobody
@@ -64,17 +67,20 @@ private enum class PauseEndChoice { Hour, Preset, Other }
 /**
  * Pause sharing: for an hour, until a time that suits the day, or another one; sharing starts again by itself then. It
  * names those who see the member, as they see "Paused until …", and holds the switches for the member's own [reminders]
- * and for [connections], which the pause leaves as they are.
+ * and for [connections], which the pause leaves as they are. With the one location [switch] they wait too, so it says all
+ * that stops until then instead.
  */
 @Composable
 internal fun pausePanel(
     sharing: YourSharing,
+    switch: OwnSwitch?,
     reminders: RemindersUiState,
     connections: YourConnections,
     busy: Boolean,
     timeZone: TimeZone,
     onPause: (PauseLength, LocalTime) -> Unit,
     onUseOwnLocation: (Boolean) -> Unit,
+    onWhoSeesYou: () -> Unit,
     onClose: () -> Unit,
 ): DockPanel {
     val now = sharing.now
@@ -84,34 +90,27 @@ internal fun pausePanel(
     var other by remember { mutableStateOf(defaultUntilTime(now, timeZone)) }
     val length = if (choice == PauseEndChoice.Hour) PauseLength.Hour else PauseLength.UntilTime
     val time = if (choice == PauseEndChoice.Preset) preset else other
+    val until = untilText(pauseEnd(length, time, now, timeZone), now, timeZone)
     val goingOn = rememberConnectionsGoingOn(connections.uiState)
-    val title = stringResource(Res.string.location_sharing_pause_dialog_title)
+    val title =
+        stringResource(
+            if (switch == null) Res.string.location_sharing_pause_dialog_title else Res.string.location_location_switch_pause_title,
+        )
     return DockPanel(
         key = "pause-sharing",
         title = title,
         onClose = onClose,
         row = {
             DockButtonRow(
-                text =
-                    stringResource(
-                        Res.string.location_sharing_pause_dialog_confirm,
-                        untilText(pauseEnd(length, time, now, timeZone), now, timeZone),
-                    ),
+                text = stringResource(Res.string.location_sharing_pause_dialog_confirm, until),
                 icon = Res.drawable.ic_pause,
                 busy = busy,
                 onClick = { onPause(length, time) },
             )
         },
     ) {
-        PanelTitle(title)
-        val seeing = sharing.seeing
-        PanelText(
-            if (seeing.isEmpty()) {
-                stringResource(Res.string.location_phone_sharing_pause_text_nobody)
-            } else {
-                pluralStringResource(Res.plurals.location_phone_sharing_pause_text, seeing.size, namesOf(seeing))
-            },
-        )
+        PanelTitle(title, supporting = if (switch == null) null else stringResource(Res.string.location_location_switch_pause_body))
+        if (switch == null) PausedForPeopleText(sharing.seeing)
         EndChips(
             choices = PauseEndChoice.entries,
             selected = choice,
@@ -136,10 +135,24 @@ internal fun pausePanel(
             },
         )
         if (choice == PauseEndChoice.Other) EndTime(other, onTimeChange = { other = it })
+        if (switch != null) {
+            WhatStops(sharing, switch, pausedUntil = until, onWhoSeesYou)
+            return@DockPanel
+        }
         if (reminders.offersOwnLocation) OwnLocationSwitch(reminders, stillSendsText(reminders), onUseOwnLocation)
         if (goingOn != null) ConnectionsGoingOnSwitch(goingOn, connections.uiState, connections.means, connections.actions)
     }
 }
+
+@Composable
+private fun PausedForPeopleText(seeing: List<Member>) =
+    PanelText(
+        if (seeing.isEmpty()) {
+            stringResource(Res.string.location_phone_sharing_pause_text_nobody)
+        } else {
+            pluralStringResource(Res.plurals.location_phone_sharing_pause_text, seeing.size, namesOf(seeing))
+        },
+    )
 
 /**
  * Share for a while: with whom, among those who don't see the member yet, and for an hour, until a time, or until the

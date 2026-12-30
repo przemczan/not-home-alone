@@ -8,19 +8,23 @@ import com.nothomealone.location.LocationSetupRoute
 import com.nothomealone.shell.ShellNavigator
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The permission set-up for what was allowed away from this phone: the first time the app opens while the phone is to send
  * for it, the steps open by themselves, once on this install (docs/location/android.md#permissions-in-steps). That is the
- * sharing of a Child without control, who never switches it on themselves, and a member's yes to connections on the web.
+ * sharing of a Child without control, who never switches it on themselves, a member's yes to connections on the web, and
+ * the one location switch turned on elsewhere (docs/location/decisions/0012-one-location-switch.md#the-phone-doesnt-allow-location).
  */
 class StepsOnFirstOpen(
     private val phone: PhoneSetup,
@@ -29,12 +33,15 @@ class StepsOnFirstOpen(
     private val childShares: Flow<Boolean>,
     /** Whether this phone should send for connections while the member doesn't share; read only while a step is due. */
     private val sendsForConnections: Flow<Boolean>,
+    /** Whether the one location switch is on and anything needs this phone to send; read only while location isn't allowed. */
+    private val sendsForAnyUse: Flow<Boolean>,
 ) {
-    /** Waits for each use on its own, as either may never come, then pushes its steps on [navigator] while any is due. */
+    /** Waits for each use on its own, as any of them may never come, then pushes its steps on [navigator] while any is due. */
     suspend fun run(navigator: ShellNavigator) =
         coroutineScope {
             launch { openForChild(navigator) }
             launch { openForConnections(navigator) }
+            launch { openForEveryUse(navigator) }
         }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,7 +65,28 @@ class StepsOnFirstOpen(
         navigator.push(LocationSetupRoute(connections = true))
     }
 
+    /** Only where the phone doesn't allow location: "Not now" there changes nothing, as location is on already. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun openForEveryUse(navigator: ShellNavigator) {
+        if (!dueForEveryUse()) return
+        sendsForAnyUse
+            .mapLatest { sends ->
+                if (sends) delay(OWN_STEPS_FIRST)
+                sends
+            }.firstOrNull { it } ?: return
+        if (!dueForEveryUse()) return
+        phone.recordStepsOpened(SetupUse.EveryUse)
+        navigator.push(LocationSetupRoute(everyUse = true))
+    }
+
+    private fun dueForEveryUse(): Boolean = !phone.stepsOpened(SetupUse.EveryUse) && !phone.read().location
+
     private fun dueForConnections(): Boolean = !phone.stepsOpened(SetupUse.Connections) && dueSteps(phone.read()).isNotEmpty()
+
+    private companion object {
+        /** A change made on this phone opens the steps itself, just after it is saved. */
+        val OWN_STEPS_FIRST = 1.seconds
+    }
 }
 
 /** Runs [StepsOnFirstOpen] while the signed-in shell shows; the shell draws it. */

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import com.nothomealone.auth.AuthRepository
+import com.nothomealone.auth.SessionState
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.di.AppScope
 import com.nothomealone.links.AppLink
@@ -19,6 +20,7 @@ import com.nothomealone.location.data.ConnectionsChoiceRepository
 import com.nothomealone.location.data.LocationQueries
 import com.nothomealone.location.data.LocationRepository
 import com.nothomealone.location.data.MapWatching
+import com.nothomealone.location.data.OwnLocationBlock
 import com.nothomealone.location.data.RemindersRepository
 import com.nothomealone.location.phone.LocationSharingStarter
 import com.nothomealone.location.phone.ownPosition
@@ -31,6 +33,7 @@ import com.nothomealone.location.places.PlacesViewModel
 import com.nothomealone.location.reminders.RemindAtPlaceAction
 import com.nothomealone.location.reminders.ReminderFamily
 import com.nothomealone.location.reminders.RemindersViewModel
+import com.nothomealone.location.reminders.needsOwnLocation
 import com.nothomealone.location.reminders.reminderFamily
 import com.nothomealone.location.setup.LocationSetupViewModel
 import com.nothomealone.location.setup.OwnRemindersSwitchedOn
@@ -42,9 +45,16 @@ import com.nothomealone.location.setup.StepsBeforeOwnReminders
 import com.nothomealone.location.setup.StepsBeforeSharing
 import com.nothomealone.location.setup.StepsOnFirstOpen
 import com.nothomealone.location.setup.childWithoutControl
-import com.nothomealone.location.setup.phoneShouldShare
+import com.nothomealone.location.setup.phoneShouldSendForAnyUse
+import com.nothomealone.location.setup.sharingFromThisPhone
 import com.nothomealone.location.sharing.LocationSharingViewModel
 import com.nothomealone.location.sharing.SharingSwitchedOff
+import com.nothomealone.location.sharing.YourSharing
+import com.nothomealone.location.sharing.YourSharingSources
+import com.nothomealone.location.turnon.TurnOnFor
+import com.nothomealone.location.turnon.TurnOnModels
+import com.nothomealone.location.turnon.TurnOnViewModel
+import com.nothomealone.location.turnon.toldWhileOn
 import com.nothomealone.location.ui.history.LocationHistoryViewModel
 import com.nothomealone.location.ui.map.LocationMapViewModel
 import com.nothomealone.location.ui.today.CheckInTodayAdding
@@ -93,6 +103,9 @@ object LocationEvents {
     const val PLACE_DELETED = "location.place-deleted"
     const val MAP_CHANGED = "location.map-changed"
     const val REMINDERS_CHANGED = "location.reminders-changed"
+
+    /** The member's own switch, people, temporary shares or choice about integrations changed, on any device. */
+    const val OWN_LOCATION_CHANGED = "location.own-location-changed"
 }
 
 /**
@@ -164,6 +177,8 @@ class LocationModuleEntry(
             mapOf(
                 LocationEvents.MAP_CHANGED to setOf(LocationQueries.MAP),
                 LocationEvents.REMINDERS_CHANGED to setOf(LocationQueries.REMINDERS),
+                LocationEvents.OWN_LOCATION_CHANGED to
+                    setOf(LocationQueries.SHARING, LocationQueries.CONNECTIONS_CHOICE, LocationQueries.MEMBERS),
                 // A Parent's change, a connection added and control passing are each told in a notification.
                 LiveProtocol.NOTIFICATIONS_CHANGED to setOf(LocationQueries.CONNECTIONS_CHOICE),
                 LiveProtocol.MODULE_SWITCHED to setOf(LocationQueries.ROOT),
@@ -201,7 +216,7 @@ class LocationModuleEntry(
 
 val locationModule: Module =
     module {
-        single { RemindAtPlaceAction(repository = get(), family = reminderFamilyFrom(this), sending = get(), clock = get()) }
+        single { RemindAtPlaceAction(repository = get(), family = reminderFamilyFrom(this), sending = get(), phone = get(), clock = get()) }
         single { LocationModuleEntry(get()) } bind ModuleEntry::class
         single<LocationRepository> {
             ApiLocationRepository(get(), get(), get(), get<AuthRepository>().session, get()) {
@@ -242,7 +257,12 @@ val locationModule: Module =
                 session = get<AuthRepository>().session,
                 locationPermission = get<EnabledModules>().permissionOnceKnown(ModuleKeys.LOCATION),
                 chatPermission = get<EnabledModules>().permissionOnceKnown(ModuleKeys.CHAT),
+                mayTurnOn =
+                    get<RemindersRepository>().reminders.map { reminders ->
+                        (reminders as? LoadState.Content)?.data?.ownLocation?.blockedBy != OwnLocationBlock.SharedDevice
+                    },
                 source = get(),
+                clock = get(),
             )
         }
         // A member's history, by the route's member id, on the phone's clock.
@@ -285,6 +305,7 @@ val locationModule: Module =
                 locationRepository = get(),
                 family = reminderFamilyFrom(this),
                 sending = get(),
+                phone = get(),
             )
         }
         // The search for a place to add.
@@ -297,6 +318,8 @@ val locationModule: Module =
                 permission = get<EnabledModules>().permissionOnceKnown(ModuleKeys.LOCATION),
                 clock = get(),
                 timeZone = deviceTimeZone(),
+                // The check it makes starts the phone's sending only where the phone allows it.
+                turnedOnAgain = { get<LocationSharingStarter>().turnedOn(phoneSends = false) },
                 switchedOff = get(),
             )
         }
@@ -312,11 +335,18 @@ val locationModule: Module =
         // The steps, by the route's purpose. Only those for sharing end a pause, as only its switch does.
         viewModel { params ->
             val purpose = params.get<SetupPurpose>()
+            val turnOnFor = params.getOrNull<TurnOnFor>()
             val starter = get<LocationSharingStarter>()
             LocationSetupViewModel(
                 phone = get(),
                 purpose = purpose,
-                startSending = if (purpose == SetupPurpose.Sharing) starter::switchedOn else starter::startForPrivateUse,
+                startSending = { phoneSends ->
+                    when (purpose.use) {
+                        SetupUse.Sharing -> starter.switchedOn()
+                        SetupUse.EveryUse -> starter.turnedOn(phoneSends)
+                        SetupUse.OwnReminders, SetupUse.Connections -> starter.startForPrivateUse()
+                    }
+                },
                 saveYes = {
                     if (purpose.use == SetupUse.Connections) {
                         get<ConnectionsChoiceRepository>().setMayKnow(true)
@@ -331,13 +361,16 @@ val locationModule: Module =
                     } else {
                         flowOf(null)
                     },
+                askTurnOn = turnOnFor?.let { asked -> { scope -> turnOnModelsFrom(this).modelIn(scope).apply { ask(asked) } } },
             )
         }
-        // "Sharing may stop" names what is missing only while this phone should share.
+        viewModel { TurnOnViewModel(turnOnModelsFrom(this), phone = get(), turnedOn = get<LocationSharingStarter>()::turnedOn) }
+        // "Sharing may stop" names what is missing only while this phone should send.
         viewModel {
             SharingMayStopViewModel(
                 phone = get(),
-                shares = phoneShouldShareFrom(this),
+                shouldSend =
+                    combine(phoneShouldShareFrom(this), phoneShouldSendForAnyUseFrom(this)) { shares, sends -> shares || sends },
                 phoneLocation = get(),
             )
         }
@@ -351,6 +384,7 @@ val locationModule: Module =
                         child && shares
                     },
                 sendsForConnections = sendsForConnectionsFrom(this),
+                sendsForAnyUse = phoneShouldSendForAnyUseFrom(this),
             )
         }
     }
@@ -363,17 +397,58 @@ private fun reminderFamilyFrom(scope: Scope): Flow<ReminderFamily> =
             membersRepository = get(),
             session = get<AuthRepository>().session,
             permission = get<EnabledModules>().permissionOnceKnown(ModuleKeys.LOCATION),
+            yourLocation = yourSharingFrom(this),
         )
     }
 
-/** Whether the member's yes to connections covers this phone sending without sharing: only with edit, and on no shared device. */
+/** The member's own sharing, followed as it changes and as a pause or a temporary share ends. */
+private fun yourSharingFrom(scope: Scope): Flow<LoadState<YourSharing>> =
+    with(scope) {
+        val sources =
+            combine(
+                get<LocationRepository>().sharing,
+                get<MembersRepository>().members,
+                get<AuthRepository>().session,
+                get<EnabledModules>().permissionOnceKnown(ModuleKeys.LOCATION),
+                ::YourSharingSources,
+            )
+        combine(sources, nowEachMinute(get())) { loaded, now -> loaded.yourSharing(now) }
+    }
+
+/** What turning location on reads about the member: their sharing, and what else needs their location. */
+private fun turnOnModelsFrom(scope: Scope): TurnOnModels =
+    with(scope) {
+        val session = get<AuthRepository>().session
+        TurnOnModels(
+            repository = get(),
+            sharing = yourSharingFrom(this),
+            reminders = remindersNeedingLocationFrom(this),
+            integrations = get<ConnectionsChoiceRepository>().choice().map { (it as? LoadState.Content)?.data },
+        )
+    }
+
+/** How many reminders about the member need their location; 0 until that is known. */
+private fun remindersNeedingLocationFrom(scope: Scope): Flow<Int> =
+    with(scope) {
+        combine(get<RemindersRepository>().reminders, get<AuthRepository>().session) { reminders, session ->
+            val meId = (session as? SessionState.SignedIn)?.member?.id
+            (reminders as? LoadState.Content)
+                ?.data
+                ?.reminders
+                .orEmpty()
+                .count { it.memberId == meId && it.needsOwnLocation }
+        }
+    }
+
+/**
+ * Whether the member's yes to connections covers this phone sending without sharing: only with edit, and on no shared
+ * device. Never with the one location switch, which decides for every use ([phoneShouldSendForAnyUseFrom]).
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun sendsForConnectionsFrom(scope: Scope): Flow<Boolean> =
     with(scope) {
-        combine(
-            get<EnabledModules>().permissionOf(ModuleKeys.LOCATION),
-            get<PushRegistrar>().state,
-        ) { permission, push -> permission == ModulePermission.Edit && push != PushState.SharedDevice }
+        sharingFromThisPhoneFrom(this)
+            .map { it != null && !it.hasSwitch }
             .distinctUntilChanged()
             .flatMapLatest { maySend ->
                 if (maySend) {
@@ -384,9 +459,25 @@ private fun sendsForConnectionsFrom(scope: Scope): Flow<Boolean> =
             }
     }
 
+/** Whether this phone should send because someone sees the member, a Child without control among them. */
 private fun phoneShouldShareFrom(scope: Scope): Flow<Boolean> =
+    sharingFromThisPhoneFrom(scope).map { it?.on == true }.distinctUntilChanged()
+
+/** The same for anything the one location switch covers; false without it. */
+private fun phoneShouldSendForAnyUseFrom(scope: Scope): Flow<Boolean> =
     with(scope) {
-        phoneShouldShare(
+        phoneShouldSendForAnyUse(
+            sharing = sharingFromThisPhoneFrom(this),
+            otherUses =
+                combine(remindersNeedingLocationFrom(this), get<ConnectionsChoiceRepository>().choice()) { reminders, choice ->
+                    reminders > 0 || (choice as? LoadState.Content)?.data?.toldWhileOn(someoneSees = false) == true
+                },
+        )
+    }
+
+private fun sharingFromThisPhoneFrom(scope: Scope): Flow<YourSharing?> =
+    with(scope) {
+        sharingFromThisPhone(
             settings = get<LocationRepository>().sharing,
             members = get<MembersRepository>().members,
             session = get<AuthRepository>().session,

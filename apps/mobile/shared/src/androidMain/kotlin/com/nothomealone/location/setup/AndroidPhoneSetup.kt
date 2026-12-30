@@ -181,6 +181,7 @@ class AndroidPhoneSetup(
                 SetupUse.Sharing -> "steps_opened_on_first_open"
                 SetupUse.OwnReminders -> "steps_opened_for_own_reminders"
                 SetupUse.Connections -> "steps_opened_for_connections"
+                SetupUse.EveryUse -> "steps_opened_for_every_use"
             }
     }
 }

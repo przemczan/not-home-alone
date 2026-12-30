@@ -65,7 +65,7 @@ enum class StopReason {
  *   boot, an update or a kill wasn't checked in the app, and a shared device, or a member who neither shares nor
  *   has own reminders or connections that need it, ends it with the queue cleared. A check that fails is retried as an upload is.
  *   [SharingRecheck] has it check again before it sends on.
- * - **For own reminders or connections alone,** once sharing pauses or stops, it goes on with the queue cleared: what it took while
+ * - **For own reminders or connections alone,** when the server says to once nobody sees the member, it goes on with the queue cleared: what it took while
  *   the member shared would still go out as shared (docs/location/decisions/0011-reminders-at-a-place.md).
  * - **Fixes:** the source's updates for the mode, asked again at each change of mode. A source without
  *   batching gets one fresh fix every still interval in still mode instead.
@@ -355,14 +355,10 @@ class SharingSession(
 
     /** What an upload's answer says of sharing: null to go on, else how the pass ends. */
     private suspend fun followSharing(answer: UploadAnswer.Stored): Pass? {
-        if (answer.sharing == OwnSharing.On) {
-            sendFor(PhoneUse.Sharing)
-            return null
-        }
-        val pausedNow = answer.sharing == OwnSharing.Paused && use.value !is PhoneUse.Private
-        if (pausedNow) findPauseEnd()
-        if (answer.sendFor.isNotEmpty()) {
-            sendFor(PhoneUse.Private(answer.sendFor))
+        val next = PhoneUse.of(answer.sharing, answer.sendFor, answer.oneSwitch)
+        if (answer.sharing == OwnSharing.Paused && (next == null || use.value !is PhoneUse.Private)) findPauseEnd()
+        if (next != null) {
+            sendFor(next)
             return null
         }
         return stopWithQueueCleared(if (answer.sharing == OwnSharing.Paused) StopReason.SharingPaused else StopReason.SharingOff)

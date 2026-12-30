@@ -11,7 +11,7 @@ enum class Resumed {
     /** The location service runs, or was asked to: whether the member may share is the server's to say. */
     Running,
 
-    /** The member's pause goes on, and their own reminders need nothing. */
+    /** The member's pause goes on, and nothing needs their location until its end. */
     Paused,
 
     /** Nobody is signed in on this phone. */
@@ -35,7 +35,7 @@ class SharingResumption(
 ) {
     /**
      * Starts the service unless it runs, or the member's pause goes on and the server doesn't say to send all the same, as
-     * for their own reminders. Throws when the kept session can't be read yet.
+     * one older than the one location switch does for their own reminders. Throws when the kept session can't be read yet.
      */
     suspend fun resume(): Resumed {
         if (service.running.value) return Resumed.Running

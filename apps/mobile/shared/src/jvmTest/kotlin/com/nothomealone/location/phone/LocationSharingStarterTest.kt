@@ -1,5 +1,6 @@
 package com.nothomealone.location.phone
 
+import com.nothomealone.api.models.GetLocationSharing200Response.Location
 import com.nothomealone.api.models.ListModules200ResponseModulesInner
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
@@ -19,6 +20,7 @@ import com.nothomealone.platform.JvmAppForeground
 import com.nothomealone.platform.JvmNetworkMonitor
 import io.ktor.http.Headers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -47,6 +49,7 @@ class LocationSharingStarterTest {
         val foreground = JvmAppForeground()
         val alarm = FakePauseEndAlarm()
         val queue = FakeLocationQueueDao()
+        val ownLocationChanged = MutableSharedFlow<Unit>()
         private val session = MutableStateFlow<SessionState>(signedInAs())
         private val pauseEnd = PauseEnd(alarm, clock)
         private val family =
@@ -98,6 +101,7 @@ class LocationSharingStarterTest {
                 pauseEnd = pauseEnd,
                 queue = queue,
                 recheck = SharingRecheck(),
+                ownLocationChanged = ownLocationChanged,
                 clock = clock,
             )
 
@@ -229,5 +233,39 @@ class LocationSharingStarterTest {
             runCurrent()
 
             assertTrue(rig.running)
+        }
+
+    @Test
+    fun aPauseOfTheSwitchHeardOfFromElsewhereIsPlannedForAndOwnRemindersStartAgainAtItsEnd() =
+        runTest {
+            val rig = Rig(this)
+            rig.api.sharing = sharingJson(location = Location.off, stopped = true)
+            started(rig)
+            rig.api.sharing = sharingJson(location = Location.paused, pausedUntil = pauseEnd)
+
+            rig.ownLocationChanged.emit(Unit)
+            runCurrent()
+            assertFalse(rig.running)
+            assertEquals(pauseEnd, rig.alarm.setAt)
+
+            // On again by itself, with nobody seeing the member.
+            rig.api.sharing = sharingJson(location = Location.on, pausedUntil = pauseEnd)
+            rig.api.sendFor = { setOf(PrivatePurpose.OwnReminders) }
+            after(1.hours)
+            assertTrue(rig.running)
+            assertNull(rig.alarm.setAt)
+        }
+
+    @Test
+    fun turnedOnWithNothingToSendForStartsNothing() =
+        runTest {
+            val rig = Rig(this)
+            rig.api.sharing = sharingJson(location = Location.on)
+            started(rig)
+
+            rig.starter.turnedOn(phoneSends = false)
+            runCurrent()
+
+            assertFalse(rig.running)
         }
 }

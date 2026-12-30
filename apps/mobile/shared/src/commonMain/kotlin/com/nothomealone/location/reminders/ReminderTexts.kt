@@ -11,6 +11,10 @@ import com.nothomealone.location.data.ReminderProblem
 import com.nothomealone.location.sharing.failureText
 import com.nothomealone.location.ui.untilText
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.location_location_switch_off
+import com.nothomealone.resources.location_location_switch_paused_until
+import com.nothomealone.resources.location_location_switch_reminder_form_not_working_off
+import com.nothomealone.resources.location_location_switch_reminder_form_not_working_paused
 import com.nothomealone.resources.location_places_alerts_not_sharing
 import com.nothomealone.resources.location_places_icons_pin
 import com.nothomealone.resources.location_reminders_any_place_family_home
@@ -209,10 +213,29 @@ fun reminderProblemText(
         }
 
         ReminderProblem.OwnLocationNotUsed -> {
-            ReminderProblemText(
-                stringResource(Res.string.location_reminders_reasons_own_location_not_used_title),
-                stringResource(Res.string.location_reminders_reasons_own_location_not_used_body),
-            )
+            val until = problem.pausedUntil
+            when {
+                family.yourLocation?.hasSwitch != true -> {
+                    ReminderProblemText(
+                        stringResource(Res.string.location_reminders_reasons_own_location_not_used_title),
+                        stringResource(Res.string.location_reminders_reasons_own_location_not_used_body),
+                    )
+                }
+
+                until == null -> {
+                    ReminderProblemText(
+                        stringResource(Res.string.location_location_switch_off),
+                        stringResource(Res.string.location_location_switch_reminder_form_not_working_off),
+                    )
+                }
+
+                else -> {
+                    ReminderProblemText(
+                        stringResource(Res.string.location_location_switch_paused_until, untilText(until, now, timeZone)),
+                        stringResource(Res.string.location_location_switch_reminder_form_not_working_paused),
+                    )
+                }
+            }
         }
 
         ReminderProblem.WaitingForPhone -> {

@@ -7,8 +7,9 @@ builds, from [0003](decisions/0003-android-collection.md),
 Android 8.0 (API 26) and newer
 ([mobile-app 0008](../mobile-app/decisions/0008-minimum-android-version.md)).
 
-What [0012](decisions/0012-one-location-switch.md) changes is **decided, not built yet**,
-and only in [With one location switch](#with-one-location-switch).
+What [0012](decisions/0012-one-location-switch.md) changes is **built**, and only in
+[With one location switch](#with-one-location-switch). The rest holds as it stands with a
+server from before it, and in app 0.13.0 and older.
 
 ## The location source
 
@@ -243,8 +244,8 @@ An app that predates `action` shows the notification and does nothing else.
 
 ## With one location switch
 
-**Decided, not built yet** ([0012](decisions/0012-one-location-switch.md)). From the
-release with it:
+**Built** ([0012](decisions/0012-one-location-switch.md)). With a server that has the switch, it
+replaces what this file says above where the two differ:
 
 - **The service runs** only while location is On and something needs it: a person sees the
   member, a reminder about themselves is set, or integrations ask. Otherwise nothing is
@@ -258,12 +259,12 @@ release with it:
   your own reminders" and "What connections know", and "Share your location" for all but a
   Child without control.
 - **Location is saved as On only at Continue,** and Android's prompt comes after it.
-  Today sharing is saved before the disclosure opens. "Not now" and Back change nothing.
+  App 0.13.0 saves sharing before the disclosure opens. "Not now" and Back change nothing.
 - **With location allowed all the time already,** a panel asks the same without the disclosure.
 - **On, but this phone doesn't allow it:** a row under the switch says so, with "Allow".
   When the app next opens on a phone that hasn't allowed it, and location is On and
   needed, the disclosure opens by itself, once on each install.
-- **The switches** for own reminders and connections go from Your location, the reminders
+- **The switches** for own reminders and connections are gone from Your location, the reminders
   list and the pause panel.
 - **Its notification** says "integrations" where it says "connections" today. The design
   has [each mix of uses](design/one-switch.html#phone-you).

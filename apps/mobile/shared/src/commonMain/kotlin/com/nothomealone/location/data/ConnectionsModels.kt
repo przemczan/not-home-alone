@@ -30,7 +30,10 @@ data class TickedPlace(
 data class ConnectionsChoice(
     /** Off until chosen. */
     val mayKnow: Boolean,
-    /** Whether it covers the phone sending while the member doesn't share. */
+    /**
+     * Whether it covers the phone sending while nobody sees the member: with the one location switch while location is On,
+     * on an older server also while sharing is paused or off.
+     */
     val withoutSharing: Boolean,
     /** A Child without control: a Parent chooses for them. */
     val parentDecides: Boolean,

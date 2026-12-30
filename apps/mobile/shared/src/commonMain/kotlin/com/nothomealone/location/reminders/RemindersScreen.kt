@@ -32,6 +32,9 @@ import com.nothomealone.location.setup.OwnRemindersSwitchedOn
 import com.nothomealone.location.setup.PhoneReadiness
 import com.nothomealone.location.setup.PhoneSetup
 import com.nothomealone.location.sharing.MemberAvatar
+import com.nothomealone.location.turnon.TurnOnFor
+import com.nothomealone.location.turnon.TurnOnViewModel
+import com.nothomealone.location.turnon.turnOnSlot
 import com.nothomealone.location.ui.rememberOfflineStatus
 import com.nothomealone.notifications.recentTime
 import com.nothomealone.resources.Res
@@ -57,6 +60,8 @@ import com.nothomealone.resources.location_phone_reminders_saved
 import com.nothomealone.resources.location_phone_reminders_see_what_to_fix
 import com.nothomealone.resources.location_phone_reminders_set
 import com.nothomealone.resources.location_phone_reminders_stop_working
+import com.nothomealone.resources.location_phone_reminders_turn_on_location
+import com.nothomealone.resources.location_phone_reminders_wait_for_location
 import com.nothomealone.resources.location_phone_reminders_what_to_remember
 import com.nothomealone.resources.location_reminders_added
 import com.nothomealone.resources.location_reminders_clear
@@ -137,6 +142,7 @@ fun RemindersScreen(
     navigator: ShellNavigator,
     openedReminderId: String? = null,
     viewModel: RemindersViewModel = koinViewModel(key = "location-reminders"),
+    turnOnViewModel: TurnOnViewModel = koinViewModel(key = "location-turn-on"),
     phoneSetup: PhoneSetup = koinInject(),
     clock: Clock = koinInject(),
 ) {
@@ -151,7 +157,8 @@ fun RemindersScreen(
         phone = phoneSetup.read()
         onPauseOrDispose {}
     }
-    ReminderSavedNotices(navigator, viewModel, panels, snackbar)
+    val turnOnPanel = turnOnSlot(navigator, turnOnViewModel)
+    ReminderSavedNotices(navigator, viewModel, panels, snackbar, onAskToTurnOn = turnOnViewModel::ask)
     RemindersNotices(navigator, viewModel, snackbar)
     RemindersContent(
         uiState = uiState,
@@ -160,6 +167,7 @@ fun RemindersScreen(
         phone = phone.takeIf { uiState.canSend },
         now = now,
         snackbar = snackbar,
+        turnOnPanel = turnOnPanel,
         offlineStatus = rememberOfflineStatus(uiState.reminders),
         actions =
             RemindersActions(
@@ -168,6 +176,8 @@ fun RemindersScreen(
                 onForm = viewModel.form::open,
                 onCloseForm = viewModel.form::close,
                 onSave = { viewModel.form.onSave(uiState.family) },
+                onSaveAndTurnOn = { viewModel.form.onSave(uiState.family, turnOnNow = true) },
+                onTurnOnLocation = { reminder -> turnOnViewModel.ask(TurnOnFor.Reminder(reminder.text)) },
                 onClear = viewModel::onClear,
                 onUseOwnLocation = viewModel::onUseOwnLocation,
                 onAddPlace = { navigator.push(LocationNewPlaceRoute()) },
@@ -189,7 +199,12 @@ fun RemindersScreen(
                                 }
 
                                 ReminderFix.AllowLocation -> {
-                                    navigator.push(LocationSetupRoute(ownReminders = true))
+                                    val everyUse = uiState.location != null
+                                    navigator.push(LocationSetupRoute(ownReminders = !everyUse, everyUse = everyUse))
+                                }
+
+                                ReminderFix.TurnOnOwnLocation -> {
+                                    turnOnViewModel.ask(TurnOnFor.Reminder(reminder.text))
                                 }
 
                                 ReminderFix.UseOwnLocation -> {
@@ -203,22 +218,35 @@ fun RemindersScreen(
     )
 }
 
-/** What a saved form says on [snackbar], or the offer of the member's own location it leads to. */
+/** What a saved form says on [snackbar], or what a reminder about the member leads to instead. */
 @Composable
 private fun ReminderSavedNotices(
     navigator: ShellNavigator,
     viewModel: RemindersViewModel,
     panels: RemindersPanels,
     snackbar: SnackbarHostState,
+    onAskToTurnOn: (TurnOnFor) -> Unit,
 ) {
     LaunchedEffect(viewModel, snackbar) {
         viewModel.form.saved.collect { saved ->
             panels.close()
-            if (saved.offersOwnLocation) {
-                navigator.push(LocationSetupRoute(ownReminders = true, offer = true))
-            } else {
-                val said = if (saved.setNow) Res.string.location_reminders_added else Res.string.location_phone_reminders_saved
-                launch { snackbar.show(getString(said)) }
+            when (val next = saved.next) {
+                null -> {
+                    val said = if (saved.setNow) Res.string.location_reminders_added else Res.string.location_phone_reminders_saved
+                    launch { snackbar.show(getString(said)) }
+                }
+
+                ReminderNext.OfferOwnLocation -> {
+                    navigator.push(LocationSetupRoute(ownReminders = true, offer = true))
+                }
+
+                ReminderNext.AllowLocation -> {
+                    navigator.push(LocationSetupRoute(everyUse = true))
+                }
+
+                is ReminderNext.TurnOn -> {
+                    onAskToTurnOn(next.turnOnFor)
+                }
             }
         }
     }
@@ -323,6 +351,10 @@ internal class RemindersActions(
     val onForm: (ReminderForm) -> Unit = {},
     val onCloseForm: () -> Unit = {},
     val onSave: () -> Unit = {},
+    /** "Turn on now" in the form of a reminder about the member, during a pause. */
+    val onSaveAndTurnOn: () -> Unit = {},
+    /** Asked as for one that waits: turned on for a reminder, location starts with nobody picked to see the member. */
+    val onTurnOnLocation: (Reminder) -> Unit = {},
     val onClear: () -> Unit = {},
     val onUseOwnLocation: (Boolean) -> Unit = {},
     val onAddPlace: () -> Unit = {},
@@ -334,6 +366,7 @@ internal class RemindersActions(
 /**
  * The reminders as drawn from [uiState]: those that can't work, those set, and those that came. The dock's field finds
  * one by its text and starts a new one from what is typed. [phone] is what this phone allows, null where it can't send.
+ * [turnOnPanel] shows in place of any other panel while it asks to turn location on.
  */
 @Composable
 internal fun RemindersContent(
@@ -345,6 +378,7 @@ internal fun RemindersContent(
     panels: RemindersPanels = rememberRemindersPanels(),
     snackbar: SnackbarHostState = rememberSnackbarHostState(),
     timeZone: TimeZone = deviceTimeZone(),
+    turnOnPanel: DockPanel? = null,
     /** Takes the status line while the phone is offline ([rememberOfflineStatus]). */
     offlineStatus: ScreenStatus? = null,
 ) {
@@ -359,31 +393,51 @@ internal fun RemindersContent(
         find.clear()
         panels.open(reminderId)
     }
-    val fixable = uiState.stoppedByPhone?.takeIf { reminderFix(it, uiState.offersOwnLocation, phone) != null }
+    val waitingFirst = uiState.waitingForLocation.firstOrNull()
+    val fixable = uiState.stoppedByPhone?.takeIf { reminderFix(it, uiState.ownLocationFix, phone) != null }
     ScreenLayout(
         title = stringResource(Res.string.location_tabs_reminders),
-        status = offlineStatus ?: remindersStatus(uiState.reminders, timeZone),
+        status = offlineStatus ?: remindersStatus(uiState, timeZone),
         onBack = actions.onBack,
         dock = { dock ->
             Dock(
                 state = dock,
                 snackbar = snackbar,
                 nextStep =
-                    fixable?.let { reminder ->
-                        DockNextStep(
-                            text = stringResource(Res.string.location_phone_reminders_see_what_to_fix),
-                            icon = Res.drawable.ic_triangle_alert,
-                            onClick = { open(reminder.id) },
-                        )
+                    when {
+                        fixable != null -> {
+                            DockNextStep(
+                                text = stringResource(Res.string.location_phone_reminders_see_what_to_fix),
+                                icon = Res.drawable.ic_triangle_alert,
+                                onClick = { open(fixable.id) },
+                            )
+                        }
+
+                        waitingFirst != null && uiState.location?.mayTurnOn == true -> {
+                            DockNextStep(
+                                text = stringResource(Res.string.location_phone_reminders_turn_on_location),
+                                icon = Res.drawable.ic_map_pin,
+                                onClick = { actions.onTurnOnLocation(waitingFirst) },
+                            )
+                        }
+
+                        else -> {
+                            null
+                        }
                     },
                 panel =
-                    if (form != null) {
+                    if (turnOnPanel != null) {
+                        turnOnPanel
+                    } else if (form != null) {
                         reminderFormPanel(
                             form = form,
                             family = uiState.family,
                             now = now,
                             onSave = actions.onSave,
                             onClose = actions.onCloseForm,
+                            location = uiState.location,
+                            onTurnOnNow = actions.onSaveAndTurnOn,
+                            timeZone = timeZone,
                             onAddPlace = actions.onAddPlace.takeIf { uiState.family.canEdit },
                         )
                     } else {
@@ -435,7 +489,7 @@ private fun openPanel(
             reminderPanel(
                 reminder = opened,
                 family = uiState.family,
-                fix = reminderFix(opened, uiState.offersOwnLocation, phone),
+                fix = reminderFix(opened, uiState.ownLocationFix, phone),
                 now = now,
                 timeZone = timeZone,
                 busy = uiState.busy,
@@ -548,10 +602,10 @@ private fun foundPanel(
 
 @Composable
 private fun remindersStatus(
-    state: LoadState<ReminderList>,
+    uiState: RemindersUiState,
     timeZone: TimeZone,
 ): ScreenStatus =
-    when (state) {
+    when (val state = uiState.reminders) {
         LoadState.Loading -> {
             gettingStatus(Res.string.location_phone_reminders_getting)
         }
@@ -562,7 +616,8 @@ private fun remindersStatus(
 
         is LoadState.Content -> {
             val set = state.data.reminders.count { it.group == ReminderGroup.Set }
-            val stopped = state.data.reminders.count { it.group == ReminderGroup.NotWorking }
+            val waiting = uiState.waitingForLocation.size
+            val stopped = state.data.reminders.count { it.group == ReminderGroup.NotWorking } - waiting
             when {
                 state.staleError != null -> {
                     couldNotLoadStatus(asOf = clockTime(state.loadedAt, timeZone))
@@ -573,9 +628,15 @@ private fun remindersStatus(
                 }
 
                 else -> {
-                    val setText = pluralStringResource(Res.plurals.location_phone_reminders_set, set, set)
+                    // What waits for the member's location is said in place of what is set.
+                    val firstText =
+                        if (waiting > 0) {
+                            pluralStringResource(Res.plurals.location_phone_reminders_wait_for_location, waiting, waiting)
+                        } else {
+                            pluralStringResource(Res.plurals.location_phone_reminders_set, set, set)
+                        }
                     val stoppedText = pluralStringResource(Res.plurals.location_phone_reminders_not_working, stopped, stopped)
-                    ScreenStatus(if (stopped == 0) setText else setText + LINE_SEPARATOR + stoppedText)
+                    ScreenStatus(if (stopped == 0) firstText else firstText + LINE_SEPARATOR + stoppedText)
                 }
             }
         }

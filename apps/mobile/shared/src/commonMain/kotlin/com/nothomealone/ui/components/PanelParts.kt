@@ -148,7 +148,7 @@ fun PanelHint(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = NhaSpacing.space3)
+                .padding(horizontal = DesignLook.sidePadding)
                 .padding(top = NhaSpacing.space0Point5, bottom = NhaSpacing.space3),
     )
 }
@@ -189,7 +189,8 @@ fun PanelLabel(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(start = NhaSpacing.space3, end = NhaSpacing.space3, top = NhaSpacing.space3Point5, bottom = NhaSpacing.space1),
+                .padding(horizontal = DesignLook.sidePadding)
+                .padding(top = NhaSpacing.space3Point5, bottom = NhaSpacing.space1),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(

@@ -3,7 +3,11 @@ package com.nothomealone.location.phone
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.SignOutCleaner
 import com.nothomealone.data.local.AppDatabase
+import com.nothomealone.live.LiveEventStream
+import com.nothomealone.location.LocationEvents
 import com.nothomealone.notifications.push.PushActionHandler
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -43,6 +47,8 @@ val locationPhoneModule: Module =
                 pauseEnd = get(),
                 queue = get(),
                 recheck = get(),
+                ownLocationChanged =
+                    get<LiveEventStream>().events.filter { it.type == LocationEvents.OWN_LOCATION_CHANGED }.map {},
                 clock = get(),
             )
         }

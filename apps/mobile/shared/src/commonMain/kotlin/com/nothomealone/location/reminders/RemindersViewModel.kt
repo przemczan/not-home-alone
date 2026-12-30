@@ -11,6 +11,7 @@ import com.nothomealone.location.data.ReminderNotWorking
 import com.nothomealone.location.data.ReminderProblem
 import com.nothomealone.location.data.RemindersRepository
 import com.nothomealone.location.phone.SendingWithoutSharing
+import com.nothomealone.location.setup.PhoneSetup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +32,7 @@ class RemindersViewModel(
     private val locationRepository: LocationRepository,
     family: Flow<ReminderFamily>,
     private val sending: SendingWithoutSharing,
+    phone: PhoneSetup,
 ) : ViewModel() {
     private val busy = MutableStateFlow(false)
     private val linkChecked = MutableStateFlow(false)
@@ -38,7 +40,7 @@ class RemindersViewModel(
 
     val notices: Flow<RemindersNotice> = noticeChannel.receiveAsFlow()
 
-    val form = ReminderFormModel(repository, sending, viewModelScope)
+    val form = ReminderFormModel(repository, sending, phone, viewModelScope)
 
     val uiState: StateFlow<RemindersUiState> =
         combine(repository.reminders, family, busy, linkChecked) { reminders, family, busy, linkChecked ->
@@ -128,7 +130,7 @@ class RemindersViewModel(
     }
 }
 
-private val ReminderFamily.waiting: Boolean get() = !failed && (places == null || onMap == null)
+private val ReminderFamily.waiting: Boolean get() = !failed && (places == null || onMap == null || yourLocation == null)
 
 data class RemindersUiState(
     val reminders: LoadState<ReminderList> = LoadState.Loading,
@@ -142,8 +144,28 @@ data class RemindersUiState(
 ) {
     val list: ReminderList? get() = (reminders as? LoadState.Content)?.data
 
-    /** The offer and the switch are for whoever may use them, on a phone that can send. */
-    val offersOwnLocation: Boolean get() = canSend && list?.ownLocation?.let { it.blockedBy == null } == true
+    /**
+     * The offer and the switch for the member's own reminders alone are for whoever may use them, on a phone that can
+     * send, and only on a server older than the one location switch.
+     */
+    val offersOwnLocation: Boolean
+        get() = canSend && family.yourLocation?.hasSwitch == false && list?.ownLocation?.let { it.blockedBy == null } == true
+
+    /** The member's one location switch; null without it. */
+    val location: RemindersLocation? get() = remindersLocationOf(family, list)
+
+    /** The reminders that wait for the member's location, which their one switch has off or paused. */
+    val waitingForLocation: List<Reminder>
+        get() = if (location == null) emptyList() else list?.reminders.orEmpty().filter { it.waitsForOwnLocation }
+
+    /** What puts a reminder right that waits for the member's location; null where that can't be done here. */
+    internal val ownLocationFix: ReminderFix?
+        get() =
+            when {
+                offersOwnLocation -> ReminderFix.UseOwnLocation
+                location?.mayTurnOn == true -> ReminderFix.TurnOnOwnLocation
+                else -> null
+            }
 
     /** How many reminders set need the member's own location. */
     val needingLocation: Int
@@ -160,7 +182,7 @@ data class RemindersUiState(
 }
 
 /** Set, and its place there: only the member's location is missing, or nothing. */
-private val Reminder.needsOwnLocation: Boolean
+internal val Reminder.needsOwnLocation: Boolean
     get() = group != ReminderGroup.Came && notWorking.let { it == null || !it.isAboutPlace }
 
 private val ReminderNotWorking.isAboutPlace: Boolean

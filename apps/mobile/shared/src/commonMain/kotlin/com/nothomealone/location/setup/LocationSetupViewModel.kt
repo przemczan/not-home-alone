@@ -3,12 +3,18 @@ package com.nothomealone.location.setup
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nothomealone.location.data.ConnectionsChoice
+import com.nothomealone.location.turnon.TurnOnChoice
+import com.nothomealone.location.turnon.TurnOnModel
+import com.nothomealone.location.turnon.TurnOnUiState
+import com.nothomealone.location.turnon.WhoWillSee
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -24,30 +30,41 @@ import kotlinx.coroutines.launch
 class LocationSetupViewModel(
     private val phone: PhoneSetup,
     private val purpose: SetupPurpose,
-    /** Starts sending for the [purpose]: Android lets the app. */
-    private val startSending: () -> Unit,
+    /** Starts sending for the [purpose]: Android lets the app. False where nothing needs the location now. */
+    private val startSending: (phoneSends: Boolean) -> Unit,
     /** Saves on the server that the member allows what the [purpose] offers. */
     private val saveYes: suspend () -> Unit,
     /** A Child without control can't say "Not now" to location, and is told their Parents see them. */
     childWithoutControl: Flow<Boolean>,
     /** What connections would learn, which their offer names; null until it is known. */
     connections: Flow<ConnectionsChoice?>,
+    /** Makes the question who will see the member, whose answer is the yes of [SetupPurpose.TurnOn]; null for the others. */
+    askTurnOn: ((CoroutineScope) -> TurnOnModel)? = null,
 ) : ViewModel() {
     private val plan: List<SetupStep>
     private val atStart: PhoneReadiness
     private val walk: MutableStateFlow<Walk>
+    private val turnOn: TurnOnModel? = askTurnOn?.invoke(viewModelScope)
+    private var phoneSends = true
 
     init {
         val readiness = phone.read()
         atStart = readiness
         plan = stepsFor(purpose, readiness)
         walk = MutableStateFlow(Walk(index = 0, readiness = readiness))
-        if (readiness.location && !purpose.offer) startSending()
+        // Location is on already, so these are the steps that would else open by themselves ([StepsOnFirstOpen]).
+        if (purpose == SetupPurpose.EveryUse) phone.recordStepsOpened(SetupUse.EveryUse)
+        // Whether anything needs the location isn't known with the one switch: the phone finds out for itself.
+        if (readiness.location && !purpose.offer) startSending(purpose != SetupPurpose.EveryUse)
     }
 
     val uiState: StateFlow<LocationSetupUiState> =
-        combine(walk, childWithoutControl, connections, ::uiStateOf)
-            .stateIn(viewModelScope, SharingStarted.Eagerly, uiStateOf(walk.value, childWithoutControl = false, connections = null))
+        combine(walk, childWithoutControl, connections, turnOn?.uiState ?: flowOf(null), ::uiStateOf)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                uiStateOf(walk.value, childWithoutControl = false, connections = null, turnOn = turnOn?.uiState?.value),
+            )
 
     private val step: SetupStep? get() = plan.getOrNull(walk.value.index)
 
@@ -62,7 +79,7 @@ class LocationSetupViewModel(
                     if (purpose.offer) {
                         // Before the yes is known, so the steps don't open by themselves for it on top of these.
                         phone.recordStepsOpened(purpose.use)
-                        saveYes()
+                        if (turnOn == null) saveYes() else phoneSends = turnOn.turnOn()
                     }
                     askLocation()
                 }
@@ -112,9 +129,22 @@ class LocationSetupViewModel(
     /** Open on a setting of the maker's checklist. */
     fun onOpen(setting: MakerSetting) = phone.openMakerSetting(setting)
 
+    /** "Try again" when who sees the member couldn't load. */
+    fun onRetryTurnOn() {
+        turnOn?.uiState?.value?.let { turnOn.ask(it.turnOnFor) }
+    }
+
+    fun onPickWhoWillSee(choice: TurnOnChoice) {
+        turnOn?.onPick(choice)
+    }
+
+    fun onChoosePeople(whoWillSee: WhoWillSee) {
+        turnOn?.onChoosePeople(whoWillSee)
+    }
+
     private suspend fun askLocation() {
         if (!phone.read().location) phone.requestLocation()
-        if (phone.read().location) startSending() else walk.update { it.copy(index = plan.size) }
+        if (phone.read().location) startSending(phoneSends) else walk.update { it.copy(index = plan.size) }
     }
 
     /** Both battery switches in turn, each only while it is still on. */
@@ -157,6 +187,7 @@ class LocationSetupViewModel(
         walk: Walk,
         childWithoutControl: Boolean,
         connections: ConnectionsChoice?,
+        turnOn: TurnOnUiState?,
     ): LocationSetupUiState =
         LocationSetupUiState(
             step = plan.getOrNull(walk.index),
@@ -167,6 +198,7 @@ class LocationSetupViewModel(
             backgroundOption = phone.backgroundOptionLabel(),
             childWithoutControl = childWithoutControl,
             connections = connections,
+            turnOn = turnOn,
             busy = walk.busy,
             purpose = purpose,
             failure = walk.failure,
@@ -203,4 +235,6 @@ data class LocationSetupUiState(
     val words: SetupWords = androidSetupWords,
     /** What connections would learn, for the steps about them; null until it is known. */
     val connections: ConnectionsChoice? = null,
+    /** Who will see the member, for the step that turns location on; null for the others. */
+    val turnOn: TurnOnUiState? = null,
 )

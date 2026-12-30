@@ -53,18 +53,22 @@ internal enum class ReminderFix(
     val label: StringResource,
 ) {
     AnotherPlace(Res.string.location_phone_reminders_choose_another),
+
+    /** The phone's own setting. */
     TurnOnLocation(Res.string.location_phone_reminders_turn_on_location),
     AllowLocation(Res.string.location_phone_reminders_allow_location),
+    TurnOnOwnLocation(Res.string.location_phone_reminders_turn_on_location),
     UseOwnLocation(Res.string.location_reminders_offer_use),
 }
 
 /**
  * What puts [reminder] right from here, null when nothing does. What a phone lacks is fixed only on that phone: this one's
- * settings are offered while [phone], null for one that can't send, does lack it.
+ * settings are offered while [phone], null for one that can't send, does lack it. [ownLocationFix] is for the member's
+ * own location.
  */
 internal fun reminderFix(
     reminder: Reminder,
-    offersOwnLocation: Boolean,
+    ownLocationFix: ReminderFix?,
     phone: PhoneReadiness?,
 ): ReminderFix? =
     when (reminder.notWorking?.reason) {
@@ -81,7 +85,7 @@ internal fun reminderFix(
         }
 
         ReminderProblem.OwnLocationNotUsed -> {
-            ReminderFix.UseOwnLocation.takeIf { offersOwnLocation }
+            ownLocationFix
         }
 
         else -> {

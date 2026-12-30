@@ -17,7 +17,9 @@ The `fdroid` build needs none of this.
 > **Two sets of texts.** Everything up to [the monitoring-app rules](#the-monitoring-app-rules-checked-against-0001)
 > matches the released app (0.13.0) and stays in force. The texts for the app with
 > [one location switch](decisions/0012-one-location-switch.md) are
-> [at the end](#from-the-release-with-0012), and wait for the release with it.
+> [at the end](#from-the-release-with-0012), and wait for the release with it. The repository's
+> app and its listing files have the newer ones already, so don't run Publish to Play with
+> **listing** ticked before that release.
 
 Steps marked **(you)** are the user's, as maintainer, in Play Console unless they
 say otherwise. Do them after the one-time setup in
@@ -319,7 +321,7 @@ notification, so it can't happen in secret.
 
 ## From the release with 0012
 
-**Decided, not built yet.** [Decision 0012](decisions/0012-one-location-switch.md) makes one
+**Built, not released yet.** [Decision 0012](decisions/0012-one-location-switch.md) makes one
 switch, On, Paused or Off, decide every use of a member's location. Use these texts only for
 the release that has it. Until then the ones above stay.
 
@@ -368,7 +370,7 @@ pausing or turning location off too, not by a switch of its own.
 
 In the Location bullet of `full_description.txt`, replace everything from "Sharing is off
 until you turn it on" ("Udostępnianie jest wyłączone, dopóki go nie włączysz") to the end of the
-bullet. The mobile app's part of the build does it:
+bullet. The listing files in the repository have it:
 
 ```text
 Your location is off until you turn it on, and you choose who sees you; a Child shares with their Parents until the Parents let them decide. You can also have nobody see you, and use it only for your own reminders or to tell services your family connects which family places you're at. Pausing it or turning it off stops all of these. While it is on and something you chose needs it, the app may collect your location in the background, even when the app is closed or not in use, and shows a notification whenever it does.

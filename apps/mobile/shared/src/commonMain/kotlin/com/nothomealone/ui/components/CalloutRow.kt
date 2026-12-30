@@ -146,7 +146,7 @@ fun QuoteRow(
 
 /**
  * A [CalloutRow] about something that needs doing, such as a second step to add: a tap goes straight to the fix. One whose
- * fix isn't in the app only says what is wrong.
+ * fix isn't in the app only says what is wrong, and one whose text doesn't say what the tap does names it in [action].
  */
 @Composable
 fun WarningRow(
@@ -156,6 +156,7 @@ fun WarningRow(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     opensWeb: Boolean = false,
-) = CalloutRow(title = title, text = text, modifier = modifier, opensWeb = opensWeb, onClick = onClick) {
+    action: String? = null,
+) = CalloutRow(title = title, text = text, modifier = modifier, opensWeb = opensWeb, action = action, onClick = onClick) {
     Icon(icon = icon, contentDescription = null, tint = NhaTheme.colors.warningForeground)
 }

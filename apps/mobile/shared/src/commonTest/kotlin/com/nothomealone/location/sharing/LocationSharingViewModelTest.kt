@@ -9,7 +9,9 @@ import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.location.FakeLocationRepository
 import com.nothomealone.location.LocationStates
+import com.nothomealone.location.data.LocationSwitch
 import com.nothomealone.location.data.SharingSettings
+import com.nothomealone.location.turnon.TurnOnFor
 import com.nothomealone.members.Member
 import com.nothomealone.members.MembersRepository
 import com.nothomealone.modules.ModulePermission
@@ -65,6 +67,7 @@ class LocationSharingViewModelTest {
         val repository: FakeLocationRepository,
         val notices: List<SharingNotice>,
         val switchedOff: List<Instant?>,
+        val turnedOnAgain: List<Unit>,
     ) {
         val shown: YourSharing get() = (model.uiState.value.sharing as LoadState.Content).data
         val switchedOn: Int get() = notices.count { it == SharingNotice.SwitchedOn }
@@ -78,12 +81,22 @@ class LocationSharingViewModelTest {
         val repository = FakeLocationRepository(sharing = sharing)
         val session = MutableStateFlow<SessionState>(SessionState.SignedIn(testServer, me, Family("Nowakowie")))
         val switchedOff = mutableListOf<Instant?>()
-        val model = LocationSharingViewModel(repository, members, session, flowOf(permission), clock, TimeZone.UTC) { switchedOff += it }
+        val turnedOnAgain = mutableListOf<Unit>()
+        val model =
+            LocationSharingViewModel(
+                repository,
+                members,
+                session,
+                flowOf(permission),
+                clock,
+                TimeZone.UTC,
+                turnedOnAgain = { turnedOnAgain += Unit },
+            ) { switchedOff += it }
         val notices = mutableListOf<SharingNotice>()
         // Keeps the state flow live and gathers the notices, as the screen does.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.notices.collect { notices += it } }
-        return Tab(model, repository, notices, switchedOff)
+        return Tab(model, repository, notices, switchedOff, turnedOnAgain)
     }
 
     @Test
@@ -378,5 +391,80 @@ class LocationSharingViewModelTest {
 
             // The settings and the family list both (ApiLocationRepositorySharingTest).
             assertEquals(listOf("refreshSharing"), tab.repository.calls)
+        }
+
+    @Test
+    fun whatNeedsTheOneSwitchOnAsksAndSavesNothing() =
+        runTest {
+            val off = tab(sharing = LocationStates.annasSharing.copy(location = LocationSwitch.Off, stopped = true))
+            val pausedUntil = Instant.parse("2026-12-19T18:00:00Z")
+            val paused = tab(sharing = LocationStates.annasSharing.copy(location = LocationSwitch.Paused, pausedUntil = pausedUntil))
+
+            off.model.onTurnOn()
+            off.model.onShareWith("m2", on = true)
+            paused.model.onTurnOn()
+            paused.model.onShareForAWhile(listOf("m2"), ShareLength.UntilStopped, LocalTime(18, 0))
+
+            assertEquals(
+                listOf(TurnOnFor.Switch, TurnOnFor.Person("m2")).map(SharingNotice::AskToTurnOn),
+                off.notices,
+            )
+            assertEquals(
+                listOf(TurnOnFor.Switch, TurnOnFor.Share(listOf("m2"), until = null)).map(SharingNotice::AskToTurnOn),
+                paused.notices,
+            )
+            assertEquals(emptyList(), off.repository.calls + paused.repository.calls)
+        }
+
+    @Test
+    fun choosingSomeoneWhileTheOneSwitchIsPausedIsSaved() =
+        runTest {
+            val pausedUntil = Instant.parse("2026-12-19T18:00:00Z")
+            val tab = tab(sharing = LocationStates.annasSharing.copy(location = LocationSwitch.Paused, pausedUntil = pausedUntil))
+
+            tab.model.onShareWith("m2", on = true)
+
+            assertEquals(listOf("m3", "m5", "m2"), tab.shown.settings.shareWith)
+            assertEquals(pausedUntil, tab.shown.pausedUntil)
+            assertEquals(emptyList(), tab.notices)
+        }
+
+    @Test
+    fun turningTheOneSwitchOffStopsThePhoneThoughNobodySawTheMember() =
+        runTest {
+            val tab = tab(sharing = LocationStates.nobodyChosen.copy(location = LocationSwitch.On))
+
+            tab.model.onStop()
+
+            assertEquals(listOf("changeSwitch Off"), tab.repository.calls)
+            assertEquals(listOf<Instant?>(null), tab.switchedOff)
+        }
+
+    @Test
+    fun undoPutsTheOneSwitchBackForExactlyThoseWhoSawTheMember() =
+        runTest {
+            val before = LocationStates.annasSharing.copy(location = LocationSwitch.On)
+            val tab = tab(sharing = before)
+
+            tab.model.onStop()
+            tab.model.onUndoStop(pausedBefore = null)
+
+            assertEquals(before, tab.shown.settings)
+            assertEquals(1, tab.turnedOnAgain.size)
+        }
+
+    @Test
+    fun endingAShareForOneWhileTheOneSwitchIsOffStartsNoOther() =
+        runTest {
+            val share =
+                LocationStates.annasSharing.temporaryShares
+                    .first()
+                    .copy(memberIds = listOf("m2", "m4"))
+            val off = LocationStates.nobodyChosen.copy(location = LocationSwitch.Off, stopped = true, temporaryShares = listOf(share))
+            val tab = tab(sharing = off)
+
+            tab.model.onStopSharingForAWhile("m2")
+
+            assertEquals(listOf("endTemporaryShare ${share.id}"), tab.repository.calls)
         }
 }
