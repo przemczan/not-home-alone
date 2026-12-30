@@ -37,6 +37,7 @@ the API that the web app and the native mobile app use.
 - [the-office-stack.md](research/the-office-stack.md): the-office's stack against not-unreachable's, layer by layer, marked carry over, adapt or replace.
 - [the-office-code-architecture.md](research/the-office-code-architecture.md): the-office's module layout and live updates push, and what they imply for switching modules.
 - [memory-baseline-run.md](research/memory-baseline-run.md): how the memory baseline was measured, how to rerun it, and every figure.
+- [checks-duration.md](research/checks-duration.md): why the project's checks take so long, measured step by step, and the options to speed them up in a recommended order.
 
 ## Links
 
