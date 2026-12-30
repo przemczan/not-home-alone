@@ -4,7 +4,7 @@ An iPhone takes positions with Core Location's standard updates while it moves,
 and lets iOS suspend the app while it rests. A region around where it rests, and
 significant location changes, wake the app when the member leaves.
 
-- **Status:** agreed, 2026-12-27, in [Sharing this phone's location on iOS](/tasks/5b38601f-b716-45b2-b5c4-507a2e51170a). [Amended](#amendment-2026-12-29-sending-for-connections) 2026-12-29.
+- **Status:** agreed, 2026-12-27, in [Sharing this phone's location on iOS](/tasks/5b38601f-b716-45b2-b5c4-507a2e51170a). [Amended](#amendment-2026-12-29-sending-for-connections) 2026-12-29. Partly replaced by [location 0012](../../location/decisions/0012-one-location-switch.md), 2026-12-30, which is decided and not built yet ([what it replaces](#what-location-0012-replaces)).
 
 ## Context
 
@@ -94,6 +94,24 @@ nobody. It changes when the phone sends, not how it collects positions:
   told where the member is for up to 24 hours, not 2.
 - **Without Always,** the phone sends for this only while the app is open, as for
   sharing.
+
+## What location 0012 replaces
+
+From the release with [location 0012](../../location/decisions/0012-one-location-switch.md),
+Paused and Off stop every use. Until then this decision holds as built.
+
+- **In a pause** the app takes no position before the end, for own reminders and
+  connections neither. This replaces the last sentence of "A pause that ends with the app
+  closed" and "In a pause" in the amendment. The wake-ups still stay on until the end,
+  so that location starts again by itself.
+- **While Off** the wake-ups and the record that they are needed end, whatever reminders
+  or integrations are chosen.
+- **While On** they stay on for as long as the server says to send for anything. When
+  nothing needs the location, they end.
+- **Before iOS's own prompt** the step "Turn on location" comes first, as on Android.
+  Location turns on only at Continue.
+
+The rest stays: which service runs in which mode, the permissions and `silentAtRest`.
 
 ## The proof
 

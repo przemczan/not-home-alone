@@ -6,6 +6,9 @@
 [android.md](android.md#the-location-service), and the rules with their reasons
 in [0011](decisions/0011-reminders-at-a-place.md).
 
+What [0012](decisions/0012-one-location-switch.md) changes is **decided, not built yet**,
+and only in [With one location switch](#with-one-location-switch).
+
 A member's own reminders for when they, or someone who shares with them,
 arrive at or leave one of the family's places.
 
@@ -106,6 +109,26 @@ people. When nobody shares with them either, the list says so and has no plus.
 
 About another person it never says more than the map does: not why, since when,
 or where they were.
+
+## With one location switch
+
+**Decided, not built yet** ([0012](decisions/0012-one-location-switch.md)). From the
+release with it this replaces [Using your location](#using-your-location):
+
+- **Setting a reminder about yourself is enough.** The switch "Use my location for my own
+  reminders" goes. The phone sends for reminders while location is On and one about
+  yourself is set, also when nobody sees you.
+- **Paused and Off stop them.** The panels say how many. After a pause they work again by
+  themselves.
+- **Set while Off,** the reminder is saved, then the app offers to turn location on, with
+  "Nobody" picked at first. "Not now" keeps the reminder, waiting for location.
+- **Set while Paused,** it is saved and works after the pause. The form says so, with
+  "Turn on now".
+- **When it can't work,** `own-location-not-used` means that location is Paused or Off,
+  with `pausedUntil` while Paused. No code is added, as app 0.13.0 couldn't load the
+  list with one it doesn't know.
+
+Reminders about someone else don't change.
 
 ## On an iPhone
 

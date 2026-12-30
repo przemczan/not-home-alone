@@ -13,6 +13,24 @@ sends positions to the family's server, and nobody else ever sees them.
   [integrations 0008](../../integrations/decisions/0008-places-for-connections.md#the-own-track),
   2026-12-29: connections become a second reader of the own track, by a
   consent of their own. No family member ever sees it, as here.
+  Partly replaced by [0012](0012-one-location-switch.md), 2026-12-30, which is
+  decided and not built yet ([what it replaces](#what-0012-replaces)).
+
+## What 0012 replaces
+
+From the release with [0012](0012-one-location-switch.md). Until then all of this
+decision holds as built.
+
+| Here | With 0012 |
+| --- | --- |
+| "A consent beside sharing": the switch "Use my location for my own reminders" | Gone. Setting a reminder about yourself is enough while location is On |
+| Pausing or stopping sharing doesn't stop own reminders | Paused and Off stop them, and the panels say how many |
+| "Two separate tracks": when the own track is cleared | Also at once when location is paused or turned off, and when no reminder about yourself is set any more |
+| "For the build", Android: when the service runs, and the offer "For your own reminders" | It runs only while location is On. The offer is "Turn on location" |
+| Rejected: "Share with nobody" as a kind of sharing | On with nobody is a normal state. A pause does stop own reminders, as the user wants |
+
+The rest stays: what a reminder is, who it can be about, the two tracks that never
+mix, when it comes, and its notification.
 
 ## Context
 

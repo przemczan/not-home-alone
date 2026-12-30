@@ -7,6 +7,9 @@ builds, from [0003](decisions/0003-android-collection.md),
 Android 8.0 (API 26) and newer
 ([mobile-app 0008](../mobile-app/decisions/0008-minimum-android-version.md)).
 
+What [0012](decisions/0012-one-location-switch.md) changes is **decided, not built yet**,
+and only in [With one location switch](#with-one-location-switch).
+
 ## The location source
 
 - `LocationSource` in `shared`'s common code: request updates for a mode, a
@@ -237,6 +240,33 @@ step is logged, so a real phone shows which path a push took
 ([measuring.md](measuring.md#testing-locate-now)).
 
 An app that predates `action` shows the notification and does nothing else.
+
+## With one location switch
+
+**Decided, not built yet** ([0012](decisions/0012-one-location-switch.md)). From the
+release with it:
+
+- **The service runs** only while location is On and something needs it: a person sees the
+  member, a reminder about themselves is set, or integrations ask. Otherwise nothing is
+  sent and there is no notification.
+- **A pause or Off always ends it,** and clears the queue. Nothing goes on for own
+  reminders or connections. The end of a pause starts it again as today. For that the app
+  always reads the end, also when it sends only for reminders or integrations and the
+  pause was set elsewhere. App 0.13.0 doesn't then.
+- **Step 1 is "Turn on location",** wherever it opens from. It has the disclosure first,
+  then who will see the member, then Continue and "Not now". It replaces the offers "For
+  your own reminders" and "What connections know", and "Share your location" for all but a
+  Child without control.
+- **Location is saved as On only at Continue,** and Android's prompt comes after it.
+  Today sharing is saved before the disclosure opens. "Not now" and Back change nothing.
+- **With location allowed all the time already,** a panel asks the same without the disclosure.
+- **On, but this phone doesn't allow it:** a row under the switch says so, with "Allow".
+  When the app next opens on a phone that hasn't allowed it, and location is On and
+  needed, the disclosure opens by itself, once on each install.
+- **The switches** for own reminders and connections go from Your location, the reminders
+  list and the pause panel.
+- **Its notification** says "integrations" where it says "connections" today. The design
+  has [each mix of uses](design/one-switch.html#phone-you).
 
 ## For the build
 

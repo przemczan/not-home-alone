@@ -6,6 +6,9 @@ OpenAPI file ([architecture 0006](../architecture/decisions/0006-api-shape-and-v
 Errors are `application/problem+json`; the problem types named here are new
 unless the platform has them.
 
+What [0012](decisions/0012-one-location-switch.md) changes is **decided, not built yet**,
+and only in [With one location switch](#with-one-location-switch).
+
 ## Who may call
 
 - **Access** is the module permission each route needs (`view` or `edit`),
@@ -164,7 +167,7 @@ unless the platform has them.
   sends nothing ([0009](decisions/0009-places-and-alerts.md#decision)).
 
 **What connections know** ([integrations](../integrations/home-assistant.md#places-for-connections)),
-not released yet:
+from server 1.31.0:
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
@@ -234,6 +237,25 @@ member's answers 404 `not-found`, as an unknown one does.
 | `PUT /api/v1/location/settings` | admin | `{ historyDays, hostedMap }` → 200, the settings |
 | `POST /api/v1/location/map/size` | admin | `{ area }` → `{ bytes, freeBytes, reserveBytes, buildDate }` |
 | `POST /api/v1/location/map/download` | admin | `{ area }` → 202; `download` in the settings shows its progress; 409 `not-enough-space`, `map-download-running` |
+
+## With one location switch
+
+**Decided, not built yet.** [0012 › The API](decisions/0012-one-location-switch.md#the-api)
+has every field, and [Older apps and other sides](decisions/0012-one-location-switch.md#older-apps-and-other-sides)
+what app 0.13.0 does. Additions only:
+
+- **New:** `PUT /api/v1/location/switch` turns location On, Paused or Off. `on` stores
+  exactly the people it names. `location` says `on`, `paused` or `off` in the sharing
+  settings, in the member's own entry of the map and in an upload's answer.
+- **`whileNobodySees`** replaces `withoutSharing`, which stays beside it with the same
+  value.
+- **`sendFor`** is empty while Paused or Off. `sharing` keeps its meaning, so On with
+  nobody stays `off`.
+- **`PUT /location/reminders/own-location`** stays for older apps only. Turning
+  it on while Off or Paused with people chosen answers 409 `location-off`.
+- **`POST /location/temporary-shares`** from an older app, while Off with nobody chosen,
+  turns location On until that share ends.
+- **No reason code is added** to `unknownBecause` and `notWorking`.
 
 ## Live-update events
 

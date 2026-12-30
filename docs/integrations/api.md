@@ -82,6 +82,11 @@ it, and answers the suggestions. Its errors: `ai-provider-off`,
 
 The last four are Location's own ([location api](../location/api.md#routes)).
 
+**Decided, not built yet:** with
+[one location switch](../location/decisions/0012-one-location-switch.md#the-api) these routes
+stay, and `whileNobodySees` replaces `withoutSharing` in a member's choice. What a connection
+reads keeps its shape: a paused or off member is `unknown`.
+
 ### Assistant sign-in
 
 Outside `/api/`, so each counts itself in the platform's rate limit of 600

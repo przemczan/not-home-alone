@@ -65,7 +65,8 @@ its own repository; this is the server's side. The sources are in
 
 ## Places for connections
 
-> **Built** on the server, in the web app and in the mobile app, not released yet.
+> **Released** in server 1.31.0 and app 0.13.0 on 2026-12-29.
+> What [one location switch](#with-one-location-switch) changes is decided, not built yet.
 
 A connection with **Know which places members are at** reads, at `GET /api/v1/integrations/places`,
 whether each member who chose it is at each place a Parent ticked: `at`, `not-at`
@@ -108,6 +109,23 @@ holds the contract and every rule.
 - Turning it off works at once: the member is gone from the answer, and no
   event says so. A session signed in as a shared device can only turn it off.
 - A member who hasn't chosen it is never in the answer, by name or as a count.
+
+### With one location switch
+
+**Decided, not built yet**
+([location 0012](../location/decisions/0012-one-location-switch.md#integrations)). From the
+release with it:
+
+- The member's choice is "Share with integrations", under "Who sees you". It works only while
+  their location is On. An older yes that covered only times of sharing still works only while
+  someone sees them.
+- **A paused or off member stays listed, `unknown` at every place,** never `not-at`. So
+  "Everyone is out" can't come true until they are back, or turn the choice off and leave the
+  list. The panels for pausing and turning off say so.
+- **No event or webhook call** tells of a pause, of Off or of turning on. The first position
+  after them only records where the member is.
+- **An automation on a member's tracker changing to home** also starts when it was unknown
+  before, so after each pause at home. The integration's guide has to say so.
 
 ### Everyone is out and first one home
 

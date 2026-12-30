@@ -12,6 +12,10 @@ the API, the maps and the Android app are in the topic files it links.
 - [maps.md](maps.md): the map file, the hosted map, the map libraries and place names.
 - [android.md](android.md): collecting, the location service, its modes, permissions, the offline queue and "locate now" on the phone.
 
+> This file says what is **built today**. What
+> [0012](decisions/0012-one-location-switch.md) changes is **decided, not built yet**, and
+> only in [One switch for every use](#one-switch-for-every-use).
+
 ## Goal
 
 - **The need:** "I would like to know where my kids are", while an older
@@ -272,7 +276,30 @@ From [0008](decisions/0008-first-version-and-later.md#decision):
 - **What connections know:** the member's choice, or a Parent's for a Child without
   control, with a switch of its own, which pausing or stopping sharing doesn't turn
   off ([the choice](../integrations/decisions/0008-places-for-connections.md#the-choice)).
-  A Parent finds the Child's on the Child's page. Built, not released yet.
+  A Parent finds the Child's on the Child's page. Released in server 1.31.0 and app 0.13.0.
+
+## One switch for every use
+
+**Decided, not built yet** ([0012](decisions/0012-one-location-switch.md),
+[design](design/one-switch.html)). From the release with it:
+
+- **On, Paused or Off** decides whether the app may use the member's location at all.
+  People, own reminders and integrations are chosen under it, and Paused and Off stop
+  all of them. A pause ends by itself.
+- **The switches of their own go:** "Use my location for my own reminders", and "What
+  connections know", which becomes "Share with integrations" under "Who sees you".
+- **On with nobody** is a normal state: nobody sees the member, and reminders work.
+- **Turning on** names who will see the member and lets them choose nobody. On the phone
+  it happens only at Continue on the disclosure.
+- **Choosing a use** while Off, and a check-in or "Share my location for a while" while
+  Off or Paused, offers to turn location on first. Only a reminder is saved before the
+  offer.
+- **A new member starts Off.** A Child without control has no switch, as today.
+- **On the web** the Sharing tab is called "Your location".
+
+What each state allows is in
+[0012's table](decisions/0012-one-location-switch.md#what-each-state-allows), and what
+happens to today's settings in [What the update does](decisions/0012-one-location-switch.md#what-the-update-does).
 
 ## Later and never
 

@@ -613,8 +613,108 @@ this part installed; its steps are in
 Home or away (16.5, 16.12 and 16.13) is replaced by
 [integrations 0008](integrations/decisions/0008-places-for-connections.md), in the
 Initiative [Connections learn which family places a member is at](/work/initiatives/1eaea6b0-2a8b-491f-b514-bab0ec4bf9e6).
-**Built** on the server, in the web app and in the mobile app, not released yet. The old
-choice is gone from both apps.
+**Built** on the server, in the web app and in the mobile app, and released in server 1.31.0
+and app 0.13.0 on 2026-12-29. The old choice is gone from both apps.
+
+### After part 16: one switch for a member's location
+
+**Outcome:** On, Paused or Off decides every use of a member's location. People, own
+reminders and integrations are chosen under it.
+
+**Decided, not built yet,** in [location 0012](location/decisions/0012-one-location-switch.md),
+with its [design](location/design/one-switch.html). The user checks the design's 14 numbered
+choices before any of the Tasks below starts. Then each part becomes one Task.
+
+**They reach users in one release.** With the new server alone, today's apps still say that
+reminders and connections go on in a pause, and the server stops them. So no release is made
+from `main` between A and the end of B and C.
+
+**Running alongside each other:** after A, B and C can run at the same time. D and E can be
+written at any time. D is published with the release, E with it or after it.
+
+#### A. Server, contracts and the upgrade
+
+**Scope:** the switch and its route, `location`, `whileNobodySees`, `sendFor` by state and
+`location-off`; since when location has been On, which decides what the own track takes; clearing
+the own track; new members start Off; a Child given control, and control taken back; the question
+about an older yes when nobody sees the member; no turning on from a shared device; telling the
+member's own open apps of a change; the upgrade of every combination of today's settings, with its one-time notice; today's
+fields and routes for older apps. It owns the generated files: the migration, `openapi.json`
+and the Kotlin client. It also adds the texts that both apps share, so that B and C, running side
+by side, only add their own.
+
+**Cites:** 0012 › [What the update does](location/decisions/0012-one-location-switch.md#what-the-update-does), [The API](location/decisions/0012-one-location-switch.md#the-api), [Older apps and other sides](location/decisions/0012-one-location-switch.md#older-apps-and-other-sides), [The two tracks stay](location/decisions/0012-one-location-switch.md#the-two-tracks-stay).
+
+**Its own checks:** each row of the update table, on a database from 1.31.0: nobody is seen by
+anyone new, and `sendFor` and `sharing` start no phone. What app 0.13.0 is answered in each
+state. A paused or off member is `unknown` to a connection, and no webhook is called. A position
+taken in a pause is refused for every use, also when it is uploaded after it, and a late upload
+doesn't fill a cleared track. With an older yes and nobody, `sendFor` is empty.
+
+**Waits for:** the user's check of the choices. **Size:** M.
+
+#### B. Web app
+
+**Scope:** the "Your location" tab in place of "Sharing": the switch, turning on with who will
+see you, the panels for pausing and turning off, "Share with integrations" under "Who sees
+you", the row saying that no phone sends yet, the reminder form while Off or Paused, a Child's
+page, and the notices. The guide
+[Connect Home Assistant or a script](guides/connect-home-assistant-or-a-script.md), which names the
+Sharing tab, and the specs' "With one location switch" sections for what A and B built.
+
+**Cites:** the design's [web screens](location/design/one-switch.html#web).
+
+**Its own checks:** every offer to turn on names who will see the member and can choose
+nobody; "Not now" leaves location as it was and keeps a reminder already saved; the end-to-end tests of sharing, reminders and integrations;
+English and Polish, light and dark.
+
+**Waits for:** A. **Size:** S.
+
+#### C. Mobile app, for Android and iPhone, with the Play texts
+
+**Scope:** the same screens in the app; "Turn on location" with the disclosure first, saved
+only at Continue; the row and the disclosure on a phone that doesn't allow location; check-in
+and "Share for a while" while Off or Paused; the service, which stops in every pause and starts at
+its end, also when the pause was set elsewhere; on iPhone, no position in a pause, with the wake-ups
+kept until its end; the notification for each mix of uses; the listing's text; the specs' "With one
+location switch" sections for what it built. On a server from before A it keeps working as today.
+
+**Cites:** the design's [app screens](location/design/one-switch.html#phone-you); [location/android.md](location/android.md#with-one-location-switch); [mobile app 0038](mobile-app/decisions/0038-sharing-this-phones-location-on-ios.md#what-location-0012-replaces); [play-submission.md](location/play-submission.md#from-the-release-with-0012); [mobile-app/ui-guidelines.md](mobile-app/ui-guidelines.md).
+
+**Its own checks:** the disclosure comes before every location prompt, from each place that
+turns location on; "Not now" and Back change nothing; nothing is sent while Paused or Off, and
+sending starts again after a pause; the screenshots; `LocationJourney` on iPhone.
+
+**Waits for:** A. **Size:** M.
+
+#### D. Privacy policy, in the Project notnullsoft
+
+**Scope:** the policy and the page about deleting an account, in English and Polish, with the
+texts from [play-submission.md](location/play-submission.md#the-privacy-policy-with-0012).
+
+**Its own checks:** the names of the switches match the apps' texts in both languages, and
+what it says of earlier versions still holds for app 0.13.0.
+
+**Waits for:** nothing to write it; published when the release comes out. **Size:** S.
+
+#### E. Home Assistant's docs, in the Project NotHomeAlone - HomeAssistant
+
+**Scope:** the guide in English and Polish: a paused or off member is unknown, "Everyone who
+shares it is out" can't be true meanwhile, and "Ola got home" also starts after a pause at
+home, with a way to avoid it. Today's texts and `OLDEST_SERVER_VERSION_WITH_PLACES` also name
+server 1.30.0 as the oldest with places. It is 1.31.0, which can be put right at once. The
+integration needs no other change.
+
+**Its own checks:** its tests, and the guide's example run against a tracker that goes from
+unknown to home.
+
+**Waits for:** nothing for the version; the release for the rest. **Size:** S.
+
+#### The release (the user's)
+
+The new review video, the instructions for reviewers, the listing and the privacy policy, as
+[play-submission.md](location/play-submission.md#from-the-release-with-0012) says.
+**Waits for:** A to D.
 
 ## Left for later
 

@@ -34,7 +34,7 @@ From [0009](decisions/0009-places-and-alerts.md#decision):
   ([integrations](../integrations/home-assistant.md#places-for-connections)). The
   tick is in the place's form, in both apps, and the list marks a ticked place
   "Connections may know" for the whole family. The place that was Home before is
-  ticked by the upgrade. **Built,** not released yet.
+  ticked by the upgrade. **Released** in server 1.31.0 and app 0.13.0 on 2026-12-29.
 - **Checked on the server** from the positions phones send, in both builds;
   the phone runs no geofencing ([0003](decisions/0003-android-collection.md#decision)).
   A member is inside a place while their newest position is; arriving and

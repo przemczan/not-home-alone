@@ -25,6 +25,7 @@ the feature is live is under [Handed to the build](#handed-to-the-build).
 - [design/location-fixes.html](design/location-fixes.html): what changed after first use. The Android map's sheet has three stops and Check in moves into its head; you show on the map as a dot with your own card; Location always opens on Map from More; the map switches when an admin changes its source; and the web map says when it couldn't load. It replaces assumptions 2 and 14 of location.html.
 - [design/redesign.html](design/redesign.html): the redesign of the Android Location screen: why today's screen confuses, the words and rules every variant shares (Family and You, one On / Paused / Off control, one "Who sees you" list, one person card), the chosen variant, B · One map, with adding a place by searching an address or place, and the variants not chosen, A · Clear tabs and C · Who's where, with the comparison and open questions.
 - [design/reminders.html](design/reminders.html): reminders at a place for the web app and the Android app, in light and dark: the list, the form, starting from a task or a list, the offer to use your location for your own reminders only, pausing, the notifications, every case where one can't work, and what to confirm. One self-contained file that opens offline.
+- [design/one-switch.html](design/one-switch.html): **Decided, not built yet.** The screens of decision 0012 for the web app and the mobile app, in light and dark, English and Polish: On, Paused and Off, turning on with the disclosure, pausing and turning off, who sees you with integrations, choosing a use while Off or Paused, a Child without control, and the notices after the update. It starts with a working phone and 14 numbered choices.
 
 ## Decisions
 
@@ -38,8 +39,9 @@ the feature is live is under [Handed to the build](#handed-to-the-build).
 - [0008](decisions/0008-first-version-and-later.md): The first version: map with battery, places, history, share for a while and check-ins; role defaults and contract parts.
 - [0009](decisions/0009-places-and-alerts.md): Places are the family's; each member picks their arrive and leave alerts.
 - [0010](decisions/0010-who-is-moving.md): The phone says whether it moves, beside the mode; the map never guesses it.
-- [0011](decisions/0011-reminders-at-a-place.md): A member's own reminders at a place, with a consent of their own beside sharing.
-- [Integrations 0008](../integrations/decisions/0008-places-for-connections.md): Connections learn which ticked places a member is at, and the phone sends for it without sharing. Amends 0011. **Built.**
+- [0011](decisions/0011-reminders-at-a-place.md): A member's own reminders at a place, with a consent of their own beside sharing. **Built**; 0012 replaces that consent.
+- [0012](decisions/0012-one-location-switch.md): One switch, On, Paused or Off, decides every use of a member's location; people, own reminders and integrations are chosen under it. Replaces parts of 0011, integrations 0008 and mobile app 0038. **Decided, not built yet.**
+- [Integrations 0008](../integrations/decisions/0008-places-for-connections.md): Connections learn which ticked places a member is at, and the phone sends for it without sharing. Amends 0011. **Built**, and partly replaced by 0012 once that is built.
 
 ## Research
 

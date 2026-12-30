@@ -4,8 +4,7 @@ What a family can connect, who allows it, what each connection may reach, how
 an item shows what it was made through, and what ends when. Each kind has its
 own page, linked below. **Built** on the server and in the web app. The mobile
 app has "Just say it", what an item was made through, the notifications and
-[places for connections](home-assistant.md#places-for-connections), which aren't
-released yet; connections themselves are managed on the web only.
+[places for connections](home-assistant.md#places-for-connections); connections themselves are managed on the web only.
 [try-out.md](try-out.md) says what was tried, and what wasn't yet: real Claude, a
 real Home Assistant and a real AI provider.
 
@@ -139,6 +138,12 @@ numbered 1 to 10 in the [design](design/places-for-connections.html#approve):
     webhooks to set up again.
 18. The choice's screen is called "What connections know", in Polish "Co wiedzą
     połączenia".
+
+**One location switch** changes some of these once it is built. **Decided, not built yet**
+([location 0012](../location/decisions/0012-one-location-switch.md)): choice 9 asks a member
+when nobody sees them any more, choice 12 becomes "Share with integrations" under the
+location switch, and the name in choice 18 goes. Its own 14 choices are in its
+[design](../location/design/one-switch.html#approve).
 
 ## Gaps in the platform
 

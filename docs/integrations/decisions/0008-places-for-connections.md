@@ -5,7 +5,26 @@ it, a connection learns whether they are at each of those places, or that it
 isn't known. The choice makes the member's phone send for it even when they
 share with nobody.
 
-- **Status:** accepted, 2026-12-29, in [Places for connections: rules, contract and screens](/tasks/b5c4d3dd-b929-4ea5-bca8-81ec1e870cb9), with its [design](../design/places-for-connections.html). **Built on the server, in the web app and in the mobile app,** not released yet, in place of [0005](0005-home-or-away.md). As built, the news after the upgrade goes out at the server's first start: admins get `connections-need-update`, when a connection may know who is home, and `webhooks-to-set-up-again`, naming those webhooks, and members who said yes before and don't share are asked once. While Location is switched off, members are asked at a later start. The points marked "user" were decided by the user on 2026-12-28. The CTO approved the others in the user's place (Auto mode), and the user can still change the ten choices among them ([list](../spec.md#product-choices)).
+- **Status:** accepted, 2026-12-29, in [Places for connections: rules, contract and screens](/tasks/b5c4d3dd-b929-4ea5-bca8-81ec1e870cb9), with its [design](../design/places-for-connections.html). **Built on the server, in the web app and in the mobile app,** and released in server 1.31.0 and app 0.13.0 on 2026-12-29 ([versions](#how-home-or-away-ends-user)), in place of [0005](0005-home-or-away.md). As built, the news after the upgrade goes out at the server's first start: admins get `connections-need-update`, when a connection may know who is home, and `webhooks-to-set-up-again`, naming those webhooks, and members who said yes before and don't share are asked once. While Location is switched off, members are asked at a later start. The points marked "user" were decided by the user on 2026-12-28. The CTO approved the others in the user's place (Auto mode), and the user can still change the ten choices among them ([list](../spec.md#product-choices)). Partly replaced by [location 0012](../../location/decisions/0012-one-location-switch.md), 2026-12-30, which is decided and not built yet.
+
+## What location 0012 replaces
+
+From the release with [location 0012](../../location/decisions/0012-one-location-switch.md).
+Until then all of this decision holds as built.
+
+| Here | With 0012 |
+| --- | --- |
+| [The choice](#the-choice): a yes given now covers sending without sharing, also in a pause or a stop | It covers all the time that location is On. Paused and Off stop it, and connections are told `unknown` |
+| The switch in the pause and stop screens | Gone. The panels say that integrations are told "unknown" |
+| "What connections know" as a section of its own, with an offer before it | "Share with integrations", the last option under "Who sees you" |
+| A yes from before covers only times of sharing | The same, now said as: location is On and at least one person sees the member. The member is asked once, when nobody sees them for the first time. The mark of whom the update to 1.31.0 asked wasn't kept, so some are asked again |
+| `withoutSharing` | `whileNobodySees`. The old field stays beside it, with the same value, for older apps |
+| `unknownBecause: "not-sharing"` | The same code, for Paused, Off, or On with nobody and an older yes |
+| [When the phone sends for it](#when-the-phone-sends-for-it), point 1 | Location is On, and the member's yes covers it |
+| [The own track](#the-own-track): when its part for connections is cleared | Also at once when location is paused or turned off |
+
+The rest stays: what a connection reads, the events, how home or away ended, the tick
+on a place, and who chooses for a Child without control.
 
 ## Context
 
@@ -158,8 +177,10 @@ if an app may know who is home, and which webhooks to set up again.
 | Integration with places | Server 1.29.0. On a 404 it uses home or away as before |
 | App with this | The server release with this. On an older one it hides the choice |
 
-The release with this is expected to be server 1.30.0 and app 0.12.0. Write the
-real numbers here once it is out.
+The release with this is **server 1.31.0 and app 0.13.0**, published on 2026-12-29. It was
+expected to be 1.30.0 and 0.12.0. Checked on 2026-12-30: the tag
+`web-1.31.0_mobile-0.13.0` contains its commits, and `web-1.30.0_mobile-0.12.0` doesn't.
+The Home Assistant integration's texts still name 1.30.0 as the oldest server with places.
 
 ### What the release notes say
 

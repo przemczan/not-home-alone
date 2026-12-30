@@ -6,6 +6,9 @@ filtered by the repositories ([architecture 0010](../architecture/decisions/0010
 and its migrations run at start whether the module is on or off
 ([module contract](../modules/spec.md#the-module-contract)).
 
+What [0012](decisions/0012-one-location-switch.md) changes is **decided, not built yet**,
+and only in [With one location switch](#with-one-location-switch).
+
 ## Tables
 
 **Positions** ([0006](decisions/0006-storage-and-retention.md#decision)):
@@ -134,6 +137,24 @@ From [0006](decisions/0006-storage-and-retention.md#decision):
 - **The hourly chore** deletes one-time reminders that came over 30 days ago,
   those deleted over a day ago, and the phones whose session ended. It runs
   while the module is switched off too.
+
+## With one location switch
+
+**Decided, not built yet** ([0012](decisions/0012-one-location-switch.md#the-two-tracks-stay)).
+From the release with it:
+
+- **Since when location has been On** is stored for each member. The own track takes
+  only positions taken since then, also from a late upload, so nothing fills it again
+  during a pause or from before one. For people the sharing periods decide, as today.
+- **Both parts of the own track go at once** when location is paused or turned off. The
+  part for reminders also goes when no reminder about themselves is set any more, the one
+  for connections when the choice is turned off, or while nobody sees a member with an
+  older yes.
+- **`location_own_reminder_consents` isn't needed any more.** The update reads it once, to
+  work out each member's state
+  ([every combination](decisions/0012-one-location-switch.md#what-the-update-does)).
+- The two uses still have their own tables, and nothing of them reaches the map, history
+  or alerts.
 
 ## Who deletes history
 
