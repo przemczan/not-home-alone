@@ -36,6 +36,7 @@ import {
   PlatformLocationNotifications,
   REMINDER,
   PlatformLocationOffReminders,
+  YOUR_LOCATION,
 } from "./adapters/notifications/platform-location-notifications.ts";
 import {
   deleteLocationData,
@@ -66,12 +67,14 @@ import {
 } from "./adapters/sqlite/sqlite-reminder-repositories.ts";
 import { SqliteSharingPeriodRepository } from "./adapters/sqlite/sqlite-sharing-period-repository.ts";
 import { SqliteSharingSettingsRepository } from "./adapters/sqlite/sqlite-sharing-settings-repository.ts";
+import { SqliteSwitchUpgradeRepository } from "./adapters/sqlite/sqlite-switch-upgrade-repository.ts";
 import { SqliteTemporaryShareRepository } from "./adapters/sqlite/sqlite-temporary-share-repository.ts";
 import { SearchAddresses } from "./application/address-search.ts";
 import { ChangeLocationSharing } from "./application/change-location-sharing.ts";
 import { ConnectionSending } from "./application/connection-sending.ts";
 import { ConnectionTrack } from "./application/connection-track.ts";
 import { ConnectionsChoices } from "./application/connections-choice.ts";
+import { ConnectionsConsents } from "./application/connections-consents.ts";
 import { FamilySharing } from "./application/family-sharing.ts";
 import { FollowForConnections } from "./application/follow-for-connections.ts";
 import { FollowReminders } from "./application/follow-reminders.ts";
@@ -101,6 +104,8 @@ import { GetLocationControl, SetLocationControl } from "./application/set-locati
 import { SendCheckIn } from "./application/send-check-in.ts";
 import { SendingPhone } from "./application/sending-phone.ts";
 import { SetPhoneState, UploadPositions } from "./application/sharing-from-the-phone.ts";
+import { LocationSettling } from "./application/location-settling.ts";
+import { LocationSwitch } from "./application/location-switch.ts";
 import { LocationSettings } from "./application/location-settings.ts";
 import { GetLocationMap, GetLocationTile } from "./application/the-map-source.ts";
 import { CreateTemporaryShare, DeleteTemporaryShare } from "./application/temporary-shares.ts";
@@ -112,6 +117,7 @@ import {
   SetLocationWatching,
 } from "./application/the-map.ts";
 import { TellHomeOrAwayEnded } from "./application/tell-home-or-away-ended.ts";
+import { UpgradeToLocationSwitch } from "./application/upgrade-to-location-switch.ts";
 import { Watching } from "./application/watching.ts";
 import {
   internetMapSources,
@@ -157,15 +163,6 @@ export function createLocationModule(
   const changes = new LiveLocationChanges(platform.liveEvents);
   const sharing = new FamilySharing({ members, settings, temporaryShares, periods });
   const familySettings = new SqliteLocationSettingsRepository(platform.database.db);
-  const changing = {
-    members,
-    settings,
-    temporaryShares,
-    sharing,
-    transactions,
-    changes,
-    clock: platform.clock,
-  };
   const notifications = new PlatformLocationNotifications(platform.notifications);
   const positions = new SqlitePositionRepository(platform.database.db);
   const phoneStates = new SqlitePhoneStateRepository(platform.database.db);
@@ -182,7 +179,6 @@ export function createLocationModule(
   });
   const connectionsChoiceRows = new SqliteConnectionsChoiceRepository(platform.database.db);
   const reminders = new SqliteReminderRepository(platform.database.db);
-  const reminderConsents = new SqliteOwnReminderConsentRepository(platform.database.db);
   const reminderPhones = new SqliteReminderPhoneRepository(platform.database.db);
   const ownTrack = new OwnTrack({
     track: new SqlitePrivateTrackRepository(platform.database.db, ownTrackTables),
@@ -212,6 +208,13 @@ export function createLocationModule(
     isOn: () => platform.modules.isOn(LOCATION_MODULE_KEY),
     clock: platform.clock,
   });
+  const connectionsConsents = new ConnectionsConsents({
+    sharing,
+    choices: connectionsChoiceRows,
+    track: connectionTrack,
+    positions,
+    presence: presences,
+  });
   const placeServices = {
     members,
     places,
@@ -235,7 +238,39 @@ export function createLocationModule(
     reminders: new PlatformLocationOffReminders(platform),
     clock: platform.clock,
   });
-  const ownReminderSending = new OwnReminderSending({ consents: reminderConsents, reminders });
+  const ownReminderSending = new OwnReminderSending({ reminders });
+  const settling = new LocationSettling({
+    families,
+    sharing,
+    settings,
+    choices: connectionsChoiceRows,
+    connections: platform.connections,
+    reminders,
+    positions,
+    presence: presences,
+    ownTrack,
+    connectionTrack,
+    ownReminderSending,
+    connectionSending,
+    followForConnections,
+    notifications,
+    transactions,
+    isOn: () => platform.modules.isOn(LOCATION_MODULE_KEY),
+    deliveryFailed: (error) => {
+      platform.logger.error({ err: error }, "A question about integrations couldn't be sent");
+    },
+    clock: platform.clock,
+  });
+  const changing = {
+    members,
+    settings,
+    temporaryShares,
+    sharing,
+    transactions,
+    settling,
+    changes,
+    clock: platform.clock,
+  };
   const fromThePhone = {
     members,
     sharing,
@@ -256,6 +291,7 @@ export function createLocationModule(
     followForConnections,
     reminderPhones,
     reminders,
+    settling,
     clock: platform.clock,
   };
   const sendingPhone = new SendingPhone({
@@ -271,15 +307,31 @@ export function createLocationModule(
   });
   const tellHomeOrAwayEnded = new TellHomeOrAwayEnded({
     families,
-    sharing,
-    choices: connectionsChoiceRows,
     endings: new SqliteHomeOrAwayEndingRepository(platform.database.db),
-    notifications,
     tellAdmins: () => platform.adminAlerts.homeOrAwayEnded(),
+  });
+  const switchUpgrade = new UpgradeToLocationSwitch({
+    families,
+    upgrades: new SqliteSwitchUpgradeRepository(platform.database.db),
+    sharing,
+    settings,
+    ownReminderConsents: new SqliteOwnReminderConsentRepository(platform.database.db),
+    reminders,
+    choices: connectionsChoiceRows,
+    places,
+    connections: platform.connections,
+    notifications,
+    transactions,
     isOn: () => platform.modules.isOn(LOCATION_MODULE_KEY),
     clock: platform.clock,
   });
-  let telling = Promise.resolve();
+  let telling: Promise<unknown> = Promise.resolve();
+  let hasStarted = false;
+  const locationSwitch = new LocationSwitch({
+    ...changing,
+    consents: connectionsConsents,
+    familySettings,
+  });
   const linkedItems = new PlatformLinkedItems(platform.links);
   const reminderServices = {
     linkedItems,
@@ -296,12 +348,12 @@ export function createLocationModule(
         places,
         positions,
         phoneStates,
-        consents: reminderConsents,
         phones: reminderPhones,
         ownTrack,
         appSessions: platform.appSessions,
       }),
       transactions,
+      settling,
       changes,
       notifications,
       clock: platform.clock,
@@ -309,11 +361,7 @@ export function createLocationModule(
     ownLocation: new OwnLocationForReminders({
       members,
       sharing,
-      consents: reminderConsents,
-      reminders,
-      ownTrack,
-      transactions,
-      changes,
+      locationSwitch,
       clock: platform.clock,
     }),
   };
@@ -398,6 +446,7 @@ export function createLocationModule(
         clock: platform.clock,
       }),
       changeLocationSharing: new ChangeLocationSharing({ ...changing, familySettings }),
+      locationSwitch,
       createTemporaryShare: new CreateTemporaryShare(changing),
       deleteTemporaryShare: new DeleteTemporaryShare(changing),
       markLocationNoticeShown: new MarkLocationNoticeShown(changing),
@@ -487,12 +536,12 @@ export function createLocationModule(
         sharing,
         choices: connectionsChoiceRows,
         placesForConnections,
-        track: connectionTrack,
-        positions,
-        presence: presences,
+        consents: connectionsConsents,
         connections: platform.connections,
         notifications,
         transactions,
+        settling,
+        changes,
         clock: platform.clock,
       }),
       sendingPhone,
@@ -536,6 +585,12 @@ export function createLocationModule(
         settingsLabelKey: "notifications.connections.settingsLabel",
         audience: "members",
       },
+      {
+        name: YOUR_LOCATION,
+        titleKey: "notifications.yourLocation.title",
+        settingsLabelKey: "notifications.yourLocation.settingsLabel",
+        audience: "members",
+      },
     ],
     todayCards: [{ key: "who-is-where", reads: [locationRoutes.listLocationMembers] }],
     search: new PlacesSearch(places),
@@ -558,15 +613,32 @@ export function createLocationModule(
     },
     backgroundWork: {
       start: () => {
-        telling = tellHomeOrAwayEnded.execute().catch((error: unknown) => {
-          platform.logger.error({ err: error }, "The end of home or away couldn't be told");
-        });
+        switchUpgrade.upgrade();
+        hasStarted = true;
+        settling.settleEveryone();
+        telling = Promise.all([
+          tellHomeOrAwayEnded.execute().catch((error: unknown) => {
+            platform.logger.error({ err: error }, "The end of home or away couldn't be told");
+          }),
+          switchUpgrade.tell().catch((error: unknown) => {
+            platform.logger.error({ err: error }, "The change to one switch couldn't be told");
+          }),
+        ]);
       },
-      stop: () => telling,
+      stop: async () => {
+        await Promise.all([telling, settling.delivered()]);
+      },
     },
     hourlyChores: [
       { name: "location history purge", run: () => purge.run() },
       { name: "location reminders purge", run: () => purgeReminders.run() },
+      {
+        name: "location settling",
+        // The first run is before the background work starts, which settles everyone itself.
+        run: () => {
+          if (hasStarted) settling.settleEveryone();
+        },
+      },
     ],
     // A position is personal, never a shared item kept under their name: everything of the
     // member's goes, as sharer and as viewer; the places they created stay
@@ -590,9 +662,11 @@ export function createLocationModule(
     // and one set from edit to view stops sharing. The sharing periods follow at once.
     memberProfilesChanged: ({ familyId }) => {
       sharing.reconcileFamily(familyId, platform.clock.now());
+      settling.settleFamily(familyId);
     },
     permissionChanged: ({ familyId }) => {
       sharing.reconcileFamily(familyId, platform.clock.now());
+      settling.settleFamily(familyId);
     },
   };
 }

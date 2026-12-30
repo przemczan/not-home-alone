@@ -94,6 +94,13 @@ export const locationSharing = sqliteTable(
       .references(() => membersTable.id),
     pausedUntil: integer("paused_until", { mode: "timestamp_ms" }),
     stopped: integer("stopped", { mode: "boolean" }).notNull().default(false),
+    /**
+     * Since when location has been On (location 0012): the end of the pause while paused, null while
+     * stopped.
+     */
+    onSince: integer("on_since", { mode: "timestamp_ms" }),
+    /** On only for a "Share for a while" that an older app started: Off once none runs. */
+    onForSharesOnly: integer("on_for_shares_only", { mode: "boolean" }).notNull().default(false),
     /** A Child's "Decides about their own location". */
     decidesOwnLocation: integer("decides_own_location", { mode: "boolean" })
       .notNull()
@@ -111,6 +118,8 @@ export const locationSharing = sqliteTable(
     connectionsMayKnowWhenHome: integer("connections_may_know_when_home", { mode: "boolean" })
       .notNull()
       .default(false),
+    /** Since when they may; null for a yes from before location 0012. */
+    connectionsMayKnowSince: integer("connections_may_know_since", { mode: "timestamp_ms" }),
     /**
      * Since when their phone may send for connections without sharing: no position taken before it,
      * while they didn't share, is used. Null while not allowed, as for every choice made before 0008.
@@ -118,7 +127,10 @@ export const locationSharing = sqliteTable(
     connectionsWithoutSharingSince: integer("connections_without_sharing_since", {
       mode: "timestamp_ms",
     }),
-    /** Set by the upgrade to 0008 for each choice made before it, until the member was asked once. */
+    /**
+     * Set for each yes that covers only times when someone sees the member, until they were asked
+     * once to extend it (location 0012).
+     */
     connectionsWithoutSharingToAsk: integer("connections_without_sharing_to_ask", {
       mode: "boolean",
     })
@@ -427,7 +439,37 @@ export const locationHomeOrAwayEndings = sqliteTable("location_home_or_away_endi
     .references(() => families.id),
 });
 
-/** The members with "Use my location for my own reminders" on; no row while it is off. */
+/** The families whose members' settings are still to be moved to the one switch (location 0012). */
+export const locationSwitchUpgrades = sqliteTable("location_switch_upgrades", {
+  familyId: text("family_id")
+    .primaryKey()
+    .references(() => families.id),
+});
+
+/** What each member is still to be told, once, of what that upgrade changed for them. */
+export const locationSwitchNotices = sqliteTable(
+  "location_switch_notices",
+  {
+    familyId: text("family_id")
+      .notNull()
+      .references(() => families.id),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => membersTable.id),
+    /** `works` and `waits` are about their reminders alone. */
+    news: text("news", { enum: ["stopped", "paused", "works", "waits"] }).notNull(),
+    /** How many of their reminders about themselves it concerns. */
+    reminders: integer("reminders").notNull(),
+    /** Whether it concerns integrations too. */
+    integrations: integer("integrations", { mode: "boolean" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.familyId, table.memberId] })],
+);
+
+/**
+ * The members with "Use my location for my own reminders" on; no row while it is off. Read only by
+ * the upgrade to the one switch (location 0012), and kept for a return to the release before it.
+ */
 export const locationOwnReminderConsents = sqliteTable(
   "location_own_reminder_consents",
   {

@@ -28,7 +28,7 @@ const anyShop = { ...atTheShop, place: { kind: "any", icon: "shopping" } } as co
 const readyPhone = { canSend: true, toldToSend: true };
 const UNTIL = new Date("2026-12-27T18:00:00Z");
 
-/** Shares with nobody, with the switch on and a phone that sends for it. */
+/** On with nobody, and a phone that sends for it. */
 function own(given: Partial<OwnWorking> = {}): SubjectWorking {
   return {
     kind: "own",
@@ -36,6 +36,7 @@ function own(given: Partial<OwnWorking> = {}): SubjectWorking {
       canSendLocation: true,
       sharing: "off",
       ownLocationUsed: true,
+      pausedUntil: null,
       phones: [readyPhone],
       hasSilentApp: false,
       phoneOff: null,
@@ -52,7 +53,6 @@ function other(given: Partial<PersonShown> = {}): SubjectWorking {
 describe("whyNotWorking", () => {
   it.each<[NotWorking["reason"], SubjectWorking]>([
     ["view-only", own({ canSendLocation: false })],
-    ["own-location-not-used", own({ ownLocationUsed: false })],
     ["waiting-for-phone", own({ phones: [{ canSend: true, toldToSend: false }] })],
     ["app-too-old", own({ phones: [], hasSilentApp: true })],
     ["no-android-phone", own({ phones: [{ canSend: false, toldToSend: false }] })],
@@ -66,6 +66,17 @@ describe("whyNotWorking", () => {
   ])("says %s", (reason, subject) => {
     expect(whyNotWorking(atTheShop, [shop], subject)).toEqual({ reason });
   });
+
+  it.each([null, UNTIL])(
+    "says until when their own location is paused, if it is",
+    (pausedUntil) => {
+      const paused = own({ ownLocationUsed: false, pausedUntil });
+      expect(whyNotWorking(atTheShop, [shop], paused)).toEqual({
+        reason: "own-location-not-used",
+        pausedUntil,
+      });
+    },
+  );
 
   it("says until when a person paused", () => {
     const paused = other({ shown: { kind: "paused", until: UNTIL } });

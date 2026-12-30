@@ -71331,6 +71331,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "location": {
+                      "description": "The caller's location switch: `on`, also when nobody sees them, `paused` until `pausedUntil`, or `off`. Always `on` for a Child without control, who has no switch; left out by an older server.",
+                      "type": "string",
+                      "enum": ["on", "paused", "off"]
+                    },
                     "shareWith": {
                       "maxItems": 100,
                       "type": "array",
@@ -71567,6 +71572,285 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "location": {
+                      "description": "The caller's location switch: `on`, also when nobody sees them, `paused` until `pausedUntil`, or `off`. Always `on` for a Child without control, who has no switch; left out by an older server.",
+                      "type": "string",
+                      "enum": ["on", "paused", "off"]
+                    },
+                    "shareWith": {
+                      "maxItems": 100,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "A member's id."
+                      },
+                      "description": "The members the caller chose to share with. For a Child without control, only the other Children chosen: they always share with every Parent."
+                    },
+                    "pausedUntil": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ],
+                      "description": "Until when the caller's sharing is paused; null while not paused."
+                    },
+                    "stopped": {
+                      "type": "boolean",
+                      "description": "Whether the caller stopped sharing until they switch it on."
+                    },
+                    "temporaryShares": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "The id of a \"Share my location for a while\"."
+                          },
+                          "memberIds": {
+                            "minItems": 1,
+                            "maxItems": 100,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "description": "A member's id."
+                            },
+                            "description": "The members who see the caller for that time, each with view or edit."
+                          },
+                          "from": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "description": "When it started."
+                          },
+                          "until": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ],
+                            "description": "When it ends; null for \"until I stop\", which only deleting it ends."
+                          }
+                        },
+                        "required": ["id", "memberIds", "from", "until"],
+                        "additionalProperties": false,
+                        "description": "A \"Share my location for a while\" of the caller's that hasn't ended yet."
+                      },
+                      "description": "The caller's \"Share my location for a while\" that haven't ended, oldest first."
+                    },
+                    "checkInRecipients": {
+                      "maxItems": 100,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "A member's id."
+                      },
+                      "description": "The members the caller's check-ins go to unless they pick others."
+                    },
+                    "decidesOwnLocation": {
+                      "description": "For a Child only: whether a Parent let them decide about their own location (\"Decides about their own location\").",
+                      "type": "boolean"
+                    },
+                    "noticeShown": {
+                      "type": "boolean",
+                      "description": "Whether the app showed the one-time notice that the caller's sharing started."
+                    },
+                    "historyDays": {
+                      "anyOf": [
+                        { "type": "number", "const": 0 },
+                        { "type": "number", "const": 1 },
+                        { "type": "number", "const": 7 },
+                        { "type": "number", "const": 14 },
+                        { "type": "number", "const": 30 }
+                      ],
+                      "description": "How many days of positions the family keeps, as an admin set it; 0 keeps the newest only."
+                    },
+                    "membersWithAccess": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "A member's id."
+                      },
+                      "description": "The other members with view or edit on Location, in no particular order: the only ones shareWith, a temporary share and checkInRecipients may add."
+                    }
+                  },
+                  "required": [
+                    "shareWith",
+                    "pausedUntil",
+                    "stopped",
+                    "temporaryShares",
+                    "checkInRecipients",
+                    "noticeShown",
+                    "historyDays",
+                    "membersWithAccess"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The caller's sharing settings now."
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "The problem's stable type, one of the `/problems/…` paths."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "A short summary of the problem type, in English."
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599,
+                      "description": "The HTTP status code."
+                    },
+                    "detail": {
+                      "description": "What went wrong this time, in English.",
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "description": "Every reason the request was refused, so a client can show them all at once.",
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "required": ["type", "title", "status"],
+                  "additionalProperties": false,
+                  "description": "An error, as RFC 9457 problem details."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/switch": {
+      "put": {
+        "operationId": "changeLocationSwitch",
+        "description": "Turns the caller's location on, pauses it or turns it off. On stores exactly the people, temporary shares and connections choice given, at once. A member who can't be named is `location-member-not-allowed`, a pause that doesn't end in the future `validation-failed`. A Child without control has no switch: `child-without-control`. From a session signed in as a shared device, turning it on, or on sooner, is `shared-device`.",
+        "x-module": "location",
+        "x-access": "edit",
+        "security": [{ "sessionCookie": [] }, { "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "Where the caller's location switch goes.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string",
+                        "const": "on",
+                        "description": "Turns location on, or changes what it is on for."
+                      },
+                      "shareWith": {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "A member's id."
+                        },
+                        "description": "Exactly the members who see the caller from now on, as the screen named them; empty for nobody."
+                      },
+                      "temporaryShareIds": {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The id of a \"Share my location for a while\"."
+                        },
+                        "description": "The temporary shares that go on; the caller's others end. One that ended already is ignored."
+                      },
+                      "mayKnow": {
+                        "description": "Whether connections may know which ticked places the caller is at, also while nobody sees them; left out to leave the choice as it is.",
+                        "type": "boolean"
+                      }
+                    },
+                    "required": ["to", "shareWith", "temporaryShareIds"],
+                    "additionalProperties": false,
+                    "description": "On, for the uses named."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string",
+                        "const": "paused",
+                        "description": "Pauses every use of the caller's location."
+                      },
+                      "until": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                        "description": "When it is on again by itself, in the future."
+                      }
+                    },
+                    "required": ["to", "until"],
+                    "additionalProperties": false,
+                    "description": "Paused until a moment."
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string",
+                        "const": "off",
+                        "description": "Stops every use of the caller's location."
+                      }
+                    },
+                    "required": ["to"],
+                    "additionalProperties": false,
+                    "description": "Off until turned on; who sees them then stays chosen."
+                  }
+                ],
+                "description": "Where the caller's location switch goes."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller's sharing settings now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "location": {
+                      "description": "The caller's location switch: `on`, also when nobody sees them, `paused` until `pausedUntil`, or `off`. Always `on` for a Child without control, who has no switch; left out by an older server.",
+                      "type": "string",
+                      "enum": ["on", "paused", "off"]
+                    },
                     "shareWith": {
                       "maxItems": 100,
                       "type": "array",
@@ -72291,6 +72575,11 @@
                       "enum": ["on", "paused", "off"],
                       "description": "Whether the member shares now."
                     },
+                    "location": {
+                      "description": "The member's location switch, whoever sees them: `on` with nobody is `off` in `sharing`. Left out by an older server.",
+                      "type": "string",
+                      "enum": ["on", "paused", "off"]
+                    },
                     "sendForOwnReminders": {
                       "description": "Whether the phone goes on sending for the member's own reminders, whatever `sharing` says; left out by an older server. An app that doesn't know it goes by `sharing` alone.",
                       "type": "boolean"
@@ -72461,6 +72750,11 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "location": {
+                            "description": "For the caller alone: their location switch; left out by an older server.",
+                            "type": "string",
+                            "enum": ["on", "paused", "off"]
                           },
                           "latest": {
                             "description": "Only for a member who shares with the caller, once they sent a position.",
@@ -75562,10 +75856,10 @@
                                       "person-not-shown",
                                       "person-location-off"
                                     ],
-                                    "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: they don't share, and \"Use my location for my own reminders\" is off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
+                                    "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: their location is paused or off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
                                   },
                                   "pausedUntil": {
-                                    "description": "For `person-paused`: until when, as the map says.",
+                                    "description": "For `person-paused`: until when, as the map says. For `own-location-not-used`: until when the caller's location is paused; left out while it is off.",
                                     "type": "string",
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -75603,7 +75897,7 @@
                       "properties": {
                         "on": {
                           "type": "boolean",
-                          "description": "Whether the caller's location is used for their own reminders."
+                          "description": "Whether the caller's location is on, so their own reminders can come. Always false for a Child without control, who has no switch and whose reminders come anyway."
                         },
                         "blockedBy": {
                           "anyOf": [
@@ -75618,7 +75912,7 @@
                       },
                       "required": ["on", "blockedBy"],
                       "additionalProperties": false,
-                      "description": "The caller's switch \"Use my location for my own reminders\", off until they turn it on."
+                      "description": "Whether the caller's location is on, as apps from before the one location switch read it."
                     }
                   },
                   "required": ["reminders", "ownLocation"],
@@ -75987,10 +76281,10 @@
                                 "person-not-shown",
                                 "person-location-off"
                               ],
-                              "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: they don't share, and \"Use my location for my own reminders\" is off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
+                              "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: their location is paused or off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
                             },
                             "pausedUntil": {
-                              "description": "For `person-paused`: until when, as the map says.",
+                              "description": "For `person-paused`: until when, as the map says. For `own-location-not-used`: until when the caller's location is paused; left out while it is off.",
                               "type": "string",
                               "format": "date-time",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -76404,10 +76698,10 @@
                                 "person-not-shown",
                                 "person-location-off"
                               ],
-                              "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: they don't share, and \"Use my location for my own reminders\" is off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
+                              "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: their location is paused or off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
                             },
                             "pausedUntil": {
-                              "description": "For `person-paused`: until when, as the map says.",
+                              "description": "For `person-paused`: until when, as the map says. For `own-location-not-used`: until when the caller's location is paused; left out while it is off.",
                               "type": "string",
                               "format": "date-time",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -76771,10 +77065,10 @@
                                 "person-not-shown",
                                 "person-location-off"
                               ],
-                              "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: they don't share, and \"Use my location for my own reminders\" is off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
+                              "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: their location is paused or off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
                             },
                             "pausedUntil": {
-                              "description": "For `person-paused`: until when, as the map says.",
+                              "description": "For `person-paused`: until when, as the map says. For `own-location-not-used`: until when the caller's location is paused; left out while it is off.",
                               "type": "string",
                               "format": "date-time",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -77076,10 +77370,10 @@
                                 "person-not-shown",
                                 "person-location-off"
                               ],
-                              "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: they don't share, and \"Use my location for my own reminders\" is off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
+                              "description": "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: their location is paused or off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing."
                             },
                             "pausedUntil": {
-                              "description": "For `person-paused`: until when, as the map says.",
+                              "description": "For `person-paused`: until when, as the map says. For `own-location-not-used`: until when the caller's location is paused; left out while it is off.",
                               "type": "string",
                               "format": "date-time",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -77157,7 +77451,7 @@
     "/api/v1/location/reminders/own-location": {
       "put": {
         "operationId": "setOwnLocationForReminders",
-        "description": "Switches \"Use my location for my own reminders\" on or off. Nobody else ever sees what the phone sends for it, and switching it off deletes it. Switching it on from a session signed in as a shared device is `shared-device`, and for a Child without control `child-without-control`.",
+        "description": "For apps from before the one location switch; newer ones call `PUT /location/switch`. On turns the caller's location on with nobody seeing them, and changes nothing while it is on. While it is paused or off with someone chosen to see them, it is `location-off` (409). Off changes nothing. Switching it on from a session signed in as a shared device is `shared-device`, and for a Child without control `child-without-control`.",
         "x-module": "location",
         "x-access": "edit",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -77186,7 +77480,7 @@
                   "properties": {
                     "on": {
                       "type": "boolean",
-                      "description": "Whether the caller's location is used for their own reminders."
+                      "description": "Whether the caller's location is on, so their own reminders can come. Always false for a Child without control, who has no switch and whose reminders come anyway."
                     },
                     "blockedBy": {
                       "anyOf": [
@@ -77623,6 +77917,10 @@
                       "type": "boolean",
                       "description": "Whether the member's phone may send for it while they don't share."
                     },
+                    "whileNobodySees": {
+                      "description": "Whether the yes also covers times when location is on and nobody sees the member. It replaces `withoutSharing`, which stays beside it with the same value; left out by an older server.",
+                      "type": "boolean"
+                    },
                     "decidedBy": {
                       "type": "string",
                       "enum": ["member", "parent"],
@@ -77820,6 +78118,10 @@
                       "type": "boolean",
                       "description": "Whether the member's phone may send for it while they don't share."
                     },
+                    "whileNobodySees": {
+                      "description": "Whether the yes also covers times when location is on and nobody sees the member. It replaces `withoutSharing`, which stays beside it with the same value; left out by an older server.",
+                      "type": "boolean"
+                    },
                     "decidedBy": {
                       "type": "string",
                       "enum": ["member", "parent"],
@@ -78012,6 +78314,10 @@
                     "withoutSharing": {
                       "type": "boolean",
                       "description": "Whether the member's phone may send for it while they don't share."
+                    },
+                    "whileNobodySees": {
+                      "description": "Whether the yes also covers times when location is on and nobody sees the member. It replaces `withoutSharing`, which stays beside it with the same value; left out by an older server.",
+                      "type": "boolean"
                     },
                     "decidedBy": {
                       "type": "string",
@@ -78223,6 +78529,10 @@
                     "withoutSharing": {
                       "type": "boolean",
                       "description": "Whether the member's phone may send for it while they don't share."
+                    },
+                    "whileNobodySees": {
+                      "description": "Whether the yes also covers times when location is on and nobody sees the member. It replaces `withoutSharing`, which stays beside it with the same value; left out by an older server.",
+                      "type": "boolean"
                     },
                     "decidedBy": {
                       "type": "string",

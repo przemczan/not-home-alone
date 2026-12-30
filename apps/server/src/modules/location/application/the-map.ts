@@ -15,9 +15,11 @@ import {
   activePause,
   covers,
   isChildWithoutControl,
+  locationState,
   ownSharingState,
   sharingViewerIds,
   type LocationMember,
+  type LocationState,
   type MemberSharing,
   type SharingInterval,
   type ShownState,
@@ -51,6 +53,8 @@ export interface MemberOnMap {
   /** The caller, shown with their own sharing state and newest position. */
   readonly isYou: boolean;
   readonly state: MemberLocationState;
+  /** For the caller alone: their switch, whoever sees them. */
+  readonly location?: LocationState;
   /** While `paused`. */
   readonly pausedUntil?: Date;
   /** While they share with the caller, once they sent a position; always for the caller. */
@@ -111,6 +115,7 @@ export class ListLocationMembers {
         : this.#sharing.shownOf(snapshot, member.memberId, now).get(caller.memberId);
       if (shown === undefined) continue;
       const position = latest.get(member.memberId);
+      const own = isYou ? { location: locationState(member, sharing, now) } : {};
       const withLatest =
         position === undefined || (!isYou && shown.kind !== "sharing")
           ? {}
@@ -121,12 +126,19 @@ export class ListLocationMembers {
           isYou,
           state: "paused",
           pausedUntil: shown.until,
+          ...own,
           ...withLatest,
         });
         continue;
       }
       if (shown.kind === "not-sharing") {
-        onMap.push({ memberId: member.memberId, isYou, state: "not-sharing", ...withLatest });
+        onMap.push({
+          memberId: member.memberId,
+          isYou,
+          state: "not-sharing",
+          ...own,
+          ...withLatest,
+        });
         continue;
       }
       const off =
@@ -136,6 +148,7 @@ export class ListLocationMembers {
         memberId: member.memberId,
         isYou,
         state: off ? "location-off" : "sharing",
+        ...own,
         ...withLatest,
       });
     }

@@ -205,6 +205,9 @@ function NewItemInput({
       toast.show({ tone: "danger", title: t(commonErrorKey(error), { ns: "common" }) });
       return;
     }
+    // Closed while the add was being answered, as by Escape: opening the next input now would take
+    // the focus from what the member turned to, and closing would close an input opened since.
+    if (inputRef.current === null) return;
     if (then === "close") onClose?.();
     else onAdded?.(item);
   }

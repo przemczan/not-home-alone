@@ -9,7 +9,9 @@ import type { Reminder } from "../domain/reminders.ts";
 import {
   canShare,
   isChildWithoutControl,
+  locationState,
   ownSharingState,
+  pauseEnd,
   type LocationMember,
 } from "../domain/who-sees-whom.ts";
 import type { AppSessions } from "../ports/app-sessions.ts";
@@ -17,10 +19,7 @@ import type { LinkReader } from "../ports/linked-items.ts";
 import type { Members } from "../ports/members.ts";
 import type { PlaceRepository } from "../ports/place-repository.ts";
 import type { PhoneStateRepository, PositionRepository } from "../ports/position-repository.ts";
-import type {
-  OwnReminderConsentRepository,
-  ReminderPhoneRepository,
-} from "../ports/reminder-repository.ts";
+import type { ReminderPhoneRepository } from "../ports/reminder-repository.ts";
 import type { Actor } from "./actor.ts";
 import type { FamilySharing, FamilySnapshot } from "./family-sharing.ts";
 import { isWatchedForLocationOff } from "./location-off.ts";
@@ -42,7 +41,6 @@ export interface ReminderViewsDependencies {
   readonly places: Pick<PlaceRepository, "list">;
   readonly positions: Pick<PositionRepository, "latestOf">;
   readonly phoneStates: Pick<PhoneStateRepository, "find">;
-  readonly consents: Pick<OwnReminderConsentRepository, "onSince">;
   readonly phones: Pick<ReminderPhoneRepository, "list">;
   readonly ownTrack: Pick<OwnTrack, "lastHeard">;
   readonly appSessions: AppSessions;
@@ -84,9 +82,10 @@ export class ReminderViews {
     snapshot: FamilySnapshot,
     now: Date,
   ): OwnWorking {
-    const { consents, phones, appSessions } = this.#dependencies;
+    const { phones, appSessions } = this.#dependencies;
     const { familyId, memberId } = owner;
     const sharing = snapshot.sharingOf(memberId);
+    const withoutControl = isChildWithoutControl(member, sharing.settings);
     const live = new Set(appSessions.liveOf(memberId));
     const reported = phones
       .list(familyId)
@@ -94,9 +93,8 @@ export class ReminderViews {
     return {
       canSendLocation: canShare(member),
       sharing: ownSharingState(member, sharing, snapshot.members, now),
-      ownLocationUsed:
-        !isChildWithoutControl(member, sharing.settings) &&
-        consents.onSince(familyId, memberId) !== null,
+      ownLocationUsed: !withoutControl && locationState(member, sharing, now) === "on",
+      pausedUntil: pauseEnd(member, sharing, now),
       phones: reported,
       hasSilentApp: live.size > reported.length,
       phoneOff: this.#phoneOff(familyId, memberId, now),

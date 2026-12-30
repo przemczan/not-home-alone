@@ -9,8 +9,13 @@ import {
 } from "../domain/positions.ts";
 import {
   covers,
+  intervalsSince,
+  isChildWithoutControl,
+  locationState,
+  onSince,
   ownSharingState,
   sharingViewerIds,
+  type LocationState,
   type OwnSharingState,
 } from "../domain/who-sees-whom.ts";
 import type { Clock } from "../ports/clock.ts";
@@ -31,6 +36,7 @@ import type { FamilySharing } from "./family-sharing.ts";
 import type { FollowForConnections } from "./follow-for-connections.ts";
 import type { FollowReminders } from "./follow-reminders.ts";
 import { isWatchedForLocationOff, parentsWhoSee, type LocationOffWatch } from "./location-off.ts";
+import type { LocationSettling } from "./location-settling.ts";
 import type { OwnReminderSending } from "./own-reminder-sending.ts";
 import { memberOf } from "./own-sharing.ts";
 import type { SendingFor } from "./sending-phone.ts";
@@ -46,6 +52,8 @@ export interface UploadResult {
   /** Whether an open map that may see the member shows them. */
   readonly watched: boolean;
   readonly sharing: OwnSharingState;
+  /** The switch, whoever sees the member. */
+  readonly location: LocationState;
   /** What the phone goes on sending for, whether the member shares or not. */
   readonly sendFor: SendingFor;
 }
@@ -70,6 +78,7 @@ export interface SharingFromThePhoneDependencies {
   readonly followForConnections: FollowForConnections;
   readonly reminderPhones: ReminderPhoneRepository;
   readonly reminders: Pick<ReminderRepository, "listSetAbout">;
+  readonly settling: Pick<LocationSettling, "settleMember">;
   readonly clock: Clock;
 }
 
@@ -85,7 +94,8 @@ export interface SharingFromThePhoneDependencies {
  * - None of them: refused as `not-sharing`.
  *
  * A shared position feeds both private tracks: the own reminders', and, for a member who lets
- * connections know, theirs (integrations 0008). The reminders that come are marked used and told in
+ * connections know, theirs (integrations 0008), but only one taken since location was last turned
+ * on and since that use was chosen (location 0012), so a late upload never fills a cleared track. The reminders that come are marked used and told in
  * the transaction. The live events are published in it too, and sent once it commits.
  */
 export class UploadPositions {
@@ -120,16 +130,18 @@ export class UploadPositions {
         earliestOf(from, latest?.recordedAt, followForConnections.latestAt(familyId, memberId)),
         to,
       );
-      const connectionsSince = connectionSending.since(familyId, member, memberSharing.settings);
+      const connectionsSince = connectionSending.since(familyId, member, memberSharing, now);
       // What a phone that can't send for connections sends, such as an older app's for reminders,
       // isn't theirs.
       const phoneConnectionsSince = this.#canSendForConnections(familyId, sessionId)
         ? connectionsSince
         : null;
-      // A shared device sends for sharing alone.
-      const ownSince = actor.sharedDevice
-        ? null
-        : ownReminderSending.since(familyId, member, memberSharing.settings);
+      const ownTrackSince = ownReminderSending.trackSince(familyId, member, memberSharing, now);
+      // A shared device and a Child without control send for sharing alone.
+      const ownSince =
+        actor.sharedDevice || isChildWithoutControl(member, memberSharing.settings)
+          ? null
+          : ownTrackSince;
       const historyDays = this.#dependencies.settings.historyDays(familyId);
 
       const refused: { id: string; reason: PositionRefusal }[] = [];
@@ -181,11 +193,17 @@ export class UploadPositions {
         familyId,
         memberId,
         forConnections,
-        sharedWith,
+        intervalsSince(sharedWith, onSince(member, memberSharing, now)),
         { sharing: state, sendingSince: connectionsSince },
         now,
       );
-      const ownSteps = ownTrack.follow(familyId, memberId, [...shared, ...ownOnly]);
+      const ownSteps = ownTrack.follow(
+        familyId,
+        memberId,
+        [...shared, ...ownOnly].filter(
+          ({ recordedAt }) => ownTrackSince !== null && ownTrackSince <= recordedAt,
+        ),
+      );
       const reminders = this.#dependencies.followReminders.follow(
         { familyId, member, ownSteps, sharedSteps, viewerIds, sharedWith },
         now,
@@ -194,7 +212,7 @@ export class UploadPositions {
       const sendFor: SendingFor = {
         ownReminders:
           ownSince !== null &&
-          ownReminderSending.since(familyId, member, memberSharing.settings) !== null,
+          ownReminderSending.since(familyId, member, memberSharing, now) !== null,
         connections: phoneConnectionsSince !== null,
       };
       const phoneToldAnew = this.#dependencies.reminderPhones.told(familyId, sessionId, sendFor);
@@ -211,6 +229,7 @@ export class UploadPositions {
       return {
         refused,
         state,
+        location: locationState(member, memberSharing, now),
         viewerIds,
         member,
         alerts: presence.alertsOf(familyId, memberId, transitions, viewerIds),
@@ -219,12 +238,17 @@ export class UploadPositions {
         remindersTold: reminders.map((notice) => notifications.reminderCame(notice)),
       };
     });
-    await Promise.all(outcome.remindersTold);
+    if (outcome.remindersTold.length > 0) {
+      // The last reminder about themselves may have come, and with it what their own track was for.
+      this.#dependencies.settling.settleMember(familyId, memberId);
+      await Promise.all(outcome.remindersTold);
+    }
     await this.#tell(outcome.member.displayName, outcome.alerts);
     return {
       refused: outcome.refused,
       watched: watching.isWatched(familyId, memberId, outcome.viewerIds, now),
       sharing: outcome.state,
+      location: outcome.location,
       sendFor: outcome.sendFor,
     };
   }

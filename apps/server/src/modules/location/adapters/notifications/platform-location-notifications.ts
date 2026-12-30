@@ -3,6 +3,7 @@ import type { ModulePlatform } from "../../../../platform/modules/index.ts";
 import { placePath } from "../../domain/places.ts";
 import { reminderPath } from "../../domain/reminders.ts";
 import type { CheckInPlace } from "../../domain/check-ins.ts";
+import type { SwitchNotice } from "../../domain/switch-upgrade.ts";
 import type {
   CheckInNotice,
   ChildLocationOff,
@@ -32,6 +33,8 @@ export const CHECK_IN = "check-in";
  * name it had as home or away, which each member's notification settings are stored by.
  */
 export const CONNECTIONS_NEWS = "home-or-away";
+/** What a change of how location works means for the member; it names the body of its news itself. */
+export const YOUR_LOCATION = "your-location";
 /** A member's own reminder; it names the body of who arrived or left itself. */
 export const REMINDER = "reminder";
 /** What the Child reads when a Parent takes the decision back: their own words, not the Parents'. */
@@ -77,6 +80,13 @@ const CONNECTIONS_NEWS_BODY_KEYS: Readonly<Record<ConnectionsNews["kind"], strin
   "connection-may-know": "notifications.connections.connectionMayKnowBody",
   "ask-without-sharing": "notifications.connections.askWithoutSharingBody",
 };
+
+/** A body for each mix of what stopped or waits, such as `notifications.yourLocation.stopped.both`. */
+function switchNewsBodyKey({ news, reminders, integrations }: SwitchNotice): string {
+  if (news === "works" || news === "waits") return `notifications.yourLocation.reminders.${news}`;
+  if (!integrations) return `notifications.yourLocation.${news}.reminders`;
+  return `notifications.yourLocation.${news}.${reminders === 0 ? "integrations" : "both"}`;
+}
 
 /** Sends location's notifications through the platform's notifications port. */
 export class PlatformLocationNotifications implements LocationNotifications {
@@ -153,6 +163,16 @@ export class PlatformLocationNotifications implements LocationNotifications {
       recipients: { kind: "members", memberIds: recipientIds },
       params,
       bodyKey: CONNECTIONS_NEWS_BODY_KEYS[kind],
+      link: OWN_SHARING_PATH,
+    });
+  }
+
+  async locationSwitchNews(notice: SwitchNotice, memberId: string): Promise<void> {
+    await this.#notifications.notify({
+      type: `${LOCATION_MODULE_KEY}.${YOUR_LOCATION}`,
+      recipients: { kind: "members", memberIds: [memberId] },
+      params: notice.reminders === 0 ? {} : { count: notice.reminders },
+      bodyKey: switchNewsBodyKey(notice),
       link: OWN_SHARING_PATH,
     });
   }

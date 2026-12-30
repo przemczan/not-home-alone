@@ -14,7 +14,7 @@ sends positions to the family's server, and nobody else ever sees them.
   2026-12-29: connections become a second reader of the own track, by a
   consent of their own. No family member ever sees it, as here.
   Partly replaced by [0012](0012-one-location-switch.md), 2026-12-30, which is
-  decided and not built yet ([what it replaces](#what-0012-replaces)).
+  built on the server and not yet in the apps ([what it replaces](#what-0012-replaces)).
 
 ## What 0012 replaces
 

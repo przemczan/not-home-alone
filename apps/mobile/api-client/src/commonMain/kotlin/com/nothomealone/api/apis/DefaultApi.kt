@@ -80,6 +80,7 @@ import com.nothomealone.api.models.ChangeLocationSettings200Response
 import com.nothomealone.api.models.ChangeLocationSettingsRequest
 import com.nothomealone.api.models.ChangeLocationSharing200Response
 import com.nothomealone.api.models.ChangeLocationSharingRequest
+import com.nothomealone.api.models.ChangeLocationSwitchRequest
 import com.nothomealone.api.models.ChangeNoteFolder200Response
 import com.nothomealone.api.models.ChangeOutsideCalendar200Response
 import com.nothomealone.api.models.ChangeOutsideCalendarRequest
@@ -1715,6 +1716,39 @@ open class DefaultApi : ApiClient {
         val localVariableConfig = RequestConfig<kotlin.Any?>(
             RequestMethod.PUT,
             "/api/v1/location/sharing",
+            query = localVariableQuery,
+            headers = localVariableHeaders,
+            requiresAuthentication = true,
+        )
+
+        return jsonRequest(
+            localVariableConfig,
+            localVariableBody,
+            localVariableAuthNames
+        ).wrap()
+    }
+
+
+
+    /**
+     * 
+     * Turns the caller&#39;s location on, pauses it or turns it off. On stores exactly the people, temporary shares and connections choice given, at once. A member who can&#39;t be named is &#x60;location-member-not-allowed&#x60;, a pause that doesn&#39;t end in the future &#x60;validation-failed&#x60;. A Child without control has no switch: &#x60;child-without-control&#x60;. From a session signed in as a shared device, turning it on, or on sooner, is &#x60;shared-device&#x60;.
+     * @param changeLocationSwitchRequest Where the caller&#39;s location switch goes.
+     * @return ChangeLocationSharing200Response
+     */
+    @Suppress("UNCHECKED_CAST")
+    open suspend fun changeLocationSwitch(changeLocationSwitchRequest: ChangeLocationSwitchRequest): HttpResponse<ChangeLocationSharing200Response> {
+
+        val localVariableAuthNames = listOf<String>("sessionCookie", "bearer")
+
+        val localVariableBody = changeLocationSwitchRequest
+
+        val localVariableQuery = mutableMapOf<String, List<String>>()
+        val localVariableHeaders = mutableMapOf<String, String>()
+
+        val localVariableConfig = RequestConfig<kotlin.Any?>(
+            RequestMethod.PUT,
+            "/api/v1/location/switch",
             query = localVariableQuery,
             headers = localVariableHeaders,
             requiresAuthentication = true,
@@ -10894,7 +10928,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Switches \&quot;Use my location for my own reminders\&quot; on or off. Nobody else ever sees what the phone sends for it, and switching it off deletes it. Switching it on from a session signed in as a shared device is &#x60;shared-device&#x60;, and for a Child without control &#x60;child-without-control&#x60;.
+     * For apps from before the one location switch; newer ones call &#x60;PUT /location/switch&#x60;. On turns the caller&#39;s location on with nobody seeing them, and changes nothing while it is on. While it is paused or off with someone chosen to see them, it is &#x60;location-off&#x60; (409). Off changes nothing. Switching it on from a session signed in as a shared device is &#x60;shared-device&#x60;, and for a Child without control &#x60;child-without-control&#x60;.
      * @param setOwnLocationForRemindersRequest The switch.
      * @return SetOwnLocationForReminders200Response
      */

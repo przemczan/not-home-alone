@@ -6,21 +6,18 @@ import {
 } from "../domain/errors.ts";
 import type { UnknownReason } from "../domain/connection-places.ts";
 import type { StoredPlace } from "../domain/places.ts";
-import { isChildWithoutControl, ownSharingState } from "../domain/who-sees-whom.ts";
+import { isChildWithoutControl } from "../domain/who-sees-whom.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { Connections, NamedConnection } from "../ports/connections.ts";
-import type {
-  ConnectionsChoiceRepository,
-  ConnectionsConsent,
-} from "../ports/connections-choice-repository.ts";
+import type { ConnectionsChoiceRepository } from "../ports/connections-choice-repository.ts";
+import type { LocationChanges } from "../ports/location-changes.ts";
 import type { LocationNotifications } from "../ports/location-notifications.ts";
 import type { Members, NamedLocationMember } from "../ports/members.ts";
-import type { PlacePresenceRepository } from "../ports/place-repository.ts";
-import type { PositionRepository } from "../ports/position-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
-import type { ConnectionTrack } from "./connection-track.ts";
+import type { ConnectionsConsents } from "./connections-consents.ts";
 import type { FamilySharing } from "./family-sharing.ts";
+import type { LocationSettling } from "./location-settling.ts";
 import { memberOf } from "./own-sharing.ts";
 import type { MemberAtPlace, PlacesForConnections } from "./places-for-connections.ts";
 
@@ -44,19 +41,19 @@ export interface ConnectionsChoicesDependencies {
   readonly sharing: FamilySharing;
   readonly choices: ConnectionsChoiceRepository;
   readonly placesForConnections: PlacesForConnections;
-  readonly track: ConnectionTrack;
-  readonly positions: Pick<PositionRepository, "latestOf">;
-  readonly presence: Pick<PlacePresenceRepository, "of">;
+  readonly consents: ConnectionsConsents;
   readonly connections: Connections;
   readonly notifications: LocationNotifications;
   readonly transactions: TransactionRunner;
+  readonly settling: Pick<LocationSettling, "settleMember">;
+  readonly changes: LocationChanges;
   readonly clock: Clock;
 }
 
 /**
  * Each member's choice whether connections may know which ticked places they are at, off until
  * chosen (docs/integrations/decisions/0008-places-for-connections.md#the-choice): their own, or a
- * Parent's for a Child without control. Changing it sends no event; turning it off works at once,
+ * Parent's for a Child without control. Changing it sends connections no event; turning it off works at once,
  * as every answer and every delivery of an event reads it.
  */
 export class ConnectionsChoices {
@@ -77,18 +74,15 @@ export class ConnectionsChoices {
    * shared device.
    */
   setOwn(actor: Actor, mayKnow: boolean): ConnectionsChoice {
-    const { members, choices, transactions, clock } = this.#dependencies;
+    const { members, consents, transactions, clock } = this.#dependencies;
     const { familyId } = actor;
     const member = memberOf(members, actor);
     transactions.run(() => {
       if (this.#parentDecidesFor(familyId, member)) throw new ChildWithoutControl();
       if (mayKnow && actor.sharedDevice) throw new ConnectionsChoiceFromSharedDevice();
-      const { withoutSharingSince } = choices.of(familyId, member.memberId);
-      this.#save(familyId, member, {
-        mayKnow,
-        withoutSharingSince: mayKnow ? (withoutSharingSince ?? clock.now()) : null,
-      });
+      consents.saveOwn(familyId, member, mayKnow, clock.now());
     });
+    this.#changed(familyId, member.memberId);
     return this.#choiceOf(familyId, member);
   }
 
@@ -102,47 +96,28 @@ export class ConnectionsChoices {
 
   /** Throws as `ofChild` does. It never covers sending without sharing. The Child is told. */
   async setOfChild(actor: Actor, childId: string, mayKnow: boolean): Promise<ConnectionsChoice> {
-    const { choices, transactions, notifications } = this.#dependencies;
+    const { choices, consents, transactions, notifications, clock } = this.#dependencies;
     const { familyId } = actor;
     const { parent, child, changed } = transactions.run(() => {
       const both = this.#parentAndChild(actor, childId);
       const before = choices.of(familyId, childId).mayKnow;
       if (before !== mayKnow) {
-        this.#save(familyId, both.child, { mayKnow, withoutSharingSince: null });
+        consents.saveForChild(familyId, both.child, mayKnow, clock.now());
       }
       return { ...both, changed: before !== mayKnow };
     });
     if (changed) {
+      this.#changed(familyId, childId);
       const kind = mayKnow ? "turned-on" : "turned-off";
       await notifications.connectionsNews({ kind, parentName: parent.displayName }, [childId]);
     }
     return this.#choiceOf(familyId, child);
   }
 
-  #save(familyId: string, member: NamedLocationMember, consent: ConnectionsConsent): void {
-    const { choices, track } = this.#dependencies;
-    const { memberId } = member;
-    const before = choices.of(familyId, memberId).mayKnow;
-    choices.save(familyId, memberId, consent);
-    if (!consent.mayKnow) track.clear(familyId, memberId);
-    else if (!before) this.#startTrack(familyId, member);
-  }
-
-  /** While the member shares, connections know where they are at once, from what is shared. */
-  #startTrack(familyId: string, member: NamedLocationMember): void {
-    const { sharing, track, positions, presence, clock } = this.#dependencies;
-    const { memberId } = member;
-    const snapshot = sharing.read(familyId);
-    const state = ownSharingState(
-      member,
-      snapshot.sharingOf(memberId),
-      snapshot.members,
-      clock.now(),
-    );
-    const latest = positions.latestOf(familyId, memberId);
-    if (state !== "on" || latest === undefined) return;
-    const insideIds = presence.of(familyId, memberId).map(({ placeId }) => placeId);
-    track.start(familyId, latest, new Set(insideIds));
+  #changed(familyId: string, memberId: string): void {
+    const { settling, changes } = this.#dependencies;
+    settling.settleMember(familyId, memberId);
+    changes.ownLocationChanged(memberId);
   }
 
   #choiceOf(familyId: string, member: NamedLocationMember): ConnectionsChoice {

@@ -143,7 +143,9 @@ function placeBody(place: ReminderChoice["place"]): ReminderBody["place"] {
 }
 
 function notWorkingBody(notWorking: NotWorking): ReminderNotWorking {
-  return notWorking.reason === "person-paused"
-    ? { reason: notWorking.reason, pausedUntil: notWorking.pausedUntil.toISOString() }
-    : { reason: notWorking.reason };
+  const pausedUntil = "pausedUntil" in notWorking ? notWorking.pausedUntil : null;
+  return {
+    reason: notWorking.reason,
+    ...(pausedUntil === null ? {} : { pausedUntil: pausedUntil.toISOString() }),
+  };
 }

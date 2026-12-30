@@ -23,6 +23,7 @@ import type { PlaceRepository } from "../ports/place-repository.ts";
 import type { ReminderRepository } from "../ports/reminder-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { FamilySharing } from "./family-sharing.ts";
+import type { LocationSettling } from "./location-settling.ts";
 import { memberOf } from "./own-sharing.ts";
 import type { ReminderOwner, ReminderView, ReminderViews } from "./reminder-views.ts";
 
@@ -49,6 +50,7 @@ export interface OwnRemindersDependencies {
   readonly linkedItems: LinkedItems;
   readonly views: ReminderViews;
   readonly transactions: TransactionRunner;
+  readonly settling: Pick<LocationSettling, "settleMember">;
   readonly changes: LocationChanges;
   readonly notifications: Pick<LocationNotifications, "reminderDeleted">;
   readonly clock: Clock;
@@ -145,13 +147,14 @@ export class OwnReminders {
   }
 
   delete(owner: ReminderOwner, reminderId: string): void {
-    const { reminders, transactions, changes, notifications, clock } = this.#dependencies;
+    const { reminders, transactions, settling, changes, notifications, clock } = this.#dependencies;
     const { familyId, memberId } = owner;
     transactions.run(() => {
       if (!reminders.delete(familyId, memberId, reminderId, clock.now())) {
         throw new ReminderNotFound();
       }
     });
+    settling.settleMember(familyId, memberId);
     changes.remindersChanged(memberId);
     notifications.reminderDeleted(reminderId);
   }
@@ -169,8 +172,9 @@ export class OwnReminders {
   }
 
   #changing(owner: ReminderOwner, work: () => Reminder): ReminderView {
-    const { transactions, changes, views, clock } = this.#dependencies;
+    const { transactions, settling, changes, views, clock } = this.#dependencies;
     const reminder = transactions.run(work);
+    settling.settleMember(owner.familyId, owner.memberId);
     changes.remindersChanged(owner.memberId);
     const [view] = views.of(owner, [reminder], clock.now());
     if (view === undefined) throw new Error("A reminder has no view.");

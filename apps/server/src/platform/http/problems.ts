@@ -97,6 +97,7 @@ const titles: Record<ProblemType, string> = {
   [problemTypes.locationMemberNotAllowed]: "The location can't be shared with this member",
   [problemTypes.childWithoutControl]: "A Parent decides about this Child's location",
   [problemTypes.sharedDevice]: "This can't be done from a shared device",
+  [problemTypes.locationOff]: "The member's location is paused or off",
   [problemTypes.tooManyReminders]: "The member has the most reminders they can set",
   [problemTypes.notSharedWithYou]: "This member doesn't share their location with you",
   [problemTypes.noMapFile]: "The map isn't set up yet",

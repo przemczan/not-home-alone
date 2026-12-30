@@ -37,8 +37,22 @@ export const temporaryShareSchema = z
   .describe("A \"Share my location for a while\" of the caller's that hasn't ended yet.");
 export type TemporaryShare = z.infer<typeof temporaryShareSchema>;
 
+/**
+ * The switch of a member's location: whether the app may use it at all
+ * (docs/location/decisions/0012-one-location-switch.md).
+ */
+export const locationStates = ["on", "paused", "off"] as const;
+export type LocationState = (typeof locationStates)[number];
+
+const locationStateSchema = z.enum(locationStates);
+
 export const locationSharingSchema = z
   .strictObject({
+    location: locationStateSchema
+      .optional()
+      .describe(
+        "The caller's location switch: `on`, also when nobody sees them, `paused` until `pausedUntil`, or `off`. Always `on` for a Child without control, who has no switch; left out by an older server.",
+      ),
     shareWith: memberListSchema.describe(
       "The members the caller chose to share with. For a Child without control, only the other Children chosen: they always share with every Parent.",
     ),
@@ -89,6 +103,43 @@ export const changeLocationSharingSchema = z
   })
   .describe("The caller's sharing settings, whole.");
 export type ChangeLocationSharing = z.infer<typeof changeLocationSharingSchema>;
+
+export const changeLocationSwitchSchema = z
+  .discriminatedUnion("to", [
+    z
+      .strictObject({
+        to: z.literal("on").describe("Turns location on, or changes what it is on for."),
+        shareWith: locationSharingSchema.shape.shareWith.describe(
+          "Exactly the members who see the caller from now on, as the screen named them; empty for nobody.",
+        ),
+        temporaryShareIds: z
+          .array(temporaryShareIdSchema)
+          .max(LOCATION_MEMBER_LIST_MAX)
+          .describe(
+            "The temporary shares that go on; the caller's others end. One that ended already is ignored.",
+          ),
+        mayKnow: z
+          .boolean()
+          .optional()
+          .describe(
+            "Whether connections may know which ticked places the caller is at, also while nobody sees them; left out to leave the choice as it is.",
+          ),
+      })
+      .describe("On, for the uses named."),
+    z
+      .strictObject({
+        to: z.literal("paused").describe("Pauses every use of the caller's location."),
+        until: z.iso.datetime().describe("When it is on again by itself, in the future."),
+      })
+      .describe("Paused until a moment."),
+    z
+      .strictObject({
+        to: z.literal("off").describe("Stops every use of the caller's location."),
+      })
+      .describe("Off until turned on; who sees them then stays chosen."),
+  ])
+  .describe("Where the caller's location switch goes.");
+export type ChangeLocationSwitch = z.infer<typeof changeLocationSwitchSchema>;
 
 export const createTemporaryShareSchema = z
   .strictObject({
@@ -211,6 +262,11 @@ export const uploadPositionsResultSchema = z
       .boolean()
       .describe("Whether an open map shows the member, so the phone stays live 5 more minutes."),
     sharing: z.enum(ownSharingStates).describe("Whether the member shares now."),
+    location: locationStateSchema
+      .optional()
+      .describe(
+        "The member's location switch, whoever sees them: `on` with nobody is `off` in `sharing`. Left out by an older server.",
+      ),
     sendForOwnReminders: z
       .boolean()
       .optional()
@@ -287,6 +343,9 @@ export const locationMemberSchema = z
       ),
     state: z.enum(memberLocationStates).describe("What the caller is shown of the member."),
     pausedUntil: z.iso.datetime().optional().describe("Until when, while `paused`."),
+    location: locationStateSchema
+      .optional()
+      .describe("For the caller alone: their location switch; left out by an older server."),
     latest: latestPositionSchema
       .optional()
       .describe("Only for a member who shares with the caller, once they sent a position."),
@@ -333,6 +392,17 @@ export const locationRoutes = {
     module: LOCATION_MODULE_KEY,
     access: "edit",
     request: { body: changeLocationSharingSchema },
+    responses: { 200: locationSharingSchema.describe("The caller's sharing settings now.") },
+  }),
+  changeLocationSwitch: defineRoute({
+    method: "put",
+    path: "/api/v1/location/switch",
+    operationId: "changeLocationSwitch",
+    description:
+      "Turns the caller's location on, pauses it or turns it off. On stores exactly the people, temporary shares and connections choice given, at once. A member who can't be named is `location-member-not-allowed`, a pause that doesn't end in the future `validation-failed`. A Child without control has no switch: `child-without-control`. From a session signed in as a shared device, turning it on, or on sooner, is `shared-device`.",
+    module: LOCATION_MODULE_KEY,
+    access: "edit",
+    request: { body: changeLocationSwitchSchema },
     responses: { 200: locationSharingSchema.describe("The caller's sharing settings now.") },
   }),
   createTemporaryShare: defineRoute({

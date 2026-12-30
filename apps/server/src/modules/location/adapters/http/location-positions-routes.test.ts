@@ -206,6 +206,7 @@ describe("POST /api/v1/location/positions", () => {
       ],
       watched: false,
       sharing: "on",
+      location: "on",
       sendForOwnReminders: false,
       sendFor: [],
     });
@@ -258,6 +259,7 @@ describe("POST /api/v1/location/positions", () => {
       refused: [],
       watched: false,
       sharing: "on",
+      location: "on",
       sendForOwnReminders: false,
       sendFor: [],
     });
@@ -278,6 +280,7 @@ describe("POST /api/v1/location/positions", () => {
       refused: allRefused,
       watched: false,
       sharing: "off",
+      location: "off",
       sendForOwnReminders: false,
       sendFor: [],
     });
@@ -288,6 +291,7 @@ describe("POST /api/v1/location/positions", () => {
       refused: allRefused,
       watched: false,
       sharing: "paused",
+      location: "paused",
       sendForOwnReminders: false,
       sendFor: [],
     });

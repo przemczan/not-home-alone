@@ -6,8 +6,9 @@
 [android.md](android.md#the-location-service), and the rules with their reasons
 in [0011](decisions/0011-reminders-at-a-place.md).
 
-What [0012](decisions/0012-one-location-switch.md) changes is **decided, not built yet**,
-and only in [With one location switch](#with-one-location-switch).
+The one location switch of [0012](decisions/0012-one-location-switch.md) is **built on the
+server**. Its screens in the web app and the mobile app are not built yet: they are in
+[With one location switch](#with-one-location-switch).
 
 A member's own reminders for when they, or someone who shares with them,
 arrive at or leave one of the family's places.
@@ -44,25 +45,29 @@ happen at once, with Undo.
 
 ## Using your location
 
+The server goes by the member's one switch: On, Paused or Off. The apps still show the
+switch from before it, "Use my location for my own reminders"
+([what it does now](api.md#with-one-location-switch)).
+
 - **While you share,** a reminder about yourself uses the positions sent anyway.
 - **While you don't,** the app offers "Use my location for my own reminders"
   after the reminder is saved. "Not now" keeps the reminder, not working. On
   Android the offer leads on to the permissions the phone still needs
   ([android.md](android.md#permissions-in-steps)).
-- **The phone sends for this only while** the switch is on and a reminder about
+- **The phone sends for this only while** location is On and a reminder about
   yourself is set. Nobody else sees those positions, and only the newest is
   kept ([data.md](data.md#tables)).
-- **Pausing or stopping sharing doesn't stop it.** Those screens say so and
-  hold the switch. It is also in the list's options on Android, in Your
-  location, and on the web's Sharing page.
+- **Paused and Off stop it.** The pause and stop screens still say that it goes on,
+  until they are updated, and hold the old switch. That is also in the list's options
+  on Android, in Your location, and on the web's Sharing page.
 - **The phone's ongoing notification** says "Used for your own reminders.
   Nobody else sees it." While connections use it too, it names both, and while
   sharing, it says with whom.
 - **A Child without control** always shares, so has no switch.
 - **Beside connections:** the phone also sends for
-  [connections](../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it), with a switch of its own beside
-  this one. Neither switch turns the other on or off, and a position sent only for
-  connections makes no reminder come.
+  [connections](../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it),
+  by a choice of its own. Neither use turns the other on or off, and a position sent
+  only for connections makes no reminder come.
 
 ## When it comes
 
@@ -90,7 +95,7 @@ code, and the apps only show its words:
 | No place of the kind is left | `no-place-of-the-kind` | "No shopping places left" | Choose another place, or add one |
 | The phone's location is off | `phone-location-off` | "Your phone's location is off" | Turn on location |
 | The permission is missing | `phone-permission-missing` | "Your phone doesn't let the app use location" | The phone's settings |
-| The switch is off | `own-location-not-used` | "Your location isn't used for reminders" | Use my location |
+| Location is Paused or Off | `own-location-not-used` | "Your location isn't used for reminders" | Use my location |
 | Added on the web while the phone sends nothing | `waiting-for-phone` | "Waiting for your phone" | Open the app on it once |
 | The app is too old to send for own reminders | `app-too-old` | "Update NotHomeAlone on your phone" | Update the app |
 | No mobile app | `no-android-phone` | "Needs the NotHomeAlone app on a phone" | Sign in on a phone |
@@ -101,8 +106,8 @@ code, and the apps only show its words:
 | The map shows the member nothing about them | `person-not-shown` | "Not sharing with you now", as place alerts say | None |
 | The person's location is off, a Child without control | `person-location-off` | "Location off", as on the map | None |
 
-While the member shares, their phone sends anyway, so nothing about the switch or
-an old app applies: their reminders work with an older app too.
+While someone sees the member, their phone sends anyway, so nothing about an old app
+applies: their reminders work with an older app too.
 
 What the member may not do isn't offered: with view, "You" isn't among the
 people. When nobody shares with them either, the list says so and has no plus.
@@ -112,8 +117,9 @@ or where they were.
 
 ## With one location switch
 
-**Decided, not built yet** ([0012](decisions/0012-one-location-switch.md)). From the
-release with it this replaces [Using your location](#using-your-location):
+**Built on the server, not yet in the web app and the mobile app**
+([0012](decisions/0012-one-location-switch.md)). Once their screens are built, this
+replaces [Using your location](#using-your-location):
 
 - **Setting a reminder about yourself is enough.** The switch "Use my location for my own
   reminders" goes. The phone sends for reminders while location is On and one about

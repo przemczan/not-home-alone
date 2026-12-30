@@ -18,6 +18,8 @@ import {
   locationSharing,
   locationSharingChoices,
   locationSharingPeriods,
+  locationSwitchNotices,
+  locationSwitchUpgrades,
   locationTemporaryShares,
 } from "./schema.ts";
 
@@ -133,6 +135,15 @@ export function deleteRemovedMembersLocation(db: Db, familyId: string, memberId:
     )
     .run();
 
+  db.delete(locationSwitchNotices)
+    .where(
+      and(
+        eq(locationSwitchNotices.familyId, familyId),
+        eq(locationSwitchNotices.memberId, memberId),
+      ),
+    )
+    .run();
+
   // The viewer lists are JSON, so they are rewritten in code, not by a query.
   for (const share of db
     .select()
@@ -185,6 +196,8 @@ export function deleteLocationData(db: Db, familyId: string): void {
   db.delete(locationHomeOrAwayEndings)
     .where(eq(locationHomeOrAwayEndings.familyId, familyId))
     .run();
+  db.delete(locationSwitchNotices).where(eq(locationSwitchNotices.familyId, familyId)).run();
+  db.delete(locationSwitchUpgrades).where(eq(locationSwitchUpgrades.familyId, familyId)).run();
   db.delete(locationOwnReminderConsents)
     .where(eq(locationOwnReminderConsents.familyId, familyId))
     .run();

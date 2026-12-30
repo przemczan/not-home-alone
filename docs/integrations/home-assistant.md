@@ -66,7 +66,7 @@ its own repository; this is the server's side. The sources are in
 ## Places for connections
 
 > **Released** in server 1.31.0 and app 0.13.0 on 2026-12-29.
-> What [one location switch](#with-one-location-switch) changes is decided, not built yet.
+> What [one location switch](#with-one-location-switch) changes is built on the server, not yet in the apps.
 
 A connection with **Know which places members are at** reads, at `GET /api/v1/integrations/places`,
 whether each member who chose it is at each place a Parent ticked: `at`, `not-at`
@@ -112,7 +112,7 @@ holds the contract and every rule.
 
 ### With one location switch
 
-**Decided, not built yet**
+**Built on the server**, not yet in the web and mobile apps
 ([location 0012](../location/decisions/0012-one-location-switch.md#integrations)). From the
 release with it:
 

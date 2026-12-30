@@ -621,9 +621,11 @@ and app 0.13.0 on 2026-12-29. The old choice is gone from both apps.
 **Outcome:** On, Paused or Off decides every use of a member's location. People, own
 reminders and integrations are chosen under it.
 
-**Decided, not built yet,** in [location 0012](location/decisions/0012-one-location-switch.md),
-with its [design](location/design/one-switch.html). The user checks the design's 14 numbered
-choices before any of the Tasks below starts. Then each part becomes one Task.
+**Part A is built, B to E are not.** Decided in
+[location 0012](location/decisions/0012-one-location-switch.md), with its
+[design](location/design/one-switch.html). On 2026-12-30 the user confirmed the design's 14
+numbered choices, and the rule added later for "Share for a while" in app 0.13.0. Each part below
+is one Task.
 
 **They reach users in one release.** With the new server alone, today's apps still say that
 reminders and connections go on in a pause, and the server stops them. So no release is made
@@ -638,8 +640,8 @@ written at any time. D is published with the release, E with it or after it.
 `location-off`; since when location has been On, which decides what the own track takes; clearing
 the own track; new members start Off; a Child given control, and control taken back; the question
 about an older yes when nobody sees the member; no turning on from a shared device; telling the
-member's own open apps of a change; the upgrade of every combination of today's settings, with its one-time notice; today's
-fields and routes for older apps. It owns the generated files: the migration, `openapi.json`
+member's own open apps of a change; the upgrade of every combination of today's settings, with its
+one-time notice; today's fields and routes for older apps. It owns the generated files: the migration, `openapi.json`
 and the Kotlin client. It also adds the texts that both apps share, so that B and C, running side
 by side, only add their own.
 
@@ -651,7 +653,7 @@ state. A paused or off member is `unknown` to a connection, and no webhook is ca
 taken in a pause is refused for every use, also when it is uploaded after it, and a late upload
 doesn't fill a cleared track. With an older yes and nobody, `sendFor` is empty.
 
-**Waits for:** the user's check of the choices. **Size:** M.
+**Waits for:** nothing. **Size:** M.
 
 #### B. Web app
 

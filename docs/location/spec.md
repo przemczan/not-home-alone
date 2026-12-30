@@ -12,9 +12,10 @@ the API, the maps and the Android app are in the topic files it links.
 - [maps.md](maps.md): the map file, the hosted map, the map libraries and place names.
 - [android.md](android.md): collecting, the location service, its modes, permissions, the offline queue and "locate now" on the phone.
 
-> This file says what is **built today**. What
-> [0012](decisions/0012-one-location-switch.md) changes is **decided, not built yet**, and
-> only in [One switch for every use](#one-switch-for-every-use).
+> This file says what is **built today**. The one location switch of
+> [0012](decisions/0012-one-location-switch.md) is **built on the server**. Its screens in
+> the web app and the mobile app are **not built yet**, and are only in
+> [One switch for every use](#one-switch-for-every-use).
 
 ## Goal
 
@@ -245,7 +246,8 @@ phone by push ([notifications 0008](../notifications/decisions/0008-mobile-app-p
 | `child-location-off` | every Parent with view or edit, for a Child without control | the Child's location went off and why, if known | [0002](decisions/0002-child-control-and-consent.md) |
 | `control-handed-over` | every other Parent | which Parent let which Child decide about their own location | [0002](decisions/0002-child-control-and-consent.md) |
 | `control-taken-back` | the Child and every other Parent | which Parent took the decision back | [0002](decisions/0002-child-control-and-consent.md) |
-| `home-or-away` | a Child whose choice a Parent changed; whoever decides for a Child once control passes, while the choice is on; the members who chose it, but not whoever did it, when a place is ticked or unticked, or a ticked one is moved, resized or deleted; every member who chose it, when a connection gets "Know which places members are at" or a webhook one of the two place events; once, those who said yes before and don't share, asked whether it also holds then | what changed in what connections may know; opens `/location/sharing` | [integrations 0008](../integrations/decisions/0008-places-for-connections.md) |
+| `home-or-away` | a Child whose choice a Parent changed; whoever decides for a Child once control passes, while the choice is on; the members who chose it, but not whoever did it, when a place is ticked or unticked, or a ticked one is moved, resized or deleted; every member who chose it, when a connection gets "Know which places members are at" or a webhook one of the two place events; once, a member whose yes covers only times when someone sees them, when their location is On, nobody sees them and something asks: whether it also holds then | what changed in what connections may know; opens `/location/sharing` | [integrations 0008](../integrations/decisions/0008-places-for-connections.md) |
+| `your-location` | once, each member with something to know after the upgrade to the one switch; while the module is switched off it waits for a later start | "Your location", then what stopped or waits: their reminders about themselves, integrations or both; or that those reminders work now; opens `/location/sharing` | [0012](decisions/0012-one-location-switch.md#what-the-update-does) |
 | `reminder` | the member who set it, alone | the reminder's text, then who arrived or left where, never the linked item's title; opens the reminder (`/location/reminders/<id>`) | [0011](decisions/0011-reminders-at-a-place.md) |
 
 - **2 hours without a new position** counts as a Child's location going off;
@@ -274,14 +276,17 @@ From [0008](decisions/0008-first-version-and-later.md#decision):
 - **On a Child's page, for Parents:** "Decides about their own location", on the web
   only.
 - **What connections know:** the member's choice, or a Parent's for a Child without
-  control, with a switch of its own, which pausing or stopping sharing doesn't turn
-  off ([the choice](../integrations/decisions/0008-places-for-connections.md#the-choice)).
+  control, with a switch of its own. Pausing or turning location off keeps the choice,
+  and connections are told `unknown` meanwhile
+  ([the choice](../integrations/decisions/0008-places-for-connections.md#the-choice)).
   A Parent finds the Child's on the Child's page. Released in server 1.31.0 and app 0.13.0.
 
 ## One switch for every use
 
-**Decided, not built yet** ([0012](decisions/0012-one-location-switch.md),
-[design](design/one-switch.html)). From the release with it:
+**Built on the server** ([api.md](api.md#with-one-location-switch),
+[data.md](data.md#with-one-location-switch)), **not yet in the web app and the mobile app**
+([0012](decisions/0012-one-location-switch.md), [design](design/one-switch.html)). Once
+their screens are built:
 
 - **On, Paused or Off** decides whether the app may use the member's location at all.
   People, own reminders and integrations are chosen under it, and Paused and Off stop

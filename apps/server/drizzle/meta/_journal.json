@@ -575,6 +575,13 @@
       "when": 1798540450811,
       "tag": "20261229103410_places_for_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "6",
+      "when": 1798633762675,
+      "tag": "20261230122922_one_location_switch",
+      "breakpoints": true
     }
   ]
 }

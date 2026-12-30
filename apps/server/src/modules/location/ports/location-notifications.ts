@@ -1,4 +1,5 @@
 import type { CheckInPlace, CheckInPosition } from "../domain/check-ins.ts";
+import type { SwitchNotice } from "../domain/switch-upgrade.ts";
 
 /** A change of a Child's "Decides about their own location", by a Parent. */
 export interface ControlChange {
@@ -92,6 +93,8 @@ export interface LocationNotifications {
   checkIn(notice: CheckInNotice): Promise<void>;
   /** Tells the recipients the news of what connections may know of them, or of their Child. */
   connectionsNews(news: ConnectionsNews, recipientIds: readonly string[]): Promise<void>;
+  /** Tells the member what the upgrade to the one switch changed for them. */
+  locationSwitchNews(notice: SwitchNotice, memberId: string): Promise<void>;
   /**
    * Tells the owner that their reminder comes. As a check-in's, it is called inside the transaction
    * that detects the arrival, so the reminder is marked used and told, or neither.

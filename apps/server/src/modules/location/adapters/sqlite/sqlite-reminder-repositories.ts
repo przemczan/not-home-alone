@@ -207,25 +207,17 @@ export class SqliteOwnReminderConsentRepository implements OwnReminderConsentRep
     this.#db = db;
   }
 
-  onSince(familyId: string, memberId: string): Date | null {
-    const row = this.#db
-      .select({ since: locationOwnReminderConsents.since })
-      .from(locationOwnReminderConsents)
-      .where(ownConsent(familyId, memberId))
-      .get();
-    return row?.since ?? null;
+  has(familyId: string, memberId: string): boolean {
+    return (
+      this.#db
+        .select()
+        .from(locationOwnReminderConsents)
+        .where(ownConsent(familyId, memberId))
+        .get() !== undefined
+    );
   }
 
-  /** One on already keeps the moment it was switched on. */
-  switchOn(familyId: string, memberId: string, at: Date): void {
-    this.#db
-      .insert(locationOwnReminderConsents)
-      .values({ familyId, memberId, since: at })
-      .onConflictDoNothing()
-      .run();
-  }
-
-  switchOff(familyId: string, memberId: string): void {
+  delete(familyId: string, memberId: string): void {
     this.#db.delete(locationOwnReminderConsents).where(ownConsent(familyId, memberId)).run();
   }
 }

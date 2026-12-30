@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   addsViewers,
   defaultSharingSettings,
+  locationState,
+  onSince,
   ownSharingState,
   plannedSharing,
   sharingViewerIds,
   shownChanges,
   shownTo,
+  switched,
+  turnsOn,
   type LocationMember,
   type MemberSharing,
   type SharingSettings,
@@ -26,13 +30,14 @@ const ola: LocationMember = { memberId: "ola", role: "child", permission: "edit"
 const tom: LocationMember = { memberId: "tom", role: "child", permission: "edit" };
 const family = [mum, dad, gran, ola, tom];
 
+/** The member's sharing with their location On, unless `settings` says otherwise. */
 function sharingOf(
   member: LocationMember,
   settings: Partial<SharingSettings> = {},
   temporaryShares: readonly TemporaryShare[] = [],
 ): MemberSharing {
   return {
-    settings: { ...defaultSharingSettings(member.memberId), ...settings },
+    settings: { ...defaultSharingSettings(member.memberId), stopped: false, ...settings },
     temporaryShares,
   };
 }
@@ -280,5 +285,61 @@ describe("own sharing state", () => {
 
   it("ignores a pause or stop left on a Child without control", () => {
     expect(ownSharingState(ola, sharingOf(ola, { stopped: true }), family, now)).toBe("on");
+  });
+});
+
+describe("the switch", () => {
+  it("is Off for a new member", () => {
+    const newMember = { settings: defaultSharingSettings("mum"), temporaryShares: [] };
+    expect(locationState(mum, newMember, now)).toBe("off");
+  });
+
+  it("is on with nobody, always on for a Child without control, and off for view alone", () => {
+    expect(locationState(mum, sharingOf(mum), now)).toBe("on");
+    expect(locationState(mum, sharingOf(mum, { pausedUntil: inAnHour }), now)).toBe("paused");
+    expect(locationState(mum, sharingOf(mum, { stopped: true }), now)).toBe("off");
+    expect(locationState(ola, sharingOf(ola, { stopped: true }), now)).toBe("on");
+    expect(locationState(dad, sharingOf(dad), now)).toBe("off");
+  });
+
+  it("knows since when it has been on without a break", () => {
+    const off = switched(mum, sharingOf(mum), { to: "off" }, now);
+    const on = switched(mum, sharingOf(mum, off), { to: "on" }, now);
+    const paused = switched(mum, sharingOf(mum, on), { to: "paused", until: inAnHour }, now);
+
+    expect(onSince(mum, sharingOf(mum, off), now)).toBeNull();
+    expect(onSince(mum, sharingOf(mum, on), inAnHour)).toEqual(now);
+    expect(switched(mum, sharingOf(mum, on), { to: "on" }, inAnHour).onSince).toEqual(now);
+    expect(onSince(mum, sharingOf(mum, paused), now)).toBeNull();
+    expect(onSince(mum, sharingOf(mum, paused), inTwoHours)).toEqual(inAnHour);
+  });
+
+  it("goes off with the last share when it was on for shares only", () => {
+    const settings = { chosenViewerIds: ["ola"], onForSharesOnly: true };
+    const during = sharingOf(mum, settings, [temporaryShare(["dad"], inAnHour)]);
+
+    expect(locationState(mum, during, now)).toBe("on");
+    expect(locationState(mum, during, inAnHour)).toBe("off");
+    expect(sharingViewerIds(mum, during, family, inAnHour)).toEqual(new Set());
+    expect(plannedSharing(mum, during, family, now)).toEqual(
+      new Map([
+        ["ola", [{ from: now, to: inAnHour }]],
+        ["dad", [{ from: now, to: inAnHour }]],
+      ]),
+    );
+  });
+
+  it("turns on from Off, also into a pause, and by ending a pause sooner", () => {
+    const [on, off] = [sharingOf(mum), sharingOf(mum, { stopped: true })];
+    const [short, long] = [
+      sharingOf(mum, { pausedUntil: inAnHour }),
+      sharingOf(mum, { pausedUntil: inTwoHours }),
+    ];
+
+    expect(turnsOn(off, on, now)).toBe(true);
+    expect(turnsOn(off, long, now)).toBe(true);
+    expect(turnsOn(long, short, now)).toBe(true);
+    expect(turnsOn(short, long, now)).toBe(false);
+    expect(turnsOn(on, short, now)).toBe(false);
   });
 });

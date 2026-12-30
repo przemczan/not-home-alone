@@ -14,10 +14,6 @@ import {
   SqliteReminderRepository,
 } from "../sqlite/sqlite-reminder-repositories.ts";
 import {
-  ownTrackTables,
-  SqlitePrivateTrackRepository,
-} from "../sqlite/sqlite-private-track-repository.ts";
-import {
   AWAY,
   fix,
   pass,
@@ -26,7 +22,7 @@ import {
   shareWith,
   SHOP,
   upload,
-  useOwnLocation,
+  turnLocationOn,
   type RemindersFamily,
 } from "./location-reminders.fixtures.ts";
 import {
@@ -65,6 +61,11 @@ const calls = {
     method: "PUT",
     url: `${REMINDERS_URL}/own-location`,
     payload: { on },
+  }),
+  locationOff: (): Call => ({
+    method: "PUT",
+    url: "/api/v1/location/switch",
+    payload: { to: "off" },
   }),
   reportPhone: (canSend: boolean): Call => ({
     method: "PUT",
@@ -157,7 +158,7 @@ describe("a member's own reminders", () => {
   it("can be set again once they came", async () => {
     const family = await remindersFamily();
     const { dad } = family;
-    useOwnLocation(family, dad);
+    turnLocationOn(family, dad);
     const { id } = await answered<Reminder>(
       call(family, dad, calls.add(atTheShop(family, dad))),
       201,
@@ -249,33 +250,47 @@ describe("a member's own reminders", () => {
 });
 
 describe('the switch "Use my location for my own reminders"', () => {
-  it("is off until turned on, and clears the own track when turned off", async () => {
+  it("turns location On with nobody seeing them, and never off", async () => {
     const family = await remindersFamily();
-    const { dad, familyId } = family;
+    const { dad } = family;
     setReminder(family, dad, dad);
+    await expectStatus(call(family, dad, calls.locationOff()), 200);
     expect((await listOf(family, dad)).ownLocation).toEqual({ on: false, blockedBy: null });
-
-    expect(
-      await answered<OwnLocationForReminders>(call(family, dad, calls.useOwnLocation(true))),
-    ).toEqual({ on: true, blockedBy: null });
-    await upload(family, [fix(family, SHOP)]);
-    const track = new SqlitePrivateTrackRepository(family.database.db, ownTrackTables);
-    expect(track.latestOf(familyId, dad.member.id)).toBeDefined();
-
-    await answered(call(family, dad, calls.useOwnLocation(false)));
-    expect(track.latestOf(familyId, dad.member.id)).toBeUndefined();
-    expect(track.insideOf(familyId, dad.member.id).size).toBe(0);
     expect(await upload(family, [fix(family, SHOP)])).toMatchObject({
       refused: [{ reason: "not-sharing" }],
-      sharing: "off",
       sendForOwnReminders: false,
     });
+
+    for (const on of [true, false]) {
+      expect(
+        await answered<OwnLocationForReminders>(call(family, dad, calls.useOwnLocation(on))),
+      ).toEqual({ on: true, blockedBy: null });
+    }
+    expect(await upload(family, [fix(family, SHOP)])).toMatchObject({
+      refused: [],
+      sharing: "off",
+      sendForOwnReminders: true,
+    });
+  });
+
+  it("is refused while someone chosen would see them", async () => {
+    const family = await remindersFamily();
+    const { dad, mum } = family;
+    await shareWith(family, [mum]);
+    await expectStatus(call(family, dad, calls.locationOff()), 200);
+    expectProblem(
+      await call(family, dad, calls.useOwnLocation(true)),
+      409,
+      problemTypes.locationOff,
+    );
+    expect((await listOf(family, dad)).ownLocation).toEqual({ on: false, blockedBy: null });
   });
 
   it("can't be turned on from a shared device, or by a Child without control", async () => {
     const family = await remindersFamily();
     const shared = await signInOnSharedDevice(family, family.dad);
     const child = await family.makeSignedInMember({ role: "child" });
+    await expectStatus(call(family, family.dad, calls.locationOff()), 200);
     for (const [sender, blockedBy, problem] of [
       [shared, "shared-device", problemTypes.sharedDevice],
       [child, "child-without-control", problemTypes.childWithoutControl],
@@ -291,6 +306,7 @@ describe("why a reminder can't work", () => {
     const family = await remindersFamily();
     const { dad, dadApp, mum } = family;
     setReminder(family, dad, dad);
+    await expectStatus(call(family, dad, calls.locationOff()), 200);
     expect(await reasonFor(family, dad)).toBe("own-location-not-used");
     await expectStatus(call(family, dadApp, calls.reportPhone(true)), 200);
     await answered(call(family, dad, calls.useOwnLocation(true)));
@@ -320,7 +336,7 @@ describe("why a reminder can't work", () => {
   it("asks to update an app that never reported, only while its member doesn't share", async () => {
     const family = await remindersFamily();
     const { dad, dadApp, mum } = family;
-    useOwnLocation(family, dad);
+    turnLocationOn(family, dad);
     setReminder(family, dad, dad);
     expect(await reasonFor(family, dad)).toBe("app-too-old");
     await shareWith(family, [mum]);
@@ -336,7 +352,7 @@ describe("why a reminder can't work", () => {
     const family = await remindersFamily();
     const { dad, dadApp, mum } = family;
     for (const member of [dad, mum]) {
-      useOwnLocation(family, member);
+      turnLocationOn(family, member);
       setReminder(family, member, member);
     }
     // Mum has only a browser.

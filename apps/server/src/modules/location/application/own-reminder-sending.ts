@@ -1,40 +1,45 @@
 import {
   isChildWithoutControl,
+  laterOf,
+  onSince,
   type LocationMember,
-  type SharingSettings,
+  type MemberSharing,
 } from "../domain/who-sees-whom.ts";
-import type {
-  OwnReminderConsentRepository,
-  ReminderRepository,
-} from "../ports/reminder-repository.ts";
+import type { ReminderRepository } from "../ports/reminder-repository.ts";
 
 /**
- * Whether a member's phone sends their location for their own reminders (location 0011): while
- * "Use my location for my own reminders" is on and a reminder about themselves is set.
+ * Whether a member's location is used for their own reminders (location 0012): while it is On and a
+ * reminder about themselves is set.
  */
 export class OwnReminderSending {
-  readonly #consents: OwnReminderConsentRepository;
-  readonly #reminders: ReminderRepository;
+  readonly #reminders: Pick<ReminderRepository, "listSetAbout">;
 
-  constructor(dependencies: {
-    readonly consents: OwnReminderConsentRepository;
-    readonly reminders: ReminderRepository;
-  }) {
-    this.#consents = dependencies.consents;
+  constructor(dependencies: { readonly reminders: Pick<ReminderRepository, "listSetAbout"> }) {
     this.#reminders = dependencies.reminders;
   }
 
-  /**
-   * Since when positions count for it, or null while the phone has nothing to send for it. A Child
-   * without control always shares, so has no switch.
-   */
-  since(familyId: string, member: LocationMember, settings: SharingSettings): Date | null {
-    if (isChildWithoutControl(member, settings)) return null;
-    const onSince = this.#consents.onSince(familyId, member.memberId);
-    if (onSince === null) return null;
-    const isNeeded = this.#reminders
+  /** Since when positions count for the own track, or null while nothing is to be on it. */
+  trackSince(
+    familyId: string,
+    member: LocationMember,
+    sharing: MemberSharing,
+    now: Date,
+  ): Date | null {
+    const since = onSince(member, sharing, now);
+    if (since === null) return null;
+    const setAt = this.#reminders
       .listSetAbout(familyId, member.memberId)
-      .some((reminder) => reminder.ownerId === member.memberId);
-    return isNeeded ? onSince : null;
+      .filter((reminder) => reminder.ownerId === member.memberId)
+      .map((reminder) => reminder.setAt.getTime());
+    return setAt.length === 0 ? null : laterOf(since, new Date(Math.min(...setAt)));
+  }
+
+  /**
+   * Since when the phone sends for them, or null while it doesn't. A Child without control sends
+   * for sharing alone, which their reminders come from too.
+   */
+  since(familyId: string, member: LocationMember, sharing: MemberSharing, now: Date): Date | null {
+    if (isChildWithoutControl(member, sharing.settings)) return null;
+    return this.trackSince(familyId, member, sharing, now);
   }
 }

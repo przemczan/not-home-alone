@@ -40,8 +40,8 @@ the feature is live is under [Handed to the build](#handed-to-the-build).
 - [0009](decisions/0009-places-and-alerts.md): Places are the family's; each member picks their arrive and leave alerts.
 - [0010](decisions/0010-who-is-moving.md): The phone says whether it moves, beside the mode; the map never guesses it.
 - [0011](decisions/0011-reminders-at-a-place.md): A member's own reminders at a place, with a consent of their own beside sharing. **Built**; 0012 replaces that consent.
-- [0012](decisions/0012-one-location-switch.md): One switch, On, Paused or Off, decides every use of a member's location; people, own reminders and integrations are chosen under it. Replaces parts of 0011, integrations 0008 and mobile app 0038. **Decided, not built yet.**
-- [Integrations 0008](../integrations/decisions/0008-places-for-connections.md): Connections learn which ticked places a member is at, and the phone sends for it without sharing. Amends 0011. **Built**, and partly replaced by 0012 once that is built.
+- [0012](decisions/0012-one-location-switch.md): One switch, On, Paused or Off, decides every use of a member's location; people, own reminders and integrations are chosen under it. Replaces parts of 0011, integrations 0008 and mobile app 0038. **Built on the server**, not yet in the web and mobile apps.
+- [Integrations 0008](../integrations/decisions/0008-places-for-connections.md): Connections learn which ticked places a member is at, and the phone sends for it without sharing. Amends 0011. **Built**, and partly replaced by 0012.
 
 ## Research
 

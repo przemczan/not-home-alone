@@ -6,8 +6,9 @@ OpenAPI file ([architecture 0006](../architecture/decisions/0006-api-shape-and-v
 Errors are `application/problem+json`; the problem types named here are new
 unless the platform has them.
 
-What [0012](decisions/0012-one-location-switch.md) changes is **decided, not built yet**,
-and only in [With one location switch](#with-one-location-switch).
+The one location switch of [0012](decisions/0012-one-location-switch.md) is **built on the
+server**, in [With one location switch](#with-one-location-switch). The web app and the
+mobile app don't use it yet.
 
 ## Who may call
 
@@ -35,7 +36,7 @@ and only in [With one location switch](#with-one-location-switch).
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
-| `POST /api/v1/location/positions` | edit, app only | `{ positions: [{ id, recordedAt, latitude, longitude, accuracyM, mode, moving?, silentAtRest?, batteryPercent }] }`, 1–100, oldest first → 200 `{ refused: [{ id, reason }], watched, sharing, sendForOwnReminders, sendFor }` |
+| `POST /api/v1/location/positions` | edit, app only | `{ positions: [{ id, recordedAt, latitude, longitude, accuracyM, mode, moving?, silentAtRest?, batteryPercent }] }`, 1–100, oldest first → 200 `{ refused: [{ id, reason }], watched, sharing, location, sendForOwnReminders, sendFor }` |
 | `PUT /api/v1/location/phone-state` | edit, app only | `{ state: "ok" \| "location-off" \| "permission-revoked" }` → 204 |
 
 - **Positions** ([0004](decisions/0004-sending-and-offline-queue.md#decision),
@@ -64,12 +65,13 @@ and only in [With one location switch](#with-one-location-switch).
   connections, it goes only to the [own track](data.md#tables) of what it was sent
   for, which no family member sees.
 - **`sendForOwnReminders`** says whether the phone goes on sending for the
-  member's own reminders, whatever `sharing` says. `sharing` keeps its meaning,
+  member's own reminders, also when nobody sees them. `sharing` keeps its meaning,
   so an older app, which doesn't know the field, still stops on `off`. It never
   becomes true for connections.
 - **`sendFor`** lists everything to go on sending for beside sharing:
-  `own-reminders`, `connections`, both or neither. An app ignores one it doesn't
-  know ([when](../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)).
+  `own-reminders`, `connections`, both or neither, and nothing while location is
+  Paused or Off. An app ignores one it doesn't know
+  ([when](../integrations/decisions/0008-places-for-connections.md#when-the-phone-sends-for-it)).
 - **Phone state** is what the phone sees of its own location, sent when it
   changes; for a Child without control, `location-off` and
   `permission-revoked` show on the map and notify the Parents
@@ -79,7 +81,7 @@ and only in [With one location switch](#with-one-location-switch).
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
-| `GET /api/v1/location/members` | view | → `{ members: [{ memberId, isYou, state, pausedUntil?, latest? }] }`; the caller is one of them, `isYou: true`, with their own sharing state and newest position |
+| `GET /api/v1/location/members` | view | → `{ members: [{ memberId, isYou, state, pausedUntil?, location?, latest? }] }`; the caller is one of them, `isYou: true`, with their own sharing state, switch (`location`) and newest position |
 | `GET /api/v1/location/members/:memberId/history?from=&to=` | view, shares with you | → `{ positions: [{ recordedAt, latitude, longitude, accuracyM }] }` |
 | `PUT /api/v1/location/watching` | view | `{ memberIds }` → 204 |
 | `POST /api/v1/location/members/:memberId/locate` | view, shares with you | → 202 |
@@ -108,8 +110,9 @@ and only in [With one location switch](#with-one-location-switch).
 
 | Route | Access | Request → answer |
 | --- | --- | --- |
-| `GET /api/v1/location/sharing` | view | → `{ shareWith, pausedUntil, stopped, temporaryShares, checkInRecipients, decidesOwnLocation?, noticeShown, historyDays, membersWithAccess }` |
+| `GET /api/v1/location/sharing` | view | → `{ location, shareWith, pausedUntil, stopped, temporaryShares, checkInRecipients, decidesOwnLocation?, noticeShown, historyDays, membersWithAccess }` |
 | `PUT /api/v1/location/sharing` | edit | `{ shareWith, pausedUntil, stopped, checkInRecipients }` → 200, the same shape |
+| `PUT /api/v1/location/switch` | edit | On, Paused or Off ([body](#with-one-location-switch)) → 200, the same shape |
 | `POST /api/v1/location/temporary-shares` | edit | `{ memberIds, until }` (`until` empty for "until I stop") → 201 |
 | `DELETE /api/v1/location/temporary-shares/:shareId` | edit | → 204 |
 | `POST /api/v1/location/sharing/notice-shown` | edit, app only | → 204 |
@@ -124,8 +127,8 @@ and only in [With one location switch](#with-one-location-switch).
   names stays in it when set to none, so the settings as read save again.
   `membersWithAccess` lists the other members with view or edit, so the app
   and the web offer only them.
-- A session signed in as a shared device can't switch sharing on: 403
-  `shared-device` ([android.md](android.md#the-location-service)).
+- A session signed in as a shared device can't turn location on, or let anyone
+  new see the member: 403 `shared-device` ([android.md](android.md#the-location-service)).
 - `control`, read or set, on a member who isn't a Child, or by a Child, is 403 `forbidden`.
 
 **Check-ins**
@@ -219,12 +222,16 @@ member's answers 404 `not-found`, as an unknown one does.
   restoring or setting again.
 - **Changing** who, when or where counts as setting it now. One that came stays
   so until it is set again.
-- **The switch** "Use my location for my own reminders": turning it on is 403
-  `shared-device` in a shared device's session and 403 `child-without-control`
-  for a Child without control. `blockedBy` says so before they try, or
-  `view-only`.
+- **`ownLocation.on`** is true while the member's location is On, and never for a
+  Child without control, who has no switch.
+- **`PUT …/own-location`** is for older apps, whose switch "Use my location for my
+  own reminders" calls it ([what it does now](#with-one-location-switch)). Turning it
+  on is 403 `shared-device` in a shared device's session and 403
+  `child-without-control` for a Child without control. `blockedBy` says so before
+  they try, or `view-only`.
 - **The phone** reports whether it can send for own reminders, at start and
-  whenever the reminders or the switch change, and is told whether to send now.
+  whenever the reminders or the member's location settings change, and is told
+  whether to send now.
   An app that never reports counts as too old for them.
 
 **The map's source and the family settings** ([maps.md](maps.md))
@@ -240,22 +247,53 @@ member's answers 404 `not-found`, as an unknown one does.
 
 ## With one location switch
 
-**Decided, not built yet.** [0012 › The API](decisions/0012-one-location-switch.md#the-api)
-has every field, and [Older apps and other sides](decisions/0012-one-location-switch.md#older-apps-and-other-sides)
-what app 0.13.0 does. Additions only:
+**Built on the server.** The web app and the mobile app don't use it yet.
+[0012 › The API](decisions/0012-one-location-switch.md#the-api) has the reasons, and
+[Older apps and other sides](decisions/0012-one-location-switch.md#older-apps-and-other-sides)
+what app 0.13.0 does. Additions only.
 
-- **New:** `PUT /api/v1/location/switch` turns location On, Paused or Off. `on` stores
-  exactly the people it names. `location` says `on`, `paused` or `off` in the sharing
-  settings, in the member's own entry of the map and in an upload's answer.
-- **`whileNobodySees`** replaces `withoutSharing`, which stays beside it with the same
-  value.
-- **`sendFor`** is empty while Paused or Off. `sharing` keeps its meaning, so On with
-  nobody stays `off`.
-- **`PUT /location/reminders/own-location`** stays for older apps only. Turning
-  it on while Off or Paused with people chosen answers 409 `location-off`.
-- **`POST /location/temporary-shares`** from an older app, while Off with nobody chosen,
-  turns location On until that share ends.
-- **No reason code is added** to `unknownBecause` and `notWorking`.
+**`PUT /api/v1/location/switch`** takes one of three bodies and answers 200 with the
+sharing settings, as `GET /location/sharing` does:
+
+| Body | What it does |
+| --- | --- |
+| `{ "to": "on", "shareWith": [], "temporaryShareIds": [], "mayKnow"? }` | On. Exactly the members in `shareWith` see the caller, nobody when it is empty. The temporary shares named go on and the others end; one that ended already is ignored. `mayKnow` sets the choice for connections, and leaves it as it is when left out |
+| `{ "to": "paused", "until" }` | Paused until then, and On again by itself |
+| `{ "to": "off" }` | Off. Who was chosen stays stored |
+
+- **Refused:** 403 `child-without-control` for a Child without control, who has no
+  switch; 403 `shared-device` when a shared device's session turns location on, or on
+  sooner, while pausing or turning off from On works there; 422
+  `location-member-not-allowed` for a member who can't be named; 400
+  `validation-failed` for a pause that doesn't end in the future.
+- **`location`** is `on`, `paused` or `off`: the switch itself, whoever sees the
+  member. It is in the sharing settings, in the caller's own entry of the map and in
+  an upload's answer. A Child without control is always `on`, a member who may only
+  view always `off`. `sharing` in an upload's answer keeps its meaning, so On with
+  nobody is `off` there.
+- **New members start Off.**
+- **`sendFor`** by state:
+
+  | Location | `sendFor` has |
+  | --- | --- |
+  | On | `own-reminders` while a reminder about themselves is set; `connections` while the member's yes covers times when nobody sees them, a place is ticked and something asks |
+  | Paused or Off | Nothing |
+
+  Each is there only for a phone that can send for it. It is always empty for a Child
+  without control and in a shared device's session.
+- **`whileNobodySees`** in the answer about connections says whether the yes also covers
+  On with nobody. It replaces `withoutSharing`, which stays beside it with the same value
+  ([the choice](../integrations/decisions/0008-places-for-connections.md#the-choice)).
+- **`PUT /location/reminders/own-location`** stays for older apps. `{ "on": true }`
+  changes nothing while location is On. While it is Paused or Off, it turns location
+  On with nobody, or answers 409 `location-off` when someone is chosen or a temporary
+  share runs, as that would show the member to them. `{ "on": false }` changes nothing.
+- **`POST /location/temporary-shares`** while Off, with nobody chosen and no other share
+  running, turns location On for that share, and Off again when it ends, also when
+  it was paused meanwhile.
+- **No reason code is added.** `not-sharing` in `unknownBecause` covers Paused, Off, and
+  On with nobody when the yes doesn't cover it. `own-location-not-used` in `notWorking`
+  means Paused or Off, with `pausedUntil` while Paused.
 
 ## Live-update events
 
@@ -268,7 +306,8 @@ what app 0.13.0 does. Additions only:
 | `location.place-deleted` | `placeId` | everyone with view | the same |
 | `location.map-changed` | none | everyone with view | an admin changed the map's source, or a map file finished downloading; the apps refetch `GET /api/v1/location/map` and draw the map again ([location-fixes](design/location-fixes.html#a-source)) |
 | `location.member-arrived-at-place`, `location.member-left-place` | `memberId`, `placeId` | connections with "Know which places members are at", while the member lets them and the place is ticked; never a member | [integrations](../integrations/home-assistant.md#events) |
-| `location.reminders-changed` | none | the reminders' owner alone | their reminders, their switch, or what their phone can or is to send for changed, or one came; their reminders refetch ([reminders.md](reminders.md)) |
+| `location.reminders-changed` | none | the reminders' owner alone | their reminders, or what their phone can or is to send for changed, or one came; their reminders refetch ([reminders.md](reminders.md)). It is also sent with every `own-location-changed`, for app 0.13.0 |
+| `location.own-location-changed` | none | the member alone | their switch, who sees them, a "Share for a while" or what connections may know changed, on any device; their settings refetch. A pause or a share that ends by itself sends none ([0012](decisions/0012-one-location-switch.md#the-api)) |
 
 - `position-changed` goes at most once per upload, when the member's newest
   position changed. A state change seen by a viewer ("Paused until …", location

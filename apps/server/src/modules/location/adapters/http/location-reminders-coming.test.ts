@@ -14,7 +14,7 @@ import {
   shareWith,
   SHOP,
   upload,
-  useOwnLocation,
+  turnLocationOn,
 } from "./location-reminders.fixtures.ts";
 import {
   answered,
@@ -30,13 +30,14 @@ describe("reminders at a place, as the phone's positions come", () => {
   it("come once to their owner alone, with the text and the place, when the arrival is sent again", async () => {
     const family = await remindersFamily();
     const { dad, mum } = family;
-    useOwnLocation(family, dad);
+    turnLocationOn(family, dad);
     setReminder(family, dad, dad);
     pass(family, 5);
     expect(await upload(family, [fix(family, AWAY)])).toEqual({
       refused: [],
       watched: false,
       sharing: "off",
+      location: "on",
       sendForOwnReminders: true,
       sendFor: ["own-reminders"],
     });
@@ -60,7 +61,7 @@ describe("reminders at a place, as the phone's positions come", () => {
   it("show nobody else a position sent for them alone, also once sharing is back on", async () => {
     const family = await remindersFamily();
     const { dad, mum, shop } = family;
-    useOwnLocation(family, dad);
+    turnLocationOn(family, dad);
     setReminder(family, dad, dad, { repeat: "every-time" });
     setReminder(family, mum, dad);
     await expectStatus(
@@ -144,7 +145,7 @@ describe("reminders at a place, as the phone's positions come", () => {
   it("come late with a later upload still inside, and not at all once the member left", async () => {
     const family = await remindersFamily();
     const { dad } = family;
-    useOwnLocation(family, dad);
+    turnLocationOn(family, dad);
     setReminder(family, dad, dad);
     pass(family, 5);
     await upload(family, [fix(family, AWAY)]);
@@ -164,7 +165,7 @@ describe("reminders at a place, as the phone's positions come", () => {
   it("don't come after the switch was off for an arrival noticed before", async () => {
     const family = await remindersFamily();
     const { dad } = family;
-    useOwnLocation(family, dad);
+    turnLocationOn(family, dad);
     setReminder(family, dad, dad);
     pass(family, 5);
     await upload(family, [fix(family, AWAY)]);
@@ -188,7 +189,7 @@ describe("reminders at a place, as the phone's positions come", () => {
   it("don't come for a member who was at the place already", async () => {
     const family = await remindersFamily();
     const { dad } = family;
-    useOwnLocation(family, dad);
+    turnLocationOn(family, dad);
     setReminder(family, dad, dad, { repeat: "every-time" });
     // The track's first position only says where they are.
     await upload(family, [fix(family, SHOP)]);
@@ -210,7 +211,7 @@ describe("reminders at a place, as the phone's positions come", () => {
       },
     }));
     const { dad } = family;
-    useOwnLocation(family, dad);
+    turnLocationOn(family, dad);
     setReminder(family, dad, dad);
     pass(family, 5);
     await upload(family, [fix(family, AWAY)]);
@@ -230,7 +231,7 @@ describe("reminders at a place, as the phone's positions come", () => {
   it("don't come when a place is added or moved around the member", async () => {
     const family = await remindersFamily();
     const { dad, mum, shop } = family;
-    useOwnLocation(family, dad);
+    turnLocationOn(family, dad);
     setReminder(family, dad, dad, { place: { kind: "any", icon: "shopping" } });
     pass(family, 5);
     await upload(family, [fix(family, AWAY)]);
@@ -257,7 +258,7 @@ describe("reminders at a place, as the phone's positions come", () => {
   it("read a track that goes with the member's history", async () => {
     const family = await remindersFamily();
     const { dad, familyId } = family;
-    useOwnLocation(family, dad);
+    turnLocationOn(family, dad);
     setReminder(family, dad, dad);
     await upload(family, [fix(family, SHOP)]);
     const track = new SqlitePrivateTrackRepository(family.database.db, ownTrackTables);

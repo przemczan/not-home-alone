@@ -139,7 +139,7 @@ numbered 1 to 10 in the [design](design/places-for-connections.html#approve):
 18. The choice's screen is called "What connections know", in Polish "Co wiedzą
     połączenia".
 
-**One location switch** changes some of these once it is built. **Decided, not built yet**
+**One location switch** changes some of these. **Built on the server**, not yet in the web and mobile apps
 ([location 0012](../location/decisions/0012-one-location-switch.md)): choice 9 asks a member
 when nobody sees them any more, choice 12 becomes "Share with integrations" under the
 location switch, and the name in choice 18 goes. Its own 14 choices are in its

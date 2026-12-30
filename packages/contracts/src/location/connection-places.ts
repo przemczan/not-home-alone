@@ -66,6 +66,12 @@ export const connectionsChoiceSchema = z
     withoutSharing: z
       .boolean()
       .describe("Whether the member's phone may send for it while they don't share."),
+    whileNobodySees: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether the yes also covers times when location is on and nobody sees the member. It replaces `withoutSharing`, which stays beside it with the same value; left out by an older server.",
+      ),
     decidedBy: z
       .enum(["member", "parent"])
       .describe("Who chooses: the member, or a Parent for a Child without control."),

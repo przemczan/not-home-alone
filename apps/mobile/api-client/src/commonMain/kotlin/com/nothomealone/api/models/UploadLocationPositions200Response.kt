@@ -35,6 +35,7 @@ import kotlinx.serialization.encoding.*
  * @param refused The positions not stored, each with why; the others were stored or known.
  * @param watched Whether an open map shows the member, so the phone stays live 5 more minutes.
  * @param sharing Whether the member shares now.
+ * @param location The member's location switch, whoever sees them: `on` with nobody is `off` in `sharing`. Left out by an older server.
  * @param sendForOwnReminders Whether the phone goes on sending for the member's own reminders, whatever `sharing` says; left out by an older server. An app that doesn't know it goes by `sharing` alone.
  * @param sendFor What to send for now, whether the member shares or not. An app ignores a purpose it doesn't know.
  */
@@ -51,6 +52,9 @@ data class UploadLocationPositions200Response (
     /* Whether the member shares now. */
     @SerialName(value = "sharing") @Required val sharing: UploadLocationPositions200Response.Sharing,
 
+    /* The member's location switch, whoever sees them: `on` with nobody is `off` in `sharing`. Left out by an older server. */
+    @SerialName(value = "location") val location: UploadLocationPositions200Response.Location? = null,
+
     /* Whether the phone goes on sending for the member's own reminders, whatever `sharing` says; left out by an older server. An app that doesn't know it goes by `sharing` alone. */
     @SerialName(value = "sendForOwnReminders") val sendForOwnReminders: kotlin.Boolean? = null,
 
@@ -66,6 +70,18 @@ data class UploadLocationPositions200Response (
      */
     @Serializable
     enum class Sharing(val value: kotlin.String) {
+        @SerialName(value = "on") on("on"),
+        @SerialName(value = "paused") paused("paused"),
+        @SerialName(value = "off") off("off");
+        override fun toString(): kotlin.String = value
+    }
+    /**
+     * The member's location switch, whoever sees them: `on` with nobody is `off` in `sharing`. Left out by an older server.
+     *
+     * Values: on,paused,off
+     */
+    @Serializable
+    enum class Location(val value: kotlin.String) {
         @SerialName(value = "on") on("on"),
         @SerialName(value = "paused") paused("paused"),
         @SerialName(value = "off") off("off");

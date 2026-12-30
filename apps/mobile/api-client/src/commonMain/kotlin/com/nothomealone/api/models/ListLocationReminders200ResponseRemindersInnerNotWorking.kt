@@ -31,23 +31,23 @@ import kotlinx.serialization.encoding.*
 /**
  * Why the reminder can't come now.
  *
- * @param reason `place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: they don't share, and \"Use my location for my own reminders\" is off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing.
- * @param pausedUntil For `person-paused`: until when, as the map says.
+ * @param reason `place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: their location is paused or off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing.
+ * @param pausedUntil For `person-paused`: until when, as the map says. For `own-location-not-used`: until when the caller's location is paused; left out while it is off.
  */
 @Serializable
 
 data class ListLocationReminders200ResponseRemindersInnerNotWorking (
 
-    /* `place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: they don't share, and \"Use my location for my own reminders\" is off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing. */
+    /* `place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: their location is paused or off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing. */
     @SerialName(value = "reason") @Required val reason: ListLocationReminders200ResponseRemindersInnerNotWorking.Reason,
 
-    /* For `person-paused`: until when, as the map says. */
+    /* For `person-paused`: until when, as the map says. For `own-location-not-used`: until when the caller's location is paused; left out while it is off. */
     @SerialName(value = "pausedUntil") val pausedUntil: kotlin.time.Instant? = null
 
 ) {
 
     /**
-     * `place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: they don't share, and \"Use my location for my own reminders\" is off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing.
+     * `place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: their location is paused or off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing.
      *
      * Values: placeMinusDeleted,noMinusPlaceMinusOfMinusTheMinusKind,viewMinusOnly,phoneMinusLocationMinusOff,phoneMinusPermissionMinusMissing,ownMinusLocationMinusNotMinusUsed,waitingMinusForMinusPhone,appMinusTooMinusOld,noMinusAndroidMinusPhone,sharedMinusDevice,personMinusPaused,personMinusNotMinusSharing,personMinusNotMinusShown,personMinusLocationMinusOff
      */

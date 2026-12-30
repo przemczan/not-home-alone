@@ -4,6 +4,7 @@ import {
   memberHiddenEvent,
   memberLeftPlaceEvent,
   memberShownEvent,
+  ownLocationChangedEvent,
   placeChangedEvent,
   placeDeletedEvent,
   positionChangedEvent,
@@ -70,6 +71,12 @@ export class LiveLocationChanges implements LocationChanges {
 
   remindersChanged(ownerId: string): void {
     this.#events.publish({ type: remindersChangedEvent.type }, onlyViewer(ownerId));
+  }
+
+  ownLocationChanged(memberId: string): void {
+    this.#events.publish({ type: ownLocationChangedEvent.type }, onlyViewer(memberId));
+    // App 0.13.0 knows only this one, and asks again what to send for.
+    this.remindersChanged(memberId);
   }
 
   mapChanged(): void {

@@ -18,29 +18,40 @@ export class SqliteConnectionsChoiceRepository implements ConnectionsChoiceRepos
     const row = this.#db
       .select({
         mayKnow: locationSharing.connectionsMayKnowWhenHome,
+        mayKnowSince: locationSharing.connectionsMayKnowSince,
         withoutSharingSince: locationSharing.connectionsWithoutSharingSince,
       })
       .from(locationSharing)
-      .where(and(eq(locationSharing.familyId, familyId), eq(locationSharing.memberId, memberId)))
+      .where(isMember(familyId, memberId))
       .get();
-    return row ?? { mayKnow: false, withoutSharingSince: null };
+    return row ?? { mayKnow: false, mayKnowSince: null, withoutSharingSince: null };
   }
 
   chosenBy(familyId: string): ReadonlySet<string> {
-    return new Set(
-      this.#membersWhere(familyId, eq(locationSharing.connectionsMayKnowWhenHome, true)),
-    );
+    const rows = this.#db
+      .select({ memberId: locationSharing.memberId })
+      .from(locationSharing)
+      .where(
+        and(
+          eq(locationSharing.familyId, familyId),
+          eq(locationSharing.connectionsMayKnowWhenHome, true),
+        ),
+      )
+      .all();
+    return new Set(rows.map((row) => row.memberId));
   }
 
   save(familyId: string, memberId: string, consent: ConnectionsConsent): void {
-    // A member who never opened the module gets the default settings, as with a phone's report.
     const values = {
       connectionsMayKnowWhenHome: consent.mayKnow,
+      connectionsMayKnowSince: consent.mayKnowSince,
       connectionsWithoutSharingSince: consent.withoutSharingSince,
+      connectionsWithoutSharingToAsk: consent.mayKnow && consent.withoutSharingSince === null,
     };
     this.#db
       .insert(locationSharing)
-      .values({ familyId, memberId, ...values })
+      // A member who never opened the module stays Off, as new members are.
+      .values({ familyId, memberId, stopped: true, ...values })
       .onConflictDoUpdate({
         target: [locationSharing.familyId, locationSharing.memberId],
         set: values,
@@ -48,24 +59,24 @@ export class SqliteConnectionsChoiceRepository implements ConnectionsChoiceRepos
       .run();
   }
 
-  toAsk(familyId: string): readonly string[] {
-    return this.#membersWhere(familyId, eq(locationSharing.connectionsWithoutSharingToAsk, true));
+  isToAsk(familyId: string, memberId: string): boolean {
+    const row = this.#db
+      .select({ isToAsk: locationSharing.connectionsWithoutSharingToAsk })
+      .from(locationSharing)
+      .where(isMember(familyId, memberId))
+      .get();
+    return row?.isToAsk ?? false;
   }
 
-  asked(familyId: string): void {
+  asked(familyId: string, memberId: string): void {
     this.#db
       .update(locationSharing)
       .set({ connectionsWithoutSharingToAsk: false })
-      .where(eq(locationSharing.familyId, familyId))
+      .where(isMember(familyId, memberId))
       .run();
   }
+}
 
-  #membersWhere(familyId: string, which: SQL): readonly string[] {
-    return this.#db
-      .select({ memberId: locationSharing.memberId })
-      .from(locationSharing)
-      .where(and(eq(locationSharing.familyId, familyId), which))
-      .all()
-      .map((row) => row.memberId);
-  }
+function isMember(familyId: string, memberId: string): SQL | undefined {
+  return and(eq(locationSharing.familyId, familyId), eq(locationSharing.memberId, memberId));
 }

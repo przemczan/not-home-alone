@@ -3,7 +3,7 @@ import type { Place } from "../domain/place-names.ts";
 import type { LastHeard, Position } from "../domain/positions.ts";
 import { followTrack, type TrackStep } from "../domain/reminders.ts";
 import type { PlaceRepository } from "../ports/place-repository.ts";
-import type { PrivateTrackRepository } from "../ports/reminder-repository.ts";
+import type { PrivateTrackRepository, TrackPosition } from "../ports/reminder-repository.ts";
 import { saveOnTrack, settleOnTrack } from "./private-track.ts";
 
 /**
@@ -39,6 +39,11 @@ export class OwnTrack {
     );
     saveOnTrack(this.#track, familyId, newest, inside);
     return steps;
+  }
+
+  /** Starts the track from where the member is, which is no arrival. */
+  start(familyId: string, newest: TrackPosition, insideIds: ReadonlySet<string>): void {
+    saveOnTrack(this.#track, familyId, newest, insideIds);
   }
 
   /** Sets who is inside a place just added, moved or resized, which is no arrival or leave. */

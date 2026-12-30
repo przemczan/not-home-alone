@@ -36,6 +36,7 @@ import kotlinx.serialization.encoding.*
  * @param isYou Whether the member is the caller, shown with their own sharing state and newest position.
  * @param state What the caller is shown of the member.
  * @param pausedUntil Until when, while `paused`.
+ * @param location For the caller alone: their location switch; left out by an older server.
  * @param latest
  */
 @Serializable
@@ -54,6 +55,9 @@ data class ListLocationMembers200ResponseMembersInner (
     /* Until when, while `paused`. */
     @SerialName(value = "pausedUntil") val pausedUntil: kotlin.time.Instant? = null,
 
+    /* For the caller alone: their location switch; left out by an older server. */
+    @SerialName(value = "location") val location: ListLocationMembers200ResponseMembersInner.Location? = null,
+
     @SerialName(value = "latest") val latest: ListLocationMembers200ResponseMembersInnerLatest? = null
 
 ) {
@@ -69,6 +73,18 @@ data class ListLocationMembers200ResponseMembersInner (
         @SerialName(value = "paused") paused("paused"),
         @SerialName(value = "not-sharing") notMinusSharing("not-sharing"),
         @SerialName(value = "location-off") locationMinusOff("location-off");
+        override fun toString(): kotlin.String = value
+    }
+    /**
+     * For the caller alone: their location switch; left out by an older server.
+     *
+     * Values: on,paused,off
+     */
+    @Serializable
+    enum class Location(val value: kotlin.String) {
+        @SerialName(value = "on") on("on"),
+        @SerialName(value = "paused") paused("paused"),
+        @SerialName(value = "off") off("off");
         override fun toString(): kotlin.String = value
     }
 

@@ -33,8 +33,9 @@ export class FollowForConnections {
   }
 
   /**
-   * Answers what connections hear of the positions sent for them, shared ones included. Late ones
-   * of a member who allows nothing now tell nothing.
+   * Answers what connections hear of the positions sent for them, shared ones included. Those taken
+   * before the member let connections know, and late ones of a member who allows nothing now, tell
+   * nothing. `shared` is when anyone saw them since location was last turned on.
    */
   follow(
     familyId: string,
@@ -44,10 +45,14 @@ export class FollowForConnections {
     allowed: AllowedNow,
     now: Date,
   ): readonly TickedPlaceTransition[] {
-    if (!this.#choices.of(familyId, memberId).mayKnow) return [];
+    const { mayKnow, mayKnowSince } = this.#choices.of(familyId, memberId);
+    if (!mayKnow) return [];
     if (this.forgetUnlessAllowed(familyId, memberId, allowed)) return [];
     const { sendingSince } = allowed;
-    const steps = this.#track.follow(familyId, memberId, sent, [
+    const known = sent.filter(
+      ({ recordedAt }) => mayKnowSince === null || recordedAt >= mayKnowSince,
+    );
+    const steps = this.#track.follow(familyId, memberId, known, [
       ...shared,
       ...(sendingSince === null ? [] : [{ from: sendingSince, to: null }]),
     ]);

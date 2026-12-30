@@ -40,6 +40,7 @@ import kotlinx.serialization.encoding.*
  * @param noticeShown Whether the app showed the one-time notice that the caller's sharing started.
  * @param historyDays How many days of positions the family keeps, as an admin set it; 0 keeps the newest only.
  * @param membersWithAccess The other members with view or edit on Location, in no particular order: the only ones shareWith, a temporary share and checkInRecipients may add.
+ * @param location The caller's location switch: `on`, also when nobody sees them, `paused` until `pausedUntil`, or `off`. Always `on` for a Child without control, who has no switch; left out by an older server.
  * @param decidesOwnLocation For a Child only: whether a Parent let them decide about their own location (\"Decides about their own location\").
  */
 @Serializable
@@ -70,11 +71,26 @@ data class ChangeLocationSharing200Response (
     /* The other members with view or edit on Location, in no particular order: the only ones shareWith, a temporary share and checkInRecipients may add. */
     @SerialName(value = "membersWithAccess") @Required val membersWithAccess: kotlin.collections.List<kotlin.String>,
 
+    /* The caller's location switch: `on`, also when nobody sees them, `paused` until `pausedUntil`, or `off`. Always `on` for a Child without control, who has no switch; left out by an older server. */
+    @SerialName(value = "location") val location: ChangeLocationSharing200Response.Location? = null,
+
     /* For a Child only: whether a Parent let them decide about their own location (\"Decides about their own location\"). */
     @SerialName(value = "decidesOwnLocation") val decidesOwnLocation: kotlin.Boolean? = null
 
 ) {
 
+    /**
+     * The caller's location switch: `on`, also when nobody sees them, `paused` until `pausedUntil`, or `off`. Always `on` for a Child without control, who has no switch; left out by an older server.
+     *
+     * Values: on,paused,off
+     */
+    @Serializable
+    enum class Location(val value: kotlin.String) {
+        @SerialName(value = "on") on("on"),
+        @SerialName(value = "paused") paused("paused"),
+        @SerialName(value = "off") off("off");
+        override fun toString(): kotlin.String = value
+    }
 
 }
 

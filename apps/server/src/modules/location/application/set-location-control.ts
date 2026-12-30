@@ -1,6 +1,7 @@
 import { ControlNotAllowed, LocationMemberNotFound } from "../domain/errors.ts";
 import {
   isEligibleViewer,
+  SINCE_ALWAYS,
   type LocationMember,
   type SharingSettings,
 } from "../domain/who-sees-whom.ts";
@@ -13,6 +14,7 @@ import type { SharingSettingsRepository } from "../ports/sharing-repository.ts";
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
 import { publish, type FamilySharing } from "./family-sharing.ts";
+import type { LocationSettling } from "./location-settling.ts";
 import { memberOf } from "./own-sharing.ts";
 
 /**
@@ -25,6 +27,7 @@ export class SetLocationControl {
   readonly #sharing: FamilySharing;
   readonly #choices: ConnectionsChoiceRepository;
   readonly #transactions: TransactionRunner;
+  readonly #settling: Pick<LocationSettling, "settleMember">;
   readonly #changes: LocationChanges;
   readonly #notifications: LocationNotifications;
   readonly #clock: Clock;
@@ -35,6 +38,7 @@ export class SetLocationControl {
     readonly sharing: FamilySharing;
     readonly choices: ConnectionsChoiceRepository;
     readonly transactions: TransactionRunner;
+    readonly settling: Pick<LocationSettling, "settleMember">;
     readonly changes: LocationChanges;
     readonly notifications: LocationNotifications;
     readonly clock: Clock;
@@ -44,6 +48,7 @@ export class SetLocationControl {
     this.#sharing = dependencies.sharing;
     this.#choices = dependencies.choices;
     this.#transactions = dependencies.transactions;
+    this.#settling = dependencies.settling;
     this.#changes = dependencies.changes;
     this.#notifications = dependencies.notifications;
     this.#clock = dependencies.clock;
@@ -71,7 +76,9 @@ export class SetLocationControl {
       }),
     );
     if (!changed) return;
+    this.#settling.settleMember(actor.familyId, childId);
     publish(this.#changes, shown);
+    this.#changes.ownLocationChanged(childId);
     const change = controlChange(parent, child, this.#members.list());
     if (decidesOwnLocation) await this.#notifications.controlHandedOver(change);
     else await this.#notifications.controlTakenBack(change);
@@ -80,9 +87,9 @@ export class SetLocationControl {
 
   /** A Child without control always shares, so their own yes to sending without it ends here. */
   #endSendingWithoutSharing(familyId: string, childId: string): void {
-    const { mayKnow, withoutSharingSince } = this.#choices.of(familyId, childId);
-    if (withoutSharingSince === null) return;
-    this.#choices.save(familyId, childId, { mayKnow, withoutSharingSince: null });
+    const consent = this.#choices.of(familyId, childId);
+    if (consent.withoutSharingSince === null) return;
+    this.#choices.save(familyId, childId, { ...consent, withoutSharingSince: null });
   }
 
   /**
@@ -159,6 +166,9 @@ function handedOver(
     chosenViewerIds: [...new Set([...settings.chosenViewerIds, ...parentIds])],
     pausedUntil: null,
     stopped: false,
+    // They shared all along, so their tracks go on without a break.
+    onSince: SINCE_ALWAYS,
+    onForSharesOnly: false,
   };
 }
 
@@ -176,6 +186,9 @@ function takenBack(settings: SharingSettings, family: readonly LocationMember[])
     chosenViewerIds: settings.chosenViewerIds.filter((viewerId) => childIds.has(viewerId)),
     pausedUntil: null,
     stopped: false,
+    // They shared all along, so their tracks go on without a break.
+    onSince: SINCE_ALWAYS,
+    onForSharesOnly: false,
   };
 }
 

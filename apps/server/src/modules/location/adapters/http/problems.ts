@@ -9,6 +9,7 @@ import {
   HistoryDeletionNotAllowed,
   InvalidHistoryRange,
   InvalidMapArea,
+  InvalidPause,
   InvalidPlaceAlerts,
   InvalidTemporaryShare,
   LocateTooSoon,
@@ -16,6 +17,7 @@ import {
   LocationError,
   LocationMemberNotAllowed,
   LocationMemberNotFound,
+  LocationOff,
   MapDownloadRunning,
   MapSourceChanged,
   MapSourceUnavailable,
@@ -93,6 +95,7 @@ export function problemOf(error: unknown): unknown {
   }
   if (
     error instanceof InvalidTemporaryShare ||
+    error instanceof InvalidPause ||
     error instanceof InvalidHistoryRange ||
     error instanceof InvalidMapArea ||
     error instanceof InvalidPlaceAlerts
@@ -118,6 +121,9 @@ function reminderProblemOf(error: LocationError): unknown {
   }
   if (error instanceof OwnLocationWithoutControl) {
     return new HttpProblem(403, problemTypes.childWithoutControl, { detail: error.message });
+  }
+  if (error instanceof LocationOff) {
+    return new HttpProblem(409, problemTypes.locationOff, { detail: error.message });
   }
   if (error instanceof ReminderNotFound) {
     return new HttpProblem(404, problemTypes.notFound, { detail: error.message });

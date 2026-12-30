@@ -4,7 +4,7 @@ On, Paused or Off says whether the app may use a member's location at all. What
 it is used for is chosen under it: who sees them, their own reminders at a place,
 and integrations. Paused and Off stop all of them.
 
-- **Status:** accepted, 2026-12-30, in [One location switch: On, Paused or Off decides every use of a member's location](/tasks/8c043cdd-e6e8-40f6-b9b1-ced9c375cbc4), with its [design](../design/one-switch.html). **Decided, not built yet:** the [build plan](../../build-plan.md#after-part-16-one-switch-for-a-members-location) has its parts. The points marked "user" were agreed with the user. The others are the 14 choices [under "To approve"](../design/one-switch.html#approve) in the design. The design Gate let all 14 through unchanged, in Auto mode. The user still checks them before any build Task starts, and can change any of them.
+- **Status:** accepted, 2026-12-30, in [One location switch: On, Paused or Off decides every use of a member's location](/tasks/8c043cdd-e6e8-40f6-b9b1-ced9c375cbc4), with its [design](../design/one-switch.html). **Built on the server**, not yet in the web and mobile apps: the [build plan](../../build-plan.md#after-part-16-one-switch-for-a-members-location) has its parts. The points marked "user" were agreed with the user. The others are the 14 choices [under "To approve"](../design/one-switch.html#approve) in the design. The user answered the design Gate, and on 2026-12-30 confirmed all 14 and the rule added later for "Share for a while" in app 0.13.0.
 - **Replaces** parts of [0011](0011-reminders-at-a-place.md#what-0012-replaces), [integrations 0008](../../integrations/decisions/0008-places-for-connections.md#what-location-0012-replaces) and [mobile app 0038](../../mobile-app/decisions/0038-sharing-this-phones-location-on-ios.md#what-location-0012-replaces). Each says which.
 
 ## Context
@@ -238,12 +238,20 @@ asks.
 | `sendForOwnReminders` | Stays: whether `sendFor` has `own-reminders` |
 | `PUT /location/sending/phone`, `/location/reminders/phone` | Stay |
 | `PUT /location/reminders/own-location` | Stays for older apps, below. The new apps don't call it |
-| `ownLocation` in `GET /location/reminders` | Stays. `on` is true while location is On |
+| `ownLocation` in `GET /location/reminders` | Stays. `on` is true while location is On, and never for a Child without control, as today |
 | `withoutSharing` in the connections answer | Replaced by **`whileNobodySees`**, whether the yes covers On with nobody. The old field stays beside it with the same value. `PUT { "mayKnow": true }` by the member sets both |
 | `unknownBecause` and a reminder's `notWorking.reason` | **No new code.** App 0.13.0 can't read an answer with a code it doesn't know, so its reminders list, or its "What connections know", would fail to load |
 | `not-sharing` in `unknownBecause` | Now: Paused, Off, or On with nobody and an older yes. The apps tell them apart by `location` and `whileNobodySees` |
 | `own-location-not-used` in `notWorking` | Now: location is Paused or Off, with `pausedUntil` while Paused |
 
+- **The member's own open apps hear of every change** by a new live event,
+  `location.own-location-changed`. It carries nothing, and only that member's sessions get it.
+  It is sent when the switch, the people, a "Share for a while" or the integrations choice
+  changes, on any device. The apps then read the sharing settings, the choice and the
+  members again. `location.reminders-changed` is sent with it, as app 0.13.0 knows that one and
+  asks again what to send for. A pause or a "Share for a while" that ends by itself sends
+  nothing, as the apps know its end. A phone with no open app hears of it in the answer to its
+  next upload, as today.
 - The old fields and routes stay at least 12 months.
 - A route that can't be used in a state answers with a problem type of its own:
   409 `location-off`.

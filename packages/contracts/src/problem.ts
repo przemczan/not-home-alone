@@ -282,6 +282,12 @@ export const problemTypes = {
    * their own reminders. Answered with 403.
    */
   sharedDevice: "/problems/shared-device",
+  /**
+   * The member's location is Paused or Off, and turning it on this way would show them to people
+   * they weren't asked about (docs/location/decisions/0012-one-location-switch.md#the-api).
+   * Answered with 409.
+   */
+  locationOff: "/problems/location-off",
   /** The member has the most reminders at a place set that they can. Answered with 409. */
   tooManyReminders: "/problems/too-many-reminders",
   /**

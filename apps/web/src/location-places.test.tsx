@@ -869,17 +869,19 @@ function tickApi(
 }
 
 describe("the places connections may know about", () => {
-  const TICK = { name: "Connections may know about this place" };
+  const TICK = { name: "Integrations may know about this place" };
 
   it("offers a Parent the place with the home icon while none is ticked", async () => {
     const calls = tickApi([]);
     const { user } = renderApp("/location/places", [locationSurface]);
 
-    expect(await screen.findByText("Which places may connections know about?")).toBeVisible();
+    expect(await screen.findByText("Which places may integrations know about?")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Tick Home" }));
 
-    expect(await screen.findByRole("link", { name: /^Home.*Connections may know$/ })).toBeVisible();
-    expect(screen.queryByText("Which places may connections know about?")).toBeNull();
+    expect(
+      await screen.findByRole("link", { name: /^Home.*Integrations may know$/ }),
+    ).toBeVisible();
+    expect(screen.queryByText("Which places may integrations know about?")).toBeNull();
     expect(sent(calls, "PUT", tickUrl(HOME))).toHaveLength(1);
   });
 
@@ -887,7 +889,7 @@ describe("the places connections may know about", () => {
     tickApi([HOME], { me: asOla });
     const { router } = renderApp("/location/places", [locationSurface]);
 
-    expect(await screen.findByText("Connections may know")).toBeVisible();
+    expect(await screen.findByText("Integrations may know")).toBeVisible();
     await router.navigate({ href: `/location/places/${HOME}/edit` });
     expect(await screen.findByRole("textbox", { name: "Name" })).toBeVisible();
     expect(screen.queryByRole("switch", TICK)).toBeNull();
@@ -902,11 +904,11 @@ describe("the places connections may know about", () => {
     expect(tick).not.toBeChecked();
     await user.click(tick);
     expect(
-      screen.getByText("Members who let connections know are told, and can say no."),
+      screen.getByText("Members who let integrations know are told, and can say no."),
     ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(
-      await screen.findByText("Couldn't save whether connections may know about it. Try again."),
+      await screen.findByText("Couldn't save whether integrations may know about it. Try again."),
     ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -915,6 +917,6 @@ describe("the places connections may know about", () => {
     });
     expect(sent(calls, "PUT", tickUrl(SCHOOL))).toHaveLength(2);
     expect(sent(calls, "PATCH", `/api/v1/location/places/${SCHOOL}`)).toEqual([]);
-    expect(await screen.findByText("Connections may know")).toBeVisible();
+    expect(await screen.findByText("Integrations may know")).toBeVisible();
   });
 });

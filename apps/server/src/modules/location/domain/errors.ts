@@ -149,6 +149,20 @@ export class NotEnoughSpace extends LocationError {
   }
 }
 
+/** Location is paused or off, and turning it on this way would show the member to someone. */
+export class LocationOff extends LocationError {
+  constructor() {
+    super("Your location is paused or off. Turn it on and choose who sees you first.");
+  }
+}
+
+/** A pause of location has to end in the future. */
+export class InvalidPause extends LocationError {
+  constructor() {
+    super("A pause must end in the future.");
+  }
+}
+
 /** A map download runs already; one runs at a time. */
 export class MapDownloadRunning extends LocationError {
   constructor() {

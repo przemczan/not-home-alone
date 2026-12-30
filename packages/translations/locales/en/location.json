@@ -602,18 +602,42 @@
       "connectionMayKnowBody": "{{connectionName}} may now know when you're home"
     },
     "connections": {
-      "title": "What connections know",
-      "turnedOnBody": "{{parentName}} lets connections know which of the family's places you're at",
-      "turnedOffBody": "{{parentName}} no longer lets connections know which places you're at",
-      "childDecidesBody": "You decide now whether connections may know which places you're at. They may know at the moment.",
-      "parentsDecideBody": "Parents decide again whether connections may know which places {{childName}} is at. They may know at the moment.",
-      "placeTickedBody": "{{memberName}} let connections know about {{placeName}}. They learn when you're there.",
-      "placeUntickedBody": "{{memberName}} changed it: connections no longer know about {{placeName}}.",
-      "placeMovedBody": "{{memberName}} changed where {{placeName}} is. Connections go by its new spot.",
-      "placeDeletedBody": "{{memberName}} deleted {{placeName}}, so connections no longer know about it.",
+      "title": "What integrations know",
+      "turnedOnBody": "{{parentName}} lets integrations know which of the family's places you're at",
+      "turnedOffBody": "{{parentName}} no longer lets integrations know which places you're at",
+      "childDecidesBody": "You decide now whether integrations may know which places you're at. They may know at the moment.",
+      "parentsDecideBody": "Parents decide again whether integrations may know which places {{childName}} is at. They may know at the moment.",
+      "placeTickedBody": "{{memberName}} let integrations know about {{placeName}}. They learn when you're there.",
+      "placeUntickedBody": "{{memberName}} changed it: integrations no longer know about {{placeName}}.",
+      "placeMovedBody": "{{memberName}} changed where {{placeName}} is. Integrations go by its new spot.",
+      "placeDeletedBody": "{{memberName}} deleted {{placeName}}, so integrations no longer know about it.",
       "connectionMayKnowBody": "{{connectionName}} can now know which places you're at",
-      "askWithoutSharingBody": "Connections don't know your places while you're not sharing. You said yes to them knowing when you're home. Allow it for these times too?",
-      "settingsLabel": "What connections may know of you"
+      "askWithoutSharingBody": "Integrations don't know your places while nobody sees you. You allowed them only for times when someone does. Allow it for these times too?",
+      "settingsLabel": "What integrations may know of you"
+    },
+    "yourLocation": {
+      "title": "Your location",
+      "settingsLabel": "Changes to what your location is used for",
+      "stopped": {
+        "reminders_one": "{{count, number}} reminder about yourself has stopped. Your location is off, and that now stops everything that uses it. Turn it on to have it back. You can choose that nobody sees you.",
+        "reminders_other": "{{count, number}} reminders about yourself have stopped. Your location is off, and that now stops everything that uses it. Turn it on to have them back. You can choose that nobody sees you.",
+        "integrations": "Integrations no longer know your places. Your location is off, and that now stops everything that uses it. Turn it on to have this back. You can choose that nobody sees you.",
+        "both_one": "{{count, number}} reminder about yourself and integrations have stopped. Your location is off, and that now stops everything that uses it. Turn it on to have them back. You can choose that nobody sees you.",
+        "both_other": "{{count, number}} reminders about yourself and integrations have stopped. Your location is off, and that now stops everything that uses it. Turn it on to have them back. You can choose that nobody sees you."
+      },
+      "paused": {
+        "reminders_one": "{{count, number}} reminder about yourself is waiting. Your location is paused, and that now stops everything that uses it. It all starts again by itself when the pause ends.",
+        "reminders_other": "{{count, number}} reminders about yourself are waiting. Your location is paused, and that now stops everything that uses it. It all starts again by itself when the pause ends.",
+        "integrations": "Integrations don't know your places for now. Your location is paused, and that now stops everything that uses it. It all starts again by itself when the pause ends.",
+        "both_one": "{{count, number}} reminder about yourself and integrations are waiting. Your location is paused, and that now stops everything that uses it. It all starts again by itself when the pause ends.",
+        "both_other": "{{count, number}} reminders about yourself and integrations are waiting. Your location is paused, and that now stops everything that uses it. It all starts again by itself when the pause ends."
+      },
+      "reminders": {
+        "works_one": "Your reminder about yourself works now. It's enough that your location is on. It shows it to nobody else.",
+        "works_other": "Your reminders about yourself work now. It's enough that your location is on. They show it to nobody else.",
+        "waits_one": "Your reminder about yourself waits until your location is on. You can choose that nobody sees you.",
+        "waits_other": "Your reminders about yourself wait until your location is on. You can choose that nobody sees you."
+      }
     }
   },
   "locate": {
@@ -1080,16 +1104,16 @@
       "failed": "Couldn't search right now"
     },
     "connections": {
-      "badge": "Connections may know",
-      "switch": "Connections may know about this place",
+      "badge": "Integrations may know",
+      "switch": "Integrations may know about this place",
       "description": "They learn when someone who allows it is here. Never an exact position.",
-      "ticking": "Members who let connections know are told, and can say no.",
-      "unticking": "Connections stop knowing about it at once, its name too. Members who let them know are told.",
-      "moved": "You changed where it is. Members who let connections know are told.",
-      "resized": "You changed its size. Members who let connections know are told.",
-      "saveFailed": "Couldn't save whether connections may know about it. Try again.",
-      "addedNotTicked": "The place was added, but connections can't know about it yet: that couldn't be saved. Edit the place to try again.",
-      "which": "Which places may connections know about?",
+      "ticking": "Members who let integrations know are told, and can say no.",
+      "unticking": "Integrations stop knowing about it at once, its name too. Members who let them know are told.",
+      "moved": "You changed where it is. Members who let integrations know are told.",
+      "resized": "You changed its size. Members who let integrations know are told.",
+      "saveFailed": "Couldn't save whether integrations may know about it. Try again.",
+      "addedNotTicked": "The place was added, but integrations can't know about it yet: that couldn't be saved. Edit the place to try again.",
+      "which": "Which places may integrations know about?",
       "noneTicked": "None is ticked, so they learn nothing about anyone.",
       "suggestion": "\"{{place}}\" is a good first one.",
       "editToTick": "Edit a place to tick it.",

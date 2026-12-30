@@ -53,11 +53,11 @@ export class SqlitePhoneStateRepository implements PhoneStateRepository {
   }
 
   save(familyId: string, memberId: string, report: PhoneStateReport): void {
-    // A member whose phone reports before they ever opened the module gets the default settings.
     const values = { phoneState: report.state, phoneStateAt: report.at };
     this.#db
       .insert(locationSharing)
-      .values({ familyId, memberId, ...values })
+      // A member whose phone reports before they ever opened the module stays Off, as new ones are.
+      .values({ familyId, memberId, stopped: true, ...values })
       .onConflictDoUpdate({
         target: [locationSharing.familyId, locationSharing.memberId],
         set: values,

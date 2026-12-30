@@ -6,8 +6,8 @@ filtered by the repositories ([architecture 0010](../architecture/decisions/0010
 and its migrations run at start whether the module is on or off
 ([module contract](../modules/spec.md#the-module-contract)).
 
-What [0012](decisions/0012-one-location-switch.md) changes is **decided, not built yet**,
-and only in [With one location switch](#with-one-location-switch).
+What the one location switch of [0012](decisions/0012-one-location-switch.md) stores is
+**built**, in [With one location switch](#with-one-location-switch).
 
 ## Tables
 
@@ -37,9 +37,10 @@ and only in [With one location switch](#with-one-location-switch).
   ([integrations](../integrations/home-assistant.md#who-chooses)):
   `connections_may_know_when_home`, the choice, off until chosen, under the name it
   had as home or away; `connections_without_sharing_since`, from when it covers
-  sending without sharing, null while it doesn't; and
-  `connections_without_sharing_to_ask`, set by the upgrade for a yes from before,
-  until the member was asked once.
+  sending while nobody sees the member, null while it doesn't; and
+  `connections_without_sharing_to_ask`, set for each yes that doesn't cover that,
+  until the member was asked once. The columns of the one switch are
+  [below](#with-one-location-switch).
 - `location_sharing_choices`: (`member_id`, `viewer_id`) for each member a
   Parent, or a Child with control, chose to share with, and each other Child a
   Child without control chose.
@@ -78,9 +79,11 @@ and only in [With one location switch](#with-one-location-switch).
   late) and `deleted_at`, while it can still be restored.
 - `location_own_latest` and `location_own_place_presence`, the **own track**:
   the member's newest position, with `silent_at_rest` as above, and the places they are inside by it, with no
-  history. Every shared position feeds it, and those sent for own reminders.
-- `location_own_reminder_consents`: since when "Use my location for my own
-  reminders" is on; no row while it is off.
+  history. While a reminder about themselves is set and location is On, every shared
+  position feeds it, and those sent for own reminders.
+- `location_own_reminder_consents`: who had "Use my location for my own reminders"
+  on before the one switch. Only the upgrade reads it
+  ([below](#with-one-location-switch)).
 - `location_reminder_phones`: per app session, whether that phone can send for
   own reminders and for connections, and whether it was last told to, each on its
   own.
@@ -130,31 +133,51 @@ From [0006](decisions/0006-storage-and-retention.md#decision):
 
 ## Reminders
 
-- **The own track's part for reminders** goes when the member turns the switch off.
-  **Its part for connections** goes when they turn that choice off, and when nothing
-  allows it any more, such as in a pause without a yes to sending without sharing.
-  Both go whenever their history is deleted, by them or by a Parent.
+- **Both parts of the own track** go at once when location is paused or turned off, and
+  whenever the member's history is deleted, by them or by a Parent.
+- **Its part for reminders** also goes when no reminder about themselves is set any
+  more. **Its part for connections** goes when they turn that choice off, and when nothing
+  allows it any more, such as On with nobody and a yes that doesn't cover that.
 - **The hourly chore** deletes one-time reminders that came over 30 days ago,
   those deleted over a day ago, and the phones whose session ended. It runs
   while the module is switched off too.
 
 ## With one location switch
 
-**Decided, not built yet** ([0012](decisions/0012-one-location-switch.md#the-two-tracks-stay)).
-From the release with it:
+**Built** ([0012](decisions/0012-one-location-switch.md#the-two-tracks-stay)).
 
-- **Since when location has been On** is stored for each member. The own track takes
-  only positions taken since then, also from a late upload, so nothing fills it again
-  during a pause or from before one. For people the sharing periods decide, as today.
-- **Both parts of the own track go at once** when location is paused or turned off. The
-  part for reminders also goes when no reminder about themselves is set any more, the one
-  for connections when the choice is turned off, or while nobody sees a member with an
-  older yes.
-- **`location_own_reminder_consents` isn't needed any more.** The update reads it once, to
-  work out each member's state
-  ([every combination](decisions/0012-one-location-switch.md#what-the-update-does)).
-- The two uses still have their own tables, and nothing of them reaches the map, history
-  or alerts.
+**In `location_sharing`,** beside paused until and stopped:
+
+- `on_since`: since when location has been On. While Paused it is the end of the pause,
+  and while Off it is null.
+- `on_for_shares_only`: location is On only for a "Share for a while" that an older app
+  started, and Off once none runs.
+- `connections_may_know_since`: since when connections may know; null while they may not,
+  and for a yes from before the switch.
+- `stopped` is set for a new member, so they start Off. A member without a row is Off too.
+  A Child without control is always On, whatever is stored.
+
+**What the tracks take:** only positions taken since `on_since` and since their use was
+chosen, also from a late upload. So nothing fills a cleared track again during a pause or
+from before one. For people the sharing periods decide. When a track is cleared is under
+[Reminders](#reminders). An hourly chore does it for what ends by itself, such as a "Share
+for a while".
+
+**The upgrade** works out each member's state once per family, at the server's first
+start, also while the module is switched off
+([every combination](decisions/0012-one-location-switch.md#what-the-update-does)):
+
+- `location_switch_upgrades`: a row for each family still to be upgraded.
+- `location_switch_notices`: what each member is still to be told, once: `news`
+  (`stopped`, `paused`, `works` or `waits`), how many of their `reminders` it concerns, and
+  whether it concerns `integrations`. A row goes once its notification is sent. While the
+  module is switched off, the rows wait for a later start.
+- `location_own_reminder_consents` is read once, for this. Its rows stay, so that the
+  server before can start again after a rollback, but those of a Child without control
+  are deleted. Nothing writes to it any more.
+
+The two uses still have their own tables, and nothing of them reaches the map, history
+or alerts.
 
 ## Who deletes history
 
@@ -179,8 +202,8 @@ position is personal, never a shared item kept under their name
 created are shared items: they stay, under the name marked removed.
 
 It also deletes the reminders the member set and those about them, their own
-track, what connections are told of them included, their consent and what their
-phones reported.
+track, what connections are told of them included, their consent, what they were
+still to be told of the one switch, and what their phones reported.
 
 ## A switched-off module
 

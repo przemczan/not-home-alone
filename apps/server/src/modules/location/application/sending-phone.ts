@@ -53,15 +53,16 @@ export class SendingPhone {
       const member = memberOf(members, actor);
       const snapshot = sharing.read(familyId);
       const memberSharing = snapshot.sharingOf(memberId);
-      const { settings } = memberSharing;
-      const sendingSince = connectionSending.since(familyId, member, settings);
+      const now = clock.now();
+      const sendingSince = connectionSending.since(familyId, member, memberSharing, now);
       const toSend: SendingFor = {
         ownReminders:
-          can.ownReminders && ownReminderSending.since(familyId, member, settings) !== null,
+          can.ownReminders &&
+          ownReminderSending.since(familyId, member, memberSharing, now) !== null,
         connections: can.connections && sendingSince !== null,
       };
       followForConnections.forgetUnlessAllowed(familyId, memberId, {
-        sharing: ownSharingState(member, memberSharing, snapshot.members, clock.now()),
+        sharing: ownSharingState(member, memberSharing, snapshot.members, now),
         sendingSince,
       });
       const before = phones.list(familyId).find((phone) => phone.sessionId === sessionId);

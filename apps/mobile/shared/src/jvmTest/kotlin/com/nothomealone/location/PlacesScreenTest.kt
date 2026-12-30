@@ -147,8 +147,8 @@ class PlacesScreenTest {
         runComposeUiTest {
             showList(placesState(LocationStates.placesTicked(LocationStates.SCHOOL_ID)))
 
-            onNode(hasContentDescription("Connections may know") and hasText("School")).assertExists()
-            onAllNodes(hasContentDescription("Connections may know")).assertCountEquals(1)
+            onNode(hasContentDescription("Integrations may know") and hasText("School")).assertExists()
+            onAllNodes(hasContentDescription("Integrations may know")).assertCountEquals(1)
         }
 
     @Test
@@ -156,7 +156,7 @@ class PlacesScreenTest {
         runComposeUiTest {
             showList(placesState(LocationStates.placesTicked()).copy(noneTicked = true))
             onNode(hasText("Choose a place for connections")).performClick()
-            waitFor(hasText("Which places may connections know about?"))
+            waitFor(hasText("Which places may integrations know about?"))
             onNode(hasText("Home") and hasText("100 m around")).performClick()
             waitForIdle()
 
@@ -167,7 +167,7 @@ class PlacesScreenTest {
     fun theSwitchForConnectionsShowsOnlyWithATickToChange() {
         runComposeUiTest {
             showForm(editSchool.copy(tick = ConnectionsTick(ticked = true, saved = false)), name = "School")
-            onNode(hasText("Members who let connections know are told, and can say no.")).assertExists()
+            onNode(hasText("Members who let integrations know are told, and can say no.")).assertExists()
             onNode(hasTestTag("location-place-form-connections")).performClick()
             assertEquals(listOf("ticked false"), events)
         }

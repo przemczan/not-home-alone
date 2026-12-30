@@ -644,18 +644,54 @@
       "connectionMayKnowBody": "{{connectionName}} może teraz wiedzieć, kiedy jesteś w domu"
     },
     "connections": {
-      "title": "Co wiedzą połączenia",
-      "turnedOnBody": "Połączenia mogą teraz wiedzieć, w których miejscach rodziny jesteś. Decyzja: {{parentName}}.",
-      "turnedOffBody": "Połączenia nie mogą już wiedzieć, w których miejscach jesteś. Decyzja: {{parentName}}.",
-      "childDecidesBody": "Teraz ty decydujesz, czy połączenia mogą wiedzieć, w których miejscach jesteś. Na razie mogą.",
-      "parentsDecideBody": "Znów rodzice decydują, czy połączenia mogą wiedzieć, w których miejscach jest {{childName}}. Na razie mogą.",
-      "placeTickedBody": "Połączenia mogą teraz wiedzieć o miejscu: {{placeName}}. Zmiana: {{memberName}}. Dowiadują się, kiedy tam jesteś.",
-      "placeUntickedBody": "Połączenia nie wiedzą już o miejscu: {{placeName}}. Zmiana: {{memberName}}.",
-      "placeMovedBody": "Zmieniono położenie miejsca: {{placeName}}. Zmiana: {{memberName}}. Połączenia kierują się nowym położeniem.",
-      "placeDeletedBody": "Usunięto miejsce: {{placeName}}. Zmiana: {{memberName}}. Połączenia już o nim nie wiedzą.",
+      "title": "Co wiedzą integracje",
+      "turnedOnBody": "Integracje mogą teraz wiedzieć, w których miejscach rodziny jesteś. Decyzja: {{parentName}}.",
+      "turnedOffBody": "Integracje nie mogą już wiedzieć, w których miejscach jesteś. Decyzja: {{parentName}}.",
+      "childDecidesBody": "Teraz ty decydujesz, czy integracje mogą wiedzieć, w których miejscach jesteś. Na razie mogą.",
+      "parentsDecideBody": "Znów rodzice decydują, czy integracje mogą wiedzieć, w których miejscach jest {{childName}}. Na razie mogą.",
+      "placeTickedBody": "Integracje mogą teraz wiedzieć o miejscu: {{placeName}}. Zmiana: {{memberName}}. Dowiadują się, kiedy tam jesteś.",
+      "placeUntickedBody": "Integracje nie wiedzą już o miejscu: {{placeName}}. Zmiana: {{memberName}}.",
+      "placeMovedBody": "Zmieniono położenie miejsca: {{placeName}}. Zmiana: {{memberName}}. Integracje kierują się nowym położeniem.",
+      "placeDeletedBody": "Usunięto miejsce: {{placeName}}. Zmiana: {{memberName}}. Integracje już o nim nie wiedzą.",
       "connectionMayKnowBody": "„{{connectionName}}” wie teraz, w których miejscach jesteś",
-      "askWithoutSharingBody": "Połączenia nie znają twoich miejsc, gdy nie udostępniasz lokalizacji. Mają twoją zgodę, aby wiedzieć, kiedy jesteś w domu. Zezwolić także wtedy?",
-      "settingsLabel": "Co połączenia mogą o tobie wiedzieć"
+      "askWithoutSharingBody": "Integracje nie znają twoich miejsc, gdy nikt cię nie widzi. Twoja zgoda obejmuje tylko czas, gdy ktoś cię widzi. Zezwolić także wtedy?",
+      "settingsLabel": "Co integracje mogą o tobie wiedzieć"
+    },
+    "yourLocation": {
+      "title": "Twoja lokalizacja",
+      "settingsLabel": "Zmiany w tym, do czego służy twoja lokalizacja",
+      "stopped": {
+        "reminders_one": "{{count, number}} przypomnienie o tobie przestało działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działało. Możesz wybrać, że nikt cię nie widzi.",
+        "reminders_few": "{{count, number}} przypomnienia o tobie przestały działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi.",
+        "reminders_many": "{{count, number}} przypomnień o tobie przestało działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi.",
+        "reminders_other": "{{count, number}} przypomnienia o tobie przestało działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi.",
+        "integrations": "Integracje nie znają już twoich miejsc. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów je znały. Możesz wybrać, że nikt cię nie widzi.",
+        "both_one": "{{count, number}} przypomnienie o tobie i integracje przestały działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi.",
+        "both_few": "{{count, number}} przypomnienia o tobie i integracje przestały działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi.",
+        "both_many": "{{count, number}} przypomnień o tobie i integracje przestały działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi.",
+        "both_other": "{{count, number}} przypomnienia o tobie i integracje przestały działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi."
+      },
+      "paused": {
+        "reminders_one": "{{count, number}} przypomnienie o tobie czeka. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.",
+        "reminders_few": "{{count, number}} przypomnienia o tobie czekają. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.",
+        "reminders_many": "{{count, number}} przypomnień o tobie czeka. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.",
+        "reminders_other": "{{count, number}} przypomnienia o tobie czeka. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.",
+        "integrations": "Integracje na razie nie znają twoich miejsc. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.",
+        "both_one": "{{count, number}} przypomnienie o tobie i integracje czekają. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.",
+        "both_few": "{{count, number}} przypomnienia o tobie i integracje czekają. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.",
+        "both_many": "{{count, number}} przypomnień o tobie i integracje czekają. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.",
+        "both_other": "{{count, number}} przypomnienia o tobie i integracje czekają. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo."
+      },
+      "reminders": {
+        "works_one": "Przypomnienie o tobie już działa. Wystarczy, że lokalizacja jest włączona. Nikt inny jej przez to nie widzi.",
+        "works_few": "Przypomnienia o tobie już działają. Wystarczy, że lokalizacja jest włączona. Nikt inny jej przez to nie widzi.",
+        "works_many": "Przypomnienia o tobie już działają. Wystarczy, że lokalizacja jest włączona. Nikt inny jej przez to nie widzi.",
+        "works_other": "Przypomnienia o tobie już działają. Wystarczy, że lokalizacja jest włączona. Nikt inny jej przez to nie widzi.",
+        "waits_one": "Przypomnienie o tobie czeka, aż włączysz lokalizację. Możesz wybrać, że nikt cię nie widzi.",
+        "waits_few": "Przypomnienia o tobie czekają, aż włączysz lokalizację. Możesz wybrać, że nikt cię nie widzi.",
+        "waits_many": "Przypomnienia o tobie czekają, aż włączysz lokalizację. Możesz wybrać, że nikt cię nie widzi.",
+        "waits_other": "Przypomnienia o tobie czekają, aż włączysz lokalizację. Możesz wybrać, że nikt cię nie widzi."
+      }
     }
   },
   "locate": {
@@ -1150,16 +1186,16 @@
       "failed": "Nie udało się teraz wyszukać"
     },
     "connections": {
-      "badge": "Dla połączeń",
-      "switch": "Połączenia mogą wiedzieć o tym miejscu",
+      "badge": "Dla integracji",
+      "switch": "Integracje mogą wiedzieć o tym miejscu",
       "description": "Dowiadują się, kiedy jest tu ktoś, kto się na to zgodził. Nigdy nie znają dokładnego położenia.",
       "ticking": "Osoby, które na to pozwalają, dostaną wiadomość i mogą się nie zgodzić.",
-      "unticking": "Połączenia od razu przestaną o nim wiedzieć, nawet o jego nazwie. Osoby, które na to pozwalały, dostaną wiadomość.",
-      "moved": "Zmieniono położenie. Osoby, które pozwalają połączeniom wiedzieć, dostaną wiadomość.",
-      "resized": "Zmieniono wielkość. Osoby, które pozwalają połączeniom wiedzieć, dostaną wiadomość.",
-      "saveFailed": "Nie udało się zapisać, czy połączenia mogą o nim wiedzieć. Spróbuj ponownie.",
-      "addedNotTicked": "Miejsce dodano, ale połączenia jeszcze o nim nie wiedzą: tego nie udało się zapisać. Edytuj miejsce, aby spróbować ponownie.",
-      "which": "O których miejscach mogą wiedzieć połączenia?",
+      "unticking": "Integracje od razu przestaną o nim wiedzieć, nawet o jego nazwie. Osoby, które na to pozwalały, dostaną wiadomość.",
+      "moved": "Zmieniono położenie. Osoby, które pozwalają integracjom wiedzieć, dostaną wiadomość.",
+      "resized": "Zmieniono wielkość. Osoby, które pozwalają integracjom wiedzieć, dostaną wiadomość.",
+      "saveFailed": "Nie udało się zapisać, czy integracje mogą o nim wiedzieć. Spróbuj ponownie.",
+      "addedNotTicked": "Miejsce dodano, ale integracje jeszcze o nim nie wiedzą: tego nie udało się zapisać. Edytuj miejsce, aby spróbować ponownie.",
+      "which": "O których miejscach mogą wiedzieć integracje?",
       "noneTicked": "Żadne nie jest zaznaczone, więc o nikim nic nie wiedzą.",
       "suggestion": "Na początek pasuje „{{place}}”.",
       "editToTick": "Edytuj miejsce, aby je zaznaczyć.",

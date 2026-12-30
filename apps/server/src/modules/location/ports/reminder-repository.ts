@@ -56,12 +56,14 @@ export interface PrivateTrackRepository {
   clear(familyId: string, memberId: string): void;
 }
 
-/** "Use my location for my own reminders", `location_own_reminder_consents`. */
+/**
+ * "Use my location for my own reminders", `location_own_reminder_consents`: a switch from before
+ * the one switch, which only the upgrade to it reads (location 0012).
+ */
 export interface OwnReminderConsentRepository {
-  /** Since when the member's switch is on; null while it is off. */
-  onSince(familyId: string, memberId: string): Date | null;
-  switchOn(familyId: string, memberId: string, at: Date): void;
-  switchOff(familyId: string, memberId: string): void;
+  /** Whether the member had it on. */
+  has(familyId: string, memberId: string): boolean;
+  delete(familyId: string, memberId: string): void;
 }
 
 /** What one app session reported of sending for own reminders and for connections. */

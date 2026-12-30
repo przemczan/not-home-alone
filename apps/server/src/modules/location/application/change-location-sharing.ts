@@ -3,7 +3,11 @@ import {
   activePause,
   addsViewers,
   isChildWithoutControl,
+  isStopped,
+  switched,
+  turnsOn,
   type SharingSettings,
+  type SwitchChange,
 } from "../domain/who-sees-whom.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { LocationChanges } from "../ports/location-changes.ts";
@@ -16,6 +20,7 @@ import type {
 import type { TransactionRunner } from "../ports/transaction-runner.ts";
 import type { Actor } from "./actor.ts";
 import { publish, type FamilySharing } from "./family-sharing.ts";
+import type { LocationSettling } from "./location-settling.ts";
 import { allowedViewerIds, memberOf, ownSharingOf, type OwnSharing } from "./own-sharing.ts";
 
 /** The caller's sharing settings, whole, as they ask for them. */
@@ -33,6 +38,7 @@ export class ChangeLocationSharing {
   readonly #temporaryShares: TemporaryShareRepository;
   readonly #sharing: FamilySharing;
   readonly #transactions: TransactionRunner;
+  readonly #settling: Pick<LocationSettling, "settleMember">;
   readonly #changes: LocationChanges;
   readonly #familySettings: LocationSettingsRepository;
   readonly #clock: Clock;
@@ -43,6 +49,7 @@ export class ChangeLocationSharing {
     readonly temporaryShares: TemporaryShareRepository;
     readonly sharing: FamilySharing;
     readonly transactions: TransactionRunner;
+    readonly settling: Pick<LocationSettling, "settleMember">;
     readonly changes: LocationChanges;
     readonly familySettings: LocationSettingsRepository;
     readonly clock: Clock;
@@ -52,6 +59,7 @@ export class ChangeLocationSharing {
     this.#temporaryShares = dependencies.temporaryShares;
     this.#sharing = dependencies.sharing;
     this.#transactions = dependencies.transactions;
+    this.#settling = dependencies.settling;
     this.#changes = dependencies.changes;
     this.#familySettings = dependencies.familySettings;
     this.#clock = dependencies.clock;
@@ -60,7 +68,7 @@ export class ChangeLocationSharing {
   /**
    * Throws `LocationMemberNotAllowed` for a member who can't be named, `ChildWithoutControl` for a
    * Child without control who pauses or stops, and `SharedDevice` when a shared device's session
-   * would let anyone new see the caller.
+   * would let anyone new see the caller, or turn their location on.
    */
   execute(actor: Actor, change: SharingChange): OwnSharing {
     const now = this.#clock.now();
@@ -90,17 +98,26 @@ export class ChangeLocationSharing {
           throw new ChildWithoutControl();
         }
         const settings: SharingSettings = {
-          ...before.settings,
+          ...(withoutControl
+            ? before.settings
+            : switched(member, before, switchChange(change.stopped, pausedUntil), now)),
+          // On for shares only until they choose someone or switch it off, or on once those ended.
+          onForSharesOnly:
+            before.settings.onForSharesOnly &&
+            !isStopped(before, now) &&
+            !change.stopped &&
+            shareWith.length === 0,
           // A Child without control always shares with every Parent, so only other Children count.
           chosenViewerIds: withoutControl
             ? shareWith.filter((viewerId) => this.#members.find(viewerId)?.role === "child")
             : shareWith,
-          pausedUntil,
-          stopped: change.stopped,
           checkInRecipientIds: checkInRecipients,
         };
         const after = { ...before, settings };
-        if (actor.sharedDevice && addsViewers(member, before, after, snapshot.members, now)) {
+        if (
+          actor.sharedDevice &&
+          (turnsOn(before, after, now) || addsViewers(member, before, after, snapshot.members, now))
+        ) {
           throw new SharedDevice();
         }
         this.#settings.save(actor.familyId, settings);
@@ -113,7 +130,14 @@ export class ChangeLocationSharing {
         );
       }),
     );
+    this.#settling.settleMember(actor.familyId, actor.memberId);
     publish(this.#changes, shown);
+    this.#changes.ownLocationChanged(actor.memberId);
     return result;
   }
+}
+
+function switchChange(stopped: boolean, pausedUntil: Date | null): SwitchChange {
+  if (stopped) return { to: "off" };
+  return pausedUntil === null ? { to: "on" } : { to: "paused", until: pausedUntil };
 }

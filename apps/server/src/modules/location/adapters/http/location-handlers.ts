@@ -41,6 +41,7 @@ import type {
   LocationSettings,
   SettingsCaller,
 } from "../../application/location-settings.ts";
+import type { LocationSwitch } from "../../application/location-switch.ts";
 import type { LocateMember } from "../../application/locate-now.ts";
 import type { MapDownloadState } from "../../application/map-downloads.ts";
 import type { MarkLocationNoticeShown } from "../../application/mark-location-notice-shown.ts";
@@ -100,6 +101,7 @@ export interface LocationServices {
   readonly getLocationTile: GetLocationTile;
   readonly getLocationMap: GetLocationMap;
   readonly locationSettings: LocationSettings;
+  readonly locationSwitch: LocationSwitch;
   readonly places: PlaceServices;
   readonly reminders: ReminderServices;
   readonly searchLocationAddresses: SearchAddresses;
@@ -145,6 +147,17 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
             stopped: body.stopped,
             checkInRecipients: body.checkInRecipients,
           }),
+        ),
+      })),
+    ),
+    moduleRoute(locationRoutes.changeLocationSwitch, async ({ body }, context) =>
+      answeringProblems(() => ({
+        status: 200,
+        body: sharingBody(
+          services.locationSwitch.change(
+            actorOf(context),
+            body.to === "paused" ? { to: body.to, until: new Date(body.until) } : body,
+          ),
         ),
       })),
     ),
@@ -207,6 +220,7 @@ export function locationRouteHandlers(services: LocationServices): ModuleRoute[]
             refused: [...result.refused],
             watched: result.watched,
             sharing: result.sharing,
+            location: result.location,
             sendForOwnReminders: result.sendFor.ownReminders,
             sendFor: sendForBody(result.sendFor),
           },
@@ -351,6 +365,7 @@ function connectionsChoiceBody(choice: ConnectionsChoice): ConnectionsChoiceBody
   return {
     mayKnow,
     withoutSharing,
+    whileNobodySees: withoutSharing,
     decidedBy,
     connections: connections.map(({ id, name }) => ({ id, name })),
     places: places.map(({ id, name, icon }) => ({ id, name, icon })),
@@ -543,6 +558,7 @@ function dateOf(value: string | null): Date | null {
 
 function sharingBody(sharing: OwnSharing): LocationSharingBody {
   return {
+    location: sharing.location,
     shareWith: [...sharing.shareWith],
     pausedUntil: sharing.pausedUntil?.toISOString() ?? null,
     stopped: sharing.stopped,
@@ -572,6 +588,7 @@ function memberOnMapBody(member: MemberOnMap): LocationMemberBody {
     isYou: member.isYou,
     state: member.state,
     ...(member.pausedUntil === undefined ? {} : { pausedUntil: member.pausedUntil.toISOString() }),
+    ...(member.location === undefined ? {} : { location: member.location }),
     ...(member.latest === undefined
       ? {}
       : { latest: latestPositionBody(member.latest.position, member.latest.name) }),

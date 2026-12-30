@@ -4345,18 +4345,18 @@
   <string name="location_notifications_child_location_off_permission_revoked_body">%1$s's phone no longer lets the app use location</string>
   <string name="location_notifications_child_location_off_settings_label">A Child's location goes off</string>
   <string name="location_notifications_child_location_off_title">%1$s's location is off</string>
-  <string name="location_notifications_connections_ask_without_sharing_body">Connections don't know your places while you're not sharing. You said yes to them knowing when you're home. Allow it for these times too?</string>
-  <string name="location_notifications_connections_child_decides_body">You decide now whether connections may know which places you're at. They may know at the moment.</string>
+  <string name="location_notifications_connections_ask_without_sharing_body">Integrations don't know your places while nobody sees you. You allowed them only for times when someone does. Allow it for these times too?</string>
+  <string name="location_notifications_connections_child_decides_body">You decide now whether integrations may know which places you're at. They may know at the moment.</string>
   <string name="location_notifications_connections_connection_may_know_body">%1$s can now know which places you're at</string>
-  <string name="location_notifications_connections_parents_decide_body">Parents decide again whether connections may know which places %1$s is at. They may know at the moment.</string>
-  <string name="location_notifications_connections_place_deleted_body">%1$s deleted %2$s, so connections no longer know about it.</string>
-  <string name="location_notifications_connections_place_moved_body">%1$s changed where %2$s is. Connections go by its new spot.</string>
-  <string name="location_notifications_connections_place_ticked_body">%1$s let connections know about %2$s. They learn when you're there.</string>
-  <string name="location_notifications_connections_place_unticked_body">%1$s changed it: connections no longer know about %2$s.</string>
-  <string name="location_notifications_connections_settings_label">What connections may know of you</string>
-  <string name="location_notifications_connections_title">What connections know</string>
-  <string name="location_notifications_connections_turned_off_body">%1$s no longer lets connections know which places you're at</string>
-  <string name="location_notifications_connections_turned_on_body">%1$s lets connections know which of the family's places you're at</string>
+  <string name="location_notifications_connections_parents_decide_body">Parents decide again whether integrations may know which places %1$s is at. They may know at the moment.</string>
+  <string name="location_notifications_connections_place_deleted_body">%1$s deleted %2$s, so integrations no longer know about it.</string>
+  <string name="location_notifications_connections_place_moved_body">%1$s changed where %2$s is. Integrations go by its new spot.</string>
+  <string name="location_notifications_connections_place_ticked_body">%1$s let integrations know about %2$s. They learn when you're there.</string>
+  <string name="location_notifications_connections_place_unticked_body">%1$s changed it: integrations no longer know about %2$s.</string>
+  <string name="location_notifications_connections_settings_label">What integrations may know of you</string>
+  <string name="location_notifications_connections_title">What integrations know</string>
+  <string name="location_notifications_connections_turned_off_body">%1$s no longer lets integrations know which places you're at</string>
+  <string name="location_notifications_connections_turned_on_body">%1$s lets integrations know which of the family's places you're at</string>
   <string name="location_notifications_control_handed_over_body">%1$s let %2$s decide about their own location</string>
   <string name="location_notifications_control_handed_over_settings_label">A Child decides about their own location</string>
   <string name="location_notifications_control_handed_over_title">%1$s decides about their own location</string>
@@ -4383,6 +4383,34 @@
   <string name="location_notifications_reminder_title">%1$s</string>
   <string name="location_notifications_reminder_you_arrived">You arrived at %1$s</string>
   <string name="location_notifications_reminder_you_left">You left %1$s</string>
+  <plurals name="location_notifications_your_location_paused_both">
+    <item quantity="one">%1$s reminder about yourself and integrations are waiting. Your location is paused, and that now stops everything that uses it. It all starts again by itself when the pause ends.</item>
+    <item quantity="other">%1$s reminders about yourself and integrations are waiting. Your location is paused, and that now stops everything that uses it. It all starts again by itself when the pause ends.</item>
+  </plurals>
+  <string name="location_notifications_your_location_paused_integrations">Integrations don't know your places for now. Your location is paused, and that now stops everything that uses it. It all starts again by itself when the pause ends.</string>
+  <plurals name="location_notifications_your_location_paused_reminders">
+    <item quantity="one">%1$s reminder about yourself is waiting. Your location is paused, and that now stops everything that uses it. It all starts again by itself when the pause ends.</item>
+    <item quantity="other">%1$s reminders about yourself are waiting. Your location is paused, and that now stops everything that uses it. It all starts again by itself when the pause ends.</item>
+  </plurals>
+  <plurals name="location_notifications_your_location_reminders_waits">
+    <item quantity="one">Your reminder about yourself waits until your location is on. You can choose that nobody sees you.</item>
+    <item quantity="other">Your reminders about yourself wait until your location is on. You can choose that nobody sees you.</item>
+  </plurals>
+  <plurals name="location_notifications_your_location_reminders_works">
+    <item quantity="one">Your reminder about yourself works now. It's enough that your location is on. It shows it to nobody else.</item>
+    <item quantity="other">Your reminders about yourself work now. It's enough that your location is on. They show it to nobody else.</item>
+  </plurals>
+  <string name="location_notifications_your_location_settings_label">Changes to what your location is used for</string>
+  <plurals name="location_notifications_your_location_stopped_both">
+    <item quantity="one">%1$s reminder about yourself and integrations have stopped. Your location is off, and that now stops everything that uses it. Turn it on to have them back. You can choose that nobody sees you.</item>
+    <item quantity="other">%1$s reminders about yourself and integrations have stopped. Your location is off, and that now stops everything that uses it. Turn it on to have them back. You can choose that nobody sees you.</item>
+  </plurals>
+  <string name="location_notifications_your_location_stopped_integrations">Integrations no longer know your places. Your location is off, and that now stops everything that uses it. Turn it on to have this back. You can choose that nobody sees you.</string>
+  <plurals name="location_notifications_your_location_stopped_reminders">
+    <item quantity="one">%1$s reminder about yourself has stopped. Your location is off, and that now stops everything that uses it. Turn it on to have it back. You can choose that nobody sees you.</item>
+    <item quantity="other">%1$s reminders about yourself have stopped. Your location is off, and that now stops everything that uses it. Turn it on to have them back. You can choose that nobody sees you.</item>
+  </plurals>
+  <string name="location_notifications_your_location_title">Your location</string>
   <string name="location_phone_connections_choose_aplace">Choose a place for connections</string>
   <string name="location_phone_connections_in_use_status">location in use</string>
   <string name="location_phone_connections_shared_device">This phone is signed in as a shared device, so it can only turn this off. Allow it on your own phone.</string>
@@ -4670,20 +4698,20 @@
   </plurals>
   <string name="location_places_card_paused">Paused</string>
   <string name="location_places_card_tell_me_when">Tell me when</string>
-  <string name="location_places_connections_added_not_ticked">The place was added, but connections can't know about it yet: that couldn't be saved. Edit the place to try again.</string>
-  <string name="location_places_connections_badge">Connections may know</string>
+  <string name="location_places_connections_added_not_ticked">The place was added, but integrations can't know about it yet: that couldn't be saved. Edit the place to try again.</string>
+  <string name="location_places_connections_badge">Integrations may know</string>
   <string name="location_places_connections_description">They learn when someone who allows it is here. Never an exact position.</string>
   <string name="location_places_connections_edit_to_tick">Edit a place to tick it.</string>
-  <string name="location_places_connections_moved">You changed where it is. Members who let connections know are told.</string>
+  <string name="location_places_connections_moved">You changed where it is. Members who let integrations know are told.</string>
   <string name="location_places_connections_none_ticked">None is ticked, so they learn nothing about anyone.</string>
-  <string name="location_places_connections_resized">You changed its size. Members who let connections know are told.</string>
-  <string name="location_places_connections_save_failed">Couldn't save whether connections may know about it. Try again.</string>
+  <string name="location_places_connections_resized">You changed its size. Members who let integrations know are told.</string>
+  <string name="location_places_connections_save_failed">Couldn't save whether integrations may know about it. Try again.</string>
   <string name="location_places_connections_suggestion">"%1$s" is a good first one.</string>
-  <string name="location_places_connections_switch">Connections may know about this place</string>
+  <string name="location_places_connections_switch">Integrations may know about this place</string>
   <string name="location_places_connections_tick">Tick %1$s</string>
-  <string name="location_places_connections_ticking">Members who let connections know are told, and can say no.</string>
-  <string name="location_places_connections_unticking">Connections stop knowing about it at once, its name too. Members who let them know are told.</string>
-  <string name="location_places_connections_which">Which places may connections know about?</string>
+  <string name="location_places_connections_ticking">Members who let integrations know are told, and can say no.</string>
+  <string name="location_places_connections_unticking">Integrations stop knowing about it at once, its name too. Members who let them know are told.</string>
+  <string name="location_places_connections_which">Which places may integrations know about?</string>
   <string name="location_places_delete_action">Delete place</string>
   <string name="location_places_delete_body">%1$s goes from the map for the whole family, with everyone's arrive and leave alerts for it.</string>
   <string name="location_places_delete_cancel">Cancel</string>
@@ -5431,7 +5459,7 @@
   <string name="mobile_push_types_check_ins">Check-ins</string>
   <string name="mobile_push_types_comment_mentions">Mentions in comments</string>
   <string name="mobile_push_types_connection_messages_hint">Such as Home Assistant saying the washing machine finished. In quiet hours they stay silent and aren't sent later.</string>
-  <string name="mobile_push_types_connections_know">What connections know</string>
+  <string name="mobile_push_types_connections_know">What integrations know</string>
   <string name="mobile_push_types_control_handed_over">Sharing left to a Child</string>
   <string name="mobile_push_types_control_taken_back">Sharing back with a Parent</string>
   <string name="mobile_push_types_departures">Departures</string>

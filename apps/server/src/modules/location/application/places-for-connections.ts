@@ -9,6 +9,7 @@ import { byName, type StoredPlace } from "../domain/places.ts";
 import {
   canShare,
   isChildWithoutControl,
+  locationState,
   ownSharingState,
   type LocationMember,
 } from "../domain/who-sees-whom.ts";
@@ -109,6 +110,7 @@ export class PlacesForConnections {
       {
         isAnyPlaceTicked: places.length > 0,
         canSend: canShare(member),
+        isOn: locationState(member, memberSharing, now) === "on",
         isSharing: ownSharingState(member, memberSharing, snapshot.members, now) === "on",
         withoutSharing:
           !isChildWithoutControl(member, memberSharing.settings) &&

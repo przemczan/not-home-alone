@@ -1566,6 +1566,42 @@ describe("a note's checklist", () => {
     expect(eggsMenu.contains(document.activeElement)).toBe(true);
   });
 
+  it("keeps the input under an item closed when its add is answered after Escape", async () => {
+    const server = checklistServer([
+      checklistItem(MILK_ID, "Milk"),
+      checklistItem(EGGS_ID, "Eggs"),
+    ]);
+    const answered = Promise.withResolvers<undefined>();
+    stubApi({
+      ...platform(),
+      [`GET ${NOTES}/${NOTE_ID}`]: () => note(),
+      ...server.routes,
+      [`POST ${CHECKLIST}`]: async (call) => {
+        await answered.promise;
+        return server.routes[`POST ${CHECKLIST}`]?.(call);
+      },
+    });
+    const { user } = renderApp(`/notes/${NOTE_ID}`, surfaces);
+    await screen.findByRole("checkbox", { name: "Milk" });
+
+    await user.type(screen.getAllByRole("textbox", { name: "Item text" })[0]!, "{Enter}");
+    await user.type(screen.getAllByRole("textbox", { name: "Add an item" })[0]!, "Bread{Enter}");
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "More for Eggs" }));
+    answered.resolve(undefined);
+    await waitFor(() => {
+      expect(shownItems()).toEqual(["Milk", "Bread", "Eggs"]);
+    });
+    // An input under the new item would open, and take the focus from the menu, a moment later.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    expect(screen.getByRole("button", { name: "More for Eggs" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getAllByRole("textbox", { name: "Add an item", hidden: true })).toHaveLength(1);
+  });
+
   it("starts on a note without one, its new item's input focused", async () => {
     const server = checklistServer([]);
     const calls = stubApi({

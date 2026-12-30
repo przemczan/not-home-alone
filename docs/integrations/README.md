@@ -31,7 +31,7 @@ With nothing connected, NotHomeAlone stays as private as it is today.
 - [0006](decisions/0006-webhook-delivery.md): Webhooks carry ids, are written with the change, and are retried for about two days.
 - [0007](decisions/0007-ai-provider-and-just-say-it.md): One AI provider, off by default; only the sentence, the date, the time zone and the language are sent.
 - [0008](decisions/0008-places-for-connections.md): A Parent ticks places; connections learn which of them a member is at, even one who shares with nobody. Replaces 0005. **Built.**
-- [location 0012](../location/decisions/0012-one-location-switch.md): One location switch decides every use; the choice becomes "Share with integrations" under it, and a paused or off member is `unknown`. Replaces parts of 0008. **Decided, not built yet.**
+- [location 0012](../location/decisions/0012-one-location-switch.md): One location switch decides every use; the choice becomes "Share with integrations" under it, and a paused or off member is `unknown`. Replaces parts of 0008. **Built on the server**, not yet in the web and mobile apps.
 
 ## Research
 

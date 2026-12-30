@@ -5,12 +5,13 @@ it, a connection learns whether they are at each of those places, or that it
 isn't known. The choice makes the member's phone send for it even when they
 share with nobody.
 
-- **Status:** accepted, 2026-12-29, in [Places for connections: rules, contract and screens](/tasks/b5c4d3dd-b929-4ea5-bca8-81ec1e870cb9), with its [design](../design/places-for-connections.html). **Built on the server, in the web app and in the mobile app,** and released in server 1.31.0 and app 0.13.0 on 2026-12-29 ([versions](#how-home-or-away-ends-user)), in place of [0005](0005-home-or-away.md). As built, the news after the upgrade goes out at the server's first start: admins get `connections-need-update`, when a connection may know who is home, and `webhooks-to-set-up-again`, naming those webhooks, and members who said yes before and don't share are asked once. While Location is switched off, members are asked at a later start. The points marked "user" were decided by the user on 2026-12-28. The CTO approved the others in the user's place (Auto mode), and the user can still change the ten choices among them ([list](../spec.md#product-choices)). Partly replaced by [location 0012](../../location/decisions/0012-one-location-switch.md), 2026-12-30, which is decided and not built yet.
+- **Status:** accepted, 2026-12-29, in [Places for connections: rules, contract and screens](/tasks/b5c4d3dd-b929-4ea5-bca8-81ec1e870cb9), with its [design](../design/places-for-connections.html). **Built on the server, in the web app and in the mobile app,** and released in server 1.31.0 and app 0.13.0 on 2026-12-29 ([versions](#how-home-or-away-ends-user)), in place of [0005](0005-home-or-away.md). As built, the news after the upgrade goes out at the server's first start: admins get `connections-need-update`, when a connection may know who is home, and `webhooks-to-set-up-again`, naming those webhooks, and members who said yes before and don't share are asked once. While Location is switched off, members are asked at a later start. The points marked "user" were decided by the user on 2026-12-28. The CTO approved the others in the user's place (Auto mode), and the user can still change the ten choices among them ([list](../spec.md#product-choices)). Partly replaced by [location 0012](../../location/decisions/0012-one-location-switch.md), 2026-12-30, which is built on the server and not yet in the web app and the mobile app.
 
 ## What location 0012 replaces
 
-From the release with [location 0012](../../location/decisions/0012-one-location-switch.md).
-Until then all of this decision holds as built.
+[Location 0012](../../location/decisions/0012-one-location-switch.md) is built on the
+server, so its rules below hold there already. The two rows about screens wait for the web
+app and the mobile app, which still show those of this decision.
 
 | Here | With 0012 |
 | --- | --- |
@@ -221,6 +222,9 @@ another place only once a Parent ticks it.
 
 ### The choice
 
+Partly replaced: Paused and Off now stop every yes
+([what location 0012 replaces](#what-location-0012-replaces)).
+
 - One per member for all connections and webhooks, off to start. A Parent makes it
   for a Child without control of their location, as in 0005.
 - Members who said yes are told when a connection gets the ability or a webhook gets
@@ -270,9 +274,10 @@ another place only once a Parent ticks it.
 
 ### When the phone sends for it
 
-Only while all three are true:
+Only while location is On ([location 0012](#what-location-0012-replaces)) and all three
+are true:
 
-1. the member allowed it without sharing;
+1. the member's yes covers times when nobody sees them;
 2. at least one place is ticked;
 3. something asks: a connection with the ability, or a webhook that is on and has
    one of the two events.

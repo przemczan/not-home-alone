@@ -4567,18 +4567,18 @@
   <string name="location_notifications_child_location_off_permission_revoked_body">Telefon dziecka %1$s nie pozwala już aplikacji korzystać z lokalizacji</string>
   <string name="location_notifications_child_location_off_settings_label">Lokalizacja dziecka się wyłącza</string>
   <string name="location_notifications_child_location_off_title">Lokalizacja dziecka %1$s jest wyłączona</string>
-  <string name="location_notifications_connections_ask_without_sharing_body">Połączenia nie znają twoich miejsc, gdy nie udostępniasz lokalizacji. Mają twoją zgodę, aby wiedzieć, kiedy jesteś w domu. Zezwolić także wtedy?</string>
-  <string name="location_notifications_connections_child_decides_body">Teraz ty decydujesz, czy połączenia mogą wiedzieć, w których miejscach jesteś. Na razie mogą.</string>
+  <string name="location_notifications_connections_ask_without_sharing_body">Integracje nie znają twoich miejsc, gdy nikt cię nie widzi. Twoja zgoda obejmuje tylko czas, gdy ktoś cię widzi. Zezwolić także wtedy?</string>
+  <string name="location_notifications_connections_child_decides_body">Teraz ty decydujesz, czy integracje mogą wiedzieć, w których miejscach jesteś. Na razie mogą.</string>
   <string name="location_notifications_connections_connection_may_know_body">„%1$s” wie teraz, w których miejscach jesteś</string>
-  <string name="location_notifications_connections_parents_decide_body">Znów rodzice decydują, czy połączenia mogą wiedzieć, w których miejscach jest %1$s. Na razie mogą.</string>
-  <string name="location_notifications_connections_place_deleted_body">Usunięto miejsce: %2$s. Zmiana: %1$s. Połączenia już o nim nie wiedzą.</string>
-  <string name="location_notifications_connections_place_moved_body">Zmieniono położenie miejsca: %2$s. Zmiana: %1$s. Połączenia kierują się nowym położeniem.</string>
-  <string name="location_notifications_connections_place_ticked_body">Połączenia mogą teraz wiedzieć o miejscu: %2$s. Zmiana: %1$s. Dowiadują się, kiedy tam jesteś.</string>
-  <string name="location_notifications_connections_place_unticked_body">Połączenia nie wiedzą już o miejscu: %2$s. Zmiana: %1$s.</string>
-  <string name="location_notifications_connections_settings_label">Co połączenia mogą o tobie wiedzieć</string>
-  <string name="location_notifications_connections_title">Co wiedzą połączenia</string>
-  <string name="location_notifications_connections_turned_off_body">Połączenia nie mogą już wiedzieć, w których miejscach jesteś. Decyzja: %1$s.</string>
-  <string name="location_notifications_connections_turned_on_body">Połączenia mogą teraz wiedzieć, w których miejscach rodziny jesteś. Decyzja: %1$s.</string>
+  <string name="location_notifications_connections_parents_decide_body">Znów rodzice decydują, czy integracje mogą wiedzieć, w których miejscach jest %1$s. Na razie mogą.</string>
+  <string name="location_notifications_connections_place_deleted_body">Usunięto miejsce: %2$s. Zmiana: %1$s. Integracje już o nim nie wiedzą.</string>
+  <string name="location_notifications_connections_place_moved_body">Zmieniono położenie miejsca: %2$s. Zmiana: %1$s. Integracje kierują się nowym położeniem.</string>
+  <string name="location_notifications_connections_place_ticked_body">Integracje mogą teraz wiedzieć o miejscu: %2$s. Zmiana: %1$s. Dowiadują się, kiedy tam jesteś.</string>
+  <string name="location_notifications_connections_place_unticked_body">Integracje nie wiedzą już o miejscu: %2$s. Zmiana: %1$s.</string>
+  <string name="location_notifications_connections_settings_label">Co integracje mogą o tobie wiedzieć</string>
+  <string name="location_notifications_connections_title">Co wiedzą integracje</string>
+  <string name="location_notifications_connections_turned_off_body">Integracje nie mogą już wiedzieć, w których miejscach jesteś. Decyzja: %1$s.</string>
+  <string name="location_notifications_connections_turned_on_body">Integracje mogą teraz wiedzieć, w których miejscach rodziny jesteś. Decyzja: %1$s.</string>
   <string name="location_notifications_control_handed_over_body">%1$s pozwala dziecku %2$s decydować o swojej lokalizacji</string>
   <string name="location_notifications_control_handed_over_settings_label">Dziecko decyduje o swojej lokalizacji</string>
   <string name="location_notifications_control_handed_over_title">%1$s decyduje o swojej lokalizacji</string>
@@ -4605,6 +4605,46 @@
   <string name="location_notifications_reminder_title">%1$s</string>
   <string name="location_notifications_reminder_you_arrived">Jesteś w miejscu %1$s</string>
   <string name="location_notifications_reminder_you_left">Opuszczasz miejsce %1$s</string>
+  <plurals name="location_notifications_your_location_paused_both">
+    <item quantity="one">%1$s przypomnienie o tobie i integracje czekają. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.</item>
+    <item quantity="few">%1$s przypomnienia o tobie i integracje czekają. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.</item>
+    <item quantity="many">%1$s przypomnień o tobie i integracje czekają. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.</item>
+    <item quantity="other">%1$s przypomnienia o tobie i integracje czekają. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.</item>
+  </plurals>
+  <string name="location_notifications_your_location_paused_integrations">Integracje na razie nie znają twoich miejsc. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.</string>
+  <plurals name="location_notifications_your_location_paused_reminders">
+    <item quantity="one">%1$s przypomnienie o tobie czeka. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.</item>
+    <item quantity="few">%1$s przypomnienia o tobie czekają. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.</item>
+    <item quantity="many">%1$s przypomnień o tobie czeka. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.</item>
+    <item quantity="other">%1$s przypomnienia o tobie czeka. Twoja lokalizacja jest wstrzymana, a to zatrzymuje teraz wszystko, co jej używa. Potem wszystko wznowi się samo.</item>
+  </plurals>
+  <plurals name="location_notifications_your_location_reminders_waits">
+    <item quantity="one">Przypomnienie o tobie czeka, aż włączysz lokalizację. Możesz wybrać, że nikt cię nie widzi.</item>
+    <item quantity="few">Przypomnienia o tobie czekają, aż włączysz lokalizację. Możesz wybrać, że nikt cię nie widzi.</item>
+    <item quantity="many">Przypomnienia o tobie czekają, aż włączysz lokalizację. Możesz wybrać, że nikt cię nie widzi.</item>
+    <item quantity="other">Przypomnienia o tobie czekają, aż włączysz lokalizację. Możesz wybrać, że nikt cię nie widzi.</item>
+  </plurals>
+  <plurals name="location_notifications_your_location_reminders_works">
+    <item quantity="one">Przypomnienie o tobie już działa. Wystarczy, że lokalizacja jest włączona. Nikt inny jej przez to nie widzi.</item>
+    <item quantity="few">Przypomnienia o tobie już działają. Wystarczy, że lokalizacja jest włączona. Nikt inny jej przez to nie widzi.</item>
+    <item quantity="many">Przypomnienia o tobie już działają. Wystarczy, że lokalizacja jest włączona. Nikt inny jej przez to nie widzi.</item>
+    <item quantity="other">Przypomnienia o tobie już działają. Wystarczy, że lokalizacja jest włączona. Nikt inny jej przez to nie widzi.</item>
+  </plurals>
+  <string name="location_notifications_your_location_settings_label">Zmiany w tym, do czego służy twoja lokalizacja</string>
+  <plurals name="location_notifications_your_location_stopped_both">
+    <item quantity="one">%1$s przypomnienie o tobie i integracje przestały działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi.</item>
+    <item quantity="few">%1$s przypomnienia o tobie i integracje przestały działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi.</item>
+    <item quantity="many">%1$s przypomnień o tobie i integracje przestały działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi.</item>
+    <item quantity="other">%1$s przypomnienia o tobie i integracje przestały działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi.</item>
+  </plurals>
+  <string name="location_notifications_your_location_stopped_integrations">Integracje nie znają już twoich miejsc. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów je znały. Możesz wybrać, że nikt cię nie widzi.</string>
+  <plurals name="location_notifications_your_location_stopped_reminders">
+    <item quantity="one">%1$s przypomnienie o tobie przestało działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działało. Możesz wybrać, że nikt cię nie widzi.</item>
+    <item quantity="few">%1$s przypomnienia o tobie przestały działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi.</item>
+    <item quantity="many">%1$s przypomnień o tobie przestało działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi.</item>
+    <item quantity="other">%1$s przypomnienia o tobie przestało działać. Twoja lokalizacja jest wyłączona, a to zatrzymuje teraz wszystko, co jej używa. Włącz ją, aby znów działały. Możesz wybrać, że nikt cię nie widzi.</item>
+  </plurals>
+  <string name="location_notifications_your_location_title">Twoja lokalizacja</string>
   <string name="location_phone_connections_choose_aplace">Wybierz miejsce dla połączeń</string>
   <string name="location_phone_connections_in_use_status">lokalizacja w użyciu</string>
   <string name="location_phone_connections_shared_device">Ten telefon jest zalogowany jako urządzenie współdzielone, więc może to tylko wyłączyć. Zezwól na to we własnym telefonie.</string>
@@ -4914,20 +4954,20 @@
   </plurals>
   <string name="location_places_card_paused">Wstrzymane</string>
   <string name="location_places_card_tell_me_when">Powiadom mnie</string>
-  <string name="location_places_connections_added_not_ticked">Miejsce dodano, ale połączenia jeszcze o nim nie wiedzą: tego nie udało się zapisać. Edytuj miejsce, aby spróbować ponownie.</string>
-  <string name="location_places_connections_badge">Dla połączeń</string>
+  <string name="location_places_connections_added_not_ticked">Miejsce dodano, ale integracje jeszcze o nim nie wiedzą: tego nie udało się zapisać. Edytuj miejsce, aby spróbować ponownie.</string>
+  <string name="location_places_connections_badge">Dla integracji</string>
   <string name="location_places_connections_description">Dowiadują się, kiedy jest tu ktoś, kto się na to zgodził. Nigdy nie znają dokładnego położenia.</string>
   <string name="location_places_connections_edit_to_tick">Edytuj miejsce, aby je zaznaczyć.</string>
-  <string name="location_places_connections_moved">Zmieniono położenie. Osoby, które pozwalają połączeniom wiedzieć, dostaną wiadomość.</string>
+  <string name="location_places_connections_moved">Zmieniono położenie. Osoby, które pozwalają integracjom wiedzieć, dostaną wiadomość.</string>
   <string name="location_places_connections_none_ticked">Żadne nie jest zaznaczone, więc o nikim nic nie wiedzą.</string>
-  <string name="location_places_connections_resized">Zmieniono wielkość. Osoby, które pozwalają połączeniom wiedzieć, dostaną wiadomość.</string>
-  <string name="location_places_connections_save_failed">Nie udało się zapisać, czy połączenia mogą o nim wiedzieć. Spróbuj ponownie.</string>
+  <string name="location_places_connections_resized">Zmieniono wielkość. Osoby, które pozwalają integracjom wiedzieć, dostaną wiadomość.</string>
+  <string name="location_places_connections_save_failed">Nie udało się zapisać, czy integracje mogą o nim wiedzieć. Spróbuj ponownie.</string>
   <string name="location_places_connections_suggestion">Na początek pasuje „%1$s”.</string>
-  <string name="location_places_connections_switch">Połączenia mogą wiedzieć o tym miejscu</string>
+  <string name="location_places_connections_switch">Integracje mogą wiedzieć o tym miejscu</string>
   <string name="location_places_connections_tick">Zaznacz: %1$s</string>
   <string name="location_places_connections_ticking">Osoby, które na to pozwalają, dostaną wiadomość i mogą się nie zgodzić.</string>
-  <string name="location_places_connections_unticking">Połączenia od razu przestaną o nim wiedzieć, nawet o jego nazwie. Osoby, które na to pozwalały, dostaną wiadomość.</string>
-  <string name="location_places_connections_which">O których miejscach mogą wiedzieć połączenia?</string>
+  <string name="location_places_connections_unticking">Integracje od razu przestaną o nim wiedzieć, nawet o jego nazwie. Osoby, które na to pozwalały, dostaną wiadomość.</string>
+  <string name="location_places_connections_which">O których miejscach mogą wiedzieć integracje?</string>
   <string name="location_places_delete_action">Usuń miejsce</string>
   <string name="location_places_delete_body">%1$s zniknie z mapy całej rodziny razem z powiadomieniami wszystkich o przyjściach i wyjściach.</string>
   <string name="location_places_delete_cancel">Anuluj</string>
@@ -5721,7 +5761,7 @@
   <string name="mobile_push_types_check_ins">Meldunki</string>
   <string name="mobile_push_types_comment_mentions">Wzmianki w komentarzach</string>
   <string name="mobile_push_types_connection_messages_hint">Na przykład gdy Home Assistant mówi, że pralka skończyła prać. W godzinach ciszy milczą i nie są wysyłane później.</string>
-  <string name="mobile_push_types_connections_know">Co wiedzą połączenia</string>
+  <string name="mobile_push_types_connections_know">Co wiedzą integracje</string>
   <string name="mobile_push_types_control_handed_over">Decyzja u dziecka</string>
   <string name="mobile_push_types_control_taken_back">Decyzja u rodzica</string>
   <string name="mobile_push_types_departures">Wyjścia</string>

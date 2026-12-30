@@ -36,6 +36,8 @@ export class SqliteSharingSettingsRepository implements SharingSettingsRepositor
         .map((choice) => choice.viewerId),
       pausedUntil: row.pausedUntil,
       stopped: row.stopped,
+      onSince: row.onSince,
+      onForSharesOnly: row.onForSharesOnly,
       decidesOwnLocation: row.decidesOwnLocation,
       noticeShownAt: row.noticeShownAt,
       checkInRecipientIds: row.checkInRecipientIds,
@@ -47,6 +49,8 @@ export class SqliteSharingSettingsRepository implements SharingSettingsRepositor
     const values = {
       pausedUntil: settings.pausedUntil,
       stopped: settings.stopped,
+      onSince: settings.onSince,
+      onForSharesOnly: settings.onForSharesOnly,
       decidesOwnLocation: settings.decidesOwnLocation,
       noticeShownAt: settings.noticeShownAt,
       checkInRecipientIds: settings.checkInRecipientIds,

@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import {
   LOCATION_MODULE_KEY,
   memberShownEvent,
+  ownLocationChangedEvent,
   problemTypes,
+  remindersChangedEvent,
   type LocationSharing,
   type TemporaryShare,
 } from "@nothomealone/contracts";
@@ -96,7 +98,7 @@ function anHourAgo(family: Family): string {
 }
 
 describe("GET /api/v1/location/sharing", () => {
-  it("answers the defaults, with decidesOwnLocation for a Child only", async () => {
+  it("starts a Parent Off and a Child without control On, with decidesOwnLocation for a Child only", async () => {
     const family = await locationFamily();
     const parent = await family.makeSignedInMember({ role: "parent", isAdmin: true });
     const child = await family.makeSignedInMember({ role: "child" });
@@ -104,7 +106,6 @@ describe("GET /api/v1/location/sharing", () => {
     const defaults = {
       shareWith: [],
       pausedUntil: null,
-      stopped: false,
       temporaryShares: [],
       checkInRecipients: [],
       noticeShown: false,
@@ -112,10 +113,14 @@ describe("GET /api/v1/location/sharing", () => {
     };
     expect(await sharingOf(family, parent)).toEqual({
       ...defaults,
+      location: "off",
+      stopped: true,
       membersWithAccess: [child.member.id],
     });
     expect(await sharingOf(family, child)).toEqual({
       ...defaults,
+      location: "on",
+      stopped: false,
       decidesOwnLocation: false,
       membersWithAccess: [parent.member.id],
     });
@@ -136,7 +141,7 @@ describe("GET /api/v1/location/sharing", () => {
 });
 
 describe("PUT /api/v1/location/sharing", () => {
-  it("saves whom a Parent shares with and their check-in recipients, telling only the new viewer", async () => {
+  it("saves whom a Parent shares with and their check-in recipients, telling only the new viewer and their own apps", async () => {
     const family = await locationFamily();
     const parent = await family.makeSignedInMember({ role: "parent", isAdmin: true });
     const viewer = await family.makeSignedInMember({ role: "parent" });
@@ -155,6 +160,7 @@ describe("PUT /api/v1/location/sharing", () => {
     );
 
     expect(saved).toEqual({
+      location: "on",
       shareWith: [viewer.member.id],
       pausedUntil: null,
       stopped: false,
@@ -165,11 +171,14 @@ describe("PUT /api/v1/location/sharing", () => {
       membersWithAccess: expect.arrayContaining([viewer.member.id, other.member.id]),
     });
     expect(await sharingOf(family, parent)).toEqual(saved);
+    const toOwnApps = { audience: { kind: "members", memberIds: [parent.member.id] } };
     expect(family.published).toEqual([
       {
         event: { type: memberShownEvent.type, memberId: parent.member.id },
         options: { audience: { kind: "members", memberIds: [viewer.member.id] } },
       },
+      { event: { type: ownLocationChangedEvent.type }, options: toOwnApps },
+      { event: { type: remindersChangedEvent.type }, options: toOwnApps },
     ]);
   });
 
@@ -260,6 +269,7 @@ describe("PUT /api/v1/location/sharing", () => {
       ),
     );
     expect(saved).toEqual({
+      location: "on",
       shareWith: [sibling.member.id],
       pausedUntil: null,
       stopped: false,

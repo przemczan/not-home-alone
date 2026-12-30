@@ -3,10 +3,9 @@ import type { Place, UploadedPosition, UploadPositionsResult } from "@nothomealo
 import type { SignedInTestMember } from "../../../../../test/support/members.ts";
 import type { ModulePlatform } from "../../../../platform/modules/index.ts";
 import type { Reminder } from "../../domain/reminders.ts";
-import {
-  SqliteOwnReminderConsentRepository,
-  SqliteReminderRepository,
-} from "../sqlite/sqlite-reminder-repositories.ts";
+import { defaultSharingSettings } from "../../domain/who-sees-whom.ts";
+import { SqliteReminderRepository } from "../sqlite/sqlite-reminder-repositories.ts";
+import { SqliteSharingSettingsRepository } from "../sqlite/sqlite-sharing-settings-repository.ts";
 import {
   answered,
   call,
@@ -67,12 +66,15 @@ export function setReminder(
   });
 }
 
-export function useOwnLocation(family: RemindersFamily, member: SignedInTestMember): void {
-  new SqliteOwnReminderConsentRepository(family.database.db).switchOn(
-    family.familyId,
-    member.member.id,
-    family.clock.now(),
-  );
+/** Turns the member's location On from now, whoever sees them. */
+export function turnLocationOn(family: RemindersFamily, { member }: SignedInTestMember): void {
+  const settings = new SqliteSharingSettingsRepository(family.database.db);
+  settings.save(family.familyId, {
+    ...(settings.find(family.familyId, member.id) ?? defaultSharingSettings(member.id)),
+    pausedUntil: null,
+    stopped: false,
+    onSince: family.clock.now(),
+  });
 }
 
 export function pass(family: LocationFamily, minutes: number): void {

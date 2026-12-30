@@ -41,6 +41,7 @@ import kotlinx.serialization.encoding.*
  * @param places The ticked places, by name.
  * @param told What connections are told now; null while the choice is off.
  * @param unknownBecause Why every place is `unknown`. Null otherwise; a place that is `unknown` then is one the position isn't precise enough for.
+ * @param whileNobodySees Whether the yes also covers times when location is on and nobody sees the member. It replaces `withoutSharing`, which stays beside it with the same value; left out by an older server.
  */
 @Serializable
 
@@ -65,7 +66,10 @@ data class GetOwnConnectionsChoice200Response (
     @SerialName(value = "told") @Required val told: kotlin.collections.List<GetPlacesForConnections200ResponseMembersInnerPlacesInner>?,
 
     /* Why every place is `unknown`. Null otherwise; a place that is `unknown` then is one the position isn't precise enough for. */
-    @SerialName(value = "unknownBecause") @Required val unknownBecause: GetOwnConnectionsChoice200Response.UnknownBecause?
+    @SerialName(value = "unknownBecause") @Required val unknownBecause: GetOwnConnectionsChoice200Response.UnknownBecause?,
+
+    /* Whether the yes also covers times when location is on and nobody sees the member. It replaces `withoutSharing`, which stays beside it with the same value; left out by an older server. */
+    @SerialName(value = "whileNobodySees") val whileNobodySees: kotlin.Boolean? = null
 
 ) {
 

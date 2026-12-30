@@ -12,7 +12,6 @@ export type NotWorking =
         | "view-only"
         | "phone-location-off"
         | "phone-permission-missing"
-        | "own-location-not-used"
         | "waiting-for-phone"
         | "app-too-old"
         | "no-android-phone"
@@ -21,14 +20,20 @@ export type NotWorking =
         | "person-not-shown"
         | "person-location-off";
     }
+  /** `pausedUntil` while a pause holds their location, null for any other cause. */
+  | { readonly reason: "own-location-not-used"; readonly pausedUntil: Date | null }
   | { readonly reason: "person-paused"; readonly pausedUntil: Date };
 
 /** What the server knows of the owner's own phones and sharing, which reminders about them need. */
 export interface OwnWorking {
   readonly canSendLocation: boolean;
   readonly sharing: OwnSharingState;
-  /** Whether "Use my location for my own reminders" is on. */
+  /**
+   * Whether their location is used for their reminders while nobody sees them: while it is On, but
+   * never for a Child without control.
+   */
   readonly ownLocationUsed: boolean;
+  readonly pausedUntil: Date | null;
   /** What each of their live app sessions that reported whether it can send said. */
   readonly phones: readonly {
     readonly canSend: boolean;
@@ -69,7 +74,9 @@ function whyOwnNotWorking(own: OwnWorking): NotWorking | null {
   if (!own.canSendLocation) return { reason: "view-only" };
   // While they share, any app sends, an older one too.
   if (own.sharing !== "on") {
-    if (!own.ownLocationUsed) return { reason: "own-location-not-used" };
+    if (!own.ownLocationUsed) {
+      return { reason: "own-location-not-used", pausedUntil: own.pausedUntil };
+    }
     const able = own.phones.filter((phone) => phone.canSend);
     if (able.length === 0) {
       if (own.hasSilentApp) return { reason: "app-too-old" };

@@ -34,6 +34,7 @@ describe("unknownReason", () => {
   const known: WhatIsKnown = {
     isAnyPlaceTicked: true,
     canSend: true,
+    isOn: true,
     isSharing: false,
     withoutSharing: true,
     phoneNotSending: null,
@@ -46,6 +47,7 @@ describe("unknownReason", () => {
     ["no-place-ticked", { isAnyPlaceTicked: false, canSend: false }],
     ["view-only", { canSend: false, withoutSharing: false }],
     ["not-sharing", { withoutSharing: false, phoneNotSending: "no-app" }],
+    ["not-sharing", { isOn: false }],
     ["app-too-old", { phoneNotSending: "app-too-old", latest: undefined }],
     [null, { isSharing: true, withoutSharing: false, phoneNotSending: "no-app" }],
     ["location-off", { phone: { state: "location-off", at: now } }],

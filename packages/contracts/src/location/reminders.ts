@@ -87,12 +87,14 @@ export const reminderNotWorkingSchema = z
     reason: z
       .enum(reminderNotWorkingReasons)
       .describe(
-        "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: they don't share, and \"Use my location for my own reminders\" is off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing.",
+        "`place-deleted`: the place was deleted. `no-place-of-the-kind`: no place has the icon now. About the caller: `view-only`: they only have view now; `phone-location-off` and `phone-permission-missing`: what their phone last reported; `own-location-not-used`: their location is paused or off; `waiting-for-phone`: their phone hasn't been in touch since it was needed; `app-too-old`: their app doesn't know own reminders; `no-android-phone`: none of their phones can send for them; `shared-device`: the same, asked from a shared device, which never sends. About someone else, as the map shows them: `person-paused`, `person-not-sharing`, `person-location-off`, and `person-not-shown` when it shows nothing.",
       ),
     pausedUntil: z.iso
       .datetime()
       .optional()
-      .describe("For `person-paused`: until when, as the map says."),
+      .describe(
+        "For `person-paused`: until when, as the map says. For `own-location-not-used`: until when the caller's location is paused; left out while it is off.",
+      ),
   })
   .describe("Why the reminder can't come now.");
 export type ReminderNotWorking = z.infer<typeof reminderNotWorkingSchema>;
@@ -132,7 +134,11 @@ export type OwnLocationBlock = (typeof ownLocationBlocks)[number];
 
 export const ownLocationForRemindersSchema = z
   .strictObject({
-    on: z.boolean().describe("Whether the caller's location is used for their own reminders."),
+    on: z
+      .boolean()
+      .describe(
+        "Whether the caller's location is on, so their own reminders can come. Always false for a Child without control, who has no switch and whose reminders come anyway.",
+      ),
     blockedBy: z
       .enum(ownLocationBlocks)
       .nullable()
@@ -141,7 +147,7 @@ export const ownLocationForRemindersSchema = z
       ),
   })
   .describe(
-    'The caller\'s switch "Use my location for my own reminders", off until they turn it on.',
+    "Whether the caller's location is on, as apps from before the one location switch read it.",
   );
 export type OwnLocationForReminders = z.infer<typeof ownLocationForRemindersSchema>;
 
@@ -262,7 +268,7 @@ export const locationReminderRoutes = {
     path: "/api/v1/location/reminders/own-location",
     operationId: "setOwnLocationForReminders",
     description:
-      'Switches "Use my location for my own reminders" on or off. Nobody else ever sees what the phone sends for it, and switching it off deletes it. Switching it on from a session signed in as a shared device is `shared-device`, and for a Child without control `child-without-control`.',
+      "For apps from before the one location switch; newer ones call `PUT /location/switch`. On turns the caller's location on with nobody seeing them, and changes nothing while it is on. While it is paused or off with someone chosen to see them, it is `location-off` (409). Off changes nothing. Switching it on from a session signed in as a shared device is `shared-device`, and for a Child without control `child-without-control`.",
     module: LOCATION_MODULE_KEY,
     access: "edit",
     request: {

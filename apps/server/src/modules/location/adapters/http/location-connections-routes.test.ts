@@ -5,6 +5,7 @@ import {
   LOCATION_MODULE_KEY,
   problemTypes,
   serverMessageSchema,
+  type ChangeLocationSwitch,
   type ConnectionWithToken,
   type ConnectionsChoice,
   type Place,
@@ -16,6 +17,7 @@ import {
 import { afterEach, describe, expect, it } from "vitest";
 import { WebSocket } from "ws";
 import type { SignedInTestMember } from "../../../../../test/support/members.ts";
+import { SqliteConnectionsChoiceRepository } from "../sqlite/sqlite-connections-choice-repository.ts";
 import {
   answered,
   call,
@@ -251,6 +253,7 @@ describe("the places members are at, as a connection reads them", () => {
     const family = await homeFamily();
     const { dad, mum, home, work } = family;
     await choose(family, dad);
+    later(family, 10);
     await isAt(family, dad, HOME, { minutesAgo: 10 });
     await isAt(family, dad, WORK);
     await isAt(family, mum, HOME);
@@ -343,11 +346,14 @@ describe("the places members are at, as a connection reads them", () => {
 });
 
 describe("arriving at and leaving a ticked place", () => {
-  it("is told, but never by the first position or one over 30 minutes old", async () => {
+  it("is told, but never by the first position, one from before the yes or one over 30 minutes old", async () => {
     const family = await homeFamily();
     const { dad, home } = family;
     const about = { memberId: dad.member.id, placeId: home.id };
     await choose(family, dad);
+    later(family, 60);
+    await isAt(family, dad, WORK, { minutesAgo: 61 });
+    expect(await atHome(family, dad)).toBe("unknown");
     await isAt(family, dad, HOME, { minutesAgo: 60 });
     await isAt(family, dad, WORK, { minutesAgo: 31 });
     expect(heard(family)).toEqual([]);
@@ -358,6 +364,28 @@ describe("arriving at and leaving a ticked place", () => {
       { type: "location.member-arrived-at-place", ...about },
       { type: "location.member-left-place", ...about },
     ]);
+  });
+
+  it("starts anew after a pause, which nothing taken before or in it fills", async () => {
+    const family = await homeFamily();
+    const { dad, mum } = family;
+    await choose(family, dad);
+    await isAt(family, dad, HOME);
+    const pausedUntil = new Date(family.clock.now().getTime() + 30 * MINUTE_MS).toISOString();
+    later(family, 1);
+    await expectStatus(call(family, dad, calls.shareWith(mum, { pausedUntil })), 200);
+    expect(await atHome(family, dad)).toBe("unknown");
+    expect(await choiceOf(family, dad)).toMatchObject({ unknownBecause: "not-sharing" });
+
+    later(family, 40);
+    expect(await isAt(family, dad, HOME, { minutesAgo: 20 })).toMatchObject({
+      refused: [{ reason: "not-sharing" }],
+    });
+    // Mum saw them then, so she still gets it, late.
+    expect(await isAt(family, dad, WORK, { minutesAgo: 40.5 })).toMatchObject({ refused: [] });
+    await isAt(family, dad, HOME);
+    expect(await atHome(family, dad)).toBe("at");
+    expect(heard(family)).toEqual([]);
   });
 
   it("isn't told of a place ticked, moved or unticked, but the others who chose it are", async () => {
@@ -393,6 +421,7 @@ describe("arriving at and leaving a ticked place", () => {
     const family = await homeFamily();
     const { dad, home } = family;
     await choose(family, dad);
+    later(family, 25);
     await isAt(family, dad, WORK, { minutesAgo: 25 });
     await family.app.listen({ host: "127.0.0.1", port: 0 });
     const first = await subscribed(family);
@@ -553,6 +582,63 @@ describe("sending for connections without sharing", () => {
       sendFor: ["own-reminders", "connections"],
     });
     expect(await atHome(family, dad)).toBe("at");
+  });
+});
+
+describe("what a phone is told to send for", () => {
+  it("is nothing while Paused or Off, or for an older yes while nobody sees the member", async () => {
+    const family = await homeFamily();
+    const { dad, home } = family;
+    const turn = (payload: ChangeLocationSwitch) =>
+      expectStatus(
+        call(family, dad, { method: "PUT", url: "/api/v1/location/switch", payload }),
+        200,
+      );
+    const onWithNobody = { to: "on" as const, shareWith: [], temporaryShareIds: [] };
+    const report = calls.sendingPhone(["own-reminders", "connections"]);
+    await expectStatus(call(family, appOf(family, dad), report), 200);
+    await turn({ ...onWithNobody, mayKnow: true });
+    await expectStatus(call(family, dad, calls.remindOnLeaving(dad, home.id)), 201);
+    later(family, 5);
+    expect(await isAt(family, dad, HOME)).toMatchObject({
+      refused: [],
+      sharing: "off",
+      location: "on",
+      sendFor: ["own-reminders", "connections"],
+    });
+
+    const stopped = {
+      refused: [{ reason: "not-sharing" }],
+      sendForOwnReminders: false,
+      sendFor: [],
+    };
+    const until = new Date(family.clock.now().getTime() + 30 * MINUTE_MS).toISOString();
+    await turn({ to: "paused", until });
+    expect(await isAt(family, dad, WORK)).toMatchObject({
+      ...stopped,
+      sharing: "paused",
+      location: "paused",
+    });
+    await turn({ to: "off" });
+    expect(await isAt(family, dad, WORK)).toMatchObject({
+      ...stopped,
+      sharing: "off",
+      location: "off",
+    });
+    expect(await atHome(family, dad)).toBe("unknown");
+
+    new SqliteConnectionsChoiceRepository(family.database.db).save(family.familyId, dad.member.id, {
+      mayKnow: true,
+      mayKnowSince: null,
+      withoutSharingSince: null,
+    });
+    await turn(onWithNobody);
+    expect(await isAt(family, dad, HOME)).toMatchObject({
+      location: "on",
+      sendFor: ["own-reminders"],
+    });
+    expect(await atHome(family, dad)).toBe("unknown");
+    expect(heard(family)).toEqual([]);
   });
 });
 

@@ -19,6 +19,13 @@ export interface SharingSettings {
   readonly chosenViewerIds: readonly string[];
   readonly pausedUntil: Date | null;
   readonly stopped: boolean;
+  /**
+   * Since when location has been On: the end of the pause while paused, null while stopped. No
+   * position taken before it counts for own reminders or connections (location 0012).
+   */
+  readonly onSince: Date | null;
+  /** On only for a "Share for a while" that an older app started: Off once none runs. */
+  readonly onForSharesOnly: boolean;
   /** A Child's "Decides about their own location"; false for a Parent. */
   readonly decidesOwnLocation: boolean;
   readonly noticeShownAt: Date | null;
@@ -54,17 +61,31 @@ export interface SharingInterval {
   readonly to: Date | null;
 }
 
+/** What of the intervals comes from `since` on; nothing for null. */
+export function intervalsSince(
+  intervals: readonly SharingInterval[],
+  since: Date | null,
+): readonly SharingInterval[] {
+  if (since === null) return [];
+  return intervals
+    .filter(({ to }) => to === null || to > since)
+    .map(({ from, to }) => ({ from: laterOf(from, since), to }));
+}
+
 /** Whether the moment lies in the interval, its end left out. */
 export function covers(interval: SharingInterval, moment: Date): boolean {
   return interval.from <= moment && (interval.to === null || moment < interval.to);
 }
 
+/** A new member's: Off, until they turn location on (location 0012). */
 export function defaultSharingSettings(memberId: string): SharingSettings {
   return {
     memberId,
     chosenViewerIds: [],
     pausedUntil: null,
-    stopped: false,
+    stopped: true,
+    onSince: null,
+    onForSharesOnly: false,
     decidesOwnLocation: false,
     noticeShownAt: null,
     checkInRecipientIds: [],
@@ -137,7 +158,7 @@ export function sharingViewerIds(
 ): ReadonlySet<string> {
   if (!canShare(sharer)) return new Set();
   const base = baseViewerIds(sharer, sharing, family);
-  if (!isChildWithoutControl(sharer, sharing.settings) && isHeld(sharing.settings, now)) {
+  if (!isChildWithoutControl(sharer, sharing.settings) && isHeld(sharing, now)) {
     return new Set();
   }
   const eligible = eligibleViewerIds(sharer, family);
@@ -147,6 +168,83 @@ export function sharingViewerIds(
     for (const viewerId of share.viewerIds) if (eligible.has(viewerId)) viewers.add(viewerId);
   }
   return viewers;
+}
+
+/** The switch of a member's location: whether the app may use it at all (location 0012). */
+export type LocationState = "on" | "paused" | "off";
+
+/**
+ * Always `on` for a Child without control, who has no switch, and `off` for a member who may only
+ * view, who sends nothing.
+ */
+export function locationState(
+  member: LocationMember,
+  sharing: MemberSharing,
+  now: Date,
+): LocationState {
+  if (!canShare(member)) return "off";
+  if (isChildWithoutControl(member, sharing.settings)) return "on";
+  if (isStopped(sharing, now)) return "off";
+  return activePause(sharing.settings, now) === null ? "on" : "paused";
+}
+
+/** When the pause that holds the member's location ends; null while it isn't Paused. */
+export function pauseEnd(member: LocationMember, sharing: MemberSharing, now: Date): Date | null {
+  return locationState(member, sharing, now) === "paused"
+    ? activePause(sharing.settings, now)
+    : null;
+}
+
+/** Since when the member's location has been On without a break; null while it isn't On. */
+export function onSince(member: LocationMember, sharing: MemberSharing, now: Date): Date | null {
+  if (locationState(member, sharing, now) !== "on") return null;
+  if (isChildWithoutControl(member, sharing.settings)) return SINCE_ALWAYS;
+  return sharing.settings.onSince ?? SINCE_ALWAYS;
+}
+
+/** For location that was never switched on at a known moment. */
+export const SINCE_ALWAYS = new Date(0);
+
+/** Where the switch goes; a pause ends in the future. */
+export type SwitchChange =
+  { readonly to: "on" } | { readonly to: "paused"; readonly until: Date } | { readonly to: "off" };
+
+/** The member's settings with the switch changed; who they chose stays as it is. */
+export function switched(
+  member: LocationMember,
+  before: MemberSharing,
+  change: SwitchChange,
+  now: Date,
+): SharingSettings {
+  const settings = { ...before.settings, onForSharesOnly: false };
+  if (change.to === "off") return { ...settings, pausedUntil: null, stopped: true, onSince: null };
+  if (change.to === "paused") {
+    return {
+      ...settings,
+      pausedUntil: change.until,
+      stopped: false,
+      onSince: change.until,
+      // A pause is no wish to stay on once the share it was on for has ended.
+      onForSharesOnly: before.settings.onForSharesOnly && !isStopped(before, now),
+    };
+  }
+  return {
+    ...settings,
+    pausedUntil: null,
+    stopped: false,
+    onSince: onSince(member, before, now) ?? now,
+  };
+}
+
+/**
+ * Whether the change turns location on, or on sooner, which a shared device may not do, whoever
+ * sees the member then.
+ */
+export function turnsOn(before: MemberSharing, after: MemberSharing, now: Date): boolean {
+  if (isStopped(after, now)) return false;
+  if (isStopped(before, now)) return true;
+  const [was, is] = [activePause(before.settings, now), activePause(after.settings, now)];
+  return was !== null && (is === null || is < was);
 }
 
 /** Whether the member shares from the phone now, as the phone hears it. */
@@ -162,11 +260,8 @@ export function ownSharingState(
   family: readonly LocationMember[],
   now: Date,
 ): OwnSharingState {
-  if (!canShare(sharer)) return "off";
-  if (!isChildWithoutControl(sharer, sharing.settings)) {
-    if (sharing.settings.stopped) return "off";
-    if (activePause(sharing.settings, now) !== null) return "paused";
-  }
+  const state = locationState(sharer, sharing, now);
+  if (state !== "on") return state;
   return sharingViewerIds(sharer, sharing, family, now).size > 0 ? "on" : "off";
 }
 
@@ -211,7 +306,7 @@ export function shownTo(
   for (const viewerId of sharingNow) shown.set(viewerId, { kind: "sharing" });
   if (isChildWithoutControl(sharer, sharing.settings)) return shown;
 
-  const held = heldState(sharing.settings, now);
+  const held = heldState(sharing, now);
   if (held !== null) {
     for (const viewerId of wouldShareWithIds(sharer, sharing, family, now)) {
       shown.set(viewerId, held);
@@ -241,17 +336,21 @@ export function plannedSharing(
   if (!canShare(sharer)) return planned;
   const { settings } = sharing;
   const childWithoutControl = isChildWithoutControl(sharer, settings);
-  if (!childWithoutControl && settings.stopped) return planned;
+  if (!childWithoutControl && isStopped(sharing, now)) return planned;
   const start = childWithoutControl ? now : (activePause(settings, now) ?? now);
 
   const add = (viewerId: string, interval: SharingInterval): void => {
     planned.set(viewerId, [...(planned.get(viewerId) ?? []), interval]);
   };
-  for (const viewerId of baseViewerIds(sharer, sharing, family))
-    add(viewerId, { from: start, to: null });
+  const baseEnd =
+    !childWithoutControl && settings.onForSharesOnly ? lastShareEnd(sharing.temporaryShares) : null;
+  if (baseEnd === null || baseEnd > start) {
+    for (const viewerId of baseViewerIds(sharer, sharing, family))
+      add(viewerId, { from: start, to: baseEnd });
+  }
   const eligible = eligibleViewerIds(sharer, family);
   for (const share of sharing.temporaryShares) {
-    const from = maxDate(share.from, start);
+    const from = laterOf(share.from, start);
     if (share.until !== null && share.until <= from) continue;
     for (const viewerId of share.viewerIds) {
       if (eligible.has(viewerId)) add(viewerId, { from, to: share.until });
@@ -296,13 +395,26 @@ function eligibleViewerIds(
   );
 }
 
-function isHeld(settings: SharingSettings, now: Date): boolean {
-  return settings.stopped || activePause(settings, now) !== null;
+/** Whether location is Off, also once the last share it was on for has ended. */
+export function isStopped({ settings, temporaryShares }: MemberSharing, now: Date): boolean {
+  if (settings.stopped) return true;
+  return (
+    settings.onForSharesOnly && !temporaryShares.some((share) => isTemporaryShareActive(share, now))
+  );
 }
 
-function heldState(settings: SharingSettings, now: Date): ShownState | null {
-  if (settings.stopped) return { kind: "not-sharing" };
-  const until = activePause(settings, now);
+/** When the last of the shares ends; null when one lasts until it is stopped. */
+function lastShareEnd(shares: readonly TemporaryShare[]): Date | null {
+  return shares.reduce<Date | null>((latest, share) => laterEnd(latest, share.until), SINCE_ALWAYS);
+}
+
+function isHeld(sharing: MemberSharing, now: Date): boolean {
+  return isStopped(sharing, now) || activePause(sharing.settings, now) !== null;
+}
+
+function heldState(sharing: MemberSharing, now: Date): ShownState | null {
+  if (isStopped(sharing, now)) return { kind: "not-sharing" };
+  const until = activePause(sharing.settings, now);
   return until === null ? null : { kind: "paused", until };
 }
 
@@ -315,7 +427,7 @@ function wouldShareWithIds(
 ): ReadonlySet<string> {
   const unheld: MemberSharing = {
     ...sharing,
-    settings: { ...sharing.settings, pausedUntil: null, stopped: false },
+    settings: { ...sharing.settings, pausedUntil: null, stopped: false, onForSharesOnly: false },
   };
   return sharingViewerIds(sharer, unheld, family, now);
 }
@@ -343,9 +455,9 @@ function merged(intervals: readonly SharingInterval[]): SharingInterval[] {
 
 function laterEnd(a: Date | null, b: Date | null): Date | null {
   if (a === null || b === null) return null;
-  return maxDate(a, b);
+  return laterOf(a, b);
 }
 
-function maxDate(a: Date, b: Date): Date {
+export function laterOf(a: Date, b: Date): Date {
   return a >= b ? a : b;
 }

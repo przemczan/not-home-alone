@@ -31,14 +31,14 @@ import kotlinx.serialization.encoding.*
 /**
  * The switch as it is now.
  *
- * @param on Whether the caller's location is used for their own reminders.
+ * @param on Whether the caller's location is on, so their own reminders can come. Always false for a Child without control, who has no switch and whose reminders come anyway.
  * @param blockedBy Why the caller can't switch it on here, or null when they can: `view-only`, they can't send their location; `child-without-control`, they always share, so need no switch; `shared-device`, this session never sends a location.
  */
 @Serializable
 
 data class SetOwnLocationForReminders200Response (
 
-    /* Whether the caller's location is used for their own reminders. */
+    /* Whether the caller's location is on, so their own reminders can come. Always false for a Child without control, who has no switch and whose reminders come anyway. */
     @SerialName(value = "on") @Required val on: kotlin.Boolean,
 
     /* Why the caller can't switch it on here, or null when they can: `view-only`, they can't send their location; `child-without-control`, they always share, so need no switch; `shared-device`, this session never sends a location. */

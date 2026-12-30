@@ -66,6 +66,13 @@ export const memberLeftPlaceEvent = defineLiveEvent("location.member-left-place"
  */
 export const remindersChangedEvent = defineLiveEvent("location.reminders-changed", {});
 
+/**
+ * The member's own location settings changed on any of their devices: the switch, who sees them, a
+ * "Share for a while", or what connections may know. Only that member hears it; their settings
+ * refetch (docs/location/decisions/0012-one-location-switch.md#the-api).
+ */
+export const ownLocationChangedEvent = defineLiveEvent("location.own-location-changed", {});
+
 /** Every live event of Location; they carry ids only. */
 export const locationEvents = [
   memberShownEvent,
@@ -77,6 +84,7 @@ export const locationEvents = [
   memberArrivedAtPlaceEvent,
   memberLeftPlaceEvent,
   remindersChangedEvent,
+  ownLocationChangedEvent,
 ] as const;
 
 export type LocationLiveEvent = LiveEventPayload<(typeof locationEvents)[number]>;

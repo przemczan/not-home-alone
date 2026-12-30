@@ -401,6 +401,8 @@ describe("the sharing repositories", () => {
       chosenViewerIds: [kid, dad],
       pausedUntil: at,
       stopped: true,
+      onSince: at,
+      onForSharesOnly: true,
       decidesOwnLocation: true,
       noticeShownAt: at,
       checkInRecipientIds: [kid],

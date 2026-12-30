@@ -1,8 +1,12 @@
 import { LocationMemberNotAllowed } from "../domain/errors.ts";
 import {
-  activePause,
+  isChildWithoutControl,
   isEligibleViewer,
+  isStopped,
+  locationState,
+  pauseEnd,
   type LocationMember,
+  type LocationState,
   type MemberSharing,
   type TemporaryShare,
 } from "../domain/who-sees-whom.ts";
@@ -11,6 +15,7 @@ import type { Actor } from "./actor.ts";
 
 /** A member's own sharing settings as they read them. */
 export interface OwnSharing {
+  readonly location: LocationState;
   readonly shareWith: readonly string[];
   readonly pausedUntil: Date | null;
   readonly stopped: boolean;
@@ -35,9 +40,11 @@ export function ownSharingOf(
 ): OwnSharing {
   const { settings } = sharing;
   return {
+    location: locationState(member, sharing, now),
     shareWith: settings.chosenViewerIds,
-    pausedUntil: activePause(settings, now),
-    stopped: settings.stopped,
+    pausedUntil: pauseEnd(member, sharing, now),
+    // Whatever is stored, a Child without control can't stop.
+    stopped: !isChildWithoutControl(member, settings) && isStopped(sharing, now),
     temporaryShares: sharing.temporaryShares.filter(
       (share) => share.until === null || share.until > now,
     ),

@@ -28,8 +28,11 @@ export interface WhatIsKnown {
   readonly isAnyPlaceTicked: boolean;
   /** Whether their permission on Location lets them send. */
   readonly canSend: boolean;
+  /** Whether their location is On, whoever sees them. */
+  readonly isOn: boolean;
+  /** Whether someone sees them now. */
   readonly isSharing: boolean;
-  /** Whether they allowed sending for connections without sharing. */
+  /** Whether their yes also covers On with nobody. */
   readonly withoutSharing: boolean;
   /** Null when a phone of theirs was told to send for connections. */
   readonly phoneNotSending: PhoneNotSending | null;
@@ -41,6 +44,7 @@ export interface WhatIsKnown {
 export function unknownReason(known: WhatIsKnown, now: Date): UnknownReason | null {
   if (!known.isAnyPlaceTicked) return "no-place-ticked";
   if (!known.canSend) return "view-only";
+  if (!known.isOn) return "not-sharing";
   if (!known.isSharing) {
     if (!known.withoutSharing) return "not-sharing";
     if (known.phoneNotSending !== null) return known.phoneNotSending;
