@@ -361,6 +361,8 @@ val jvmTest = tasks.named<Test>("jvmTest") {
     // every 100 classes keeps it within the run environment's memory.
     maxHeapSize = "512m"
     forkEvery = 100
+    // The most that pays off within that memory (docs/architecture/research/checks-duration.md, option A).
+    maxParallelForks = 3
     usePinnedFonts()
     val repository = file("../../..")
     inputs

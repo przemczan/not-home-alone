@@ -1,6 +1,7 @@
 # Why the checks take so long, and how to speed them up
 
-Measured on 2026-12-30 at commit `7c04a5da6`. A proposal: nothing here is built yet.
+Measured on 2026-12-30 at commit `7c04a5da6`. Options A and B, the first two follow-ups, are
+built since; the rest is a proposal. "Now" means before them.
 
 ## Summary
 
@@ -143,8 +144,8 @@ The gains of A and B need free CPUs. Every Task's run environment may use the sa
 
 ## Recommended order, as follow-up Tasks
 
-1. **Run the mobile app's JVM tests in three processes:** option A.
-2. **Run the browser tests with three workers:** option B, with the outdated comment replaced by these figures.
+1. **Run the mobile app's JVM tests in three processes:** option A. Built on 2026-12-30.
+2. **Run the browser tests with three workers:** option B, with the outdated comment replaced by these figures. Built on 2026-12-30.
 3. **Rerun only the test that reads the server when the server changes:** option C.
 4. **Fix two tests that fail at random:** both failed once during these measurements, and each such failure costs a whole run.
    - `ShellScreenshotTest`, screen `3.1-just-say-it-failed-dark`: the text field had lost focus when the picture was taken. It failed in 1 of 7 runs, with one JVM.
