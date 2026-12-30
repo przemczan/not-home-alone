@@ -1,0 +1,4 @@
+Nowości:
+• Decide every use of a member's location by one switch in the mobile app
+• Decide every use of a member's location by one switch in the web app
+• Decide every use of a member's location by one switch on the server
