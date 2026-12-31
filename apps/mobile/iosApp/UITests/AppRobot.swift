@@ -218,9 +218,9 @@ struct AppRobot {
         answer.tap()
     }
 
-    /// Whether a question of iOS's own shows, with this button.
-    func systemOffers(_ button: String) -> Bool {
-        springboardButton([button]).exists
+    /// Whether a question of iOS's own shows, with a button that has one of the labels.
+    func systemOffers(_ labels: String...) -> Bool {
+        springboardButton(labels).exists
     }
 
     /// Keeps what a run found out, for a person to read, where either outcome is fine.

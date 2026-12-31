@@ -39,9 +39,16 @@ private struct AppLockJourney {
     private func switchOn() async throws {
         try openAppLockSetting()
         try robot.tap(containing: "Ask to unlock the app")
-        // iOS asks once whether the app may use Face ID; its button differs between versions.
-        try robot.answerSystem("OK", "Allow")
-        try await showMatchingFace(until: "The app lock is on") { robot.isShown("Lock again") }
+        try await server.waitUntil("The app lock is on") {
+            if robot.isShown("Lock again") { return true }
+            // An iPhone asks once whether the app may use Face ID, which the Simulator of iOS 26 doesn't.
+            if robot.systemOffers("OK", "Allow") {
+                try robot.answerSystem("OK", "Allow")
+            } else {
+                SimulatedFace.matching.show()
+            }
+            return false
+        }
         try robot.tap(containing: "At once")
         robot.keepScreenshot("app-lock-setting")
     }

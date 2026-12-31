@@ -74,8 +74,9 @@ The Simulator can't tell:
 - location in daily life: battery use, following real movement, waking after a
   rest and after a restart
   ([0038](decisions/0038-sharing-this-phones-location-on-ios.md#limits))
-- the app lock with a real sensor: the Simulator only imitates one. So Touch ID,
-  the passcode after a face that fails, and how fast the cover hides the app
+- the app lock with a real sensor: the Simulator only imitates one, and never
+  asked whether the app may use Face ID. So that question, Touch ID, the passcode
+  after a face that fails, and how fast the cover hides the app
   ([what to try](#the-app-lock))
 - a passkey, or an account from another provider, in the browser sheet
 - a server reached from outside the home, and a change of network on the way
