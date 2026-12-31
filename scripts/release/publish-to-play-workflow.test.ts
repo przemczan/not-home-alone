@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LISTING_FOLDER } from "../../tools/mobile-release/src/store-listing.ts";
 import {
   actionLines,
   job,
@@ -72,10 +73,24 @@ describe("the publish to Play workflow", () => {
     expect(publish).toContain('"$APP_TAG" != mobile-beta-v* ]]; then args+=(--listing); fi');
   });
 
-  it("publishes the verified bundle of that release, with the changelogs of the app's own tag", () => {
-    const verified = publish.indexOf("run: node scripts/release/verify.ts dist/release");
+  it("runs its own commit's scripts, with the app's tag beside them", () => {
+    const [own = "", tag = "", ...others] = publish
+      .split(/^ {6}- /m)
+      .filter((step) => step.startsWith("uses: actions/checkout@"));
 
-    expect(publish).toContain("ref: refs/tags/${{ steps.release.outputs.app_tag }}");
+    expect(others).toEqual([]);
+    expect(own).not.toMatch(/^ {10}(ref|path|repository):/m);
+    expect(tag).toMatch(/^ {10}ref: refs\/tags\/\$\{\{ steps\.release\.outputs\.app_tag \}\}$/m);
+    expect(tag).toMatch(/^ {10}path: app-tag$/m);
+    for (const checkout of [own, tag]) expect(checkout).toContain("persist-credentials: false");
+    expect(publish).not.toMatch(/node app-tag\/|working-directory:|\bcd /);
+  });
+
+  it("publishes the verified bundle of that release, with the keys, changelogs and listing of the app's own tag", () => {
+    const verified = publish.indexOf(
+      "run: node scripts/release/verify.ts dist/release --keys app-tag/deploy/keys/release-signing\n",
+    );
+
     expect(publish).toContain(
       'gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist/release',
     );
@@ -86,6 +101,7 @@ describe("the publish to Play workflow", () => {
     expect(publish).toContain(
       '--aab "dist/release/nothomealone-$VERSION.aab" --track "$TRACK" --mode "$MODE"',
     );
+    expect(publish).toContain(`--listing-folder app-tag/${LISTING_FOLDER})`);
     expect(publish).toContain("TRACK: ${{ inputs.track }}");
     expect(publish).toContain("MODE: ${{ inputs.mode }}");
   });

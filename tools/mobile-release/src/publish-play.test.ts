@@ -10,6 +10,7 @@ import {
   summaryLine,
   type PublishArguments,
 } from "./publish-play.ts";
+import { LISTING_FOLDER } from "./store-listing.ts";
 import type { TrackRelease } from "./track-releases.ts";
 
 const base = [
@@ -33,7 +34,13 @@ describe("parsePublishArguments", () => {
       track: "internal",
       mode: "live",
       listing: false,
+      listingFolder: LISTING_FOLDER,
     });
+  });
+
+  it("takes the folder the listing and changelogs are read from", () => {
+    const argv = [...base, "--listing-folder", "app-tag/listing"];
+    expect(parsePublishArguments(argv).listingFolder).toBe("app-tag/listing");
   });
 
   it("takes --listing", () => {
@@ -62,19 +69,32 @@ describe("parsePublishArguments", () => {
   });
 });
 
-const release = (status: "draft" | "completed") =>
-  ({ name: "1.2.3", versionCodes: ["1020399"], status }) as const;
+const published = (status: "draft" | "completed", sentForReview = true) =>
+  ({ release: { name: "1.2.3", versionCodes: ["1020399"], status }, sentForReview }) as const;
 
 describe("summaryLine", () => {
   it("asks to publish a draft", () => {
-    expect(summaryLine({ track: "production", versionName: "1.2.3" }, release("draft"))).toBe(
+    expect(summaryLine({ track: "production", versionName: "1.2.3" }, published("draft"))).toBe(
       "Play production: 1.2.3 (draft). Publish the draft in Play Console\n",
     );
   });
 
   it("says a live release is live", () => {
-    expect(summaryLine({ track: "internal", versionName: "1.2.3" }, release("completed"))).toBe(
+    expect(summaryLine({ track: "internal", versionName: "1.2.3" }, published("completed"))).toBe(
       "Play internal: 1.2.3 (live)\n",
+    );
+  });
+
+  it("asks to send changes for review that Play didn't, and calls no such release live", () => {
+    expect(
+      summaryLine({ track: "alpha", versionName: "1.2.3" }, published("completed", false)),
+    ).toBe(
+      "Play alpha: 1.2.3 (not sent for review). Send the changes for review in Play Console, under Publishing overview\n",
+    );
+    expect(
+      summaryLine({ track: "production", versionName: "1.2.3" }, published("draft", false)),
+    ).toBe(
+      "Play production: 1.2.3 (draft, not sent for review). Publish the draft in Play Console, then send the changes for review there, under Publishing overview\n",
     );
   });
 });
@@ -87,20 +107,18 @@ function fakeEdit(bundles: number[], uploaded = 1020399) {
     setTrackReleases: vi.fn<PlayEdit["setTrackReleases"]>(async () => undefined),
     updateListing: vi.fn<PlayEdit["updateListing"]>(async () => undefined),
     replaceImages: vi.fn<PlayEdit["replaceImages"]>(async () => undefined),
-    commit: vi.fn<PlayEdit["commit"]>(async () => undefined),
+    commit: vi.fn<PlayEdit["commit"]>(async () => ({ sentForReview: true })),
     discard: vi.fn<PlayEdit["discard"]>(async () => undefined),
   } satisfies PlayEdit;
 }
 
 describe("publish", () => {
   let root: string;
-  const options: PublishArguments = {
-    ...parsePublishArguments(base),
-    listing: true,
-  };
+  let options: PublishArguments;
 
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), "publish-play-"));
+    options = { ...parsePublishArguments(base), listing: true, listingFolder: root };
     await mkdir(join(root, "en-US", "changelogs"), { recursive: true });
     await writeFile(join(root, "en-US", "title.txt"), "Home\n");
     await writeFile(join(root, "en-US", "short_description.txt"), "Short\n");
@@ -116,7 +134,7 @@ describe("publish", () => {
 
   it("uploads the bundle, updates the listing, sets the track with notes and commits", async () => {
     const edit = fakeEdit([]);
-    await publish(edit, options, root);
+    await publish(edit, options);
     expect(edit.uploadBundle).toHaveBeenCalledWith("app.aab");
     expect(edit.updateListing).toHaveBeenCalledWith("en-US", {
       title: "Home",
@@ -136,15 +154,24 @@ describe("publish", () => {
 
   it("does not upload a version code Play already has, nor the listing without --listing", async () => {
     const edit = fakeEdit([1020399]);
-    await publish(edit, { ...options, listing: false }, root);
+    await publish(edit, { ...options, listing: false });
     expect(edit.uploadBundle).not.toHaveBeenCalled();
     expect(edit.updateListing).not.toHaveBeenCalled();
     expect(edit.commit).toHaveBeenCalledOnce();
   });
 
+  it("says when Play didn't send the changes for review", async () => {
+    const edit = fakeEdit([1020399]);
+    edit.commit.mockResolvedValue({ sentForReview: false });
+    expect(await publish(edit, options)).toMatchObject({
+      release: { status: "completed" },
+      sentForReview: false,
+    });
+  });
+
   it("refuses a bundle with another version code and commits nothing", async () => {
     const edit = fakeEdit([], 10204);
-    await expect(publish(edit, options, root)).rejects.toThrow(/needs 1020399/);
+    await expect(publish(edit, options)).rejects.toThrow(/needs 1020399/);
     expect(edit.commit).not.toHaveBeenCalled();
   });
 });

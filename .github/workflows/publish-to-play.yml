@@ -1,7 +1,9 @@
 # Puts an Android app release made by Release onto a Google Play track (docs/mobile-app/releasing.md).
 # Never builds: the bundle is the signed one on that GitHub Release, checked against its signed
 # SHA256SUMS, and a version code Play already has is assigned to the track, not uploaded again. The
-# changelogs and listing are those of the app's own tag, mobile-v<version>, the release commit.
+# scripts are those of the commit this workflow runs from, so a fix to them also reaches releases made
+# before it. The changelogs, listing and pinned signing keys are those of the app's own tag,
+# mobile-v<version>, the release commit, checked out in app-tag/.
 # A beta (docs/installation/decisions/0026-beta-releases.md) goes to the internal track only, without the
 # listing: Release calls this workflow for it, and its pre-release's tag works here by hand too.
 # Production only ever gets a draft: its notes, rollout and publishing happen in Play Console.
@@ -101,7 +103,12 @@ jobs:
           echo "app_tag=$app_tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+      # After the checkout above, which empties the folder it checks out into.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
           ref: refs/tags/${{ steps.release.outputs.app_tag }}
+          path: app-tag
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -116,7 +123,7 @@ jobs:
             exit 1
           fi
       - name: Verify
-        run: node scripts/release/verify.ts dist/release
+        run: node scripts/release/verify.ts dist/release --keys app-tag/deploy/keys/release-signing
       - name: Publish
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -126,7 +133,8 @@ jobs:
           MODE: ${{ inputs.mode }}
           LISTING: ${{ inputs.listing }}
         run: |
-          args=(--release "$APP_TAG" --aab "dist/release/nothomealone-$VERSION.aab" --track "$TRACK" --mode "$MODE")
+          args=(--release "$APP_TAG" --aab "dist/release/nothomealone-$VERSION.aab" --track "$TRACK" --mode "$MODE"
+            --listing-folder app-tag/apps/mobile/fastlane/metadata/android)
           # The listing is on by default, and a beta never updates it.
           if [[ "$LISTING" == "true" && "$APP_TAG" != mobile-beta-v* ]]; then args+=(--listing); fi
           node tools/mobile-release/src/publish-play.ts "${args[@]}"

@@ -345,10 +345,24 @@ too when commits since its last release call for a new version, as
 
 It never builds: it downloads the whole GitHub Release and verifies it
 against its signed `SHA256SUMS`, and a version code Play already has is
-assigned to the track, not uploaded again. Its changelogs are those at the
-app's tag, `mobile-v<version>` or a beta's `mobile-beta-v<version>`.
+assigned to the track, not uploaded again. Its changelogs, listing and pinned
+signing keys are those at the app's tag, `mobile-v<version>` or a beta's
+`mobile-beta-v<version>`. Its scripts are those of the branch the workflow runs
+from, so a fix on `main` also works for a release made before it: start a new
+run from `main`, as **Re-run failed jobs** uses the old run's commit.
 **Production is always a draft:** set the notes and rollout and publish it in
 Play Console **(you)**.
+
+#### When the changes weren't sent for review
+
+The job summary says **not sent for review** when Play took the release but
+won't send the app's changes for review by itself, which can happen after it
+rejected an earlier version. The run passed, but nothing reaches testers or users
+yet **(you)**:
+
+1. For a draft, set its notes and rollout and publish it in Play Console.
+2. Open **Publishing overview** in Play Console, fix any problem it names, and
+   send the changes for review.
 
 ### F-Droid
 

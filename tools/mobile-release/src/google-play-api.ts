@@ -11,6 +11,7 @@ const SCOPE = "https://www.googleapis.com/auth/androidpublisher";
 const API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications";
 const UPLOAD_API =
   "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications";
+const NOT_SENT_FOR_REVIEW = "changesNotSentForReview";
 const STATUSES: readonly unknown[] = ["completed", "draft", "inProgress", "halted"];
 
 export type FetchFunction = typeof globalThis.fetch;
@@ -19,6 +20,18 @@ export type ImageType = (typeof IMAGE_TYPES)[number];
 
 export class GooglePlayError extends Error {
   override readonly name = "GooglePlayError";
+}
+
+/** An HTTP error Play answered with. */
+class PlayResponseError extends GooglePlayError {
+  readonly status: number;
+  readonly body: string;
+
+  constructor(what: string, status: number, body: string) {
+    super(`${what} -> HTTP ${status}: ${body.slice(0, 1000)}`);
+    this.status = status;
+    this.body = body;
+  }
 }
 
 export interface ServiceAccount {
@@ -33,6 +46,11 @@ export interface ListingTexts {
   readonly fullDescription: string;
 }
 
+export interface CommittedEdit {
+  /** False when the changes wait in Play Console for someone to send them for review. */
+  readonly sentForReview: boolean;
+}
+
 /** An open edit of a Play listing: change it, then `commit` or `discard` it as a whole. */
 export interface PlayEdit {
   /** Version codes of every bundle the app has on Play, on any track. */
@@ -44,7 +62,7 @@ export interface PlayEdit {
   updateListing(language: string, texts: ListingTexts): Promise<void>;
   /** Replaces all of a language's images of one type with [files]. */
   replaceImages(language: string, imageType: ImageType, files: readonly string[]): Promise<void>;
-  commit(): Promise<void>;
+  commit(): Promise<CommittedEdit>;
   discard(): Promise<void>;
 }
 
@@ -161,12 +179,29 @@ export async function openEdit(
       }
     },
     async commit() {
-      await call("POST", `${edit}:commit`);
+      try {
+        await call("POST", `${edit}:commit`);
+        return { sentForReview: true };
+      } catch (error) {
+        if (!mustBeSentForReviewByHand(error)) throw error;
+      }
+      // Only when Play asks for it: Play refuses the parameter while it can send changes by itself.
+      await call("POST", `${edit}:commit?${NOT_SENT_FOR_REVIEW}=true`);
+      return { sentForReview: false };
     },
     async discard() {
       await call("DELETE", edit);
     },
   };
+}
+
+/** Whether Play refused a commit because the app's changes can't be sent for review automatically. */
+function mustBeSentForReviewByHand(error: unknown): boolean {
+  return (
+    error instanceof PlayResponseError &&
+    error.status === 400 &&
+    error.body.includes(NOT_SENT_FOR_REVIEW)
+  );
 }
 
 function encode(value: unknown): string {
@@ -202,9 +237,7 @@ async function accessToken(
 
 async function parsed(response: Response, what: string): Promise<unknown> {
   const text = await response.text();
-  if (!response.ok) {
-    throw new GooglePlayError(`${what} -> HTTP ${response.status}: ${text.slice(0, 1000)}`);
-  }
+  if (!response.ok) throw new PlayResponseError(what, response.status, text);
   return text ? JSON.parse(text) : {};
 }
 

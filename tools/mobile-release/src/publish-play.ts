@@ -5,6 +5,9 @@
 //
 //   node tools/mobile-release/src/publish-play.ts --release mobile-v1.2.3 --aab <file>
 //     --track internal|alpha|beta|production --mode live|draft [--listing]
+//     [--listing-folder <fastlane metadata/android folder>]
+//
+// The texts, images and changelogs come from --listing-folder, this repository's own by default.
 //
 // A beta's tag, mobile-beta-v1.2.3-beta.1, goes to the internal track alone, never with the listing
 // (docs/installation/decisions/0026-beta-releases.md).
@@ -33,7 +36,7 @@ export const PACKAGE_NAME = "com.notnullsoft.nothomealone";
 
 const USAGE =
   "Usage: node tools/mobile-release/src/publish-play.ts --release mobile-v<version> --aab <file> " +
-  `--track ${TRACKS.join("|")} --mode ${MODES.join("|")} [--listing]`;
+  `--track ${TRACKS.join("|")} --mode ${MODES.join("|")} [--listing] [--listing-folder <folder>]`;
 
 export class PublishUsageError extends Error {
   override readonly name = "PublishUsageError";
@@ -51,6 +54,14 @@ export interface PublishArguments {
   readonly track: Track;
   readonly mode: Mode;
   readonly listing: boolean;
+  /** Where the listing's texts and images, and the changelogs, are read from. */
+  readonly listingFolder: string;
+}
+
+export interface PublishedRelease {
+  readonly release: RequestedRelease;
+  /** False when the changes wait in Play Console for someone to send them for review. */
+  readonly sentForReview: boolean;
 }
 
 /** Parses the command line, or throws a usage error saying what is wrong. */
@@ -65,6 +76,7 @@ export function parsePublishArguments(argv: readonly string[]): PublishArguments
         track: { type: "string" },
         mode: { type: "string" },
         listing: { type: "boolean" },
+        "listing-folder": { type: "string", default: LISTING_FOLDER },
       },
       strict: true,
     }));
@@ -102,17 +114,30 @@ export function parsePublishArguments(argv: readonly string[]): PublishArguments
     track,
     mode,
     listing: values.listing === true,
+    listingFolder: values["listing-folder"],
   };
 }
 
 /** The line a run adds to the job summary. */
 export function summaryLine(
   options: { track: string; versionName: string },
-  release: RequestedRelease,
+  { release, sentForReview }: PublishedRelease,
 ): string {
-  const status = release.status === "draft" ? "draft" : "live";
-  const next = release.status === "draft" ? ". Publish the draft in Play Console" : "";
-  return `Play ${options.track}: ${options.versionName} (${status})${next}\n`;
+  const isDraft = release.status === "draft";
+  const summary = (status: string, next = "") =>
+    `Play ${options.track}: ${options.versionName} (${status})${next}\n`;
+  if (sentForReview) {
+    return isDraft ? summary("draft", ". Publish the draft in Play Console") : summary("live");
+  }
+  return isDraft
+    ? summary(
+        "draft, not sent for review",
+        ". Publish the draft in Play Console, then send the changes for review there, under Publishing overview",
+      )
+    : summary(
+        "not sent for review",
+        ". Send the changes for review in Play Console, under Publishing overview",
+      );
 }
 
 async function ensureBundle(edit: PlayEdit, options: PublishArguments): Promise<void> {
@@ -145,24 +170,23 @@ async function updateListing(edit: PlayEdit, root: string): Promise<void> {
 export async function publish(
   edit: PlayEdit,
   options: PublishArguments,
-  listingRoot: string = LISTING_FOLDER,
-): Promise<RequestedRelease> {
+): Promise<PublishedRelease> {
   await ensureBundle(edit, options);
-  if (options.listing) await updateListing(edit, listingRoot);
+  if (options.listing) await updateListing(edit, options.listingFolder);
   const release = requestedRelease({
     track: options.track,
     mode: options.mode,
     versionCode: options.versionCode,
     versionName: options.versionName,
-    releaseNotes: await releaseNotesOf(listingRoot, options.versionCode),
+    releaseNotes: await releaseNotesOf(options.listingFolder, options.versionCode),
   });
   const releases = trackReleasesAfter(await edit.trackReleases(options.track), release);
   await edit.setTrackReleases(options.track, releases);
-  await edit.commit();
+  const { sentForReview } = await edit.commit();
   console.log(
     `${options.track}: ${releases.map((each) => `${each.name} ${each.status}`).join(", ")}`,
   );
-  return release;
+  return { release, sentForReview };
 }
 
 async function main(): Promise<number> {
@@ -181,11 +205,11 @@ async function main(): Promise<number> {
   }
   const edit = await openEdit(PACKAGE_NAME, serviceAccountJson);
   try {
-    const release = await publish(edit, options);
+    const published = await publish(edit, options);
     const summary = process.env["GITHUB_STEP_SUMMARY"];
-    const line = summaryLine(options, release);
+    const line = summaryLine(options, published);
+    console.log(line.trim());
     if (summary) await appendFile(summary, line);
-    else console.log(line.trim());
     return 0;
   } catch (error) {
     await edit.discard().catch(() => undefined);
