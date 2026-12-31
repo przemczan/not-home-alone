@@ -3,6 +3,7 @@ package com.nothomealone.location.setup
 import android.Manifest
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.nothomealone.applock.AppTrips
 import com.nothomealone.platform.ShownActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -22,7 +23,7 @@ class AndroidPhoneSetupBeforeAndroid10Test {
     fun locationAloneSharesInTheBackgroundAndNoPhysicalActivityIsAsked() {
         shadowOf(application).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
 
-        val setup = AndroidPhoneSetup(application, ShownActivity(), offersPhysicalActivity = true)
+        val setup = AndroidPhoneSetup(application, ShownActivity(), AppTrips(), offersPhysicalActivity = true)
         val phone = setup.read()
 
         assertTrue(phone.background)

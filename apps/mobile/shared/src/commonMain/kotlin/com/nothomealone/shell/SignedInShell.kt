@@ -26,11 +26,13 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.nothomealone.admin.MembersRoute
+import com.nothomealone.applock.coveredByAppLock
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
 import com.nothomealone.chat.SendToRoute
 import com.nothomealone.chat.share.ShareInbox
+import com.nothomealone.chat.share.SharedContent
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.links.LocalLinkedModules
 import com.nothomealone.links.linkedModulesOf
@@ -301,7 +303,10 @@ private fun TrackModulesOnBackStack(
     DisposableEffect(modulesOnBackStack) { onDispose { modulesOnBackStack.update(emptySet()) } }
 }
 
-/** Pushes Send to over the screen shown while a share waits, unless it shows already. [onOpen] first closes what covers the screens. */
+/**
+ * Pushes Send to over the screen shown while a share waits, unless it shows already. A share that comes while the app lock
+ * covers the screens waits for it to open. [onOpen] first closes what covers the screens.
+ */
 @Composable
 private fun ShowPendingShare(
     navigation: ShellNavigation,
@@ -309,8 +314,13 @@ private fun ShowPendingShare(
     onOpen: () -> Unit,
 ) {
     val pending by shareInbox.pending.collectAsStateWithLifecycle()
-    LaunchedEffect(navigation, pending) {
-        if (pending == null) return@LaunchedEffect
+    val covered = coveredByAppLock()
+    // Once for each share: unlocking again must not open it over a screen the member went on to.
+    var opened by remember { mutableStateOf<SharedContent?>(null) }
+    LaunchedEffect(navigation, pending, covered) {
+        if (pending == null) opened = null
+        if (pending == opened || covered) return@LaunchedEffect
+        opened = pending
         onOpen()
         val shown = screensOf(navigation.navController.currentBackStack.value).lastOrNull()
         if (shown?.destination?.hasRoute<SendToRoute>() != true) navigation.push(SendToRoute)
@@ -319,7 +329,8 @@ private fun ShowPendingShare(
 
 /**
  * Opens the tapped push waiting in [taps] once [modulesKnown], so a link into a switched-off module shows
- * the notifications list rather than the module; if the modules fail to load, it opens as if they were on.
+ * the notifications list rather than the module; if the modules fail to load, it opens as if they were on. While the app
+ * lock covers the screens it waits too.
  * [onOpen] first closes what covers the screens. The in-app notification is marked read in [scope], which
  * outlives the tap, and the list and the unread count load again from the server once it is; a failure leaves
  * it unread, as the member can still mark it in the list.
@@ -334,9 +345,10 @@ private fun ShowTappedNotification(
     onOpen: () -> Unit,
 ) {
     val pending by taps.pending.collectAsStateWithLifecycle()
-    LaunchedEffect(navigation, pending, modulesKnown) {
+    val covered = coveredByAppLock()
+    LaunchedEffect(navigation, pending, modulesKnown, covered) {
         val tap = pending ?: return@LaunchedEffect
-        if (!modulesKnown) return@LaunchedEffect
+        if (!modulesKnown || covered) return@LaunchedEffect
         onOpen()
         navigation.openFromNotification(tap.link)
         taps.opened(tap)

@@ -1,9 +1,15 @@
 package com.nothomealone.di
 
 import android.content.Context
+import android.os.Build
+import android.os.SystemClock
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
+import com.nothomealone.applock.AndroidUnlockPrompt
+import com.nothomealone.applock.RecentApps
+import com.nothomealone.applock.UnlockPrompt
+import com.nothomealone.applock.WindowsInUse
 import com.nothomealone.appupdate.AndroidAppInstaller
 import com.nothomealone.appupdate.AppInstaller
 import com.nothomealone.appupdate.AppUpdateCache
@@ -60,6 +66,7 @@ import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.platform.SecureStore
 import com.nothomealone.platform.ShownActivity
 import com.nothomealone.platform.TextSharer
+import com.nothomealone.platform.TimeSinceStart
 import com.nothomealone.settings.AndroidOpenSourceLibraries
 import com.nothomealone.settings.OpenSourceLibraries
 import io.ktor.client.engine.HttpClientEngine
@@ -70,6 +77,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.binds
 import org.koin.dsl.module
 import java.io.File
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Needs the application's [Context], which the app module registers through initKoin's config. */
 actual val platformModule: Module =
@@ -90,7 +98,12 @@ actual val platformModule: Module =
         single<TextSharer> { AndroidTextSharer(get(), get()) }
         // The F-Droid build's; the Play build's flavor module replaces it (docs/mobile-app/decisions/0011).
         single<PhoneAccountSignIn> { PhoneAccountSignIn.Unavailable }
-        single<PasskeyPrompt> { CredentialManagerPasskeyPrompt(get()) }
+        single<PasskeyPrompt> { CredentialManagerPasskeyPrompt(get(), get()) }
+        // MainActivity attaches itself to it.
+        single { AndroidUnlockPrompt(get(), get()) } bind UnlockPrompt::class
+        single { WindowsInUse(get(), get()) }
+        single { RecentApps(hidingBlocksScreenshots = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) }
+        single { TimeSinceStart { SystemClock.elapsedRealtime().milliseconds } }
         single<NetworkMonitor> { AndroidNetworkMonitor(get()) }
         single<AppForeground> { AndroidAppForeground() }
         single<OpenSourceLibraries> { AndroidOpenSourceLibraries(get()) }
@@ -102,7 +115,7 @@ actual val platformModule: Module =
         // A file shared from chat waits in the cache until the next share, or sign-out.
         single { AndroidFileTransfers(get(), get(), get()) } binds arrayOf(FileTransfers::class, SignOutCleaner::class)
         single<PushConnector> { AndroidPushConnector(get()) }
-        single<NotificationPermission> { AndroidNotificationPermission(get(), get()) }
+        single<NotificationPermission> { AndroidNotificationPermission(get(), get(), get()) }
         single { NotificationPresenter(get()) }
         // Location sharing (docs/location/android.md). The source and movement detector are the F-Droid
         // build's, which the Play build's flavor module replaces (docs/location/decisions/0003).
@@ -119,7 +132,7 @@ actual val platformModule: Module =
         single<PauseEndAlarm> { AndroidPauseEndAlarm(get()) }
         single { SendingWithoutSharing(canSend = true) }
         // The F-Droid build's, without "Physical activity"; the Play build's flavor module offers it (docs/location/android.md).
-        single<PhoneSetup> { AndroidPhoneSetup(get(), get(), offersPhysicalActivity = false) }
+        single<PhoneSetup> { AndroidPhoneSetup(get(), get(), get(), offersPhysicalActivity = false) }
         // The measuring build's module, loaded later, replaces it (docs/location/measuring.md).
         single<LocationJournal> { LogcatLocationJournal }
         // MapLibre in both builds; the Play build's flavor module adds Google Maps (docs/location/maps.md#map-libraries).

@@ -7,6 +7,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
+import com.nothomealone.applock.AndroidUnlockPrompt
+import com.nothomealone.applock.AppLock
+import com.nothomealone.applock.AppTrips
+import com.nothomealone.applock.WindowsInUse
+import com.nothomealone.applock.hideFromRecentAppsWith
 import com.nothomealone.auth.AppLinkInbox
 import com.nothomealone.chat.share.ShareInbox
 import com.nothomealone.chat.share.sharedContentBundle
@@ -27,15 +32,24 @@ import org.koin.java.KoinJavaComponent.get
  * that task back, which shows the app that shared again. A tap on a shown push opens it too, and waits in
  * [NotificationTaps] for the shell like a share; a push with an action, such as "locate now", is handed to
  * its handler once the activity is on screen, as Android lets a foreground app start its service.
+ *
+ * It also tells the app lock what only an activity knows: that the app was opened from closed, and each screen it opens
+ * for an answer (docs/mobile-app/decisions/0043).
  */
 class MainActivity : ComponentActivity() {
     private val shareInbox: ShareInbox get() = get(ShareInbox::class.java)
+    private val trips: AppTrips get() = get(AppTrips::class.java)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         get<ShownActivity>(ShownActivity::class.java).attach(this)
+        get<AndroidUnlockPrompt>(AndroidUnlockPrompt::class.java).attach(this)
+        val appLock = get<AppLock>(AppLock::class.java)
+        hideFromRecentAppsWith(appLock)
+        get<WindowsInUse>(WindowsInUse::class.java).follow(window.decorView)
         if (savedInstanceState == null) {
+            appLock.openedFromClosed()
             deliverAppLink(intent)
             deliverShare(intent)
             deliverNotificationTap(intent)
@@ -45,8 +59,30 @@ class MainActivity : ComponentActivity() {
             savedInstanceState.getBundle(PENDING_SHARE)?.let { shareInbox.deliver(sharedContentFrom(it)) }
         }
         lifecycleScope.launch { shareInbox.leaves.collect { moveTaskToBack(true) } }
-        // System back on the version prompt closes the app.
-        setContent { App(debugTools = BuildConfig.DEBUG, onLeaveApp = { finish() }) }
+        // System back on the version prompt closes the app; on the lock screen it keeps the app, and any unsaved text.
+        setContent { App(debugTools = BuildConfig.DEBUG, onLeaveApp = { finish() }, onHideApp = { moveTaskToBack(true) }) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        trips.end()
+    }
+
+    // Every screen opened for an answer comes through here, such as the camera and the file pickers; one opened without
+    // waiting for an answer has a negative code.
+    override fun startActivityForResult(
+        intent: Intent,
+        requestCode: Int,
+        options: Bundle?,
+    ) {
+        if (requestCode < 0) return super.startActivityForResult(intent, requestCode, options)
+        trips.start()
+        try {
+            super.startActivityForResult(intent, requestCode, options)
+        } catch (failure: RuntimeException) {
+            trips.end()
+            throw failure
+        }
     }
 
     // singleTask: the sign-in code's return closes the Custom Tab on top and reaches this activity here,

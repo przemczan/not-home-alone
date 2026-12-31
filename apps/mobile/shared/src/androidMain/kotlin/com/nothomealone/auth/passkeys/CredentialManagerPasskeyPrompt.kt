@@ -13,6 +13,7 @@ import androidx.credentials.exceptions.CreateCredentialCancellationException
 import androidx.credentials.exceptions.CreateCredentialException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import com.nothomealone.applock.AppTrips
 import com.nothomealone.platform.ShownActivity
 
 /**
@@ -21,14 +22,14 @@ import com.nothomealone.platform.ShownActivity
  */
 class CredentialManagerPasskeyPrompt(
     private val shownActivity: ShownActivity,
+    private val trips: AppTrips,
 ) : PasskeyPrompt {
     override suspend fun create(optionsJson: String): PasskeyPromptResult {
         // The prompt shows over an activity; with none on screen there is nothing to show it over.
         val activity = shownActivity.current ?: return noActivity("create")
         return try {
-            CredentialManager
-                .create(activity)
-                .createCredential(activity, CreatePublicKeyCredentialRequest(optionsJson))
+            trips
+                .during { CredentialManager.create(activity).createCredential(activity, CreatePublicKeyCredentialRequest(optionsJson)) }
                 .toPromptResult()
         } catch (failure: CreateCredentialException) {
             failure.toPromptResult()
@@ -39,9 +40,8 @@ class CredentialManagerPasskeyPrompt(
         val activity = shownActivity.current ?: return noActivity("get")
         val request = GetCredentialRequest(listOf(GetPublicKeyCredentialOption(optionsJson)))
         return try {
-            CredentialManager
-                .create(activity)
-                .getCredential(activity, request)
+            trips
+                .during { CredentialManager.create(activity).getCredential(activity, request) }
                 .credential
                 .toPromptResult()
         } catch (failure: GetCredentialException) {

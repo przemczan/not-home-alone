@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.setSingletonImageLoaderFactory
+import com.nothomealone.applock.AppLockHost
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.ServerAddress
 import com.nothomealone.auth.SessionState
@@ -46,12 +47,14 @@ import org.koin.compose.koinInject
  * It reads the kept session at start and routes on it: the server's address with no server, sign-in when signed out,
  * the shell signed in. A version prompt covers everything while the app and the server share
  * no API version (docs/mobile-app/decisions/0018); its system back calls [onLeaveApp], which closes the app.
+ * The app lock covers that too (docs/mobile-app/decisions/0043); its system back calls [onHideApp], which keeps the app in memory.
  * [debugTools] adds the screens only the debug build has, such as the component catalogue.
  */
 @Composable
 fun App(
     debugTools: Boolean = false,
     onLeaveApp: () -> Unit = {},
+    onHideApp: () -> Unit = {},
 ) {
     val devicePreferences = koinInject<DevicePreferences>()
     val httpClient = koinInject<HttpClient>()
@@ -59,13 +62,14 @@ fun App(
     setSingletonImageLoaderFactory { context -> appImageLoader(context) { httpClient } }
     val themeMode by devicePreferences.themeMode.collectAsStateWithLifecycle(ThemeMode.Auto)
     SystemFollowsTheme(themeMode)
-    NhaTheme(mode = themeMode) { ProvideAppLanguage { AppContent(debugTools = debugTools, onLeaveApp = onLeaveApp) } }
+    NhaTheme(mode = themeMode) { ProvideAppLanguage { AppContent(debugTools, onLeaveApp, onHideApp) } }
 }
 
 @Composable
 private fun AppContent(
     debugTools: Boolean,
     onLeaveApp: () -> Unit,
+    onHideApp: () -> Unit,
 ) {
     val authRepository = koinInject<AuthRepository>()
     val versionGate = koinInject<VersionGate>()
@@ -97,13 +101,15 @@ private fun AppContent(
     VersionRecheck(server = session.server.takeIf { checkedAtStart }, versionGate = versionGate)
 
     Box(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-        // Starting: the background only, for the moment the kept session takes to read.
-        if (session != SessionState.Starting) {
-            // Under a version prompt the screens stay, so nothing is lost, but can't be reached.
-            val covered = if (prompt != null) Modifier.clearAndSetSemantics {} else Modifier
-            Box(modifier = covered) { AppShell(session = session, debugTools = debugTools) }
+        AppLockHost(session = session, onHideApp = onHideApp) {
+            // Starting: the background only, for the moment the kept session takes to read.
+            if (session != SessionState.Starting) {
+                // Under a version prompt the screens stay, so nothing is lost, but can't be reached.
+                val covered = if (prompt != null) Modifier.clearAndSetSemantics {} else Modifier
+                Box(modifier = covered) { AppShell(session = session, debugTools = debugTools) }
+            }
+            prompt?.let { VersionPromptScreen(it, authRepository, versionGate, onLeaveApp) }
         }
-        prompt?.let { VersionPromptScreen(it, authRepository, versionGate, onLeaveApp) }
     }
 }
 

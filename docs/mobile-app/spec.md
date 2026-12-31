@@ -68,7 +68,8 @@ and behaves.
 
 ### App lock
 
-Designed in [0043](decisions/0043-app-lock.md) and not built yet.
+Designed in [0043](decisions/0043-app-lock.md) and built on Android. The iPhone app
+doesn't offer it yet.
 
 - A member can lock the app on their phone, in Settings › This phone. It then
   asks for what unlocks the phone: a fingerprint, a face or the screen lock.

@@ -29,7 +29,7 @@ import org.koin.dsl.module
  */
 val flavorModule: Module =
     module {
-        single<PhoneAccountSignIn> { GooglePhoneAccountSignIn(get(), BuildConfig.GOOGLE_SERVER_CLIENT_ID) }
+        single<PhoneAccountSignIn> { GooglePhoneAccountSignIn(get(), get(), BuildConfig.GOOGLE_SERVER_CLIENT_ID) }
         single<LocationSource> {
             val context = get<Context>()
             val playServices = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
@@ -37,7 +37,7 @@ val flavorModule: Module =
         }
         single<MovementDetector> { AnyMovementDetector(ActivityTransitionDetector(get()), SignificantMotionDetector(get())) }
         // Activity transitions need "Physical activity", which the setup offers as optional (design 6.4).
-        single<PhoneSetup> { AndroidPhoneSetup(get(), get(), offersPhysicalActivity = true) }
+        single<PhoneSetup> { AndroidPhoneSetup(get(), get(), get(), offersPhysicalActivity = true) }
         // Google Maps only in a build made with the publisher's key, which the SDK reads from the manifest alone.
         single {
             FamilyMapRenderers(

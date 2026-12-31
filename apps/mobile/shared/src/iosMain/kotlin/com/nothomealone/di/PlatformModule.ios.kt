@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.room3.Room
 import coil3.PlatformContext
+import com.nothomealone.applock.RecentApps
+import com.nothomealone.applock.UnlockPrompt
 import com.nothomealone.appupdate.AppInstaller
 import com.nothomealone.appupdate.AppUpdateCache
 import com.nothomealone.appupdate.NoAppInstaller
@@ -65,6 +67,7 @@ import com.nothomealone.platform.MapsLauncher
 import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.platform.SecureStore
 import com.nothomealone.platform.TextSharer
+import com.nothomealone.platform.TimeSinceStart
 import com.nothomealone.platform.appDataFolder
 import com.nothomealone.settings.IosOpenSourceLibraries
 import com.nothomealone.settings.OpenSourceLibraries
@@ -78,6 +81,9 @@ import org.koin.dsl.binds
 import org.koin.dsl.module
 import platform.CoreLocation.CLLocationManager
 import platform.Foundation.NSTemporaryDirectory
+import platform.posix.CLOCK_MONOTONIC_RAW
+import platform.posix.clock_gettime_nsec_np
+import kotlin.time.Duration.Companion.nanoseconds
 
 /** What the iPhone app leaves out, and why, is in docs/mobile-app/decisions/0033-ios-app.md#not-on-ios. */
 actual val platformModule: Module =
@@ -85,6 +91,8 @@ actual val platformModule: Module =
         // Nothing the server answers is kept on disk, where a sign-out wouldn't clear it.
         single<HttpClientEngine> { Darwin.create { configureSession { setURLCache(null) } } }
         single<SecureStore> { IosSecureStore() }
+        single { RecentApps(hidingBlocksScreenshots = false) }
+        single { TimeSinceStart { clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW.toUInt()).toLong().nanoseconds } }
         single<NetworkMonitor> { IosNetworkMonitor() }
         single<AppForeground>(createdAtStart = true) { IosAppForeground() }
         // Made at start, before the first screen writes the language it shows.
@@ -113,6 +121,7 @@ actual val platformModule: Module =
         single<NotificationPermission> { NoNotificationPermission }
         single<PhoneAccountSignIn> { PhoneAccountSignIn.Unavailable }
         single<PasskeyPrompt> { PasskeyPrompt.Unavailable }
+        single<UnlockPrompt> { UnlockPrompt.Unavailable }
         single<AppInstaller> { NoAppInstaller }
         single { AppUpdateCache(Path(NSTemporaryDirectory(), "app-updates")) }
     }

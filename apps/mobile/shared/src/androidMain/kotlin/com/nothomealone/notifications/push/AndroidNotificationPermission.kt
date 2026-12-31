@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import com.nothomealone.applock.AppTrips
 import com.nothomealone.platform.ShownActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -29,6 +30,7 @@ import kotlin.coroutines.resume
 class AndroidNotificationPermission(
     private val context: Context,
     private val shownActivity: ShownActivity,
+    private val trips: AppTrips,
 ) : NotificationPermission {
     private val preferences by lazy { context.getSharedPreferences(PREFERENCES_FILE, Context.MODE_PRIVATE) }
 
@@ -48,19 +50,21 @@ class AndroidNotificationPermission(
         if (!asksMember || permissionGranted() || activity == null) return status() == PermissionStatus.Granted
         return withContext(Dispatchers.Main) {
             preferences.edit { putBoolean(ASKED, true) }
-            suspendCancellableCoroutine { answer ->
-                val registry = activity.activityResultRegistry
-                lateinit var launcher: ActivityResultLauncher<String>
-                launcher =
-                    registry.register(REQUEST_KEY, ActivityResultContracts.RequestPermission()) { granted ->
-                        launcher.unregister()
-                        if (answer.isActive) answer.resume(granted)
-                    }
-                answer.invokeOnCancellation { launcher.unregister() }
-                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
+            trips.during { activity.askToShowNotifications() }
         }
     }
+
+    private suspend fun ComponentActivity.askToShowNotifications(): Boolean =
+        suspendCancellableCoroutine { answer ->
+            lateinit var launcher: ActivityResultLauncher<String>
+            launcher =
+                activityResultRegistry.register(REQUEST_KEY, ActivityResultContracts.RequestPermission()) { granted ->
+                    launcher.unregister()
+                    if (answer.isActive) answer.resume(granted)
+                }
+            answer.invokeOnCancellation { launcher.unregister() }
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
 
     override fun openSettings() {
         val launchContext: Context = shownActivity.current ?: context

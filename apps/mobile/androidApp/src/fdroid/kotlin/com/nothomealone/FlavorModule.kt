@@ -22,5 +22,5 @@ val flavorModule: Module =
         single<PhoneAccountSignIn> { PhoneAccountSignIn.Unavailable }
         single<LocationSource> { LocationManagerSource(get()) }
         single<MovementDetector> { SignificantMotionDetector(get()) }
-        single<PhoneSetup> { AndroidPhoneSetup(get(), get(), offersPhysicalActivity = false) }
+        single<PhoneSetup> { AndroidPhoneSetup(get(), get(), get(), offersPhysicalActivity = false) }
     }

@@ -6,16 +6,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nothomealone.admin.BackupsRoute
 import com.nothomealone.admin.FamilySettingsRoute
 import com.nothomealone.admin.MembersRoute
 import com.nothomealone.admin.UpdatesRoute
+import com.nothomealone.applock.LockAgain
 import com.nothomealone.appupdate.AppUpdatesRoute
 import com.nothomealone.profile.ProfilePanel
 import com.nothomealone.profile.ProfileRoute
@@ -28,6 +32,9 @@ import com.nothomealone.resources.common_recovery_codes_prompt_banner_title
 import com.nothomealone.resources.common_second_factor_prompt_banner_title
 import com.nothomealone.resources.common_settings_title
 import com.nothomealone.resources.ic_shield_alert
+import com.nothomealone.resources.mobile_app_lock_prompt_switch_off
+import com.nothomealone.resources.mobile_app_lock_prompt_switch_on
+import com.nothomealone.resources.mobile_app_lock_setting_failed
 import com.nothomealone.settings.signinmethods.ui.SecondStepBanner
 import com.nothomealone.shell.MainScreenDock
 import com.nothomealone.shell.ShellNavigator
@@ -36,12 +43,15 @@ import com.nothomealone.ui.components.FindSettingRow
 import com.nothomealone.ui.components.RefreshableLists
 import com.nothomealone.ui.components.ScreenLayout
 import com.nothomealone.ui.components.ScreenStatus
+import com.nothomealone.ui.components.SnackbarHostState
 import com.nothomealone.ui.components.WarningRow
 import com.nothomealone.ui.components.foundSettingsPanel
 import com.nothomealone.ui.components.offlineStatus
 import com.nothomealone.ui.components.rememberFindText
+import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.components.screenPanel
 import com.nothomealone.ui.theme.ThemeMode
+import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -50,11 +60,24 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun SettingsScreen(
     navigator: ShellNavigator,
     viewModel: SettingsViewModel = koinViewModel(),
+    appLockViewModel: AppLockSettingViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val profileRoute = viewModel.profileRoute
+    val appLock by appLockViewModel.setting.collectAsStateWithLifecycle()
+    val switchOnTitle = stringResource(Res.string.mobile_app_lock_prompt_switch_on)
+    val switchOffTitle = stringResource(Res.string.mobile_app_lock_prompt_switch_off)
+    val snackbar = rememberSnackbarHostState()
+    val switchFailed by rememberUpdatedState(stringResource(Res.string.mobile_app_lock_setting_failed))
+    LaunchedEffect(appLockViewModel, snackbar) { appLockViewModel.switchFailures.collectLatest { snackbar.show(switchFailed) } }
+    LifecycleResumeEffect(appLockViewModel) {
+        appLockViewModel.lookForScreenLock()
+        onPauseOrDispose {}
+    }
     SettingsContent(
         uiState = uiState,
+        appLock = appLock,
+        snackbar = snackbar,
         actions =
             SettingsActions(
                 onRefresh = viewModel::refresh,
@@ -67,6 +90,9 @@ internal fun SettingsScreen(
                 onOpenSignInMethods = { navigator.push(SignInMethodsRoute) },
                 onThemeChosen = viewModel::onThemeChosen,
                 onLanguageChosen = viewModel::onLanguageChosen,
+                onAppLockSwitched = { on -> appLockViewModel.onSwitched(on, if (on) switchOnTitle else switchOffTitle) },
+                onLockAgainChosen = appLockViewModel::onLockAgainChosen,
+                onOpenPhoneSettings = appLockViewModel::onOpenPhoneSettings,
                 onOpenMembers = { navigator.push(MembersRoute) },
                 onOpenFamily = { navigator.push(FamilySettingsRoute) },
                 onOpenBackups = { navigator.push(BackupsRoute) },
@@ -91,6 +117,10 @@ internal class SettingsActions(
     val onOpenSignInMethods: () -> Unit = {},
     val onThemeChosen: (ThemeMode) -> Unit = {},
     val onLanguageChosen: (String?) -> Unit = {},
+    val onAppLockSwitched: (Boolean) -> Unit = {},
+    val onLockAgainChosen: (LockAgain) -> Unit = {},
+    /** Opens the phone's own settings, to set the screen lock the app lock needs. */
+    val onOpenPhoneSettings: () -> Unit = {},
     val onOpenMembers: () -> Unit = {},
     val onOpenFamily: () -> Unit = {},
     val onOpenBackups: () -> Unit = {},
@@ -103,17 +133,20 @@ internal class SettingsActions(
 
 /**
  * Settings as drawn from [uiState]: the member's account, this phone, the Family rows they may open, none for a
- * Child, and About. The dock finds a setting, and the theme and the language open from it.
+ * Child, and About. The dock finds a setting, and the theme, the language and the [appLock] open from it; that one is null
+ * where the app has none.
  */
 @Composable
 internal fun SettingsContent(
     uiState: SettingsUiState,
     actions: SettingsActions,
     clock: PhoneClock = PhoneClock(),
+    appLock: AppLockSetting? = null,
+    snackbar: SnackbarHostState = rememberSnackbarHostState(),
 ) {
     var open by rememberSaveable { mutableStateOf<SettingsPanel?>(null) }
     val find = rememberFindText()
-    val sections = settingsSections(uiState, actions, clock, onOpenPanel = { open = it })
+    val sections = settingsSections(uiState, actions, clock, appLock, onOpenPanel = { open = it })
     ScreenLayout(
         title = stringResource(Res.string.common_settings_title),
         status = settingsStatus(uiState),
@@ -122,9 +155,10 @@ internal fun SettingsContent(
                 state = dock,
                 panel =
                     screenPanel {
-                        open?.let { settingsPanel(it, uiState, actions, onClose = { open = null }) }
+                        open?.let { settingsPanel(it, uiState, appLock, actions, onClose = { open = null }) }
                             ?: if (find.open) foundSettingsPanel(find, sections.flatMap { it.found() }) else null
                     },
+                snackbar = snackbar,
             ) { FindSettingRow(find) }
         },
     ) { padding ->
@@ -163,12 +197,14 @@ private fun settingsStatus(uiState: SettingsUiState): ScreenStatus? =
 private fun settingsPanel(
     panel: SettingsPanel,
     uiState: SettingsUiState,
+    appLock: AppLockSetting?,
     actions: SettingsActions,
     onClose: () -> Unit,
-): DockPanel =
+): DockPanel? =
     when (panel) {
         SettingsPanel.Theme -> themePanel(uiState.themeMode, actions.onThemeChosen, onClose)
         SettingsPanel.Language -> languagePanel(uiState.phoneLanguage, uiState.profileLanguage, actions.onLanguageChosen, onClose)
+        SettingsPanel.AppLock -> appLock?.let { appLockPanel(it, actions, onClose) }
     }
 
 /** What an admin must finish before they act as one, as the web's SecondFactorBanner: it opens Sign-in methods, where they do. */

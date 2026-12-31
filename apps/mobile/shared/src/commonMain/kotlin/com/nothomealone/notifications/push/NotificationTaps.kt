@@ -27,6 +27,11 @@ class NotificationTaps {
         this.tap.value = tap
     }
 
+    /** Drops the tap still waiting, as when the member it was for signs out. */
+    fun drop() {
+        tap.value = null
+    }
+
     /** Takes [tap] once it is opened, unless a newer one came meanwhile. */
     fun opened(tap: NotificationTap) {
         this.tap.compareAndSet(tap, null)

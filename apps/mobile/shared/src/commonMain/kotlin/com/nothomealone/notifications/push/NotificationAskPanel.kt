@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nothomealone.applock.coveredByAppLock
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_at_sign
 import com.nothomealone.resources.ic_bell_ring
@@ -44,8 +45,9 @@ fun NotificationAskSlot(
     val scope = rememberCoroutineScope()
     var shown by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
-    LaunchedEffect(shouldAsk && onToday) {
-        if (shouldAsk && onToday) {
+    val due = shouldAsk && onToday && !coveredByAppLock()
+    LaunchedEffect(due) {
+        if (due) {
             shown = true
             open = true
         }

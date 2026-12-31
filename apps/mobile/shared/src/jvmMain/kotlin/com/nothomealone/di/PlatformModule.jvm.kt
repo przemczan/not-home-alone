@@ -3,6 +3,8 @@ package com.nothomealone.di
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room3.Room
 import coil3.PlatformContext
+import com.nothomealone.applock.RecentApps
+import com.nothomealone.applock.UnlockPrompt
 import com.nothomealone.appupdate.AppInstaller
 import com.nothomealone.appupdate.AppUpdateCache
 import com.nothomealone.appupdate.InstallOutcome
@@ -50,6 +52,7 @@ import com.nothomealone.platform.MapsLauncher
 import com.nothomealone.platform.NetworkMonitor
 import com.nothomealone.platform.SecureStore
 import com.nothomealone.platform.TextSharer
+import com.nothomealone.platform.TimeSinceStart
 import com.nothomealone.settings.OpenSourceLibraries
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
@@ -58,6 +61,7 @@ import okio.Path.Companion.toOkioPath
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import java.nio.file.Files
+import kotlin.time.Duration.Companion.nanoseconds
 
 /**
  * The desktop JVM runs the tests only (docs/mobile-app/decisions/0010): settings go to a fresh temporary
@@ -86,6 +90,9 @@ actual val platformModule: Module =
         single<TextSharer> { JvmTextSharer() }
         single<PhoneAccountSignIn> { PhoneAccountSignIn.Unavailable }
         single<PasskeyPrompt> { PasskeyPrompt.Unavailable }
+        single<UnlockPrompt> { UnlockPrompt.Unavailable }
+        single { RecentApps(hidingBlocksScreenshots = false) }
+        single { TimeSinceStart { System.nanoTime().nanoseconds } }
         single<NetworkMonitor> { JvmNetworkMonitor() }
         single<AppForeground> { JvmAppForeground() }
         single { OpenSourceLibraries { emptyList() } }

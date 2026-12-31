@@ -5,7 +5,7 @@ face or the phone's screen lock when it is opened, or after it was away longer
 than the time they chose. The lock covers the screens. It encrypts nothing, so
 notifications and location sharing go on.
 
-- **Status:** proposed, 2026-12-31, in [Design the app lock and write down its rules](/tasks/522ce9df-da38-4a7a-a1f1-989a76365603), with its [design](../design/app-lock.html), which has every text in both languages. Not built.
+- **Status:** agreed, 2026-12-31, in [Design the app lock and write down its rules](/tasks/522ce9df-da38-4a7a-a1f1-989a76365603), with its [design](../design/app-lock.html), which has every text in both languages. Built on Android in [App lock on Android, with the shared part both apps use](/tasks/aac46852-3c08-49f9-89be-0169ca45c0da); on an iPhone the setting isn't offered yet.
 - **Adds to:**
   - [0006](0006-secure-storage-cache-offline.md): what signing out clears;
   - [0018](0018-version-prompt.md): what covers the version prompt.
@@ -98,6 +98,12 @@ app's screens:
 
 The screen is covered as the app leaves, not as it comes back, so nothing shows
 for a moment before the lock.
+
+Android draws the app live, not from a picture, when the recent apps are opened
+from it. So on Android too, the app is covered whenever its windows lose the
+focus: under the recent apps, and also behind the open notification shade. That
+is no leaving, so it doesn't ask afterwards. It isn't covered while a trip or
+the unlock prompt is open, or beside another app in a split screen.
 
 ### When the phone changes
 
@@ -207,5 +213,8 @@ unlock it themselves. It doesn't protect:
 - `onLeaveApp` finishes the activity. Back on the lock needs `moveTaskToBack`.
 - On an iPhone the Face ID prompt itself makes the app inactive for a moment. That
   must neither count as coming back nor show the cover.
-- `DevicePreferences` survives signing out. The app lock must not, so it needs a
-  `SignOutCleaner`.
+- `DevicePreferences` survives signing out. The app lock must not, so `AppLock`
+  follows the session. A `SignOutCleaner` would switch it off too early: cleaners
+  run while the member's screens are still there.
+- **On an iPhone,** `AppLock.setInUse` gives the cover its rule: call it as the
+  app becomes inactive and active again.

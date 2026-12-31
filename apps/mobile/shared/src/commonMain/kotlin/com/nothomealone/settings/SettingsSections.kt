@@ -52,6 +52,7 @@ import com.nothomealone.resources.ic_house
 import com.nothomealone.resources.ic_info
 import com.nothomealone.resources.ic_key_round
 import com.nothomealone.resources.ic_languages
+import com.nothomealone.resources.ic_lock
 import com.nothomealone.resources.ic_log_out
 import com.nothomealone.resources.ic_moon
 import com.nothomealone.resources.ic_server
@@ -59,6 +60,7 @@ import com.nothomealone.resources.ic_smartphone
 import com.nothomealone.resources.ic_sun_moon
 import com.nothomealone.resources.ic_user
 import com.nothomealone.resources.ic_users
+import com.nothomealone.resources.mobile_app_lock_title
 import com.nothomealone.resources.mobile_app_updates_title
 import com.nothomealone.resources.notifications_settings_quiet_hours_title
 import com.nothomealone.settings.backups.BackupOutcome
@@ -132,6 +134,7 @@ internal fun settingsSections(
     uiState: SettingsUiState,
     actions: SettingsActions,
     clock: PhoneClock,
+    appLock: AppLockSetting?,
     onOpenPanel: (SettingsPanel) -> Unit,
 ): List<SettingsSection> =
     listOf(
@@ -149,7 +152,7 @@ internal fun settingsSections(
                 ),
             ),
         ),
-        SettingsSection(stringResource(Res.string.accounts_settings_mobile_this_device), phoneSettings(uiState, onOpenPanel)),
+        SettingsSection(stringResource(Res.string.accounts_settings_mobile_this_device), phoneSettings(uiState, appLock, onOpenPanel)),
         SettingsSection(
             stringResource(Res.string.common_settings_sections_family),
             uiState.familyRows.map { familySetting(it, uiState.glance, actions, clock) },
@@ -313,10 +316,11 @@ private fun signInMethodsText(methods: SignInMethods): String? {
 @Composable
 private fun phoneSettings(
     uiState: SettingsUiState,
+    appLock: AppLockSetting?,
     onOpenPanel: (SettingsPanel) -> Unit,
 ): List<Setting> {
     val language = uiState.phoneLanguage ?: uiState.profileLanguage
-    return listOf(
+    return listOfNotNull(
         Setting(
             text = stringResource(Res.string.common_theme_label),
             icon = Res.drawable.ic_sun_moon,
@@ -329,6 +333,14 @@ private fun phoneSettings(
             value = language?.let { languageName(it) } ?: stringResource(Res.string.accounts_settings_mobile_follow_profile),
             onOpen = { onOpenPanel(SettingsPanel.Language) },
         ),
+        appLock?.let {
+            Setting(
+                text = stringResource(Res.string.mobile_app_lock_title),
+                icon = Res.drawable.ic_lock,
+                value = stringResource(appLockValue(it.lockAgain)),
+                onOpen = { onOpenPanel(SettingsPanel.AppLock) },
+            )
+        },
     )
 }
 

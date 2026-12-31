@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.view.View
 import android.view.Window
-import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
@@ -13,16 +12,16 @@ import androidx.compose.ui.window.DialogWindowProvider
 
 /**
  * FLAG_SECURE on the activity's window, which Recents pictures, and on the window of the sheet or dialog
- * this is drawn in, as a modal is a window of its own. Each flag goes on leaving only if this set it.
+ * this is drawn in, as a modal is a window of its own. Each flag goes on leaving, unless [SecureWindows] knows another who needs it.
  */
 @Composable
 internal actual fun SecureWindow() {
     val view = LocalView.current
     DisposableEffect(view) {
         val windows = listOfNotNull(view.context.activity()?.window, view.dialogWindow()).distinct()
-        val set = windows.filter { it.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0 }
-        set.forEach { it.addFlags(WindowManager.LayoutParams.FLAG_SECURE) }
-        onDispose { set.forEach { it.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) } }
+        val owner = Any()
+        windows.forEach { SecureWindows.secure(it, owner) }
+        onDispose { windows.forEach { SecureWindows.release(it, owner) } }
     }
 }
 

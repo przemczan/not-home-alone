@@ -114,6 +114,8 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.exifinterface)
             implementation(libs.androidx.browser)
+            // The app lock's prompt, in both builds (docs/mobile-app/decisions/0043).
+            implementation(libs.androidx.biometric)
             // Passkeys in the app, in both builds: the framework's Credential Manager from Android 14, and Play
             // services' through the Play build's credentials-play-services-auth before (docs/mobile-app/decisions/0025).
             implementation(libs.androidx.credentials)

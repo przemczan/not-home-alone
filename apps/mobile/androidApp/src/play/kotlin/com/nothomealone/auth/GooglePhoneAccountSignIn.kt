@@ -9,6 +9,7 @@ import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
+import com.nothomealone.applock.AppTrips
 import com.nothomealone.platform.ShownActivity
 
 /**
@@ -18,6 +19,7 @@ import com.nothomealone.platform.ShownActivity
  */
 class GooglePhoneAccountSignIn(
     private val shownActivity: ShownActivity,
+    private val trips: AppTrips,
     private val serverClientId: String,
 ) : PhoneAccountSignIn {
     override val isAvailable: Boolean = serverClientId.isNotEmpty()
@@ -35,7 +37,7 @@ class GooglePhoneAccountSignIn(
                 .build()
         val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
         return try {
-            val credential = CredentialManager.create(activity).getCredential(activity, request).credential
+            val credential = trips.during { CredentialManager.create(activity).getCredential(activity, request) }.credential
             if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 PhoneAccountSignInResult.Token(GoogleIdTokenCredential.createFrom(credential.data).idToken)
             } else {

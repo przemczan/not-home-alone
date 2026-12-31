@@ -71,6 +71,7 @@ import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.composeunstyled.Text
 import com.composeunstyled.UnstyledButton
+import com.nothomealone.applock.HideWindowUnderAppLock
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.chat_mentions_list_label
@@ -282,6 +283,7 @@ private fun MentionList(
     val shape = RoundedCornerShape(NhaRadius.lg)
     val width = with(LocalDensity.current) { widthPx.toDp() }
     Popup(popupPositionProvider = AboveAnchor, properties = PopupProperties(focusable = false)) {
+        HideWindowUnderAppLock()
         Column(
             modifier =
                 Modifier

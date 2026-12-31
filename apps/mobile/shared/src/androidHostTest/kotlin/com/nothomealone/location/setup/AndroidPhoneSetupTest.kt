@@ -9,6 +9,7 @@ import android.location.LocationManager
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
+import com.nothomealone.applock.AppTrips
 import com.nothomealone.platform.ShownActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,7 +29,7 @@ class AndroidPhoneSetupTest {
     private val application: Application = ApplicationProvider.getApplicationContext()
     private val power = shadowOf(application.getSystemService(PowerManager::class.java))
 
-    private fun setup(physicalActivity: Boolean = false) = AndroidPhoneSetup(application, ShownActivity(), physicalActivity)
+    private fun setup(physicalActivity: Boolean = false) = AndroidPhoneSetup(application, ShownActivity(), AppTrips(), physicalActivity)
 
     @Before
     fun setUp() {

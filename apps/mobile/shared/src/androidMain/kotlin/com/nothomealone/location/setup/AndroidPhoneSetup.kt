@@ -16,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
 import androidx.core.content.edit
 import androidx.core.location.LocationManagerCompat
+import com.nothomealone.applock.AppTrips
 import com.nothomealone.location.phone.granted
 import com.nothomealone.location.phone.hasLocationPermission
 import com.nothomealone.platform.ShownActivity
@@ -33,6 +34,7 @@ import com.nothomealone.platform.ShownActivity
 class AndroidPhoneSetup(
     private val context: Context,
     private val shownActivity: ShownActivity,
+    private val trips: AppTrips,
     /** Whether this build offers "Physical activity": the `play` build's activity transitions use it. */
     private val offersPhysicalActivity: Boolean,
 ) : PhoneSetup {
@@ -82,7 +84,7 @@ class AndroidPhoneSetup(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         val activity = shownActivity.current as? ComponentActivity ?: return
         declinePhysicalActivity()
-        activity.launchAndWait(ActivityResultContracts.RequestPermission(), Manifest.permission.ACTIVITY_RECOGNITION)
+        trips.during { activity.launchAndWait(ActivityResultContracts.RequestPermission(), Manifest.permission.ACTIVITY_RECOGNITION) }
     }
 
     override fun declinePhysicalActivity() = preferences.edit { putBoolean(PHYSICAL_ACTIVITY_ASKED, true) }
@@ -137,7 +139,7 @@ class AndroidPhoneSetup(
         val asked = preferences.getBoolean(askedKey, false)
         if (!asked || permissions.any(activity::shouldShowRequestPermissionRationale)) {
             preferences.edit { putBoolean(askedKey, true) }
-            activity.launchAndWait(ActivityResultContracts.RequestMultiplePermissions(), arrayOf(*permissions))
+            trips.during { activity.launchAndWait(ActivityResultContracts.RequestMultiplePermissions(), arrayOf(*permissions)) }
         } else {
             startAndWait(appDetails())
         }
@@ -146,7 +148,7 @@ class AndroidPhoneSetup(
     /** Starts [intent] for a result from the activity on screen and waits for it; false when nothing takes it. */
     private suspend fun startAndWait(intent: Intent): Boolean {
         val activity = shownActivity.current as? ComponentActivity ?: return false
-        return activity.launchAndWait(ActivityResultContracts.StartActivityForResult(), intent)
+        return trips.during { activity.launchAndWait(ActivityResultContracts.StartActivityForResult(), intent) }
     }
 
     /** Starts [intent] from the activity on screen, or the app's context; false when nothing takes it or may. */

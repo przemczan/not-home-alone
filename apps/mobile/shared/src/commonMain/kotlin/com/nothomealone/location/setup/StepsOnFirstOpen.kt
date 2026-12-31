@@ -2,6 +2,8 @@ package com.nothomealone.location.setup
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import com.nothomealone.applock.LocalAppLockState
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.auth.SessionState
 import com.nothomealone.location.LocationSetupRoute
@@ -11,6 +13,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -36,29 +39,42 @@ class StepsOnFirstOpen(
     /** Whether the one location switch is on and anything needs this phone to send; read only while location isn't allowed. */
     private val sendsForAnyUse: Flow<Boolean>,
 ) {
-    /** Waits for each use on its own, as any of them may never come, then pushes its steps on [navigator] while any is due. */
-    suspend fun run(navigator: ShellNavigator) =
-        coroutineScope {
-            launch { openForChild(navigator) }
-            launch { openForConnections(navigator) }
-            launch { openForEveryUse(navigator) }
-        }
+    /**
+     * Waits for each use on its own, as any of them may never come, then pushes its steps on [navigator] while any is due,
+     * once [untilSeen] returns: nothing opens by itself under the app lock.
+     */
+    suspend fun run(
+        navigator: ShellNavigator,
+        untilSeen: suspend () -> Unit = {},
+    ) = coroutineScope {
+        launch { openForChild(navigator, untilSeen) }
+        launch { openForConnections(navigator, untilSeen) }
+        launch { openForEveryUse(navigator, untilSeen) }
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private suspend fun openForChild(navigator: ShellNavigator) {
+    private suspend fun openForChild(
+        navigator: ShellNavigator,
+        untilSeen: suspend () -> Unit,
+    ) {
         if (phone.stepsOpened(SetupUse.Sharing)) return
         session
             .map { (it as? SessionState.SignedIn)?.member?.role == MemberRole.Child }
             .distinctUntilChanged()
             .flatMapLatest { child -> if (child) childShares else flowOf(false) }
             .firstOrNull { it } ?: return
+        untilSeen()
         if (dueSteps(phone.read()).isNotEmpty()) navigator.push(LocationSetupRoute())
         phone.recordStepsOpened(SetupUse.Sharing)
     }
 
-    private suspend fun openForConnections(navigator: ShellNavigator) {
+    private suspend fun openForConnections(
+        navigator: ShellNavigator,
+        untilSeen: suspend () -> Unit,
+    ) {
         if (!dueForConnections()) return
         sendsForConnections.firstOrNull { it } ?: return
+        untilSeen()
         // Asked again: the member may have said yes on this phone meanwhile, which leads through the steps itself.
         if (!dueForConnections()) return
         phone.recordStepsOpened(SetupUse.Connections)
@@ -67,13 +83,17 @@ class StepsOnFirstOpen(
 
     /** Only where the phone doesn't allow location: "Not now" there changes nothing, as location is on already. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private suspend fun openForEveryUse(navigator: ShellNavigator) {
+    private suspend fun openForEveryUse(
+        navigator: ShellNavigator,
+        untilSeen: suspend () -> Unit,
+    ) {
         if (!dueForEveryUse()) return
         sendsForAnyUse
             .mapLatest { sends ->
                 if (sends) delay(OWN_STEPS_FIRST)
                 sends
             }.firstOrNull { it } ?: return
+        untilSeen()
         if (!dueForEveryUse()) return
         phone.recordStepsOpened(SetupUse.EveryUse)
         navigator.push(LocationSetupRoute(everyUse = true))
@@ -95,5 +115,8 @@ fun StepsOnFirstOpenSlot(
     navigator: ShellNavigator,
     steps: StepsOnFirstOpen = koinInject(),
 ) {
-    LaunchedEffect(navigator) { steps.run(navigator) }
+    val appLock = LocalAppLockState.current
+    LaunchedEffect(navigator, appLock) {
+        steps.run(navigator, untilSeen = { snapshotFlow { appLock.value.covers }.first { !it } })
+    }
 }

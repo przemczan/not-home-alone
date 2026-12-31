@@ -19,6 +19,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import com.composeunstyled.DialogProperties
 import com.composeunstyled.UnstyledDialog
+import com.nothomealone.applock.HideWindowUnderAppLock
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 
@@ -54,6 +55,7 @@ fun PanelOverScreen(
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = false),
         overlay = {},
     ) {
+        HideWindowUnderAppLock()
         Box(modifier = Modifier.fillMaxSize().focusRequester(focus).focusable()) {
             Scrim(state)
             Box(

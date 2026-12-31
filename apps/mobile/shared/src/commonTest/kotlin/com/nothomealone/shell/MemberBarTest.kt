@@ -1,8 +1,5 @@
 package com.nothomealone.shell
 
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.emptyPreferences
 import app.cash.turbine.test
 import com.nothomealone.api.models.ListModules200ResponseModulesInner
 import com.nothomealone.api.models.ListModules200ResponseModulesInner.Permission
@@ -18,6 +15,7 @@ import com.nothomealone.modules.EnabledModules
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.modules.ModuleQueries
 import com.nothomealone.platform.DeviceSettings
+import com.nothomealone.platform.InMemoryPreferences
 import io.ktor.http.Headers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -200,13 +198,6 @@ class MemberBarTest {
 
     private fun signedIn(memberId: String) =
         SessionState.SignedIn(testServer, SignedInMember(memberId, "Anna Nowak", isAdmin = false), Family("Nowakowie"))
-
-    private class InMemoryPreferences : DataStore<Preferences> {
-        override val data = MutableStateFlow(emptyPreferences())
-
-        override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
-            transform(data.value).also { data.value = it }
-    }
 
     private companion object {
         val OPEN = setOf(ModuleKeys.SHOPPING_LIST, ModuleKeys.CHAT, ModuleKeys.NOTES)

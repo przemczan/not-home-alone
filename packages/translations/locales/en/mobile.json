@@ -648,5 +648,43 @@
     "write": "Write the place",
     "useTyped": "Use “{{text}}” as written",
     "remove": "Remove the place"
+  },
+  "appLock": {
+    "title": "App lock",
+    "off": "Off",
+    "locked": {
+      "status": "NotHomeAlone is locked",
+      "title": "Unlock to see your family",
+      "text": "Use your fingerprint, your face or the phone's screen lock.",
+      "unlock": "Unlock"
+    },
+    "failed": {
+      "title": "That didn't work",
+      "text": "Try again. If you can't unlock the app, sign out and sign in again."
+    },
+    "noScreenLock": {
+      "title": "This phone has no screen lock",
+      "textLocked": "The app lock needs one. Set it in the phone's settings and come back, or sign out.",
+      "textSetting": "The app lock needs one. Set it in the phone's settings, then come back.",
+      "openSettings": "Open the phone's settings"
+    },
+    "signOutText": "Your things stay on the server. The app lock on this phone goes off.",
+    "setting": {
+      "switch": "Ask to unlock the app",
+      "again": "Lock again",
+      "atOnce": "At once",
+      "atOnceSupporting": "Each time you leave the app",
+      "afterOneMinute": "After 1 minute",
+      "afterFiveMinutes": "After 5 minutes",
+      "afterFifteenMinutes": "After 15 minutes",
+      "hint": "Anyone who can unlock this phone can open the app. Notifications and location sharing go on while it's locked.",
+      "screenshotsHint": "Screenshots of the app don't work while this is on.",
+      "failed": "That didn't work. Try again"
+    },
+    "prompt": {
+      "open": "Unlock NotHomeAlone",
+      "switchOn": "Switch on the app lock",
+      "switchOff": "Switch off the app lock"
+    }
   }
 }

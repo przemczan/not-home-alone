@@ -1,6 +1,7 @@
 package com.nothomealone.shell.signout
 
 import androidx.compose.runtime.Composable
+import com.nothomealone.applock.LocalAppLockState
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.resources.Res
 import com.nothomealone.resources.accounts_profile_mobile_sign_out_anyway
@@ -9,6 +10,7 @@ import com.nothomealone.resources.accounts_profile_mobile_sign_out_text
 import com.nothomealone.resources.accounts_profile_mobile_sign_out_title
 import com.nothomealone.resources.common_sign_out
 import com.nothomealone.resources.common_sign_out_confirm_unsent_changes_will_be_lost
+import com.nothomealone.resources.mobile_app_lock_sign_out_text
 import com.nothomealone.ui.components.DockPanel
 import com.nothomealone.ui.components.questionPanel
 import kotlinx.coroutines.CoroutineScope
@@ -78,7 +80,10 @@ internal fun signOutPanel(
             if (unsent > 0) {
                 pluralStringResource(Res.plurals.common_sign_out_confirm_unsent_changes_will_be_lost, unsent, unsent)
             } else {
-                stringResource(Res.string.accounts_profile_mobile_sign_out_text)
+                val switchesLockOff = LocalAppLockState.current.value.isOn
+                stringResource(
+                    if (switchesLockOff) Res.string.mobile_app_lock_sign_out_text else Res.string.accounts_profile_mobile_sign_out_text,
+                )
             },
         act = stringResource(if (unsent > 0) Res.string.accounts_profile_mobile_sign_out_anyway else Res.string.common_sign_out),
         onAct = onConfirm,

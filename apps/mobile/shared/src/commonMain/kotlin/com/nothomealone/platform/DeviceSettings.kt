@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.first
 
 /**
  * The phone's own settings, in a plain DataStore: nothing here is secret (docs/mobile-app/decisions/0006).
- * The server's address survives signing out; the signed-in profile and bar don't.
+ * The server's address survives signing out; the signed-in profile, the bar and the app lock don't.
  */
 class DeviceSettings(
     private val dataStore: DataStore<Preferences>,
@@ -28,6 +28,11 @@ class DeviceSettings(
 
     suspend fun setMemberBar(json: String?) = set(MEMBER_BAR, json)
 
+    /** When the app lock locks again, by the name of its [com.nothomealone.applock.LockAgain]; null while it is off. */
+    suspend fun appLockAgain(): String? = dataStore.data.first()[APP_LOCK_AGAIN]
+
+    suspend fun setAppLockAgain(name: String?) = set(APP_LOCK_AGAIN, name)
+
     private suspend fun set(
         key: Preferences.Key<String>,
         value: String?,
@@ -39,5 +44,6 @@ class DeviceSettings(
         val SERVER_HOST = stringPreferencesKey("server_host")
         val SIGNED_IN_PROFILE = stringPreferencesKey("signed_in_profile")
         val MEMBER_BAR = stringPreferencesKey("member_bar")
+        val APP_LOCK_AGAIN = stringPreferencesKey("app_lock_again")
     }
 }

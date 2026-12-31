@@ -1,12 +1,14 @@
 package com.nothomealone.location.phone
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nothomealone.applock.coveredByAppLock
 import com.nothomealone.location.setup.PhoneSetup
 import com.nothomealone.location.setup.SetupWords
 import com.nothomealone.location.setup.androidSetupWords
@@ -24,7 +26,10 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/** Opens the one-time notice over any screen when [notice] says it is due; the shell draws it. */
+/**
+ * Opens the one-time notice over any screen when [notice] says it is due, but not while the app lock covers the screens;
+ * the shell draws it.
+ */
 @Composable
 fun LocationNoticeSlot(
     notice: LocationNotice = koinInject(),
@@ -32,7 +37,11 @@ fun LocationNoticeSlot(
 ) {
     val names by notice.parentNames.collectAsStateWithLifecycle(null)
     val scope = rememberCoroutineScope()
-    LocationNoticeOverScreen(names = names, onGotIt = { scope.launch { notice.shown() } }, words = phone.words)
+    val covered = coveredByAppLock()
+    // Open already when the app locks, it stays.
+    var opened by remember { mutableStateOf(false) }
+    LaunchedEffect(names != null, covered) { opened = names != null && (opened || !covered) }
+    LocationNoticeOverScreen(names = names.takeIf { opened }, onGotIt = { scope.launch { notice.shown() } }, words = phone.words)
 }
 
 /** The notice as drawn, open while [names], the Parents who see the Child, are given. */

@@ -29,7 +29,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** What Settings opens from its dock. */
-internal enum class SettingsPanel { Theme, Language }
+internal enum class SettingsPanel { Theme, Language, AppLock }
 
 /** Automatic, Light or Dark for this phone; a pick applies at once and closes the panel. */
 @Composable

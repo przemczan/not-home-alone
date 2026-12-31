@@ -662,5 +662,43 @@
     "write": "Wpisz miejsce",
     "useTyped": "Wpisz tak: „{{text}}”",
     "remove": "Usuń miejsce"
+  },
+  "appLock": {
+    "title": "Blokada aplikacji",
+    "off": "Wyłączona",
+    "locked": {
+      "status": "Aplikacja NotHomeAlone jest zablokowana",
+      "title": "Odblokuj, żeby zobaczyć, co u rodziny",
+      "text": "Użyj odcisku palca, rozpoznawania twarzy albo blokady ekranu telefonu.",
+      "unlock": "Odblokuj"
+    },
+    "failed": {
+      "title": "Nie udało się odblokować",
+      "text": "Spróbuj ponownie. Jeśli nie możesz odblokować aplikacji, wyloguj się i zaloguj ponownie."
+    },
+    "noScreenLock": {
+      "title": "Ten telefon nie ma blokady ekranu",
+      "textLocked": "Blokada aplikacji jej wymaga. Ustaw ją w ustawieniach telefonu i wróć tutaj albo się wyloguj.",
+      "textSetting": "Blokada aplikacji jej wymaga. Ustaw ją w ustawieniach telefonu i wróć tutaj.",
+      "openSettings": "Otwórz ustawienia"
+    },
+    "signOutText": "Twoje rzeczy zostają na serwerze. Blokada aplikacji na tym telefonie się wyłączy.",
+    "setting": {
+      "switch": "Pytaj o odblokowanie aplikacji",
+      "again": "Zablokuj ponownie",
+      "atOnce": "Od razu",
+      "atOnceSupporting": "Przy każdym wyjściu z aplikacji",
+      "afterOneMinute": "Po 1 minucie",
+      "afterFiveMinutes": "Po 5 minutach",
+      "afterFifteenMinutes": "Po 15 minutach",
+      "hint": "Kto może odblokować ten telefon, otworzy też aplikację. Powiadomienia i udostępnianie lokalizacji działają mimo blokady.",
+      "screenshotsHint": "Gdy ta opcja jest włączona, nie da się robić zrzutów ekranu aplikacji.",
+      "failed": "Nie udało się. Spróbuj ponownie"
+    },
+    "prompt": {
+      "open": "Odblokuj NotHomeAlone",
+      "switchOn": "Włącz blokadę aplikacji",
+      "switchOff": "Wyłącz blokadę aplikacji"
+    }
   }
 }

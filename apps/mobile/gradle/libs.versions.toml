@@ -17,6 +17,8 @@ robolectric-sdk = "36"
 
 androidx-activity = "1.13.0"
 androidx-browser = "1.10.0"
+# The first to take a ComponentActivity (docs/mobile-app/decisions/0043).
+androidx-biometric = "1.4.0"
 androidx-credentials = "1.6.0"
 androidx-lifecycle = "2.11.0"
 # The Android-only artifact of the same lifecycle release, for ProcessLifecycleOwner.
@@ -69,6 +71,7 @@ zxing = "3.6.0"
 aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutLibraries" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "androidx-browser" }
+androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "androidx-biometric" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "androidx-credentials" }
 androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "androidx-credentials" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "androidx-datastore" }
