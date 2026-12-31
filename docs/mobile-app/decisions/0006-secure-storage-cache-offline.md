@@ -5,7 +5,7 @@ The bearer token is kept encrypted by a key in the Android Keystore, behind a
 keeps offline lives in a Room database. The phone works offline exactly where
 the web app does: the shopping list, with its outbox.
 
-- **Status:** agreed, 2026-12-15, in [Decide the mobile app's foundations](/tasks/784ff341-ee72-498d-b0ae-94b2d78012eb).
+- **Status:** agreed, 2026-12-15, in [Decide the mobile app's foundations](/tasks/784ff341-ee72-498d-b0ae-94b2d78012eb). Signing out also switches the app lock off, by [0043](0043-app-lock.md).
 
 ## Context
 

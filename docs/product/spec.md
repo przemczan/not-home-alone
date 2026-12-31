@@ -182,6 +182,7 @@ domain's spec; this list links there.
 | [**Invitation**](../accounts-and-access/decisions/0004-joining.md) | A single-use link an admin makes for someone to join. |
 | [**Set-up link**](../accounts-and-access/decisions/0004-joining.md) | A one-time link where a member sets up a sign-in: printed by the installer for the first admin, or handed over in person to a member added directly. |
 | [**Shared device**](../accounts-and-access/decisions/0007-shared-devices.md) | A device a member marks at sign-in as used by others, which gives a short session. |
+| [**App lock**](../mobile-app/decisions/0043-app-lock.md) | An optional lock on one phone: the mobile app asks for the fingerprint, the face or the screen lock before it shows anything. |
 | [**Member colour**](../accounts-and-access/decisions/0013-profile-and-avatar.md) | A member's own colour, used by the calendar and their avatar. |
 | [**Audit log**](../accounts-and-access/decisions/0015-audit-log.md) | The record of security events that admins read. |
 | [**Connection**](../integrations/spec.md#connections) | Anything outside NotHomeAlone that the family lets in or sends to: an assistant, an integration session, a webhook or the AI provider. |

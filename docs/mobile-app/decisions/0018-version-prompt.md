@@ -5,7 +5,7 @@ one needs updating and goes no further. While the app's API version is only
 deprecated, Today says a newer app exists. In the last 30 days before the
 sunset date, that can't be hidden.
 
-- **Status:** amended, 2026-12-23, in [Move Settings, Profile and sign-in to the new design](/tasks/20c6af63-465f-4681-b8b5-8af5204800a6): the banner became a row on Today, and "Update by {{date}}" the next step above its dock. Agreed 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the design approved at its Review Design gate. That design page was retired and is in git history; [new-design.html](../design/new-design.html) draws the screens now.
+- **Status:** amended, 2026-12-23, in [Move Settings, Profile and sign-in to the new design](/tasks/20c6af63-465f-4681-b8b5-8af5204800a6): the banner became a row on Today, and "Update by {{date}}" the next step above its dock. Agreed 2026-12-15, in [Design the native mobile app](/tasks/373c3cd2-48f6-4887-968c-1208d593e9c8), with the design approved at its Review Design gate. That design page was retired and is in git history; [new-design.html](../design/new-design.html) draws the screens now. The app lock covers the prompt, by [0043](0043-app-lock.md).
 
 ## Context
 

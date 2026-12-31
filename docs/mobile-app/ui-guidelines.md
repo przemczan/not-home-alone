@@ -3,14 +3,16 @@
 The rules every new or changed screen of the mobile app follows, so that a
 person who knows one screen knows them all. [design/new-design.html](design/new-design.html)
 draws them on a working phone,
-[design/edit-bar.html](design/edit-bar.html) draws editing the bar, and
+[design/edit-bar.html](design/edit-bar.html) draws editing the bar,
+[design/app-lock.html](design/app-lock.html) draws the app lock, and
 [0027](decisions/0027-one-dock-on-every-screen.md),
 [0028](decisions/0028-the-dock-in-editors-steps-and-settings.md),
 [0029](decisions/0029-panels-and-the-map-hold-still.md),
 [0030](decisions/0030-votes-and-controls-inside-a-row.md),
 [0032](decisions/0032-outside-calendars-are-outlined.md),
-[0037](decisions/0037-the-look-and-habits-of-ios.md) and
-[0042](decisions/0042-each-member-picks-their-bar.md) say why.
+[0037](decisions/0037-the-look-and-habits-of-ios.md),
+[0042](decisions/0042-each-member-picks-their-bar.md) and
+[0043](decisions/0043-app-lock.md) say why.
 
 - **Must** and **never** are rules. To break one, change it here and in a new
   ADR first, then on every screen it touches.
@@ -47,6 +49,7 @@ draws them on a working phone,
 | A question before deleting    | Cross         | Red wide button naming the act      | None                                       |
 | Picking rows to delete        | Cross         | Red wide button: "Delete 3 items"   | None                                       |
 | Editing the bar               | Cross         | Orange wide button: Done            | None                                       |
+| The app is locked             | None          | Orange wide button: Unlock          | None                                       |
 
 - **A place with nothing in it is left out**, and the middle takes its room.
 - **Under an open panel only the cross stays**, or the panel's own wide button
@@ -61,7 +64,8 @@ draws them on a working phone,
   the red one, and "Clear the selection" once all are picked. The status line
   says how many are picked, and the cross or Back ends picking.
 - **A second choice that needs words**, such as "Not now" or "Send back", is a
-  grey wide button above the orange one. Two at most.
+  grey wide button above the orange one. Two at most. On the lock screen it is
+  "Sign out".
 - **The format tools take the field's place** while someone writes a note.
   They never sit in a second bar above the keyboard. The text saves itself, so
   the status line says "Saved" and the check only closes the keyboard.
@@ -218,6 +222,10 @@ The header and the dock never leave, whatever the state
   With nothing cached, "Try again" is the wide button.
 - **Not allowed:** what a person may not do isn't shown, rather than greyed. If
   they may not see the screen at all, it says so and whom to ask.
+- **Locked:** the lock covers everything the app draws, also what has a window of
+  its own, such as a panel, a dialog or a file's preview. What is under it stays
+  as it was, but counts as not seen: it marks nothing as read and opens nothing
+  by itself ([0043](decisions/0043-app-lock.md)).
 - **Working:** the status line names the step. Work with several steps lists
   them, with the running one marked. The dock's field turns grey and says what
   the person can do meanwhile, such as "You can leave this screen".

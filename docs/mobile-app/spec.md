@@ -66,6 +66,21 @@ and behaves.
 - Signing in gives a bearer token, kept in the `SecureStore`
   ([architecture 0007](../architecture/decisions/0007-mobile-app-authentication.md)).
 
+### App lock
+
+Designed in [0043](decisions/0043-app-lock.md) and not built yet.
+
+- A member can lock the app on their phone, in Settings › This phone. It then
+  asks for what unlocks the phone: a fingerprint, a face or the screen lock.
+- It asks each time the app is opened from closed, and after it was away for the
+  time the member chose: at once, 1 minute (the default), 5 or 15 minutes. The
+  camera or a picker the app opened may take up to 1 minute.
+- While locked, what was tapped or shared waits, and unsaved text stays.
+  Notifications and location sharing go on. The version prompt shows after
+  unlocking.
+- The recent apps don't show the app's screens while the lock is on.
+- It covers the screens and encrypts nothing. The token is protected as before.
+
 ### Online and offline
 
 - Online, screens show live data: an event on the socket invalidates the
@@ -74,7 +89,8 @@ and behaves.
 - Offline, only the shopping list works, as on the web: its offline copy and
   its outbox ([live-updates 0007](../live-updates/decisions/0007-shopping-list-offline-queue.md)).
 - Signing out clears the token, the database, the caches and the images
-  ([0006](decisions/0006-secure-storage-cache-offline.md)).
+  ([0006](decisions/0006-secure-storage-cache-offline.md)), and switches the app
+  lock off ([0043](decisions/0043-app-lock.md)).
 
 ### Push
 
@@ -181,6 +197,7 @@ are the web's, used the Android way
 | [Account security](design/new-design.html#settings) | sign-in methods, adding one, a passkey, password, authenticator app, recovery codes, signed-in devices, Confirm it's you                                                                                        |
 | [Server admin](design/new-design.html#settings)     | Backups, a failing backup, Server updates, confirm, update in progress, result, commands where Settings can't install, interrupted                                                                              |
 | [Version prompt](design/new-design.html#signin)     | update the app, update the server, the day to update by, App updates ([0018](decisions/0018-version-prompt.md))                                                                                                 |
+| [App lock](design/app-lock.html)                    | the lock screen and its states, signing out from it, the setting, the recent apps ([0043](decisions/0043-app-lock.md))                                                                                          |
 | [States](design/new-design.html#states)             | loading, empty, offline, couldn't load, a question before deleting ([0017](decisions/0017-loading-empty-error-offline.md)); switched off and not open to you are under [Sign-in](design/new-design.html#signin) |
 
 ### Navigation
