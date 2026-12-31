@@ -5,7 +5,7 @@ face or the phone's screen lock when it is opened, or after it was away longer
 than the time they chose. The lock covers the screens. It encrypts nothing, so
 notifications and location sharing go on.
 
-- **Status:** agreed, 2026-12-31, in [Design the app lock and write down its rules](/tasks/522ce9df-da38-4a7a-a1f1-989a76365603), with its [design](../design/app-lock.html), which has every text in both languages. Built on Android in [App lock on Android, with the shared part both apps use](/tasks/aac46852-3c08-49f9-89be-0169ca45c0da); on an iPhone the setting isn't offered yet.
+- **Status:** agreed, 2026-12-31, in [Design the app lock and write down its rules](/tasks/522ce9df-da38-4a7a-a1f1-989a76365603), with its [design](../design/app-lock.html), which has every text in both languages. Built on Android in [App lock on Android, with the shared part both apps use](/tasks/aac46852-3c08-49f9-89be-0169ca45c0da), and on the iPhone in [App lock on iPhone with Face ID and Touch ID](/tasks/e76b31f2-e400-4637-b3af-bc426c61d670).
 - **Adds to:**
   - [0006](0006-secure-storage-cache-offline.md): what signing out clears;
   - [0018](0018-version-prompt.md): what covers the version prompt.

@@ -19,12 +19,14 @@ import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/** The app's window on screen; null while none is, such as in the background. */
+/** The window with the app's screens, also while the app lock's own lies over it; null when iOS started the app without showing it. */
 internal val shownWindow: UIWindow?
     get() =
         UIApplication.sharedApplication.connectedScenes
             .filterIsInstance<UIWindowScene>()
-            .firstNotNullOfOrNull { it.keyWindow }
+            .flatMap { it.windows }
+            .filterIsInstance<UIWindow>()
+            .firstOrNull { it.rootViewController is AppViewController }
 
 /** Shows [sheet] over the app and whatever already covers it. Answers false when the app isn't on screen. Main thread only. */
 internal fun showOverApp(sheet: UIViewController): Boolean {

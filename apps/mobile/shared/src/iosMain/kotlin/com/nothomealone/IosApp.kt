@@ -2,6 +2,7 @@ package com.nothomealone
 
 import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
+import com.nothomealone.applock.AppLockWindow
 import com.nothomealone.di.initKoin
 import com.nothomealone.location.phone.SharingAfterWakeUps
 import com.nothomealone.notifications.push.startPush
@@ -17,6 +18,7 @@ import kotlin.experimental.ExperimentalNativeApi
 fun startApp() {
     val koin = initKoin(iosAppInfo()).koin
     koin.startPush()
+    koin.get<AppLockWindow>().follow()
     koin.get<SharingAfterWakeUps>().follow()
 }
 
@@ -27,5 +29,5 @@ fun mainViewController(): UIViewController =
         ComposeUIViewController(
             // The dock and the screens make room for the keyboard themselves; Compose would move the whole view as well.
             configure = { onFocusBehavior = OnFocusBehavior.DoNothing },
-        ) { App(debugTools = Platform.isDebugBinary) },
+        ) { App(debugTools = Platform.isDebugBinary, lockHasOwnWindow = true) },
     )

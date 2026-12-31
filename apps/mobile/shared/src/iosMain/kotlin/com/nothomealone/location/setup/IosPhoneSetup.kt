@@ -1,5 +1,6 @@
 package com.nothomealone.location.setup
 
+import com.nothomealone.applock.AppTrips
 import com.nothomealone.location.phone.PhoneLocationMonitor
 import com.nothomealone.location.phone.PhoneLocationState
 import com.nothomealone.location.phone.allowsAlways
@@ -26,10 +27,11 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * iOS's side of the set-up (docs/mobile-app/decisions/0038): While Using, then Always, and the app's page in Settings
- * once iOS won't ask again. What only Android has reads as lacking nothing. Main thread only.
+ * once iOS won't ask again, each a trip for the app lock. What only Android has reads as lacking nothing. Main thread only.
  */
 internal class IosPhoneSetup(
     private val phoneLocation: PhoneLocationMonitor,
+    private val trips: AppTrips,
     private val kept: NSUserDefaults = NSUserDefaults.standardUserDefaults,
 ) : PhoneSetup {
     private val permission = Permission()
@@ -54,8 +56,10 @@ internal class IosPhoneSetup(
 
     override suspend fun requestLocation() {
         if (permission.status.value != kCLAuthorizationStatusNotDetermined) return openSettingsAndWait()
-        permission.manager.requestWhenInUseAuthorization()
-        permission.status.first { it != kCLAuthorizationStatusNotDetermined }
+        trips.during {
+            permission.manager.requestWhenInUseAuthorization()
+            permission.status.first { it != kCLAuthorizationStatusNotDetermined }
+        }
     }
 
     override suspend fun requestBackground() {
@@ -63,7 +67,7 @@ internal class IosPhoneSetup(
         val mayAsk = permission.status.value == kCLAuthorizationStatusAuthorizedWhenInUse && !kept.boolForKey(ALWAYS_ASKED)
         if (!mayAsk) return openSettingsAndWait()
         kept.setBool(true, ALWAYS_ASKED)
-        if (!attention.awayAndBack { permission.manager.requestAlwaysAuthorization() }) return openSettingsAndWait()
+        if (!trips.during { attention.awayAndBack { permission.manager.requestAlwaysAuthorization() } }) return openSettingsAndWait()
         // The answer comes a moment after the dialog goes; none comes when the member kept While Using.
         withTimeoutOrNull(ANSWER_WAIT) { permission.status.first { it != kCLAuthorizationStatusAuthorizedWhenInUse } }
     }
@@ -95,7 +99,7 @@ internal class IosPhoneSetup(
     }
 
     private suspend fun openSettingsAndWait() {
-        attention.awayAndBack(::openAppSettings)
+        trips.during { attention.awayAndBack(::openAppSettings) }
     }
 
     private companion object {

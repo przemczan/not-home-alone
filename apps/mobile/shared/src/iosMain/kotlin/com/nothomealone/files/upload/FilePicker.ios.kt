@@ -5,9 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import com.nothomealone.applock.AppTrips
 import com.nothomealone.files.CameraAnswer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import platform.UniformTypeIdentifiers.UTType
 import platform.UniformTypeIdentifiers.UTTypeData
 import platform.UniformTypeIdentifiers.UTTypeImage
@@ -20,8 +22,9 @@ actual fun rememberFilePicker(
 ): FilePicker {
     val currentOnPicked by rememberUpdatedState(onPicked)
     val scope = rememberCoroutineScope()
-    return remember(kinds, scope) {
-        IosFilePicker(kinds, scope) { files -> if (files.isNotEmpty()) currentOnPicked(files) }
+    val trips = koinInject<AppTrips>()
+    return remember(kinds, scope, trips) {
+        IosFilePicker(kinds, scope, trips) { files -> if (files.isNotEmpty()) currentOnPicked(files) }
     }
 }
 
@@ -29,11 +32,13 @@ actual fun rememberFilePicker(
 private class IosFilePicker(
     private val kinds: FileKinds,
     private val scope: CoroutineScope,
+    private val trips: AppTrips,
     private val onPicked: (List<PickedFile>) -> Unit,
 ) : FilePicker {
     private val withVideos = kinds == FileKinds.Any
 
-    override fun camera(): CameraAnswer = scope.openCamera(withVideos) { onPicked(listOf(PickedFile(it.toString(), isCapture = true))) }
+    override fun camera(): CameraAnswer =
+        scope.openCamera(withVideos, trips) { onPicked(listOf(PickedFile(it.toString(), isCapture = true))) }
 
     override fun gallery(max: Int) {
         scope.launch { onPicked(pickFromPhotos(max, withVideos).map { PickedFile(PickedPhotos.keep(it)) }) }

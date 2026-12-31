@@ -38,6 +38,10 @@ device=${SIMULATOR_ID:-$own_device}
 xcrun simctl keychain "$device" add-root-cert "$family/authority.crt"
 # A photo turned by its EXIF and a HEIC, both taken in December 2026, by which the tests know them.
 xcrun simctl addmedia "$device" "$photos/photo-orientation6-gps-icc.jpg" "$photos/photo-gps-icc.heic"
+# An enrolled face, for the app lock; Simulator's menu Features › Face ID sends the same.
+face_enrolled=com.apple.BiometricKit.enrollmentChanged
+xcrun simctl spawn "$device" notifyutil -s "$face_enrolled" 1
+xcrun simctl spawn "$device" notifyutil -p "$face_enrolled"
 
 waited=0
 until curl --fail --silent --output /dev/null "$control/family"; do

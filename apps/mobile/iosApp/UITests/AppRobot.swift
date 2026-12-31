@@ -135,6 +135,10 @@ struct AppRobot {
         elements("label == %@", label).firstMatch.exists
     }
 
+    func isShown(containing words: String) -> Bool {
+        elements("label CONTAINS %@", words).firstMatch.exists
+    }
+
     /// Drags from the left edge, as iOS's own way back.
     func swipeBack() {
         let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.4))
@@ -168,9 +172,15 @@ struct AppRobot {
         XCTAssertLessThanOrEqual(control.maxY, keyboard.minY, "The keyboard covers “\(label)”")
     }
 
+    var showsTimeWheels: Bool { app.pickerWheels.firstMatch.exists }
+
+    func findTimeWheels() throws {
+        _ = try shown(app.pickerWheels.firstMatch, "The time wheels")
+    }
+
     /// Turns the minutes on the system's time wheels and takes the time.
     func pickMinutes(_ minutes: String) throws {
-        _ = try shown(app.pickerWheels.firstMatch, "The time wheels")
+        try findTimeWheels()
         app.pickerWheels.element(boundBy: 1).adjust(toPickerWheelValue: minutes)
         keepScreenshot("time-wheels")
         let done = try systemButton("Done")
@@ -200,12 +210,17 @@ struct AppRobot {
         XCUIDevice.shared.press(.home)
     }
 
-    /// Answers a question of iOS's own, such as one for a permission.
-    func answerSystem(_ button: String) throws {
-        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let answer = try shown(system.alerts.buttons[button].firstMatch, "iOS's question with “\(button)”")
+    /// Answers a question of iOS's own, such as one for a permission, with the button that has one of the labels.
+    func answerSystem(_ labels: String...) throws {
+        let names = labels.joined(separator: "” or “")
+        let answer = try shown(springboardButton(labels), "iOS's question with “\(names)”")
         keepScreenshot("system-question")
         answer.tap()
+    }
+
+    /// Whether a question of iOS's own shows, with this button.
+    func systemOffers(_ button: String) -> Bool {
+        springboardButton([button]).exists
     }
 
     /// Keeps what a run found out, for a person to read, where either outcome is fine.
@@ -506,6 +521,12 @@ struct AppRobot {
         return try shown(buttons.firstMatch, "The system's “\(labels.joined(separator: "” or “"))”")
     }
 
+    /// A button of a question iOS asks outside the app.
+    private func springboardButton(_ labels: [String]) -> XCUIElement {
+        XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons
+            .matching(NSPredicate(format: "label IN %@", labels)).firstMatch
+    }
+
     private func gone(_ element: XCUIElement, _ name: String) throws {
         let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
         guard XCTWaiter.wait(for: [closed], timeout: patience) == .completed else {
@@ -521,8 +542,9 @@ struct AppRobot {
     /// Thrown rather than asserted, as a failed assertion doesn't stop an async test.
     private func missing(_ name: String) -> NotShown {
         keepScreenshot("missing")
-        // What the screen had instead, for the run's log.
+        // What the screen had instead, iOS's own questions too, for the run's log.
         print(app.debugDescription)
+        print(XCUIApplication(bundleIdentifier: "com.apple.springboard").debugDescription)
         return NotShown(description: "\(name) didn't show")
     }
 

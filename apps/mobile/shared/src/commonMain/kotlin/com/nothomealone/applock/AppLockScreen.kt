@@ -58,7 +58,8 @@ internal fun AppLockScreen(
     authRepository: AuthRepository = koinInject(),
     appScope: AppScope = koinInject(),
 ) {
-    val promptTitle = stringResource(Res.string.mobile_app_lock_prompt_open)
+    val promptTitle =
+        stringResource(if (appLock.promptMayNameApp) Res.string.mobile_app_lock_prompt_open else Res.string.mobile_app_lock_locked_title)
     // In the app's scope: this screen goes as soon as the session ends, before signing out is done.
     val signOut = remember(authRepository, appScope) { SignOutPrompt(authRepository, appScope) }
     val question by signOut.question.collectAsStateWithLifecycle()

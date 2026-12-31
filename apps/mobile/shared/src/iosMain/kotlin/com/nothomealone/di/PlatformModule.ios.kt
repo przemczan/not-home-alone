@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.room3.Room
 import coil3.PlatformContext
+import com.nothomealone.applock.AppLockWindow
+import com.nothomealone.applock.IosUnlockPrompt
 import com.nothomealone.applock.RecentApps
 import com.nothomealone.applock.UnlockPrompt
 import com.nothomealone.appupdate.AppInstaller
@@ -92,6 +94,8 @@ actual val platformModule: Module =
         single<HttpClientEngine> { Darwin.create { configureSession { setURLCache(null) } } }
         single<SecureStore> { IosSecureStore() }
         single { RecentApps(hidingBlocksScreenshots = false) }
+        single<UnlockPrompt> { IosUnlockPrompt() }
+        single { AppLockWindow(get()) }
         single { TimeSinceStart { clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW.toUInt()).toLong().nanoseconds } }
         single<NetworkMonitor> { IosNetworkMonitor() }
         single<AppForeground>(createdAtStart = true) { IosAppForeground() }
@@ -121,7 +125,6 @@ actual val platformModule: Module =
         single<NotificationPermission> { NoNotificationPermission }
         single<PhoneAccountSignIn> { PhoneAccountSignIn.Unavailable }
         single<PasskeyPrompt> { PasskeyPrompt.Unavailable }
-        single<UnlockPrompt> { UnlockPrompt.Unavailable }
         single<AppInstaller> { NoAppInstaller }
         single { AppUpdateCache(Path(NSTemporaryDirectory(), "app-updates")) }
     }
@@ -139,7 +142,7 @@ private fun Module.locationSharing() {
     single { SendingWithoutSharing(canSend = true) }
     single { BackgroundLocationPermission { CLLocationManager().allowsAlways } }
     single { IosPauseEndAlarm(get(), get()) } bind PauseEndAlarm::class
-    single<PhoneSetup> { IosPhoneSetup(get()) }
+    single<PhoneSetup> { IosPhoneSetup(get(), get()) }
     single<LocationJournal> { NsLogLocationJournal }
     single {
         val auth = get<AuthRepository>()

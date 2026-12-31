@@ -36,12 +36,13 @@ internal fun coveredByAppLock(): Boolean = LocalAppLockState.current.value.cover
 /**
  * The app's screens, [content], with the app lock over them (docs/mobile-app/decisions/0043). While it covers them they
  * stay as they were, but aren't drawn, touched, focused or read out, and count as not seen. Back on the lock screen calls
- * [onHideApp].
+ * [onHideApp]. Where the lock screen [hasOwnWindow], over the system's sheets too, only a plain background is drawn here.
  */
 @Composable
 internal fun AppLockHost(
     session: SessionState,
     onHideApp: () -> Unit,
+    hasOwnWindow: Boolean = false,
     appLock: AppLock = koinInject(),
     content: @Composable () -> Unit,
 ) {
@@ -54,12 +55,23 @@ internal fun AppLockHost(
             UnderAppLock(appLock, state, content)
             if (lock.covers) {
                 Box(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background).pointerInput(Unit) { takeEveryTouch() }) {
-                    if (lock.phase == AppLockPhase.Locked && session is SessionState.SignedIn) {
-                        AppLockScreen(appLock = appLock, state = lock, onHideApp = onHideApp)
-                    }
+                    if (!hasOwnWindow) LockScreenOfMember(session = session, appLock = appLock, state = lock, onHideApp = onHideApp)
                 }
             }
         }
+    }
+}
+
+/** The lock screen while locked; nothing until the kept session is read, as only a member has a lock to open. */
+@Composable
+internal fun LockScreenOfMember(
+    session: SessionState,
+    appLock: AppLock,
+    state: AppLockState,
+    onHideApp: () -> Unit,
+) {
+    if (state.phase == AppLockPhase.Locked && session is SessionState.SignedIn) {
+        AppLockScreen(appLock = appLock, state = state, onHideApp = onHideApp)
     }
 }
 

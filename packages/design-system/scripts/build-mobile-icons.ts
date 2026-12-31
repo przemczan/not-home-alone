@@ -2,7 +2,8 @@
  * Writes the native app's vector drawables into apps/mobile/shared's composeResources/drawable/:
  * `ic_<name>.xml` for every Lucide icon the app's Kotlin code uses (`Res.drawable.ic_<name>` or its
  * import, under shared/src and androidApp/src), drawn from the lucide-react this package pins with the
- * web's stroke, and `logo_*.xml` from the logo files in src/brand. It also writes the app's
+ * web's stroke, and `logo_*.xml` from the logo files in src/brand. It writes the logo's mark for the
+ * iPhone app's own code too, into the LogoMark image set of apps/mobile/iosApp, and the app's
  * NOTICE.md, which names that lucide-react version and carries its licence.
  * The outputs are committed; `--check` fails when one differs, is missing, or when the drawable
  * folder holds an `ic_*.xml` or `logo_*.xml` the script wouldn't write.
@@ -20,6 +21,7 @@ const packageRoot = new URL("../", import.meta.url);
 const repoRoot = new URL("../../", packageRoot);
 const shared = new URL("apps/mobile/shared/", repoRoot);
 const drawable = new URL("src/commonMain/composeResources/drawable/", shared);
+const iosLogoMark = new URL("apps/mobile/iosApp/App/Assets.xcassets/LogoMark.imageset/", repoRoot);
 const brand = new URL("src/brand/", packageRoot);
 
 /** The source folders whose Kotlin names the icons the app draws. */
@@ -501,6 +503,32 @@ export function logoVector(file: string, svg: string): Vector {
   return { source: `packages/design-system/src/brand/${file}`, width, height, paths };
 }
 
+/** The logo's mark as an image set of Xcode's, one file for each look of the phone. */
+function iosLogoMarkOutputs(): Output[] {
+  const contents = {
+    images: [
+      { filename: "logo-mark-light.svg", idiom: "universal" },
+      {
+        appearances: [{ appearance: "luminosity", value: "dark" }],
+        filename: "logo-mark-dark.svg",
+        idiom: "universal",
+      },
+    ],
+    info: { author: "xcode", version: 1 },
+    properties: { "preserves-vector-representation": true },
+  };
+  return [
+    {
+      path: fileURLToPath(new URL("Contents.json", iosLogoMark)),
+      expected: `${JSON.stringify(contents, null, 2)}\n`,
+    },
+    ...contents.images.map(({ filename }) => ({
+      path: fileURLToPath(new URL(filename, iosLogoMark)),
+      expected: readFileSync(new URL(filename, brand), "utf8"),
+    })),
+  ];
+}
+
 // --- NOTICE.md ----------------------------------------------------------------------------------
 
 export function renderNotice(version: string, licence: string): string {
@@ -572,7 +600,7 @@ export async function outputs(): Promise<Output[]> {
     path: noticePath,
     expected: await formatted(noticePath, renderNotice(version, licence)),
   };
-  return [...icons, ...logos, notice];
+  return [...icons, ...logos, ...iosLogoMarkOutputs(), notice];
 }
 
 /** The drawables the script owns by their name: `ic_*.xml` and `logo_*.xml`. */
@@ -635,7 +663,7 @@ async function main(argv: readonly string[]): Promise<number> {
     return stale.length === 0 ? 0 : 1;
   }
   const expected = await outputs();
-  mkdirSync(drawable, { recursive: true });
+  for (const folder of [drawable, iosLogoMark]) mkdirSync(folder, { recursive: true });
   for (const output of expected) writeFileSync(output.path, output.expected);
   for (const path of extraDrawables(expected)) {
     rmSync(path);
