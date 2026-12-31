@@ -88,6 +88,7 @@ pnpm format:check       # Prettier (pnpm format fixes it)
 pnpm test               # unit and integration tests (Vitest)
 pnpm exec playwright install --with-deps chromium
 pnpm test:e2e           # end-to-end tests (Playwright), after pnpm build
+pnpm checks             # all of these and the mobile check, as far as your branch's changes need them
 ```
 
 The code is a pnpm workspace: `apps/server` (Fastify), `apps/web` (React),

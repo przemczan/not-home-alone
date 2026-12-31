@@ -47,6 +47,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
 import org.koin.core.Koin
 import org.koin.core.context.stopKoin
@@ -69,10 +70,15 @@ class ShellScreenshotTest {
         val fontScale: Float = 1f,
         /** What the server answers instead of [ANSWERS], by path, after "POST " for one that writes; null for a failure. */
         val answers: Map<String, String?> = emptyMap(),
+        /** The one of [answers] the server gives only once [act] calls `answerHeldBack`. */
+        val heldBack: String? = null,
         /** What Today shows once it has loaded. */
         val shown: SemanticsMatcher = hasText("Parents' evening"),
         val act: ComposeUiTest.(Koin) -> Unit = {},
     )
+
+    /** One value lets one request for a scene's `heldBack` through: each scene runs twice, in light and in dark. */
+    private val heldBackAnswers = Channel<Unit>(Channel.UNLIMITED)
 
     private val scenes: Map<String, Scene> =
         mapOf(
@@ -101,8 +107,12 @@ class ShellScreenshotTest {
             "3.1-just-say-it-typed" to Scene(answers = CLAUDE) { _ -> typeSentence() },
             "3.1-just-say-it-typed-200" to Scene(answers = CLAUDE, fontScale = 2f) { _ -> typeSentence() },
             "3.1-just-say-it-failed" to
-                Scene(answers = CLAUDE + (SAY to null)) { _ ->
+                Scene(answers = CLAUDE + (SAY to null), heldBack = SAY) { _ ->
                     say()
+                    // The field lets go of the focus as this panel opens, which a failure at once may skip.
+                    waitFor(hasText("Claude is reading it"))
+                    waitForIdle()
+                    answerHeldBack()
                     waitFor(hasText("Try again"))
                 },
             "3.1-just-say-it-reading" to
@@ -254,6 +264,10 @@ class ShellScreenshotTest {
         clickOnUiThread(hasContentDescription("Just say it"))
     }
 
+    private fun answerHeldBack() {
+        heldBackAnswers.trySend(Unit)
+    }
+
     private fun ComposeUiTest.saySuggestions() {
         say()
         waitFor(hasText("3 things to add"))
@@ -352,6 +366,7 @@ class ShellScreenshotTest {
                         val answers = ANSWERS + scene.answers
                         val asked = "${request.method.value} $path".takeIf { it in answers } ?: path
                         val answer = if (path == "/api/v1/modules") """{"modules":[$modules]}""" else answers[asked]
+                        if (asked == scene.heldBack) heldBackAnswers.receive()
                         when {
                             answer == NEVER -> awaitCancellation()
                             answer != null -> respond(answer, HttpStatusCode.OK, json)

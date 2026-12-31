@@ -344,6 +344,7 @@ afterEvaluate {
 }
 
 val STORE_SCREENSHOTS = "com.nothomealone.store.StoreScreenshotTest"
+val NOTIFICATION_TYPE_LABELS = "com.nothomealone.settings.notifications.NotificationTypeLabelsTest"
 
 /** Emoji are drawn with the font fontconfig falls back to: only the pinned ones of src/jvmTest/fonts, never the machine's. */
 fun Test.usePinnedFonts() {
@@ -352,11 +353,12 @@ fun Test.usePinnedFonts() {
     environment("FONTCONFIG_FILE", fonts.resolve("fonts.conf").absolutePath)
 }
 
-// NotificationTypeLabelsTest reads the server's notification type declarations and the translations, and
-// PushPayloadContractTest the push payload's contract, so a change to any of them runs the tests again.
+// PushPayloadContractTest reads the push payload's contract, so a change to it runs the tests again.
 val jvmTest = tasks.named<Test>("jvmTest") {
     // Writes the store's screenshots, and only when asked to: writeStoreScreenshots.
     filter.excludeTestsMatching(STORE_SCREENSHOTS)
+    // Has a task of its own, notificationTypeLabelsTest, as it alone reads the server's sources.
+    filter.excludeTestsMatching(NOTIFICATION_TYPE_LABELS)
     // Skia's native memory grows with each screenshot test, past the heap, until the test JVM ends: a fresh JVM
     // every 100 classes keeps it within the run environment's memory.
     maxHeapSize = "512m"
@@ -369,6 +371,25 @@ val jvmTest = tasks.named<Test>("jvmTest") {
         .file(repository.resolve("packages/contracts/src/notifications/push-payload.ts"))
         .withPropertyName("pushPayloadContract")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // The updater's signature tests read the update helper's signed release.
+    inputs
+        .dir(repository.resolve("packages/update-helper/src/release/fixtures/signed-release"))
+        .withPropertyName("signedReleaseFixture")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+// NotificationTypeLabelsTest reads the server's notification type declarations and the translations. Apart from jvmTest, so
+// that a change to the server's sources runs this one class again and not every JVM test.
+val notificationTypeLabelsTest = tasks.register<Test>("notificationTypeLabelsTest") {
+    group = "verification"
+    description = "Checks that every notification type the server declares has its name in the app."
+    // The files themselves, not jvmTest mapped to them, which would run every test first.
+    testClassesDirs = jvmTest.get().testClassesDirs
+    classpath = jvmTest.get().classpath
+    filter.includeTestsMatching(NOTIFICATION_TYPE_LABELS)
+    // Never one more JVM beside jvmTest's, which need most of the run environment's memory.
+    mustRunAfter(jvmTest)
+    val repository = file("../../..")
     inputs
         .dir(repository.resolve("apps/server/src"))
         .withPropertyName("serverSources")
@@ -377,12 +398,10 @@ val jvmTest = tasks.named<Test>("jvmTest") {
         .dir(repository.resolve("packages/translations/locales"))
         .withPropertyName("translations")
         .withPathSensitivity(PathSensitivity.RELATIVE)
-    // The updater's signature tests read the update helper's signed release.
-    inputs
-        .dir(repository.resolve("packages/update-helper/src/release/fixtures/signed-release"))
-        .withPropertyName("signedReleaseFixture")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
+
+// allTests runs only the targets' own test tasks by itself, and mobileCheck runs the tests through it.
+tasks.named("allTests") { dependsOn(notificationTypeLabelsTest) }
 
 // What `pnpm screenshots:store` runs. It writes files the repository keeps, so it runs whenever asked, and never from the
 // build cache.

@@ -16,6 +16,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "checks": "node scripts/run-checks.ts",
     "openapi": "pnpm --filter @nothomealone/contracts openapi",
     "mobile:check": "node apps/mobile/scripts/gradle.ts mobileCheck",
     "mobile:build": "node apps/mobile/scripts/gradle.ts assemblePlayDebug assembleFdroidDebug",

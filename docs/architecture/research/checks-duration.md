@@ -1,7 +1,7 @@
 # Why the checks take so long, and how to speed them up
 
-Measured on 2026-12-30 at commit `7c04a5da6`. Options A and B, the first two follow-ups, are
-built since; the rest is a proposal. "Now" means before them.
+Measured on 2026-12-30 at commit `7c04a5da6`. "Now" means then. All seven follow-ups are built in
+the repository since; two of them also need [Project settings](#the-project-settings).
 
 ## Summary
 
@@ -11,7 +11,7 @@ built since; the rest is a proposal. "Now" means before them.
 - **The browser tests gain from more workers.** With 3 they took 334 s instead of 446 s, all 307 passing.
 - **Any change under `apps/server/src` reruns all 2,532 JVM tests**, though one class reads those files.
 
-**Recommendation:** do these four, in this order. No test is skipped, and none needs a higher limit.
+**Recommendation at the time:** do these four, in this order. No test is skipped, and none needs a higher limit.
 
 1. Run `jvmTest` in 3 JVMs.
 2. Run the browser tests with 3 workers.
@@ -101,7 +101,7 @@ The mobile check joined the `test` command after 16 December. The iOS compile jo
 The planning questions:
 
 - **Do the common tests run twice?** Yes: 982 cases run on both the JVM and the Android host. The second run costs about 3 s and proves the Android build of the same code, so keep it.
-- **A gap that exists today:** a Task that changes only the server skips the mobile check, so `NotificationTypeLabelsTest` never sees that change. No option here widens the gap. Follow-up 7 closes it.
+- **A gap that exists today:** a Task that changes only the server skips the mobile check, so `NotificationTypeLabelsTest` never sees that change. No option here widens the gap. Follow-up 7 closed it, with a Vitest test.
 
 ## The options
 
@@ -115,15 +115,15 @@ The gains of A and B need free CPUs. Every Task's run environment may use the sa
 | --- | --- | --- | --- | --- |
 | **A. 3 JVMs for `jvmTest`** (`maxParallelForks = 3`) | 221 s whenever `jvmTest` runs: 374 to 153 s (measured) | One line. Peak 6.0 to 6.1 GB, about what compiling already needs (measured). Tests that depend on timing may show up more. | `shared/build.gradle.kts` | The same 2,532 cases ran in every variant; only the JVM they run in differs. |
 | **B. 3 browser workers** | 112 s on every web run (measured) | One line. Peak 587 of 1,024 processes and 3.0 GB (measured). | `playwright.config.ts` | The same 307 tests, projects and order between projects. |
-| **C. A task of its own for `NotificationTypeLabelsTest`** | About 155 s with A, or 375 s without it, on a server edit (measured: 49 s in all, 1.7 s for the new task) | About 15 lines. The new task must stay in `allTests`, or the test is silently lost. | `shared/build.gradle.kts` | The class moves to a task `mobileCheck` still runs, with the same inputs. The prototype ran the same 3,565 cases in all. |
+| **C. A task of its own for `NotificationTypeLabelsTest`** | About 155 s with A, or 375 s without it, on a server edit (measured: 49 s in all, 1.7 s for the new task) | About 15 lines. The new task must stay in `allTests`, or the test is silently lost. | `shared/build.gradle.kts` | The class moves to a task `mobileCheck` still runs, with the same inputs. The prototype ran the same 3,565 cases in all. Built: see [Measured after building](#measured-after-building). |
 | **D. Fill the Shared cache** | About 581 s per new Task (estimated: the downloads were measured, and the second checkout needed none). Up to 4 more minutes of compiling while the Task's sources match the fill (estimated from that same run) | About 3.4 GB to copy per Task, 15 s here, outside the command's time limit. Each fill is a cold run of about 20 min, which gives way to Stages. | `.devcontainer/compose.yaml` and Project settings | Gradle checks every input before it reuses a result. |
 
 **What D needs**
 
-- The label `office.shared-cache: "true"` on `gradle-home` and `konan-home`.
+- The label `office.shared-cache: "true"` on the volumes for `/root/.gradle` and `/root/.konan`. They were renamed from `gradle-home` and `konan-home` to `gradle-cache` and `konan-cache` when they got it: Compose asks before it recreates an existing volume whose labels changed, so a Task that already had them couldn't start its run environment.
 - **A new command that runs `pnpm mobile:check` unconditionally.** The existing `mobile-check` compares with `main`, so on `main` itself it finds no changes and would fill nothing.
-- **Follow-up 4 first.** A fill whose command fails is thrown away, and isn't tried again until the listed files change or the user asks. One of the two tests failed in 1 of 7 mobile checks.
-- As the files that start a fill: `apps/mobile/gradle/`, `apps/mobile/gradle.properties` and the `*.gradle.kts` files. Adding the sources would keep the compile results fresher, for many more fills.
+- **Follow-up 4 first** (built). A fill whose command fails is thrown away, and isn't tried again until the listed files change or the user asks. One of the two tests failed in 1 of 7 mobile checks.
+- As the files that start a fill: the Gradle files listed under [The Project settings](#the-project-settings). Adding the sources would keep the compile results fresher, for many more fills.
 
 **Is D safe?** Yes, by The Office's design. Only a fill writes the Shared cache, a fill runs `main` alone, and each Task works on its own copy. One Gradle build cache written by every Task would not be safe: a Task's unreviewed build could hand results to another.
 
@@ -146,17 +146,57 @@ The gains of A and B need free CPUs. Every Task's run environment may use the sa
 
 1. **Run the mobile app's JVM tests in three processes:** option A. Built on 2026-12-30.
 2. **Run the browser tests with three workers:** option B, with the outdated comment replaced by these figures. Built on 2026-12-30.
-3. **Rerun only the test that reads the server when the server changes:** option C.
-4. **Fix two tests that fail at random:** both failed once during these measurements, and each such failure costs a whole run.
+3. **Rerun only the test that reads the server when the server changes:** option C. Built on 2026-12-30 as `:shared:notificationTypeLabelsTest`.
+4. **Fix two tests that fail at random:** both failed once during these measurements, and each such failure costs a whole run. Built on 2026-12-30; the causes are [below](#the-two-tests-that-failed-at-random).
    - `ShellScreenshotTest`, screen `3.1-just-say-it-failed-dark`: the text field had lost focus when the picture was taken. It failed in 1 of 7 runs, with one JVM.
    - `restore.test.ts`, "restores it, and the pre-restore snapshot prunes none of them": it went over Vitest's 5 s limit in the only full unit test run. Alone it takes 0.4 s (3 runs), so it is slow only under load.
-5. **Fill the Shared cache for new Tasks:** option D. It has the largest gain for a cold run; it comes late because it changes the Project's settings and needs follow-up 4.
-6. **Move the `test` command into a script that times each step:** see Noticing growth.
-7. **Check notification labels when only the server changes:** a Vitest test that each label key and module name exists in the translations, beside the Kotlin test. Another Vitest test already fails when the app's texts differ from the translations.
+5. **Fill the Shared cache for new Tasks:** option D. The volumes are labelled and the command that fills it exists since 2026-12-30; it is still to be chosen on the Project page. It has the largest gain for a cold run; it comes late because it changes the Project's settings and needs follow-up 4.
+6. **Move the `test` command into a script that times each step:** see Noticing growth. The script, `pnpm checks`, was built on 2026-12-30, and the `test` command runs it.
+7. **Check notification labels when only the server changes:** a Vitest test that each label key and module name exists in the translations, beside the Kotlin test. Built on 2026-12-30 in `notification-types.test.ts`. Another Vitest test already fails when the app's texts differ from the translations.
+
+### Measured after building
+
+One run each, on a computer shared with other work:
+
+| Run | Time |
+| --- | --- |
+| `allTests` and the screenshot check, with `jvmTest` run again | 213 s |
+| The same after a server edit: only `notificationTypeLabelsTest` runs | 46 s |
+| `pnpm mobile:check` after an edit in `shared`, peak 6.3 GB | 515 s |
+| `pnpm mobile:check` from empty volumes, without a Shared cache | 993 s |
+
+- The edit in `shared` took 337 s in the measurements above, so compare it with care: the load on the computer wasn't recorded.
+- From empty volumes it took 1,241 s before option A.
+- The new task waits for `jvmTest`, so its JVM never adds to that task's three.
+- Gradle was killed for lack of memory when `pnpm lint` ran beside a compiling mobile check. Its test JVMs outlived it and made the next run fail as well. Run nothing else beside the mobile check.
+- **Not measured yet:** a Shared cache fill, and a new Task that starts from one.
+
+### The two tests that failed at random
+
+- **`ShellScreenshotTest`, `3.1-just-say-it-failed`.** The field gives up its focus when the "Claude is reading it" panel opens. The test's server failed at once, so that panel was sometimes never drawn and the field kept the focus, as the recorded picture showed. The test now holds the failure back until the panel shows, as it does on a phone. This cause was read from the code; the failure itself wasn't reproduced.
+- **`restore.test.ts`.** It waits for the disk: every snapshot syncs it many times, and the test took 8. Busy CPUs slowed it from 0.45 s to 1.1 s, and six programs writing to the disk pushed it past 5 s. Its retention is now 2, so it takes fewer snapshots. Under those six writers one run took 2.0 s and another still timed out, so an extremely busy disk can still fail it.
 
 ## Noticing growth
 
-The `test` command is one long line in the Project's settings and prints no times per step. Move it into a script in the repository that ends with one line per step, and with a warning when the whole run is over its target: 16 minutes cold, 15 after a mobile edit, 10 otherwise. It should warn, not fail, as the workstation is shared.
+The `test` command was one long line in the Project's settings and printed no times per step. `scripts/run-checks.ts` (`pnpm checks`) replaces it with the same rules for what runs. It ends with one line per step, and with a warning when the whole run is over its target:
+
+| Run | Target |
+| --- | --- |
+| Without the mobile check | 10 min |
+| With the mobile check | 15 min |
+| With the mobile check, before Gradle has downloaded any dependency (cold) | 16 min |
+
+It warns and doesn't fail, as the workstation is shared. It can't tell a server edit in a Task that changed mobile files earlier from a mobile edit, so that run gets 15 minutes and not 10.
+
+## The Project settings
+
+These aren't in the repository. The first two were made on 2026-12-30; the Shared cache is the user's to set.
+
+1. **The `test` command** runs the script where the branch has it, and the earlier line where it doesn't, so a Task that started earlier keeps working: `if [ -f scripts/run-checks.ts ]; then node scripts/run-checks.ts; else <the earlier line>; fi`. The fallback can go once no such Task is left.
+2. **A new command**, `mobile-check-always`, that runs `pnpm mobile:check`.
+3. **The Shared cache**, on the Project page only, after this is on `main`, as a fill runs `main` and fails without labelled volumes:
+   - Command that fills it: `mobile-check-always`; commands before it: `install`.
+   - Files that start a fill, one per line: `apps/mobile/gradle`, `apps/mobile/gradle.properties`, `apps/mobile/androidApp/build.gradle.kts`, `apps/mobile/api-client/build.gradle.kts`, `apps/mobile/build.gradle.kts`, `apps/mobile/settings.gradle.kts`, `apps/mobile/shared/build.gradle.kts`.
 
 ## Experiments
 

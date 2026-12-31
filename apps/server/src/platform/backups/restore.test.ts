@@ -571,11 +571,23 @@ describe("restoring with the files in a files folder other than the data folder"
   });
 });
 
-describe("restoring the oldest of 7 dailies", () => {
-  it("restores it, and the pre-restore snapshot prunes none of them", async () => {
+describe("restoring the oldest snapshot kept", () => {
+  /** Each snapshot waits for the disk many times, so the pools are filled to a count this low. */
+  const KEPT = 2;
+
+  function serviceKeepingFew(): BackupService {
     const service = backupService();
+    service.changeRetention(
+      { ...DEFAULT_BACKUP_RETENTION, dailyAndManual: KEPT, preRestore: KEPT },
+      "member",
+    );
+    return service;
+  }
+
+  it("restores a daily, and the pre-restore snapshot prunes none of them", async () => {
+    const service = serviceKeepingFew();
     const dailies: Snapshot[] = [];
-    for (let day = 0; day < 7; day += 1) {
+    for (let day = 0; day < KEPT; day += 1) {
       setFamilyName(`Day ${String(day)}`);
       dailies.push(await service.takeSnapshot("daily"));
       clock.advance({ days: 1 });
@@ -592,10 +604,10 @@ describe("restoring the oldest of 7 dailies", () => {
     expect(await preRestoreSnapshots()).toHaveLength(1);
   });
 
-  it("restores the oldest of 3 pre-restore snapshots, which stays", async () => {
-    const service = backupService();
+  it("restores a pre-restore snapshot, which stays", async () => {
+    const service = serviceKeepingFew();
     const kept: Snapshot[] = [];
-    for (let run = 0; run < 3; run += 1) {
+    for (let run = 0; run < KEPT; run += 1) {
       setFamilyName(`Run ${String(run)}`);
       kept.push(await service.takeSnapshot("pre-restore"));
       clock.advance({ days: 1 });

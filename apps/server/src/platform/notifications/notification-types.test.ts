@@ -121,8 +121,14 @@ function missingTexts(
   types: readonly RegisteredNotificationType[],
   texts: Readonly<Record<string, Readonly<Record<string, unknown>>>> = resources,
 ): readonly string[] {
-  return types.flatMap(({ namespace, declaration }) =>
-    [declaration.titleKey, declaration.bodyKey]
+  return types.flatMap(({ moduleKey, namespace, declaration }) =>
+    [
+      declaration.titleKey,
+      declaration.bodyKey,
+      declaration.settingsLabelKey,
+      // The notification settings title a module's types with its name.
+      moduleKey === null ? undefined : "name",
+    ]
       .filter((key) => key !== undefined)
       .flatMap((key) =>
         languages
@@ -250,9 +256,16 @@ describe("the declared types' texts", () => {
         {
           key: "shopping-list",
           notificationTypes: [
-            { name: "list-shared", titleKey: "name", bodyKey: "missing.body", audience: "members" },
+            {
+              name: "list-shared",
+              titleKey: "name",
+              bodyKey: "missing.body",
+              settingsLabelKey: "missing.settingsLabel",
+              audience: "members",
+            },
           ],
         },
+        { key: "unnamed", notificationTypes: [declared("chore-done")] },
       ],
       [
         {
@@ -263,15 +276,20 @@ describe("the declared types' texts", () => {
         },
       ],
     );
+    const unnamed = { notifications: { "chore-done": { title: "Chore done" } } };
     const texts = {
-      pl: { ...resources.pl, notifications: {} },
-      en: resources.en,
+      pl: { ...resources.pl, notifications: {}, unnamed },
+      en: { ...resources.en, unnamed },
     };
 
     expect(missingTexts(registry.all(), texts).toSorted()).toEqual(
       [
         "pl:shopping-list:missing.body",
         "en:shopping-list:missing.body",
+        "pl:shopping-list:missing.settingsLabel",
+        "en:shopping-list:missing.settingsLabel",
+        "pl:unnamed:name",
+        "en:unnamed:name",
         "pl:notifications:bell.label",
         "pl:notifications:page.title",
       ].toSorted(),

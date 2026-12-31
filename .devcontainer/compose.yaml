@@ -6,17 +6,12 @@ services:
     # tini as PID 1 reaps the orphaned processes (Chromium, shells, test workers)
     # that would otherwise pile up as zombies and hit the pids limit.
     init: true
-    # The gradle-home volume may hold a gradle.properties an earlier definition wrote (-Xmx1700M,
-    # 600 MB metaspace, which crashed the Kotlin compile). Removing it on start lets
-    # apps/mobile/gradle.properties apply.
-    #
     # repo.maven.apache.org answers 429 to this workstation's address for good, so an init script
     # sends Maven Central requests to Google's mirror of it (the same artifacts, no rate limit).
     command:
       - sh
       - -c
       - |
-        rm -f /root/.gradle/gradle.properties
         mkdir -p /root/.gradle/init.d
         cat > /root/.gradle/init.d/maven-central-mirror.gradle <<'EOF'
         def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
@@ -38,10 +33,17 @@ services:
         exec sleep infinity
     volumes:
       # Keeps downloaded Gradle distributions and dependencies between runs.
-      - gradle-home:/root/.gradle
+      - gradle-cache:/root/.gradle
       # Keeps the Kotlin/Native compiler, which compiles the iOS code (docs/mobile-app/decisions/0033).
-      - konan-home:/root/.konan
+      - konan-cache:/root/.konan
 
+# With the label, a new Task's volume starts as a copy of The Office's Shared cache, filled from main
+# (docs/architecture/research/checks-duration.md, option D). Rename a volume whenever you change its
+# labels: Compose asks before it recreates one that exists, and the run environment then can't start.
 volumes:
-  gradle-home:
-  konan-home:
+  gradle-cache:
+    labels:
+      office.shared-cache: "true"
+  konan-cache:
+    labels:
+      office.shared-cache: "true"

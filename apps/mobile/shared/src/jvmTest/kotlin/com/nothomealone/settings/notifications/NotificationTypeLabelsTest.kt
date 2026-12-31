@@ -19,7 +19,8 @@ import kotlin.test.fail
  * stands for every key of that shape in the translations, so a new type is covered whatever its name. Each key
  * must exist in the translations and resolve, through the app's own lookup, to a string resource; a key matching
  * nothing fails the test rather than being skipped. Each module with types must also have the name its group
- * is titled with. (shared/build.gradle.kts makes these sources the tests' inputs, so a change there runs it.)
+ * is titled with. It runs in a Gradle task of its own, `notificationTypeLabelsTest`, which has these sources as its
+ * inputs, so a change there runs it (shared/build.gradle.kts).
  */
 class NotificationTypeLabelsTest {
     private val repository: File =
